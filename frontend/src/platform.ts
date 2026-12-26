@@ -216,7 +216,7 @@ export function validCheckout(url: string) {
   return /^https:\/\/checkout\.freemius\.com\/product\/\d+\/plan\/\d+\/$/.test(url)
 }
 export function validSandboxCheckout(url: string) {
-  return /^https:\/\/checkout\.freemius\.com\/product\/[1-9]\d*\/plan\/[1-9]\d*\/currency\/(usd|eur|gbp)\/\?billing_cycle=12&sandbox=[a-f0-9]{32}&s_ctx_ts=[1-9]\d{0,18}$/.test(url)
+  return /^https:\/\/checkout\.freemius\.com\/product\/[1-9]\d*\/plan\/[1-9]\d*\/(?:licenses\/(?:[1-9]\d{0,2}|1000)\/)?currency\/(usd|eur|gbp)\/\?billing_cycle=12&sandbox=[a-f0-9]{32}&s_ctx_ts=[1-9]\d{0,18}$/.test(url)
 }
 export async function openCheckout(url: string) {
   if (!validCheckout(url) && !validSandboxCheckout(url)) throw Error('Invalid checkout address.')

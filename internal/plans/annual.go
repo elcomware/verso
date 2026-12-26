@@ -9,6 +9,7 @@ import (
 // Listing is the customer-facing part of a private test configuration.
 // Neither API credentials nor operator-supplied URLs are part of the contract.
 type Listing struct {
+	Devices int `json:"devices,omitempty"`
 	Offer
 	ContentsFR string `json:"contentsFr"`
 	UsesFR     string `json:"usesFr"`
@@ -23,13 +24,18 @@ type Listing struct {
 var sandboxQuery = regexp.MustCompile(`^sandbox=[a-f0-9]{32}&s_ctx_ts=[1-9][0-9]{0,18}$`)
 
 func (l Listing) Base() string {
-	return fmt.Sprintf("https://checkout.freemius.com/product/%d/plan/%d/currency/%s/?billing_cycle=12&", l.Product, l.Plan, strings.ToLower(l.Currency))
+	quantity := ""
+	if l.Devices > 0 {
+		quantity = fmt.Sprintf("licenses/%d/", l.Devices)
+	}
+	return fmt.Sprintf("https://checkout.freemius.com/product/%d/plan/%d/%scurrency/%s/?billing_cycle=12&", l.Product, l.Plan, quantity, strings.ToLower(l.Currency))
 }
 
 func (l Listing) Valid(key string) bool {
 	p := Default()
 	p.Offers[key] = l.Offer
-	if p.Validate() != nil {
+	pack := strings.HasPrefix(key, "pack.")
+	if p.Validate() != nil || (pack && l.Devices != 0) || (!pack && (l.Devices < 1 || l.Devices > 1000)) {
 		return false
 	}
 	switch l.Channel {

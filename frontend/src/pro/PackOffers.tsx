@@ -6,6 +6,7 @@ import { usePolicy } from '../Policy'
 import { Dialog } from './UI'
 
 export type Annual = {
+  devices?: number
   product: number
   plan: number
   price: number
@@ -20,7 +21,7 @@ export type Annual = {
   refundFr: string
 }
 
-function listed(o?: Annual): o is Annual {
+function listed(key: string, o?: Annual): o is Annual {
   if (
     !o ||
     (native && !desktop) ||
@@ -31,6 +32,13 @@ function listed(o?: Annual): o is Annual {
     )
   )
     return false
+  const pack = key.startsWith('pack.')
+  if (
+    pack
+      ? o.devices !== undefined
+      : !Number.isSafeInteger(o.devices) || !o.devices || o.devices < 1 || o.devices > 1000
+  )
+    return false
   return (
     typeof o.url === 'string' &&
     validSandboxCheckout(o.url) &&
@@ -39,6 +47,7 @@ function listed(o?: Annual): o is Annual {
         o.product +
         '/plan/' +
         o.plan +
+        (pack ? '' : '/licenses/' + o.devices) +
         '/currency/' +
         o.currency.toLowerCase() +
         '/',
@@ -50,7 +59,7 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
   const item = annual?.[offerKey]
   const [selected, select] = useState('')
   const [error, failed] = useState(false)
-  if (!listed(item)) return null
+  if (!listed(offerKey, item)) return null
   const pack = offerKey.startsWith('pack.')
   const name = pack ? offerKey.slice(5) : offerKey[0].toUpperCase() + offerKey.slice(1)
   const total = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', {
@@ -101,6 +110,17 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
                     ? 'Renouvellement automatique chaque année au même tarif sauf résiliation avant le renouvellement. Vérifiez les taxes et le total sur Freemius.'
                     : 'Renews automatically each year at this price unless cancelled before renewal. Confirm tax and total on Freemius.'}
                 </p>
+                {!pack && (
+                  <p>
+                    {fr
+                      ? 'Un compte personnel · ' +
+                        item.devices +
+                        (item.devices === 1 ? ' appareil' : ' appareils')
+                      : 'One personal account · ' +
+                        item.devices +
+                        (item.devices === 1 ? ' device' : ' devices')}
+                  </p>
+                )}
                 {pack && (
                   <p>
                     {fr
@@ -149,7 +169,7 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
 
 export function PackOffers() {
   const { annual, fr } = usePolicy()
-  const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && listed(annual?.[k]))
+  const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && listed(k, annual?.[k]))
   if (!keys.length) return null
   return (
     <section className="pk-offers">

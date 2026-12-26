@@ -33,7 +33,7 @@ func (s *service) verifier(p purchase) *freemius {
 	if strings.HasPrefix(p.key, "pack.") {
 		t = plans.Free
 	}
-	return &freemius{annual: &p.terms, now: s.now, product: id(p.terms.Product), plans: map[string]plans.Tier{id(p.terms.Plan): t}, token: token, env: "1", client: &http.Client{Transport: s.annual.transport, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &freemius{devices: s.deviceLimit, annual: &p.terms, now: s.now, product: id(p.terms.Product), plans: map[string]plans.Tier{id(p.terms.Plan): t}, token: token, env: "1", client: &http.Client{Transport: s.annual.transport, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 func (s *service) link(ctx context.Context, st status, key, secret string) (purchase, Grant, error) {
 	item, ok := st.Annual[key]

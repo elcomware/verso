@@ -11,8 +11,17 @@ import (
 
 func TestAnnualChannels(t *testing.T) {
 	s := session{AccountID: strings.Repeat("a", 32), Email: "a@test.example", Token: "abc", Expiry: time.Now().Add(time.Hour)}
-	l := plans.Listing{Offer: plans.Offer{Product: 12, Plan: 14, Price: 20, Currency: "USD", AnnualMinor: 3500}, ContentsFR: "Exemple", UsesFR: "Modification", RefundFR: "Test uniquement", Contents: "Examples", Uses: "Edit", Refund: "Test", Channel: "Web"}
+	l := plans.Listing{Devices: 3, Offer: plans.Offer{Product: 12, Plan: 14, Price: 20, Currency: "USD", AnnualMinor: 3500}, ContentsFR: "Exemple", UsesFR: "Modification", RefundFR: "Test uniquement", Contents: "Examples", Uses: "Edit", Refund: "Test", Channel: "Web"}
 	l.URL = l.Base() + "sandbox=" + strings.Repeat("a", 32) + "&s_ctx_ts=123"
+	pack := l
+	pack.Devices = 0
+	pack.URL = pack.Base() + "sandbox=" + strings.Repeat("a", 32) + "&s_ctx_ts=123"
+	mismatch := l
+	mismatch.Devices = 2
+	mismatch.URL = mismatch.Base() + "sandbox=" + strings.Repeat("a", 32) + "&s_ctx_ts=123"
+	if !pack.Valid("pack.Studio collection") || !mismatch.Valid("max") {
+		t.Fatal("invalid fixture")
+	}
 	for _, test := range []struct {
 		device                            string
 		mobile, commercial, sandbox, want bool
@@ -20,10 +29,10 @@ func TestAnnualChannels(t *testing.T) {
 		{"Web", false, false, true, true}, {"linux", false, false, true, false}, {"Web", true, false, true, false}, {"Web", false, true, true, false}, {"Web", false, false, false, false},
 	} {
 		b := bridge{config: Config{Device: test.device, Mobile: test.mobile, Commercial: test.commercial}, active: &workspace{session: s}}
-		v := result{AccountID: s.AccountID, Matrix: plans.Default().Matrix, Tier: plans.Free, Sandbox: test.sandbox, Annual: map[string]plans.Listing{"mini": l, "pack.Studio collection": l}}
+		v := result{DeviceLimit: 3, AccountID: s.AccountID, Matrix: plans.Default().Matrix, Tier: plans.Free, Sandbox: test.sandbox, Annual: map[string]plans.Listing{"mini": l, "max": mismatch, "pack.Studio collection": pack}}
 		w := httptest.NewRecorder()
 		b.report(w, v, "")
-		if strings.Contains(w.Body.String(), `"annual"`) != test.want || strings.Count(w.Body.String(), "checkout.freemius.com") > 1 {
+		if strings.Contains(w.Body.String(), `"annual"`) != test.want || strings.Count(w.Body.String(), "checkout.freemius.com") > 1 || strings.Contains(w.Body.String(), "/licenses/3/") != test.want {
 			t.Fatal(test)
 		}
 	}

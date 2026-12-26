@@ -180,13 +180,14 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		listings := map[string]plans.Listing{}
 		redeem := []string{}
 		for key, l := range v.Annual {
-			if l.Valid(key) && l.Channel == b.config.Device {
-				redeem = append(redeem, key)
+			if !l.Valid(key) || l.Channel != b.config.Device || (l.Devices != 0 && l.Devices != v.DeviceLimit) {
+				continue
 			}
+			redeem = append(redeem, key)
 			if v.Packs[key].After(time.Now()) || v.Activated && !strings.HasPrefix(key, "pack.") {
 				continue
 			}
-			if l.Valid(key) && l.Channel == b.config.Device && v.Matrix[v.Tier.Public()][key] != 1 && string(v.Tier.Public()) != key {
+			if v.Matrix[v.Tier.Public()][key] != 1 && string(v.Tier.Public()) != key {
 				listings[key] = l
 			}
 		}

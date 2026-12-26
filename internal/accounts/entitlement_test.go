@@ -13,6 +13,7 @@ import (
 type testSale struct {
 	f    *fixture
 	mode string
+	tier string
 }
 
 func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -20,15 +21,21 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Host != "api.freemius.com" || r.Method != "GET" || r.Header.Get("Authorization") != "Bearer private-test-token" {
 		return nil, fmt.Errorf("unexpected request")
 	}
-	path := strings.TrimPrefix(r.URL.Path, "/v1/products/22/")
-	ref := "101"
-	if r.URL.Query().Get("search") == "pack-key" || strings.Contains(path, "202") {
-		ref = "202"
+	tier := s.tier
+	if tier == "" {
+		tier = "mini"
 	}
-	plan, price, secret := 7, 15, "plan-key"
-	if ref == "202" {
-		plan, price, secret = 11, 19, "pack-key"
+	offer := f.s.annual.Offers[tier]
+	ref, secret := "101", "plan-key"
+	if strings.HasPrefix(r.URL.Path, "/v1/products/22/") {
+		offer = f.s.annual.Offers["pack.The ritual"]
+		ref, secret = "202", "pack-key"
 	}
+	path, ok := strings.CutPrefix(r.URL.Path, "/v1/products/"+id(offer.Product)+"/")
+	if !ok {
+		return nil, fmt.Errorf("wrong product route")
+	}
+	plan, price := offer.Plan, offer.Price
 	now := f.now
 	end := now.AddDate(1, 0, 0)
 	if s.mode == "renew" && ref == "202" {
@@ -40,8 +47,14 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 	if s.mode == "plan expiry" && ref == "101" {
 		end = now
 	}
-	l := map[string]any{"id": ref, "user_id": 33, "plugin_id": 22, "plan_id": plan, "pricing_id": price, "environment": 1, "is_cancelled": false, "expiration": end.Format(time.DateTime)}
+	l := map[string]any{"id": ref, "user_id": 33, "plugin_id": offer.Product, "quota": offer.Devices, "plan_id": plan, "pricing_id": price, "environment": 1, "is_cancelled": false, "expiration": end.Format(time.DateTime)}
 	switch s.mode {
+	case "missing quota":
+		delete(l, "quota")
+	case "unlimited quota":
+		l["quota"] = nil
+	case "wrong quota":
+		l["quota"] = 1
 	case "wrong product":
 		l["plugin_id"] = 99
 	case "wrong price":
@@ -54,6 +67,9 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 		}
 	case "lifetime":
 		l["expiration"] = nil
+	}
+	if strings.HasPrefix(path, "licenses") && !strings.Contains(r.URL.Query().Get("fields"), "quota") {
+		return nil, fmt.Errorf("quota missing")
 	}
 	var data any
 	switch path {
@@ -72,29 +88,23 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 			return nil, fmt.Errorf("missing payment scope")
 		}
 		var payments []any
-		for _, id := range []string{"101", "202"} {
-			p := map[string]any{"plugin_id": 22, "user_id": 33, "environment": 1, "currency": "usd", "id": "5" + id, "subscription_id": "6" + id, "type": "payment", "gross": 35.00, "license_id": id, "created": now.Add(-time.Hour).Format(time.DateTime), "plan_id": 7, "pricing_id": 15}
-			if id == "202" {
-				p["plan_id"] = 11
-				p["pricing_id"] = 19
-			}
-			if s.mode == "underpaid" {
-				p["gross"] = 34.99
-			}
-			if s.mode == "old" {
-				p["created"] = now.AddDate(-1, 0, 0).Format(time.DateTime)
-			}
-			if s.mode == "refund" && id == "202" {
-				refund := map[string]any{"type": "refund", "bound_payment_id": "5202"}
-				payments = append(payments, refund, refund)
-			}
-			if s.mode != "unpaid" {
-				payments = append(payments, p)
-			}
+		p := map[string]any{"plugin_id": offer.Product, "user_id": 33, "environment": 1, "currency": "usd", "id": "5" + ref, "subscription_id": "6" + ref, "type": "payment", "gross": float64(offer.AnnualMinor) / 100, "license_id": ref, "created": now.Add(-time.Hour).Format(time.DateTime), "plan_id": plan, "pricing_id": price}
+		if s.mode == "underpaid" {
+			p["gross"] = float64(offer.AnnualMinor-1) / 100
+		}
+		if s.mode == "old" {
+			p["created"] = now.AddDate(-1, 0, 0).Format(time.DateTime)
+		}
+		if s.mode == "refund" && ref == "202" || s.mode == "plan refund" && ref == "101" {
+			refund := map[string]any{"type": "refund", "bound_payment_id": "5" + ref}
+			payments = append(payments, refund, refund)
+		}
+		if s.mode != "unpaid" {
+			payments = append(payments, p)
 		}
 		data = map[string]any{"payments": payments}
 	case "subscriptions/6101.json", "subscriptions/6202.json":
-		sub := map[string]any{"id": "6" + ref, "license_id": ref, "plugin_id": 22, "user_id": 33, "plan_id": plan, "pricing_id": price, "currency": "USD", "environment": 1, "billing_cycle": 12, "next_payment": nil, "canceled_at": now.Format(time.DateTime)}
+		sub := map[string]any{"id": "6" + ref, "license_id": ref, "plugin_id": offer.Product, "user_id": 33, "plan_id": plan, "pricing_id": price, "currency": "USD", "environment": 1, "billing_cycle": 12, "next_payment": nil, "canceled_at": now.Format(time.DateTime)}
 		if s.mode == "monthly" {
 			sub["billing_cycle"] = 1
 		}
@@ -116,7 +126,7 @@ func TestAnnualLifecycle(t *testing.T) {
 	const plan = `{"offer":"mini","key":"plan-key"}`
 	const pack = `{"offer":"pack.The ritual","key":"pack-key"}`
 	const name = "pack.The ritual"
-	for _, mode := range []string{"wrong product", "live", "wrong price", "lifetime", "monthly", "other licence", "underpaid", "unpaid", "old"} {
+	for _, mode := range []string{"missing quota", "unlimited quota", "wrong quota", "wrong product", "live", "wrong price", "lifetime", "monthly", "other licence", "underpaid", "unpaid", "old"} {
 		sale.mode = mode
 		f.call("activate", a.Token, plan, 422)
 	}

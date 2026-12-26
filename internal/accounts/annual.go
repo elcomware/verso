@@ -70,7 +70,7 @@ func WithAnnualSandbox(h http.Handler, path string, sandbox bool) error {
 			return invalidAnnual
 		}
 		a.URL = a.Base() + "sandbox=" + a.Sandbox + "&s_ctx_ts=" + a.Context
-		if !a.Valid(key) {
+		if !a.Valid(key) || (!strings.HasPrefix(key, "pack.") && a.Devices != s.deviceLimit) {
 			return invalidAnnual
 		}
 		r.Offers[key] = a

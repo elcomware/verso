@@ -19,14 +19,24 @@ try {
   const drafts = JSON.parse(
     await readFile(new URL('../../docs/freemius-drafts.json', import.meta.url), 'utf8'),
   )
-  const refs = [drafts.mini, drafts.max, drafts.ultimate]
+  const terms = JSON.parse(
+    await readFile(
+      new URL('../../internal/accounts/testdata/annual-simulation.json', import.meta.url),
+      'utf8',
+    ),
+  )
+  const refs = ['mini', 'max', 'ultimate'].map((key) => ({ ...drafts[key], ...terms[key] }))
   const offer = (plan) => {
-    const ref = refs[plan - 11] || { product: 12, plan }
-    return {
-      ...ref,
+    const ref = refs[plan - 11] || {
+      product: 12,
+      plan,
       price: plan + 40,
       annualMinor: 3500,
       currency: 'USD',
+    }
+    return {
+      ...ref,
+
       uses: 'Use in posts',
       contents: 'Ten illustrations',
       refund: 'Example refund terms',
@@ -38,6 +48,7 @@ try {
         ref.product +
         '/plan/' +
         ref.plan +
+        (ref.devices ? '/licenses/' + ref.devices : '') +
         '/currency/usd/?billing_cycle=12&sandbox=' +
         'a'.repeat(32) +
         '&s_ctx_ts=123',
@@ -48,6 +59,7 @@ try {
     window.open = (url) => window.captureOpen(url)
   })
   let device = 'Web'
+  let invalidQuota = false
   await page.route('**/api/**', (route) =>
     route.continue({ headers: { ...route.request().headers(), 'x-studio-workspace': undefined } }),
   )
@@ -66,10 +78,11 @@ try {
         sandbox: true,
         device,
         annual: {
-          mini: offer(11),
+          mini: invalidQuota ? { ...offer(11), devices: 2 } : offer(11),
           max: offer(12),
           ultimate: offer(13),
           'pack.Product pulse': offer(14),
+          'pack.WithPlanQuota': offer(11),
           'pack.Invalid': { ...offer(15), url: offer(15).url + '&cancel_url=1' },
           'pack.Missing': { ...offer(16), uses: '' },
           'pack.Mismatch': { ...offer(17), plan: 1 },
@@ -89,7 +102,7 @@ try {
     if (id === 11 || id === 14) await page.screenshot({ path: out + '/' + id + '.png' })
     const copy = await terms.innerText()
     for (const text of [
-      '35.00',
+      [99, 249, 549, 35][id - 11].toFixed(2),
       '12 months',
       'Renews automatically',
       'email',
@@ -98,6 +111,8 @@ try {
       'Ten illustrations',
     ])
       assert.ok(copy.includes(text), text)
+    if (id <= 13) assert.ok(copy.includes('One personal account · 3 devices'))
+    else assert.ok(copy.includes('renews separately'))
     assert.equal(clicks.length, n)
     assert.ok(await terms.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
     await terms.getByRole('button', { name: 'Test on Freemius' }).tap()
@@ -107,7 +122,7 @@ try {
     if (id <= 13)
       assert.equal(
         new URL(clicks[n]).pathname,
-        '/product/51113/plan/' + [90758, 90760, 90761][id - 11] + '/currency/usd/',
+        '/product/51113/plan/' + [90758, 90760, 90761][id - 11] + '/licenses/3/currency/usd/',
       )
     await page.locator('dialog[open]').last().getByRole('button', { name: 'Close', exact: true }).click()
   }
@@ -154,6 +169,7 @@ try {
         ),
       )
       await dialog.getByText(fr ? 'Dix illustrations' : 'Ten illustrations', { exact: true }).waitFor()
+      await dialog.getByText(fr ? /3 appareils/ : /3 devices/).waitFor()
       await page.keyboard.press('Tab')
       assert.ok(await dialog.evaluate((e) => e.contains(document.activeElement)))
       await page.screenshot({ path: out + '/' + (fr ? 'fr' : 'en') + '-' + width + '.png' })
@@ -202,6 +218,15 @@ try {
   await page.getByLabel('Offre annuelle').waitFor()
   await keyboardReview(true)
   assert.equal(clicks.length, 4)
+  invalidQuota = true
+  await page.goto(app + '/?badQuantity=1#canvas')
+  await page.locator('.pe-lang select').selectOption('en')
+  await page.evaluate(() => (location.hash = 'settings'))
+  await settings.getByRole('button', { name: 'Account', exact: true }).click()
+  await settings.getByRole('button', { name: 'Manage account' }).click()
+  const billing = page.locator('dialog.billing')
+  await billing.getByRole('button', { name: /Max .*year$/ }).waitFor()
+  assert.equal(await billing.getByRole('button', { name: /Mini .*year$/ }).count(), 0)
   device = 'android'
   await page.goto(app + '/?mobile=1#packs')
   await page.locator('.pack-store').waitFor()

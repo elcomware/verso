@@ -1,0 +1,5 @@
+{
+  "mini": { "currency": "USD", "annualMinor": 9900, "devices": 3, "price": 51 },
+  "max": { "currency": "USD", "annualMinor": 24900, "devices": 3, "price": 52 },
+  "ultimate": { "currency": "USD", "annualMinor": 54900, "devices": 3, "price": 53 }
+}

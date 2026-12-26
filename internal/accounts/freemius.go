@@ -19,6 +19,7 @@ import (
 // Freemius uses a product-scoped API token stored only on the account host.
 // Retain the immutable licence reference after proof, never a customer key.
 type freemius struct {
+	devices                       int
 	annual                        *plans.Offer
 	now                           func() time.Time
 	product, token, env, checkout string
@@ -95,6 +96,7 @@ func (f *freemius) get(ctx context.Context, route string, params url.Values, v a
 }
 
 type license struct {
+	Quota       *int            `json:"quota"`
 	Pricing     json.Number     `json:"pricing_id"`
 	ID          json.Number     `json:"id"`
 	Product     json.Number     `json:"plugin_id"`
@@ -106,7 +108,7 @@ type license struct {
 	Key         string          `json:"secret_key"`
 }
 
-const fieldsLicense = "pricing_id,id,plugin_id,plan_id,user_id,environment,is_cancelled,expiration"
+const fieldsLicense = "quota,pricing_id,id,plugin_id,plan_id,user_id,environment,is_cancelled,expiration"
 
 func (f *freemius) Verify(ctx context.Context, email, key string) (Grant, error) {
 	var found struct {
@@ -144,6 +146,12 @@ func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, e
 		return Grant{}, ErrIneligible
 	}
 	g := Grant{ID: l.ID.String(), Tier: f.plans[l.Plan.String()]}
+	// An annual personal plan must match the operator's activation allowance.
+	// Unlimited, missing and mismatched quotas require review. Pack grants
+	// remain independent of the account's plan.
+	if f.annual != nil && g.Tier.Paid() && (f.devices < 1 || l.Quota == nil || *l.Quota != f.devices) {
+		return Grant{}, ErrIneligible
+	}
 	if string(l.Expiration) != "null" {
 		var val string
 		if json.Unmarshal(l.Expiration, &val) != nil {

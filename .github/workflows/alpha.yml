@@ -190,13 +190,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ matrix.output }}
         run: bash packaging/upload-test-build.sh "$PACKAGE"
-
-      - name: Retain private Android test APK
-        if: matrix.target == 'android' && github.event.repository.private && contains(github.event.head_commit.message, '[android-alpha]')
-        uses: actions/upload-artifact@v7
-        with:
-          name: Social-Studio-1.0.0-alpha.6-Android
-          path: bin/social-studio.apk
-          compression-level: 0
-          retention-days: 7
-          if-no-files-found: error

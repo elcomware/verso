@@ -45,10 +45,11 @@ Use Linux or macOS, JDK 21, Android SDK command-line tools, a current Android Sy
 sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
 bash packaging/native.sh android
+bash packaging/verify-android.sh bin/social-studio.apk
 adb install -r bin/social-studio.apk
 ```
 
-The APK contains arm64-v8a and x86_64. The private `[android-alpha]` checkpoint on main builds only the Android native target alongside source verification. It checks the signature, application identity, Wails version and SHA-256. The APK is kept in an unpublished draft and as a seven-day workflow artifact. Wails uses a development signing key when no release credentials are configured. Different ephemeral CI runners can produce incompatible signatures. Back up projects before uninstalling an earlier test build. Android uses `com.elcomware.socialstudio` as its application ID. The generated Java namespace stays compatible with Wails JNI. The custom file provider grants the chosen receiving app temporary read access to the shared export.
+The APK contains arm64-v8a and x86_64. The private `[android-alpha]` checkpoint on main builds only the Android native target alongside source verification. It checks the signature, application identity, permissions, alignment and Wails version in both native libraries. It records the SHA-256 digest and keeps the APK only in an unpublished private draft to avoid duplicate Actions storage. Wails uses a development signing key when no release credentials are configured. Different ephemeral CI runners can produce incompatible signatures. Back up projects before uninstalling an earlier test build. Android uses `com.elcomware.socialstudio` as its application ID. The generated Java namespace stays compatible with Wails JNI. The custom file provider grants the chosen receiving app temporary read access to the shared export.
 
 ### iOS simulator and device
 

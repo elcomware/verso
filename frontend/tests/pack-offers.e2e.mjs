@@ -12,46 +12,103 @@ try {
   assert.deepEqual(await (await page.request.get(app + '/api/pack-catalog')).json(), [])
   assert.equal(await page.locator('.pk-offers').count(), 0)
   // An isolated catalogue fixture. Replace window.open before the app runs.
-  const offer = {
-    name: 'Illustration sample',
-    version: '1',
-    price: 'USD 35',
+  const offer = (plan) => ({
+    product: 12,
+    plan,
+    price: plan + 40,
+    annualMinor: 3500,
+    currency: 'USD',
     uses: 'Use in posts',
-    ownership: 'Single licence',
     contents: 'Ten illustrations',
-    delivery: 'Example fulfilment',
     refund: 'Example refund terms',
-    url: 'https://checkout.freemius.com/product/12/plan/14/',
-  }
+    url:
+      'https://checkout.freemius.com/product/12/plan/' +
+      plan +
+      '/currency/usd/?billing_cycle=12&sandbox=' +
+      'a'.repeat(32) +
+      '&s_ctx_ts=123',
+  })
   await page.exposeFunction('captureOpen', (url) => clicks.push(url))
   await page.addInitScript(() => {
     window.open = (url) => window.captureOpen(url)
   })
-  await page.route('**/api/pack-catalog', (route) =>
+  let device = 'Web'
+  await page.route('**/api/**', (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-studio-workspace': undefined } }),
+  )
+  await page.route('**/api/billing', (route) =>
     route.fulfill({
-      json: [
-        { ...offer, name: 'Missing terms', refund: '' },
-        { ...offer, name: 'Invalid checkout', url: 'https://example.org/' },
-        offer,
-      ],
+      headers: { 'X-Studio-Workspace': 'fixture' },
+      json: {
+        accountEnabled: true,
+        accountId: 'a'.repeat(32),
+        signedIn: true,
+        email: 'creator@example.test',
+        tier: 'free',
+        configured: true,
+        sandbox: true,
+        device,
+        annual: {
+          mini: offer(11),
+          max: offer(12),
+          ultimate: offer(13),
+          'pack.Product pulse': offer(14),
+          'pack.Invalid': { ...offer(15), url: offer(15).url + '&cancel_url=1' },
+          'pack.Missing': { ...offer(16), uses: '' },
+          'pack.Mismatch': { ...offer(17), plan: 1 },
+          'pack.Live': { ...offer(18), url: 'https://checkout.freemius.com/product/12/plan/18/' },
+        },
+      },
     }),
   )
   await page.reload()
   await page.locator('.pk-offers summary').tap()
-  assert.equal(await page.locator('.pk-offers details button').count(), 1)
-  await page.locator('.pk-offers details button').tap()
-  const terms = page.locator('dialog[open]')
-  await terms.waitFor()
-  for (const [k, v] of Object.entries(offer))
-    if (k !== 'url') assert.ok((await terms.innerText()).includes(v), k)
-  assert.deepEqual(clicks, [])
-  assert.ok(await terms.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
-  await page.getByRole('button', { name: 'Continue to Freemius' }).tap()
-  await page.waitForTimeout(100)
-  assert.deepEqual(clicks, [offer.url])
-  assert.equal(await terms.getByText(/installed|purchased/i).count(), 0)
+  assert.equal(await page.locator('.pk-offers details > button').count(), 1)
+  const review = async (button, id) => {
+    const n = clicks.length
+    await button.tap()
+    const terms = page.locator('dialog[open] .pk-terms')
+    await terms.waitFor()
+    const copy = await terms.innerText()
+    for (const text of [
+      '35.00',
+      '12 months',
+      'Renews automatically',
+      'email',
+      'Use in posts',
+      'Example refund terms',
+      'Ten illustrations',
+    ])
+      assert.ok(copy.includes(text), text)
+    assert.equal(clicks.length, n)
+    assert.ok(await terms.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+    await terms.getByRole('button', { name: 'Test on Freemius' }).tap()
+    await page.waitForTimeout(100)
+    assert.equal(clicks.length, n + 1)
+    assert.equal(clicks[n], offer(id).url)
+    await page.locator('dialog[open]').last().getByRole('button', { name: 'Close', exact: true }).click()
+  }
+  await review(page.locator('.pk-offers details > button'), 14)
+  await page.goto(app + '/?license_id=100&plan_id=13#settings')
+  const settings = page.locator('.ws-settings')
+  await settings.getByRole('button', { name: 'Account', exact: true }).click()
+  await settings.getByRole('button', { name: 'Manage account' }).click()
+  await page.locator('.plan-current').getByText('Free', { exact: true }).waitFor()
+  for (const [i, name] of ['Mini', 'Max', 'Ultimate'].entries()) {
+    await review(
+      page
+        .locator('.billing article')
+        .filter({ has: page.getByRole('heading', { name, exact: true }) })
+        .getByRole('button', { name: /year/ }),
+      11 + i,
+    )
+  }
+  device = 'android'
+  await page.goto(app + '/?mobile=1#packs')
+  await page.locator('.pack-store').waitFor()
+  assert.equal(await page.locator('.pk-offers').count(), 0)
   console.log(
-    'Preview builds hide sales. Synthetic listing requires terms, valid address and deliberate exit.',
+    'All three annual plans and one pack reviewed. Checkout captured locally. Redirect grants nothing. Mobile hidden.',
   )
 } finally {
   await browser.close()

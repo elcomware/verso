@@ -2585,8 +2585,8 @@
         "id": "M30",
         "title": "Annual Freemius checkout by offer",
         "stories": "EW-101, EW-102, EW-105, EW-131, EW-135",
-        "status": "Backlog",
-        "check": "Each paid plan and separately sold pack maps to its own validated annual offer. Check annual disclosures, correct checkout destination, emailed key handling and closed sales on unapproved channels. No activation from a redirect."
+        "status": "Active",
+        "check": "Each paid plan and separately sold pack maps to its own validated annual offer. Check annual disclosures, correct checkout destination, emailed key handling and closed sales on unapproved channels. No activation from a redirect. Server race tests cover operator-only sandbox configuration, price drift, invalid terms and channels. The 320px pack-offers browser fixture captured the destinations for three plans and one independent pack without navigation. The redirect stayed Free, a simulated Android client hid listings and malformed offers were excluded. Dashboard required sign-in. No provider session, email, charge or store approval verified."
       },
       {
         "id": "M31",

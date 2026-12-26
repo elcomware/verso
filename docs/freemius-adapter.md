@@ -1,5 +1,15 @@
 # Freemius activation for Social Studio
 
+## Annual offer pilot · private accounts only
+
+The account host can opt into a separate sandbox registry with `STUDIO_ACCOUNTS_ANNUAL_SANDBOX`. Leave it unset by default. This requires sandbox mode with all legacy provider settings unset. The file must be operator-only (0600) and outside the source tree. Never ship it. The JSON object contains `products` (numeric product ID strings mapped to private product API tokens) and `offers` (the same offer names as the published policy). Each record includes the exact five policy fields, `channel` (Web, linux, darwin or windows), `contents`, `uses`, `refund`, `sandbox` and `context`. Only enable a test listing after checking the [hosted checkout](https://freemius.com/help/documentation/checkout/integration/hosted-checkout/) in the dashboard for a single annual price with identical renewal terms. The last two strings are the temporary [sandbox parameters](https://freemius.com/help/documentation/checkout/integration/testing/), never product secret keys. Only USD, EUR and GBP are supported in this pilot.
+
+The host constructs a fixed destination for the product, plan, currency and annual cycle. It sends no product token. Changed mappings or amounts suppress that listing until reapproved. The editor displays the annual total, renewal conditions, rights and key instructions before opening the sandbox. Mobile and commercial clients have no sandbox checkout. A browser return changes nothing. The operator terms must match the intended locale. The old one-time shelf is no longer displayed.
+
+Private fixtures exercise link selection without visiting checkout. Dashboard login, product type, actual price selection, effective annual cycle, email delivery and renewal remain external checks. Do not enable sales.
+
+## Historical direct adapter
+
 **Implementation status.** This page documents the current pilot. [M27–M33](monetization.md) specify the next phase. The single checkout setting and one-off pack labels below do not implement annual checkout for every offer. Do not enable production sales to test this work.
 
 The adapter covers one directly distributed desktop or loopback web installation per Studio data directory. It verifies existing customer keys. [Dashboard setup and pricing](monetization.md) cover creating the App product, checkout and purchase tests. No payment is taken by any activation route.

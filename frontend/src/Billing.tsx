@@ -6,6 +6,7 @@ import { isTier, planName, type Plan, type Tier } from './plans'
 import { PlanList } from './PlanList'
 import { PlanAdmin } from './PlanAdmin'
 type Status = {
+  annual?: Record<string, import('./pro/PackOffers').Annual>
   matrix?: import('./plans').Matrix
   policyVersion?: number
   planOwner?: boolean

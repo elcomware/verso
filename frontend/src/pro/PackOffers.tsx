@@ -1,94 +1,150 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowUpRight, ShoppingBag } from 'lucide-react'
-import { desktop, native, studioFetch, validCheckout, openCheckout } from '../platform'
+import { desktop, native, validSandboxCheckout, openCheckout } from '../platform'
+import { usePolicy } from '../Policy'
 import { Dialog } from './UI'
 
-const details = {
-  contents: 'Included files',
-  uses: 'Allowed uses',
-  ownership: 'Ownership and licence',
-  delivery: 'Delivery and activation',
-  refund: 'Refunds',
-} as const
-type Offer = Record<keyof typeof details | 'url' | 'name' | 'price' | 'version', string>
-function listed(row: unknown): row is Offer {
-  if (!row || typeof row !== 'object') return false
-  const o = row as Record<string, unknown>
-  return (
-    ['name', 'price', 'version', ...Object.keys(details)].every(
-      (key) => typeof o[key] === 'string' && o[key].trim().length > 0 && o[key].length <= 800,
-    ) &&
-    typeof o.url === 'string' &&
-    validCheckout(o.url)
-  )
+export type Annual = {
+  product: number
+  plan: number
+  price: number
+  currency: string
+  annualMinor: number
+  url: string
+  uses: string
+  contents: string
+  refund: string
 }
 
-// Separate purchases never use the plan shelf or turn a browser return into an entitlement.
-export function PackOffers() {
-  const [catalog, list] = useState<Offer[]>([])
-  const [item, show] = useState<Offer>()
-  const [error, failed] = useState(false)
-  useEffect(() => {
-    if (native && !desktop) return
-    let current = true
-    void studioFetch('/api/pack-catalog')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data) => {
-        if (current && Array.isArray(data)) list(data.filter(listed))
-      })
-      .catch(() => {})
-    return () => {
-      current = false
-    }
-  }, [])
-  if (!catalog.length) return null
+function listed(o?: Annual): o is Annual {
+  if (
+    !o ||
+    (native && !desktop) ||
+    ![o.product, o.plan, o.price, o.annualMinor].every((v) => Number.isSafeInteger(v) && v > 0) ||
+    !['USD', 'GBP', 'EUR'].includes(o.currency) ||
+    ![o.uses, o.contents, o.refund].every(
+      (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 600,
+    )
+  )
+    return false
   return (
-    <section className="pk-offers" aria-label="Separate purchases">
-      <details>
-        <summary>Individual purchases ({catalog.length})</summary>
-        <p>Sold separately from Studio subscriptions. Review the licence before checkout.</p>
-        {catalog.map((o) => (
-          <button
-            key={o.name}
-            onClick={() => {
-              failed(false)
-              show(o)
-            }}
-          >
+    typeof o.url === 'string' &&
+    validSandboxCheckout(o.url) &&
+    o.url.startsWith(
+      'https://checkout.freemius.com/product/' +
+        o.product +
+        '/plan/' +
+        o.plan +
+        '/currency/' +
+        o.currency.toLowerCase() +
+        '/',
+    )
+  )
+}
+export function AnnualButton({ offerKey }: { offerKey: string }) {
+  const { annual, fr } = usePolicy()
+  const item = annual?.[offerKey]
+  const [selected, select] = useState('')
+  const [error, failed] = useState(false)
+  if (!listed(item)) return null
+  const pack = offerKey.startsWith('pack.')
+  const name = pack ? offerKey.slice(5) : offerKey[0].toUpperCase() + offerKey.slice(1)
+  const total = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', {
+    style: 'currency',
+    currency: item.currency,
+    currencyDisplay: 'code',
+  }).format(item.annualMinor / 100)
+  const snapshot = JSON.stringify(item)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          failed(false)
+          select(snapshot)
+        }}
+      >
+        {pack && (
+          <>
             <ShoppingBag />
-            <strong>{o.name}</strong>
-            <span>{o.price}</span>
-            <ArrowUpRight />
-          </button>
-        ))}
-      </details>
-      {item && (
-        <Dialog title={item.name} close={() => show(undefined)} width={530}>
-          <div className="pk-terms">
-            <b>{item.price} · One-time purchase</b>
-            <p>Version {item.version} · Sold separately</p>
+            <strong>{name}</strong>
+          </>
+        )}
+        <span>
+          {total} {fr ? '/ an' : '/ year'}
+        </span>
+        <ArrowUpRight size={15} />
+      </button>
+      {selected === snapshot && (
+        <Dialog title={name} close={() => select('')} width={500}>
+          <div className="pk-terms" lang={fr ? 'fr' : 'en'}>
+            <b>
+              {total} · {fr ? '12 mois · Test sans débit' : '12 months · Sandbox only'}
+            </b>
+            <p>
+              {fr
+                ? 'Renouvellement automatique chaque année au même tarif sauf résiliation avant le renouvellement. Vérifiez les taxes et le total sur Freemius.'
+                : 'Renews automatically each year at this price unless cancelled before renewal. Confirm tax and total on Freemius.'}
+            </p>
+            {pack && (
+              <p>
+                {fr
+                  ? 'Ce pack se renouvelle indépendamment de votre abonnement Studio.'
+                  : 'This pack renews separately from your Studio plan.'}
+              </p>
+            )}
             <dl>
-              {Object.entries(details).map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>{item[key as keyof typeof details]}</dd>
-                </div>
-              ))}
+              <dt>{fr ? 'Contenu' : 'Included'}</dt>
+              <dd>{item.contents}</dd>
+              <dt>{fr ? 'Droits d’utilisation' : 'Usage rights'}</dt>
+              <dd>{item.uses}</dd>
+              <dt>{fr ? 'Remboursements' : 'Refunds'}</dt>
+              <dd>{item.refund}</dd>
             </dl>
-            <p>Confirm the final amount on Freemius. Opening checkout does not install a pack.</p>
-            {error && <p role="alert">Checkout could not open. Please try again.</p>}
+            <p>
+              {fr
+                ? 'Utilisez votre adresse Studio. Saisissez la clé reçue par e-mail dans votre compte. Seule la vérification de la licence active vos droits.'
+                : 'Use your Studio email. Enter the emailed key in your account. Access starts after licence verification.'}
+            </p>
+            {error && (
+              <p role="alert">
+                {fr ? 'Ouverture impossible. Réessayez.' : 'Checkout could not open. Please try again.'}
+              </p>
+            )}
             <button
+              type="button"
               className="sb dark"
               onClick={() => {
                 failed(false)
                 void openCheckout(item.url).catch(() => failed(true))
               }}
             >
-              Continue to Freemius <ArrowUpRight />
+              {fr ? 'Tester avec Freemius' : 'Test on Freemius'} <ArrowUpRight />
             </button>
           </div>
         </Dialog>
       )}
+    </>
+  )
+}
+
+export function PackOffers() {
+  const { annual, fr } = usePolicy()
+  const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && listed(annual?.[k]))
+  if (!keys.length) return null
+  return (
+    <section className="pk-offers">
+      <details>
+        <summary>
+          {fr ? 'Packs annuels' : 'Annual packs'} ({keys.length})
+        </summary>
+        <p>
+          {fr ? 'Abonnements indépendants · Test privé' : 'Separate subscriptions · Private sandbox'}
+        </p>
+        {keys.map((k) => (
+          <AnnualButton key={k} offerKey={k} />
+        ))}
+      </details>
     </section>
   )
 }

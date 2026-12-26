@@ -1,3 +1,4 @@
+import { AnnualButton } from './pro/PackOffers'
 import { usePolicy } from './Policy'
 import { Check, FileImage, GalleryHorizontalEnd, Clapperboard, CalendarClock } from 'lucide-react'
 import { benefits, plans, type Plan } from './plans'
@@ -55,6 +56,7 @@ export function PlanList({ current, preview, compact = false }: Props) {
                 </li>
               ))}
             </ul>
+            {!active && !preview && name !== 'Free' && <AnnualButton offerKey={name.toLowerCase()} />}
             {preview && (
               <button
                 type="button"

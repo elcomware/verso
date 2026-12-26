@@ -215,8 +215,11 @@ export const desktopWindow: WindowPort = {
 export function validCheckout(url: string) {
   return /^https:\/\/checkout\.freemius\.com\/product\/\d+\/plan\/\d+\/$/.test(url)
 }
+export function validSandboxCheckout(url: string) {
+  return /^https:\/\/checkout\.freemius\.com\/product\/[1-9]\d*\/plan\/[1-9]\d*\/currency\/(usd|eur|gbp)\/\?billing_cycle=12&sandbox=[a-f0-9]{32}&s_ctx_ts=[1-9]\d{0,18}$/.test(url)
+}
 export async function openCheckout(url: string) {
-  if (!validCheckout(url)) throw Error('Invalid checkout address.')
+  if (!validCheckout(url) && !validSandboxCheckout(url)) throw Error('Invalid checkout address.')
   if (!native) window.open(url, '_blank', 'noopener,noreferrer')
   else if (desktop) await (await import('@wailsio/runtime')).Browser.OpenURL(url)
 }

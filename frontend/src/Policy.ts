@@ -1,7 +1,12 @@
 import { createContext, useContext } from 'react'
 import { plans, type Plan, type Matrix, includesPlan, pageLimit } from './plans'
 
-export function policy(plan: Plan, matrix?: Matrix) {
+export function policy(
+  plan: Plan,
+  matrix?: Matrix,
+  annual?: Record<string, import('./pro/PackOffers').Annual>,
+  fr = false,
+) {
   const rules = matrix?.[plan.toLowerCase()]
   const enabled = (key: string, minimum: Plan = 'Free') =>
     matrix ? rules?.[key] === 1 : includesPlan(plan, minimum)
@@ -15,7 +20,7 @@ export function policy(plan: Plan, matrix?: Matrix) {
     plans.filter((p) => matrix?.[p.toLowerCase()]?.[key] === 1).join(', ') || 'Unavailable'
   const exportPlans = (kind: string, count: number) =>
     plans.filter((p) => policy(p, matrix).exportable(kind, count)).join(', ') || 'Unavailable'
-  return { matrix, enabled, pages, exportable, unlock, exportPlans, rules }
+  return { annual, fr, matrix, enabled, pages, exportable, unlock, exportPlans, rules }
 }
 export const PolicyContext = createContext(policy('Free'))
 export const usePolicy = () => useContext(PolicyContext)

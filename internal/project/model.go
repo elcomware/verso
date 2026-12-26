@@ -1,0 +1,90 @@
+// Package project defines the portable studio format without storage or transport dependencies.
+package project
+
+import (
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+)
+
+const Version = "1.0.0-alpha.1"
+const MaxBytes = 16 << 20
+
+var (
+	ErrInvalid  = errors.New("invalid project, size or schema version")
+	ErrConflict = errors.New("another window saved this project first")
+	ErrMissing  = errors.New("project not found")
+	validID     = regexp.MustCompile("^[a-zA-Z0-9_-]{1,64}$")
+)
+
+type Copy struct {
+	Label   string `json:"label"`
+	Title   string `json:"title"`
+	Body    string `json:"body"`
+	Footer  string `json:"footer"`
+	Caption string `json:"caption"`
+	Alt     string `json:"alt"`
+}
+type Page struct {
+	ID       string  `json:"id"`
+	Style    int     `json:"style"`
+	Light    bool    `json:"light"`
+	Accent   string  `json:"accent"`
+	Picture  string  `json:"picture"`
+	Zoom     float64 `json:"zoom"`
+	Shade    float64 `json:"shade"`
+	X        float64 `json:"x"`
+	Y        float64 `json:"y"`
+	Size     float64 `json:"size"`
+	Align    string  `json:"align"`
+	Logo     string  `json:"logo"`
+	Duration int     `json:"duration"`
+	EN       Copy    `json:"en"`
+	FR       Copy    `json:"fr"`
+}
+type Project struct {
+	Schema   int       `json:"schema"`
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Revision int64     `json:"revision"`
+	Updated  time.Time `json:"updated"`
+	Locale   string    `json:"locale"`
+	Format   string    `json:"format"`
+	Pages    []Page    `json:"pages"`
+}
+type Summary struct {
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Revision int64     `json:"revision"`
+	Updated  time.Time `json:"updated"`
+}
+
+func ValidID(id string) bool { return validID.MatchString(id) }
+func (p Project) Validate() error {
+	if !ValidID(p.ID) || p.Schema != 1 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
+		return ErrInvalid
+	}
+	switch p.Format {
+	case "portrait", "square", "story", "wide", "landscape", "pin", "cover":
+	default:
+		return ErrInvalid
+	}
+	seen := map[string]bool{}
+	for _, v := range p.Pages {
+		if !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 5 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
+			return ErrInvalid
+		}
+		if v.Align != "left" && v.Align != "center" || v.Logo != "mark" && v.Logo != "full" && v.Logo != "none" {
+			return ErrInvalid
+		}
+		if v.Accent != "gold" && v.Accent != "silver" && v.Accent != "bronze" {
+			return ErrInvalid
+		}
+		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
+			return ErrInvalid
+		}
+		seen[v.ID] = true
+	}
+	return nil
+}

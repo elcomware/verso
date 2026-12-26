@@ -1,0 +1,120 @@
+// Package publishing wires the single-user queue to HTTP, SQLite and the
+// configured outbound providers. The caller owns the mux and database.
+package publishing
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"mime"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/elcomware/social-studio/internal/publishing/core"
+)
+
+// Mount starts the durable queue. Stop it before closing the database.
+func Mount(mux *http.ServeMux, db *sql.DB) (stop func(), err error) {
+	s := store{db}
+	if err = s.init(); err != nil {
+		return nil, err
+	}
+	q := core.Queue{Store: s, Providers: configured(), Now: time.Now}
+	register(mux, q)
+	return start(q, time.Second), nil
+}
+
+func start(q core.Queue, interval time.Duration) func() {
+	ctx, cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	// The networks run independently. A slow upload must not stall a
+	// manual handoff or a post to another provider.
+	worker := func(f func() error) {
+		wg.Go(func() {
+			tick := time.NewTicker(interval)
+			defer tick.Stop()
+			for ctx.Err() == nil {
+				if err := f(); err != nil && ctx.Err() == nil {
+					log.Print("Publishing queue could not update local storage.")
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-tick.C:
+				}
+			}
+		})
+	}
+	worker(func() error { return q.Store.Advance(ctx, q.Now().UTC()) })
+	for _, channel := range []string{"mastodon", "bluesky", "linkedin"} {
+		worker(func() error { return q.Dispatch(ctx, channel) })
+	}
+	return func() { cancel(); wg.Wait() }
+}
+
+func reply(w http.ResponseWriter, v any, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err != nil {
+		code := 400
+		switch err {
+		case core.ErrMissing:
+			code = 404
+		case core.ErrConflict:
+			code = 409
+		case core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
+		default:
+			code = 500
+			err = errors.New("could not access the delivery queue")
+		}
+		w.WriteHeader(code)
+		v = map[string]string{"error": err.Error()}
+	}
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func register(mux *http.ServeMux, q core.Queue) {
+	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, q.Channels(), nil)
+	})
+	mux.HandleFunc("GET /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
+		items, err := q.Store.List(r.Context())
+		reply(w, items, err)
+	})
+	mux.HandleFunc("GET /api/deliveries/{id}/media", func(w http.ResponseWriter, r *http.Request) {
+		image, err := q.Store.Media(r.Context(), r.PathValue("id"))
+		reply(w, map[string]string{"image": image}, err)
+	})
+	mux.HandleFunc("DELETE /api/deliveries/{id}", func(w http.ResponseWriter, r *http.Request) {
+		err := q.Store.Cancel(r.Context(), r.PathValue("id"))
+		reply(w, map[string]string{"status": core.Cancelled}, err)
+	})
+	mux.HandleFunc("POST /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID, Channel, Project, ScheduledAt, Caption, Alt, Image, Account string
+			Auto                                                            bool
+		}
+		mimeType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<20))
+		dec.DisallowUnknownFields()
+		if mimeType != "application/json" || dec.Decode(&body) != nil || dec.Decode(new(any)) != io.EOF {
+			reply(w, nil, core.ErrInvalid)
+			return
+		}
+		v := core.Snapshot{ID: body.ID, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
+		if body.ScheduledAt != "" {
+			t, err := time.Parse(time.RFC3339, body.ScheduledAt)
+			if err != nil || t.IsZero() {
+				reply(w, nil, core.ErrTime)
+				return
+			}
+			v.ScheduledAt = t
+		}
+		item, err := q.Schedule(r.Context(), v)
+		reply(w, item, err)
+	})
+}

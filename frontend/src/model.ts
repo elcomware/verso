@@ -1,0 +1,48 @@
+export type Copy={label:string; title:string;body:string;footer:string;caption:string;alt:string}
+export type Page={id:string;style:number;light:boolean;accent:'gold'|'silver'|'bronze';picture:string;zoom:number;shade:number;x:number;y:number;size:number;align:'left'|'center';logo:'full'|'mark'|'none';duration:number;en:Copy;fr:Copy}
+export type Locale='en'|'fr'
+export type Summary={id:string;revision:number;updated:string;name:string}
+export type Project=Summary & {schema:1;locale:Locale;pages:Page[];format:Format}
+export type Format=keyof typeof formats
+export const formats={
+ portrait:[1080,1350,'Portrait','LinkedIn, Instagram'],
+ square:[1080,1080,'Square','Instagram, Facebook'],
+ story:[1080,1920,'Story','Reels, Shorts, TikTok'],
+ wide:[1200,630,'Link preview','Facebook, LinkedIn'],
+ landscape:[1920,1080,'Landscape','YouTube, X'],
+ pin:[1000,1500,'Pin','Pinterest'],
+ cover:[1584,396,'Cover','LinkedIn profile']
+} as const
+export const families=['Interlock','Contour','Grid','Orbit','Panels','Horizon']
+export const accents={gold:'#D4A853',silver:'#C4CBD4',bronze:'#B88746'}
+export function id(){return Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('')}
+const copy=(label:string,title:string,body:string,footer='elcomware.com'):Copy=>({label,title,body,footer,caption:[title.replaceAll('\n',' '),body].join('\n\n'),alt:''})
+export const templates=[
+ {name:'Studio introduction',en:copy('DESIGN & TECHNOLOGY','Built for how\nyou work.','Custom digital tools that make everyday work easier.'),fr:copy('DESIGN & TECHNOLOGIE','Pensé pour\nvotre façon\nde travailler.','Des outils numériques sur mesure pour simplifier votre quotidien.')},
+ {name:'Founder’s note',en:copy('A FOUNDER’S NOTE','Listen first.\nThen build.','Every good solution starts with an honest conversation.'),fr:copy('LE MOT DU FONDATEUR','Écouter avant\nde créer.','Toute bonne solution commence par un dialogue sincère.')},
+ {name:'Website checklist',en:copy('WEBSITE CHECKLIST','After the\nhomepage,\nwhat next?','Three questions to ask about your website.'),fr:copy('VOTRE SITE WEB','Après la page\nd’accueil,\net ensuite ?','Trois questions à vous poser sur votre site.')},
+ {name:'Impact in numbers',en:copy('OUR APPROACH','03 steps.\nOne purpose.','Discover what’s needed. Develop a solution. Deploy it with care.'),fr:copy('NOTRE APPROCHE','03 étapes.\nUn objectif.','Découvrir les besoins. Développer la solution. La déployer avec soin.')},
+ {name:'Brand spotlight',en:copy('BRAND & IDENTITY','Make every\ndetail count.','From your letterhead to your website, every touchpoint tells your story.'),fr:copy('IDENTITÉ DE MARQUE','Chaque détail\ncompte.','Du papier à en-tête à votre site, chaque détail raconte votre histoire.')},
+ {name:'Conversation starter',en:copy('LET’S TALK','What would\nmake work\neasier?','Tell us about one task you would love to simplify.'),fr:copy('PARLONS-EN','Comment vous\nfaciliter le\ntravail ?','Parlez-nous d’une tâche que vous aimeriez simplifier.')}
+]
+export function makePage(index=0):Page{
+ const t=templates[index]
+ return {id:id(),style:index,light:index%2===1,accent:'gold',picture:'',zoom:100,shade:65,x:8,y:31,size:98,align:'left',logo:'full',duration:5,en:{...t.en},fr:{...t.fr}}
+}
+export function createProject():Project{return {schema:1,id:id(),name:'Elcomware introduction',revision:0,updated:new Date().toISOString(),locale:'en',format:'portrait',pages:[makePage()]}}
+export function clonePage(page:Page){return {...page,id:id()}}
+export function importProject(text:string):Project{
+ const p=JSON.parse(text)
+ if(!p||p.schema!==1||typeof p.name!=='string'||!Object.hasOwn(formats,p.format)||!['en','fr'].includes(p.locale)||!Array.isArray(p.pages)||!p.pages.length||p.pages.length>20)throw Error('Choose a valid Social Studio project.')
+ const ids=new Set<string>()
+ for(const pg of p.pages){
+  if(!pg||typeof pg.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id)||ids.has(pg.id))throw Error('Invalid page identifier.')
+  ids.add(pg.id)
+  if(typeof pg.light!=='boolean'||!['left','center'].includes(pg.align)||!['mark','full','none'].includes(pg.logo))throw Error('Invalid page style.')
+  if(pg.x<0||pg.x>90||pg.y<0||pg.y>90||pg.size<32||pg.size>150||pg.zoom<50||pg.zoom>160||!Number.isInteger(pg.duration)||pg.duration<1||pg.duration>15||pg.shade<0||pg.shade>100)throw Error('Layout outside the supported range.')
+  if(!Number.isInteger(pg.style)||!families[pg.style]||!Object.hasOwn(accents,pg.accent)||typeof pg.picture!=='string'||(pg.picture&&!pg.picture.startsWith('data:image/jpeg;base64,')))throw Error('This page has unsupported media or styling.')
+  for(const key of ['x','y','shade','zoom','size','duration'])if(!Number.isFinite(pg[key]))throw Error('Invalid layout settings.')
+  for(const lang of ['en','fr'])for(const key of Object.keys(templates[0].en))if(typeof pg[lang]?.[key]!=='string')throw Error('Missing text field.')
+ }
+ return {...p,name:p.name.slice(0,78)+' (copy)',updated:new Date().toISOString(),revision:0,id:id()}
+}

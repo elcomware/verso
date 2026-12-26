@@ -1,0 +1,181 @@
+package native
+
+import (
+	"context"
+	"encoding/base64"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestDispatch(t *testing.T) {
+	for _, tc := range []struct{ method, route, body string }{
+		{"GET", "/api/health", ""},
+		{"GET", "/api/projects", ""},
+		{"GET", "/api/projects/first", ""},
+		{"PUT", "/api/projects/first", `{"title":"One"}`},
+		{"DELETE", "/api/projects/first", ""},
+		{"GET", "/api/channels", ""},
+		{"GET", "/api/deliveries", ""},
+		{"GET", "/api/deliveries/123/media", ""},
+		{"POST", "/api/deliveries", `{"title":"Post"}`},
+		{"DELETE", "/api/deliveries/123", ""},
+	} {
+		t.Run(tc.method+" "+tc.route, func(t *testing.T) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.RequestURI() != tc.route || r.Host != "localhost" || r.Method != tc.method {
+					t.Fatalf("unexpected request %v", r)
+				}
+				if r.Header.Get("Cookie") != "" || r.Header.Get("If-Match") != "5" {
+					t.Fatalf("unexpected request headers %v", r.Header)
+				}
+				if body, err := io.ReadAll(r.Body); err != nil || string(body) != tc.body {
+					t.Fatalf("bad body %q (%v)", body, err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusConflict)
+				io.WriteString(w, `{"error":"conflict"}`)
+			})
+			reply, err := Dispatch(context.Background(), handler, tc.method, tc.route, tc.body,
+				map[string]string{"cookie": "other", "if-match": "5"})
+			if err != nil || reply.Status != http.StatusConflict || reply.Body != `{"error":"conflict"}` || reply.Headers["Content-Type"] != "application/json" {
+				t.Fatalf("unexpected reply %+v (%v)", reply, err)
+			}
+		})
+	}
+}
+
+func TestRejectInvalidRequests(t *testing.T) {
+	for _, tc := range []struct{ method, route, body string }{
+		{"GET", "https://example.org/api/projects", ""},
+		{"GET", "//example.org/api/health", ""},
+		{"GET", "/", ""},
+		{"GET", "/api/%2e%2e/other", ""},
+		{"CONNECT", "/api/health", ""},
+		{"PUT", "/api/projects/123", strings.Repeat("a", (16<<20)+1)},
+	} {
+		if _, err := Dispatch(context.Background(), nil, tc.method, tc.route, tc.body, nil); err == nil {
+			t.Errorf("accepted %s %s", tc.method, tc.route)
+		}
+	}
+}
+
+func TestExportTransaction(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "post.png")
+	if err := os.WriteFile(path, []byte("older"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out := Exporter{Choose: func(string) (string, error) { return path, nil }}
+	chunk := base64.StdEncoding.EncodeToString([]byte("new"))
+	begin := func() {
+		t.Helper()
+		if ok, err := out.Begin("post.png", 6); !ok || err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		if err := out.Append(0, chunk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(expected string) {
+		t.Helper()
+		b, err := os.ReadFile(path)
+		if err != nil || string(b) != expected {
+			t.Fatalf("unexpected file %q (%v)", b, err)
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 1 {
+			t.Fatalf("stale temporary files: %v (%v)", entries, err)
+		}
+	}
+	begin()
+	if ok, err := out.Begin("again.png", 1); ok || err == nil {
+		t.Fatal("allowed simultaneous export")
+	}
+	if err := out.Append(0, chunk); err == nil {
+		t.Fatal("accepted duplicate chunk")
+	}
+	if err := out.Append(3, "bad"); err == nil {
+		t.Fatal("accepted bad base64")
+	}
+	if _, err := out.Finish(); err == nil {
+		t.Fatal("accepted incomplete export")
+	}
+	out.Abort()
+	check("older")
+	begin()
+	if err := out.Append(3, chunk); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := out.Finish(); err != nil || result != "saved" {
+		t.Fatalf("%s %v", result, err)
+	}
+	check("newnew")
+}
+
+func TestMobileHandoff(t *testing.T) {
+	dir := t.TempDir()
+	old := filepath.Join(dir, "exports", "handoff-old")
+	if err := os.MkdirAll(old, 0700); err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().Add(-25 * time.Hour)
+	if err := os.Chtimes(old, past, past); err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	out := Exporter{Choose: ShareFolder(dir), Share: func(path, mime string) error {
+		called = true
+		if filepath.Base(path) != "Post 1.mp4" || filepath.Dir(filepath.Dir(path)) != filepath.Join(dir, "exports") || mime != "video/mp4" {
+			t.Fatalf("unexpected handoff %s %s", path, mime)
+		}
+		b, err := os.ReadFile(path)
+		if err != nil || string(b) != "abc" {
+			t.Fatalf("unexpected file %s %v", b, err)
+		}
+		return nil
+	}}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatalf("previous handoff retained: %v", err)
+	}
+	if ok, err := out.Begin("Post 1.mp4", 3); !ok || err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if err := out.Append(0, "YWJj"); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := out.Finish(); result != "shared" || err != nil || !called {
+		t.Fatalf("%s %v", result, err)
+	}
+}
+
+func TestRejectInvalidExports(t *testing.T) {
+	out := Exporter{}
+	for _, name := range []string{"../post.png", "a\\b.zip", "file:post.png", "post", "file.exe", ""} {
+		if ok, err := out.Begin(name, 3); err == nil || ok {
+			t.Errorf("accepted %q", name)
+		}
+	}
+	if ok, err := out.Begin("post.png", 0); err == nil || ok {
+		t.Fatal("empty export")
+	}
+	out.Choose = func(string) (string, error) { return "", nil }
+	if ok, err := out.Begin("post.png", 3); err != nil || ok {
+		t.Fatal("file dialog cancellation should succeed without creating a file")
+	}
+}
+
+func TestNoImplicitOverwrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "design")
+	if err := os.WriteFile(path+".jpg", []byte("existing"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out := Exporter{Choose: func(string) (string, error) { return path, nil }}
+	if ok, err := out.Begin("design.jpg", 3); ok || err == nil {
+		t.Fatal("allowed replacing a destination the user did not choose")
+	}
+}

@@ -1,0 +1,13 @@
+version: '3'
+# Wails invokes these as dependencies of the native mobile builds. Use the
+# exact frontend tested in the parent build and verify locked Go modules.
+tasks:
+  go:mod:tidy:
+    cmds:
+      - go mod verify
+  build:frontend:
+    preconditions:
+      - sh: test -s frontend/dist/index.html
+        msg: Run npm ci and npm run build inside frontend first.
+    cmds:
+      - test -s frontend/dist/index.html

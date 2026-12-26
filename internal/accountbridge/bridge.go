@@ -175,12 +175,16 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 	if v.AnnualMode && s.valid() && v.AccountID == s.AccountID {
 		out["annualMode"] = true
 		out["packs"] = v.activePacks(time.Now())
+		issues := v.packIssues(time.Now())
+		if len(issues) != 0 {
+			out["packIssues"] = issues
+		}
 	}
 	if !b.config.Mobile && !b.config.Commercial && v.Sandbox && s.valid() && v.AccountID == s.AccountID {
 		listings := map[string]plans.Listing{}
 		redeem := []string{}
 		for key, l := range v.Annual {
-			if !l.Valid(key) || l.Channel != b.config.Device || (l.Devices != 0 && l.Devices != v.DeviceLimit) {
+			if v.PackIssues[key] != "" || !l.Valid(key) || l.Channel != b.config.Device || (l.Devices != 0 && l.Devices != v.DeviceLimit) {
 				continue
 			}
 			redeem = append(redeem, key)

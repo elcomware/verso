@@ -5,12 +5,14 @@ import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
 import { usePolicy } from './Policy'
 import { PlanList } from './PlanList'
+import { PackRecovery, type Issue } from './PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 type Status = {
   deviceLimit?: number
   devicesUsed?: number
   projectSync?: boolean
   packs?: Record<string, string>
+  packIssues?: Record<string, Issue>
   annualMode?: boolean
   redeem?: string[]
   annual?: Record<string, import('./pro/PackOffers').Annual>
@@ -287,11 +289,12 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const [admin, manage] = useState(false)
   const [key, write] = useState('')
   const [offer, choose] = useState('')
-  const { fr, owned } = usePolicy()
+  const { fr, owned, packIssues } = usePolicy()
+  const paused = Object.keys(packIssues).sort()
   const display = (text: string) => (fr ? (messagesFR.get(text) ?? text) : text)
   const date = (value: string) => new Date(value).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')
   const eligible = (s.redeem ?? [])
-    .filter((k) => !owned[k] && (!s.activated || k.startsWith('pack.')))
+    .filter((k) => !owned[k] && !packIssues[k] && (!s.activated || k.startsWith('pack.')))
     .sort()
   const target = eligible.includes(offer) ? offer : ''
   const [email, setEmail] = useState('')
@@ -686,6 +689,28 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </span>
         </div>
       ))}
+      {paused.length > 0 && (
+        <section className="pack-recovery-list" aria-label={fr ? 'Accès aux packs' : 'Pack access'}>
+          <div role="status">
+            {paused.map((name) => (
+              <PackRecovery key={name} name={name} />
+            ))}
+          </div>
+          <small>
+            {fr
+              ? 'Actualisez vos achats avec votre adresse de facturation. Si le problème persiste, contactez le support avec votre reçu avant tout nouvel achat.'
+              : 'Refresh purchases while signed in with your billing email. If access is still missing, contact support with your receipt before buying again.'}
+          </small>
+          <button
+            type="button"
+            className="lineBtn"
+            disabled={pending || busy}
+            onClick={() => void check()}
+          >
+            {fr ? 'Actualiser mes achats' : 'Refresh purchases'}
+          </button>
+        </section>
+      )}
       {s.error && <p role="alert">{display(s.error)}</p>}
       {!access.preview && <PlanList compact current={access.current} />}
       <small>
@@ -841,7 +866,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           )}
         </>
       )}
-      {!s.preview && (
+      {!s.preview && paused.length === 0 && (
         <button className="lineBtn" disabled={pending} onClick={() => void check()}>
           {fr ? 'Actualiser l’offre' : 'Refresh plan'}
         </button>

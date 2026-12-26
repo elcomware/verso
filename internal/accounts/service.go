@@ -79,6 +79,7 @@ type status struct {
 	DevicesUsed int                      `json:"devicesUsed"`
 	ProjectSync bool                     `json:"projectSync"`
 	AnnualMode  bool                     `json:"annualMode,omitempty"`
+	PackIssues  map[string]string        `json:"packIssues,omitempty"`
 	Packs       map[string]time.Time     `json:"packs,omitempty"`
 	Annual      map[string]plans.Listing `json:"annual,omitempty"`
 	Matrix      plans.Matrix             `json:"matrix"`

@@ -54,6 +54,9 @@ func sandboxFixture(t *testing.T) (*fixture, plans.Policy) {
 		devices := f.s.deviceLimit
 		if strings.HasPrefix(key, "pack.") {
 			o = plans.Offer{Product: 22, Plan: int64(7 + i), Price: int64(15 + i), AnnualMinor: 3500, Currency: "USD"}
+			if key == "pack.Product pulse" {
+				o.Product = 23
+			}
 			p.Offers[key] = o
 			devices = 0
 		}

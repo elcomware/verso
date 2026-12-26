@@ -1626,8 +1626,9 @@
       "points": 5,
       "dependencies": "EW-106",
       "acceptance": "Verify webhook signatures. Replay duplicate and delayed events. Reconcile renewals, paid-through cancellations and refunds against provider records.",
-      "status": "Backlog",
-      "evidence": "The annual sandbox host verifies authority records on refresh. TestAnnualLifecycle covers renewal, paid time after cancellation, duplicate refunds and revocation. Signed notification handling and real sandbox replay remain pending."
+      "status": "Review",
+      "evidence": "Opt-in sandbox event handler checks signed bytes, product and environment. In-process provider tests passed concurrent replay, restart, delayed and duplicated notices, interrupted reads, renewal, paid cancellation and refund. No dashboard webhook is enabled. Authorised provider delivery and actual payloads still need confirmation.",
+      "verification": "internal/accounts/events_test.go and docs/sandbox-events.md"
     },
     {
       "id": "EW-108",
@@ -1995,8 +1996,9 @@
       "points": 5,
       "dependencies": "EW-132, EW-133",
       "acceptance": "Replay a refund twice. Withdraw new use and restore rights for that pack only. Preserve existing work, unrelated packs and the Pro term. Explain recovery to the creator.",
-      "status": "Backlog",
-      "evidence": "TestAnnualLifecycle processes repeated synthetic refunds before the payment row, with the unrelated plan still available. Real provider reconciliation, version retention and customer recovery messaging remain open."
+      "status": "Review",
+      "evidence": "Two separate simulated packs and Mini restored on two sessions. Replayed one signed refund twice. The second pack and plan term remained available. Checked expiry, revocation, provider outage and recovery. Browser checks preserved the edited project, blocked new use, kept included access, displayed English and French recovery steps and restored the original grant after verification. Real provider replay and package version checks remain pending.",
+      "verification": "TestIndependentPackRecovery, TestPackIssueFiltering and frontend/tests/pack-recovery.e2e.mjs"
     },
     {
       "id": "EW-135",
@@ -2184,9 +2186,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 65,
+        "Backlog": 63,
         "Active": 0,
-        "Review": 5,
+        "Review": 7,
         "Blocked": 9,
         "Done": 56
       },
@@ -2594,7 +2596,7 @@
         "title": "Account activation and expiry",
         "stories": "EW-106, EW-107, EW-110, EW-132, EW-133, EW-134",
         "status": "Review",
-        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price, monthly and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed events, real sandbox email and purchases, durable offline restoration and physical devices remain pending."
+        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price, monthly and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Real sandbox delivery, email and purchases, durable offline restoration and physical devices remain pending."
       },
       {
         "id": "M32",

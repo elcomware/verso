@@ -53,3 +53,23 @@ func TestPackOnlyLease(t *testing.T) {
 		t.Fatal("stale pack")
 	}
 }
+
+func TestPackIssueFiltering(t *testing.T) {
+	now := time.Now()
+	s := session{AccountID: strings.Repeat("a", 32), Email: "user@example.test", Token: "fake", Expiry: now.Add(time.Hour)}
+	v := result{AccountID: s.AccountID, Email: s.Email, SessionExpiry: s.Expiry, Configured: true, Tier: plans.Free, Version: 1, Matrix: plans.Default().Matrix, AnnualMode: true,
+		Packs:      map[string]time.Time{"pack.Product pulse": now.Add(time.Hour)},
+		PackIssues: map[string]string{"pack.The ritual": "refund", "pack.Product pulse": "expired", "pack.Studio collection": "raw text", "pack.Unknown": "retry", "publish.now": "inactive"}}
+	if issues := v.packIssues(now); len(issues) != 1 || issues["pack.The ritual"] != "refund" {
+		t.Fatal("unfiltered status")
+	}
+	b := bridge{active: &workspace{session: s}}
+	for _, id := range []string{s.AccountID, strings.Repeat("b", 32)} {
+		v.AccountID = id
+		w := httptest.NewRecorder()
+		b.report(w, v, "")
+		if strings.Contains(w.Body.String(), `"packIssues":{"pack.The ritual":"refund"}`) != (id == s.AccountID) {
+			t.Fatal("missing notice or crossed account")
+		}
+	}
+}

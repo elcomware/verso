@@ -163,6 +163,7 @@ function Studio() {
     accountLanguage === 'fr',
     access.status.packs,
     access.status.signedIn,
+    access.status.packIssues,
   )
   const restricted = (format:string)=>!rights.exportable(format,p.pages.length)
   const timer = useRef<number>(0)

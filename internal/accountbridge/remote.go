@@ -46,6 +46,7 @@ type result struct {
 	DeviceLimit   int                      `json:"deviceLimit"`
 	DevicesUsed   int                      `json:"devicesUsed"`
 	ProjectSync   bool                     `json:"projectSync"`
+	PackIssues    map[string]string        `json:"packIssues,omitempty"`
 	Packs         map[string]time.Time     `json:"packs"`
 	AnnualMode    bool                     `json:"annualMode"`
 	Annual        map[string]plans.Listing `json:"annual"`

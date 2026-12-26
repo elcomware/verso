@@ -66,9 +66,18 @@ func (s *service) link(ctx context.Context, st status, key, secret string) (purc
 func (s *service) restoreAnnual(ctx context.Context, st status, action, key, secret string) (status, error) {
 	st.Configured = true
 	st.Packs = map[string]time.Time{}
+	st.PackIssues = map[string]string{}
 	var linked purchase
 	var proof Grant
 	var err error
+	// An accepted event racing a read or activation invalidates only proof
+	// collected before that event for this particular product and licence.
+	var sequence int64
+	if s.annual.eventGate != nil {
+		if err := s.db.QueryRowContext(ctx, "SELECT coalesce(max(seq),0) FROM annual_events").Scan(&sequence); err != nil {
+			return st, err
+		}
+	}
 	if action == "activate" {
 		linked, proof, err = s.link(ctx, st, key, secret)
 		if err != nil {
@@ -127,8 +136,11 @@ func (s *service) restoreAnnual(ctx context.Context, st status, action, key, sec
 	for range purchases {
 		c := <-results
 		p, g := c.p, c.g
-		var one int
-		err := s.db.QueryRowContext(ctx, "SELECT 1 FROM annual_grants WHERE account=? AND slot=? AND offer=? AND reference=? AND product=?", st.AccountID, p.slot, p.key, p.ref, id(p.terms.Product)).Scan(&one)
+		var changed bool
+		err := s.db.QueryRowContext(ctx, `SELECT EXISTS(
+ SELECT 1 FROM annual_events e WHERE e.product=g.product AND e.reference=g.reference AND e.seq>?
+ ) FROM annual_grants g WHERE account=? AND slot=? AND offer=? AND reference=? AND product=?`,
+			sequence, st.AccountID, p.slot, p.key, p.ref, id(p.terms.Product)).Scan(&changed)
 		if err == sql.ErrNoRows {
 			continue
 		}
@@ -138,9 +150,25 @@ func (s *service) restoreAnnual(ctx context.Context, st status, action, key, sec
 		if p.slot == "plan" {
 			st.Activated = true
 		}
+		if changed && s.annual.eventGate != nil {
+			c.err = errProvider
+		}
 		if c.err != nil || g.ID != p.ref || !s.now().Before(g.ExpiresAt) {
-			if c.err != nil && !errors.Is(c.err, ErrIneligible) {
+			issue := "inactive"
+			switch {
+			case errors.Is(c.err, errRefund):
+				issue = "refund"
+			case errors.Is(c.err, errTermEnded):
+				issue = "expired"
+			case c.err != nil && !errors.Is(c.err, ErrIneligible):
+				issue = "retry"
 				st.Error = "Some purchases could not be verified. Refresh to retry."
+			}
+			if strings.HasPrefix(p.key, "pack.") && p.slot == p.key {
+				st.PackIssues[p.key] = issue
+				// An existing licence occupies this slot even while paused.
+				// Do not offer a duplicate purchase or a second activation.
+				delete(st.Annual, p.key)
 			}
 			continue
 		}

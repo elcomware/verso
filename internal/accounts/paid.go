@@ -3,10 +3,16 @@ package accounts
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math/big"
 	"net/url"
 	"strings"
 	"time"
+)
+
+var (
+	errTermEnded = fmt.Errorf("annual term ended: %w", ErrIneligible)
+	errRefund    = fmt.Errorf("refund reported: %w", ErrIneligible)
 )
 
 // A subscription can be cancelled and still have paid time remaining.
@@ -58,7 +64,10 @@ func providerTime(val string) (time.Time, error) {
 // on clients and the order of notification delivery cannot mint grants.
 func (f *freemius) paid(ctx context.Context, l license, end time.Time) error {
 	now := f.now()
-	if !end.After(now) || l.Pricing.String() != id(f.annual.Price) {
+	if !end.IsZero() && !end.After(now) {
+		return errTermEnded
+	}
+	if end.IsZero() || l.Pricing.String() != id(f.annual.Price) {
 		return ErrIneligible
 	}
 	var list struct {
@@ -91,6 +100,9 @@ func (f *freemius) paid(ctx context.Context, l license, end time.Time) error {
 		return ErrIneligible
 	}
 	for _, p := range list.Payments {
+		if p.Kind == "refund" && p.Bound == latest.ID {
+			return errRefund
+		}
 		if p.Kind != "payment" && (p.Bound == latest.ID || p.License == l.ID && !positive(p.Bound.String())) {
 			return ErrIneligible
 		}

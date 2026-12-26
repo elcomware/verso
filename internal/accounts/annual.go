@@ -19,9 +19,11 @@ type approval struct {
 	Context string `json:"context"`
 }
 type registry struct {
-	transport http.RoundTripper
-	Products  map[string]string   `json:"products"`
-	Offers    map[string]approval `json:"offers"`
+	transport      http.RoundTripper
+	eventGate      chan struct{}
+	WebhookSecrets map[string]string   `json:"webhookSecrets,omitempty"`
+	Products       map[string]string   `json:"products"`
+	Offers         map[string]approval `json:"offers"`
 }
 
 var invalidAnnual = errors.New("invalid private annual sandbox configuration")
@@ -65,6 +67,11 @@ func WithAnnualSandbox(h http.Handler, path string, sandbox bool) error {
 			return invalidAnnual
 		}
 	}
+	if len(r.WebhookSecrets) != 0 {
+		if err := r.enableEvents(); err != nil {
+			return err
+		}
+	}
 	for key, a := range r.Offers {
 		if a.URL != "" || r.Products[id(a.Product)] == "" {
 			return invalidAnnual
@@ -79,7 +86,7 @@ func WithAnnualSandbox(h http.Handler, path string, sandbox bool) error {
 	if p.Validate() != nil {
 		return invalidAnnual
 	}
-	if _, err := s.db.Exec(annualSchema); err != nil {
+	if _, err := s.db.Exec(annualSchema + eventSchema); err != nil {
 		return err
 	}
 	s.annual = &r

@@ -1,3 +1,4 @@
+import { PackRecovery } from '../PackRecovery'
 import { Organisation } from './Organisation'
 import { usePolicy } from '../Policy'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -255,6 +256,7 @@ function PackDialog({
               {saved ? 'Saved' : 'Save'}
             </button>
           </div>
+          <PackRecovery name={'pack.' + item.name} />
           {campaigns[item.name] && (
             <div className="campaign-tabs">
               <button

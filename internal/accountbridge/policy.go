@@ -122,6 +122,25 @@ type editorLease struct {
 	annual  bool
 }
 
+// Forward only known public pack names and fixed reason codes. No provider
+// response, licence ID or customer detail belongs in the notice.
+func (v result) packIssues(now time.Time) map[string]string {
+	issues := make(map[string]string)
+	if !v.valid(now) || !v.Configured || !v.AnnualMode {
+		return issues
+	}
+	for key, reason := range v.PackIssues {
+		if _, known := v.Matrix[plans.Free][key]; !known || !strings.HasPrefix(key, "pack.") || v.Packs[key].After(now) {
+			continue
+		}
+		switch reason {
+		case "refund", "inactive", "expired", "retry":
+			issues[key] = reason
+		}
+	}
+	return issues
+}
+
 func (v result) activePacks(now time.Time) map[string]time.Time {
 	result := make(map[string]time.Time)
 	if !v.valid(now) || !v.Configured || !v.AnnualMode {

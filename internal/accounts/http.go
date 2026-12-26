@@ -104,6 +104,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		invalid()
 		return
 	}
+	if product, ok := strings.CutPrefix(r.URL.Path, sandboxEventPrefix); ok && r.Method == http.MethodPost {
+		w.WriteHeader(s.sandboxEvent(w, r, product))
+		return
+	}
 	projectRoute := r.URL.Path == "/v1/projects" || strings.HasPrefix(r.URL.Path, "/v1/projects/")
 	route := r.Method + " " + r.URL.Path
 	switch route {

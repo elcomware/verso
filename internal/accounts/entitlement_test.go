@@ -30,6 +30,12 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 	if strings.HasPrefix(r.URL.Path, "/v1/products/22/") {
 		offer = f.s.annual.Offers["pack.The ritual"]
 		ref, secret = "202", "pack-key"
+		if s.mode == "pack outage" {
+			return nil, fmt.Errorf("test outage")
+		}
+	} else if strings.HasPrefix(r.URL.Path, "/v1/products/23/") {
+		offer = f.s.annual.Offers["pack.Product pulse"]
+		ref, secret = "203", "second-pack-key"
 	}
 	path, ok := strings.CutPrefix(r.URL.Path, "/v1/products/"+id(offer.Product)+"/")
 	if !ok {
@@ -76,7 +82,7 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 	case "licenses.json":
 		l["secret_key"] = secret
 		data = map[string]any{"licenses": []any{l}}
-	case "licenses/101.json", "licenses/202.json":
+	case "licenses/101.json", "licenses/202.json", "licenses/203.json":
 		if strings.Contains(r.URL.RawQuery, "key") {
 			return nil, fmt.Errorf("key used on refresh")
 		}
@@ -103,7 +109,7 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 			payments = append(payments, p)
 		}
 		data = map[string]any{"payments": payments}
-	case "subscriptions/6101.json", "subscriptions/6202.json":
+	case "subscriptions/6101.json", "subscriptions/6202.json", "subscriptions/6203.json":
 		sub := map[string]any{"id": "6" + ref, "license_id": ref, "plugin_id": offer.Product, "user_id": 33, "plan_id": plan, "pricing_id": price, "currency": "USD", "environment": 1, "billing_cycle": 12, "next_payment": nil, "canceled_at": now.Format(time.DateTime)}
 		if s.mode == "monthly" {
 			sub["billing_cycle"] = 1
@@ -168,5 +174,51 @@ func TestAnnualLifecycle(t *testing.T) {
 	var n int
 	if f.s.db.QueryRow("SELECT count(*) FROM annual_grants WHERE reference='202' AND terms NOT LIKE '%key%'").Scan(&n) != nil || n != 1 {
 		t.Fatal("stored reference")
+	}
+}
+
+func TestIndependentPackRecovery(t *testing.T) {
+	f, _ := sandboxFixture(t)
+	configureEvents(t, f)
+	sale := &testSale{f: f}
+	f.s.annual.transport = sale
+	web := f.login(f.owner, "Web")
+	const affected = "pack.The ritual"
+	const other = "pack.Product pulse"
+	for _, body := range []string{
+		`{"offer":"mini","key":"plan-key"}`,
+		`{"offer":"pack.The ritual","key":"pack-key"}`,
+		`{"offer":"pack.Product pulse","key":"second-pack-key"}`,
+	} {
+		f.call("activate", web.Token, body, 200)
+	}
+	phone := f.login(f.owner, "android")
+	if len(phone.Packs) != 2 || phone.ExpiresAt == nil || len(phone.PackIssues) > 0 {
+		t.Fatal("missing initial purchases")
+	}
+	for _, tc := range []struct{ mode, reason string }{
+		{"refund", "refund"}, {"refund", "refund"}, {"expire", "expired"}, {"revoked", "inactive"}, {"pack outage", "retry"},
+	} {
+		sale.mode = tc.mode
+		if tc.mode == "refund" {
+			deliverEvent(t, f.s, signedEvent(packEvent, "22", testPackSecret), 204)
+		}
+		for _, client := range []status{phone, web} {
+			st := f.call("me", client.Token, "", 200)
+			if st.Tier != "mini" || st.ExpiresAt == nil || !st.ExpiresAt.Equal(*phone.ExpiresAt) || len(st.Packs) != 1 || !st.Packs[other].Equal(phone.Packs[other]) {
+				t.Fatal("unrelated access changed", tc.mode)
+			}
+			if len(st.PackIssues) != 1 || st.PackIssues[affected] != tc.reason || st.Annual[affected].Product != 0 {
+				t.Fatal("missing issue or duplicate offer", tc.mode)
+			}
+		}
+	}
+	if otherAccount := f.login("guest@example.test", "Web"); len(otherAccount.PackIssues) != 0 || len(otherAccount.Packs) != 0 {
+		t.Fatal("account detail crossed profiles")
+	}
+	sale.mode = "renew"
+	st := f.call("me", phone.Token, "", 200)
+	if len(st.PackIssues) != 0 || len(st.Packs) != 2 || !st.Packs[affected].After(phone.Packs[affected]) {
+		t.Fatal("verified renewal did not restore original pack")
 	}
 }

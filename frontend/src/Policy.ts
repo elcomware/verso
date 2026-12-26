@@ -8,6 +8,7 @@ export function policy(
   fr = false,
   purchases?: Record<string, string>,
   signedIn = false,
+  issues?: Record<string, import('./PackRecovery').Issue>,
 ) {
   const base = matrix
   const owned = Object.entries(purchases ?? {}).filter(
@@ -20,6 +21,12 @@ export function policy(
       [tier]: { ...matrix[tier], ...Object.fromEntries(owned.map(([k]) => [k, 1])) },
     }
   }
+  const packIssues = Object.fromEntries(
+    Object.entries(signedIn ? (issues ?? {}) : {}).filter(
+      ([key]) =>
+        key.startsWith('pack.') && matrix?.free?.[key] !== undefined && !owned.some(([k]) => k === key),
+    ),
+  )
   const rules = matrix?.[plan.toLowerCase()]
   const enabled = (key: string, minimum: Plan = 'Free') =>
     matrix ? rules?.[key] === 1 : includesPlan(plan, minimum)
@@ -37,6 +44,7 @@ export function policy(
     base,
     owned: Object.fromEntries(owned),
     annual,
+    packIssues,
     signedIn,
     fr,
     matrix,

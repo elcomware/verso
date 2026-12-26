@@ -156,3 +156,19 @@ dialog.billing[open] {
   .billing .section > h2 { font-size: 16px; }
   .billing .account-language { min-height: 44px; font-size: 12px; }
 }
+.pack-recovery-list {
+  display: grid;
+  gap: 12px;
+}
+.pack-recovery {
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px;
+  border: 1px solid #e7d5b2;
+  background: #fffbf2;
+  color: #664513;
+  font: 400 13px/1.45 Inter, sans-serif;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.pack-recovery + .pack-recovery { margin-top: 8px; }

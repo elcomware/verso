@@ -8,7 +8,7 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 ## Try it locally
 
-Use a package from a green job in the matching [private draft](https://github.com/elcomware/social-studio/releases). Extract the archive first. On a Linux x86-64 desktop with GTK 4 and WebKitGTK 6.0, run `./social-studio`. For the local browser build run `./social-studio-server` and open [127.0.0.1:7891](http://127.0.0.1:7891). Leave the server running. The two editions keep separate databases. Transfer a project using **Export → Editable project** and **Projects → Import project**.
+Use the [private draft](https://github.com/elcomware/social-studio/releases) for **test build 15**. [All six targets built](https://github.com/elcomware/social-studio/actions/runs/51888598048). Extract the archive first. On a Linux x86-64 desktop with GTK 4 and WebKitGTK 6.0, run `./social-studio`. For the local browser build run `./social-studio-server` and open [127.0.0.1:7891](http://127.0.0.1:7891). Leave the server running. The two editions keep separate databases. Transfer a project using **Export → Editable project** and **Projects → Import project**.
 
 From source, use Go 1.26.x, Node 22.18+ or 24 and npm.
 

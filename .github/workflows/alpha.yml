@@ -29,9 +29,9 @@ jobs:
         run: |
           set -euo pipefail
           id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="v1.0.0-alpha.2-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            -f tag_name="v1.0.0-alpha.3-build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
             -f target_commitish="$GITHUB_SHA" -F draft=true -F prerelease=true \
-            -f name="Social Studio 1.0.0-alpha.2 · test build $GITHUB_RUN_NUMBER" \
+            -f name="Social Studio 1.0.0-alpha.3 · test build $GITHUB_RUN_NUMBER" \
             -f body="Private testing only. Unsigned or development-signed packages. Check each platform job at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. No live social delivery is verified." \
             --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"

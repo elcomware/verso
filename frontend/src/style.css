@@ -1,4 +1,8 @@
 @font-face {
+  font-family: LiberationSerif;
+  src: url('/fonts/LiberationSerif-Regular.ttf');
+}
+@font-face {
   font-family: Inter;
   src: url('/fonts/Inter_400Regular.ttf');
 }
@@ -193,9 +197,7 @@ button.gold:hover:enabled {
   gap: 6px;
   font-weight: 400;
 }
-.studio > nav button:last-child {
-  margin-top: auto;
-}
+
 .studio > nav svg {
   width: 21px;
   height: 21px;
@@ -942,6 +944,33 @@ h2 {
 }
 @media (max-width: 400px) {
   .toolbar button span {
+    display: none;
+  }
+}
+.studio .tile img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.studio .identity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.studio .identity svg {
+  width: 14px;
+}
+.studio .work .toolbar {
+  background: white;
+}
+@media (min-width: 1051px) {
+  .studio > nav .compact-tool {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .studio .identity svg {
     display: none;
   }
 }

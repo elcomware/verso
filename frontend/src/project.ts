@@ -9,6 +9,7 @@ export async function request<T>(url: string, opts: RequestInit = {}): Promise<T
 }
 export function useProjects() {
   const kits = useKits()
+  const [home, desk] = useState(false)
   const [p, set] = useState<Project>(() => createProject())
   const [status, show] = useState('Opening…'),
     [ready, start] = useState(false)
@@ -64,8 +65,14 @@ export function useProjects() {
         const [list, assets] = await Promise.all([request<Summary[]>(''), library().catch(() => null)])
         if (assets) kits.set(assets)
         if (list.length) replace(await request<Project>('/' + list[0].id))
-        else if (assets?.brand) replace(createProject(assets.brand))
-        else show('New project')
+        else if (new URLSearchParams(location.search).get('start') === 'post') {
+          replace(createProject(assets?.brand ?? undefined))
+        } else {
+          // A gallery visit does not create an empty project or arm the unload guard.
+          saved.current = current.current
+          desk(true)
+          show('New project')
+        }
       } catch (e) {
         show('Storage unavailable · ' + (e as Error).message)
       }
@@ -118,6 +125,8 @@ export function useProjects() {
   }
   return {
     kits,
+    home,
+    desk,
     p,
     edit,
     undo,

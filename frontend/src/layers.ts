@@ -10,6 +10,9 @@ export type Layer = Emphasis & {
   en?: string
   fr?: string
   photo?: string
+  cropX?: number
+  cropY?: number
+  zoom?: number
   x?: number
   y?: number
   w?: number
@@ -18,7 +21,7 @@ export type Layer = Emphasis & {
   opacity?: number
   hidden?: boolean
   locked?: boolean
-  face?: 'Montserrat' | 'Inter'
+  face?: 'Montserrat' | 'Inter' | 'LiberationSerif'
   size?: number
   align?: 'left' | 'center' | 'right'
   tracking?: number
@@ -150,7 +153,7 @@ export function validLayers(p: Page) {
       return false
     if (
       (l.align && !['left', 'center', 'right'].includes(l.align)) ||
-      (l.face && !['Inter', 'Montserrat'].includes(l.face))
+      (l.face && !['Inter', 'Montserrat', 'LiberationSerif'].includes(l.face))
     )
       return false
     if (l.name !== undefined && (typeof l.name !== 'string' || l.name.length > 60)) return false
@@ -165,6 +168,9 @@ export function validLayers(p: Page) {
       ['tracking', -3, 24],
       ['leading', 0.8, 2.5],
       ['opacity', 0, 1],
+      ['cropX', 0, 1],
+      ['cropY', 0, 1],
+      ['zoom', 1, 4],
     ] as const) {
       const val = l[key]
       if (val !== undefined && (!Number.isFinite(val) || val < min || val > max)) return false

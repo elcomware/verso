@@ -10,6 +10,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  edition?: string
   brand?: Brand
   background?: Background
   layers?: Layer[]
@@ -208,6 +209,8 @@ export function importProject(text: string): Project {
       (pg.background !== undefined && !validBackground(pg.background))
     )
       throw Error('Invalid embedded theme or background.')
+    if (pg.edition !== undefined && (typeof pg.edition !== 'string' || !/^[a-z-]{1,50}$/.test(pg.edition)))
+      throw Error('Invalid starter name.')
     if (!validLayers(pg)) throw Error('Invalid text formatting or layer geometry.')
     if (
       typeof pg.light !== 'boolean' ||

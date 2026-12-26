@@ -31,6 +31,8 @@ try {
     await saved.waitFor({ state: 'attached' })
   }
   await page.goto(url)
+  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await page.getByRole('button', { name: 'Use template', exact: true }).click()
   const canvas = $('canvas[aria-label][width="1080"]')
   await canvas.waitFor()
   await saved.waitFor()

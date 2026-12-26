@@ -16,6 +16,7 @@ function load(src: string) {
   return img
 }
 export const fonts = Promise.all([
+  document.fonts.load('400 40px LiberationSerif'),
   document.fonts.load('700 40px Montserrat'),
   document.fonts.load('400 40px Montserrat'),
   document.fonts.load('700 40px Inter'),

@@ -29,6 +29,8 @@ try {
     })
   })
   await page.goto(url)
+  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await page.getByRole('button', { name: 'Use template', exact: true }).click()
   await tool('Saved locally · Ctrl+S').waitFor()
   for (let i = 0; i < 5; i++) await tool('Duplicate page').click()
   await page.getByText(/Free supports five pages/).waitFor()

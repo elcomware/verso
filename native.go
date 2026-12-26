@@ -45,10 +45,13 @@ func (b *Bridge) SetCloseGuard(active bool) { b.guard.Store(active) }
 func windowOptions(mobile bool) application.WebviewWindowOptions {
 	o := application.WebviewWindowOptions{
 		Title: "Social Studio", URL: "/", Width: 1380, Height: 900,
-		BackgroundColour: application.NewRGB(19, 27, 40),
+		BackgroundColour: application.NewRGB(32, 34, 38),
 	}
 	if !mobile {
 		o.URL = "/?host=desktop"
+		if os.Getenv("STUDIO_QUICK_START") == "post" {
+			o.URL += "&start=post"
+		}
 		o.Frameless = true
 		o.MinWidth, o.MinHeight = 820, 530
 	}

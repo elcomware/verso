@@ -37,6 +37,8 @@ try {
     await route.fulfill({ path: 'dist' + (path === '/' ? '/index.html' : path) })
   })
   await page.goto('https://wails.localhost/?host=desktop')
+  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await page.getByRole('button', { name: 'Use template', exact: true }).click()
   const button = (title) => page.getByTitle(title, { exact: true })
   await button('Saved locally · Ctrl+S').waitFor()
   await page.locator('canvas[width="1080"]').first().waitFor()

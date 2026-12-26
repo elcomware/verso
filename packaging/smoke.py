@@ -13,7 +13,7 @@ import time
 def verify(executable):
     with tempfile.TemporaryDirectory(prefix="studio-smoke-") as folder:
         db = Path(folder) / "studio.db"
-        app = subprocess.Popen([executable], env={**os.environ, "STUDIO_DATA_DIR": folder})
+        app = subprocess.Popen([executable], env={**os.environ, "STUDIO_DATA_DIR": folder, "STUDIO_QUICK_START": "post"})
         try:
             deadline = time.monotonic() + 50
             while time.monotonic() < deadline:

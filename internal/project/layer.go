@@ -21,6 +21,9 @@ type Span struct {
 	Emphasis
 }
 type Layer struct {
+	CropX    *float64 `json:"cropX,omitempty"`
+	CropY    *float64 `json:"cropY,omitempty"`
+	Zoom     *float64 `json:"zoom,omitempty"`
 	ID       string   `json:"id"`
 	Kind     string   `json:"kind"`
 	Name     string   `json:"name,omitempty"`
@@ -90,7 +93,10 @@ func (p Page) validLayers() bool {
 		if l.Align != "" && l.Align != "left" && l.Align != "center" && l.Align != "right" {
 			return false
 		}
-		if l.Face != "" && l.Face != "Inter" && l.Face != "Montserrat" {
+		if l.Face != "" && l.Face != "Inter" && l.Face != "Montserrat" && l.Face != "LiberationSerif" {
+			return false
+		}
+		if !bound(l.CropX, 0, 1) || !bound(l.CropY, 0, 1) || !bound(l.Zoom, 1, 4) {
 			return false
 		}
 		if !bound(l.X, 0, 1) || !bound(l.Y, 0, 1) || !bound(l.W, .01, 1) || !bound(l.H, .001, 1) || !bound(l.Size, 8, 240) || !bound(l.Opacity, 0, 1) || !bound(l.Tracking, -3, 24) || !bound(l.Leading, .8, 2.5) || l.Angle < -180 || l.Angle > 180 {

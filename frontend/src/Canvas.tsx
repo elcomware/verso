@@ -365,13 +365,15 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
   )
   const layerList = (
     <div className="layer-list">
-      <div className="eyebrow">
-        Layers <span>{scene.items.length}</span>
-      </div>
+      <small>
+        Top to bottom · {scene.items.filter((it) => it.l.kind !== 'brand' || p.logo !== 'none').length}{' '}
+        layers
+      </small>
       {scene.items
         .slice()
         .reverse()
         .map(({ l: obj, raw }) => {
+          if (obj.kind === 'brand' && p.logo === 'none') return null
           const Icon = icons[obj.kind]
           const name = obj.name ?? labels[obj.kind]
           return (
@@ -385,7 +387,7 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
                 }}
               >
                 <Icon />
-                <span>{obj.field || obj.kind !== 'text' ? name : raw || name}</span>
+                <span>{obj.kind === 'text' ? raw || name : name}</span>
               </button>
               <button
                 title={(obj.locked ? 'Unlock ' : 'Lock ') + name}
@@ -446,6 +448,47 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
           )
         })
       : null
+  const emphasis = (
+    <>
+      {' '}
+      {(['bold', 'italic', 'underline'] as const).map((key, i) => {
+        const Icon = [Bold, Italic, Underline][i]
+        return (
+          <button
+            key={key}
+            aria-pressed={active(key)}
+            title={key[0].toUpperCase() + key.slice(1)}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => formatKey(key)}
+          >
+            <Icon />
+          </button>
+        )
+      })}
+    </>
+  )
+  const inlineTools =
+    editing && item && w * scale >= 260 && h * scale >= 146 ? (
+      <div
+        className="inline-tools"
+        role="toolbar"
+        aria-label="Format selected words"
+        style={{
+          left: Math.min(Math.max(6, item.x * scale), w * scale - 249),
+          top:
+            item.y * scale >= 58
+              ? item.y * scale - 52
+              : Math.min((item.y + item.h) * scale + 8, h * scale - 48),
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        {emphasis}
+        {colour}
+        <button title="Finish editing" onClick={() => type(false)}>
+          <Check /> Done
+        </button>
+      </div>
+    ) : null
   const fontSize = item ? num('Font size', item.nominal, 8, 240, (n) => patch({ size: n })) : null
   const bar =
     selected && l && item ? (
@@ -459,15 +502,17 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
           <>
             {l.kind === 'text' && (
               <>
-                <button
-                  title={editing ? 'Finish editing' : 'Edit on canvas'}
-                  onClick={() => {
-                    type(!editing)
-                    setRange([0, 0])
-                  }}
-                >
-                  {editing ? <Check /> : <Pencil />}
-                </button>
+                {!inlineTools && (
+                  <button
+                    title={editing ? 'Finish editing' : 'Edit on canvas'}
+                    onClick={() => {
+                      type(!editing)
+                      setRange([0, 0])
+                    }}
+                  >
+                    {editing ? <Check /> : <Pencil />}
+                  </button>
+                )}
                 <select
                   aria-label="Font family"
                   value={item.face}
@@ -475,25 +520,13 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
                 >
                   <option>Inter</option>
                   <option>Montserrat</option>
+                  <option value="LiberationSerif">Liberation Serif</option>
                 </select>
                 {fontSize}
-                {(['bold', 'italic', 'underline'] as const).map((key, i) => {
-                  const Icon = [Bold, Italic, Underline][i]
-                  return (
-                    <button
-                      key={key}
-                      aria-pressed={active(key)}
-                      title={key[0].toUpperCase() + key.slice(1)}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => formatKey(key)}
-                    >
-                      <Icon />
-                    </button>
-                  )
-                })}
+                {!inlineTools && emphasis}
               </>
             )}
-            {colour}
+            {!inlineTools && colour}
             {alignment}
             {l.kind !== 'text' && (
               <>
@@ -521,7 +554,7 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
           <Settings2 />
         </button>
         <button title="Deselect" onClick={reset}>
-          Done
+          {editing ? 'Deselect' : 'Done'}
         </button>
       </div>
     ) : null
@@ -547,6 +580,48 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
           </button>
         )}
         <fieldset disabled={l.locked}>
+          {l.kind === 'image' && (
+            <>
+              <label className="lineBtn">
+                <ImagePlus /> Replace image
+                <input
+                  aria-label="Replace image"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!file) return
+                    try {
+                      patch({ photo: await photo(file) })
+                    } catch (e) {
+                      notify(e instanceof Error ? e.message : 'Cannot open image')
+                    }
+                  }}
+                />
+              </label>
+              <div className="eyebrow">Image crop</div>
+              <div className="pair">
+                {num('Horizontal %', (l.cropX ?? 0.5) * 100, 0, 100, (n) => patch({ cropX: n / 100 }))}
+                {num('Vertical %', (l.cropY ?? 0.5) * 100, 0, 100, (n) => patch({ cropY: n / 100 }))}
+              </div>
+              <label className="range">
+                Zoom · {Math.round((l.zoom ?? 1) * 100)}%
+                <input
+                  aria-label="Image zoom"
+                  type="range"
+                  min={100}
+                  max={400}
+                  value={Math.round((l.zoom ?? 1) * 100)}
+                  onChange={(e) => patch({ zoom: Number(e.target.value) / 100 })}
+                />
+              </label>
+              <button className="reset-layer" onClick={() => patch({ cropX: 0.5, cropY: 0.5, zoom: 1 })}>
+                Centre and fit image
+              </button>
+            </>
+          )}
           {l.kind === 'text' && (
             <>
               <textarea
@@ -569,7 +644,6 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
           )}
           {colour && (
             <div className="ink-row">
-              {colour}
               <code>{(ink.ink ?? item.ink).toUpperCase()}</code>
               {(p.brand
                 ? [...new Set([p.brand.accent, p.brand.paper, p.brand.ink, '#FFFFFF', '#111722'])]
@@ -610,15 +684,17 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
             {num('Rotation °', l.angle ?? 0, -180, 180, (n) => patch({ angle: n }))}
             {num('Opacity %', (l.opacity ?? 1) * 100, 0, 100, (n) => patch({ opacity: n / 100 }))}
           </div>
-          <div className="layer-order">
-            <button title="Move down" disabled={!z} onClick={() => reorder(-1)}>
-              <ArrowDown /> Lower
-            </button>
-            <button title="Move up" disabled={z === scene.items.length - 1} onClick={() => reorder(1)}>
-              <ArrowUp /> Raise
-            </button>
-          </div>
-          {l.field && (
+          {l.kind === 'text' && (
+            <div className="layer-order">
+              <button title="Move down" disabled={!z} onClick={() => reorder(-1)}>
+                <ArrowDown /> Lower
+              </button>
+              <button title="Move up" disabled={z === scene.items.length - 1} onClick={() => reorder(1)}>
+                <ArrowUp /> Raise
+              </button>
+            </div>
+          )}
+          {l.field && !p.edition && (
             <button
               className="reset-layer"
               onClick={() => patch({ x: undefined, y: undefined, w: undefined, angle: 0 })}
@@ -637,6 +713,7 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
     layerList,
     addPanel,
     overlay,
+    inlineTools,
     inspector,
     frame,
     scale,

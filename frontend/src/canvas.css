@@ -394,3 +394,51 @@ button.resize-anchor {
     padding-inline: 5px;
   }
 }
+.inline-tools {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  background: white;
+  border: 1px solid #0002;
+  border-radius: 5px;
+  color: #292b30;
+  box-shadow: 0 3px 14px #16192032;
+  max-width: calc(100% - 12px);
+  overflow-x: auto;
+}
+.inline-tools button {
+  padding: 7px;
+  min-height: 32px;
+}
+.inline-tools button[aria-pressed='true'] {
+  background: #e6ebf3;
+  color: #224d83;
+}
+.inline-tools .color {
+  margin-inline: 3px 8px;
+}
+.inline-tools button:last-child {
+  background: var(--shell);
+  color: white;
+  gap: 4px;
+  padding-inline: 10px;
+}
+.inline-tools button:last-child:hover:enabled {
+  background: var(--active);
+}
+.layer-list > small {
+  margin-bottom: 10px;
+}
+.layer-row .pick {
+  padding-block: 11px;
+}
+.layer-row {
+  border-bottom: 1px solid #e8e9ea;
+}
+.studio .layer-row.is-selected {
+  background: #ececeb;
+  color: #202226;
+}

@@ -21,7 +21,7 @@ export type Item = {
   bold: boolean
   rows: Row[]
 }
-export type Scene = { w: number; h: number; items: Item[]; overflow: boolean }
+export type Scene = { w: number; h: number; items: Item[]; overflow: boolean; motion: number }
 let ruler: Ctx
 function setFont(c: Ctx, item: Item, part: Emphasis) {
   c.font =
@@ -97,7 +97,8 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const legacy = !p.brand && p.style < 6
     const size = Math.max(
       f === 'title' ? 8 : legacy && (f === 'label' || f === 'body') ? 15 : 14,
-      nominal * (f === 'title' && banner ? 0.36 : k),
+      // Typeset explicit poster slots against their portrait reference height.
+      nominal * (p.edition && f && h >= 900 ? Math.min(1, h / 1350) : f === 'title' && banner ? 0.36 : k),
     )
     const leading =
       l.leading ?? (f === 'title' ? 1.09 : f === 'body' ? 1.37 : legacy && f === 'label' ? 1.3 : 1.22)
@@ -192,7 +193,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
           hasFooter &&
           it.y + it.h > h * 0.893 - 7)),
   )
-  return { w, h, items, overflow }
+  return { w, h, items, overflow, motion: t }
 }
 
 export async function drawScene(
@@ -222,10 +223,20 @@ export async function drawScene(
       }
     } else if (l.kind === 'image' && l.photo) {
       const img = await load(l.photo)
-      const scale = Math.max(w / img.width, h / img.height)
+      const scale = Math.max(w / img.width, h / img.height) * (l.zoom ?? 1) * (1 + scene.motion * 0.035)
       const sw = w / scale,
         sh = h / scale
-      c.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h)
+      c.drawImage(
+        img,
+        (img.width - sw) * (l.cropX ?? 0.5),
+        (img.height - sh) * (l.cropY ?? 0.5),
+        sw,
+        sh,
+        0,
+        0,
+        w,
+        h,
+      )
     } else if (l.kind === 'ellipse') {
       c.beginPath()
       c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)

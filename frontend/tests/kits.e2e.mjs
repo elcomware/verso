@@ -22,6 +22,8 @@ try {
   }
   assert.deepEqual(await api('projects'), [])
   await page.goto(url)
+  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await page.getByRole('button', { name: 'Use template', exact: true }).click()
   await saved.waitFor()
   const project = async (id) => api('projects/' + id)
   const original = (await api('projects'))[0].id
@@ -74,11 +76,12 @@ try {
   await page.reload()
   await $('.studio[data-appearance=plum]').waitFor()
   await tool('Projects').click()
-  await click('New project')
+  await click('Blank canvas')
   await save()
   const current = (await api('projects')).find((d) => d.id !== original)
   assert.ok(current)
   assert.deepEqual((await project(current.id)).pages[0].brand, custom.brand)
+  await tool('Backgrounds').click()
   await tool('Packs').click()
   await page.getByLabel('Collection name').fill('Archive')
   await page.getByLabel('Add images to new pack').setInputFiles([image, { ...image, name: 'Sample.png' }])
@@ -97,6 +100,7 @@ try {
   await page.reload()
   await saved.waitFor()
   assert.deepEqual((await project(current.id)).pages[0].background, chosen)
+  await tool('Backgrounds').click()
   await tool('Packs').click()
   await page
     .getByLabel('Import background pack')

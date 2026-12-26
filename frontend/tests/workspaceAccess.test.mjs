@@ -20,4 +20,6 @@ test('signed-in UI requires a matching active membership and an explicit action'
     assert.equal(workspaceAccess({ ...account, workspace: grant })('jobs.read'), false)
   assert.ok(!workspaceAccess({ ...account, signedIn: false, workspace })('jobs.read'))
   assert.ok(workspaceAccess({ signedIn: false })('projects.write'))
+  assert.ok(!workspaceAccess({ signedIn: false })('kits.publish'))
+  assert.ok(!can('kits.publish'))
 })

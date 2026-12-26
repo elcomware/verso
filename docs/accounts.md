@@ -150,6 +150,7 @@ studio-accounts -data "$ACCOUNT_DIR" -workspace-account "$ACCOUNT_ID" -workspace
 | --- | --- |
 | owner | Edit and delete projects, approve deliveries, schedule and manage the queue |
 | editor | Edit projects, comment, schedule, reschedule and cancel deliveries |
+| brand-manager | Edit projects, approve versions for this profile and comment on proofs. Cannot schedule or publish posts |
 | reviewer | Read the local queue and comment on its saved proofs without loading the project |
 | revoked | Access account controls and sign out |
 

@@ -63,6 +63,9 @@ func TestSignedWorkspaceContract(t *testing.T) {
 				}
 				return res.Body
 			}
+			const versions = "kit-releases"
+			const release = `{"base":0,"brand":{"name":"Studio","logo":"","ink":"#222222","paper":"#FFFFFF","accent":"#8E5410","font":"Inter"}}`
+			owner.call("POST", versions, release, 404)
 			call(owner, "GET", "", "", 401)
 			identity := decodeSync[struct{ AccountID string }](t, owner.login("writer@example.org", inbox))
 			other.login("second@example.org", inbox)
@@ -147,10 +150,32 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			if !grant("owner").Allows("projects.delete") {
 				t.Fatal("owner cannot delete")
 			}
+			owner.call("POST", versions, release, 403)
+			change("brand-manager", false)
+			manager := grant("brand-manager")
+			if !manager.Allows("kits.publish") || manager.Allows("jobs.publish") || manager.Allows("jobs.write") {
+				t.Fatal("brand approval changed queue rights", manager)
+			}
+			owner.call("POST", "deliveries", "{}", 403)
+			owner.call("POST", "deliveries/onlyhere/confirm", "{}", 403)
+			if projectsync.Offline(identity.AccountID, "brand-manager").Allows("kits.publish") {
+				t.Fatal("Offline profile must not approve new kits")
+			}
+			owner.call("POST", versions, release, 201)
+			owner.call("POST", versions, release, 409)
+			if other.call("GET", versions, "", 200) != "[]" {
+				t.Fatal("release escaped the local workspace")
+			}
 			change("editor", false)
 			editor := grant("editor")
 			if !editor.Allows("projects.write") || editor.Allows("projects.delete") || editor.Allows("jobs.approve") {
 				t.Fatal(editor)
+			}
+			owner.call("POST", versions, release, 403)
+			owner.call("GET", versions+"/1", "", 200)
+			owner.call("PUT", "kits", `{"brand":null,"packs":[]}`, 200)
+			if !strings.Contains(owner.call("GET", versions+"/1", "", 200), "Studio") {
+				t.Fatal("personal default replaced approved kit")
 			}
 			for _, action := range []string{"approve", "withdraw"} {
 				call(owner, "POST", jobs+"/onlyhere/"+action, "{}", 403)
@@ -165,6 +190,8 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			call(owner, "POST", jobs, submission, 200)
 			change("reviewer", false)
 			member := grant("reviewer")
+			owner.call("GET", versions, "", 403)
+			owner.call("POST", versions, release, 403)
 			if len(member.Actions) != 3 || !member.Allows("jobs.read") || !member.Allows("jobs.comment") || !member.Allows("reviews.read") {
 				t.Fatal(member)
 			}

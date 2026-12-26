@@ -15,9 +15,9 @@ func setWorkspaceRole(dir, id, role string) error {
 		return errors.New("specify the workspace account ID (32 lowercase hexadecimal digits)")
 	}
 	switch role {
-	case "owner", "editor", "reviewer", "revoked":
+	case "owner", "editor", "brand-manager", "reviewer", "revoked":
 	default:
-		return errors.New("specify a workspace role of owner, editor, reviewer or revoked")
+		return errors.New("specify a workspace role of owner, editor, brand-manager, reviewer or revoked")
 	}
 	path := filepath.Join(dir, "accounts.db")
 	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {

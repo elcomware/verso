@@ -128,7 +128,7 @@ func run() error {
 	listen := flag.String("listen", "127.0.0.1:7892", "loopback IP and port")
 	data := flag.String("data", "", "private account database directory")
 	workspaceAccount := flag.String("workspace-account", "", "existing account ID to restrict or reinstate, with -workspace-role")
-	workspaceRole := flag.String("workspace-role", "", "set owner, editor, reviewer or revoked in the private database and exit")
+	workspaceRole := flag.String("workspace-role", "", "set owner, editor, brand-manager, reviewer or revoked in the private database and exit")
 	flag.Parse()
 	host, _, err := net.SplitHostPort(*listen)
 	if err != nil || !net.ParseIP(host).IsLoopback() {

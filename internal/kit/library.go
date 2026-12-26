@@ -119,6 +119,16 @@ func validImage(src, prefix string) bool {
 	return err == nil && img.Bounds().Dx() == cfg.Width && img.Bounds().Dy() == cfg.Height
 }
 
+func parseBrand(raw []byte) (brand, error) {
+	var b brand
+	if !decode(raw, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
+		!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || (b.Font != "Inter" && b.Font != "Montserrat" && b.Font != "LiberationSerif") ||
+		(b.Heading != "" && b.Heading != "Inter" && b.Heading != "Montserrat" && b.Heading != "LiberationSerif") || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
+		return brand{}, errBrand
+	}
+	return b, nil
+}
+
 func validate(raw []byte) ([]byte, error) {
 	var lib library
 	if !utf8.Valid(raw) || !decode(raw, &lib) || len(lib.Brand) == 0 || lib.Packs == nil || len(lib.Packs) > 10 {
@@ -128,11 +138,9 @@ func validate(raw []byte) ([]byte, error) {
 		return nil, errors.New("Use a workspace name of 1–36 characters and a valid PNG logo under 600 kB.")
 	}
 	if !bytes.Equal(lib.Brand, []byte("null")) {
-		var b brand
-		if !decode(lib.Brand, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
-			!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || (b.Font != "Inter" && b.Font != "Montserrat" && b.Font != "LiberationSerif") ||
-			(b.Heading != "" && b.Heading != "Inter" && b.Heading != "Montserrat" && b.Heading != "LiberationSerif") || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
-			return nil, errBrand
+		b, err := parseBrand(lib.Brand)
+		if err != nil {
+			return nil, err
 		}
 		lib.Brand, _ = json.Marshal(b)
 	}

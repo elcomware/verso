@@ -499,6 +499,8 @@ function EditorStudio({ access, can }: {
             key={pg.id}
             kits={kits}
             page={pg}
+            format={p.format}
+            locale={p.locale}
             notify={notify}
             apply={applyBrand}
           />

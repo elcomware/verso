@@ -31,7 +31,7 @@ func TestPrivateWorkspaceRoleCommand(t *testing.T) {
 			t.Fatal("invalid change accepted")
 		}
 	}
-	for _, role := range []string{"reviewer", "editor", "revoked", "owner"} {
+	for _, role := range []string{"reviewer", "editor", "brand-manager", "revoked", "owner"} {
 		if err = setWorkspaceRole(dir, id, role); err != nil {
 			t.Fatal(err)
 		}

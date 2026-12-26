@@ -31,6 +31,9 @@ func Membership(id, role string, cloud bool) Workspace {
 			w.Resources = append(w.Resources, "revisions", "assets")
 			add("projects.sync", "revisions.read", "assets.read", "assets.write", "reviews.read", "reviews.share")
 		}
+	case "brand-manager":
+		w.Resources = append(w.Resources, "projects", "jobs")
+		add("projects.read", "projects.write", "kits.publish", "jobs.read", "jobs.comment")
 	case "reviewer":
 		w.Resources = append(w.Resources, "jobs")
 		add("jobs.read", "jobs.comment")
@@ -47,7 +50,9 @@ func Membership(id, role string, cloud bool) Workspace {
 // approval available. It never permits uploading or dispatching a job.
 func Offline(id, role string) Workspace {
 	w := Membership(id, role, false)
-	w.Actions = slices.DeleteFunc(w.Actions, func(action string) bool { return action == "jobs.publish" || action == "jobs.write" })
+	w.Actions = slices.DeleteFunc(w.Actions, func(action string) bool {
+		return action == "jobs.publish" || action == "jobs.write" || action == "kits.publish"
+	})
 	return w
 }
 
@@ -85,6 +90,13 @@ func ResourceAction(method, target string) string {
 		}
 		if method == "PUT" {
 			return "assets.write"
+		}
+	case "kit-releases":
+		if get {
+			return "projects.read"
+		}
+		if post && len(p) == 1 {
+			return "kits.publish"
 		}
 	case "kits", "media":
 		if get {

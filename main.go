@@ -103,6 +103,15 @@ func openStudio(dataDir string, connected bool, source plans.Source, cloud proje
 		repo.DB.Close()
 		return nil, nil, err
 	}
+	// The account bridge supplies a remote only for a signed-in profile,
+	// even with project transfer disabled. The history stays in that profile's
+	// local database. Guests retain personal kits without an approval route.
+	if cloud != nil {
+		if err := kit.MountReleases(mux, repo.DB); err != nil {
+			repo.DB.Close()
+			return nil, nil, err
+		}
+	}
 	var access func(context.Context) bool
 	if source == nil {
 		access, err = studioAccess(mux, repo.DB)

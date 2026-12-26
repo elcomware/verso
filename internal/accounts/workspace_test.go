@@ -94,3 +94,35 @@ func TestWorkspaceCloudPermissions(t *testing.T) {
 	change("owner", false)
 	check(alice, "GET", "projects", 200)
 }
+
+func TestUpgradePreservesWorkspaceRevocations(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	if _, err = db.Exec(`CREATE TABLE accounts(id TEXT PRIMARY KEY);
+ CREATE TABLE account_reviews(owner TEXT,recipient TEXT);
+ CREATE TABLE workspace_memberships(account TEXT PRIMARY KEY, role TEXT CHECK(role IN ('owner','editor','reviewer')),revoked INTEGER);
+ INSERT INTO accounts VALUES ('editor'),('gone'),('removed');
+ INSERT INTO workspace_memberships VALUES ('editor','editor',0),('gone','owner',1);
+ CREATE TRIGGER personal_workspace AFTER INSERT ON accounts BEGIN INSERT INTO workspace_memberships VALUES(NEW.id,'owner',0); END;`); err != nil {
+		t.Fatal(err)
+	}
+	if err = initMemberships(db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("INSERT INTO accounts VALUES ('new'); UPDATE workspace_memberships SET role='brand-manager' WHERE account='editor' AND role='editor'"); err != nil {
+		t.Fatal(err)
+	}
+	if err = initMemberships(db); err != nil {
+		t.Fatal(err)
+	}
+	s := service{db: db}
+	for id, role := range map[string]string{"editor": "brand-manager", "gone": "revoked", "removed": "revoked", "new": "owner"} {
+		if got, err := s.membership(t.Context(), id); err != nil || got.Role != role {
+			t.Fatal(id, got, err)
+		}
+	}
+}

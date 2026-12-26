@@ -64,3 +64,9 @@ To remove the default while keeping packs, read the library, set `brand` to `nul
 Errors return a JSON `error` string. HTTP 400 indicates invalid data, 413 indicates size overflow, 415 indicates the wrong content type and 500 indicates a local storage error. Back up the full GET response before replacing an installation. The library does not automatically sync between installations.
 
 Run `go test -race ./internal/kit` to check persistence, resets, invalid formats, damaged images, dimension limits and rejection of oversized writes.
+
+## Approved kit versions
+
+Sign in and open **Brand → Approved kit versions**. Only the [brand-manager role](accounts.md) can approve a new version. Each approval creates a local snapshot for this profile and leaves existing projects and default settings intact. A stale draft must be reviewed again after a newer approval.
+
+Select a version to compare its preview and changed fields against the current page. **Apply to this page** changes only that page and respects brand locks. Use **Undo** during the edit or choose an earlier approved version after reopening. Guest libraries continue to work independently. Version history does not travel to other installations.

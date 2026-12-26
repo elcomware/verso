@@ -127,7 +127,7 @@ func (w *draftResponse) WriteHeader(status int) {
 	if status >= 200 && status < 300 {
 		a := w.workspace
 		a.accessMu.Lock()
-		if !a.rejected && (a.role == "editor" || a.role == "owner") {
+		if !a.rejected && (a.role == "editor" || a.role == "owner" || a.role == "brand-manager") {
 			if !w.remove {
 				a.draft = w.id
 			} else if a.draft == w.id {

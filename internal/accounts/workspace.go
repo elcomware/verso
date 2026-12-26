@@ -22,20 +22,42 @@ func initMemberships(db *sql.DB) error {
 	if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='workspace_memberships')").Scan(&exists); err != nil {
 		return err
 	}
+	// Upgrade the original pilot constraint without repopulating removed members.
+	var upgrade bool
+	if exists {
+		if err = tx.QueryRow("SELECT instr(sql, 'brand-manager')=0 FROM sqlite_master WHERE type='table' AND name='workspace_memberships'").Scan(&upgrade); err != nil {
+			return err
+		}
+		if upgrade {
+			if _, err = tx.Exec(`DROP TRIGGER IF EXISTS personal_workspace;
+    DROP TRIGGER IF EXISTS revoke_workspace_reviews;
+    DROP TRIGGER IF EXISTS remove_workspace_reviews;
+    ALTER TABLE workspace_memberships RENAME TO old_personal_memberships`); err != nil {
+				return err
+			}
+		}
+	}
 	if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS workspace_memberships(
  account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
- role TEXT NOT NULL DEFAULT 'owner' CHECK(role IN ('owner','editor','reviewer')),
+ role TEXT NOT NULL DEFAULT 'owner' CHECK(role IN ('owner','editor','reviewer','brand-manager')),
  revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1)));
  CREATE TRIGGER IF NOT EXISTS personal_workspace AFTER INSERT ON accounts
  BEGIN INSERT INTO workspace_memberships(account) VALUES(NEW.id); END;
  CREATE TRIGGER IF NOT EXISTS revoke_workspace_reviews AFTER UPDATE ON workspace_memberships
- WHEN NEW.revoked=1 OR NEW.role='reviewer'
+ WHEN NEW.revoked=1 OR NEW.role IN ('reviewer','brand-manager')
  BEGIN
  DELETE FROM account_reviews WHERE owner=NEW.account OR (NEW.revoked=1 AND recipient=NEW.account);
  END;
  CREATE TRIGGER IF NOT EXISTS remove_workspace_reviews AFTER DELETE ON workspace_memberships
  BEGIN DELETE FROM account_reviews WHERE owner=OLD.account OR recipient=OLD.account; END;`); err != nil {
 		return err
+	}
+	if upgrade {
+		if _, err = tx.Exec(`INSERT INTO workspace_memberships(account,role,revoked)
+   SELECT account,role,revoked FROM old_personal_memberships;
+   DROP TABLE old_personal_memberships`); err != nil {
+			return err
+		}
 	}
 	if !exists {
 		if _, err = tx.Exec("INSERT INTO workspace_memberships(account) SELECT id FROM accounts"); err != nil {

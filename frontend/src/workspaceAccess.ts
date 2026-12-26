@@ -6,6 +6,7 @@ export type WorkspaceAction =
   | 'revisions.read'
   | 'assets.read'
   | 'assets.write'
+  | 'kits.publish'
   | 'jobs.read'
   | 'jobs.write'
   | 'jobs.cancel'
@@ -29,12 +30,12 @@ export function workspaceAccess(status: {
   workspace?: WorkspaceGrant
 }) {
   const { signedIn, accountId, workspace } = status
-  if (!signedIn && !accountId && !workspace) return (_action: WorkspaceAction) => true
+  if (!signedIn && !accountId && !workspace) return (action: WorkspaceAction) => action !== 'kits.publish'
   const allowed = new Set(
     signedIn &&
       accountId &&
       workspace?.id === accountId &&
-      ['owner', 'editor', 'reviewer'].includes(workspace.role) &&
+      ['owner', 'editor', 'brand-manager', 'reviewer'].includes(workspace.role) &&
       Array.isArray(workspace.actions)
       ? workspace.actions
       : [],

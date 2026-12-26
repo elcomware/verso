@@ -2,7 +2,8 @@ import { useState, useRef } from 'react'
 import { Check, Download, ImagePlus, Palette, Plus, Trash2, Upload } from 'lucide-react'
 import { studioFetch, saveBlob } from './platform'
 import { photo } from './render'
-import { id, type Page } from './model'
+import { id, type Page, type Format, type Locale } from './model'
+import { KitReleases } from './pro/KitReleases'
 import {
   neutral,
   contrast,
@@ -63,9 +64,13 @@ export function BrandPanel({
   kits,
   notify,
   page,
+  format,
+  locale,
   apply,
 }: {
   page: Page
+  format: Format
+  locale: Locale
   hasOverrides: boolean
   apply: (b: Brand, all: boolean, includeOverrides: boolean) => void
 } & Props) {
@@ -235,6 +240,8 @@ export function BrandPanel({
           <option value="LiberationSerif">Liberation Serif</option>
         </select>
       </label>
+      <KitReleases draft={patch} ready={ready} page={page} format={format} locale={locale}
+        migrate={brand => apply(brand, false, false)} />
       <label className="kit-check">
         <input type="checkbox" checked={all} onChange={(e) => toggle(e.target.checked)} />
         Apply to every page

@@ -71,6 +71,7 @@ type Props = {
   editedDraft: (m: 'quick' | 'info') => string | undefined
   shelf: ReturnType<typeof usePackShelf>
 }
+const industryName = (name: string) => (name === 'Nonprofit' ? 'Nonprofit / NGO' : name)
 const industries = [...new Set(packs.map((p) => p.sector))].sort()
 const shelves = ['All packs', 'Installed', 'Saved'] as const
 function proofStyle(pack: Collection) {
@@ -128,7 +129,9 @@ function Filter({
     <label className="pk-filter">
       <select aria-label={label} value={value} onChange={(e) => pick(e.target.value)}>
         {options.map((v) => (
-          <option key={v}>{v}</option>
+          <option key={v} value={v}>
+            {industryName(v)}
+          </option>
         ))}
       </select>
       <ChevronDown />
@@ -201,7 +204,7 @@ function PackDialog({
         <div className="pk-details">
           <div className="pk-line">
             <span>
-              {item.sector} · {item.topic}
+              {industryName(item.sector)} · {item.topic}
             </span>
             <button
               aria-label={saved ? 'Unsave pack' : 'Save pack'}
@@ -282,7 +285,12 @@ function PackDialog({
               : allowed
                 ? 'Install to pin this style in Carousel and Infographic on this device.'
                 : 'You can still preview and save the pack.'}
-            <span>Built into Studio. No separate purchase. Replace sample photos before publishing.</span>
+            <span>
+              Built into Studio. No separate purchase.{' '}
+              {item.sector === 'Technology'
+                ? 'Original dashboard illustrations use sample data.'
+                : 'Replace sample photos before publishing.'}
+            </span>
           </div>
         </div>
       </div>
@@ -304,7 +312,7 @@ export function PackStore(props: Props) {
       (!selected || selected.includes(p.name)) &&
       (tier === 'All plans' || p.plan === tier) &&
       (sector === 'All industries' || p.sector === sector) &&
-      [p.name, p.sector, p.topic, p.title, p.brand, p.guide, ...p.copy]
+      [p.name, industryName(p.sector), p.topic, p.title, p.brand, p.guide, ...p.copy]
         .join(' ')
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
@@ -394,7 +402,7 @@ export function PackStore(props: Props) {
                   </span>
                 </span>
                 <small>
-                  {p.sector} · {p.topic}
+                  {industryName(p.sector)} · {p.topic}
                 </small>
                 <small>
                   {packAssets.length} designs

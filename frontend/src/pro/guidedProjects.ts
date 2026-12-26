@@ -1,3 +1,4 @@
+import { technologyArt } from './technologyArt'
 import { includesPlan, type Plan } from '../plans'
 import { blankPage, createProject, formats, type Page, type Project, type Format } from '../model'
 import { neutral, mix, type Brand } from '../brand'
@@ -218,6 +219,19 @@ export const packs = [
     'From brief to build',
     'Define the brief | Share your priorities, budget and timeline.~Survey the site | Map the light and the flow of people.~Review the concept | Compare plans, materials and finishes.~Confirm the details | Approve drawings before work begins.',
   ),
+  pack(
+    'Product pulse',
+    'Technology',
+    'SaaS & product analytics',
+    'Mini',
+    'Metric Desk',
+    '#102342',
+    [0, 1, 2],
+    'Your week in data.',
+    ['Track active users', 'See new accounts', 'Compare devices', 'Build your first report'],
+    'Create a dashboard',
+    'Select a project | Open the workspace you want to track.~Add a metric | Choose active users, signups or sessions.~Set the time range | Compare this week with the previous one.~Share your view | Invite teammates to read the report.',
+  ),
 ]
 // The free sample has its own copy. Paid packages have independent content and proof sheets.
 export const editorial: Collection = {
@@ -260,12 +274,13 @@ export function sampleBrand(item: Collection): Brand {
     name: item.brand,
     ink: item.color,
     accent: item.color,
-    paper: '#F9F5EE',
-    heading: 'LiberationSerif',
+    paper: item.sector === 'Technology' ? '#EDF3FA' : '#F9F5EE',
+    heading: item.sector === 'Technology' ? 'Inter' : 'LiberationSerif',
   }
 }
 export function shot(pack: Collection, index: number) {
-  return photos[pack.images[index % pack.images.length]][1]
+  const image = pack.images[index % pack.images.length]
+  return pack.sector === 'Technology' ? technologyArt(image) : photos[image][1]
 }
 export function canUse(pack: Collection, current: Plan) {
   return includesPlan(current, pack.plan)
@@ -376,7 +391,7 @@ function slide(input: Design, index: number, entry: Entry) {
   }
   mark(ink)
   const x = 0.065,
-    y = isLast ? 0.26 : inset ? 0.59 : entry.detail ? 0.43 : 0.595
+    y = isLast ? 0.26 : inset ? 0.59 : entry.detail ? 0.43 : pack.sector === 'Technology' ? 0.66 : 0.595
   const stop = entry.detail ? (inset ? 0.755 : 0.68) : 0.88
   const lastWord = entry.label.lastIndexOf(' ') + 1
   const italic =
@@ -419,7 +434,10 @@ function graphic(input: Design) {
     true,
   )
   const tint = mix(paper, ink, 0.09)
-  layers.push(picture(cover || shot(pack, 0), 0.29), block('Shade', 0, 0, 1, 0.29, '#11140F', 0.4))
+  const banner = picture(cover || shot(pack, 0), 0.29)
+  // Set the infographic heading on the mesh below the dashboard, clear of its labels.
+  if (pack.sector === 'Technology' && (!cover || cover === shot(pack, 0))) banner.cropY = 1
+  layers.push(banner, block('Shade', 0, 0, 1, 0.29, '#11140F', 0.4))
   mark('#FFFFFF')
   text('Headline', title, 0.06, 0.15, 0.88, 113, 0.125, {
     field: 'title',
@@ -595,22 +613,28 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
     post,
   )
   if (post) {
-    const framed = ['Professional services', 'Travel', 'Events', 'Wellness', 'Education', 'Arts'].includes(
-      pack.sector,
-    )
+    const framed = [
+      'Technology',
+      'Professional services',
+      'Travel',
+      'Events',
+      'Wellness',
+      'Education',
+      'Arts',
+    ].includes(pack.sector)
     if (framed) {
       layers.push({
         ...picture(shot(pack, 0), 0.51),
         x: 0.055,
         w: 0.89,
         y: 0.14,
-        cropY: pack.images[0] === 4 ? 0.15 : 0.5,
+        cropY: pack.sector === 'Technology' ? 0.42 : pack.images[0] === 4 ? 0.15 : 0.5,
       })
       mark(ink)
       text('Headline', title, 0.055, 0.69, 0.89, 103, 0.15, {
         field: 'title',
         ink,
-        face: 'CormorantGaramond',
+        face: pack.sector === 'Technology' ? 'Inter' : 'CormorantGaramond',
         leading: 0.97,
       })
       text('Invitation', body, 0.055, 0.88, 0.89, 32, 0.08, { field: 'body', ink, bold: true })
@@ -625,7 +649,7 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
       text('Headline', title, 0.055, 0.29, 0.43, 120, 0.44, {
         field: 'title',
         ink,
-        face: 'CormorantGaramond',
+        face: pack.sector === 'Technology' ? 'Inter' : 'CormorantGaramond',
         leading: 0.96,
       })
       text('Invitation', body, 0.055, 0.826, 0.42, 33, 0.115, { field: 'body', ink, bold: true })
@@ -634,6 +658,7 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
     // The artwork is made of native, editable layers. Keep a quiet area for the headline.
     const motif = (
       {
+        Technology: 'signal',
         Travel: 'peaks',
         Nonprofit: 'hills',
         Arts: 'vessel',
@@ -650,7 +675,17 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
     const height = pattern ? 0.5 : 0.35
     const tone = (f: number) => mix(ink, paper, f)
     const motifs: Layer[] = []
-    if (motif === 'peaks') {
+    if (motif === 'signal') {
+      // A movable spectrum with a quieter mirrored reflection.
+      for (let i = 0; i < 18; i++) {
+        const h = (height * [12, 18, 28, 22, 46, 56, 34, 28, 42, 54, 68, 42, 35, 23, 32, 27, 15, 9][i]) / 100
+        const x = 0.06 + 0.0495 * i,
+          y = top + height * 0.7
+        const color = mix('#83edf0', '#9999f6', i / 17)
+        motifs.push(block('Signal-' + i, x, y - h, 0.036, h, color))
+        motifs.push(block('Reflection-' + i, x, y + 0.006, 0.036, h * 0.32, color, 0.28))
+      }
+    } else if (motif === 'peaks') {
       for (let i = 0; i < 7; i++) {
         const x = 0.075 + 0.122 * i
         motifs.push({
@@ -775,7 +810,7 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
       text('Headline', title, 0.06, 0.17, 0.88, 154, 0.28, {
         field: 'title',
         ink: paper,
-        face: 'CormorantGaramond',
+        face: pack.sector === 'Technology' ? 'Inter' : 'CormorantGaramond',
         leading: 0.96,
       })
       text('Invitation', body, 0.065, 0.899, 0.86, 41, 0.08, { field: 'body', ink: paper, bold: true })

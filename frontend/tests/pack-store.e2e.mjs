@@ -65,6 +65,23 @@ try {
     await click('Close')
   }
   console.log('Pack store shelves, previews and controls fit at six screen sizes.')
+  await page.getByLabel('Search packs').fill('ngo')
+  await select('Industry', 'Nonprofit')
+  assert.equal(await page.locator('.g-pack').count(), 1)
+  await page
+    .locator('.g-pack')
+    .getByText(/Nonprofit \/ NGO/)
+    .waitFor()
+  await card('Field report')
+  await btn('Use carousel').waitFor()
+  await click('Close')
+  await page.getByLabel('Search packs').fill('SaaS')
+  await select('Industry', 'Technology')
+  await card('Product pulse')
+  await btn('View plan options').waitFor()
+  assert.equal(await btn('Install pack').count(), 0)
+  assert.equal(await btn('Use carousel').count(), 0)
+  await click('Close')
   await select('Industry', 'Education')
   await page.getByLabel('Search packs').fill('Admissions')
   assert.equal(await page.locator('.g-pack').count(), 1)
@@ -152,6 +169,53 @@ try {
     if (asset === 'Artwork') assert.equal(saved.format, 'story')
     if (asset === 'Square post') assert.equal(saved.format, 'square')
   }
+  await store()
+  await page.locator('.show-plans').tap()
+  await plan('Mini')
+  await select('Industry', 'Technology')
+  await card('Product pulse')
+  await click('Install pack')
+  await btn('Remove pack').waitFor()
+  await page.locator('.pk-contents canvas[data-rendered]').nth(5).waitFor()
+  assert.equal(await contents.getByRole('button').count(), 6)
+  await page.screenshot({ path: out + '/technology.png' })
+  for (const name of [
+    'Carousel',
+    'Infographic',
+    'Artwork',
+    'Pattern background',
+    'Photo background',
+    'Square post',
+  ]) {
+    await contents.getByRole('button', { name, exact: true }).tap()
+    await btn('Use ' + name.toLowerCase()).waitFor()
+    await page.locator('.pk-display canvas[data-rendered]').waitFor()
+    if (name === 'Carousel') {
+      for (let n = 2; n <= 5; n++) {
+        await click('Next preview')
+        await page.locator('.pk-display canvas[data-rendered]').waitFor()
+        assert.ok((await page.locator('.pk-flip').innerText()).includes(n + ' / 5'))
+      }
+    }
+  }
+  await click('Use square post')
+  await page.locator('.pe-board').waitFor()
+  await click('Save project')
+  const technology = await page.waitForFunction(async () => {
+    const row = (await (await fetch('/api/projects')).json()).find(
+      (row) => row.name === 'Product pulse · Square post',
+    )
+    if (!row) return
+    const saved = await (await fetch('/api/projects/' + row.id)).json()
+    const photo = saved.pages[0].layers.find((l) => l.kind === 'image')?.photo
+    if (!photo?.startsWith('data:image/jpeg;base64,')) return ['not embedded']
+    const img = new Image()
+    img.src = photo
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight, saved.pages[0].layers.some((l) => l.field === 'title')]
+  })
+  assert.deepEqual(await technology.jsonValue(), [1600, 2000, true])
+  console.log('NGO alias, Technology access, six designs and embedded offline dashboard passed.')
   await store()
   await card('Studio collection')
   await page.evaluate(() => {

@@ -1,0 +1,24 @@
+.s-shell{display:grid;grid-template-columns:238px minmax(0,1fr);height:100dvh;overflow:hidden}
+.ss-side{display:flex;flex-direction:column;background:#f8f8f6;border-right:1px solid var(--line);height:100dvh;overflow:auto}
+.ss-side button{flex:none}.ss-side .slogo{height:68px;border-bottom:1px solid var(--line)!important;justify-content:start;padding-left:25px!important;border-radius:0;--wails-draggable:drag}
+.ss button.steam,.ss button.sprofile{margin:23px 17px 24px;border:1px solid var(--line);background:white;border-radius:8px;padding:11px;gap:11px;text-align:left}
+.ss-side button.steam>b,.ss-side .sprofile>b{font:italic bold 21px Coral;color:white;background:#242421;display:grid;place-items:center;width:34px;height:34px;border-radius:7px}
+.ss-side .steam span,.ss-side .sprofile span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.ss-side small{display:block;margin-top:3px}
+.ss button.snav{display:flex;align-items:center;justify-content:start;gap:13px;height:42px;margin:1px 14px;padding:0 14px;color:#45474b;font:15px DM;overflow:hidden}
+.ss button.snav.on{font-weight:700;background:#e9e9e6;color:#171817}.ss button.snav.s-fav{font-size:14px;height:37px;gap:11px}.s-fav img{width:21px;height:21px;object-fit:cover;border-radius:4px}
+.ss-side .slabel{margin:27px 20px 3px 28px;min-height:38px}
+.ss button.sprofile{border:0;border-top:1px solid var(--line);border-radius:0;margin:15px 0 0;height:80px;padding:20px;background:none;font-size:13px}
+.ss-side .sprofile>b{font:700 13px DM;border-radius:50%;background:#dedbd4;color:#312d28}.ss-side em{margin-left:5px;font:700 10px DM;color:#6b512a;border:1px solid #dfc99d;background:#fff8e7;padding:1px 4px;border-radius:4px}
+.ss-header{display:flex;gap:14px;padding:0 22px;height:68px;align-items:center;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line);--wails-draggable:drag}.ss-header b,.ss-header .iconbtn{color:var(--ink)}.ss-header i{height:20px;border-left:1px solid var(--line)}
+.ss-header button.ssearch{width:266px;height:36px;padding:0 11px;background:#f7f7f6;border:1px solid #ebebe9;gap:10px}
+.ss-header .ssearch small{margin-left:auto;background:white;border:1px solid #dfdfdd;border-radius:4px;padding:2px 5px;font-size:11px}
+.ss-body{height:calc(100dvh - 68px);padding:38px 42px;overflow:auto;position:relative}
+.s-tabs{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:24px;margin:19px 0 24px;overflow-x:auto}
+.ss .s-tabs button{color:var(--sub);font:14px DM;border-radius:0;height:46px}.ss .s-tabs button.sel{color:var(--ink);font-weight:700;border-bottom:2px solid}
+.s-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:24px}.ss .s-cards>button,.ss .s-cards>div{display:block;text-align:left;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.ss .s-cards>div>button:first-child{display:block;text-align:left;width:100%}.s-cards>div>button>div{height:180px;background:var(--soft);display:grid;place-items:center}.s-cards canvas{width:100%;height:180px;object-fit:contain}.s-cards b,.s-cards button>small{display:block;padding:11px 16px 0;font:17px DM;font-weight:700;white-space:normal;overflow-wrap:anywhere}.s-cards button>small{font:13px Inter;padding:4px 16px 14px}
+@media(min-width:951px){.s-collapse .ss-side{display:none}.s-collapse{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1200px){.ss-body{padding:28px 24px}.s-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:950px){.ss-side{display:none}.s-shell{grid-template-columns:minmax(0,1fr)}.s-drawer .ss-side{display:flex;position:fixed;left:0;top:0;z-index:91;width:238px}.s-backdrop{position:fixed;inset:0;z-index:90;background:#10121566!important}.ss-header button.ssearch{width:175px}}
+@media(max-width:690px){.ss-body{padding:22px 16px}.ss-body>.sx{flex-wrap:wrap}.ss-header{padding:0 11px;gap:7px;height:54px}.ss-body{height:calc(100dvh - 54px)}.ss-header>:nth-child(2),.ss-header>:nth-child(3),.ss-header>:nth-child(4),.ss-header .ssearch span,.ss-header .ssearch small{display:none}.ss-header button.ssearch{width:33px;padding:0}.ss h1{font-size:30px}.s-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.s-tabs{gap:15px}}
+

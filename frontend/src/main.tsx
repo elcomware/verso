@@ -71,6 +71,22 @@ import { deliver, jpeg } from './export'
 import { request, useProjects } from './project'
 import Planner, { useDueReminders } from './Planner'
 import './style.css'
+import './pro/pro.css'
+import {Landing} from './pro/Landing'
+import {Workspace} from './pro/Workspace'
+import {MediaPicker} from './pro/Media'
+import {Stock} from './pro/Stock'
+import {CanvasView} from './pro/CanvasView'
+import {MotionView} from './pro/MotionView'
+import {buildDesign,jpegSource} from './pro/catalog'
+import type {View,EditorProps} from './pro/types'
+import {localNamespace} from './platform'
+const routes:View[]=['landing','home','projects','templates','brand','media','planner','settings','trash','help','quick','info','packs','canvas','motion','advanced','create']
+function readView():View {
+ const key=location.hash.slice(1) as View
+ return routes.includes(key)?key:new URLSearchParams(location.search).has('start')?'advanced':'landing'
+}
+
 const tools = [
   ['Templates', LayoutTemplate],
   ['Brand', Palette],
@@ -121,6 +137,11 @@ function Range({
   )
 }
 function Studio() {
+  const [view,setView]=useState<View>(readView)
+  const [pick,setPick]=useState<{choose?:(url:string)=>void;online?:boolean}|null>(null)
+  function go(v:View){if(location.hash!=='#'+v)location.hash=v;setView(v);show('');focus(false);animate(false)}
+  useEffect(()=>{const f=()=>{setView(readView());show('');setPick(null);focus(false);animate(false)};window.addEventListener('hashchange',f);return()=>window.removeEventListener('hashchange',f)},[])
+
   const {
     kits,
     home,
@@ -224,7 +245,7 @@ function Studio() {
     cancelEdit,
     closePanel: () => open(false),
     notify,
-    inactive: !ready || home || play || !!modal,
+    inactive: view!=='advanced' || !ready || home || play || !!modal,
   })
   const write = (k: keyof Text, v: string) => {
     const layer = stack(pg).find((l) => l.field === k)
@@ -273,12 +294,13 @@ function Studio() {
       notify(errMsg(e))
     }
   }
-  async function switchTo(doc: Project) {
+  async function switchTo(doc: Project, next?:View) {
     try {
       await save()
       replace(doc)
+      if(next)go(next)
       desk(false)
-      select(0)
+      select(next==='motion'&&!doc.revision&&doc.pages[0].edition==='film'?1:0)
       choose(doc.pages[0].edition ? 'Layers' : doc.pages[0].style === 12 ? 'Objects' : 'Templates')
       open(false)
       animate(false)
@@ -347,7 +369,7 @@ function Studio() {
   }
 
   useEffect(() => {
-    if (!ready || home) return
+    if (view!=='advanced'|| !ready || home) return
     let active = true
     let frame = 0
     const start = performance.now()
@@ -384,10 +406,10 @@ function Studio() {
       active = false
       cancelAnimationFrame(frame)
     }
-  }, [ready, home, pg, p.format, lang, play, editor.editing, editor.selection])
+  }, [view,ready, home, pg, p.format, lang, play, editor.editing, editor.selection])
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (modal === 'plan' || home) return
+      if (modal === 'plan' || home || !['advanced','canvas','motion'].includes(view) || document.querySelector('dialog[open]')) return
       if (leaving) {
         if (e.key === 'Escape') cancelNavigation()
         return
@@ -885,9 +907,60 @@ function Studio() {
         )
     }
   }
+  const advanced=(t='Layers')=>{
+    if(t==='Projects')return go('projects')
+    desk(false);go('advanced');selectTool(t as Tool)
+  }
+  const openPro=(doc:Project)=>void switchTo(doc,['film','running'].includes(doc.pages[0].edition||'')?'motion':'canvas')
+  const startDesign=(id:string,format?:Format,locale?:Locale)=>void buildDesign(id,format,locale).then(openPro).catch(e=>notify(errMsg(e)))
+  const windows=desktop?<WindowControls host={desktopWindow} save={save} busy={!!busy} warn={notify}/>:null
+  const workspace=localNamespace()
+  const media=(choose?:(url:string)=>void)=>setPick({choose})
+  const stockCredit=useRef<{url:string,credit:string}|null>(null)
+  const useImage=async(source:string,credit='')=>{
+    try{
+      const url=await jpegSource(source)
+      if(pick?.choose){
+        stockCredit.current=credit ? {url,credit}:null
+        pick.choose(url)
+      }else{
+        const page=blankPage(kits.data.brand??neutral)
+        page.layers=[{kind:'image',id:'photograph',w:1,h:1,x:0,y:0,photo:url,name:'Photograph'}]
+        page.en.caption=page.fr.caption=credit
+        openPro({...createProject(),pages:[page],name:'Photo post'})
+      }
+    }catch(e){notify(errMsg(e))}
+  }
+  const importFile=async(file:File)=>{
+    try{
+      if(file.name.toLowerCase().endsWith('.json')){
+        if(file.size>16*1024*1024)throw Error('Choose a project under 16 MB.')
+        openPro(importProject(await file.text()))
+      }else await useImage(await photo(file))
+    }catch(e){notify(errMsg(e))}
+  }
+  const creditedEdit:EditorProps['edit']=(patch,remember,group)=>{
+    const selected=stockCredit.current
+    if(selected&&patch.pages){
+      const {credit,url}=selected
+      patch={...patch,pages:patch.pages.map(page=>{
+        if(page.picture!==url&&page.background?.src!==url&&!page.layers?.some(l=>l.photo===url))return page
+        stockCredit.current=null
+        const add=(value:string)=>value.includes(credit)?value:[value,credit].filter(Boolean).join('\n\n')
+        return {...page,en:{...page.en,caption:add(page.en.caption)},fr:{...page.fr,caption:add(page.fr.caption)}}
+      })}
+    }
+    edit(patch,remember,group)
+  }
+  const common:EditorProps={p,i,select,edit:creditedEdit,save,undo,redo,canUndo,canRedo,cancelEdit,home:()=>{void save().then(()=>go('home')).catch(e=>notify(errMsg(e)))},advanced,exportDesign:()=>{warn('');show('export')},schedule:()=>show('planner'),windows,notify,media,pro:access.enabled,motion:()=>go('motion'),canvas:()=>go('canvas')}
   if (!ready) return <div className="boot">Opening Social Studio…</div>
   return (
-    <main data-appearance={kits.appearance} className={full ? 'studio focus' : 'studio'}>
+    <>
+    {view==='landing'?<Landing account={()=>plan()} go={go} windows={windows} start={startDesign}/>:
+     view==='canvas'?<CanvasView {...common}/>:view==='motion'?<MotionView {...common}/>:
+     view!=='advanced'?<Workspace key={workspace} {...common} media={media} workspace={workspace} kits={kits} account={()=>plan()} go={go} importFile={importFile} open={openPro} view={view} start={startDesign} stockSearch={()=>setPick({online:true})}/>:
+     <main data-appearance={kits.appearance} className={full ? 'studio focus' : 'studio'}>
+      <button className="return-pro" onClick={()=>go(home?'home':'canvas')}>← {home?'Home':'Studio'}</button>
       <header className={'top' + (desktop ? ' native' : '') + (home ? ' desk-top' : '')}>
         {home ? (
           <div className="identity">
@@ -1159,6 +1232,8 @@ function Studio() {
           </aside>
         </>
       )}
+     </main>}
+     {pick?.online?<Stock onPick={(url,credit)=>void useImage(url,credit)} close={()=>setPick(null)}/>:pick?<MediaPicker workspace={workspace} choose={(url,credit)=>{void useImage(url,credit);setPick(null)}} close={()=>setPick(null)}/>:null}
       {leaving && (
         <div className={leaving === 'saving' ? 'desk-wait' : 'desk-retry'}>
           <section role="status">
@@ -1239,7 +1314,7 @@ function Studio() {
           {note}
         </div>
       )}
-    </main>
+    </>
   )
 }
 createRoot(document.querySelector('#root')!).render(<Studio />)

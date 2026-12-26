@@ -1,3 +1,4 @@
+import { pickedCredit } from './mediaStore'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -79,6 +80,7 @@ type Draft = {
   rows: Entry[]
   collection: string
   custom: string
+  credit?: string
   style: 'sample' | 'mine' | 'neutral'
   format: Format
 }
@@ -115,6 +117,7 @@ function validDraft(k: Doc, v: Draft) {
     catalog.some((p) => p.name === v.collection) &&
     ['mine', 'sample', 'neutral'].includes(v.style) &&
     ['portrait', 'story', 'square'].includes(v.format) &&
+    (v.credit === undefined || typeof v.credit === 'string') &&
     typeof v.custom === 'string' &&
     (!v.custom || v.custom.startsWith('data:image/jpeg;base64,')) &&
     Array.isArray(v.rows) &&
@@ -417,7 +420,16 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
     style === 'mine' && brand && validBrand(brand) ? brand : style === 'neutral' ? neutral : sampleBrand(pack)
   const usesDeck = !info || multi
   const design = useMemo(
-    () => ({ title, rows, format, pack, kit, picture: custom, kind: info ? kind : undefined }),
+    () => ({
+      title,
+      rows,
+      format,
+      pack,
+      kit,
+      picture: custom,
+      credit: draft.credit,
+      kind: info ? kind : undefined,
+    }),
     [draft, brand, info, kind, fontReady],
   )
   const project = useMemo(() => materialize(design, usesDeck), [design, usesDeck])
@@ -637,7 +649,7 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
       pick={(s) => {
         const p = catalog.find((x) => x.name === s)!
         if (!canUse(p, pro)) plan()
-        else patch({ collection: s, custom: '' })
+        else patch({ collection: s, custom: '', credit: '' })
       }}
       icon={<img src={cover} alt="" />}
     />
@@ -1138,7 +1150,7 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
                       title={name}
                       key={name}
                       onClick={() => {
-                        patch({ custom: url })
+                        patch({ custom: url, credit: '' })
                         select(0)
                         close()
                       }}
@@ -1150,7 +1162,7 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
                 <button
                   className="sb"
                   onClick={() => {
-                    patch({ custom: '' })
+                    patch({ custom: '', credit: '' })
                     close()
                     select(0)
                   }}
@@ -1167,7 +1179,7 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
                         message('Choose a JPEG photograph.')
                         return
                       }
-                      patch({ custom: url })
+                      patch({ custom: url, credit: pickedCredit(workspace, url) })
                       select(0)
                     })
                   }}

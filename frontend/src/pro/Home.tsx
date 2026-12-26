@@ -1,0 +1,891 @@
+import { useState, useEffect } from 'react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Copy,
+  Ellipsis,
+  GalleryHorizontalEnd,
+  Hand,
+  Image,
+  Instagram,
+  Languages,
+  Maximize2,
+  Play,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Upload,
+} from 'lucide-react'
+import type { Nav } from './types'
+import { Art, gallery, covers, stock } from './Art'
+import { Network, Dialog } from './UI'
+import {
+  type Summary,
+  type Project,
+  type Format,
+  type Locale,
+  formats,
+  importProject,
+  createProject,
+  blankPage,
+} from '../model'
+import { request } from '../project'
+import { studioFetch } from '../platform'
+import { Preview } from '../Preview'
+import { buildDesign } from './catalog'
+import './home.css'
+
+type Props = {
+  go: Nav
+  projects: Summary[]
+  open: (p: Project) => void
+  start: (id: string, f?: Format, l?: Locale) => void
+  importFile: () => void
+  workspace: string
+  username: string
+  stockSearch: () => void
+  notify: (msg: string) => void
+}
+type QueueItem = {
+  id: string
+  project: string
+  status: string
+  auto: boolean
+  scheduledAt: string
+  channel: string
+  example?: string
+  kind?: string
+}
+const examples: QueueItem[] = [
+  {
+    id: 'coast',
+    project: 'Coastal Forms',
+    status: 'sample',
+    auto: true,
+    scheduledAt: 'Today, 10:30',
+    channel: 'instagram',
+    example: 'hero',
+    kind: 'Carousel',
+  },
+  {
+    id: 'sound',
+    project: 'Sound in focus',
+    status: 'sample',
+    auto: true,
+    scheduledAt: 'Today, 14:00',
+    channel: 'linkedin',
+    example: 'audio',
+    kind: 'Image',
+  },
+  {
+    id: 'film',
+    project: 'Resort film',
+    status: 'sample',
+    auto: false,
+    scheduledAt: 'Tomorrow, 09:00',
+    channel: 'tiktok',
+    example: 'veil',
+    kind: 'Video',
+  },
+]
+const nets: Record<string, string> = { instagram: 'ig', linkedin: 'in', facebook: 'fb', tiktok: 'tt' }
+const sampleCards = [
+  ['coast', 'Coastal Forms', 'Carousel', 5],
+  ['sound', 'Sound in focus', 'Post', 1],
+  ['field', 'Field Notes', 'Post', 1],
+  ['neroli', 'Botanical care', 'Video', 3],
+  ['forma', 'The sling chair', 'Post', 1],
+] as const
+const relative = (time: string) => {
+  const seconds = Math.max(0, (Date.now() - Date.parse(time)) / 1000)
+  return seconds < 60
+    ? 'Just now'
+    : seconds < 3600
+      ? Math.floor(seconds / 60) + ' min ago'
+      : seconds < 86400
+        ? Math.floor(seconds / 3600) + ' h ago'
+        : new Date(time).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })
+}
+function useRecent(inputs: Summary[]) {
+  const [docs, set] = useState<Record<string, Project>>({})
+  const key = inputs.map((a) => a.id + ':' + a.revision).join(';')
+  useEffect(() => {
+    let live = true
+    set({})
+    for (const s of inputs) {
+      void request<Project>('/' + encodeURIComponent(s.id))
+        .then((p) => {
+          if (live) set((old) => ({ ...old, [p.id]: p }))
+        })
+        .catch(() => {})
+    }
+    return () => {
+      live = false
+    }
+  }, [key])
+  return docs
+}
+function Picture({ job }: { job: QueueItem }) {
+  const [src, set] = useState('')
+  useEffect(() => {
+    if (job.example) return
+    let live = true
+    void studioFetch('/api/deliveries/' + encodeURIComponent(job.id) + '/media')
+      .then((r) => r.json())
+      .then((data) => {
+        if (live && /^data:image\/(jpeg|png);base64,/.test(data.image)) set(data.image)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [job.id])
+  return (
+    <div className="sh-thumb">
+      {job.example || src ? <img alt="" src={job.example ? stock[job.example] : src} /> : <Image />}
+      <Network id={nets[job.channel] || job.channel} size={18} />
+    </div>
+  )
+}
+function useSaved(workspace: string, notify: Props['notify']) {
+  const key = 'studio:starred-templates:' + workspace
+  const [saved, S] = useState<string[]>(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || '[]')
+      return Array.isArray(data) ? data : []
+    } catch {
+      return []
+    }
+  })
+  const toggle = (id: string) => {
+    const next = saved.includes(id) ? saved.filter((s) => s !== id) : [...saved, id]
+    try {
+      localStorage.setItem(key, JSON.stringify(next))
+      S(next)
+    } catch {
+      notify('Storage is full. Could not save this bookmark.')
+    }
+  }
+  return { saved, toggle }
+}
+const film = (p?: Project) => !!p?.pages.some((g) => ['film', 'running'].includes(g.edition || ''))
+function copyDoc(doc: Project) {
+  return importProject(JSON.stringify(doc))
+}
+function fmt(p: Project) {
+  return film(p) ? 'Video' : p.pages.length > 1 ? 'Carousel' : 'Post'
+}
+export function Home({ go, projects = [], open, start, importFile, workspace, username, notify }: Props) {
+  const [queue, Q] = useState<QueueItem[] | null>(null)
+  const [offline, O] = useState(false)
+  const [action, A] = useState('')
+  const { saved, toggle } = useSaved(workspace, notify)
+  const docs = useRecent(projects.slice(0, 5))
+  const recent = projects[0],
+    current = recent && docs[recent.id]
+  const sample = !recent
+  const date = new Date()
+  function launch(project?: Project, id = 'coast') {
+    if (project) open(project)
+    else if (projects.some((s) => s.id === id))
+      void request<Project>('/' + encodeURIComponent(id))
+        .then(open)
+        .catch(() => notify('Cannot open this design.'))
+    else start(id)
+  }
+  useEffect(() => {
+    let live = true
+    const read = async () => {
+      try {
+        const r = await studioFetch('/api/deliveries', { cache: 'no-store' })
+        if (!r.ok) throw Error()
+        const jobs: QueueItem[] = await r.json()
+        if (live) {
+          Q(
+            jobs
+              .filter((j) => ['queued', 'manual', 'sending'].includes(j.status))
+              .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))
+              .slice(0, 3),
+          )
+          O(false)
+        }
+      } catch {
+        if (live) O(true)
+      }
+    }
+    void read()
+    const interval = setInterval(read, 30000)
+    return () => {
+      live = false
+      clearInterval(interval)
+    }
+  }, [])
+  const items = queue?.length ? queue : examples
+  const deck = sample
+    ? [1, 2, 0]
+    : current
+      ? current.pages.length > 2
+        ? [1, 2, 0]
+        : current.pages.length > 1
+          ? [1, 0]
+          : [0]
+      : []
+  const cards = [
+    ...projects
+      .slice(0, 5)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        kind: docs[s.id] ? fmt(docs[s.id]) : 'Project',
+        info: relative(s.updated),
+        count: docs[s.id]?.pages.length || 0,
+        doc: docs[s.id],
+        demo: false,
+      })),
+    ...sampleCards
+      .filter(([, name]) => !projects.some((s) => s.name === name))
+      .map(([id, name, kind, count]) => ({
+        id,
+        name,
+        kind,
+        info: 'Example',
+        count,
+        doc: undefined as Project | undefined,
+        demo: true,
+      })),
+  ].slice(0, 5)
+  const selected = cards.find((c) => c.id === action)
+  return (
+    <div className="sh-home">
+      <div className="sx sh-top">
+        <div>
+          <div className="slabel">
+            {date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </div>
+          <h1>
+            Good {date.getHours() < 12 ? 'morning' : date.getHours() < 18 ? 'afternoon' : 'evening'}
+            {username ? ', ' + username.split(' ')[0] : ''}
+          </h1>
+        </div>
+        <span className="spacer" />
+        <button className="sb" onClick={importFile}>
+          <Upload />
+          Import
+        </button>
+        <button className="sb dark" onClick={() => go('create')}>
+          <Plus />
+          New design
+          <ChevronDown size={15} />
+        </button>
+      </div>
+      <div className="sh-pair">
+        <div className="sh-hero">
+          <div className="sh-blurb">
+            <div className="slabel">{sample ? 'Featured example' : 'Continue editing'}</div>
+            <h2 title={recent?.name}>{recent?.name || 'Coastal Forms'}</h2>
+            <span>{sample ? 'Maison Ora  /  Resort 2027' : current?.pages[0]?.brand?.name || workspace}</span>
+            <div className="sx sh-info">
+              <GalleryHorizontalEnd />
+              {current?.pages.length || (sample ? 5 : '…')} {current?.pages.length === 1 ? 'page' : 'pages'} <i />
+              {current
+                ? formats[current.format][2] + ' ' + fmt(current).toLowerCase()
+                : sample
+                  ? 'Instagram carousel'
+                  : 'Design'}
+            </div>
+            <small>{sample ? 'Editable starter' : 'Edited ' + relative(recent.updated)}</small>
+            <div className="sx sh-action">
+              <button className="sb dark" onClick={() => launch(current, recent?.id)}>
+                {sample ? 'Use template' : 'Open design'} <ArrowUpRight />
+              </button>
+              <button className="iconbtn" title="Design options" onClick={() => A(recent?.id || 'coast')}>
+                <Ellipsis />
+              </button>
+            </div>
+          </div>
+          <button className="sh-fan" aria-label="Open featured design" onClick={() => launch(current, recent?.id)}>
+            {deck.map((n) => (
+              <div key={n} className={'fan-' + n + (deck.length === 1 ? ' solo' : '')}>
+                {current ? (
+                  <Preview p={current.pages[n]} lang={current.locale} format={current.format} scale={0.5} />
+                ) : (
+                  <Art id={covers[n]} />
+                )}
+              </div>
+            ))}
+          </button>
+        </div>
+        <div className="sh-next">
+          <div className="sx">
+            <h2>Up next</h2>
+            {!queue?.length && <small>{offline ? 'Offline · Examples' : 'Examples'}</small>}
+            <span className="spacer" />
+            <button className="sh-link" onClick={() => go('planner')}>
+              Planner <ArrowRight />
+            </button>
+          </div>
+          {items.map((job) => (
+            <button key={job.id} className="sh-job" onClick={() => go('planner')}>
+              <Picture job={job} />
+              <span>
+                <b>{projects.find((p) => p.id === job.project)?.name || job.project}</b>
+                <small>
+                  {job.example
+                    ? job.scheduledAt
+                    : new Date(job.scheduledAt).toLocaleString('en-GB', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}{' '}
+                  &nbsp;·&nbsp; {job.kind || (job.auto ? 'Auto-publish' : 'Reminder')}
+                </small>
+              </span>
+              {job.auto ? <Clock /> : <Hand />}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="sx sh-recent">
+        <h2>{sample ? 'Example designs' : 'Recent designs'}</h2>
+        <span className="spacer" />
+        <button className="sh-link" onClick={() => go('projects')}>
+          All projects <ArrowRight />
+        </button>
+      </div>
+      <div className="sh-cards">
+        {cards.map((c) => (
+          <div className="sh-card" key={c.id}>
+            <button className="sh-open" onClick={() => launch(c.doc, c.id)}>
+              <div className="sh-cover">
+                {c.demo ? (
+                  <Art id={c.id} />
+                ) : c.doc ? (
+                  <Preview p={c.doc.pages[0]} format={c.doc.format} lang={c.doc.locale} scale={0.5} />
+                ) : (
+                  <Image />
+                )}
+                {c.count > 1 && (
+                  <span>
+                    {c.kind === 'Video' ? (
+                      <>
+                        <Play /> {c.doc ? c.doc.pages.reduce((a, g) => a + g.duration, 0) + ' s' : '0:15'}
+                      </>
+                    ) : (
+                      <>
+                        <Copy /> {c.count}
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+              <b>{c.name}</b>
+              <small>
+                {c.kind} · {c.info}
+              </small>
+            </button>
+            <button title={'Options for ' + c.name} className="iconbtn" onClick={() => A(c.id)}>
+              <Ellipsis />
+            </button>
+          </div>
+        ))}
+      </div>
+      {selected && (
+        <Dialog title={selected.name} close={() => A('')}>
+          <div className="sh-choices">
+            <button
+              className="sb dark"
+              onClick={() => {
+                A('')
+                launch(selected.doc, selected.id)
+              }}
+            >
+              {selected.demo ? 'Use template' : 'Open design'}
+            </button>
+            <button
+              className="sb"
+              onClick={() => {
+                toggle(selected.id)
+                A('')
+              }}
+            >
+              <Bookmark />
+              {saved.includes(selected.id) ? 'Remove from saved' : 'Save as template'}
+            </button>
+            {selected.doc && (
+              <button
+                className="sb"
+                onClick={() => {
+                  try {
+                    open(copyDoc(selected.doc!))
+                    A('')
+                  } catch {
+                    notify('Unable to duplicate design.')
+                  }
+                }}
+              >
+                <Copy />
+                Duplicate design
+              </button>
+            )}
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+type Card = { id: string; name: string; category: string; count: number; kind: string; custom?: boolean }
+const library: Card[] = gallery.map(([id, name, category, count]) => ({
+  id,
+  name,
+  category,
+  count,
+  kind: ['film', 'running'].includes(id) ? 'Video' : count > 1 ? 'Carousel' : 'Image',
+}))
+const available = [...new Set(library.map((c) => c.category))]
+const tabs = ['Explore', 'My templates', 'Brand templates', 'Background packs']
+export function Templates({ go, projects = [], open, start, workspace, stockSearch, notify }: Props) {
+  const [tab, select] = useState(0),
+    [term, search] = useState(''),
+    [genre, filter] = useState('All formats'),
+    [category, choose] = useState('')
+  const [selected, show] = useState('coast'),
+    [page, turn] = useState(0),
+    [number, browse] = useState(0)
+  const [format, resize] = useState<Format>('portrait'),
+    [locale, language] = useState<Locale>('en')
+  const [modal, D] = useState(''),
+    [only, star] = useState(false),
+    [dynamic, set] = useState<Project>()
+  const { saved, toggle } = useSaved(workspace, notify)
+  const master = projects.map((s) => ({
+    id: s.id,
+    name: s.name,
+    category: 'My designs',
+    count: 0,
+    kind: 'Design',
+    custom: true,
+  }))
+  const includesBrand = (card: Card) => ['coast', 'film', 'forma', 'sound', 'neroli'].includes(card.id)
+  const source = only
+    ? [...library, ...master].filter((c) => saved.includes(c.id))
+    : tab === 1
+      ? master
+      : tab === 2
+        ? library.filter(includesBrand)
+        : library
+  const all = source.filter(
+    (c) =>
+      (genre === 'All formats' || c.kind === genre) &&
+      (!category || c.category === category) &&
+      (
+        c.name +
+        ' ' +
+        c.category +
+        ' ' +
+        c.kind +
+        ' ' +
+        c.id +
+        ' ' +
+        (gallery.find((n) => n[0] === c.id)?.[4] || '')
+      )
+        .toLowerCase()
+        .includes(term.trim().toLowerCase()),
+  )
+  const total = Math.max(1, Math.ceil(all.length / 8)),
+    index = Math.min(number, total - 1),
+    shown = all.slice(index * 8, index * 8 + 8)
+  const current = shown.find((c) => c.id === selected) || shown[0]
+  const docs = useRecent(shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])))
+  const doc = current?.custom ? docs[current.id] : dynamic
+  const active = doc?.pages[Math.min(page, doc.pages.length - 1)]
+  const count = current?.custom ? doc?.pages.length || 0 : current?.count || 0
+  const clear = () => {
+    filter('All formats')
+    choose('')
+    browse(0)
+    search('')
+    show('')
+  }
+  useEffect(() => {
+    turn(0)
+    set(undefined)
+    resize(current?.kind === 'Video' ? 'story' : 'portrait')
+  }, [current?.id])
+  useEffect(() => {
+    if (current?.custom && docs[current.id]) {
+      resize(docs[current.id].format)
+      language(docs[current.id].locale)
+    }
+  }, [current?.id, docs])
+  useEffect(() => {
+    if (!current || current.custom) return
+    let live = true
+    void buildDesign(current.id, format, locale)
+      .then((p) => {
+        if (live) set(p)
+      })
+      .catch(() => {
+        if (live) notify('This template could not load. Try a different one.')
+      })
+    return () => {
+      live = false
+    }
+  }, [current?.id, format, locale])
+  const use = () => {
+    if (!current) return
+    if (!current.custom) {
+      start(current.id, format, locale)
+      return
+    }
+    if (doc)
+      try {
+        open({ ...copyDoc(doc), format, locale })
+      } catch {
+        notify('Unable to duplicate this design.')
+      }
+  }
+  const [w, h] = formats[format]
+  const proof = () =>
+    active ? (
+      <Preview p={active} lang={locale} format={format} scale={modal === 'Preview' ? 1 : 0.58} />
+    ) : current && !current.custom ? (
+      <Art id={current.id} />
+    ) : (
+      <Image />
+    )
+  const icon = (c: Card) => (
+    <button
+      className="iconbtn"
+      aria-label={(saved.includes(c.id) ? 'Unsave ' : 'Save ') + c.name}
+      aria-pressed={saved.includes(c.id)}
+      onClick={() => toggle(c.id)}
+    >
+      <Bookmark fill={saved.includes(c.id) ? 'currentColor' : 'none'} />
+    </button>
+  )
+  return (
+    <div className="sh-templates">
+      <div className="sx sh-top">
+        <h1>Templates</h1>
+        <span className="spacer" />
+        <button
+          className="sb"
+          aria-pressed={only}
+          onClick={() => {
+            clear()
+            star(!only)
+          }}
+        >
+          <Bookmark fill={only ? 'currentColor' : 'none'} />
+          Saved
+        </button>
+        <button className="sb dark" onClick={() => open({ ...createProject(), pages: [blankPage()] })}>
+          <Plus />
+          Blank design
+        </button>
+      </div>
+      <div className="sx sh-tabs">
+        {tabs.map((name, n) => (
+          <button
+            key={name}
+            aria-pressed={!only && n === tab}
+            onClick={() => {
+              if (n === 3) {
+                go('packs')
+                return
+              }
+              clear()
+              star(false)
+              select(n)
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="sh-body">
+        <div className="sh-results">
+          <div className="sx sh-find">
+            <label className="sx">
+              <Search />
+              <input
+                type="search"
+                aria-label="Search templates"
+                placeholder="Search by style, industry or occasion"
+                value={term}
+                onChange={(e) => {
+                  search(e.target.value)
+                  browse(0)
+                }}
+              />
+            </label>
+            <select
+              aria-label="Filter by format"
+              value={genre}
+              onChange={(e) => {
+                filter(e.target.value)
+                browse(0)
+              }}
+            >
+              {[
+                'All formats',
+                ...(tab === 1 && !only ? ['Design'] : ['Image', 'Carousel', 'Video', ...(only ? ['Design'] : [])]),
+              ].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+            <button className="sb" onClick={() => D('Filters')}>
+              <SlidersHorizontal />
+              Filters{category ? ' · 1' : ''}
+            </button>
+          </div>
+          <div className="sh-grid">
+            {shown.map((c) => (
+              <div key={c.id} className="sh-tile">
+                <button
+                  className="sh-open"
+                  aria-pressed={current?.id === c.id}
+                  onClick={() => {
+                    show(c.id)
+                    if (innerWidth < 820) D('Preview')
+                  }}
+                >
+                  <div className="sh-cover">
+                    {c.custom ? (
+                      docs[c.id] ? (
+                        <Preview p={docs[c.id].pages[0]} lang={docs[c.id].locale} format={docs[c.id].format} />
+                      ) : (
+                        <Image />
+                      )
+                    ) : (
+                      <Art id={c.id} />
+                    )}
+                    {current?.id === c.id && (
+                      <span>
+                        <Check />
+                      </span>
+                    )}
+                  </div>
+                  <b>{c.name}</b>
+                  <small>
+                    {c.custom
+                      ? 'Editable copy'
+                      : c.kind === 'Video'
+                        ? 'Video  ·  15 sec'
+                        : (c.id === 'coast' ? 'Carousel' : c.category) +
+                          '  ·  ' +
+                          c.count +
+                          (c.count === 1 ? ' page' : ' pages')}
+                  </small>
+                </button>
+                {icon(c)}
+              </div>
+            ))}
+          </div>
+          {!shown.length ? (
+            <div className="sh-empty">
+              <h2>
+                {only && !saved.length
+                  ? 'No saved templates yet'
+                  : tab === 1 && !projects.length
+                    ? 'Your designs appear here'
+                    : 'No matching templates'}
+              </h2>
+              <p>
+                {only && !saved.length
+                  ? 'Use the bookmark beside a template to save it here.'
+                  : tab === 1 && !projects.length
+                    ? 'Save a project to reuse it as a starting point.'
+                    : 'Try a different format, industry or search.'}
+              </p>
+              <button
+                className="sb"
+                onClick={() => {
+                  clear()
+                  select(0)
+                  star(false)
+                }}
+              >
+                Explore templates
+              </button>
+            </div>
+          ) : (
+            <div className="sx sh-pagination">
+              <small>
+                {index * 8 + 1}–{index * 8 + shown.length} of {all.length} templates
+              </small>
+              <span className="spacer" />
+              <button
+                aria-label="Previous results"
+                className="iconbtn"
+                disabled={!index}
+                onClick={() => browse(index - 1)}
+              >
+                <ChevronLeft />
+              </button>
+              {Array.from({ length: total }, (_, n) =>
+                Math.abs(n - index) <= 2 || n === total - 1 || n === 0 ? (
+                  <button
+                    aria-label={'Results page ' + (n + 1)}
+                    key={n}
+                    aria-pressed={n === index}
+                    onClick={() => browse(n)}
+                  >
+                    {n + 1}
+                  </button>
+                ) : n === 1 || n === total - 2 ? (
+                  <span key={n}>…</span>
+                ) : null,
+              )}
+              <button
+                aria-label="Next results"
+                className="iconbtn"
+                disabled={index >= total - 1}
+                onClick={() => browse(index + 1)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          )}
+        </div>
+        {current && (
+          <div className="sh-details">
+            <div className="sx">
+              <h2>{current.name}</h2>
+              <span className="spacer" />
+              <button aria-label="Expand preview" className="iconbtn" onClick={() => D('Preview')}>
+                <Maximize2 />
+              </button>
+            </div>
+            <small>
+              {current.category} &nbsp;·&nbsp;{' '}
+              {count ? count + ' editable page' + (count > 1 ? 's' : '') : 'Loading…'}
+            </small>
+            <button className="sh-sheet" aria-label="View full size" onClick={() => D('Preview')}>
+              <div style={{ aspectRatio: w / h, width: 'min(100%,' + (356 * w) / h + 'px)' }}>{proof()}</div>
+            </button>
+            <div className="sh-pages">
+              {Array.from({ length: count }, (_, n) => (
+                <button
+                  key={n}
+                  aria-label={'Preview page ' + (n + 1)}
+                  aria-pressed={page === n}
+                  onClick={() => turn(n)}
+                >
+                  {doc?.pages[n] ? (
+                    <Preview p={doc.pages[n]} format={format} lang={locale} scale={0.13} />
+                  ) : (
+                    <Art id={current.id === 'coast' ? covers[n] : current.id} />
+                  )}
+                </button>
+              ))}
+            </div>
+            <label className="sx">
+              <Instagram />
+              <select aria-label="Choose size" value={format} onChange={(e) => resize(e.target.value as Format)}>
+                {Object.entries(formats).map(([key, v]) => (
+                  <option key={key} value={key}>
+                    {key === 'portrait' ? 'Instagram portrait' : v[2]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="sx sh-locale">
+              <label className="sx">
+                <Languages />
+                <select
+                  aria-label="Template language"
+                  value={locale}
+                  onChange={(e) => language(e.target.value as Locale)}
+                >
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                </select>
+              </label>
+              <small>
+                {w} × {h} px
+              </small>
+            </div>
+            <button className="sb dark" disabled={current.custom && !doc} onClick={use}>
+              Use template <ArrowRight />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="sx sh-cross">
+        <button className="sb" onClick={() => go('quick')}>
+          Create from text
+        </button>
+        <button className="sb" onClick={() => go('info')}>
+          Infographics & workflows
+        </button>
+        <button className="sb" onClick={stockSearch}>
+          Browse imagery
+        </button>
+      </div>
+      {modal === 'Filters' && (
+        <Dialog title="Filters" close={() => D('')}>
+          <div className="sh-choices">
+            <label>Industry or subject</label>
+            <select
+              aria-label="Industry or subject"
+              value={category}
+              onChange={(e) => {
+                choose(e.target.value)
+                browse(0)
+              }}
+            >
+              <option value="">All subjects</option>
+              {[...available, ...(master.length ? ['My designs'] : [])].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+            <button className="sb dark" onClick={() => D('')}>
+              Show {all.length} results
+            </button>
+            <button
+              className="sb"
+              onClick={() => {
+                clear()
+                D('')
+              }}
+            >
+              Reset filters
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {modal === 'Preview' && current && (
+        <Dialog title={current.name} close={() => D('')} width={740}>
+          <div className="sh-expanded">{proof()}</div>
+          <div className="sx">
+            <button aria-label="Previous page" className="iconbtn" onClick={() => turn(page - 1)} disabled={!page}>
+              <ChevronLeft />
+            </button>
+            {page + 1} / {count}
+            <button
+              aria-label="Next page"
+              className="iconbtn"
+              onClick={() => turn(page + 1)}
+              disabled={page >= count - 1}
+            >
+              <ChevronRight />
+            </button>
+            <span className="spacer" />
+            <button className="sb dark" onClick={use} disabled={current.custom && !doc}>
+              Use template
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}

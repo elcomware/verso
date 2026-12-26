@@ -230,6 +230,7 @@ export type Design = {
   kit: Brand
   pack: Collection
   picture: string
+  credit?: string
   format: Format
   kind?: Procedure
 }
@@ -497,5 +498,8 @@ export function materialize(input: Design, carousel: boolean): Project {
   const pages = carousel
     ? [{ label: title, detail: '' }, ...slides].map((row, j) => slide(input, j, row))
     : [graphic(input)]
+  if (input.picture && input.credit) {
+    for (const lang of ['en', 'fr'] as const) pages[0][lang].caption += '\n\n' + input.credit
+  }
   return { ...createProject(), format, name: title.trim().slice(0, 78) || 'Untitled design', pages }
 }

@@ -32,9 +32,9 @@ export async function buildDesign(id:string,format:Format=id==='film'||id==='run
  if(!plain&&!light)ls.push({id:'wash',kind:'box',name:'Gradient',x:0,y:0,w:1,h:1,opacity:.56,ink:'#2a150e'})
  const ink=light?'#221F1A':'#FFFFFF'
  const txt=(id:string,field:Layer['field'],x:number,y:number,w:number,size:number,face:Layer['face']='DM',extra:Partial<Layer>={}):Layer=>({id,kind:'text',field,x,y,w,h:.08,ink,face,size,align:'left',bold:true,tracking:Math.round(size*.14),...extra})
- if(ora&&!plain)ls.push(txt('wordmark',undefined,.07,.055,.35,67,'Display',{en:'ORA',fr:'ORA',name:'ORA logo',tracking:-4,bold:false,locked:true}))
+ if(ora&&!plain)ls.push(txt('wordmark',undefined,film?.09:.07,film?.10:.055,.35,film?94:67,'Display',{en:'ORA',fr:'ORA',name:'ORA logo',tracking:-4,bold:false,locked:true}))
  if(!upper&&!plain&&!film&&k!=='offer'&&k!=='detail')ls.push(txt('label','label',ora?.69:.06,.074,ora?.3:.86,27,'DM',{name:'Collection'}))
- if(footer)ls.push(txt('footer','footer',plain?.24:.071,['bloom','neroli'].includes(k)?.23:k==='brick'?.14:plain?.84:film?.855:.914,.82,24,'DM',{name:'Footer'}))
+ if(footer)ls.push(txt('footer','footer',plain?.24:.071,['bloom','neroli'].includes(k)?.23:k==='brick'?.14:plain?.84:film?.855:.914,plain?.70:.82,24,'DM',{name:'Footer'}))
  if(k==='coast')ls.push(txt('arrow',undefined,.82,.875,.16,88,'Inter',{en:'⟶',fr:'⟶',tracking:0,name:'Arrow',bold:false}))
  const size=k==='coast'?244:plain?365:film?235:k==='jazz'?192:upper?154:k==='offer'?160:bold?146:190
  const pos=plain?.365:upper?.037:k==='coast'?.536:k==='offer'?.79:k==='jazz'?.39:film?.59:.585

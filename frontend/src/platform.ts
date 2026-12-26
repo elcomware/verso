@@ -33,6 +33,8 @@ async function rawStudioFetch(path: string, init: RequestInit = {}): Promise<Res
 // Every view starts with the same workspace, even when projects, kits and
 // plan information load in parallel. Only a new document may adopt a new ID.
 const workspaceHeader = 'X-Studio-Workspace'
+let scope='device'
+export function localNamespace(){return 'social-studio.'+scope}
 let bootstrap: Promise<Response> | undefined
 let initialPlan = true
 let stale = false
@@ -42,6 +44,7 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
   bootstrap ??= rawStudioFetch('/api/billing', { cache: 'no-store' })
   const first = await bootstrap
   if (!first.ok) throw Error('Could not open the workspace. Reload to try again.')
+  scope=first.headers.get(workspaceHeader)||'device'
   if (initialPlan && path === '/api/billing' && (!init.method || init.method === 'GET')) {
     initialPlan = false
     return first

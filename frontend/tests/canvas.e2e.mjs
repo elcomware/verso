@@ -53,14 +53,14 @@ try {
   for (let i = 0; i < 'Lomé'.length; i++) await page.keyboard.press('Shift+ArrowLeft')
   assert.equal(await page.evaluate(() => getSelection().toString()), 'Lomé')
   await tool('Italic').click()
-  await tool('Apply #72CEC2').click()
+  await tool('Apply #85878B').click()
   const verifyText = async () => {
     assert.deepEqual(await editor.locator('span').allTextContents(), ['From ', 'Lomé'])
     const styles = await editor
       .locator('span')
       .evaluateAll((nodes) => nodes.map((node) => [node.style.fontStyle, node.style.color]))
     assert.equal(styles[0][0], 'normal')
-    assert.deepEqual(styles[1], ['italic', 'rgb(114, 206, 194)'])
+    assert.deepEqual(styles[1], ['italic', 'rgb(133, 135, 139)'])
   }
   await verifyText()
   await page.screenshot({ path: work + '/canvas-inline.png' })
@@ -70,7 +70,7 @@ try {
   assert.equal(edited.en.title, 'From Lomé')
   assert.equal(edited.fr.title, originalFrench)
   const runs = edited.layers.find((layer) => layer.id === 'title').runs
-  assert.deepEqual(runs.en, [{ from: 5, to: 9, ink: '#72CEC2', italic: true }])
+  assert.deepEqual(runs.en, [{ from: 5, to: 9, ink: '#85878B', italic: true }])
   assert.deepEqual(runs.fr ?? [], [])
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()

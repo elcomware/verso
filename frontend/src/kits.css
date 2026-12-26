@@ -194,3 +194,37 @@
     box-shadow: inset 0 2px var(--gold);
   }
 }
+
+.studio[data-appearance='neutral'] {
+  --shell: #202226;
+  --rail: #292b30;
+  --gold: #f4f3ef;
+  --active: #414349;
+  --desk: #eaeae8;
+  --edge: #303338;
+  --rule: #dedfdf;
+  --soft: #f2f2ef;
+  --muted: #61646b;
+  --warm: #efefec;
+  color: #232529;
+}
+.studio[data-appearance='neutral'] .work {
+  background: var(--desk);
+}
+.studio[data-appearance='neutral'] .tile.chosen canvas {
+  outline-color: var(--edge);
+}
+.studio[data-appearance='neutral'] .gold {
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.studio[data-appearance] .identity img {
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+.studio[data-appearance='neutral'] .identity img {
+  filter: invert(1);
+}
+.studio[data-appearance='neutral'] :focus-visible {
+  outline-color: #526ec1;
+}

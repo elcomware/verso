@@ -25,9 +25,9 @@ export interface Library {
 export const neutral: Brand = {
   name: 'Personal',
   logo: '',
-  accent: '#72CEC2',
-  ink: '#16252C',
-  paper: '#F7F8F6',
+  accent: '#85878B',
+  ink: '#202226',
+  paper: '#FAF9F6',
   font: 'Inter',
 }
 export function mix(a: string, b: string, t: number) {

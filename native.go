@@ -44,7 +44,7 @@ func (b *Bridge) SetCloseGuard(active bool) { b.guard.Store(active) }
 
 func windowOptions(mobile bool) application.WebviewWindowOptions {
 	o := application.WebviewWindowOptions{
-		Title: "Elcomware Social Studio", URL: "/", Width: 1380, Height: 900,
+		Title: "Social Studio", URL: "/", Width: 1380, Height: 900,
 		BackgroundColour: application.NewRGB(19, 27, 40),
 	}
 	if !mobile {
@@ -95,7 +95,7 @@ func main() {
 	}
 	bridge := &Bridge{api: handler}
 	app := application.New(application.Options{
-		Name:                        "Elcomware Social Studio",
+		Name:                        "Social Studio",
 		Description:                 "Offline social design and export",
 		Icon:                        icon,
 		Assets:                      application.AssetOptions{Handler: handler},

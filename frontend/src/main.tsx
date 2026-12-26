@@ -1,6 +1,6 @@
 import { BrandPanel, PackPanel } from './Kits'
 import { neutral, withBrand, type Brand } from './brand'
-import { Palette, PanelsTopLeft, PackageOpen } from 'lucide-react'
+import { Palette, PackageOpen } from 'lucide-react'
 import { useAccess, PlanButton, PlanDialog } from './Billing'
 import { useCanvas } from './Canvas'
 import { revise, stack } from './layers'
@@ -799,12 +799,12 @@ function Studio() {
         )
     }
   }
-  if (!ready) return <div className="boot">Opening Elcomware Social Studio…</div>
+  if (!ready) return <div className="boot">Opening Social Studio…</div>
   return (
     <main data-appearance={kits.appearance} className={full ? 'studio focus' : 'studio'}>
       <header className={desktop ? 'top native' : 'top'}>
         <button className="identity" onClick={() => selectTool('Projects')} title="Open projects">
-          <PanelsTopLeft />
+          <img src="/studio.svg" alt="" />
           <b>Social Studio</b>
         </button>
         <input

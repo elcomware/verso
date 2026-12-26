@@ -27,7 +27,7 @@ cp packaging/config.yml build/config.yml
 cp packaging/common.yml build/Taskfile.yml
 # Generated mobile launchers and CLI helper programs are separate from ./...
 echo "module github.com/elcomware/social-studio/generated" > build/go.mod
-unzip -p docs/elcomware_brand_assets.zip elcomware_brand_assets/desktop_icons/dark/elcomware_app_icon_dark_1024.png > build/appicon.png
+cp packaging/mark.png build/appicon.png
 wails3 generate icons -input build/appicon.png -linuxoutputdir build/icons -linuxsizes 48,72,96,144,192
 node packaging/mobile.mjs
 case "$target" in

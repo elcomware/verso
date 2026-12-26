@@ -35,9 +35,9 @@ export type KitData = ReturnType<typeof useKits>
 export function useKits() {
   const [appearance, look] = useState(() => {
     try {
-      return localStorage.getItem('studio-appearance') || 'graphite'
+      return localStorage.getItem('studio-appearance') || 'neutral'
     } catch {
-      return 'graphite'
+      return 'neutral'
     }
   })
   const changeAppearance = (v: string) => {
@@ -108,6 +108,7 @@ export function BrandPanel({
           value={kits.appearance}
           onChange={(e) => kits.changeAppearance(e.target.value)}
         >
+          <option value="neutral">Neutral</option>
           <option value="graphite">Graphite</option>
           <option value="forest">Forest</option>
           <option value="plum">Plum</option>

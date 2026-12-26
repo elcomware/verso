@@ -37,14 +37,14 @@ func facebookConfig(client *http.Client, env func(string) string) (facebookPage,
 
 func (p facebookPage) Publish(ctx context.Context, s core.Snapshot, kind string, data []byte) core.Outcome {
 	if !s.Auto || s.Channel != "facebook" || s.Account != p.account {
-		return failure("Facebook account check", 0, false)
+		return failure("Facebook account check", providerStatus{}, false)
 	}
 	// A Page token resolves /me to its own Page. Require a matching ID and
 	// Page-specific field before disclosing any user media to the service.
 	var page struct{ ID, Category string }
-	code, ok := p.call(ctx, http.MethodGet, "/me?fields=id,category", "", p.secret, "", nil, &page)
+	response, ok := p.call(ctx, http.MethodGet, "/me?fields=id,category", "", p.secret, "", nil, &page)
 	if !ok || page.ID != p.pageID || strings.TrimSpace(page.Category) == "" {
-		return failure("Facebook Page verification", code, false)
+		return failure("Facebook Page verification", response, false)
 	}
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
@@ -57,12 +57,12 @@ func (p facebookPage) Publish(ctx context.Context, s core.Snapshot, kind string,
 		"Content-Type":        {kind},
 	})
 	if err != nil {
-		return failure("Facebook photo preparation", 0, false)
+		return failure("Facebook photo preparation", providerStatus{}, false)
 	}
 	if _, err = file.Write(data); err != nil || form.WriteField("caption", s.Caption) != nil ||
 		(s.Alt != "" && form.WriteField("alt_text_custom", s.Alt) != nil) ||
 		form.WriteField("published", "true") != nil || form.Close() != nil {
-		return failure("Facebook photo preparation", 0, false)
+		return failure("Facebook photo preparation", providerStatus{}, false)
 	}
 	var result struct {
 		ID     string `json:"id"`
@@ -70,10 +70,13 @@ func (p facebookPage) Publish(ctx context.Context, s core.Snapshot, kind string,
 	}
 	// The single multipart write is also the public action. Never retry an
 	// ambiguous result or interpret an upload ID as a feed-post receipt.
-	code, ok = p.call(ctx, http.MethodPost, "/"+p.pageID+"/photos", form.FormDataContentType(), p.secret, "", body.Bytes(), &result)
+	if s.RecordAttempt != nil && s.RecordAttempt(ctx, p.pageID, "") != nil {
+		return failure("Saving delivery details", providerStatus{}, false)
+	}
+	response, ok = p.call(ctx, http.MethodPost, "/"+p.pageID+"/photos", form.FormDataContentType(), p.secret, "", body.Bytes(), &result)
 	suffix, match := strings.CutPrefix(result.PostID, p.pageID+"_")
 	if !ok || !facebookID.MatchString(result.ID) || !match || !facebookID.MatchString(suffix) {
-		return failure("Facebook Page post", code, true)
+		return failure("Facebook Page post", response, true)
 	}
 	return core.Outcome{Status: core.Published, Receipt: result.PostID}
 }

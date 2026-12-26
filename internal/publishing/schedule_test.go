@@ -242,7 +242,8 @@ func TestUnattendedPublishing(t *testing.T) {
 	restart()
 	runWorker()
 	for ch := range providers {
-		if j := all()[ch+"-limit"]; j.Status != core.Failed || !strings.Contains(j.Error, "429") {
+		if j := all()[ch+"-limit"]; j.Status != core.Failed || !strings.Contains(j.Error, "429") ||
+			j.RetryAt == nil || !j.RetryAt.Equal(now.Add(time.Minute)) {
 			t.Fatal(j)
 		}
 	}

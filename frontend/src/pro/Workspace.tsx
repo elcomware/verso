@@ -347,7 +347,7 @@ export function Workspace(x: WorkProps) {
         {overlay ? <Menu size={18} /> : <PanelLeft size={18} />}
       </button>
       {portable ? (
-        ['home','projects','planner','media','packs','trash'].includes(view) || creating
+        ['home','projects','planner','media','packs','trash','settings'].includes(view) || creating
           ? <Mark size={24} /> : <b>{title}</b>
       ) : (
         <>

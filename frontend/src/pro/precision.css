@@ -135,3 +135,12 @@
   .pe-root.pe-root .pe-head .pe-mode button span {display:block}
   .pe-root.pe-root .pe-head .pe-mode button svg {display:none}
 }
+.pe-root .pe-insert-scroll {
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+}
+.pe-root .pe-insert-scroll > button {
+  display:flex;width:calc(100% - 22px);margin:5px 11px;gap:8px;align-items:center;
+  justify-content:flex-start;padding:6px 8px;min-height:38px;text-align:left;
+}
+.pe-root .pe-insert-scroll > button svg {width:17px;height:17px}

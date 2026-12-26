@@ -29,6 +29,9 @@ const (
 
 var (
 	ErrAccess   = errors.New("automatic publishing requires verified Ultimate access. Choose manual handoff or check your plan")
+	ErrPending  = errors.New("check the existing delivery with the provider before posting or handing off this design again")
+	ErrCooldown = errors.New("provider rate limit in effect. Check the delivery for the earliest retry time")
+	ErrReview   = errors.New("review the provider post and supply its matching account and receipt")
 	ErrMissing  = errors.New("delivery not found")
 	ErrConflict = errors.New("this delivery already exists or has changed. Refresh the queue")
 	ErrInvalid  = errors.New("provide a unique ID, channel, project and valid PNG or JPEG")
@@ -44,7 +47,8 @@ type Snapshot struct {
 	ID, Channel, Project string
 	ScheduledAt          time.Time
 	TimeZone, LocalTime  string
-	Replaces             string `json:"-"`
+	Replaces             string                                      `json:"-"`
+	RecordAttempt        func(context.Context, string, string) error `json:"-"`
 	Caption, Alt, Image  string
 	Auto                 bool
 	Account              string
@@ -56,6 +60,8 @@ type Delivery struct {
 	ScheduledAt time.Time  `json:"scheduledAt"`
 	TimeZone    string     `json:"timeZone"`
 	LocalTime   string     `json:"localTime"`
+	RetryAt     *time.Time `json:"retryAt,omitempty"`
+	CheckedAt   *time.Time `json:"checkedAt,omitempty"`
 	VerifiedAt  *time.Time `json:"verifiedAt,omitempty"`
 	ConfirmedAt *time.Time `json:"confirmedAt,omitempty"`
 	ReplacedBy  string     `json:"replacedBy,omitempty"`
@@ -85,9 +91,37 @@ type Store interface {
 	Claim(context.Context, string, time.Time) (Snapshot, error)
 	Finish(context.Context, string, Outcome, time.Time) error
 	Advance(context.Context, time.Time) error
+	RecordAttempt(context.Context, string, Attempt) error
+	ForReview(context.Context, string, time.Time) (Review, error)
+	RecordReview(context.Context, string, Outcome, time.Time) error
 }
 
-type Outcome struct{ Status, Receipt, Error string }
+type Outcome struct {
+	Status, Receipt, Error string
+	Cooldown               *Cooldown
+}
+
+// A provider can give an absolute reset date or a delay in seconds.
+// A non-nil, empty cooldown asks the store to apply its default delay.
+type Cooldown struct {
+	Until time.Time
+	Delay time.Duration
+}
+
+type Attempt struct {
+	At            time.Time
+	Author, Media string
+}
+type Review struct {
+	Channel, Account, Caption, Alt string
+	Attempt
+}
+
+// Verifier only inspects an existing provider object. No missing or
+// unrecognised response can prove that publication did not happen.
+type Verifier interface {
+	Verify(context.Context, Review, string) Outcome
+}
 
 type Publisher interface {
 	Account() string
@@ -196,6 +230,11 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	if s.Auto && s.Channel == "bluesky" && len(buf) > 2_000_000 {
 		return Delivery{}, ErrSize
 	}
+	// Canonicalise ignored base64 line breaks so the same bytes from
+	// wrapped and unwrapped exports share a revision.
+	if strings.ContainsAny(s.Image, "\r\n") {
+		s.Image = strings.NewReplacer("\r", "", "\n", "").Replace(s.Image)
+	}
 	if err = q.Store.Schedule(ctx, s, now); err != nil {
 		return Delivery{}, err
 	}
@@ -244,6 +283,9 @@ func (q Queue) Dispatch(ctx context.Context, channel string) error {
 			result.Error = "Stored image cannot be read."
 		} else {
 			send, cancel := context.WithTimeout(ctx, 55*time.Second)
+			s.RecordAttempt = func(ctx context.Context, author, media string) error {
+				return q.Store.RecordAttempt(ctx, s.ID, Attempt{At: q.Now().UTC(), Author: author, Media: media})
+			}
 			result = p.Publish(send, s, kind, data)
 			cancel()
 		}
@@ -255,4 +297,36 @@ func (q Queue) Dispatch(ctx context.Context, channel string) error {
 	save, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	return q.Store.Finish(save, s.ID, result, q.Now().UTC())
+}
+
+// Reconcile requires the operator to identify a candidate on the original
+// account and review its media. Only a matching provider read can resolve it.
+// There is intentionally no "assume missing" switch or blind replay.
+func (q Queue) Reconcile(ctx context.Context, id, account, receipt string, reviewed bool) (Outcome, error) {
+	if !reviewed || !validID.MatchString(id) || account == "" || receipt == "" || len(receipt) > 2048 {
+		return Outcome{}, ErrReview
+	}
+	r, err := q.Store.ForReview(ctx, id, q.Now().UTC())
+	if err != nil {
+		return Outcome{}, err
+	}
+	p := q.Providers[r.Channel]
+	verifier, ok := p.(Verifier)
+	if !ok || r.Account != account || p.Account() != account {
+		return Outcome{}, ErrReview
+	}
+	lookup, cancel := context.WithTimeout(ctx, 25*time.Second)
+	out := verifier.Verify(lookup, r, receipt)
+	cancel()
+	if out.Status != Published || out.Receipt != receipt {
+		out = Outcome{Status: Unknown, Error: "Provider check inconclusive. Do not repost or hand off this design.", Cooldown: out.Cooldown}
+	} else {
+		out = Outcome{Status: Published, Receipt: receipt}
+	}
+	save, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer stop()
+	if err = q.Store.RecordReview(save, id, out, q.Now().UTC()); err != nil {
+		return Outcome{}, err
+	}
+	return out, nil
 }

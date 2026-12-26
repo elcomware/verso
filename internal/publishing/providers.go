@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -60,10 +61,10 @@ func configured() map[string]core.Publisher {
 
 // call returns only HTTP status and validated JSON. Never pass provider
 // diagnostics, credentials, or transport errors through to the app.
-func (p endpoint) call(ctx context.Context, method, path, kind, token, key string, body []byte, dst any) (int, bool) {
+func (p endpoint) call(ctx context.Context, method, path, kind, token, key string, body []byte, dst any) (providerStatus, bool) {
 	req, err := http.NewRequestWithContext(ctx, method, p.base+path, bytes.NewReader(body))
 	if err != nil {
-		return 0, false
+		return providerStatus{}, false
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -76,33 +77,55 @@ func (p endpoint) call(ctx context.Context, method, path, kind, token, key strin
 	}
 	res, err := p.client.Do(req)
 	if err != nil {
-		return 0, false
+		return providerStatus{}, false
 	}
 	defer res.Body.Close()
 	code := res.StatusCode
 	if code < 200 || code >= 300 {
-		return code, false
+		return statusOf(res), false
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
-	return code, err == nil && json.Unmarshal(data, dst) == nil
+	return statusOf(res), err == nil && json.Unmarshal(data, dst) == nil
 }
 
-func failure(step string, code int, final bool) core.Outcome {
-	if final && (code < 400 || code == 408 || code >= 500) {
-		return core.Outcome{Status: core.Unknown, Error: "Delivery not confirmed. Check the account before rescheduling."}
+type providerStatus struct {
+	code  int
+	limit *core.Cooldown
+}
+
+// Only keep parsed scheduling information. Provider response text and
+// arbitrary headers must never reach the queue or its error messages.
+func statusOf(r *http.Response) providerStatus {
+	status := providerStatus{code: r.StatusCode}
+	value := strings.TrimSpace(r.Header.Get("Retry-After"))
+	if r.StatusCode == http.StatusTooManyRequests || (r.StatusCode == http.StatusServiceUnavailable && value != "") {
+		status.limit = &core.Cooldown{}
+		if seconds, err := strconv.ParseUint(value, 10, 32); err == nil {
+			status.limit.Delay = time.Duration(seconds) * time.Second
+		} else if when, err := http.ParseTime(value); err == nil {
+			status.limit.Until = when.UTC()
+		}
+	}
+	return status
+}
+
+func failure(step string, response providerStatus, final bool) core.Outcome {
+	code := response.code
+	if final && (code < 400 || code == 408 || code == 409 || code >= 500) {
+		return core.Outcome{Status: core.Unknown, Error: "Delivery not confirmed. Check the provider before posting again.", Cooldown: response.limit}
 	}
 	msg := step + " failed."
 	if code != 0 {
 		msg = fmt.Sprintf("%s failed (HTTP %d).", step, code)
 	}
-	return core.Outcome{Status: core.Failed, Error: msg + " Review the account and post requirements."}
+	return core.Outcome{Status: core.Failed, Error: msg + " Review the account and post requirements.", Cooldown: response.limit}
 }
 
 func (p mastodon) Publish(ctx context.Context, s core.Snapshot, kind string, data []byte) core.Outcome {
 	var viewer struct{ Username string }
-	code, ok := p.call(ctx, http.MethodGet, "/api/v1/accounts/verify_credentials", "", p.secret, "", nil, &viewer)
+	response, ok := p.call(ctx, http.MethodGet, "/api/v1/accounts/verify_credentials", "", p.secret, "", nil, &viewer)
 	if !ok || !strings.EqualFold("@"+viewer.Username+"@"+strings.TrimPrefix(p.base, "https://"), s.Account) {
-		return failure("Account check", code, false)
+		return failure("Account check", response, false)
 	}
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
@@ -115,36 +138,39 @@ func (p mastodon) Publish(ctx context.Context, s core.Snapshot, kind string, dat
 		"Content-Type":        {kind},
 	})
 	if err != nil {
-		return failure("Media preparation", 0, false)
+		return failure("Media preparation", providerStatus{}, false)
 	}
 	if _, err = file.Write(data); err != nil || form.WriteField("description", s.Alt) != nil || form.Close() != nil {
-		return failure("Media preparation", 0, false)
+		return failure("Media preparation", providerStatus{}, false)
 	}
 	var media struct {
 		ID  string
 		URL string
 	}
-	code, ok = p.call(ctx, http.MethodPost, "/api/v2/media", form.FormDataContentType(), p.secret, "", body.Bytes(), &media)
+	response, ok = p.call(ctx, http.MethodPost, "/api/v2/media", form.FormDataContentType(), p.secret, "", body.Bytes(), &media)
 	if !ok || !username.MatchString(media.ID) {
-		return failure("Image upload", code, false)
+		return failure("Image upload", response, false)
 	}
 	id := media.ID
-	for code == 202 || code == 206 || media.URL == "" {
+	for response.code == 202 || response.code == 206 || media.URL == "" {
 		select {
 		case <-ctx.Done():
-			return failure("Media processing", 0, false)
+			return failure("Media processing", providerStatus{}, false)
 		case <-time.After(time.Second):
 		}
-		code, ok = p.call(ctx, http.MethodGet, "/api/v1/media/"+id, "", p.secret, "", nil, &media)
+		response, ok = p.call(ctx, http.MethodGet, "/api/v1/media/"+id, "", p.secret, "", nil, &media)
 		if !ok || media.ID != id {
-			return failure("Media processing", code, false)
+			return failure("Media processing", response, false)
 		}
 	}
 	values := url.Values{"status": {s.Caption}, "media_ids[]": {id}, "visibility": {"public"}}
+	if s.RecordAttempt != nil && s.RecordAttempt(ctx, viewer.Username, id) != nil {
+		return failure("Saving delivery details", providerStatus{}, false)
+	}
 	var status struct{ ID string }
-	code, ok = p.call(ctx, http.MethodPost, "/api/v1/statuses", "application/x-www-form-urlencoded", p.secret, s.ID, []byte(values.Encode()), &status)
+	response, ok = p.call(ctx, http.MethodPost, "/api/v1/statuses", "application/x-www-form-urlencoded", p.secret, s.ID, []byte(values.Encode()), &status)
 	if !ok || !username.MatchString(status.ID) {
-		return failure("Post", code, true)
+		return failure("Post", response, true)
 	}
 	return core.Outcome{Status: core.Published, Receipt: status.ID}
 }
@@ -153,14 +179,14 @@ func (p bluesky) Publish(ctx context.Context, s core.Snapshot, kind string, data
 	const xrpc = "/xrpc/com.atproto."
 	login, _ := json.Marshal(map[string]string{"identifier": strings.TrimPrefix(p.account, "@"), "password": p.secret})
 	var session struct{ DID, Handle, AccessJWT string }
-	code, ok := p.call(ctx, http.MethodPost, xrpc+"server.createSession", "application/json", "", "", login, &session)
+	response, ok := p.call(ctx, http.MethodPost, xrpc+"server.createSession", "application/json", "", "", login, &session)
 	if !ok || !strings.EqualFold("@"+session.Handle, s.Account) || !strings.HasPrefix(session.DID, "did:") || session.AccessJWT == "" {
-		return failure("Account check", code, false)
+		return failure("Account check", response, false)
 	}
 	var upload struct{ Blob map[string]any }
-	code, ok = p.call(ctx, http.MethodPost, xrpc+"repo.uploadBlob", kind, session.AccessJWT, "", data, &upload)
+	response, ok = p.call(ctx, http.MethodPost, xrpc+"repo.uploadBlob", kind, session.AccessJWT, "", data, &upload)
 	if !ok || upload.Blob["ref"] == nil {
-		return failure("Image upload", code, false)
+		return failure("Image upload", response, false)
 	}
 	const collection = "app.bsky.feed.post"
 	record, err := json.Marshal(map[string]any{
@@ -174,13 +200,18 @@ func (p bluesky) Publish(ctx context.Context, s core.Snapshot, kind string, data
 		},
 	})
 	if err != nil {
-		return failure("Post preparation", 0, false)
+		return failure("Post preparation", providerStatus{}, false)
+	}
+	ref, _ := upload.Blob["ref"].(map[string]any)
+	cid, _ := ref["$link"].(string)
+	if s.RecordAttempt != nil && (cid == "" || len(cid) > 256 || len(session.DID) > 512 || s.RecordAttempt(ctx, session.DID, cid) != nil) {
+		return failure("Saving delivery details", providerStatus{}, false)
 	}
 	var post struct{ URI string }
-	code, ok = p.call(ctx, http.MethodPost, xrpc+"repo.createRecord", "application/json", session.AccessJWT, "", record, &post)
+	response, ok = p.call(ctx, http.MethodPost, xrpc+"repo.createRecord", "application/json", session.AccessJWT, "", record, &post)
 	prefix := "at://" + session.DID + "/" + collection + "/"
 	if !ok || !strings.HasPrefix(post.URI, prefix) || len(post.URI) <= len(prefix) || len(post.URI) > 2048 {
-		return failure("Post", code, true)
+		return failure("Post", response, true)
 	}
 	return core.Outcome{Status: core.Published, Receipt: post.URI}
 }

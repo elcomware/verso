@@ -1,16 +1,16 @@
-# Publishing in 1.0.0-alpha.4
+# Publishing in the private alpha
 
 Use the planner to send a single image with a caption and alt text now or at a specified time. The host keeps an immutable copy of the approved media and text for each destination. Changing a project or deleting a draft leaves its deliveries intact. To change a queued delivery, cancel it and approve a replacement.
 
 **Live delivery remains unverified.** The integration tests use local HTTPS fixtures. No posts were sent to live accounts. Validate each service separately with an authorised test account and a harmless public post before relying on it.
 
-When licensing is configured, Go verifies Pro access before accepting an automatic job and again before dispatch. A due job without verified access is marked failed and needs fresh approval. Renewal never triggers a delayed send. Manual scheduling and cancellation remain available. The unconfigured private preview has complimentary access.
+When licensing is configured, Go verifies Ultimate access or its legacy Pro equivalent before accepting an automatic job and again before dispatch. A due job without verified access is marked failed and needs fresh approval. Renewal never triggers a delayed send. Manual scheduling and cancellation remain available. The unconfigured private preview has complimentary access.
 
 ## Choose the host
 
 Keep the app or Go server that accepted the job running, awake and online. Closing a browser tab is fine if its Go server stays running. Closing the native app, sleeping a computer, or suspending a mobile process can delay or prevent delivery. For unattended posting, use a continuously running Go server. The alpha server binds to loopback for a single trusted user. Keep it private. Do not expose the HTTP API to an untrusted network or share it among users.
 
-Each installation has its own SQLite queue. There is no cross-device synchronisation. Access to the local API permits posting as a configured account. Protect access to the machine and database. The database holds the approved media, text, authorisation time, display account, schedule, status and receipt. Cancelled items retain their snapshot. Account secrets are supplied separately.
+Each installation has its own SQLite queue. [Project sync](account-host.md) does not synchronise deliveries. In shared-account mode only the configured publisher profile can use automatic channels. Access to the local API permits posting as a configured account. Protect access to the machine and database. The database holds the approved media, text, authorisation time, display account, schedule, status and receipt. Cancelled items retain their snapshot. Account secrets are supplied separately.
 
 ## Configure automatic accounts
 
@@ -74,12 +74,40 @@ Mastodon, Bluesky, LinkedIn and Facebook Pages support automatic single-image po
 
 The worker checks every second. Manual handoffs stay available after their due time. After downtime the worker can still send an approved automatic post up to 15 minutes late. Older jobs fail for review. If interrupted mid-send, a claim becomes unconfirmed after two minutes. Ambiguous outcomes and errors are never automatically resubmitted. A fresh authorisation and delivery ID are required for a replacement.
 
+## Duplicate prevention and rate limits
+
+Keep one queue for each pilot. Checks apply within that database. Identical media, caption and alt text for a destination and instant are deduplicated even if a client changes its request ID. Immediate repeats within one minute are also held. A second approval on a different destination is independent.
+
+On HTTP 429 the worker records the refusal and pauses that account on that service. It honours a valid `Retry-After` in seconds or HTTP date. Without a usable reset, the delay starts at one minute and doubles up to 32 minutes for repeated failures. A 503 with a reset header also pauses the account. The original delivery is never automatically replayed. A clearly rejected post requires fresh approval. A replacement scheduled before the reset returns HTTP 429. Other queued work waits for the hold to end and still respects the original 15-minute lateness limit. Check `retryAt` on the delivery and compare it with current UTC. The reset and failure history survive a host restart.
+
+## Checking an uncertain post
+
+Before the public write, Studio records the provider identity, attempt time and any pre-uploaded media ID. A timeout during that write, an ambiguous response, a reused receipt or an interrupted sending claim holds the affected creative. While unresolved, the queue blocks new automatic attempts and manual handoffs for the same content and destination at any time. Manual entries have no named account, so this check covers the entire channel. Other matching pending approvals are cancelled on an unknown result. They will not run silently after a successful review.
+
+The private host offers an operator-initiated check through its local API. The planner has no reconciliation form yet. After identifying a candidate on the original account and independently checking its media, supply the exact account, candidate ID and confirmation to `POST /api/deliveries/{id}/reconcile`.
+
+```json
+{"account":"@studio@social.example.org","receipt":"12345","reviewedMedia":true}
+```
+
+The endpoint makes a read-only request to the configured provider. It takes no arbitrary URL. Each check compares the returned identity and creation time within two minutes of the recorded attempt. A receipt already assigned to another delivery on that account cannot be reused.
+
+| Provider | Candidate and checks |
+| --- | --- |
+| Mastodon | Numeric [public status ID](https://docs.joinmastodon.org/methods/statuses/), local author and the exact uploaded attachment ID. |
+| Bluesky | Full [record URI](https://atproto.com/blog/create-post) for the original DID. Compare the caption, alt text and uploaded blob reference. |
+| LinkedIn | [Post URN](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api) with matching author, published state and uploaded image URN. A write-only token may prevent this check. |
+| Facebook Pages | [Page post ID](https://developers.facebook.com/docs/graph-api/reference/page-post/) including the Page prefix, published state, one photo and exact non-empty caption. A single multipart send has no pre-uploaded ID. The operator must visually match the photo. Captionless posts remain held. |
+
+Only a match changes the delivery to `published` and records the receipt and `verifiedAt`. The audit log retains the time and outcome of each completed check. The latest check appears as `checkedAt`. A 404, missing read grant, mismatched data or unavailable provider leaves the job `unknown`. A missing post cannot prove it never went live. Older unknown jobs without a recorded attempt also stay blocked. Never work around the hold by re-entering the same design or sharing it manually.
+
 ## Local API
 
 | Endpoint | Behaviour |
 | --- | --- |
 | `GET /api/deliveries/due` | Number of manual handoffs due. |
 | `POST /api/deliveries/{id}/confirm` | Record a user declaration with `posted=true`. Sets confirmedAt only. |
+| `POST /api/deliveries/{id}/reconcile` | Check an uncertain delivery against a candidate provider receipt. Inspect the returned status even on HTTP 200. |
 | `POST /api/deliveries/{id}/replace` | New ID, scheduledAt, localTime, timeZone, same mode and account. Records replacedBy on the old job. |
 | `GET /api/channels` | Lists IDs, display names, configuration flags and public account names. |
 | `POST /api/deliveries` | Accepts one JSON snapshot per destination. Returns the initial delivery state. |

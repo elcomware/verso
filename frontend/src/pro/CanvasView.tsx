@@ -1,3 +1,4 @@
+import { VisualObjects } from './VisualObjects'
 import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
 import { PhotoControls, FeatherAction } from './PhotoControls'
@@ -1144,12 +1145,23 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               <Tool title="Collapse panel" run={() => setPanel('')} icon={docked ? X : PanelLeftClose} />
             </div>
             {panel === 'Insert' ? (
-              <>
+              <div className="pe-insert-scroll">
                 {a.addPanel}
                 <Tool title="Browse backgrounds" icon={Images} run={() => openTool('Backgrounds')}>
                   Browse backgrounds
                 </Tool>
-              </>
+                <VisualObjects page={pg} format={p.format} lang={p.locale} insert={(added) => {
+                  const layers = [...stack(pg), ...added]
+                  if (!added.length || layers.length > 64) return notify('Free up layers before inserting this graphic.')
+                  change({ layers })
+                  query('')
+                  toggle(false)
+                  expand(true)
+                  a.select(added[added.length - 1].id)
+                  setPanel(docked ? '' : 'Layers')
+                  if (docked) setInspect(false)
+                }} />
+              </div>
             ) : (
               <>
                 <LayerCommands a={a} />

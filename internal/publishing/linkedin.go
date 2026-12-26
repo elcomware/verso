@@ -60,17 +60,17 @@ func validUpload(raw string) bool {
 	return err == nil && u.Scheme == "https" && u.Host == "www.linkedin.com" && u.User == nil && u.Fragment == "" && strings.HasPrefix(u.Path, "/dms-uploads/") && path.Clean(u.Path) == u.Path && !strings.Contains(u.Path, "\\")
 }
 
-func (p linkedin) request(ctx context.Context, method, target, kind string, data []byte, dst any) (int, string) {
+func (p linkedin) request(ctx context.Context, method, target, kind string, data []byte, dst any) (providerStatus, string) {
 	if method == http.MethodPut {
 		if !validUpload(target) {
-			return 0, ""
+			return providerStatus{}, ""
 		}
 	} else if !strings.HasPrefix(target, linkedinAPI) {
-		return 0, ""
+		return providerStatus{}, ""
 	}
 	req, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(data))
 	if err != nil {
-		return 0, ""
+		return providerStatus{}, ""
 	}
 	req.Header.Set("Authorization", "Bearer "+p.token)
 	if kind != "" {
@@ -82,53 +82,53 @@ func (p linkedin) request(ctx context.Context, method, target, kind string, data
 	}
 	res, err := p.client.Do(req)
 	if err != nil {
-		return 0, ""
+		return providerStatus{}, ""
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return res.StatusCode, ""
+		return statusOf(res), ""
 	}
 	if dst != nil {
 		b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 		if err != nil || json.Unmarshal(b, dst) != nil {
-			return 0, ""
+			return providerStatus{}, ""
 		}
 	}
-	return res.StatusCode, res.Header.Get("X-RestLi-Id")
+	return statusOf(res), res.Header.Get("X-RestLi-Id")
 }
 
-func (p linkedin) ready(ctx context.Context, urn string) bool {
+func (p linkedin) ready(ctx context.Context, urn string) (providerStatus, bool) {
 	// w_member_social is write-only. Do not request extra read permissions
 	// for members. A post rejected during processing is never auto-retried.
 	personal := strings.HasPrefix(p.author, "urn:li:person:")
 	for {
 		select {
 		case <-ctx.Done():
-			return false
+			return providerStatus{}, false
 		case <-time.After(2 * time.Second):
 		}
 		if personal {
-			return true
+			return providerStatus{}, true
 		}
 		var media struct{ Owner, ID, Status string }
-		code, _ := p.request(ctx, http.MethodGet, linkedinAPI+"images/"+url.QueryEscape(urn), "", nil, &media)
-		if code != 200 || media.Owner != p.author || media.ID != urn {
-			return false
+		response, _ := p.request(ctx, http.MethodGet, linkedinAPI+"images/"+url.QueryEscape(urn), "", nil, &media)
+		if response.code != 200 || media.Owner != p.author || media.ID != urn {
+			return response, false
 		}
 		switch media.Status {
 		case "AVAILABLE":
-			return true
+			return providerStatus{}, true
 		case "WAITING_UPLOAD", "PROCESSING":
 			continue
 		default:
-			return false
+			return providerStatus{}, false
 		}
 	}
 }
 
 func (p linkedin) Publish(ctx context.Context, s core.Snapshot, kind string, data []byte) core.Outcome {
 	if !s.Auto || s.Channel != "linkedin" || s.Account != p.author {
-		return failure("Account check", 0, false)
+		return failure("Account check", providerStatus{}, false)
 	}
 	if utf8.RuneCountInString(s.Alt) > 4086 {
 		return core.Outcome{Status: core.Failed, Error: "Shorten LinkedIn alt text to 4,086 characters or fewer."}
@@ -137,16 +137,16 @@ func (p linkedin) Publish(ctx context.Context, s core.Snapshot, kind string, dat
 	var upload struct {
 		Value struct{ Image, UploadURL string }
 	}
-	code, _ := p.request(ctx, http.MethodPost, linkedinAPI+"images?action=initializeUpload", "application/json", init, &upload)
-	if code != 200 || !imageURN.MatchString(upload.Value.Image) || !validUpload(upload.Value.UploadURL) {
-		return failure("LinkedIn author or image registration", code, false)
+	response, _ := p.request(ctx, http.MethodPost, linkedinAPI+"images?action=initializeUpload", "application/json", init, &upload)
+	if response.code != 200 || !imageURN.MatchString(upload.Value.Image) || !validUpload(upload.Value.UploadURL) {
+		return failure("LinkedIn author or image registration", response, false)
 	}
-	code, _ = p.request(ctx, http.MethodPut, upload.Value.UploadURL, kind, data, nil)
-	if code < 200 || code >= 300 {
-		return failure("LinkedIn image upload", code, false)
+	response, _ = p.request(ctx, http.MethodPut, upload.Value.UploadURL, kind, data, nil)
+	if response.code < 200 || response.code >= 300 {
+		return failure("LinkedIn image upload", response, false)
 	}
-	if !p.ready(ctx, upload.Value.Image) {
-		return failure("LinkedIn image processing", 0, false)
+	if readyStatus, ok := p.ready(ctx, upload.Value.Image); !ok {
+		return failure("LinkedIn image processing", readyStatus, false)
 	}
 
 	media := map[string]string{"id": upload.Value.Image}
@@ -159,9 +159,12 @@ func (p linkedin) Publish(ctx context.Context, s core.Snapshot, kind string, dat
 		"distribution": map[string]any{"feedDistribution": "MAIN_FEED", "targetEntities": []string{}, "thirdPartyDistributionChannels": []string{}},
 		"content":      map[string]any{"media": media}, "isReshareDisabledByAuthor": false,
 	})
-	code, id := p.request(ctx, http.MethodPost, linkedinAPI+"posts", "application/json", payload, nil)
-	if code != http.StatusCreated || !postURN.MatchString(id) {
-		return failure("LinkedIn post", code, true)
+	if s.RecordAttempt != nil && s.RecordAttempt(ctx, p.author, upload.Value.Image) != nil {
+		return failure("Saving delivery details", providerStatus{}, false)
+	}
+	response, id := p.request(ctx, http.MethodPost, linkedinAPI+"posts", "application/json", payload, nil)
+	if response.code != http.StatusCreated || !postURN.MatchString(id) {
+		return failure("LinkedIn post", response, true)
 	}
 	return core.Outcome{Status: core.Published, Receipt: id}
 }

@@ -50,6 +50,9 @@ func (s store) init() error {
  WHERE auto=1 AND status IN ('queued','sending','published','unknown')`); err != nil {
 		return err
 	}
+	if _, err = tx.Exec(reliabilityTables); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -95,6 +98,29 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 			return err
 		}
 	}
+	// The insert and these checks share one transaction. An uncertain send
+	// cannot be retried by changing only the time, project label or handoff mode.
+	var pending, duplicate, limited bool
+	err = tx.QueryRowContext(ctx, `WITH matching AS (
+      SELECT status,scheduled FROM deliveries WHERE channel=? AND (auto=0 OR ?=0 OR account=?)
+        AND (revision=? OR (revision IS NULL AND caption=? AND alt=? AND image=?))
+    ) SELECT EXISTS(SELECT 1 FROM matching WHERE status IN ('sending','unknown')),
+      EXISTS(SELECT 1 FROM matching WHERE status IN ('queued','published','manual','confirmed') AND (scheduled=? OR (?=1 AND scheduled BETWEEN ? AND ?))),
+      EXISTS(SELECT 1 FROM delivery_limits WHERE channel=? AND account=? AND until_ms>?)`,
+		v.Channel, v.Auto, v.Account, revision[:], v.Caption, v.Alt, v.Image, v.ScheduledAt.UnixMilli(), !v.ScheduledAt.After(now), now.Add(-time.Minute).UnixMilli(), now.UnixMilli(),
+		v.Channel, v.Account, max(v.ScheduledAt.UnixMilli(), now.UnixMilli())).Scan(&pending, &duplicate, &limited)
+	if err != nil {
+		return err
+	}
+	if pending {
+		return core.ErrPending
+	}
+	if duplicate {
+		return core.ErrConflict
+	}
+	if limited {
+		return core.ErrCooldown
+	}
 	err = changed(tx.ExecContext(ctx, `INSERT INTO deliveries
  (id,channel,project,scheduled,caption,alt,image,auto,account,consent_at,status,updated,time_zone,local_time,revision)
  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
@@ -117,12 +143,14 @@ func (s store) ForReplacement(ctx context.Context, id string) (core.Snapshot, er
 
 func (s store) ConfirmManual(ctx context.Context, id string, now time.Time) error {
 	return changed(s.db.ExecContext(ctx, `UPDATE deliveries SET status='confirmed',updated=?
- WHERE id=? AND auto=0 AND status='manual' AND scheduled<=? AND receipt=''`, now.UnixMilli(), id, now.UnixMilli()))
+ WHERE id=? AND auto=0 AND status='manual' AND scheduled<=? AND receipt='' AND NOT `+pendingTwin, now.UnixMilli(), id, now.UnixMilli()))
 }
 
 func (s store) List(ctx context.Context) ([]core.Delivery, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id,channel,project,scheduled,caption,alt,auto,account,status,receipt,error,updated,
- COALESCE(time_zone,'UTC'),COALESCE(local_time,''),COALESCE(replaced_by,'')
+ COALESCE(time_zone,'UTC'),COALESCE(local_time,''),COALESCE(replaced_by,''),
+ (SELECT MAX(c.checked) FROM delivery_checks c WHERE c.delivery=deliveries.id),
+ (SELECT l.until_ms FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND deliveries.status IN ('queued','failed','unknown'))
  FROM deliveries ORDER BY scheduled DESC,id`)
 	if err != nil {
 		return nil, err
@@ -132,7 +160,8 @@ func (s store) List(ctx context.Context) ([]core.Delivery, error) {
 	for rows.Next() {
 		var v core.Delivery
 		var at, updated int64
-		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.TimeZone, &v.LocalTime, &v.ReplacedBy); err != nil {
+		var checked, retry sql.NullInt64
+		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry); err != nil {
 			return nil, err
 		}
 		v.ScheduledAt = time.UnixMilli(at).UTC()
@@ -146,6 +175,14 @@ func (s store) List(ctx context.Context) ([]core.Delivery, error) {
 		if v.Status == core.Confirmed {
 			v.ConfirmedAt = &stamp
 		}
+		if checked.Valid {
+			at := time.UnixMilli(checked.Int64).UTC()
+			v.CheckedAt = &at
+		}
+		if retry.Valid {
+			at := time.UnixMilli(retry.Int64).UTC()
+			v.RetryAt = &at
+		}
 		out = append(out, v)
 	}
 	return out, rows.Err()
@@ -158,7 +195,11 @@ func (s store) Cancel(ctx context.Context, id string) error {
 
 func (s store) Media(ctx context.Context, id string) (string, error) {
 	var image string
-	err := s.db.QueryRowContext(ctx, "SELECT image FROM deliveries WHERE id=?", id).Scan(&image)
+	var held bool
+	err := s.db.QueryRowContext(ctx, "SELECT image,auto=0 AND "+pendingTwin+" FROM deliveries WHERE id=?", id).Scan(&image, &held)
+	if held {
+		return "", core.ErrPending
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", core.ErrMissing
 	}
@@ -173,9 +214,11 @@ func (s store) Claim(ctx context.Context, channel string, now time.Time) (core.S
 	err := s.db.QueryRowContext(ctx, `UPDATE deliveries SET status='sending',updated=?
  WHERE id=(SELECT id FROM deliveries WHERE status='queued' AND channel=? AND auto=1
  AND consent_at IS NOT NULL AND scheduled BETWEEN ? AND ?
+ AND NOT `+pendingTwin+` AND NOT EXISTS(
+ SELECT 1 FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND l.until_ms>?)
  ORDER BY scheduled,id LIMIT 1)
  RETURNING id,channel,project,scheduled,caption,alt,image,auto,account`,
-		now.UnixMilli(), channel, now.Add(-core.LateLimit).UnixMilli(), now.UnixMilli()).Scan(
+		now.UnixMilli(), channel, now.Add(-core.LateLimit).UnixMilli(), now.UnixMilli(), now.UnixMilli()).Scan(
 		&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, core.ErrMissing
@@ -184,26 +227,38 @@ func (s store) Claim(ctx context.Context, channel string, now time.Time) (core.S
 	return v, err
 }
 
-func (s store) Finish(ctx context.Context, id string, out core.Outcome, now time.Time) error {
-	return changed(s.db.ExecContext(ctx, `UPDATE deliveries SET status=?,receipt=?,error=?,updated=?
- WHERE id=? AND status='sending'`, out.Status, out.Receipt, out.Error, now.UnixMilli(), id))
-}
-
 func (s store) Advance(ctx context.Context, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE deliveries SET status=CASE
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	affected, err := tx.ExecContext(ctx, `UPDATE deliveries SET status=CASE
  WHEN status='sending' THEN 'unknown' WHEN auto=1 THEN 'failed' ELSE 'manual' END,
  error=CASE
  WHEN status='sending' THEN 'Interrupted delivery. Check the account before rescheduling.'
  WHEN auto=1 THEN 'Posting window missed. Review and schedule again.'
  ELSE '' END, updated=?
  WHERE (status='sending' AND updated<?) OR
- (status='queued' AND ((auto=0 AND scheduled<=?) OR (auto=1 AND scheduled<?)))`,
+ (status='queued' AND ((auto=0 AND scheduled<=? AND NOT `+pendingTwin+`) OR (auto=1 AND scheduled<?)))`,
 		now.UnixMilli(), now.Add(-2*time.Minute).UnixMilli(), now.UnixMilli(), now.Add(-core.LateLimit).UnixMilli())
-	return err
+	if err != nil {
+		return err
+	}
+	n, err := affected.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		if err = retireDuplicates(ctx, tx, now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (s store) Due(ctx context.Context) (int, error) {
 	var count int
-	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM deliveries WHERE status='manual'").Scan(&count)
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM deliveries WHERE status='manual' AND NOT "+pendingTwin).Scan(&count)
 	return count, err
 }

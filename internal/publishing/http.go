@@ -76,9 +76,11 @@ func reply(w http.ResponseWriter, v any, err error) {
 			code = http.StatusForbidden
 		case core.ErrMissing:
 			code = 404
-		case core.ErrConflict:
+		case core.ErrCooldown:
+			code = http.StatusTooManyRequests
+		case core.ErrConflict, core.ErrPending:
 			code = 409
-		case core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
+		case core.ErrReview, core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
 		default:
 			code = 500
 			err = errors.New("could not access the delivery queue")
@@ -117,6 +119,18 @@ func register(mux *http.ServeMux, q core.Queue) {
 		}
 		err := q.Store.ConfirmManual(r.Context(), r.PathValue("id"), q.Now().UTC())
 		reply(w, map[string]string{"status": core.Confirmed}, err)
+	})
+	mux.HandleFunc("POST /api/deliveries/{id}/reconcile", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Account, Receipt string
+			ReviewedMedia    bool
+		}
+		if !jsonBody(w, r, 4096, &body) {
+			reply(w, nil, core.ErrReview)
+			return
+		}
+		out, err := q.Reconcile(r.Context(), r.PathValue("id"), body.Account, body.Receipt, body.ReviewedMedia)
+		reply(w, map[string]string{"status": out.Status, "receipt": out.Receipt, "error": out.Error}, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/replace", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { Plus, Minus } from 'lucide-react'
 
 const limit = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
@@ -25,14 +25,15 @@ export function Num({
   read?: boolean
 }) {
   const initial = String(+value.toFixed(step === 1 ? 0 : 2))
-  const [draft, set] = useState(initial)
-  useEffect(() => set(initial), [initial])
+  const [editing, set] = useState<string>()
+  const draft = editing ?? initial
+  useLayoutEffect(() => set(undefined), [initial])
   const stepper = !read && text !== 'Font size'
   function bump(direction: number, fast = false) {
     const current = draft.trim() && Number.isFinite(+draft) ? Number(draft) : Number(initial)
     const next = limit(Number((current + direction * step * (fast ? 10 : 1)).toFixed(4)), min, max)
     if (next !== Number(initial)) change(next)
-    set(initial)
+    set(undefined)
   }
   const input = (
     <input
@@ -49,7 +50,7 @@ export function Num({
           const next = limit(Number(draft), min, max)
           if (next !== Number(initial)) change(next)
         }
-        set(initial)
+        set(undefined)
       }}
       onKeyDown={e => {
         if (read) return
@@ -59,7 +60,7 @@ export function Num({
         } else if (e.key === 'Escape') {
           e.preventDefault()
           e.stopPropagation()
-          set(initial)
+          set(undefined)
         } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
           e.preventDefault()
           bump(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey)

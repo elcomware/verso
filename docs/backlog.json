@@ -1985,7 +1985,7 @@
       "evidence": "No pack sales channel has approval. Keep payments disabled until separately authorised."
     }
   ],
-  "edition": "1.0.0-alpha.4",
+  "edition": "1.0.0-alpha.5",
   "sprintWeeks": 2,
   "targets": [
     "Linux",
@@ -2259,82 +2259,92 @@
       {
         "id": "UX-02",
         "title": "Public landing page",
-        "status": "Review",
+        "status": "Done",
         "acceptance": "Check the tour, navigation, keyboard access and editable campaign against 01-Landing at 1600 × 1000 and on mobile.",
-        "evidence": "Desktop and mobile navigation, tour scrubbing and round-trip import of 14 designs passed. Visual review remains open."
+        "evidence": "Navigation, keyboard and tour checks passed. The 1600 × 1000 web capture and Linux first launch were compared with the reference. Mobile width passed.",
+        "verification": "Landing page tour, Chromium public suite, Linux GTK and WebKit first launch."
       },
       {
         "id": "UX-03",
         "title": "Home and templates",
-        "status": "Active",
+        "status": "Done",
         "acceptance": "Find a template, favourite it, import artwork and save a project. Reopen it after restart and compare with 02-Home and 03-Templates.",
-        "evidence": "Home, projects, templates and media views are in development. Verify saved state in the packaged app."
+        "evidence": "A template favourite survived reload. The extracted web server reimported a Linux PNG. A saved campaign and branded copy reappeared after reload. Compared both layouts.",
+        "verification": "public.e2e.mjs, guided.e2e.mjs, desk.e2e.mjs and extracted package import."
       },
       {
         "id": "UX-04",
         "title": "Canvas and carousels",
-        "status": "Active",
+        "status": "Done",
         "acceptance": "Select and move layers, edit text in place, reorder pages, undo changes and export a carousel. Compare with 04-Canvas.",
-        "evidence": "CanvasView is implemented. Verify the editing sequence and every exported page in the integrated app."
+        "evidence": "Double-click editing, layer movement, page reordering and undo verified against saved content. Five PNGs, JPEGs and captions match manifest order. The canvas shows real layer state.",
+        "verification": "Public canvas on the unpacked server and browser suites for public, carousel and editor-acceptance. Native PNG measured 1080 × 1350."
       },
       {
         "id": "UX-05",
         "title": "Motion editor",
-        "status": "Active",
+        "status": "Review",
         "acceptance": "Trim a clip, edit titles, adjust audio and compare timing, sound and output with the 05-Motion preview.",
-        "evidence": "MotionView and timeline controls are present. Export and playback checks remain open."
+        "evidence": "Verified two seconds of H.264 and Opus, muted video, persistence and playback in Chromium. Check native codecs, imported video trim and timing on target hardware.",
+        "verification": "motion-audio.e2e.mjs and FFmpeg. No native AAC claim."
       },
       {
         "id": "UX-06",
         "title": "Reusable brand kits",
-        "status": "Active",
+        "status": "Review",
         "acceptance": "Apply a logo, colours and type to selected pages. Check the result against 06-Brand-Kit and verify neutral defaults in blank projects.",
-        "evidence": "BrandView is present. Verify that changes persist after restart and leave unselected pages intact."
+        "evidence": "The kit produced a new five-page design and left all original pages intact. Neutral kit and theme tests passed. Verify selective application in the new kit panel.",
+        "verification": "guided.e2e.mjs, kits.e2e.mjs and pack-acceptance.e2e.mjs."
       },
       {
         "id": "UX-07",
         "title": "Planner and reminders",
         "status": "Review",
         "acceptance": "Compare 07-Planner, preview by channel, switch dates and filters, reschedule, cancel and confirm a manual handoff. Require approval before posting.",
-        "evidence": "Isolated browser checks passed for date views, filtering and reminder actions with simulated data. No live posts sent."
+        "evidence": "Planner, reminders, date changes, manual handoff and cancellation passed locally. The demo feed is labelled. No third-party delivery was attempted.",
+        "verification": "planner.e2e.mjs, simulated provider tests and integrated planner screenshot."
       },
       {
         "id": "UX-08",
         "title": "Guided creation and packs",
-        "status": "Active",
+        "status": "Done",
         "acceptance": "Try 10 starters, 8 categories, Infographic and Carousel. Turn steps into editable procedures and workflows. Filter packs by industry and speciality.",
-        "evidence": "Create New and guided layouts are in development. Check the admissions example in design-input.md, including edits, order and saved content."
+        "evidence": "All eight groups and twelve entry points worked. Saved all nine diagrams. Tested Education and Admissions filtering, workflow generation and a reordered four-step carousel with owner details.",
+        "verification": "public.e2e.mjs, guided.e2e.mjs and extracted server tests. These are editable graphic starters."
       },
       {
         "id": "UX-09",
         "title": "Stock image imports",
         "status": "Review",
         "acceptance": "Search by licence and orientation. Check credit, import an offline copy and handle unavailable providers. Verify credits after reopening.",
-        "evidence": "Go race tests and isolated picker checks passed. Openverse returned a live 1024 × 768 CC BY image. Other providers used fixtures."
+        "evidence": "Live Openverse JPEG import passed. Tested other adapters with fixtures. Confirm attribution after a live round trip per source and verify production keys.",
+        "verification": "Go race tests and picker simulations. See online-media.md."
       },
       {
         "id": "UX-10",
         "title": "Shared subscription access",
         "status": "Blocked",
         "acceptance": "Check Free, Starter and Pro pack access on desktop, web and mobile with one account. Confirm access after downgrade.",
-        "evidence": "Starter requires an approved provider plan and entitlement mapping. Live billing and cross-client access remain unverified."
+        "evidence": "One local account worked in two web clients. Starter packs currently share Pro access. Production plan mapping, billing and physical device restoration remain open.",
+        "verification": "accounts.e2e.mjs and access.e2e.mjs use local test identities and simulated billing."
       },
       {
         "id": "UX-11",
         "title": "Linux and web acceptance",
-        "status": "Active",
+        "status": "Review",
         "acceptance": "Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences.",
-        "evidence": "Integrated checks, Linux package verification and visual approval remain open. Track each result separately from the previous alpha."
+        "evidence": "All 14 browser suites passed. Extracted Linux desktop saved and exported, closed normally and served a separate web profile. Final visual approval and physical devices remain open.",
+        "verification": "Application e02aaf4. See alpha5-verification.md for test conditions and the comparison record."
       }
     ],
     "summary": {
       "stories": 11,
       "byStatus": {
         "Backlog": 0,
-        "Active": 6,
-        "Review": 3,
+        "Active": 0,
+        "Review": 5,
         "Blocked": 1,
-        "Done": 1
+        "Done": 5
       }
     }
   }

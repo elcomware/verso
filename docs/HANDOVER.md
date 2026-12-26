@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.4
+# Continuation guide · 1.0.0-alpha.5
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -10,6 +10,14 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
 ## Current Linux checkpoint
+
+[Application e02aaf4](https://github.com/elcomware/social-studio/tree/e02aaf4fee891bacb85e24c6b146c6ae6c021b1e) is the code packaged for Linux x64. Start with [alpha.5 verification](alpha5-verification.md), [public sprint](pro-sprint.md) and [online images](online-media.md). The original audit covers 135 stories. The eleven new items have their own Pro sprint worksheet and evidence. Edit docs/backlog.json, run `python3 packaging/scrum.py`, then run it with `--check`.
+
+The public website starts at / and the shared workspace uses hash navigation, including #home, #templates, #create, #info, #packs, #media and #planner. #advanced preserves the earlier editor and its regression coverage. Keep these routes working with the native desktop URL and mobile bridge. Test new journeys through the public entry point. A finished visual comparison still requires product review.
+
+Continue with the action-by-action review, selected-page branding, audio and video coverage on native WebKit, credit retention across stock providers and the separate Starter entitlement. Test shared membership against an authorised billing sandbox before treating trial features as paid. The local proof covers two browser clients and has no public deployment or live social delivery.
+
+## Historical private alpha.4 checkpoint
 
 [Application source 180a56c](https://github.com/elcomware/social-studio/tree/180a56c12b871112e803c84450884d6b5efafdcf) passed [run 51894646115](https://github.com/elcomware/social-studio/actions/runs/51894646115). Only the Linux package and verification jobs ran. Both source verification and the native Wails save succeeded. Private draft 498025403 holds Linux test archives. The separate tester ZIP contains the desktop app, loopback server, local account demo, optional examples, licence files, instructions and checksums. Its SHA-256 is recorded in backlog.json. The ZIP uses a local build of the same application revision.
 

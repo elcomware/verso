@@ -4,7 +4,7 @@ The alpha uses Wails 3.2.0 with plain Go. Mobile support is experimental. The de
 
 ## Build the editor once
 
-Run from the repository root with Go 1.26.x, Node.js 22.12+ and npm. The packaging tools also require Bash and unzip. Keep the source brand pack in `docs/elcomware_brand_assets.zip` for platform icon generation.
+Run from the repository root with Go 1.26.x, Node.js 22.18+ and npm. The packaging tools also require Bash and unzip. Keep the source brand pack in `docs/elcomware_brand_assets.zip` for platform icon generation.
 
 ```sh
 npm --prefix frontend ci
@@ -17,7 +17,7 @@ export PATH="$(go env GOPATH)/bin:$PATH"
 wails3 version
 ```
 
-A frontend change requires a fresh frontend build and a new Go binary. Each native target embeds the compiled editor. The GitHub workflow shares the exact editor artifact between all native jobs.
+A frontend change requires a fresh frontend build and a new Go binary. Each native target embeds the compiled editor. Each native job builds the editor from the same locked source revision.
 
 ## Desktop and local server
 
@@ -80,6 +80,6 @@ wails3 task ios:deploy-device
 
 On Linux the workflow starts the packaged app with a temporary data directory under Xvfb and checks SQLite for an actual first autosave. Run `python3 packaging/smoke.py bin/social-studio` directly on a Linux desktop to repeat this check.
 
-The workflow in `.github/workflows/alpha.yml` builds test artifacts on pushes to main, version tags, pull requests and manual runs. A source checkout or a generated project does not prove a device build passed. Check the corresponding job and complete the device smoke test before distributing it.
+The workflow in `.github/workflows/alpha.yml` checks source pushes to main. Version tags, manual runs and commits marked `[alpha]` also request the native matrix. Marked main commits in the private repository upload packages to an unpublished GitHub release draft tied to that commit. Download only packages from successful jobs for the desired revision. A source checkout or a generated project does not prove a device build passed. Check the corresponding job and complete the device smoke test before distributing it.
 
 See the Wails [Android build guide](https://github.com/wailsapp/wails/blob/v3.2.0/v3/ANDROID.md) and [iOS build guide](https://github.com/wailsapp/wails/blob/v3.2.0/v3/IOS.md) for the underlying tooling.

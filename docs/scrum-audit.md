@@ -37,7 +37,7 @@ Existing S03 and S04 checks still cover grouping, snapping, brand limits and the
 
 The editor and foundation estimates remain at 20 sprints, 100 stories and 424 points. Two additional sprints cover the [proposed Free and Pro plans](monetization.md). Pro pricing of $9 monthly or $90 yearly awaits approval. Team sales remain outside this milestone.
 
-- **S19 · EW-101–105 · 21 points.** Review the offer and payout route. The [Go billing adapter](../internal/billing) supports activation per installation. Free and Pro controls in the editor and posting service are under development. Keep pilot access open until configured. Test sandbox purchases, device transfer, page limits, MP4, expiry and scheduled delivery using simulated social accounts. Preserve existing work after a downgrade.
+- **S19 · EW-101–105 · 21 points.** Review the offer and payout route. The [Go billing adapter](../internal/billing) supports activation per installation. The alpha now implements editor limits and server-side automatic posting checks. Mock tests passed. Keep pilot access open until configured. Test sandbox purchases, device transfer, page limits, MP4, expiry and scheduled delivery using simulated social accounts. Preserve existing work after a downgrade.
 - **S20 · EW-106–110 · 23 points.** Link a verified purchase to one account, reconcile Freemius events and restore Apple and Google purchases. Check that a creator can move between all six targets without a second charge. Record each store decision separately.
 
 **No paid launch has been approved.** Freemius sandbox checkout, payouts, shared identity and store purchases remain unverified. A local activation cannot establish cross-device access. Keep live payments off during pilot testing.
@@ -47,3 +47,15 @@ The editor and foundation estimates remain at 20 sprints, 100 stories and 424 po
 1. Use [backlog.json](backlog.json) for the acceptance criteria, dependency and evidence note on each story. Retest affected original stories on the next build. Preserve the baseline counts above.
 2. In the [workbook](Elcomware-Social-Studio-Backlog.xlsx), change **Backlog** statuses as tests pass. Record the build, device, evidence and reviewer in **Alpha** and **Desktop** using the [native test guide](native.md). Record each sprint decision in **Reviews**.
 3. Keep [publishing](publishing.md) simulations separate from live access. Only an authorised trial with a matching account, receipt and named reviewer can verify a live route.
+
+## Additional public-edition work for refinement
+
+These items supplement the 110 estimated stories. They have no assigned points or delivery dates yet. The product specification's page 20 records the request. The table below updates the implementation evidence.
+
+| Review item | Evidence in the private alpha | Acceptance still open |
+| --- | --- | --- |
+| Neutral onboarding | Six editable starters, solid blank canvas and four workspace palettes. A fresh file has no automatic URL, logo or watermark. | Verify keyboard and touch across hosts, including first launch, reset and contrast. |
+| Personal defaults | Name, logo, ink, paper, accent and one typeface per default. Overrides on individual layers. SQLite and portable project snapshots. | Confirm account isolation and cross-device defaults. Check brand accessibility with actual creators. |
+| Reusable templates | Projects can be copied to independent editable documents. Two earlier branded exports matched the Chromium references. | Verify variants across seven formats and protected layouts. |
+| Independent packs | Import, remove, snapshot, export and reimport local collections. Four sample backgrounds verified. | Establish version and update policy, creators’ distribution rights and recovery from failed transfers. |
+| Paid packs | Optional operator-defined direct checkout catalogue. Local tests intercept navigation. | Confirm paid delivery and restoration in Freemius sandbox, verify receipts and store rules, then get release approval. |

@@ -51,3 +51,18 @@ Only the Go client contacts `https://api.freemius.com`. It rejects redirects, ca
 Run `go test -race ./internal/billing` to exercise simulated activation, expiry, restart, storage, wrong plans, environment mismatches, deactivation and network failure. Tests use a fake transport and never call Freemius. Complete the owner-controlled sandbox checks in the pricing guide before enabling real sales.
 
 This adapter assumes a trusted local process. It does not authenticate customers, share purchases across accounts, verify store receipts or defend against someone modifying their own executable or process environment. Hosted access requires per-account ownership, operator-controlled configuration, server-side enforcement and provider event reconciliation. Keep direct activation out of store builds that require platform billing.
+
+## Direct distribution switches
+
+Private builds in this repository use preview access without IDs. Setting both IDs enables the licence pilot and switches off complimentary access for direct installations. For testing, keep sandbox mode on, use a test data directory and launch checkout only from the dashboard's own sandbox link.
+
+For an approved direct release, add the Go build tag `commercial` alongside the normal production tags. Verify with `go test -tags server,commercial ./...`. A commercial binary with no subscription configuration has Free access. A commercial binary rejects sandbox licence configuration. Store distribution needs its own approval and receipt flow.
+
+| Optional production setting | Effect |
+| --- | --- |
+| `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` | A single positive plan ID in the Pro allowlist. Set only on a direct commercial host with production licensing. Displays **Review Pro prices** for an inactive installation. |
+| `STUDIO_FREEMIUS_PACKS` | JSON array with at most 50 entries. Each has a distinct `name` and positive numeric `product` and `plan` IDs for a separately configured one-time purchase. Omit it to hide all offers. |
+
+For example, a test fixture for the catalogue uses `[{"name":"Example collection","product":93,"plan":12}]`. These are dummy IDs. Use only owner-verified identifiers for a real sale. The Go host constructs each checkout URL itself. Only the Freemius checkout domain and a numeric product and plan path are accepted. No customer identifier, key or design accompanies this link. Direct browser navigation requires a deliberate click. Native desktop requests the system browser. A checkout return URL never unlocks access.
+
+The private app exposes an empty `GET /api/pack-catalog` and no purchase links. Native Android and iOS omit direct activation and offers. Export limits for MP4, adding pages and exporting long carousels currently run in the editor. They are not a hardened licence boundary. The trusted Go queue independently checks automatic publishing at scheduling and send time. A production account service must enforce all paid hosted operations.

@@ -1,8 +1,10 @@
-# Publishing in 1.0.0-alpha.1
+# Publishing in 1.0.0-alpha.2
 
 Use the planner to send a single image with a caption and alt text now or at a specified time. The host keeps an immutable copy of the approved media and text for each destination. Changing a project or deleting a draft leaves its deliveries intact. To change a queued delivery, cancel it and approve a replacement.
 
 **Live delivery remains unverified.** The integration tests use local HTTPS fixtures. No posts were sent to live accounts. Validate each service separately with an authorised test account and a harmless public post before relying on it.
+
+When licensing is configured, Go verifies Pro access before accepting an automatic job and again before dispatch. A due job without verified access is marked failed and needs fresh approval. Renewal never triggers a delayed send. Manual scheduling and cancellation remain available. The unconfigured private preview has complimentary access.
 
 ## Choose the host
 

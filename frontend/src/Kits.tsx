@@ -33,6 +33,21 @@ export async function library(data?: Library): Promise<Library> {
 }
 export type KitData = ReturnType<typeof useKits>
 export function useKits() {
+  const [appearance, look] = useState(() => {
+    try {
+      return localStorage.getItem('studio-appearance') || 'graphite'
+    } catch {
+      return 'graphite'
+    }
+  })
+  const changeAppearance = (v: string) => {
+    look(v)
+    try {
+      localStorage.setItem('studio-appearance', v)
+    } catch {
+      /* Unavailable in some private sessions. */
+    }
+  }
   const [data, set] = useState<Library>({ brand: null, packs: [] })
   const [busy, wait] = useState(false)
   const pending = useRef(false)
@@ -48,7 +63,7 @@ export function useKits() {
       wait(false)
     }
   }
-  return { data, set, busy, save }
+  return { data, set, busy, save, appearance, changeAppearance }
 }
 type Props = { kits: KitData; notify: (msg: string) => void }
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not update the library.')
@@ -86,6 +101,19 @@ export function BrandPanel({
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
+      <label className="field">
+        Workspace appearance
+        <select
+          aria-label="Workspace appearance"
+          value={kits.appearance}
+          onChange={(e) => kits.changeAppearance(e.target.value)}
+        >
+          <option value="graphite">Graphite</option>
+          <option value="forest">Forest</option>
+          <option value="plum">Plum</option>
+          <option value="classic">Classic gold</option>
+        </select>
+      </label>
       <div className="brand-proof" style={{ background: b.ink, color: b.paper, fontFamily: b.font }}>
         {b.logo && <img src={b.logo} alt="Logo proof" />}
         <strong>{b.name || 'Your name'}</strong>

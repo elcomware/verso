@@ -94,8 +94,13 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const f = l.field
     const align = l.align ?? (f && f !== 'footer' ? p.align : 'left')
     const nominal = l.size ?? { label: 23, title: p.size, body: 36, footer: 25 }[f ?? 'title']
-    const size = Math.max(f === 'title' ? 8 : 14, nominal * (f === 'title' && banner ? 0.36 : k))
-    const leading = l.leading ?? (f === 'title' ? 1.09 : f === 'body' ? 1.37 : 1.22)
+    const legacy = !p.brand && p.style < 6
+    const size = Math.max(
+      f === 'title' ? 8 : legacy && (f === 'label' || f === 'body') ? 15 : 14,
+      nominal * (f === 'title' && banner ? 0.36 : k),
+    )
+    const leading =
+      l.leading ?? (f === 'title' ? 1.09 : f === 'body' ? 1.37 : legacy && f === 'label' ? 1.3 : 1.22)
     const tracking = l.tracking ?? (f === 'label' ? 2 : 0)
     const ink =
       l.ink ??

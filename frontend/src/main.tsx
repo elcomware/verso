@@ -51,6 +51,7 @@ import {
 } from 'lucide-react'
 import {
   makePage,
+  blankPage,
   createProject,
   clonePage,
   importProject,
@@ -276,7 +277,12 @@ function Studio() {
     notify(all ? 'Theme applied to all pages.' : 'Theme applied to this page.')
   }
   function loadTemplate(idx: number) {
-    change({ ...makePage(idx, chosen), background: undefined, layers: undefined, id: pg.id })
+    change({
+      ...(idx < 0 ? blankPage(chosen) : makePage(idx, chosen)),
+      background: undefined,
+      layers: undefined,
+      id: pg.id,
+    })
     editor.reset()
     open(false)
   }
@@ -536,6 +542,10 @@ function Studio() {
       case 'Templates':
         return (
           <>
+            <button className="lineBtn" onClick={() => loadTemplate(-1)}>
+              <FilePlus2 />
+              Blank canvas
+            </button>
             <div className="eyebrow">
               Starter layouts <span>06</span>
             </div>
@@ -578,7 +588,7 @@ function Studio() {
               </>
             )}
             <div className="gallery">
-              {[6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5].map((j) => (
+              {[12, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5].map((j) => (
                 <button
                   className={'tile ' + (!pg.picture && !pg.background && pg.style === j ? 'chosen' : '')}
                   key={j}
@@ -791,7 +801,7 @@ function Studio() {
   }
   if (!ready) return <div className="boot">Opening Elcomware Social Studio…</div>
   return (
-    <main className={full ? 'studio focus' : 'studio'}>
+    <main data-appearance={kits.appearance} className={full ? 'studio focus' : 'studio'}>
       <header className={desktop ? 'top native' : 'top'}>
         <button className="identity" onClick={() => selectTool('Projects')} title="Open projects">
           <PanelsTopLeft />

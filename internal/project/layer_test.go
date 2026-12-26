@@ -78,13 +78,13 @@ func TestLayerSchemaCompatibility(t *testing.T) {
 		t.Fatal("legacy schema cannot store new artwork")
 	}
 	doc.Schema = 2
-	for style := 0; style < 12; style++ {
+	for style := 0; style < 13; style++ {
 		page.Style = style
 		if err := doc.Validate(); err != nil {
 			t.Fatalf("schema 2 rejected artwork %d: %v", style, err)
 		}
 	}
-	page.Style = 12
+	page.Style = 13
 	if !errors.Is(doc.Validate(), ErrInvalid) {
 		t.Fatal("unknown artwork was accepted")
 	}

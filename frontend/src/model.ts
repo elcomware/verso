@@ -42,7 +42,7 @@ export const formats = {
   pin: [1000, 1500, 'Pin', 'Pinterest'],
   cover: [1584, 396, 'Cover', 'LinkedIn profile'],
 } as const
-export const families = ['Interlock', 'Contour', 'Grid', 'Orbit', 'Panels', 'Horizon', ...artNames]
+export const families = ['Interlock', 'Contour', 'Grid', 'Orbit', 'Panels', 'Horizon', ...artNames, 'Solid']
 export const accents = { gold: '#D4A853', silver: '#C4CBD4', bronze: '#B88746' }
 export function id() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
@@ -54,7 +54,7 @@ const copy = (label: string, title: string, body: string, footer = ''): Copy => 
   title,
   body,
   footer,
-  caption: [title.replaceAll('\n', ' '), body].join('\n\n'),
+  caption: [title.replaceAll('\n', ' '), body].filter(Boolean).join('\n\n'),
   alt: '',
 })
 export const templates = [
@@ -159,6 +159,16 @@ export function makePage(index = 0, brand: Brand = neutral): Page {
     },
     brand,
   )
+}
+export function blankPage(brand: Brand = neutral): Page {
+  return {
+    ...makePage(0, brand),
+    style: 12,
+    light: true,
+    logo: 'none',
+    en: copy('', '', ''),
+    fr: copy('', '', ''),
+  }
 }
 export function createProject(brand: Brand = neutral): Project {
   return {

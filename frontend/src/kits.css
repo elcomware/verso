@@ -124,3 +124,73 @@
 .studio .saved button[title$='as template'] {
   padding: 4px;
 }
+
+/* Application chrome is independent of artwork and brand snapshots. */
+.studio[data-appearance='graphite'] {
+  --shell: #19222c;
+  --rail: #222e39;
+  --gold: #a5ddd9;
+  --active: #324550;
+  --desk: #e9edee;
+  --edge: #28726c;
+}
+.studio[data-appearance='forest'] {
+  --shell: #113632;
+  --rail: #17443d;
+  --gold: #b4e3b8;
+  --active: #23534b;
+  --desk: #e5eeea;
+  --edge: #326444;
+}
+.studio[data-appearance='plum'] {
+  --shell: #301e3b;
+  --rail: #402a4a;
+  --gold: #f3c6da;
+  --active: #56375e;
+  --desk: #eeeaf0;
+  --edge: #7d4864;
+}
+.studio[data-appearance='classic'] {
+  --shell: #121a27;
+  --rail: #182232;
+  --gold: #e2b564;
+  --active: #243044;
+  --desk: #e8ebed;
+  --edge: #946415;
+}
+.studio[data-appearance] .top {
+  background-color: var(--shell);
+}
+.studio[data-appearance] > nav {
+  background: var(--rail);
+}
+.studio[data-appearance] > nav button.current {
+  background: var(--active);
+  box-shadow: inset 2px 0 var(--gold);
+  color: var(--gold);
+}
+.studio[data-appearance] > nav button:hover {
+  color: var(--gold);
+}
+.studio[data-appearance] button.gold {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.studio[data-appearance] button.gold:hover:enabled {
+  filter: brightness(0.93);
+  background: var(--gold);
+}
+.studio[data-appearance] .surface {
+  background-color: var(--desk);
+}
+.studio[data-appearance] .tile.chosen span {
+  color: var(--edge);
+}
+.studio[data-appearance] .pages .active {
+  border-color: var(--edge);
+}
+@media (max-width: 760px) {
+  .studio[data-appearance] > nav button.current {
+    box-shadow: inset 0 2px var(--gold);
+  }
+}

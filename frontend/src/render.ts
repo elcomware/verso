@@ -40,6 +40,11 @@ function gradient(c: Ctx, x: number, y: number, u: number, v: number, ...colors:
   return g
 }
 export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
+  if (p.style === 12) {
+    c.fillStyle = p.light ? (p.brand?.paper ?? '#ffffff') : (p.brand?.ink ?? '#101820')
+    c.fillRect(0, 0, w, h)
+    return
+  }
   if (p.style >= 6)
     return artwork(c, p.style - 6, p.light, p.brand?.accent ?? accents[p.accent], p.zoom, w, h, t, p.brand)
   const light = p.light,

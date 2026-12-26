@@ -42,7 +42,13 @@ try {
     return c.toDataURL().split(',')[1]
   })
   const image = { name: 'Atelier.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+  const art = () => $('canvas[aria-label]').evaluate((c) => c.toDataURL())
+  await $('canvas[aria-label][width="1080"]').waitFor()
+  const beforeTheme = await art()
   await tool('Brand').click()
+  await page.getByLabel('Workspace appearance').selectOption('plum')
+  assert.equal(await $('.studio').getAttribute('data-appearance'), 'plum')
+  assert.ok((await art()) === beforeTheme, 'workspace theme changed the design')
   await page.getByLabel('Brand name', { exact: true }).fill('Atelier')
   await page.getByLabel('ink hex').fill('#342140')
   await page.getByLabel('accent hex').fill('#ff9766')
@@ -66,6 +72,7 @@ try {
   await save()
   assert.deepEqual((await project(original)).pages[0].brand, custom.brand)
   await page.reload()
+  await $('.studio[data-appearance=plum]').waitFor()
   await tool('Projects').click()
   await click('New project')
   await save()
@@ -99,6 +106,13 @@ try {
   await tool('Use Untitled post as template').first().click()
   await save()
   assert.equal((await api('projects')).length, 3)
+  await tool('Templates').click()
+  await click('Blank canvas')
+  await save()
+  const clean = (await project((await api('projects'))[0].id)).pages[0]
+  assert.equal(clean.style, 12)
+  assert.equal(clean.logo, 'none')
+  assert.equal(clean.en.title, '')
   assert.deepEqual(errors, [])
   console.log(
     'Neutral start, independent default, brand persistence, template reuse and offline pack portability passed.',

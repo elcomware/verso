@@ -95,7 +95,7 @@ export async function deliver(
       .trim()
       .replace(/[^a-z0-9-]+/gi, '-')
       .slice(0, 65) || 'studio'
-  const stem = title + '-' + p.locale + '-' + p.format
+  const stem = [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
   let blob: Blob
   let filename = stem + '.' + kind
   if (kind === 'json') blob = new Blob([JSON.stringify(p)], { type: 'application/json' })
@@ -129,7 +129,7 @@ export async function deliver(
       })
     }
     files['manifest.json'] = strToU8(
-      JSON.stringify({ version: 1, locale: p.locale, format: p.format, pages }, null, 2),
+      JSON.stringify({ version: 1, locale: p.locale, platform: p.platform, format: p.format, pages }, null, 2),
     )
     blob = new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/zip' })
   } else if (kind === 'pdf') {

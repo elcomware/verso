@@ -455,7 +455,10 @@ function Workspace({
     }),
     [draft, brand, info, kind, fontReady],
   )
-  const project = useMemo(() => materialize(design, usesDeck), [design, usesDeck])
+  const project = useMemo(
+    () => ({ ...materialize(design, usesDeck), platform: info ? undefined : channels[0] }),
+    [design, usesDeck, info, channels],
+  )
   const pick = Math.min(page, project.pages.length - 1)
   const size = formats[format]
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
@@ -536,7 +539,7 @@ function Workspace({
       message('The project is larger than 16 MiB. Try a smaller photo or logo.')
       return
     }
-    open(result)
+    open({ ...result, platform: project.platform })
   }
   function changeChannels(net: Channel) {
     if (channels.includes(net)) {

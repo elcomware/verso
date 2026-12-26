@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.9"
+const Version = "1.0.0-alpha.10"
 const MaxBytes = 16 << 20
 
 var (
@@ -58,6 +58,7 @@ type Project struct {
 	Updated  time.Time `json:"updated"`
 	Locale   string    `json:"locale"`
 	Format   string    `json:"format"`
+	Platform string    `json:"platform,omitempty"`
 	Pages    []Page    `json:"pages"`
 }
 type Summary struct {
@@ -70,6 +71,13 @@ type Summary struct {
 func ValidID(id string) bool { return validID.MatchString(id) }
 func (p Project) Validate() error {
 	if !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
+		return ErrInvalid
+	}
+	// Older files store only the dimensions. This preference never authorises delivery.
+	switch p.Platform {
+	case "", "Instagram", "Facebook", "LinkedIn", "TikTok", "YouTube", "X", "Pinterest",
+		"Threads", "WhatsApp", "Bluesky", "Mastodon", "Snapchat", "Other":
+	default:
 		return ErrInvalid
 	}
 	switch p.Format {

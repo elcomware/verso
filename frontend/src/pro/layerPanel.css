@@ -102,3 +102,42 @@
     opacity: 0.85;
   }
 }
+
+.pe-root .pe-folder-editor .pe-spacing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pe-root .pe-folder-editor .pe-spacing button {
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.pe-root .pe-folder-editor .pe-spacing button[aria-pressed="true"] {
+  color: white;
+  background: #23262a;
+  border-color: #23262a;
+}
+.pe-root .pe-folder-editor .pe-spacing small {
+  grid-column: 1 / -1;
+  line-height: 1.45;
+}
+.pe-root .pe-folder-editor [role="alert"] {
+  color: #a3251e;
+  font-size: 13px;
+}
+@media (max-width: 425px), (max-height: 650px) {
+  .pe-root .pe-folder-editor {
+    width: min(340px, 92vw - 44px);
+    gap: 9px;
+  }
+  .pe-root .pe-folder-editor .pe-folder-choices {
+    max-height: clamp(112px, 32dvh, 230px);
+  }
+  .pe-root .pe-folder-editor .pe-spacing button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}

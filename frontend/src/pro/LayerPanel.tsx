@@ -1,7 +1,16 @@
 import { useState } from 'react'
-import { ClipboardPaste, Copy, CopyPlus, FolderCog, FolderPlus, FolderMinus } from 'lucide-react'
+import {
+  AlignHorizontalSpaceBetween,
+  AlignVerticalSpaceBetween,
+  ClipboardPaste,
+  Copy,
+  CopyPlus,
+  FolderCog,
+  FolderPlus,
+  FolderMinus,
+} from 'lucide-react'
 import type { useCanvas } from '../Canvas'
-import { setFolder, layerTitle } from '../layerFolders'
+import { distributeLayers, setFolder, layerTitle, type Distribution } from '../layerFolders'
 import type { Page } from '../model'
 import './layerPanel.css'
 
@@ -69,13 +78,21 @@ export function LayerFolderEditor({
   )
   const [checked, check] = useState(new Set(ids))
   const [error, warn] = useState('')
+  const [spacing, setSpacing] = useState<Distribution>()
+  const protectedLayer = choices.some(({ l }) =>
+    checked.has(l.id) && (l.hidden || l.locked || (l.kind === 'brand' && page.logo === 'none')),
+  )
+  const canSpace = checked.size >= 3 && !protectedLayer
   return (
     <form
       className="pe-folder-editor"
       onSubmit={(e) => {
         e.preventDefault()
         try {
-          const layers = setFolder(page, [...checked], name, folder)
+          const arranged = spacing && canSpace
+            ? { ...page, layers: distributeLayers(page, a.scene, checked, spacing) }
+            : page
+          const layers = setFolder(arranged, [...checked], name, folder)
           change({ layers })
           a.select(checked.has(a.selection) ? a.selection : [...checked][0])
           tools.closeFolder()
@@ -112,6 +129,8 @@ export function LayerFolderEditor({
                   if (e.target.checked) next.add(l.id)
                   else next.delete(l.id)
                   check(next)
+                  setSpacing(undefined)
+                  warn('')
                 }}
               />
               <span>{title}</span>
@@ -120,7 +139,36 @@ export function LayerFolderEditor({
           )
         })}
       </div>
-      <small>Select at least two layers. Drag any member to move them together.</small>
+      <div className="pe-spacing" role="group" aria-label="Distribute layers">
+        {(['x', 'y'] as const).map((axis) => {
+          const Icon = axis === 'x' ? AlignHorizontalSpaceBetween : AlignVerticalSpaceBetween
+          return (
+            <button
+              key={axis}
+              type="button"
+              className="pe-btn outline"
+              aria-label={axis === 'x' ? 'Distribute horizontally' : 'Distribute vertically'}
+              aria-pressed={spacing === axis}
+              disabled={!canSpace}
+              onClick={() => {
+                setSpacing(spacing === axis ? undefined : axis)
+                warn('')
+              }}
+            >
+              <Icon /> {axis === 'x' ? 'Horizontal' : 'Vertical'}
+            </button>
+          )
+        })}
+        <small aria-live="polite">
+          {checked.size < 3
+            ? 'Group two layers or select three or more to space them evenly.'
+            : protectedLayer
+              ? 'Show and unlock the selected layers to adjust spacing.'
+              : spacing
+                ? 'Saving will space the layers evenly ' + (spacing === 'x' ? 'across' : 'down') + ' the page.'
+                : 'Choose a direction for equal spacing or keep the current positions.'}
+        </small>
+      </div>
       {error && <div role="alert">{error}</div>}
       <div className="pe-row">
         {folder && (

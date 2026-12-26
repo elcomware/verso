@@ -146,8 +146,19 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
 
     return () => observer.disconnect()
   }, [w, inactive])
+  function translate(it: Item, value: Pick<Layer, 'x' | 'y'>, record = true) {
+    const moved = moveFolder(p, scene, it, value)
+    if (moved.layers === stack(p)) return false
+    change(moved, record, editing ? session : undefined)
+    return true
+  }
   function patch(value: Partial<Layer>, record = true) {
     if (!l || !item) return
+    if ((value.x !== undefined || value.y !== undefined) &&
+        Object.keys(value).every((key) => key === 'x' || key === 'y')) {
+      translate(item, value, record)
+      return
+    }
     if (l.kind === 'text' && l.w === undefined && l.x !== undefined) {
       // Auto-width anchors follow alignment. Numeric X and fixed-width
       // conversion continue to refer to the displayed frame's left edge.
@@ -231,7 +242,6 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     return {
       x: clamp(sx ? 0.5 - it.w / (2 * w) : x / w, 0, 1 - it.w / w),
       y: clamp(sy ? 0.5 - it.h / (2 * h) : y / h, 0, 1 - it.h / h),
-      w: clamp(it.w / w, 0.01),
     }
   }
   function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize?: Grip) {
@@ -264,7 +274,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     } else if (d.resize) {
       change(update(p, it.l, dragSize(it, d.resize, dx, dy, w, h, e.shiftKey)), !d.dragged)
     } else {
-      change(moveFolder(p, scene, it, position(it, it.x + dx, it.y + dy, !e.altKey)), !d.dragged)
+      if (!translate(it, position(it, it.x + dx, it.y + dy, !e.altKey), !d.dragged)) return
     }
     d.dragged = true
   }
@@ -314,14 +324,10 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       else if (e.key.startsWith('Arrow')) {
         const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
         const y = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
-        change(
-          moveFolder(
-            p,
-            scene,
-            item,
-            position(item, item.x + (step * x * w) / pixelWidth, item.y + (step * y * h) / pixelHeight),
-          ),
-        )
+        translate(item, {
+          x: item.x / w + (step * x) / pixelWidth,
+          y: item.y / h + (step * y) / pixelHeight,
+        })
       } else return
       e.preventDefault()
     }
@@ -844,10 +850,10 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
           </div>
           <div className="pair">
             {num('X', (item.x / w) * pixelWidth, 0, pixelWidth, (n) =>
-              patch(position(item, (n * w) / pixelWidth, item.y)),
+              patch({ x: n / pixelWidth }),
             )}
             {num('Y', (item.y / h) * pixelHeight, 0, pixelHeight, (n) =>
-              patch(position(item, item.x, (n * h) / pixelHeight)),
+              patch({ y: n / pixelHeight }),
             )}
             {num('Width', (item.w / w) * pixelWidth, Math.ceil(0.01 * pixelWidth), pixelWidth, (n) =>
               resize(n),
@@ -953,7 +959,7 @@ function Numeric({
     if (!text || !Number.isFinite(Number(text))) return set(output)
     const value = clamp(Number(text), min, max)
     if (value !== Number(output)) onChange(value)
-    set(String(value))
+    set(output)
   }
   return (
     <input

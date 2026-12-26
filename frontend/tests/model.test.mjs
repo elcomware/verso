@@ -72,3 +72,13 @@ test('new projects are neutral and personal kit snapshots keep projects independ
     assert.throws(() => importProject(JSON.stringify(doc)))
   }
 })
+
+test('design network survives portable files even at an identical size', () => {
+  const doc = { ...createProject(), format: 'story' }
+  for (const platform of ['YouTube','Instagram','TikTok','Other', undefined]) {
+    const opened = importProject(JSON.stringify({ ...doc, platform }))
+    assert.equal(opened.platform, platform)
+    assert.equal(opened.format, doc.format)
+  }
+  assert.throws(() => importProject(JSON.stringify({ ...doc, platform: 'bad network' })))
+})

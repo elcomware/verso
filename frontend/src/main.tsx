@@ -18,9 +18,6 @@ import {
   ImagePlus,
   Check,
   FileDown,
-  Monitor,
-  Smartphone,
-  Square,
   X,
   Copy,
   LoaderCircle,
@@ -52,6 +49,7 @@ import { Landing } from './pro/Landing'
 import { Workspace } from './pro/Workspace'
 import { MediaPicker } from './pro/Media'
 import { Stock } from './pro/Stock'
+import { PlatformSettings, targetOf, type Target } from './pro/PlatformPicker'
 import { ToolDrawer } from './pro/ToolDrawer'
 import { CanvasView } from './pro/CanvasView'
 import { MotionView } from './pro/MotionView'
@@ -241,7 +239,21 @@ function Studio() {
     if (layer) change(revise(pg, layer, lang, v))
     else change({ [lang]: { ...copy, [k]: v } })
   }
+  const [target, setTarget] = useState<Target | null>(null)
+  // The preview stays outside the saved project and undo stack. Always reflow
+  // from the original so exploring several sizes cannot accumulate changes.
+  const candidate = React.useMemo(() => {
+    if (!drawer || tool !== 'Resize' || !target) return p
+    return {
+      ...p,
+      ...target,
+      pages: target.format === p.format ? p.pages : p.pages.map(
+        (page) => collection?.reflow(page, p.format, target.format) ?? page,
+      ),
+    }
+  }, [drawer, tool, target, p, collection])
   const selectTool = (t: Tool) => {
+    if (t === 'Resize') setTarget({ platform: targetOf(p), format: p.format })
     choose(t)
     open(true)
   }
@@ -672,36 +684,17 @@ function Studio() {
           </>
         )
       case 'Resize':
-        return (
-          <>
-            <small>Sets the canvas size for all pages.</small>
-            {Object.entries(formats).map(([k, [w, h, title, net]]) => (
-              <button
-                key={k}
-                className={'format ' + (p.format === k ? 'chosen' : '')}
-                onClick={() => {
-                  edit({
-                    format: k as Format,
-                    pages: p.pages.map(
-                      (page) => collection?.reflow(page, p.format, k as Format) ?? page,
-                    ),
-                  })
-                  open(false)
-                }}
-              >
-                {w > h ? <Monitor /> : w === h ? <Square /> : <Smartphone />}
-                <span>
-                  {title}
-                  <small>
-                    {net}
-                    <br />
-                    {w} × {h}
-                  </small>
-                </span>
-                {p.format === k && <Check />}
-              </button>
-            ))}
-          </>
+        return target && (
+          <PlatformSettings
+            value={target}
+            set={setTarget}
+            pages={p.pages.length}
+            apply={() => {
+              if (target.format !== p.format || p.platform !== target.platform)
+                edit({ ...target, pages: candidate.pages })
+              open(false)
+            }}
+          />
         )
       case 'Caption':
         return (
@@ -837,7 +830,7 @@ function Studio() {
     accountEmail: access.status.email,
     accountSettings: () => plan(),
     inVideo: view === 'motion',
-    p,
+    p: candidate,
     i,
     select,
     edit: creditedEdit,
@@ -875,7 +868,7 @@ function Studio() {
       ) : view === 'canvas' ? (
         <CanvasView {...common} sheetOpen={drawer && !pick} />
       ) : view === 'motion' ? (
-        <MotionView {...common} />
+        <MotionView {...common} sheetOpen={drawer && !pick} />
       ) : (
         <Workspace
           key={workspace}

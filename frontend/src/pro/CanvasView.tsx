@@ -1,3 +1,4 @@
+import { FormatPicker } from './PlatformPicker'
 import { pageLimit } from '../plans'
 import { ProjectSync } from './ProjectSync'
 import { Cloud } from 'lucide-react'
@@ -45,7 +46,6 @@ import {
   Group,
   Image,
   Images,
-  Instagram,
   Italic,
   Languages,
   Layers3,
@@ -81,7 +81,7 @@ import {
 import { type EditorProps } from './types'
 import { useCanvas } from '../Canvas'
 import { type Layer, stack, update, revise } from '../layers'
-import { type Page, type Format, formats, clonePage, blankPage } from '../model'
+import { type Page, formats, clonePage, blankPage } from '../model'
 import { paint } from '../render'
 import { Preview } from '../Preview'
 import { projectSaveMessage } from '../platform'
@@ -183,46 +183,6 @@ export function Rail({
       <span />
       <Tool title="Help & shortcuts" icon={CircleHelp} run={help} />
     </nav>
-  )
-}
-export function FormatPicker({ p, edit }: { p: EditorProps['p']; edit: EditorProps['edit'] }) {
-  const [w, h, desc] = formats[p.format]
-  return (
-    <>
-      <label className="pe-format">
-        {p.format === 'story' ? (
-          <span className="pe-tt">♪</span>
-        ) : p.format === 'portrait' || p.format === 'square' ? (
-          <Instagram />
-        ) : (
-          <Globe2 />
-        )}
-        <b>
-          {p.format === 'portrait'
-            ? 'Instagram ' + (p.pages.length > 1 ? 'carousel' : 'portrait')
-            : p.format === 'story'
-              ? 'TikTok'
-              : desc}
-        </b>
-        <strong className="pe-format-short">{desc}</strong>
-        <ChevronDown />
-        <select
-          aria-label="Canvas format"
-          value={p.format}
-          onChange={(e) => edit({ format: e.target.value as Format })}
-        >
-          {Object.entries(formats).map(([key, [x, y, fmt]]) => (
-            <option value={key} key={key}>
-              {fmt} · {x} × {y}
-            </option>
-          ))}
-        </select>
-      </label>
-      <i className="pe-sep" />
-      <small>
-        {w} × {h} px
-      </small>
-    </>
   )
 }
 export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void }) {
@@ -432,7 +392,7 @@ function Num({
           if (!read && draft !== '' && Number.isFinite(+draft)) {
             const v = limit(+draft, min, max)
             if (v !== +initial) change(v)
-            set(String(v))
+            set(initial)
           } else set(initial)
         }}
         onKeyDown={(e) => {
@@ -1394,7 +1354,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean }) {
         <div className="pe-centre">
           <div className="pe-tools">
             {!panel && <Tool title="Show layers" icon={PanelLeftOpen} run={() => menu('Layers')} />}
-            <FormatPicker p={p} edit={edit} />
+            <FormatPicker p={p} choose={() => openTool('Resize')} />
             <span />
             <Tool title="Safe area" active={a.guides} run={a.toggleGuides} icon={ScanLine} />
             <i className="pe-sep" />

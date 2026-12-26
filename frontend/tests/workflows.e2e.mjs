@@ -172,6 +172,7 @@ try {
   await button('More').tap()
   await button('Resize design').tap()
   await $('.format').filter({ hasText: '1200' }).tap()
+  await page.locator('.platform-settings footer button').click()
   await save()
   await page.reload()
   await board.waitFor()

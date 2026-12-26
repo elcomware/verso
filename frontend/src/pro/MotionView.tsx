@@ -1,3 +1,4 @@
+import { FormatPicker } from './PlatformPicker'
 import { pageLimit } from '../plans'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -40,7 +41,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import type { EditorProps } from './types'
-import { EditorHead, FormatPicker, Popup, Rail, Tool, limit, type RailAction } from './CanvasView'
+import { EditorHead, Popup, Rail, Tool, limit, type RailAction } from './CanvasView'
 import { clonePage, blankPage, id, formats, type Page } from '../model'
 import { stack } from '../layers'
 import { photo } from '../render'
@@ -105,7 +106,7 @@ function Slider({
     </label>
   )
 }
-export function MotionView(x: EditorProps) {
+export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const { p, edit, notify, select } = x
   const [w, h] = formats[p.format],
     i = limit(x.i, 0, p.pages.length - 1),
@@ -537,7 +538,7 @@ export function MotionView(x: EditorProps) {
     })
   }
   return (
-    <div className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}>
+    <div data-layout={x.sheetOpen ? 'sheet' : 'motion'} className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}>
       <EditorHead
         x={{
           ...x,
@@ -712,7 +713,7 @@ export function MotionView(x: EditorProps) {
         </div>
         <div className="pm-monitor">
           <div className="pe-tools">
-            <FormatPicker p={p} edit={edit} />
+            <FormatPicker p={p} choose={() => { play(false); x.openTool('Resize') }} />
             <span />
             <button type="button" className="pm-import-mobile" onClick={() => fileInput.current?.click()}>
               <Upload />

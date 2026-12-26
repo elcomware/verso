@@ -36,7 +36,19 @@ export type Page = {
 }
 export type Locale = 'en' | 'fr'
 export type Summary = { id: string; revision: number; updated: string; name: string }
-export type Project = Summary & { schema: 1 | 2; locale: Locale; pages: Page[]; format: Format }
+// A design destination never selects a publishing account or grants posting consent.
+export const platforms = [
+  'Instagram', 'Facebook', 'LinkedIn', 'TikTok', 'YouTube', 'X', 'Pinterest', 'Threads',
+  'WhatsApp', 'Bluesky', 'Mastodon', 'Snapchat', 'Other',
+] as const
+export type Platform = (typeof platforms)[number]
+export type Project = Summary & {
+  schema: 1 | 2
+  locale: Locale
+  pages: Page[]
+  format: Format
+  platform?: Platform
+}
 export type Format = keyof typeof formats
 export const formats = {
   portrait: [1080, 1350, 'Portrait', 'LinkedIn, Instagram'],
@@ -206,6 +218,7 @@ export function importProject(text: string): Project {
     ![1, 2].includes(p.schema) ||
     typeof p.name !== 'string' ||
     !Object.hasOwn(formats, p.format) ||
+    (p.platform !== undefined && !platforms.includes(p.platform)) ||
     !['en', 'fr'].includes(p.locale) ||
     !Array.isArray(p.pages) ||
     !p.pages.length ||

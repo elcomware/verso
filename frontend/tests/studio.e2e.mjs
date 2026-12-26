@@ -146,6 +146,7 @@ try {
   await click('More')
   await click('Resize design')
   await $('.format').filter({ hasText: 'Story' }).click()
+  await page.locator('.platform-settings footer button').click()
   await $('.pe-board canvas[height="1920"]').waitFor()
   await click('Layers')
   await page.getByLabel('Language', { exact: true }).selectOption('fr')

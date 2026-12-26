@@ -4,6 +4,7 @@ import { createProject, importProject } from '../src/model.ts'
 import { stack, validLayers } from '../src/layers.ts'
 import {
   captureLayers,
+  distributeLayers,
   moveFolder,
   pasteLayers,
   removeLayer,
@@ -130,4 +131,58 @@ test('portable validation rejects stray names, inconsistent folder labels and in
     validLayers({ ...page, layers: [{ ...page.layers[0], textBackground: '#010A8B' }] }),
     false,
   )
+})
+
+test('spacing measures rotated bounds without changing paint order or other coordinates', () => {
+  const { page, scene } = fixture()
+  page.layers = [
+    { id: 'right', kind: 'ellipse', x: 0.7, y: 0.78, w: 0.2, h: 0.12 },
+    { id: 'first', kind: 'box', x: 0.1, y: 0.1, w: 0.1, h: 0.15 },
+    { id: 'outside', kind: 'box', x: 0.03, y: 0.1, w: 0.07, h: 0.8, locked: true },
+    { id: 'middle', kind: 'box', x: 0.34, y: 0.41, w: 0.25, h: 0.1, angle: 90 },
+  ]
+  const ids = new Set(['first', 'middle', 'right'])
+  const spaced = (axis) => distributeLayers(page, scene(), ids, axis)
+  const horizontal = spaced('x')
+  assert.deepEqual(horizontal.slice(0, 3), page.layers.slice(0, 3))
+  // Rotated middle frame has a projected width of 100, leaving equal 200 px gaps.
+  assert.ok(Math.abs(horizontal[3].x - 0.325) < 1e-9)
+  assert.equal(horizontal[3].y, 0.41)
+  assert.equal(horizontal[3].angle, 90)
+  const vertical = spaced('y')
+  assert.ok(Math.abs(vertical[3].y - 0.465) < 1e-9)
+  assert.equal(vertical[3].x, 0.34)
+  assert.ok(validLayers({ ...page, layers: vertical }))
+  assert.throws(() => distributeLayers(page, scene(), new Set(['first', 'right']), 'x'), /three/)
+  page.layers[3].locked = true
+  assert.throws(() => spaced('x'), /Unlock/)
+  page.layers[3].locked = false
+  page.layers[3].hidden = true
+  assert.throws(() => spaced('y'), /Show/)
+})
+
+test('spacing expands overlaps within the page and refuses impossible geometry atomically', () => {
+  const { page, scene } = fixture()
+  page.layers = ['a', 'b', 'c'].map((id) => ({ id, kind: 'box', x: 0.8, y: 0.5, w: 0.2, h: 0.5 }))
+  const ids = new Set(['a', 'b', 'c'])
+  const row = distributeLayers(page, scene(), ids, 'x')
+  row.forEach((layer, i) => assert.ok(Math.abs(layer.x - (0.4 + i * 0.2)) < 1e-9))
+  assert.throws(() => distributeLayers(page, scene(), ids, 'y'), /do not fit/)
+  assert.ok(page.layers.every((layer) => layer.x === 0.8 && layer.y === 0.5))
+})
+
+test('translations keep auto-width anchors and skip blocked or zero movement', () => {
+  const { page, scene } = fixture()
+  const text = page.layers[2]
+  Object.assign(text, { align: 'center', x: 0.75 })
+  const measured = scene()
+  const it = measured.items[2]
+  Object.assign(it, { align: 'center', x: 600 })
+  const left = moveFolder(page, measured, it, { x: 0.5 }).layers[2]
+  assert.equal(left.x, 0.65)
+  assert.equal(left.w, undefined)
+  assert.equal(left.y, undefined)
+  assert.equal(moveFolder(page, measured, it, { x: 0.6 }).layers, page.layers)
+  text.locked = true
+  assert.equal(moveFolder(page, measured, it, { x: 0.4 }).layers, page.layers)
 })

@@ -1,4 +1,4 @@
-import { content, stack, update, type Layer } from './layers.ts'
+import { content, stack, type Layer } from './layers.ts'
 import { id, type Page } from './model.ts'
 import type { Item, Scene } from './scene.ts'
 
@@ -55,27 +55,85 @@ function limits(items: Item[], scene: Scene) {
   }
 }
 
-export function moveFolder(page: Page, scene: Scene, origin: Item, patch: Partial<Layer>) {
-  const folder = origin.l.folderId
-  if (!folder) return update(page, origin.l, patch)
+// Every positional control describes the top-left of the rendered frame. Auto-width
+// text stores its alignment anchor instead, including when it belongs to a folder.
+function translate(it: Item, scene: Scene, dx: number, dy: number): Layer {
+  const { l, x, y, w } = it
+  if (Math.abs(dx) < 1e-10 && Math.abs(dy) < 1e-10) return l
+  const next = { ...l }
+  if (Math.abs(dx) >= 1e-10) {
+    const auto = l.kind === 'text' && l.x !== undefined && l.w === undefined
+    const fraction = !auto || it.align === 'left' ? 0 : it.align === 'right' ? 1 : 0.5
+    next.x = clamp((x + fraction * w) / scene.w + dx)
+    // An implicit template width depends on x. Preserve the old frame on moving.
+    if (!auto && l.w === undefined) next.w = clamp(w / scene.w, 0.01)
+  }
+  if (Math.abs(dy) >= 1e-10) next.y = clamp(y / scene.h + dy)
+  return next
+}
+
+export function moveFolder(page: Page, scene: Scene, origin: Item, patch: Pick<Layer, 'x' | 'y'>) {
   const items = members(scene, origin.l)
   const anchor = items.find((it) => it.l.id === origin.l.id)
   if (!anchor || items.some((it) => it.l.locked)) return { layers: stack(page) }
   const { minX, minY, maxX, maxY } = limits(items, scene)
   const dx = clamp((patch.x ?? anchor.x / scene.w) - anchor.x / scene.w, minX, maxX)
   const dy = clamp((patch.y ?? anchor.y / scene.h) - anchor.y / scene.h, minY, maxY)
-  return {
-    layers: scene.items.map(({ l, x, y, w }) =>
-      l.folderId === folder
-        ? {
-            ...l,
-            x: clamp(x / scene.w + dx),
-            y: clamp(y / scene.h + dy),
-            w: clamp(w / scene.w, 0.01),
-          }
-        : l,
-    ),
+  if (Math.abs(dx) < 1e-10 && Math.abs(dy) < 1e-10) return { layers: stack(page) }
+  return { layers: scene.items.map((it) => items.includes(it) ? translate(it, scene, dx, dy) : it.l) }
+}
+
+export type Distribution = 'x' | 'y'
+
+// Equal gaps between rotated frame edges. Sorting is geometric only: preserve
+// the original paint order and membership, including when centres coincide.
+export function distributeLayers(page: Page, scene: Scene, ids: Set<string>, axis: Distribution): Layer[] {
+  const horizontal = axis === 'x'
+  const length = horizontal ? scene.w : scene.h
+  const chosen = scene.items.filter(({ l }) => ids.has(l.id))
+  if (chosen.length < 3 || chosen.length !== ids.size)
+    throw Error('Select at least three layers to distribute them.')
+  if (chosen.some(({ l }) => l.locked)) throw Error('Unlock the selected layers before distributing them.')
+  if (chosen.some(({ l }) => l.hidden || (l.kind === 'brand' && page.logo === 'none')))
+    throw Error('Show all selected layers before distributing them.')
+  const frames = chosen.map((it) => {
+    const size = horizontal ? it.w : it.h
+    const cross = horizontal ? it.h : it.w
+    const angle = ((it.l.angle ?? 0) * Math.PI) / 180
+    const span = Math.abs(Math.cos(angle)) * size + Math.abs(Math.sin(angle)) * cross
+    const middle = it[axis] + size / 2
+    return { it, size, span, middle }
+  }).sort((a, b) => a.middle - b.middle)
+  const start = Math.min(...frames.map(({ middle, span }) => middle - span / 2))
+  const end = Math.max(...frames.map(({ middle, span }) => middle + span / 2))
+  const total = frames.reduce((sum, { span }) => sum + span, 0)
+
+  // The ith rotated edge lies at origin + widths before it + i * gap.
+  // Both the visible edges and the stored unrotated frame must fit the page.
+  let offset = 0
+  const bounds = frames.map(({ size, span }) => {
+    const extra = Math.max(0, (size - span) / 2)
+    const lo = extra - offset
+    offset += span
+    return { lo, hi: length - offset - extra }
+  })
+  let maxGap = length
+  for (let i = 0; i < bounds.length; i++)
+    for (let j = i + 1; j < bounds.length; j++)
+      maxGap = Math.min(maxGap, (bounds[j].hi - bounds[i].lo) / (j - i))
+  const gap = clamp((end - start - total) / (frames.length - 1), 0, maxGap)
+  const minimum = Math.max(...bounds.map(({ lo }, i) => lo - i * gap))
+  const maximum = Math.min(...bounds.map(({ hi }, i) => hi - i * gap))
+  if (minimum > maximum + 1e-7)
+    throw Error('These layers do not fit. Reduce their size or choose the other direction.')
+  let edge = clamp((start + end - total - gap * (frames.length - 1)) / 2, minimum, maximum)
+  const moved = new Map<string, Layer>()
+  for (const { it, span, middle } of frames) {
+    const delta = (edge + span / 2 - middle) / length
+    moved.set(it.l.id, translate(it, scene, horizontal ? delta : 0, horizontal ? 0 : delta))
+    edge += span + gap
   }
+  return stack(page).map((layer) => moved.get(layer.id) ?? layer)
 }
 
 export type LayerClip = {

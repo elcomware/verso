@@ -1,3 +1,4 @@
+import { localVideo, releaseVideo, seekVideo } from './clipPreview'
 import { isPreset, progress } from '../brandMotion'
 import { legacyMark } from '../legacyMarks'
 import { drawCaptions } from '../captions'
@@ -7,7 +8,7 @@ import { paint } from '../render'
 import { compose, drawScene } from '../scene'
 import { localNamespace } from '../platform'
 import { defaults, frameCount, layersAt, validTiming, type Timing } from '../timing'
-export { defaults }
+export { defaults, localVideo }
 export type Motion = Timing
 
 // The asset ID associates cuts. Storage remains scoped to a device profile
@@ -56,41 +57,6 @@ export function saveClip(id: string, file?: File | null, onlyIfMissing = false):
     }
   })
 }
-const ready = (v: HTMLVideoElement, event: string) =>
-  new Promise<void>((resolve, reject) => {
-    const release = () => {
-      clearTimeout(timer)
-      v.removeEventListener(event, ok)
-      v.removeEventListener('error', fail)
-    }
-    const ok = () => {
-      release()
-      resolve()
-    }
-    const fail = () => {
-      release()
-      reject(Error('Could not decode video. Try another MP4 or WebM.'))
-    }
-    const timer = setTimeout(fail, 10000)
-    v.addEventListener(event, ok)
-    v.addEventListener('error', fail)
-  })
-export async function localVideo(file: File) {
-  const v = document.createElement('video')
-  v.playsInline = true
-  v.muted = true
-  v.preload = 'auto'
-  const wait = ready(v, 'loadeddata')
-  v.src = URL.createObjectURL(file)
-  try {
-    await wait
-    if (!isFinite(v.duration) || v.duration <= 0) throw Error('Use a video with a known duration.')
-    return v
-  } catch (e) {
-    URL.revokeObjectURL(v.src)
-    throw e
-  }
-}
 export function effectAt(m: Motion, time: number, d: number) {
   // Keep legacy keyframes for switching back to whole-frame effects.
   if (isPreset(m.effect)) return { opacity: 1, rise: 0, scale: 1 }
@@ -129,6 +95,7 @@ export function renderer() {
     time: number,
     m: Motion,
     factor: number,
+    preview?: HTMLVideoElement,
   ) {
     if (!m.source) throw new MissingClip('Select a video before choosing a cover.')
     const address = clipKey(p.id, m.source.asset)
@@ -137,25 +104,31 @@ export function renderer() {
         address,
         saveClip(address).then((f) => {
           if (!f) throw new MissingClip('Relink the original video in Video settings on this device.')
-          return localVideo(f)
+          return localVideo(f, p.locale)
         }),
       )
     const v = await videos.get(address)!
     if (m.start + g.duration * m.speed > v.duration + 1e-6)
       throw new MissingClip('Relink the source video. Its duration does not cover this cut.')
-    const sought = Math.min(v.duration - 0.001, Math.max(0, m.start + time * m.speed))
-    if (Math.abs(v.currentTime - sought) > 0.001) {
-      const wait = ready(v, 'seeked')
-      v.currentTime = sought
-      await wait
+    // The optional proxy already has trim and speed baked into its local clock.
+    // Crop against the original aspect ratio to prevent rounding drift.
+    let frame = v
+    if (preview?.readyState && !preview.error) {
+      try {
+        await seekVideo(preview, time, p.locale)
+        if (preview.readyState >= 2) frame = preview
+      } catch {
+        // A released or undecodable proxy falls back to the original.
+      }
     }
+    if (frame === v) await seekVideo(v, m.start + time * m.speed, p.locale)
     const [w, h] = formatInfo(p.format)
     dst.width = w * factor
     dst.height = h * factor
     const ctx = dst.getContext('2d')!,
       k = Math.max(dst.width / v.videoWidth, dst.height / v.videoHeight) * (m.crop?.zoom ?? 1)
     ctx.drawImage(
-      v,
+      frame,
       (dst.width - v.videoWidth * k) * (m.crop?.x ?? 0.5),
       (dst.height - v.videoHeight * k) * (m.crop?.y ?? 0.5),
       v.videoWidth * k,
@@ -182,6 +155,7 @@ export function renderer() {
     time: number,
     m: Motion,
     factor: number,
+    preview?: HTMLVideoElement,
   ) {
     let overflow = false
     const title = isPreset(m.effect) && m.effect !== 'Still'
@@ -189,7 +163,7 @@ export function renderer() {
       : undefined
     g = layersAt(g, time)
     if (m.source) {
-      await videoFrame(raw, p, g, time, m, factor)
+      await videoFrame(raw, p, g, time, m, factor, preview)
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
           ctx = raw.getContext('2d')!
@@ -217,7 +191,15 @@ export function renderer() {
   // scene lengths or the audio clock. Cache the outgoing still while scrubbing.
   const outgoing = document.createElement('canvas')
   let cached: { page: Page; format: string; locale: string; factor: number } | undefined
-  async function draw(dst: HTMLCanvasElement, p: Project, g: Page, time: number, m: Motion, factor = 1) {
+  async function draw(
+    dst: HTMLCanvasElement,
+    p: Project,
+    g: Page,
+    time: number,
+    m: Motion,
+    factor = 1,
+    preview?: HTMLVideoElement,
+  ) {
     const fps = m.fps ?? 30
     const frame = Math.max(0, Math.min(frameCount(g.duration, fps) - 1, Math.floor(time * fps + 1e-8))) / fps
     const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.indexOf(g) - 1] : undefined
@@ -247,7 +229,7 @@ export function renderer() {
         cached = { page: prev, format: p.format, locale: p.locale, factor }
       }
     }
-    const overflow = await drawCut(dst, p, g, frame, m, factor)
+    const overflow = await drawCut(dst, p, g, frame, m, factor, preview)
     if (prev && m.dissolve) {
       const ctx = dst.getContext('2d')!
       ctx.filter = 'none'
@@ -267,13 +249,7 @@ export function renderer() {
     draw,
     poster,
     dispose() {
-      videos.forEach(
-        (v) =>
-          void v.then(
-            (el) => URL.revokeObjectURL(el.src),
-            () => {},
-          ),
-      )
+      videos.forEach((v) => void v.then(releaseVideo, () => {}))
       videos.clear()
       images.clear()
     },

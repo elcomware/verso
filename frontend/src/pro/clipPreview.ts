@@ -1,0 +1,173 @@
+import { frameCount } from '../timing'
+import type { Locale } from '../model'
+
+function waitFor(
+  video: HTMLVideoElement,
+  event: 'loadeddata' | 'seeked',
+  locale: Locale,
+  signal?: AbortSignal,
+) {
+  return new Promise<void>((resolve, reject) => {
+    signal?.throwIfAborted()
+    function cleanup() {
+      clearTimeout(timer)
+      video.removeEventListener(event, ready)
+      video.removeEventListener('error', failed)
+      video.removeEventListener('abort', failed)
+      video.removeEventListener('emptied', failed)
+      signal?.removeEventListener('abort', cancel)
+    }
+    function ready() {
+      cleanup()
+      resolve()
+    }
+    function failed() {
+      cleanup()
+      reject(decodeError(locale))
+    }
+    function cancel() {
+      cleanup()
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(failed, 10000)
+    video.addEventListener(event, ready)
+    video.addEventListener('error', failed)
+    video.addEventListener('abort', failed)
+    video.addEventListener('emptied', failed)
+    signal?.addEventListener('abort', cancel, { once: true })
+  })
+}
+
+const decodeError = (locale: Locale) =>
+  Error(
+    locale === 'fr'
+      ? 'Vidéo illisible sur cet appareil. Essayez un MP4 en H.264 ou un WebM en VP8.'
+      : 'This device could not decode this clip. Try an H.264 MP4 or a VP8 WebM.',
+  )
+
+export function releaseVideo(video: HTMLVideoElement) {
+  URL.revokeObjectURL(video.src)
+  video.removeAttribute('src')
+  video.load()
+}
+
+export async function localVideo(file: File, locale: Locale = 'en', signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  const video = document.createElement('video')
+  video.playsInline = true
+  video.muted = true
+  video.preload = 'auto'
+  try {
+    const url = URL.createObjectURL(file)
+    const loaded = waitFor(video, 'loadeddata', locale, signal)
+    video.src = url
+    await loaded
+    if (!video.videoWidth || !video.videoHeight) throw decodeError(locale)
+    if (!Number.isFinite(video.duration) || video.duration <= 0)
+      throw Error(
+        locale === 'fr' ? 'Utilisez une vidéo de durée connue.' : 'Use a video with a known duration.',
+      )
+    // Some decoders announce loadeddata before a drawable first frame exists.
+    // Seek explicitly, even at zero. The browser applies MP4 display matrices
+    // to both videoWidth/videoHeight and drawImage, including portrait clips.
+    const first = waitFor(video, 'seeked', locale, signal)
+    video.currentTime = 0
+    await first
+    return video
+  } catch (e) {
+    releaseVideo(video)
+    throw e
+  }
+}
+
+export async function seekVideo(video: HTMLVideoElement, time: number, locale: Locale, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  const target = Math.min(video.duration - 0.001, Math.max(0, time))
+  if (Math.abs(video.currentTime - target) <= 0.000001) return
+  const frame = waitFor(video, 'seeked', locale, signal)
+  video.currentTime = target
+  await frame
+}
+
+export type PreviewCut = { start: number; speed: number; duration: number; fps: number }
+
+// Generate only the active cut, at its actual frame cadence. The disposable
+// silent proxy never enters a project, a backup, the audio path or an export.
+export async function makePreview(file: File, cut: PreviewCut, signal: AbortSignal) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return
+  const original = await localVideo(file, 'en', signal)
+  let encoder: VideoEncoder | undefined
+  try {
+    const longest = Math.max(original.videoWidth, original.videoHeight)
+    if (longest <= 480 || cut.start + cut.duration * cut.speed > original.duration + 1e-6) return
+    const even = (size: number) => Math.max(2, 2 * Math.round((240 * size) / longest))
+    const width = even(original.videoWidth)
+    const height = even(original.videoHeight)
+    const config: VideoEncoderConfig = {
+      codec: 'avc1.42001f',
+      width,
+      height,
+      framerate: cut.fps,
+      bitrate: 1_200_000,
+      latencyMode: 'realtime',
+    }
+    if (!(await VideoEncoder.isConfigSupported(config)).supported) return
+    const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
+    signal.throwIfAborted()
+    const target = new ArrayBufferTarget()
+    const mux = new Muxer({
+      target,
+      video: { codec: 'avc', width, height, frameRate: cut.fps },
+      fastStart: 'in-memory',
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d', { alpha: false })!
+    let received = 0
+    let bytes = 0
+    let failed = false
+    encoder = new VideoEncoder({
+      output(chunk, meta) {
+        bytes += chunk.byteLength
+        if (failed || signal.aborted || bytes > 8 * 1024 * 1024) {
+          failed = true
+          return
+        }
+        try {
+          mux.addVideoChunk(chunk, meta)
+          received++
+        } catch {
+          failed = true
+        }
+      },
+      error() {
+        failed = true
+      },
+    })
+    encoder.configure(config)
+    const n = frameCount(cut.duration, cut.fps)
+    for (let i = 0; i < n; i++) {
+      if (failed) return
+      await seekVideo(original, cut.start + (i / cut.fps) * cut.speed, 'en', signal)
+      signal.throwIfAborted()
+      ctx.drawImage(original, 0, 0, width, height)
+      const frame = new VideoFrame(canvas, { timestamp: Math.round((1e6 * i) / cut.fps) })
+      try {
+        // Independent frames for backwards scrubbing. Keep the queue bounded.
+        encoder.encode(frame, { keyFrame: true })
+      } finally {
+        frame.close()
+      }
+      if (encoder.encodeQueueSize >= 4) await encoder.flush()
+    }
+    await encoder.flush()
+    signal.throwIfAborted()
+    if (failed || received !== n) return
+    mux.finalize()
+    return new File([target.buffer], 'preview.mp4', { type: 'video/mp4' })
+  } finally {
+    if (encoder && encoder.state !== 'closed') encoder.close()
+    releaseVideo(original)
+  }
+}

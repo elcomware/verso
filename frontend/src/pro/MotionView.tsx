@@ -59,6 +59,8 @@ import {
 } from './motion'
 import { available, cutLayers, frameClock, frameRates, splitTiming, tenths, trim } from '../timing'
 import './motion.css'
+import { useClipPreview } from './useClipPreview'
+import { releaseVideo } from './clipPreview'
 import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
 import './motionAudio.css'
@@ -169,6 +171,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
         false,
       )
   }, [p.id])
+  const preview = useClipPreview(p.id, m, pg.duration, revision)
   const soundtrack = useMotionAudio(p.id, notify, p.pages, revision)
   const { sound, busy, mix, choose, failure, clipFailure } = soundtrack
   const muted = sound?.muted ?? false,
@@ -321,7 +324,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       .then(async () => {
         if (!live || !canvas.current) return
         try {
-          await engine.draw(canvas.current, p, pg, offset, m, Math.min(1, 900 / h))
+          await engine.draw(canvas.current, p, pg, offset, m, Math.min(1, 900 / h), preview.video)
           if (live) setMissing('')
         } catch (error) {
           if (!(error instanceof MissingClip) || !live) throw error
@@ -346,7 +349,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine])
+  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video])
   function toggle() {
     if (playing) {
       exactFrame(current.current)
@@ -389,11 +392,11 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
   })
+  function sceneLimit() {
+    notify((p.locale === 'fr' ? 'Limite de scènes · ' : 'Scene limit · ') + rights.pages)
+  }
   function insert(g: Page, option: Motion = defaults) {
-    if (p.pages.length >= rights.pages)
-      return notify(
-        rights.matrix ? 'Scene limit · '+rights.pages : x.currentPlan !== 'Free' ? 'Each design supports 20 scenes.' : 'Free designs support five pages.',
-      )
+    if (p.pages.length >= rights.pages) return sceneLimit()
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, { ...g, timing: option })
     edit({ pages })
@@ -436,15 +439,22 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
         open('Audio')
         return
       }
+      // Avoid orphaning an original in local storage when insertion is unavailable.
+      if (!relink && p.pages.length >= rights.pages) return sceneLimit()
       const g = blankPage(pg.brand),
         opts = { ...defaults }
       if (file.type.startsWith('video/')) {
-        if (file.size > 200e6) throw Error('Use a video up to 200 MB.')
-        const el = await localVideo(file),
+        if (file.size > 200e6)
+          throw Error(p.locale === 'fr' ? 'Choisissez une vidéo de 200 Mo maximum.' : 'Use a video up to 200 MB.')
+        const el = await localVideo(file, p.locale),
           cv = document.createElement('canvas')
         try {
           if (el.duration < 1 || el.duration > 86400)
-            throw Error('Choose a video at least one second long and no longer than 24 hours.')
+            throw Error(
+              p.locale === 'fr'
+                ? 'Choisissez une vidéo entre une seconde et 24 heures.'
+                : 'Choose a video at least one second long and no longer than 24 hours.',
+            )
           if (relink) {
             if (
               !m.source ||
@@ -470,7 +480,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
           await saveClip(clipKey(p.id, opts.source.asset), file)
           open('Video')
         } finally {
-          URL.revokeObjectURL(el.src)
+          releaseVideo(el)
         }
       } else g.picture = await photo(file)
       g.shade = 0
@@ -1224,6 +1234,31 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                         Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} of{' '}
                         {timer(m.source.seconds)}
                       </small>
+                      <label className="pm-choice">
+                        {p.locale === 'fr' ? 'Qualité de l’aperçu' : 'Preview quality'}
+                        <select
+                          aria-label={p.locale === 'fr' ? 'Qualité de l’aperçu' : 'Preview quality'}
+                          value={preview.enabled ? 'auto' : 'original'}
+                          onChange={(e) => preview.enable(e.target.value === 'auto')}
+                          title={
+                            p.locale === 'fr'
+                              ? 'Export depuis la vidéo originale'
+                              : 'Exports use the original video'
+                          }
+                        >
+                          <option value="auto">
+                            Auto ·{' '}
+                            {preview.video
+                              ? preview.video.videoWidth + ' × ' + preview.video.videoHeight
+                              : preview.preparing
+                                ? p.locale === 'fr' ? 'Préparation…' : 'Preparing…'
+                                : 'Original'}
+                          </option>
+                          <option value="original">
+                            {p.locale === 'fr' ? 'Vidéo originale' : 'Original video'}
+                          </option>
+                        </select>
+                      </label>
                       <Slider
                         label="Trim start"
                         min={0}

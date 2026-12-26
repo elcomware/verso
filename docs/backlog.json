@@ -686,8 +686,9 @@
       "points": 5,
       "dependencies": "EW-013, EW-034",
       "acceptance": "Import a supported phone clip with rotation metadata, preview via a proxy and export from the original. Give a useful error for an unsupported codec.",
-      "status": "Backlog",
-      "evidence": "No phone clip ingestion, rotation handling or proxy pipeline."
+      "status": "Done",
+      "evidence": "A synthetic rotated phone MP4 produced an upright 540 × 960 cover and a 270 × 480 proxy. Changing the trim rebuilt the preview. All 60 H.264 export frames read from the original. Verified full quality fallback and bilingual errors for unsupported input.",
+      "verification": "clip-preview.e2e.mjs in Chromium with simulated rotation metadata. clip-edit at six viewport sizes with audio inspection and portable restore in a clean profile. TypeScript, Vite and Node tests passed. Physical phone and native WebView pending."
     },
     {
       "id": "EW-037",
@@ -2205,13 +2206,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 49,
+        "Backlog": 48,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 69
+        "Done": 70
       },
-      "donePoints": 295
+      "donePoints": 300
     },
     "beforeLinux": {
       "sprints": 27,

@@ -10,7 +10,7 @@ const out = process.env.STUDIO_RESULTS || 'test-results/artwork'
 await mkdir(out, { recursive: true })
 const proof = await build({
   stdin: {
-    contents: ['model', 'render', 'scene', 'editions', 'artGuard', 'artwork']
+    contents: ['model', 'render', 'scene', 'editions', 'artGuard', 'artwork', 'artParts']
       .map((s) => "export * from './src/" + s + "'")
       .join(';'),
     resolveDir: process.cwd(),
@@ -146,6 +146,45 @@ try {
         reader.readAsDataURL(png)
       })
     }
+    // Same procedural paths, exported both before and after each edit.
+    // Square exceeds the native plate cache threshold in draw().
+    sheet.width = 4 * 240
+    sheet.height = 3 * 266
+    ctx.fillStyle = '#e5e6e8'
+    ctx.fillRect(0, 0, sheet.width, sheet.height)
+    ctx.font = '13px sans-serif'
+    let count = 0
+    for (const [code, [index, recipe]] of Object.entries(proofs.examples)) {
+      const style = +code
+      const page = { ...blankPage(), style, light: count % 2 === 0 }
+      Object.assign(page, tune(page, 'square', { mask: 82, ...studioSurface }))
+      const key = code + '/' + index
+      const select = (part) => ({ ...page, ...tune(page, 'square', { parts: { [key]: part } }) })
+      const edited = select(recipe)
+      const before = await draw(page)
+      const after = await draw(edited)
+      const x = (count % 4) * 240 + 5
+      const y = Math.floor(count / 4) * 266 + 5
+      ctx.drawImage(cv, x, y, 230, 230)
+      ctx.fillStyle = '#171c21'
+      ctx.fillText(families[style] + ' · ' + proofs.pieces[style][index][0], x, y + 249)
+      if (before === after) issues.push('invisible example ' + key)
+      if (before !== (await draw(page))) issues.push('stale plate ' + key)
+      const saved = importProject(JSON.stringify({ ...createProject(), pages: [edited] })).pages[0]
+      if (after !== (await draw(saved))) issues.push('changed on export ' + key)
+      if (after === (await draw(select({ ...recipe, mask: 'none' })))) issues.push('missing mask ' + key)
+      for (const format of [...Object.keys(formats), 'custom-650x910']) {
+        const moving = async (p) => {
+          await paint(cv, p, format, 'fr', 0.16, 0.45)
+          return cv.toDataURL()
+        }
+        const value = await moving(edited)
+        if (value !== (await moving(saved))) issues.push('changed on reflow ' + key + ' ' + format)
+      }
+      count++
+    }
+    if (count !== 12) issues.push('missing editable examples')
+    sheets.examples = sheet.toDataURL('image/jpeg', 0.95)
     const plain = await draw(sample)
     Object.assign(
       sample,
@@ -266,6 +305,32 @@ try {
   await field('Surface').selectOption('linen')
   await field('Texture').fill('56')
   await field('Pattern scale').fill('80')
+  await at('.bg-parts summary').tap()
+  const component = (name) => at('.bg-part-body').getByLabel(name, { exact: true })
+  await btn('Use example').tap()
+  assert.equal(await component('Shape mask').inputValue(), 'circle')
+  await btn('Reset shape').tap()
+  assert.equal(await component('Shape mask').inputValue(), 'none')
+  await component('Shape').selectOption('3')
+  await component('Shape mask').selectOption('arch')
+  await component('Shape scale').fill('119')
+  await component('Rotation').fill('-3')
+  await component('Opacity').fill('84')
+  const stage = at('.bg-part-body canvas')
+  await stage.scrollIntoViewIfNeeded()
+  const box = await stage.boundingBox()
+  const origin = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.move(...origin)
+  await page.mouse.down()
+  await page.mouse.move(origin[0] + box.width / 5, origin[1] - box.height / 10, { steps: 4 })
+  await page.mouse.up()
+  await stage.press('ArrowRight')
+  await stage.press('Shift+ArrowDown')
+  assert.equal(await component('X offset').inputValue(), '21')
+  assert.equal(await component('Y offset').inputValue(), '0')
+  await component('Show only this shape in preview').check()
+  await stage.scrollIntoViewIfNeeded()
+  await shot('shapes')
   for (const [width, height] of [
     [1024, 768],
     [768, 1024],
@@ -274,6 +339,8 @@ try {
     [806, 360],
   ]) {
     await page.setViewportSize({ width, height })
+    await stage.scrollIntoViewIfNeeded()
+    await shot('shapes-' + width)
     await field('Text mask').scrollIntoViewIfNeeded()
     await shot('editor-' + width)
     const clean = await at('.tool-sheet').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
@@ -286,6 +353,10 @@ try {
   const saved = await (await page.request.get(url + '/api/projects/' + item.id)).json()
   const art = saved.pages[0].artwork
   assert.equal(saved.pages[0].style, 17)
+  assert.equal(art.base.parts, undefined)
+  assert.deepEqual(art.sizes[saved.format].parts, {
+    '17/3': { x: 21, y: 0, angle: -3, scale: 119, opacity: 84, mask: 'arch' },
+  })
   assert.equal(art.base.material, 'paper')
   assert.equal(art.base.depth, 38)
   assert.equal(art.sizes[saved.format].material, 'linen')
@@ -299,10 +370,19 @@ try {
   await btn('Backgrounds').tap()
   assert.equal(await field('Seed').inputValue(), '581')
   assert.equal(await field('Surface').inputValue(),'linen')
+  await at('.bg-parts summary').tap()
+  await component('Shape').selectOption('3')
+  assert.equal(await component('Shape mask').inputValue(), 'arch')
+  assert.equal(await component('X offset').inputValue(), '21')
   await page.getByRole('checkbox', { name: /Adjust only this size/ }).uncheck()
+  await at('.bg-parts summary').tap()
+  await component('Shape').selectOption('3')
+  assert.equal(await component('Shape mask').inputValue(), 'none')
   assert.equal(await field('Seed').inputValue(), '7973')
   assert.equal(await field('Surface').inputValue(),'paper')
+  await component('Shape mask').selectOption('diamond')
   await btn('Reset adjustments').tap()
+  assert.equal(await component('Shape mask').inputValue(), 'none')
   assert.equal(await field('Seed').inputValue(), '0')
   await btn('Detailed').tap()
   await btn('Cadence').tap()
@@ -320,9 +400,19 @@ try {
   await btn('Fold').tap()
   await at('.bg-grid').scrollIntoViewIfNeeded()
   await shot('gallery')
+  await btn('Close tools').tap()
+  await field('Language').selectOption('fr')
+  await btn('Backgrounds').tap()
+  await at('.bg-parts summary').tap()
+  assert.equal(await component('Forme').inputValue(), '1')
+  await btn('Appliquer l’exemple').tap()
+  assert.equal(await component('Découpe').inputValue(), 'diamond')
+  assert.equal(await component('Décalage X').inputValue(), '-6')
+  await btn('Rétablir la forme').tap()
+  assert.equal(await component('Découpe').inputValue(), 'none')
   assert.deepEqual(report.issues, [])
   assert.deepEqual(errors, [])
-  console.log('Pattern controls, optional size settings, save/reopen, crop contrast and masks passed.')
+  console.log('Twelve masked examples, PNG exports, eight reflows, bilingual shape controls, drag, keys, size overrides, save/reopen and crop contrast passed.')
 } catch (e) {
   console.log(errors)
   await shot('failure')

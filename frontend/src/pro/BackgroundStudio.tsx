@@ -1,10 +1,21 @@
 import { usePolicy } from '../Policy'
 import { StepControl } from './StepControl'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Dice5, RefreshCcw, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { Preview } from '../Preview'
+import { neutral } from '../brand'
 import { families, formatInfo, type Format, type Page, type Locale } from '../model'
-import { paint } from '../render'
+import { paint, pattern } from '../render'
+import {
+  apertures,
+  changePart,
+  clearStyle,
+  examples,
+  originalPart,
+  pieces,
+  type Part,
+  type Parts,
+} from '../artParts'
 import { compose } from '../scene'
 import { measureCopy } from '../artGuard'
 import {
@@ -110,14 +121,212 @@ function Slider({
   )
 }
 
+// A small, exact-aspect canvas inside the inspector leaves the document
+// selection alone. Moving a component commits once, when the pointer lifts.
+function PatternParts({
+  page,
+  format,
+  locale,
+  parts,
+  commit,
+}: Pick<Props, 'page' | 'format' | 'locale'> & {
+  parts?: Parts
+  commit: (parts?: Parts, group?: symbol) => void
+}) {
+  const fr = locale === 'fr'
+  const lang = fr ? 1 : 0
+  const [example, recipe] = examples[page.style]!
+  const labels = pieces[page.style]!
+  const [index, select] = useState(example)
+  const [solo, isolate] = useState(false)
+  const [open, expand] = useState(false)
+  const [preview, show] = useState<Part>()
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const drag = useRef<{ id: number; x: number; y: number; start: Part } | undefined>(undefined)
+  const id = page.style + '/' + index
+  const hint = useId()
+  const current = parts?.[id] ?? originalPart
+  const part = preview ?? current
+  const update = (changes: Partial<Part>, group?: symbol) =>
+    commit(changePart(parts, id, { ...current, ...changes }), group)
+  const clamp = (value: number) => Math.max(-75, Math.min(75, Math.round(value)))
+  const position = (e: PointerEvent<HTMLCanvasElement>) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const { width, height } = e.currentTarget.getBoundingClientRect()
+    return {
+      ...d.start,
+      x: clamp(d.start.x + ((e.clientX - d.x) * 100) / width),
+      y: clamp(d.start.y + ((e.clientY - d.y) * 100) / height),
+    }
+  }
+  const [w, h] = formatInfo(format)
+  useEffect(() => {
+    if (!open || !canvas.current) return
+    const cv = canvas.current
+    const scale = Math.min(600 / w, 400 / h)
+    cv.width = Math.round(w * scale)
+    cv.height = Math.round(h * scale)
+    const ctx = cv.getContext('2d')!
+    // Match the renderer's 1080-unit design space, including surface grain.
+    const logicalHeight = (1080 * h) / w
+    ctx.scale(cv.width / 1080, cv.height / logicalHeight)
+    const visible = { ...parts }
+    if (preview) visible[id] = preview
+    if (solo)
+      labels.forEach((_, i) => {
+        if (i !== index) visible[page.style + '/' + i] = { ...originalPart, opacity: 0 }
+      })
+    // A high-contrast proof helps locate translucent paths on a dark
+    // background. Neither colours nor visibility here enter project history.
+    const display = {
+      ...page,
+      ...(solo && { light: true, brand: { ...neutral, accent: '#075448' } }),
+      ...tune(page, format, {
+        parts: visible,
+        ...(solo && { material: 'plain', role: 'accent', intensity: 100 }),
+      }),
+    }
+    pattern(ctx, display, 1080, logicalHeight, 0, format)
+  }, [page, format, w, h, preview, parts, solo, index, id, labels, open])
+  return (
+    <details className="bg-parts" onToggle={(e) => expand(e.currentTarget.open)}>
+      <summary>{fr ? 'Modifier les formes' : 'Edit pattern shapes'}</summary>
+      {open && (
+        <div className="bg-part-body">
+          <div className="bg-pair">
+            <label>
+              {fr ? 'Forme' : 'Shape'}
+              <select
+                aria-label={fr ? 'Forme' : 'Shape'}
+                value={index}
+                onChange={(e) => select(+e.target.value)}
+              >
+                {labels.map((name, i) => (
+                  <option key={i} value={i}>
+                    {name[lang]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {fr ? 'Découpe' : 'Shape mask'}
+              <select
+                aria-label={fr ? 'Découpe' : 'Shape mask'}
+                value={part.mask}
+                onChange={(e) => update({ mask: e.target.value as Part['mask'] })}
+              >
+                {Object.entries(apertures).map(([mask, name]) => (
+                  <option key={mask} value={mask}>
+                    {name[lang]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <canvas
+            tabIndex={0}
+            role="group"
+            aria-describedby={hint}
+            ref={canvas}
+            style={{ width: Math.min(310, (174 * w) / h), aspectRatio: w + '/' + h }}
+            aria-label={(fr ? 'Déplacer ' : 'Move ') + labels[index][lang]}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || !e.isPrimary || drag.current) return
+              e.currentTarget.setPointerCapture(e.pointerId)
+              drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, start: current }
+            }}
+            onPointerMove={(e) => {
+              const next = position(e)
+              if (next) show(next)
+            }}
+            onPointerUp={(e) => {
+              const next = position(e)
+              if (next && (next.x !== current.x || next.y !== current.y)) update(next)
+            }}
+            onLostPointerCapture={(e) => {
+              if (drag.current?.id === e.pointerId) {
+                drag.current = undefined
+                show(undefined)
+              }
+            }}
+            onKeyDown={(e) => {
+              if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey) return
+              e.preventDefault()
+              e.stopPropagation()
+              const d = e.shiftKey ? 10 : 1
+              update({
+                x: clamp(part.x + (e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0)),
+                y: clamp(part.y + (e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0)),
+              })
+            }}
+          />
+          <small id={hint}>
+            {fr
+              ? 'Faites glisser la forme ou utilisez les flèches. Maj multiplie le pas par dix.'
+              : 'Drag or use the arrow keys. Hold Shift for 10% steps.'}
+          </small>
+          <label className="bg-local">
+            <input type="checkbox" checked={solo} onChange={(e) => isolate(e.target.checked)} />
+            {fr ? 'Isoler dans l’aperçu' : 'Show only this shape in preview'}
+          </label>
+          <Slider
+            name={fr ? 'Décalage X' : 'X offset'}
+            value={part.x}
+            min={-75}
+            max={75}
+            set={(x, g) => update({ x }, g)}
+          />
+          <Slider
+            name={fr ? 'Décalage Y' : 'Y offset'}
+            value={part.y}
+            min={-75}
+            max={75}
+            set={(y, g) => update({ y }, g)}
+          />
+          <Slider
+            name="Rotation"
+            value={part.angle}
+            min={-180}
+            max={180}
+            unit="°"
+            set={(angle, g) => update({ angle }, g)}
+          />
+          <Slider
+            name={fr ? 'Échelle' : 'Shape scale'}
+            value={part.scale}
+            min={25}
+            max={200}
+            set={(scale, g) => update({ scale }, g)}
+          />
+          <Slider
+            name={fr ? 'Opacité' : 'Opacity'}
+            value={part.opacity}
+            set={(opacity, g) => update({ opacity }, g)}
+          />
+          <div className="bg-label">
+            <button type="button" disabled={!parts?.[id]} onClick={() => commit(changePart(parts, id))}>
+              {fr ? 'Rétablir la forme' : 'Reset shape'}
+            </button>
+            {index === example && (
+              <button type="button" onClick={() => update(recipe)}>
+                {fr ? 'Appliquer l’exemple' : 'Use example'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </details>
+  )
+}
+
 function Adjustments(props: Props) {
   const { page, change, format } = props
   const rights = usePolicy()
   const active = treatment(page, format)
   const local = !!page.artwork?.sizes?.[format]
   const photo = !!(page.picture || page.background)
-  const set = (patch: Partial<Treatment>, group?: symbol) =>
-    change(tune(page, format, patch), true, group)
+  const set = (patch: Partial<Treatment>, group?: symbol) => change(tune(page, format, patch), true, group)
   const index = family(page.style)
   const study = (page.style >= 19 ? studioStudies : page.style >= 13 ? studies : detailedStudies)[index]
   if (!rights.enabled('control.background'))
@@ -134,7 +343,7 @@ function Adjustments(props: Props) {
           onClick={() =>
             set({
               ...defaultsFor(page),
-              ...(!photo && studioSurface),
+              ...(!photo && { ...studioSurface, parts: clearStyle(active.parts, page.style) }),
               mask: photo ? 0 : 82,
               scale: 100,
               overlay: photo ? 38 : page.shade,
@@ -170,6 +379,14 @@ function Adjustments(props: Props) {
         <Slider name="Overlay" value={active.overlay} set={(overlay, g) => set({ overlay }, g)} />
       ) : (
         <>
+          {pieces[page.style] && rights.enabled('background.' + page.style) && (
+            <PatternParts
+              key={[page.id, page.style, format, local].join('/')}
+              {...props}
+              parts={active.parts}
+              commit={(parts, g) => set({ parts }, g)}
+            />
+          )}
           <div className="bg-pair">
             <label>
               Anchor
@@ -214,9 +431,7 @@ function Adjustments(props: Props) {
                 }
               >
                 <option value="plain">{props.locale === 'fr' ? 'Originale' : 'Original'}</option>
-                <option value="auto">
-                  {props.locale === 'fr' ? 'Selon le motif' : 'Match pattern'}
-                </option>
+                <option value="auto">{props.locale === 'fr' ? 'Selon le motif' : 'Match pattern'}</option>
                 <option value="paper">{props.locale === 'fr' ? 'Papier fibreux' : 'Fibre paper'}</option>
                 <option value="linen">{props.locale === 'fr' ? 'Lin tissé' : 'Woven linen'}</option>
                 <option value="steel">{props.locale === 'fr' ? 'Métal brossé' : 'Brushed metal'}</option>
@@ -245,24 +460,14 @@ function Adjustments(props: Props) {
             unit="°"
             set={(skew, g) => set({ skew }, g)}
           />
-          <Slider
-            name="Intensity"
-            value={active.intensity}
-            set={(intensity, g) => set({ intensity }, g)}
-          />
+          <Slider name="Intensity" value={active.intensity} set={(intensity, g) => set({ intensity }, g)} />
         </>
       )}
       <Slider name="Text mask" value={active.mask} set={(mask, g) => set({ mask }, g)} />
       {!photo && (
         <div className="bg-seed">
           <span>Seed</span>
-          <StepControl
-            name="Seed"
-            value={active.seed}
-            min={0}
-            max={9999}
-            change={(seed) => set({ seed })}
-          >
+          <StepControl name="Seed" value={active.seed} min={0} max={9999} change={(seed) => set({ seed })}>
             <input
               aria-label="Seed"
               type="number"

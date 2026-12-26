@@ -409,8 +409,9 @@
       "points": 5,
       "dependencies": "EW-001, EW-008",
       "acceptance": "Document purpose, focal area, copy zone and prohibited uses for each family. Supply editable shapes, masks and one reference per family.",
-      "status": "Backlog",
-      "evidence": "Six soft and six detailed compositions include focal and copy guidance, editable geometry and masks. Editing the component vector paths independently on the canvas remains open."
+      "status": "Done",
+      "evidence": "Documented focus, copy zones, unsuitable uses and editable references for all six families. The twelve Soft and Detailed references expose 131 independent vector components, three masks, pointer and keyboard placement and per-format settings. Editing is at component level.",
+      "verification": "background-families.md, artParts.test.mjs, artwork_parts_test.go, artwork.e2e.mjs. All eight baseline proof sheets (576 renders) unchanged. Verified 12 edited PNGs, animation and reflow in eight formats, EN/FR, save and reload, 320–1366 px Chromium, project race and core import tests. Brand approval is separate."
     },
     {
       "id": "EW-017",
@@ -2206,13 +2207,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 48,
+        "Backlog": 47,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 70
+        "Done": 71
       },
-      "donePoints": 300
+      "donePoints": 305
     },
     "beforeLinux": {
       "sprints": 27,

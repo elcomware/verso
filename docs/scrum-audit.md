@@ -2,10 +2,11 @@
 
 ## Private source checkpoint after alpha.10
 
-**70 of 135 stories complete · 300 of 575 points.** The [board](backlog.json) records 48 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**71 of 135 stories complete · 305 of 575 points.** The [board](backlog.json) records 47 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-016 | Documented focus, copy zones, unsuitable uses and editable references for all six families. The twelve Soft and Detailed references expose 131 independent vector components, three masks, pointer and keyboard placement and per-format settings. Editing is at component level. |
 | EW-036 | A synthetic rotated phone MP4 produced an upright 540 × 960 cover and a 270 × 480 proxy. Changing the trim rebuilt the preview. All 60 H.264 export frames read from the original. Verified full quality fallback and bilingual errors for unsupported input. |
 | EW-056 | Added, resolved and reopened comments on page 3 and at 00:08. Reordering moved their targets to page 1 and 00:13 without changing the saved local revision. A failed save followed by a retry created one note. Private scratch notes stayed separate. |
 | EW-003, EW-045, EW-100 | Actual Wails on virtual Linux resized, saved an edited headline, reopened revision 2 and wrote a 1080 × 1350 PNG through GTK. Simulated EN/FR guards passed. See the test-host exception and missing desktop checks in the screen review. |

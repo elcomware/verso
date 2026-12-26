@@ -1,3 +1,4 @@
+import { validParts, type Parts } from './artParts.ts'
 import { validFormat } from './formats.ts'
 import type { Format, Page } from './model.ts'
 
@@ -121,6 +122,7 @@ export const roles = ['accent', 'ink', 'paper'] as const
 export const materials = ['plain', 'auto', 'paper', 'linen', 'steel'] as const
 export const studioSurface = { material: 'auto', depth: 42 } as const
 export type Treatment = {
+  parts?: Parts
   material?: (typeof materials)[number]
   depth?: number
   anchor: (typeof anchors)[number]
@@ -171,6 +173,7 @@ function valid(t: Treatment) {
   return (
     !!t &&
     typeof t === 'object' &&
+    (t.parts === undefined || validParts(t.parts)) &&
     (t.material === undefined || materials.includes(t.material)) &&
     (t.depth === undefined || (Number.isInteger(t.depth) && range(t.depth, 0, 100))) &&
     anchors.includes(t.anchor) &&

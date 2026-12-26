@@ -155,3 +155,50 @@
     font-size: 14px;
   }
 }
+.bg-studio .bg-parts {
+  min-width: 0;
+  border-block: 1px solid var(--rule);
+}
+.bg-parts summary {
+  font: 600 14px DM;
+  color: var(--navy);
+  cursor: pointer;
+  padding-block: 12px;
+}
+.bg-part-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding-block: 0 10px;
+}
+.bg-part-body .bg-pair label {
+  min-width: 0;
+}
+.bg-part-body canvas {
+  display: block;
+  justify-self: center;
+  max-width: 100%;
+  margin: 5px auto;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--rule);
+  touch-action: none;
+  cursor: grab;
+}
+.bg-part-body canvas:active {
+  cursor: grabbing;
+}
+.bg-part-body canvas:focus-visible {
+  outline: 2px solid #146153;
+  outline-offset: 2px;
+}
+.bg-part-body small {
+  color: #51565c;
+  font: 13px/1.35 DM;
+}
+.bg-studio .bg-part-body .bg-label {
+  flex-wrap: wrap;
+}
+.bg-studio .bg-part-body .bg-label button {
+  padding-inline: 10px;
+  background: var(--soft);
+}

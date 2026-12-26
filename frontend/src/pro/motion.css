@@ -1,0 +1,509 @@
+.pm-root {
+  --ei: #f5f6f7;
+  --ep: #202124;
+  --el: #37393d;
+  --em: #b7b9c0;
+  --ef: #303236;
+  --ea: #1f2023;
+  color-scheme: dark;
+}
+.pm-root .pe-product img {
+  filter: invert(1) grayscale(1);
+}
+.pm-root .pe-work {
+  flex: 1;
+}
+.pm-root .pm-bin,
+.pm-root .pm-options {
+  width: 324px;
+  flex: none;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  overflow: auto;
+  border-right: 1px solid var(--el);
+}
+.pm-root .pm-options {
+  width: 310px;
+  border-right: 0;
+  border-left: 1px solid var(--el);
+  padding: 0;
+  gap: 0;
+}
+.pm-root .pm-options > .pe-row {
+  padding: 18px 20px;
+  gap: 8px;
+}
+.pm-root .pe-row > img {
+  width: 31px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.pm-root .pm-bin > .pe-row > b {
+  font-size: 18px;
+}
+.pm-root .pm-options small,
+.pm-root .pm-audio small {
+  display: block;
+  margin-top: 5px;
+}
+.pm-root :is(.pm-tabs, .pm-presets, .pm-slider, .pm-segments, .pm-controls, .pm-tracks, .pm-line) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pm-root .pm-tabs {
+  flex: none;
+  border-bottom: 1px solid var(--el);
+  gap: 20px;
+}
+.pm-root .pm-options .pm-tabs {
+  padding: 0 20px;
+}
+.pm-root.pm-root .pm-tabs .pe-btn {
+  height: 45px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--em);
+  font: 14px DM;
+}
+.pm-root.pm-root .pm-tabs .pe-btn[aria-pressed='true'] {
+  color: white;
+  border-bottom: 2px solid white;
+  background: none;
+  font-weight: 700;
+}
+.pm-root .pm-bin > label {
+  background: var(--ef);
+  height: 36px;
+  flex: none;
+  border-radius: 6px;
+  padding: 0 12px;
+}
+.pm-root.pm-root .pm-bin input {
+  border: 0;
+  background: none;
+  flex: 1;
+}
+.pm-root .pm-assets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.pm-root.pm-root .pm-assets button {
+  padding: 0;
+  flex-flow: column;
+  align-items: stretch;
+  font-size: 12px;
+}
+.pm-root .pm-assets button > div {
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 7px;
+  aspect-ratio: 1.22;
+  border-radius: 6px;
+  background-color: #44484f;
+}
+.pm-root .pm-assets button[aria-pressed='true'] > div {
+  outline: 2px solid #ff895e;
+  outline-offset: 2px;
+}
+.pm-root .pm-assets span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pm-root .pm-assets small {
+  color: white;
+  background: #0007;
+  border-radius: 4px;
+  padding: 4px;
+}
+.pm-root.pm-root button.pm-audio {
+  font-size: 13px;
+  text-align: left;
+  border-top: 1px solid var(--el);
+  border-radius: 0;
+  padding: 18px 0;
+  gap: 10px;
+}
+.pm-root .pm-audio > span {
+  flex: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-root .pm-audio svg:first-child {
+  background: #27423d;
+  color: #8ae0cf;
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+}
+.pm-root .pm-monitor {
+  flex: 1;
+  min-width: 0;
+  background: #141518;
+  display: flex;
+  flex-direction: column;
+}
+.pm-root .pe-tt {
+  font: bold 18px Inter;
+  text-shadow:
+    1px 1px #fd2350,
+    -1px -1px #25f4ee;
+}
+.pm-root .pm-screen {
+  flex: auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  margin: 10px 0 28px;
+}
+.pm-root .pm-screen > div {
+  position: relative;
+  box-shadow: 0 4px 30px #0002;
+}
+.pm-root .pm-screen canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.pm-root .pm-screen > div > div {
+  position: absolute;
+  inset: 7% 7% 11%;
+  border: 1px dashed #ffffff89;
+  border-radius: 3px;
+}
+.pm-root .pm-options > .pe-section {
+  min-height: auto;
+  flex: none;
+}
+.pm-root .pm-segments {
+  background: var(--ef);
+  padding: 3px;
+  border-radius: 6px;
+  gap: 2px;
+}
+.pm-root .pm-segments button {
+  flex: 1 !important;
+}
+.pm-root.pm-root .pm-segments button[aria-pressed='true'] {
+  background: var(--ep);
+}
+.pm-root .pm-presets {
+  gap: 8px;
+  justify-content: space-between;
+}
+.pm-root.pm-root .pm-presets button.pe-btn {
+  flex-direction: column;
+  height: auto;
+  background: none;
+  padding: 0;
+  font: 12px Inter;
+}
+.pm-root .pm-presets svg {
+  padding: 12px;
+  background: var(--ef);
+  border-radius: 6px;
+  width: 58px;
+  height: 48px;
+  color: #ccc;
+}
+.pm-root .pm-presets button[aria-pressed='true'] svg {
+  color: #ffa17d;
+  background: #392b26;
+  border: 1px solid #f58660;
+}
+.pm-root .pm-slider {
+  font-size: 13px;
+  color: var(--em);
+}
+.pm-root .pm-slider > span {
+  min-width: 62px;
+}
+.pm-root .pm-slider input {
+  flex: 1;
+  height: 4px;
+  border: 0;
+}
+.pm-root .pm-slider output {
+  background: var(--ef);
+  border-radius: 6px;
+  min-width: 61px;
+  padding: 9px;
+  color: white;
+  text-align: center;
+}
+.pm-root svg.pm-curve {
+  width: 110px;
+  height: 66px;
+  background: var(--ef);
+  border-radius: 5px;
+}
+.pm-root .pm-timeline {
+  flex: none;
+  height: min(330px, 36dvh);
+  min-height: 166px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--el);
+}
+.pm-root .pm-controls {
+  height: min(64px, 7dvh);
+  justify-content: space-between;
+  border-bottom: 1px solid var(--el);
+  padding: 0 22px;
+  overflow: auto;
+  flex: none;
+}
+.pm-root .pm-controls .pe-row {
+  flex: none;
+}
+.pm-root .pm-controls code {
+  font: 14px Mono;
+}
+.pm-root .pm-controls input {
+  width: 104px;
+  height: 4px;
+}
+.pm-root.pm-root .pm-controls .pe-btn.black {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.pm-root .pm-tracks {
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  gap: 22px;
+}
+.pm-root .pm-names,
+.pm-root .pm-rows {
+  display: grid;
+  grid-template-rows: 16% 16% 29% 28%;
+  gap: 3%;
+  font-size: 13px;
+}
+.pm-root .pm-names {
+  width: 220px;
+  border-right: 1px solid var(--el);
+  padding: 0 22px;
+}
+.pm-root .pm-names > * {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.pm-root .pm-scroll {
+  background: #191a1d;
+  overflow-x: auto;
+  flex: 1;
+  padding: 0 28px 13px 18px;
+}
+.pm-root .pm-rows {
+  height: 100%;
+  position: relative;
+}
+.pm-root .pm-line {
+  gap: 0;
+  align-items: stretch;
+  overflow: hidden;
+}
+.pm-root.pm-root .pm-line button,
+.pm-root.pm-root .pm-sound {
+  justify-content: start;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 6px 10px;
+  background: #484065;
+  color: #ede9ff;
+  border-left: 3px solid #b5a0ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pm-root.pm-root .pm-line .pm-clip {
+  background-color: #49515d;
+  background-size: auto 100%;
+  border: 3px solid transparent;
+  color: #fff;
+  align-items: flex-start;
+  text-shadow: 0 1px 4px #111;
+}
+.pm-root.pm-root .pm-line .pm-clip[aria-pressed='true'] {
+  border-color: #ff895e;
+}
+.pm-root.pm-root .pm-sound {
+  background: #1e4c44;
+  border: 0;
+  color: #c0f3e4;
+  position: relative;
+}
+.pm-root .pm-sound svg:nth-child(2) {
+  flex: 1;
+  width: 100%;
+  height: 90%;
+}
+.pm-root .pm-head {
+  position: absolute;
+  pointer-events: none;
+  background: #ff7749;
+  height: 98%;
+  top: 2%;
+  width: 2px;
+}
+.pm-root .pm-head:before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  background: #ff7749;
+  width: 14px;
+  height: 16px;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+.pm-root .pm-ruler {
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  background: repeating-linear-gradient(90deg, #595b60 0 1px, transparent 1px 22px) left bottom/100% 5px no-repeat;
+}
+.pm-root .pm-ruler small {
+  position: absolute;
+  top: 21%;
+  transform: translateX(-50%);
+  font: 11px Mono;
+  pointer-events: none;
+}
+.pm-root.pm-full :is(.pm-bin, .pm-options, .pe-rail, .pm-tracks) {
+  display: none;
+}
+.pm-root.pm-full .pm-timeline {
+  min-height: 0;
+  height: min(64px, 7dvh);
+}
+@media (max-width: 1200px) {
+  .pm-root .pm-bin {
+    width: 240px;
+  }
+  .pm-root .pm-options {
+    width: 271px;
+  }
+  .pm-root .pm-options .pm-tabs {
+    gap: 13px;
+  }
+  .pm-root .pm-presets svg {
+    width: 48px;
+  }
+  .pm-root .pm-names {
+    width: 150px;
+  }
+  .pm-root .pm-controls .pe-row {
+    gap: 3px;
+  }
+}
+@media (max-width: 1000px) {
+  .pm-root .pm-bin {
+    display: none;
+  }
+  .pm-root .pm-options {
+    width: 254px;
+  }
+  .pm-root .pe-tools {
+    overflow: auto;
+  }
+  .pm-root .pm-options .pe-section {
+    padding: 12px;
+  }
+  .pm-root .pm-controls {
+    padding: 0 4px;
+  }
+  .pm-root .pm-controls input {
+    width: 45px;
+  }
+}
+@media (max-width: 810px) {
+  .pm-root .pm-options {
+    position: absolute;
+    top: 43px;
+    bottom: 60px;
+    right: 0;
+    width: min(52%, 260px);
+    background: var(--ep);
+  }
+  .pm-root:not(.pm-full) .pm-screen {
+    margin-right: min(52%, 260px);
+  }
+  .pm-root .pm-options .pm-tabs {
+    overflow: auto;
+  }
+  .pm-root .pm-presets {
+    flex-wrap: wrap;
+  }
+  .pm-root .pm-slider {
+    flex-wrap: wrap;
+  }
+  .pm-root .pm-names {
+    display: none;
+  }
+  .pm-root .pm-controls .pe-row:first-child {
+    order: 3;
+  }
+  .pm-root .pe-work .pe-tools {
+    height: 43px;
+  }
+  .pm-root .pm-options > .pe-row,
+  .pm-root .pm-options > .pe-section {
+    padding: 8px;
+  }
+  .pm-root .pm-controls {
+    min-height: 42px;
+  }
+  .pm-root .pm-screen {
+    margin-bottom: 6px;
+  }
+}
+
+.pm-root.pm-root button.pm-sound {
+  background: #1e4c44;
+  justify-content: start;
+  position: relative;
+  color: #c0f3e4;
+}
+.pm-root.pm-root button.pm-sound:hover {
+  background: #23594f;
+}
+.pm-root.pm-root .pe-head .win-controls {
+  color: #fff;
+}
+.pm-root.pm-root .pm-head {
+  z-index: 1;
+}
+.pm-root.pm-root .pm-monitor .pe-format {
+  font-size: 13px;
+}
+.pm-root.pm-root .pm-bin button.black {
+  height: 34px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.pm-root.pm-root :is(.pm-options, .pm-bin) .pe-row b {
+  letter-spacing: -0.025em;
+}
+.pm-root .pm-assets button[aria-pressed='true'] > div {
+  outline-offset: 2px;
+}
+.pe-root.pm-root small { color: #b7b9c0; }
+.pe-root.pm-root .pm-assets small { color: white; }

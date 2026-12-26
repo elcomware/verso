@@ -27,6 +27,8 @@ async function video(p: Project, progress: (t: string) => void) {
     fastStart: 'in-memory',
   })
   let err: Error | undefined
+  const { renderer, retrieve } = await import('./pro/motion')
+  const motion = renderer()
   const encoder = new VideoEncoder({
     output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
     error: (e) => (err = e),
@@ -36,11 +38,16 @@ async function video(p: Project, progress: (t: string) => void) {
     const canvas = document.createElement('canvas')
     let frameIndex = 0
     for (const [i, page] of p.pages.entries()) {
+      const settings = retrieve(p.id, page.id)
       for (let j = 0; j < fps * page.duration; j++) {
         if (err) throw err
         if (j % fps === 0)
           progress('Rendering page ' + (i + 1) + ' · ' + (j / fps + 1) + ' of ' + page.duration + ' s')
-        if (await paint(canvas, page, p.format, p.locale, 1, j / (fps * page.duration)))
+        if (
+          settings
+            ? await motion.draw(canvas, p, page, j / fps, settings)
+            : await paint(canvas, page, p.format, p.locale, 1, j / (fps * page.duration))
+        )
           throw Error('Adjust the text on page ' + (i + 1))
         const vf = new VideoFrame(canvas, {
           timestamp: Math.round((frameIndex * 1e6) / fps),
@@ -60,6 +67,7 @@ async function video(p: Project, progress: (t: string) => void) {
     mux.finalize()
     return new Blob([target.buffer], { type: 'video/mp4' })
   } finally {
+    motion.dispose()
     if (encoder.state !== 'closed') encoder.close()
   }
 }

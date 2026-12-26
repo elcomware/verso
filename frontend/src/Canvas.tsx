@@ -230,9 +230,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
           x: ax,
           y: ay,
           w: clamp((it.w + dx) / w, 0.035, 1 - ax),
-          ...(it.l.kind === 'text' || it.l.kind === 'brand'
-            ? {}
-            : { h: clamp((it.h + dy) / h, 0.002, 1 - ay) }),
+          ...(it.l.kind === 'text' || it.l.kind === 'brand' ? {} : { h: clamp((it.h + dy) / h, 0.002, 1 - ay) }),
         }
       : position(it, it.x + dx, it.y + dy, !e.altKey)
     change(update(p, it.l, patch), !d.dragged)
@@ -246,7 +244,8 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (inactive || e.defaultPrevented || e.altKey || !item || !l) return
+      if (document.querySelector('dialog[open]') || inactive || e.defaultPrevented || e.altKey || !item || !l)
+        return
       const el = e.target as HTMLElement
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (e.key === 'Escape') {
@@ -393,8 +392,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   const layerList = (
     <div className="layer-list">
       <small>
-        Top to bottom · {scene.items.filter((it) => it.l.kind !== 'brand' || p.logo !== 'none').length}{' '}
-        layers
+        Top to bottom · {scene.items.filter((it) => it.l.kind !== 'brand' || p.logo !== 'none').length} layers
       </small>
       {scene.items
         .slice()
@@ -503,9 +501,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
         style={{
           left: Math.min(Math.max(6, item.x * scale), w * scale - 282),
           top:
-            item.y * scale >= 58
-              ? item.y * scale - 52
-              : Math.min((item.y + item.h) * scale + 8, h * scale - 48),
+            item.y * scale >= 58 ? item.y * scale - 52 : Math.min((item.y + item.h) * scale + 8, h * scale - 48),
         }}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -519,7 +515,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
         </button>
       </div>
     ) : null
-  const fontSize = item ? num('Font size', item.nominal, 8, 240, (n) => patch({ size: n })) : null
+  const fontSize = item ? num('Font size', item.nominal, 8, 400, (n) => patch({ size: n })) : null
   const bar =
     selected && l && item ? (
       <div className="context-bar" role="toolbar" aria-label="Selection tools">
@@ -555,6 +551,10 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                 >
                   <option>Inter</option>
                   <option>Montserrat</option>
+                  <option value="CormorantGaramond">Cormorant Garamond</option>
+                  <option value="DM">DM Sans</option>
+                  <option value="Narrow">Barlow Condensed</option>
+                  <option value="Display">Bodoni Moda</option>
                   <option value="LiberationSerif">Liberation Serif</option>
                 </select>
                 {fontSize}
@@ -568,11 +568,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                 <button title="Lower layer" disabled={!z} onClick={() => reorder(-1)}>
                   <ArrowDown />
                 </button>
-                <button
-                  title="Raise layer"
-                  disabled={z === scene.items.length - 1}
-                  onClick={() => reorder(1)}
-                >
+                <button title="Raise layer" disabled={z === scene.items.length - 1} onClick={() => reorder(1)}>
                   <ArrowUp />
                 </button>
               </>
@@ -673,7 +669,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
               <div className="eyebrow">Typography</div>
               <div className="pair">
                 {num('Line height', item.leading, 0.8, 2.5, (n) => patch({ leading: n }), 0.05)}
-                {num('Tracking', item.tracking, -3, 24, (n) => patch({ tracking: n }), 0.5)}
+                {num('Tracking', item.tracking, -24, 24, (n) => patch({ tracking: n }), 0.5)}
               </div>
             </>
           )}
@@ -742,6 +738,20 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     ) : null
   return {
     selection,
+    item,
+    scene,
+    ink,
+    patch,
+    apply,
+    formatKey,
+    active,
+    add,
+    remove,
+    reorder,
+    duplicate,
+    z,
+    cancel,
+    finish: () => type(false),
     reset,
     editing,
     bar,

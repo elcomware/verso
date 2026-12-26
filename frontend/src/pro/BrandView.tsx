@@ -1,0 +1,1025 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Ellipsis,
+  ImagePlus,
+  Maximize2,
+  Pencil,
+  Plus,
+  Share2,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react'
+import { neutral, withBrand, contrast, validBrand, type Brand } from '../brand'
+import { type Layer, stack } from '../layers'
+import { id, type Project, type Page } from '../model'
+import type { KitData } from '../Kits'
+import { saveBlob } from '../platform'
+import { photo } from '../render'
+import { compose } from '../scene'
+import { Preview } from '../Preview'
+import { Dialog } from './UI'
+import { Art, covers } from './Art'
+import { buildDesign, maison } from './catalog'
+import './brandview.css'
+
+type Props = {
+  kits: KitData
+  open: (p: Project) => void
+  p: Project
+  workspace: string
+  notify: (msg: string) => void
+  advanced: () => void
+}
+type Panel = 'Brand assets' | 'Usage rules' | 'Voice & copy' | 'Permissions'
+type Modal =
+  | 'options'
+  | 'name'
+  | 'theme'
+  | 'apply'
+  | 'share'
+  | 'logo'
+  | 'colour'
+  | 'font'
+  | 'review'
+  | 'zoom'
+  | 'import'
+  | null
+type Face = NonNullable<Layer['face']>
+const faces: Record<Face, string> = {
+  Inter: 'Inter',
+  DM: 'DM Sans',
+  Montserrat: 'Montserrat',
+  LiberationSerif: 'Liberation Serif',
+  CormorantGaramond: 'Cormorant Garamond',
+  Display: 'Bodoni Moda',
+  Narrow: 'Barlow Condensed',
+}
+type Swatch = { name: string; hex: string; role?: 'accent' | 'ink' | 'paper' }
+type TypeStyle = { name: string; face: Face; bold: boolean; example: string }
+type Kit = {
+  brand: Brand
+  wordmark: string
+  variations: string[]
+  colors: Swatch[]
+  styles: TypeStyle[]
+  rules: string
+  tone: string
+  rights: string
+}
+const panels: Panel[] = ['Brand assets', 'Usage rules', 'Voice & copy', 'Permissions']
+const logos = ['Primary', 'Reversed', 'Monogram']
+const cssHex = /^#[0-9a-f]{6}$/i
+const spacer = <span className="spacer" />
+function fromBrand(b?: Brand | null): Kit {
+  const sample = !b
+  const brand = b || maison
+  return {
+    brand,
+    wordmark: sample ? 'ORA' : brand.name,
+    variations: ['', ''],
+    colors: [
+      { name: 'Ink', hex: brand.ink, role: 'ink' },
+      { name: sample ? 'Vermilion' : 'Accent', hex: brand.accent, role: 'accent' },
+      ...(sample
+        ? [
+            { name: 'Sand', hex: '#E2C6A4' },
+            { name: 'Sea blue', hex: '#729DB9' },
+          ]
+        : []),
+      { name: sample ? 'Porcelain' : 'Paper', hex: brand.paper, role: 'paper' },
+    ],
+    styles: [
+      {
+        name: 'Display title',
+        face: sample ? 'CormorantGaramond' : (brand.heading ?? brand.font),
+        bold: false,
+        example: 'Coastal Forms',
+      },
+      { name: 'Body', face: sample ? 'DM' : brand.font, bold: false, example: 'The new collection' },
+      { name: 'Label', face: sample ? 'DM' : brand.font, bold: true, example: 'RESORT 27' },
+    ],
+    rules: sample
+      ? 'Use the primary wordmark on dark backgrounds and the reversed version on light surfaces. Leave a clear margin around the logo.'
+      : '',
+    tone: sample ? 'Keep copy calm, concise and specific. Name the fabric, place or time of day.' : '',
+    rights: '',
+  }
+}
+function validProfile(k: Kit) {
+  return (
+    k &&
+    validBrand(k.brand) &&
+    k.brand.logo.length <= 600000 &&
+    [k.wordmark, k.rules, k.tone, k.rights].every((v) => typeof v === 'string' && v.length <= 3000) &&
+    k.wordmark.length <= 80 &&
+    Array.isArray(k.variations) &&
+    k.variations.length === 2 &&
+    k.variations.every(
+      (v) =>
+        typeof v === 'string' &&
+        v.length <= 600000 &&
+        (!v || /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(v)),
+    ) &&
+    Array.isArray(k.styles) &&
+    k.styles.length >= 3 &&
+    k.styles.length <= 12 &&
+    k.styles.every(
+      (s) =>
+        s &&
+        Object.hasOwn(faces, s.face) &&
+        typeof s.name === 'string' &&
+        s.name.length <= 40 &&
+        typeof s.example === 'string' &&
+        s.example.length <= 80 &&
+        typeof s.bold === 'boolean',
+    ) &&
+    Array.isArray(k.colors) &&
+    k.colors.length >= 3 &&
+    k.colors.length <= 16 &&
+    k.colors.every(
+      (c) =>
+        c &&
+        cssHex.test(c.hex) &&
+        typeof c.name === 'string' &&
+        c.name.length <= 40 &&
+        (!c.role || ['ink', 'accent', 'paper'].includes(c.role)),
+    ) &&
+    (['ink', 'accent', 'paper'] as const).every(
+      (role) => k.colors.filter((c) => c.role === role && c.hex === k.brand[role]).length === 1,
+    )
+  )
+}
+function retrieve(key: string, b: Brand | null): Kit {
+  if (key && b)
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+      if (validProfile(saved) && Object.keys(b).every((k) => saved.brand[k] === b[k as keyof Brand]))
+        return saved
+    } catch {}
+  return fromBrand(b)
+}
+const systemFace = (face: Face): Brand['font'] =>
+  face === 'Montserrat' || face === 'Inter' || face === 'LiberationSerif'
+    ? face
+    : face === 'Display' || face === 'CormorantGaramond'
+      ? 'LiberationSerif'
+      : 'Inter'
+function proof(page: Page, kit: Kit) {
+  const { brand: b, styles, wordmark } = kit
+  const base = withBrand(page, b)
+  const sample = covers.includes(page.edition ?? '') || page.brand?.name === maison.name
+  const fill = page.light ? b.ink : b.paper
+  const plain = sample && page.edition === 'final'
+  const layers = stack(base).map((item): Layer => {
+    const l = { ...item }
+    if (plain && l.field === 'footer') {
+      l.x = 0.08
+      l.w = 0.84
+      l.align = 'center'
+    }
+    if (l.id === 'paper' && plain) l.ink = b.accent
+    if (l.id === 'wordmark' && sample) {
+      if (b.logo) return { id: 'wordmark', name: 'Logo', kind: 'brand', x: l.x, y: l.y, w: 0.24 }
+      l.en = l.fr = wordmark
+      l.name = 'Wordmark'
+      l.ink = fill
+      l.size = Math.min(67, Math.floor(493 / Math.max(1, wordmark.length)))
+      l.size = Math.max(14, l.size)
+      l.tracking = -0.5
+    }
+    if (l.field) {
+      const style = styles[l.field === 'title' ? 0 : l.field === 'body' ? 1 : 2]
+      l.face = style.face
+      l.bold = style.bold
+      l.ink = fill
+      if (l.field === 'title' && plain) {
+        l.runs = undefined
+        l.size = Math.max(15, Math.min(335, Math.floor(1070 / Math.max(1, wordmark.length))))
+        l.tracking = -1
+        l.align = 'center'
+        l.ink = contrast(b.accent, b.ink) > contrast(b.accent, b.paper) ? b.ink : b.paper
+      }
+    }
+    return l
+  })
+  if (b.logo && !layers.some((l) => l.kind === 'brand') && !plain) {
+    let logoId = 'kit-logo'
+    while (layers.some((l) => l.id === logoId)) logoId += '1'
+    layers.push({ id: logoId, name: 'Logo', kind: 'brand', x: 0.065, y: 0.048, w: 0.22 })
+  }
+  base.layers = layers
+  if (plain) {
+    base.en = { ...base.en, title: wordmark }
+    base.fr = { ...base.fr, title: wordmark }
+  }
+  return base
+}
+function apply(kit: Kit, source: Project, preserve: boolean): Project {
+  return {
+    ...source,
+    id: id(),
+    revision: 0,
+    updated: new Date().toISOString(),
+    name: (source.name + ' · ' + kit.brand.name).slice(0, 80),
+    pages: source.pages.map((page) => (preserve && page.ownTheme ? page : proof(page, kit))),
+  }
+}
+export function BrandView(props: Props) {
+  return <BrandWorkspace key={props.workspace} {...props} />
+}
+function BrandWorkspace({ kits, p, open, workspace, notify, advanced }: Props) {
+  const key = workspace ? 'studio-brand-palette-v1-' + workspace : ''
+  const [kit, set] = useState(() => retrieve(key, kits.data.brand)),
+    [sample, markSample] = useState(!kits.data.brand),
+    [dirty, markDirty] = useState(false)
+  const [panel, tab] = useState<Panel>('Brand assets'),
+    [index, select] = useState(1),
+    [modal, show] = useState<Modal>(null)
+  const [campaign, load] = useState<Project | null>(null),
+    [problem, report] = useState(''),
+    [busy, wait] = useState(false),
+    [preserve, toggle] = useState(true)
+  const [editing, edit] = useState(0),
+    [word, inputWord] = useState(''),
+    [name, inputName] = useState(''),
+    [colour, inputColour] = useState<Swatch>({ name: '', hex: '#000000' }),
+    [font, inputFont] = useState<TypeStyle>(kit.styles[0])
+  const b = kit.brand
+  useEffect(() => {
+    let live = true
+    buildDesign('coast')
+      .then((proj) => {
+        if (live) load(proj)
+      })
+      .catch(() => {
+        if (live) notify('Unable to load the sample campaign.')
+      })
+    return () => {
+      live = false
+    }
+  }, [])
+  useEffect(() => {
+    if (!dirty) {
+      set(retrieve(key, kits.data.brand))
+      markSample(!kits.data.brand)
+    }
+  }, [kits.data.brand, key])
+  const preview = useMemo(() => (campaign ? apply(kit, campaign, false) : null), [campaign, kit])
+  const conflicts = preview
+    ? preview.pages.filter((pg) => compose(pg, preview.format, 'en').overflow).length
+    : 0
+  function problemOf(e: unknown) {
+    report(e instanceof Error ? e.message : 'Unable to update this kit.')
+  }
+  function launch(m: Modal) {
+    show(m)
+    report('')
+  }
+  function close() {
+    launch(null)
+  }
+  function patch(next: Partial<Kit>) {
+    set((old) => ({ ...old, ...next }))
+    markDirty(true)
+    markSample(false)
+    close()
+  }
+  async function save() {
+    if (!validProfile(kit)) return report('Review the brand name, artwork and colour values.')
+    wait(true)
+    try {
+      await kits.save({ brand: b })
+      markDirty(false)
+      markSample(false)
+      close()
+      if (!key) return notify('Default saved. Export the kit to retain its extended styles.')
+      try {
+        localStorage.setItem(key, JSON.stringify(kit))
+        notify('Brand saved. Extended styles are stored on this device.')
+      } catch {
+        notify('Default saved. Local storage is full. Export the kit to keep its extended styles.')
+      }
+    } catch (e) {
+      problemOf(e)
+    } finally {
+      wait(false)
+    }
+  }
+  async function clear() {
+    wait(true)
+    try {
+      await kits.save({ brand: null })
+      if (key) localStorage.removeItem(key)
+      set(fromBrand())
+      markSample(true)
+      markDirty(false)
+      close()
+      notify('Neutral defaults restored. The example kit is available for preview.')
+    } catch (e) {
+      problemOf(e)
+    } finally {
+      wait(false)
+    }
+  }
+  async function download(full: boolean) {
+    const data = full
+      ? { format: 'studio-brand-v1', brand: b, profile: { ...kit, rights: allowNotes ? kit.rights : '' } }
+      : { format: 'studio-brand-v1', brand: b }
+    try {
+      const status = await saveBlob(
+        new Blob([JSON.stringify(data)], { type: 'application/json' }),
+        full ? 'social-studio-kit.json' : 'studio-brand.json',
+      )
+      close()
+      if (full) includeNotes(false)
+      if (status !== 'cancelled') notify('Kit exported.')
+    } catch (e) {
+      problemOf(e)
+    }
+  }
+  async function importFile(file?: File) {
+    if (!file) return
+    wait(true)
+    try {
+      if (file.size > 3000000) throw Error('Use a brand file up to 3 MB.')
+      const data = JSON.parse(await file.text())
+      if (data.format !== 'studio-brand-v1' || !validBrand(data.brand))
+        throw Error('Select a valid Social Studio brand file.')
+      const k: Kit = data.profile || fromBrand(data.brand)
+      if (!validProfile(k) || !k.wordmark.trim()) throw Error('The brand file contains unsupported values.')
+      for (const logo of [k.brand.logo, ...k.variations]) {
+        if (!logo) continue
+        const img = new Image()
+        img.src = logo
+        await img.decode()
+        if (img.width > 640 || img.height > 640) throw Error('Logo dimensions exceed 640 pixels.')
+      }
+      patch(k)
+    } catch (e) {
+      problemOf(e)
+    } finally {
+      wait(false)
+    }
+  }
+
+  function rename() {
+    inputName(b.name)
+    inputWord(kit.wordmark)
+    launch('name')
+  }
+  function editColour(j: number) {
+    edit(j)
+    inputColour(kit.colors[j] || { name: '', hex: b.accent })
+    launch('colour')
+  }
+  function editType(j: number) {
+    edit(j)
+    inputFont(kit.styles[j] || { name: '', face: 'Inter', example: 'New text style', bold: false })
+    launch('font')
+  }
+  function chooseLogo(j: number) {
+    edit(j)
+    launch('logo')
+  }
+  function logoAt(j: number) {
+    return !j ? b.logo : kit.variations[j - 1]
+  }
+  function setLogo(url: string) {
+    if (!editing) patch({ brand: { ...b, logo: url } })
+    else patch({ variations: kit.variations.map((v, j) => (j + 1 === editing ? url : v)) })
+  }
+  async function upload(file?: File) {
+    if (!file) return
+    wait(true)
+    try {
+      const url = await photo(file, true)
+      if (url.length > 600000) throw Error('Choose a logo smaller than 600 kB.')
+      setLogo(url)
+    } catch (e) {
+      problemOf(e)
+    } finally {
+      wait(false)
+    }
+  }
+  function saveColour() {
+    const colors = kit.colors.slice()
+    const { name, hex, role } = colour
+    colors[editing] = { name: name.trim(), hex: hex.toUpperCase(), role }
+    patch({ colors, brand: role ? { ...b, [role]: hex.toUpperCase() } : b })
+  }
+  function saveFont() {
+    const styles = kit.styles.slice()
+    styles[editing] = { ...font, name: font.name.trim() }
+    patch({ styles, brand: { ...b, heading: systemFace(styles[0].face), font: systemFace(styles[1].face) } })
+  }
+  function start(source: Project) {
+    const proj = apply(kit, source, preserve)
+    if (proj.pages.some((pg) => (pg.layers?.length ?? 0) > 64))
+      return report('Remove a layer before adding the logo to this design.')
+    if (new Blob([JSON.stringify(proj)]).size > 16 * 1024 * 1024)
+      return report('Choose a smaller logo or fewer pages to fit this project.')
+    close()
+    open(proj)
+  }
+  const header = (
+    <div className="sx bv-heading">
+      <button className="bv-name" onClick={rename} aria-label="Edit kit name">
+        <h1>{b.name}</h1>
+        <ChevronDown />
+      </button>
+      <span className="bv-badge">{sample ? 'Example kit' : dirty ? 'Unsaved' : 'My kit'}</span>
+      {spacer}
+      {dirty && (
+        <button className="sb" onClick={() => launch('theme')}>
+          Save kit
+        </button>
+      )}
+      <button className="sb bv-more" aria-label="Kit settings" onClick={() => launch('options')}>
+        <Ellipsis />
+      </button>
+      <button className="sb" onClick={() => launch('share')}>
+        <Share2 />
+        Share kit
+      </button>
+      <button className="sb dark" onClick={() => launch('apply')}>
+        Apply to design
+        <ChevronDown />
+      </button>
+    </div>
+  )
+  const display = (j: number) => {
+    const src = logoAt(j),
+      icon = j === 2
+    const mark = icon ? Array.from(kit.wordmark)[0] : kit.wordmark
+    const fg =
+      j === 0
+        ? b.paper
+        : j === 1
+          ? b.ink
+          : contrast(b.accent, b.ink) > contrast(b.accent, b.paper)
+            ? b.ink
+            : b.paper
+    return (
+      <div className="bv-proof" style={{ background: [b.ink, b.paper, b.accent][j], color: fg }}>
+        {src ? (
+          <img src={src} alt={logos[j]} />
+        ) : (
+          <span
+            style={{
+              fontStyle: icon ? 'italic' : 'normal',
+              fontSize: icon ? 70 : 'min(68px,' + Math.max(4, Math.round(142 / kit.wordmark.length)) + 'cqw)',
+            }}
+          >
+            {mark}
+          </span>
+        )}
+      </div>
+    )
+  }
+  const assets = (
+    <div className="bv-assets">
+      <section>
+        <div className="sx">
+          <h2>Logos</h2>
+          {spacer}
+          <button className="bv-link" onClick={() => chooseLogo(0)}>
+            Add logo
+            <Plus />
+          </button>
+        </div>
+        <div className="bv-logos">
+          {logos.map((name, j) => (
+            <button onClick={() => chooseLogo(j)} key={name} aria-label={'Edit ' + name + ' logo'}>
+              {display(j)}
+              <span className="sx">
+                <b>{name}</b>
+                {spacer}
+                <Ellipsis />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section>
+        <div className="sx">
+          <h2>Colour palette</h2>
+          {spacer}
+          <button
+            className="bv-link"
+            onClick={() => editColour(kit.colors.length)}
+            disabled={kit.colors.length >= 16}
+          >
+            Add colour
+            <Plus />
+          </button>
+        </div>
+        <div className="bv-swatches">
+          {kit.colors.map((color, j) => (
+            <button key={j} onClick={() => editColour(j)} aria-label={'Edit ' + color.name}>
+              <span
+                style={{
+                  background: color.hex,
+                  color: contrast(color.hex, '#ffffff') > 3 ? 'white' : 'black',
+                  outlineColor: color.hex,
+                }}
+                className={color.role === 'accent' ? 'bv-accent' : ''}
+              >
+                {color.role === 'accent' && <Check />}
+              </span>
+              <b>{color.name}</b>
+              <small>{color.hex}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section>
+        <div className="sx">
+          <h2>Typography</h2>
+          {spacer}
+          <button
+            className="bv-link"
+            onClick={() => editType(kit.styles.length)}
+            disabled={kit.styles.length >= 12}
+          >
+            Add style
+            <Plus />
+          </button>
+        </div>
+        <div className="bv-typography">
+          {kit.styles.map((style, j) => (
+            <button key={j} onClick={() => editType(j)} aria-label={'Edit ' + style.name}>
+              <div>
+                <small>{style.name}</small>
+                <b>{faces[style.face]}</b>
+              </div>
+              <span style={{ fontFamily: style.face, fontWeight: style.bold ? 700 : 400 }}>
+                {!j && style.example === 'Coastal Forms' ? (
+                  <>
+                    Coastal <i>Forms</i>
+                  </>
+                ) : (
+                  style.example
+                )}
+              </span>
+              <code>{style.bold ? 'Bold' : j === 0 ? 'Regular / Italic' : 'Regular'}</code>
+              <Pencil />
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+  const notes = panel === 'Usage rules' ? 'rules' : panel === 'Voice & copy' ? 'tone' : 'rights'
+  const [allowNotes, includeNotes] = useState(false)
+  const notesForm = (
+    <div className="bv-form">
+      <h2>{panel}</h2>
+      <p>
+        {notes === 'rules'
+          ? 'Record how colours, typography and logo variants should be used.'
+          : notes === 'tone'
+            ? 'Document the tone, phrases and editorial conventions that belong to this brand.'
+            : 'Keep a record of asset licences, permissions and approvals. These notes do not grant access to your workspace.'}
+      </p>
+      <textarea
+        rows={10}
+        aria-label={panel}
+        value={kit[notes]}
+        maxLength={3000}
+        onChange={(e) => patch({ [notes]: e.target.value })}
+      />
+      {notes === 'rights' && (
+        <label className="sx">
+          <input type="checkbox" checked={allowNotes} onChange={(e) => includeNotes(e.target.checked)} />
+          Include these notes in the next complete kit export
+        </label>
+      )}
+      <div className="sx">
+        <small>{kit[notes].length} / 3000</small>
+        {spacer}
+        <button className="sb dark" onClick={() => launch('theme')}>
+          Save kit
+        </button>
+      </div>
+    </div>
+  )
+  const proofView = (
+    <div className="bv-visual">
+      {sample || !preview ? <Art id={covers[index]} /> : <Preview p={preview.pages[index]} scale={0.74} />}
+    </div>
+  )
+  const thumbs = (
+    <div className="sx bv-thumbs">
+      {covers.map((name, j) => (
+        <button
+          key={name}
+          aria-label={'Page ' + (j + 1)}
+          aria-current={j === index ? 'page' : undefined}
+          onClick={() => select(j)}
+        >
+          {sample || !preview ? <Art id={name} /> : <Preview p={preview.pages[j]} scale={0.1} />}
+        </button>
+      ))}
+      {spacer}
+      <code>{index + 1} / 5</code>
+      <button
+        className="iconbtn"
+        aria-label="Previous page"
+        disabled={index === 0}
+        onClick={() => select(index - 1)}
+      >
+        <ChevronLeft />
+      </button>
+      <button
+        className="iconbtn"
+        aria-label="Next page"
+        disabled={index === 4}
+        onClick={() => select(index + 1)}
+      >
+        <ChevronRight />
+      </button>
+    </div>
+  )
+  const proofPanel = (
+    <div className="bv-live">
+      <div className="sx">
+        <h3>Live preview</h3>
+        {spacer}
+        <button className="iconbtn" aria-label="Expand preview" onClick={() => launch('zoom')}>
+          <Maximize2 />
+        </button>
+      </div>
+      {proofView}
+      {thumbs}
+      <div className="sx bv-match">
+        <ShieldCheck />
+        <span>
+          {!preview
+            ? 'Loading proof…'
+            : conflicts
+              ? conflicts + (conflicts === 1 ? ' page needs review' : ' pages need review')
+              : 'All 5 pages fit this kit'}
+        </span>
+        {spacer}
+        <button className="bv-link" onClick={() => launch('review')}>
+          Review <ArrowRight />
+        </button>
+      </div>
+    </div>
+  )
+  const titles = {
+    options: 'Kit settings',
+    theme: 'Save kit as default?',
+    name: 'Brand identity',
+    apply: 'Apply to a design',
+    share: 'Share kit',
+    logo: 'Logo artwork',
+    colour: 'Colour details',
+    font: 'Typography style',
+    review: 'Campaign review',
+    zoom: 'Live preview',
+    import: 'Import brand kit',
+  }
+  return (
+    <div className="bv">
+      {header}
+      <div className="bv-tabs">
+        {panels.map((s) => (
+          <button key={s} onClick={() => tab(s)} aria-current={panel === s ? 'page' : undefined}>
+            {s}
+          </button>
+        ))}
+      </div>
+      <div className="bv-cols">
+        {panel === 'Brand assets' ? assets : notesForm}
+        {proofPanel}
+      </div>
+      {modal && (
+        <Dialog title={titles[modal]} close={close} width={modal === 'zoom' ? 700 : 520}>
+          <div className="bv-form">
+            {modal === 'options' && (
+              <>
+                <button className="sb" onClick={rename}>
+                  Edit name and wordmark
+                </button>
+                <button className="sb" onClick={() => patch(fromBrand({ ...neutral, name: 'New brand' }))}>
+                  Start a neutral kit
+                </button>
+                <button className="sb" onClick={() => launch('theme')}>
+                  Make default
+                </button>
+                <button className="sb" onClick={() => launch('import')}>
+                  <Upload /> Import a kit
+                </button>
+                <button className="sb" onClick={advanced}>
+                  Advanced brand settings <ArrowRight />
+                </button>
+                <button
+                  className="sb"
+                  onClick={() => {
+                    set(retrieve(key, kits.data.brand))
+                    markSample(!kits.data.brand)
+                    markDirty(false)
+                    close()
+                  }}
+                >
+                  Discard changes
+                </button>
+              </>
+            )}
+            {modal === 'theme' && (
+              <>
+                <p>
+                  Use {b.name} for new designs. This replaces the current default. Extra swatches, alternate
+                  logos, notes and typography styles are stored on this device.
+                </p>
+                <button className="sb dark" disabled={busy || kits.busy} onClick={save}>
+                  Save as default
+                </button>
+                {kits.data.brand && (
+                  <button className="sb" disabled={busy || kits.busy} onClick={clear}>
+                    Remove default and restore neutral colours
+                  </button>
+                )}
+              </>
+            )}
+            {modal === 'name' && (
+              <>
+                <label>
+                  Kit name
+                  <input
+                    value={name}
+                    maxLength={80}
+                    onChange={(e) => {
+                      inputName(e.target.value)
+                      if (word === name || (sample && word === 'ORA')) inputWord(e.target.value)
+                    }}
+                  />
+                </label>
+                <label>
+                  Wordmark
+                  <input value={word} maxLength={80} onChange={(e) => inputWord(e.target.value)} />
+                </label>
+                <button
+                  className="sb dark"
+                  disabled={!word.trim() || !name.trim()}
+                  onClick={() => patch({ wordmark: word.trim(), brand: { ...b, name: name.trim() } })}
+                >
+                  Update identity
+                </button>
+              </>
+            )}
+            {modal === 'apply' && (
+              <>
+                <p>Choose a design to open a new editable copy. The original stays in your projects.</p>
+                <label className="sx">
+                  <input type="checkbox" checked={preserve} onChange={(e) => toggle(e.target.checked)} />
+                  Keep pages with custom themes
+                </label>
+                <button className="sb" onClick={() => start(p)}>
+                  <span>Current · {p.name}</span>
+                  <ArrowRight />
+                </button>
+                <button className="sb dark" disabled={!campaign} onClick={() => campaign && start(campaign)}>
+                  Sample · Coastal Forms
+                  <ArrowRight />
+                </button>
+              </>
+            )}
+            {modal === 'share' && (
+              <>
+                <p>
+                  Download a file to share yourself. The compact file contains the default logo, core colours
+                  and compatible fonts.
+                </p>
+                <label className="sx">
+                  <input
+                    type="checkbox"
+                    checked={allowNotes}
+                    onChange={(e) => includeNotes(e.target.checked)}
+                  />
+                  Include permission notes in complete kit
+                </label>
+                <button className="sb dark" onClick={() => download(true)}>
+                  <Download /> Complete kit
+                </button>
+                <button className="sb" onClick={() => download(false)}>
+                  <Download /> Compact brand file
+                </button>
+              </>
+            )}
+            {modal === 'import' && (
+              <>
+                <p>Import a Social Studio brand JSON file. Review changes before saving your default.</p>
+                <input
+                  aria-label="Import kit"
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={busy}
+                  onChange={(e) => importFile(e.target.files?.[0])}
+                />
+              </>
+            )}
+
+            {modal === 'logo' && (
+              <>
+                <label>
+                  Variant
+                  <select value={editing} onChange={(e) => edit(Number(e.target.value))}>
+                    {logos.map((role, j) => (
+                      <option key={role} value={j}>
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {display(editing)}
+                <label>
+                  Upload logo
+                  <input
+                    disabled={busy}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => upload(e.target.files?.[0])}
+                  />
+                </label>
+                {logoAt(editing) && (
+                  <>
+                    <button className="sb" onClick={() => setLogo('')}>
+                      Remove artwork
+                    </button>
+                    {editing > 0 && (
+                      <button
+                        className="sb dark"
+                        onClick={() => patch({ brand: { ...b, logo: logoAt(editing) } })}
+                      >
+                        Use as primary
+                      </button>
+                    )}
+                  </>
+                )}
+                <button className="sb" onClick={rename}>
+                  <Pencil /> Edit wordmark
+                </button>
+              </>
+            )}
+            {modal === 'colour' && (
+              <>
+                <label>
+                  Colour name
+                  <input
+                    value={colour.name}
+                    maxLength={40}
+                    onChange={(e) => inputColour({ ...colour, name: e.target.value })}
+                  />
+                </label>
+                <div className="sx">
+                  <input
+                    aria-label="Pick colour"
+                    type="color"
+                    value={cssHex.test(colour.hex) ? colour.hex : '#000000'}
+                    onChange={(e) => inputColour({ ...colour, hex: e.target.value.toUpperCase() })}
+                  />
+                  <input
+                    aria-label="Hex colour"
+                    maxLength={7}
+                    value={colour.hex}
+                    onChange={(e) => inputColour({ ...colour, hex: e.target.value })}
+                  />
+                </div>
+                <button
+                  className="sb dark"
+                  disabled={!colour.name.trim() || !cssHex.test(colour.hex)}
+                  onClick={saveColour}
+                >
+                  Update colour
+                </button>
+                {!colour.role && editing < kit.colors.length && (
+                  <>
+                    <button
+                      className="sb"
+                      disabled={!cssHex.test(colour.hex) || !colour.name.trim()}
+                      onClick={() => {
+                        const colors = kit.colors.slice(),
+                          i = colors.findIndex((v) => v.role === 'accent')
+                        colors[editing] = { ...colors[i], role: undefined }
+                        colors[i] = { ...colour, role: 'accent' }
+                        patch({ colors, brand: { ...b, accent: colour.hex } })
+                      }}
+                    >
+                      Make accent colour
+                    </button>
+                    <button
+                      className="sb"
+                      onClick={() => patch({ colors: kit.colors.filter((_, j) => j !== editing) })}
+                    >
+                      Remove colour
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+            {modal === 'font' && (
+              <>
+                <label>
+                  Style name
+                  <input
+                    maxLength={40}
+                    value={font.name}
+                    onChange={(e) => inputFont({ ...font, name: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Typeface
+                  <select
+                    value={font.face}
+                    onChange={(e) => inputFont({ ...font, face: e.target.value as Face })}
+                  >
+                    {(Object.keys(faces) as Face[]).map((f) => (
+                      <option value={f} key={f}>
+                        {faces[f]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Example text
+                  <input
+                    value={font.example}
+                    maxLength={80}
+                    onChange={(e) => inputFont({ ...font, example: e.target.value })}
+                  />
+                </label>
+                <label className="sx">
+                  <input
+                    type="checkbox"
+                    checked={font.bold}
+                    onChange={(e) => inputFont({ ...font, bold: e.target.checked })}
+                  />
+                  Bold
+                </label>
+                <span style={{ fontFamily: font.face, fontWeight: font.bold ? 700 : 400, fontSize: 30 }}>
+                  {font.example}
+                </span>
+                <button
+                  className="sb dark"
+                  disabled={!font.name.trim() || !font.example.trim()}
+                  onClick={saveFont}
+                >
+                  Update style
+                </button>
+                {editing >= 3 && editing < kit.styles.length && (
+                  <button
+                    className="sb"
+                    onClick={() => patch({ styles: kit.styles.filter((_, j) => j !== editing) })}
+                  >
+                    Remove style
+                  </button>
+                )}
+              </>
+            )}
+            {modal === 'review' && (
+              <>
+                <p>
+                  Text bounds are checked on each sample page. Check legibility against photographs in the
+                  expanded preview.
+                </p>
+                <b>Ink and paper contrast · {contrast(b.ink, b.paper).toFixed(1)} to 1</b>
+                {preview?.pages.map((pg, j) => (
+                  <button
+                    className="srow"
+                    key={pg.id}
+                    onClick={() => {
+                      select(j)
+                      launch('zoom')
+                    }}
+                  >
+                    Page {j + 1}
+                    {spacer}
+                    {compose(pg, preview.format, 'en').overflow
+                      ? 'Check text overflow'
+                      : 'Within bounds'}{' '}
+                    <ChevronRight />
+                  </button>
+                ))}
+              </>
+            )}
+            {modal === 'zoom' && (
+              <>
+                {proofView}
+                {thumbs}
+              </>
+            )}
+            {problem && <small role="alert">{problem}</small>}
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}

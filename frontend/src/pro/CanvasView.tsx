@@ -1,0 +1,1211 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  AlignStartHorizontal,
+  AlignCenterHorizontal,
+  AlignEndHorizontal,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Blend,
+  Bold,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronsUpDown,
+  Circle,
+  CircleHelp,
+  CloudCheck,
+  Copy,
+  CopyPlus,
+  Download,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  GalleryHorizontalEnd,
+  Globe2,
+  Group,
+  Image,
+  Images,
+  Instagram,
+  Italic,
+  Languages,
+  Layers3,
+  LayoutGrid,
+  LayoutTemplate,
+  LockKeyhole,
+  LockKeyholeOpen,
+  Maximize,
+  MessageSquare,
+  Minus,
+  MoveHorizontal,
+  MoveVertical,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Play,
+  Plus,
+  Redo2,
+  RotateCw,
+  ScanLine,
+  Search,
+  Settings2,
+  Shapes,
+  Square,
+  SwatchBook,
+  Trash2,
+  Type,
+  Underline,
+  Undo2,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { type EditorProps } from './types'
+import { useCanvas } from '../Canvas'
+import { type Layer, stack, update, revise } from '../layers'
+import { type Page, type Format, formats, clonePage, blankPage } from '../model'
+import { paint } from '../render'
+import { Preview } from '../Preview'
+import './editors.css'
+
+export const limit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+export function Tool({
+  title,
+  icon: Icon,
+  run,
+  active,
+  disabled,
+  children,
+  kind = '',
+}: {
+  title: string
+  icon?: LucideIcon
+  run: () => void
+  active?: boolean
+  disabled?: boolean
+  children?: ReactNode
+  kind?: string
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      aria-pressed={active}
+      disabled={disabled}
+      className={'pe-btn ' + kind}
+      onClick={run}
+    >
+      {Icon && <Icon />}
+      {children}
+    </button>
+  )
+}
+export function Popup({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="pe-popup"
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div>
+        <div className="pe-row">
+          <b>{title}</b>
+          <span />
+          <Tool title="Close" run={close} icon={X} />
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+export type RailAction = [string, LucideIcon, () => void]
+export function Rail({ items, active, help }: { items: RailAction[]; active: string; help: () => void }) {
+  return (
+    <div className="pe-rail">
+      {items.map(([name, Icon, fn]) => (
+        <Tool key={name} title={name} active={active === name} icon={Icon} run={fn}>
+          {name}
+        </Tool>
+      ))}
+      <span />
+      <Tool title="Help & shortcuts" icon={CircleHelp} run={help} />
+    </div>
+  )
+}
+export function FormatPicker({ p, edit }: { p: EditorProps['p']; edit: EditorProps['edit'] }) {
+  const [w, h, desc] = formats[p.format]
+  return (
+    <>
+      <label className="pe-format">
+        {p.format === 'story' ? (
+          <span className="pe-tt">♪</span>
+        ) : p.format === 'portrait' || p.format === 'square' ? (
+          <Instagram />
+        ) : (
+          <Globe2 />
+        )}
+        <b>
+          {p.format === 'portrait'
+            ? 'Instagram ' + (p.pages.length > 1 ? 'carousel' : 'portrait')
+            : p.format === 'story'
+              ? 'TikTok'
+              : desc}
+        </b>
+        <ChevronDown />
+        <select
+          aria-label="Canvas format"
+          value={p.format}
+          onChange={(e) => edit({ format: e.target.value as Format })}
+        >
+          {Object.entries(formats).map(([key, [x, y, fmt]]) => (
+            <option value={key} key={key}>
+              {fmt} · {x} × {y}
+            </option>
+          ))}
+        </select>
+      </label>
+      <i className="pe-sep" />
+      <small>
+        {w} × {h} px
+      </small>
+    </>
+  )
+}
+export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void }) {
+  const { p, i, edit, canUndo, canRedo, undo, redo } = x
+  const pg = p.pages[i] || p.pages[0]
+  const [modal, set] = useState(''),
+    [name, rename] = useState(p.name)
+  const close = () => set('')
+  const open = (label: string) => {
+    rename(p.name)
+    set(label)
+  }
+  const [notes, note] = useState(() => localStorage.getItem('studio:notes:' + p.id) || '')
+  const [feedback, msg] = useState('')
+  return (
+    <>
+      <div className="pe-head">
+        <button className="pe-product" aria-label="Return to workspace" onClick={x.home}>
+          <img alt="Social Studio" src="/studio.svg" />
+        </button>
+        <i className="pe-sep" />
+        <Tool title="Projects" icon={ArrowLeft} run={x.home}>
+          <b>Projects</b>
+        </Tool>
+        <i className="pe-sep" />
+        <button className="pe-breadcrumb" onClick={() => x.advanced('Brand')}>
+          {pg.brand?.name || 'Personal'}
+          <ChevronRight />
+        </button>
+        <button className="pe-title" title="Project options" onClick={() => open('Project options')}>
+          <b>{p.name}</b>
+          <ChevronDown />
+        </button>
+        <Tool
+          title="Save project"
+          icon={CloudCheck}
+          run={() =>
+            void x
+              .save()
+              .then(() => x.notify('Saved locally'))
+              .catch((e) => x.notify(e.message))
+          }
+        />
+        <i className="pe-sep" />
+        <Tool title="Undo" icon={Undo2} run={undo} disabled={!canUndo} />
+        <Tool title="Redo" icon={Redo2} run={redo} disabled={!canRedo} />
+        <span className="pe-drag" />
+        <Tool title="Project notes" icon={MessageSquare} run={() => open('Project notes')} />
+        <Tool title="Preview" icon={Play} run={preview} kind="outline">
+          <b>Preview</b>
+        </Tool>
+        <Tool title="Export" icon={Download} run={x.exportDesign} kind="black">
+          <b>Export</b>
+          <ChevronDown />
+        </Tool>
+        {x.windows}
+      </div>
+      {modal && (
+        <Popup title={modal} close={close}>
+          {modal === 'Project notes' ? (
+            <>
+              <small>Stored on this device for this project.</small>
+              <textarea
+                aria-label="Notes"
+                placeholder="Add a review note…"
+                rows={6}
+                value={notes}
+                onChange={(e) => note(e.target.value)}
+                maxLength={5000}
+              />
+              <Tool
+                title="Save note"
+                kind="black"
+                run={() => {
+                  try {
+                    localStorage.setItem('studio:notes:' + p.id, notes)
+                    close()
+                  } catch {
+                    msg('Storage is full. Copy your note before closing.')
+                  }
+                }}
+              >
+                Save note
+              </Tool>
+              {feedback}
+            </>
+          ) : (
+            <>
+              <form
+                className="pe-row"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (name.trim()) {
+                    edit({ name: name.trim() })
+                    close()
+                  }
+                }}
+              >
+                <input
+                  aria-label="Project name"
+                  value={name}
+                  onChange={(e) => rename(e.target.value)}
+                  maxLength={78}
+                  required
+                />
+                <button type="submit">Rename</button>
+              </form>
+              <Tool
+                title="Schedule post"
+                icon={CalendarClock}
+                run={() => {
+                  close()
+                  x.schedule()
+                }}
+              >
+                Schedule post
+              </Tool>
+              <Tool
+                title="Advanced editor"
+                icon={Settings2}
+                run={() => {
+                  close()
+                  x.advanced('Layers')
+                }}
+              >
+                Advanced editor
+              </Tool>
+            </>
+          )}
+        </Popup>
+      )}
+    </>
+  )
+}
+function Num({
+  text,
+  value,
+  unit = '',
+  min,
+  max,
+  step = 1,
+  change,
+  caption,
+  read = false,
+}: {
+  text: string
+  value: number
+  unit?: string
+  min: number
+  max: number
+  step?: number
+  change: (x: number) => void
+  caption?: ReactNode
+  read?: boolean
+}) {
+  const initial = String(+value.toFixed(step === 1 ? 0 : 2))
+  const [draft, set] = useState(initial)
+  useEffect(() => set(initial), [initial])
+  return (
+    <label className="pe-num">
+      {caption || text}
+      <input
+        type="number"
+        aria-label={text}
+        min={min}
+        max={max}
+        step={step}
+        value={draft}
+        readOnly={read}
+        onChange={(e) => set(e.target.value)}
+        onBlur={() => {
+          if (!read && draft !== '' && Number.isFinite(+draft)) {
+            const v = limit(+draft, min, max)
+            if (v !== +initial) change(v)
+            set(String(v))
+          } else set(initial)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') set(initial)
+        }}
+      />
+      {unit}
+    </label>
+  )
+}
+function Section({ title, children, open = true }: { title: string; children: ReactNode; open?: boolean }) {
+  const [show, toggle] = useState(open)
+  return (
+    <div className="pe-section">
+      <button className="pe-summary" aria-expanded={show} onClick={() => toggle(!show)}>
+        <b>{title}</b>
+        {show ? <Minus /> : <Plus />}
+      </button>
+      {show && children}
+    </div>
+  )
+}
+type Engine = ReturnType<typeof useCanvas>
+const layerIcons = { text: Type, brand: ScanLine, line: Minus, ellipse: Circle, box: Square, image: Image }
+const typeNames = {
+  text: 'Text',
+  brand: 'Logo',
+  line: 'Line',
+  ellipse: 'Ellipse',
+  box: 'Rectangle',
+  image: 'Image',
+}
+const fonts: Record<string, string> = {
+  CormorantGaramond: 'Cormorant Garamond',
+  Inter: 'Inter',
+  Montserrat: 'Montserrat',
+  LiberationSerif: 'Liberation Serif',
+  Display: 'Bodoni Moda',
+  DM: 'DM Sans',
+  Narrow: 'Barlow Condensed',
+}
+function TextTools({ a, more }: { a: Engine; more: () => void }) {
+  const it = a.item
+  if (!it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
+  const al = ['left', 'center', 'right'] as const
+  const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
+  return (
+    <div
+      className="pe-text-tools"
+      aria-label="Format selected words"
+      role="toolbar"
+      style={{
+        top:
+          it.y * a.scale > 67
+            ? it.y * a.scale - 64
+            : Math.min(a.scene.h * a.scale - 42, (it.y + it.h) * a.scale + 12),
+      }}
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).closest('button')) e.preventDefault()
+      }}
+    >
+      <select
+        aria-label="Font family"
+        value={it.face}
+        onChange={(e) => a.patch({ face: e.target.value as Layer['face'] })}
+      >
+        {Object.entries(fonts).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+      <i className="pe-sep" />
+      <Tool
+        title="Decrease size"
+        icon={Minus}
+        disabled={it.nominal <= 8}
+        run={() => a.patch({ size: it.nominal - 1 })}
+      />
+      <Num
+        caption={<></>}
+        text="Font size"
+        value={it.nominal}
+        min={8}
+        max={400}
+        change={(size) => a.patch({ size })}
+      />
+      <Tool
+        title="Increase size"
+        icon={Plus}
+        disabled={it.nominal >= 400}
+        run={() => a.patch({ size: it.nominal + 1 })}
+      />
+      <i className="pe-sep" />
+      {(['bold', 'italic', 'underline'] as const).map((k, n) => (
+        <Tool
+          key={k}
+          title={k.charAt(0).toUpperCase() + k.slice(1)}
+          icon={[Bold, Italic, Underline][n]}
+          active={a.active(k)}
+          run={() => a.formatKey(k)}
+        />
+      ))}
+      <i className="pe-sep" />
+      <label className="pe-format">
+        <Align />
+        <ChevronDown />
+        <select
+          aria-label="Text alignment"
+          value={it.align}
+          onChange={(e) => a.patch({ align: e.target.value as Layer['align'] })}
+        >
+          {al.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </label>
+      <i className="pe-sep" />
+      <label className="pe-color" title="Text colour">
+        A
+        <input
+          type="color"
+          aria-label="Text colour"
+          value={a.ink.ink ?? it.ink}
+          onChange={(e) => a.apply({ ink: e.target.value })}
+        />
+      </label>
+      <Tool title="More typography settings" icon={Ellipsis} run={more} />
+      <i className="pe-sep" />
+      <Tool
+        title={a.editing ? 'Finish editing' : 'Edit on canvas'}
+        icon={a.editing ? Check : Pencil}
+        kind="black"
+        run={() => (a.editing ? a.finish() : a.select(it.l.id, true))}
+      />
+    </div>
+  )
+}
+
+function Inspector({
+  a,
+  x,
+  change,
+  hide,
+}: {
+  a: Engine
+  x: EditorProps
+  change: (d: Partial<Page>) => void
+  hide: () => void
+}) {
+  const it = a.item,
+    { w, h } = a.scene,
+    [pw, ph] = formats[x.p.format]
+  const pg = x.p.pages[x.i] || x.p.pages[0]
+  if (!it)
+    return (
+      <div className="pe-inspect">
+        <div className="pe-heading">
+          Page {x.i + 1}
+          <span />
+          <Tool title="Close panel" run={hide} icon={X} />
+        </div>
+        <Section title="Background">
+          <button
+            className="pe-btn outline"
+            onClick={() => x.media((picture) => change({ picture, background: undefined, shade: 0 }))}
+          >
+            <Images /> Choose photo
+          </button>
+          <button className="pe-btn outline" onClick={() => x.advanced('Backgrounds')}>
+            Backgrounds
+          </button>
+          {(pg.picture || pg.background) && (
+            <>
+              <Num
+                text="Shade"
+                min={0}
+                max={100}
+                unit="%"
+                value={pg.shade}
+                change={(shade) => change({ shade })}
+              />
+              <button onClick={() => change({ picture: '', background: undefined })}>Remove photo</button>
+            </>
+          )}
+        </Section>
+        <Section title="Copy">
+          <textarea
+            rows={5}
+            aria-label="Caption"
+            value={pg[x.p.locale].caption}
+            onChange={(e) => change({ [x.p.locale]: { ...pg[x.p.locale], caption: e.target.value } })}
+          />
+        </Section>
+      </div>
+    )
+  const l = it.l,
+    Icon = layerIcons[l.kind]
+  const opacity = (l.opacity ?? 1) * 100
+  const left = (it.x / w) * pw,
+    top = (it.y / h) * ph,
+    width = (it.w / w) * pw,
+    height = (it.h / h) * ph
+  const field = (
+    n: string,
+    v: number,
+    max: number,
+    change: (v: number) => void,
+    min = 0,
+    caption?: ReactNode,
+    unit = '',
+  ) => <Num text={n} value={v} change={change} min={min} max={max} caption={caption} unit={unit} />
+  const ink = a.ink.ink || it.ink
+  return (
+    <div className="pe-inspect">
+      <div className="pe-heading">
+        <Icon />
+        {typeNames[l.kind]}
+        <span />
+        <Tool
+          title={l.locked ? 'Unlock' : 'Lock'}
+          icon={l.locked ? LockKeyhole : LockKeyholeOpen}
+          run={() => a.patch({ locked: !l.locked })}
+        />
+        <Tool title="Close inspector" icon={X} run={hide} />
+      </div>
+      <fieldset disabled={l.locked}>
+        <Section title="Position">
+          <div className="pe-align">
+            {[
+              AlignStartVertical,
+              AlignCenterVertical,
+              AlignEndVertical,
+              AlignStartHorizontal,
+              AlignCenterHorizontal,
+              AlignEndHorizontal,
+            ].map((ic, n) => (
+              <Tool
+                key={n}
+                title={
+                  [
+                    'Align left',
+                    'Centre horizontally',
+                    'Align right',
+                    'Align top',
+                    'Centre vertically',
+                    'Align bottom',
+                  ][n]
+                }
+                icon={ic}
+                run={() =>
+                  a.patch(
+                    n < 3
+                      ? { x: Math.max(0, ((1 - it.w / w) * n) / 2) }
+                      : { y: Math.max(0, ((1 - it.h / h) * (n - 3)) / 2) },
+                  )
+                }
+              />
+            ))}
+          </div>
+          <div className="pe-pair">
+            {field('X', left, pw - width, (v) => a.patch({ x: v / pw }))}
+            {field('Y', top, Math.max(0, ph - height), (v) => a.patch({ y: v / ph }))}
+            {field('Width', width, pw - left, (v) => a.patch({ w: v / pw }), Math.ceil(pw * 0.01), 'W')}
+            {l.kind === 'text' || l.kind === 'brand' ? (
+              <label className="pe-num">
+                H <b>{Math.round(height)}</b> Auto
+              </label>
+            ) : (
+              field('Height', height, ph - top, (v) => a.patch({ h: v / ph }), Math.ceil(ph * 0.001), 'H')
+            )}
+            {field('Rotation', l.angle ?? 0, 180, (angle) => a.patch({ angle }), -180, <RotateCw />, '°')}
+            {field('Opacity', opacity, 100, (v) => a.patch({ opacity: v / 100 }), 0, <Blend />, '%')}
+          </div>
+        </Section>
+        {l.kind === 'text' && (
+          <Section title="Typography">
+            <select
+              aria-label="Typeface"
+              value={it.face}
+              onChange={(e) => a.patch({ face: e.target.value as Layer['face'] })}
+            >
+              {Object.entries(fonts).map(([val, label]) => (
+                <option key={val} value={val}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <div className="pe-pair">
+              <div>
+                <small>Line height</small>
+                {field(
+                  'Line height',
+                  it.leading * 100,
+                  250,
+                  (v) => a.patch({ leading: v / 100 }),
+                  80,
+                  <MoveVertical />,
+                  '%',
+                )}
+              </div>
+              <div>
+                <small>Tracking</small>
+                <Num
+                  text="Tracking"
+                  min={-24}
+                  max={24}
+                  step={0.1}
+                  value={it.tracking}
+                  change={(tracking) => a.patch({ tracking })}
+                  caption={<MoveHorizontal />}
+                  unit="px"
+                />
+              </div>
+            </div>
+            <div className="pe-row">
+              <small>Text box</small>
+              <span />
+              <Tool title="Auto width" active={l.w === undefined} run={() => a.patch({ w: undefined })}>
+                Auto
+              </Tool>
+              <Tool title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
+                Fixed
+              </Tool>
+            </div>
+          </Section>
+        )}
+        {l.kind === 'image' ? (
+          <Section title="Crop">
+            <Tool title="Replace image" run={() => x.media((photo) => a.patch({ photo }))}>
+              Replace image
+            </Tool>
+            {field('Zoom', (l.zoom || 1) * 100, 400, (v) => a.patch({ zoom: v / 100 }), 100, undefined, '%')}
+            {field('Horizontal', (l.cropX ?? 0.5) * 100, 100, (v) => a.patch({ cropX: v / 100 }))}
+            {field('Vertical', (l.cropY ?? 0.5) * 100, 100, (v) => a.patch({ cropY: v / 100 }))}
+          </Section>
+        ) : (
+          l.kind !== 'brand' && (
+            <Section title="Fill">
+              <div className="pe-row">
+                <label className="pe-num">
+                  <input
+                    type="color"
+                    aria-label="Layer colour"
+                    value={ink}
+                    onChange={(e) => a.apply({ ink: e.target.value })}
+                  />
+                  {ink.toUpperCase()}
+                  <span />
+                  {Math.round(opacity)}%
+                </label>
+                <Tool
+                  title={l.hidden ? 'Show layer' : 'Hide layer'}
+                  icon={l.hidden ? EyeOff : Eye}
+                  run={() => a.patch({ hidden: !l.hidden })}
+                />
+              </div>
+            </Section>
+          )
+        )}
+        {l.kind === 'text' && (
+          <Section title="Content" open={false}>
+            <textarea
+              aria-label="Selected text"
+              rows={4}
+              value={it.raw}
+              onChange={(e) => change(revise(pg, l, x.p.locale, e.target.value))}
+            />
+          </Section>
+        )}
+        <Section title="Stack order" open={false}>
+          <div className="pe-row">
+            <Tool title="Lower" icon={ArrowDown} disabled={a.z === 0} run={() => a.reorder(-1)}>
+              Lower
+            </Tool>
+            <Tool
+              title="Raise"
+              icon={ArrowUp}
+              disabled={a.z === a.scene.items.length - 1}
+              run={() => a.reorder(1)}
+            >
+              Raise
+            </Tool>
+          </div>
+        </Section>
+        <Section title="Animation" open={false}>
+          {field('Duration', pg.duration, 15, (n) => change({ duration: Math.round(n) }), 1, undefined, 's')}
+          {x.motion && (
+            <Tool title="Edit motion" icon={Play} run={x.motion}>
+              Edit motion
+            </Tool>
+          )}
+        </Section>
+      </fieldset>
+      <div className="pe-edit-foot">
+        <Tool title="Duplicate object" icon={Copy} run={a.duplicate}>
+          Duplicate
+        </Tool>
+        <i className="pe-sep" />
+        <Tool title="Delete object" icon={Trash2} run={a.remove} disabled={l.locked}>
+          Delete
+        </Tool>
+      </div>
+    </div>
+  )
+}
+export function CanvasView(x: EditorProps) {
+  const { p, edit, select, advanced, notify } = x,
+    i = limit(x.i, 0, p.pages.length - 1),
+    pg = p.pages[i]
+  const [pw, ph] = formats[p.format],
+    ratio = pw / ph
+  const [panel, setPanel] = useState(innerWidth > 1090 ? 'Layers' : ''),
+    [inspect, setInspect] = useState(innerWidth > 1090)
+  const [modal, show] = useState(''),
+    [zoom, Z] = useState(1),
+    [collapsed, collapse] = useState(false),
+    [focus, F] = useState(false)
+  const [search, query] = useState(''),
+    [find, toggle] = useState(false),
+    [open, expand] = useState(true)
+  const [fit, resize] = useState(450),
+    [bad, overflow] = useState(false)
+  const cv = useRef<HTMLCanvasElement>(null),
+    stage = useRef<HTMLDivElement>(null)
+  const change = (d: Partial<Page>, remember = true, group?: symbol) =>
+    edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...d } : g)) }, remember, group)
+  const a = useCanvas({
+    p: pg,
+    lang: p.locale,
+    format: p.format,
+    change,
+    cancelEdit: x.cancelEdit || x.undo,
+    closePanel: () => {},
+    notify,
+    inactive: false,
+  })
+  const { item, scene } = a
+  useEffect(() => {
+    const l = stack(pg).find((l) => l.field === 'title' && !l.hidden && !l.locked)
+    if (l) a.select(l.id)
+  }, [pg.id, p.locale, p.format])
+  useEffect(() => {
+    const tmp = document.createElement('canvas')
+    let live = true
+    void paint(tmp, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '')
+      .then((warn) => {
+        const c = cv.current
+        if (live && c) {
+          c.width = tmp.width
+          c.height = tmp.height
+          c.getContext('2d')!.drawImage(tmp, 0, 0)
+          overflow(warn)
+        }
+      })
+      .catch(() => {
+        if (live) notify('Could not render this page.')
+      })
+    return () => {
+      live = false
+    }
+  }, [pg, p.format, p.locale, a.editing, a.selection])
+  useLayoutEffect(() => {
+    const ob = new ResizeObserver(([r]) =>
+      resize(Math.max(80, Math.min(r.contentRect.width - 32, (r.contentRect.height - 56) * ratio))),
+    )
+    ob.observe(stage.current!)
+    return () => ob.disconnect()
+  }, [ratio])
+  const close = () => show('')
+  const movePage = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= p.pages.length) return
+    const pages = p.pages.slice()
+    pages.splice(to, 0, ...pages.splice(from, 1))
+    edit({ pages })
+    select(to)
+  }
+  const append = (copy = false) => {
+    if (p.pages.length >= (x.pro ? 20 : 5))
+      return notify(x.pro ? 'Each design supports up to 20 pages.' : 'Free designs support five pages.')
+    const pages = p.pages.slice()
+    pages.splice(i + 1, 0, copy ? clonePage(pg) : blankPage(pg.brand))
+    edit({ pages })
+    select(i + 1)
+  }
+  const pageDelete = () => {
+    if (p.pages.length < 2) return
+    edit({ pages: p.pages.filter((_, n) => n !== i) })
+    select(Math.min(i, p.pages.length - 2))
+    close()
+  }
+  const menu = (which: string) => {
+    setPanel(panel === which ? '' : which)
+    if (innerWidth < 1000) setInspect(false)
+  }
+  const details = () => {
+    setInspect(true)
+    if (innerWidth < 1000) setPanel('')
+  }
+  const active = panel
+  const rail: RailAction[] = [
+    ['Design', LayoutTemplate, () => advanced('Templates')],
+    ['Insert', Shapes, () => menu('Insert')],
+    [
+      'Text',
+      Type,
+      () => {
+        a.addText()
+        setPanel('Layers')
+      },
+    ],
+    ['Media', Images, () => x.media((url) => a.add('image', url))],
+    ['Brand', SwatchBook, () => advanced('Brand')],
+    ['Layers', Layers3, () => menu('Layers')],
+    ['More', Ellipsis, () => show('More tools')],
+  ]
+  const width = fit * zoom
+  const brand = pg.brand
+  const swatches = brand
+    ? [
+        ...new Set([
+          brand.ink,
+          brand.accent,
+          ...(brand.name === 'Maison Ora' ? ['#e2c6a4', '#729db9'] : []),
+          brand.paper,
+          '#ffffff',
+        ]),
+      ]
+    : ['#202124', '#c84221', '#e2c6a4', '#729db9', '#fff']
+  const grid = (large = false) =>
+    p.pages.map((g, n) => (
+      <button
+        key={g.id}
+        className="pe-tile"
+        draggable
+        onDragStart={(e) => e.dataTransfer.setData('application/x-social-page', String(n))}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          const v = e.dataTransfer.getData('application/x-social-page')
+          if (v !== '') movePage(Number(v), n)
+        }}
+        title={'Page ' + (n + 1)}
+        aria-pressed={i === n}
+        onClick={() => {
+          select(n)
+          if (large) close()
+        }}
+      >
+        <Preview p={g} format={p.format} lang={p.locale} />
+        <small>{n + 1}</small>
+      </button>
+    ))
+  return (
+    <div className={'pe-root ' + (focus ? 'pe-focus' : '')}>
+      <EditorHead x={x} preview={() => show('Preview')} />
+      <div className="pe-work">
+        <Rail items={rail} active={active} help={() => show('Help & shortcuts')} />
+        {panel && (
+          <div className="pe-layers">
+            <div className="pe-heading">
+              {panel}
+              <span />
+              {panel === 'Layers' && (
+                <Tool
+                  title="Search layers"
+                  run={() => {
+                    toggle(!find)
+                    query('')
+                  }}
+                  icon={Search}
+                />
+              )}
+              <Tool title="Collapse panel" run={() => setPanel('')} icon={PanelLeftClose} />
+            </div>
+            {panel === 'Insert' ? (
+              <>
+                {a.addPanel}
+                <Tool title="Browse backgrounds" icon={Images} run={() => advanced('Backgrounds')}>
+                  Browse backgrounds
+                </Tool>
+              </>
+            ) : (
+              <>
+                {find && (
+                  <input
+                    type="search"
+                    aria-label="Search layers"
+                    autoFocus
+                    value={search}
+                    onChange={(e) => query(e.target.value)}
+                  />
+                )}
+                <button className="pe-cover" onClick={() => expand(!open)}>
+                  <small>{String(i + 1).padStart(2, '0')}</small>
+                  {i ? 'Page ' + (i + 1) : 'Cover'}
+                  <span />
+                  {open ? <ChevronDown /> : <ChevronRight />}
+                </button>
+                <div className="pe-tree">
+                  {open &&
+                    scene.items
+                      .slice()
+                      .reverse()
+                      .filter(
+                        (it) =>
+                          !(it.l.kind === 'brand' && pg.logo === 'none') &&
+                          (!search || (it.raw + ' ' + it.l.name).toLowerCase().includes(search.toLowerCase())),
+                      )
+                      .map(({ l, raw }) => {
+                        const Icon = layerIcons[l.kind],
+                          name = raw.trim() || l.name || typeNames[l.kind]
+                        return (
+                          <div key={l.id} className={'pe-layer ' + (l.id === a.selection ? 'chosen' : '')}>
+                            <button
+                              title={'Select ' + name}
+                              onClick={() => {
+                                a.select(l.id)
+                                if (innerWidth < 1000) setPanel('')
+                              }}
+                            >
+                              {l.photo ? <img src={l.photo} alt="" /> : <Icon />}
+                              <span>{name}</span>
+                            </button>
+                            <Tool
+                              title={(l.locked ? 'Unlock ' : 'Lock ') + name}
+                              icon={l.locked ? LockKeyhole : LockKeyholeOpen}
+                              run={() => change(update(pg, l, { locked: !l.locked }))}
+                            />
+                            <Tool
+                              title={(l.hidden ? 'Show ' : 'Hide ') + name}
+                              icon={l.hidden ? EyeOff : Eye}
+                              run={() => change(update(pg, l, { hidden: !l.hidden }))}
+                            />
+                          </div>
+                        )
+                      })}
+                  {open && pg.picture && !search && (
+                    <button
+                      className="pe-cover"
+                      onClick={() => {
+                        a.reset()
+                        details()
+                      }}
+                    >
+                      <img src={pg.picture} alt="" />
+                      Cover photo
+                      <span />
+                      <LockKeyhole />
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            <div className="pe-kit">
+              <button onClick={() => advanced('Brand')}>
+                BRAND KIT
+                <span />
+                <ArrowUpRight />
+              </button>
+              <button onClick={() => advanced('Brand')}>
+                <span style={{ background: brand?.ink || '#202124' }}>
+                  {brand?.logo ? (
+                    <img src={brand.logo} alt="" />
+                  ) : brand?.name === 'Maison Ora' ? (
+                    'ORA'
+                  ) : (
+                    brand?.name.charAt(0) || 'S'
+                  )}
+                </span>
+                {brand?.name || 'Personal'}
+                <span />
+                <ChevronsUpDown />
+              </button>
+              <div className="pe-row">
+                {swatches.map((c) => (
+                  <button
+                    key={c}
+                    style={{ background: c }}
+                    title={'Apply ' + c}
+                    onClick={() =>
+                      item && !item.l.locked
+                        ? a.apply({ ink: c })
+                        : notify('Select an unlocked text or shape layer.')
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+            <label className="pe-lang">
+              <Languages />
+              <select
+                aria-label="Language"
+                value={p.locale}
+                onChange={(e) => edit({ locale: e.target.value as 'fr' | 'en' })}
+              >
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+              </select>
+            </label>
+          </div>
+        )}
+        <div className="pe-centre">
+          <div className="pe-tools">
+            {!panel && <Tool title="Show layers" icon={PanelLeftOpen} run={() => menu('Layers')} />}
+            <FormatPicker p={p} edit={edit} />
+            <span />
+            <Tool title="Safe area" active={a.guides} run={a.toggleGuides} icon={ScanLine} />
+            <i className="pe-sep" />
+            <Tool title="Zoom out" icon={Minus} run={() => Z(Math.max(0.25, zoom - 0.15))} />
+            <Tool title="Fit canvas" run={() => Z(1)}>
+              {Math.round((width / pw) * 100)}% <ChevronDown />
+            </Tool>
+            <Tool title="Zoom in" icon={Plus} run={() => Z(Math.min(4, zoom + 0.15))} />
+            <i className="pe-sep" />
+            <Tool title="Focus canvas" active={focus} run={() => F(!focus)} icon={Maximize} />
+            {!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
+          </div>
+          <div className="pe-stage" ref={stage}>
+            <div className="pe-board" style={{ width, height: width / ratio }}>
+              <div className="artboard" ref={a.frame}>
+                <canvas ref={cv} />
+                {a.overlay}
+              </div>
+              <TextTools a={a} more={() => show('Text settings')} />
+            </div>
+          </div>
+          {bad && (
+            <button className="pe-alert" onClick={details}>
+              Text extends beyond this page. Adjust the text box.
+            </button>
+          )}
+          <div className={'pe-pages ' + (collapsed ? 'mini' : '')}>
+            <button onClick={() => show('Pages')}>
+              <GalleryHorizontalEnd />
+              <b>Pages</b>
+              <small>
+                {i + 1} / {p.pages.length}
+              </small>
+            </button>
+            {!collapsed && (
+              <div className="pe-thumbs">
+                {grid()}
+                <button className="pe-tile empty" title="Add page" onClick={() => append()}>
+                  <Plus />
+                </button>
+              </div>
+            )}
+            <div className="pe-row">
+              <Tool title="Duplicate page" icon={CopyPlus} run={() => append(true)} />
+              <Tool title="Page overview" icon={LayoutGrid} run={() => show('Pages')} />
+              <Tool
+                title={collapsed ? 'Expand pages' : 'Collapse pages'}
+                icon={collapsed ? ChevronUp : ChevronDown}
+                run={() => collapse(!collapsed)}
+              />
+            </div>
+          </div>
+        </div>
+        {inspect && <Inspector a={a} x={x} change={change} hide={() => setInspect(false)} />}
+      </div>
+      {modal && (
+        <Popup title={modal} close={close}>
+          {modal === 'Preview' && (
+            <>
+              <Preview p={pg} format={p.format} lang={p.locale} scale={1} />
+              <div className="pe-row">
+                <Tool title="Previous" icon={ChevronLeft} disabled={!i} run={() => select(i - 1)} />
+                {i + 1} / {p.pages.length}
+                <Tool
+                  title="Next"
+                  icon={ChevronRight}
+                  disabled={i === p.pages.length - 1}
+                  run={() => select(i + 1)}
+                />
+                <span />
+                <Tool
+                  title="Schedule"
+                  icon={CalendarClock}
+                  run={() => {
+                    close()
+                    x.schedule()
+                  }}
+                >
+                  Schedule
+                </Tool>
+              </div>
+            </>
+          )}
+          {modal === 'Pages' && (
+            <>
+              <div className="pe-grid">{grid(true)}</div>
+              <div className="pe-row">
+                <Tool title="Move left" icon={ArrowLeft} disabled={!i} run={() => movePage(i, i - 1)} />
+                <Tool
+                  title="Move right"
+                  icon={ArrowRight}
+                  disabled={i === p.pages.length - 1}
+                  run={() => movePage(i, i + 1)}
+                />
+                <Tool title="Add page" icon={Plus} run={() => append()} />
+                <Tool title="Duplicate page" icon={Copy} run={() => append(true)} />
+                <Tool title="Delete page" icon={Trash2} disabled={p.pages.length <= 1} run={pageDelete} />
+              </div>
+            </>
+          )}
+          {modal === 'Help & shortcuts' && (
+            <p>
+              Double-click text to edit it. Drag the lower-right handle to resize a layer. Use the arrow keys for
+              small adjustments or hold Shift to move ten pixels. Drag pages to reorder them. Ctrl+B, Ctrl+I and
+              Ctrl+U format selected words. Escape cancels an inline edit.
+            </p>
+          )}
+          {modal === 'Text settings' && a.inspector}
+          {modal === 'More tools' && (
+            <>
+              {(['Caption', 'Resize', 'Photo', 'Packs', 'Backgrounds'] as const).map((n) => (
+                <button
+                  key={n}
+                  onClick={() => {
+                    close()
+                    advanced(n)
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+              {x.motion && <button onClick={x.motion}>Motion editor</button>}
+              <button
+                onClick={() => {
+                  close()
+                  x.schedule()
+                }}
+              >
+                Schedule post
+              </button>
+            </>
+          )}
+        </Popup>
+      )}
+    </div>
+  )
+}

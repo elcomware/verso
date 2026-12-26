@@ -1,0 +1,43 @@
+.ss .stock-picker{container:sk / inline-size;font:14px/1.45 Inter,sans-serif;letter-spacing:-.015em;color:#202124}
+.ss .stock-picker fieldset{display:grid;grid-template-columns:1fr auto;gap:12px;border:0;padding:0;margin:0;min-width:0}
+.sk-field{position:relative;display:flex;align-items:center;min-width:0}
+.sk-field svg{position:absolute;left:13px;color:#67696c}
+.ss .sk-field input[type=search]{padding-left:39px;height:40px;width:100%}
+.sk-options{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;grid-column:1/-1}
+.ss .stock-picker a{color:#253e62;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.ss .stock-picker a svg{width:13px;height:13px;vertical-align:middle;margin-left:3px}
+.sk-disclosure{margin:13px 0 18px;color:var(--sub);font-size:12px}
+.sk-alert{margin-bottom:14px;padding:8px 12px;border-radius:6px;font-size:13px;background:#fff4e0;color:#734700}
+.ss .sk-start{border-top:1px solid #e4e4e4;padding-top:16px}
+.ss .sk-start p{font-size:13px;margin:15px 0 0}
+.sk-ideas,.sk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sk-ideas{margin-top:14px}
+.ss .sk-ideas button,.ss .sk-grid button{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;position:relative;justify-content:flex-start;overflow:hidden}
+.ss .sk-ideas img,.ss .sk-grid img{width:100%;height:auto;aspect-ratio:1.85;object-fit:cover;border-radius:7px}
+.ss .sk-ideas strong{font-size:13px}
+.ss .sk-ideas button:hover img{filter:brightness(.86)}
+.sk-body{display:flex;align-items:stretch;gap:18px}
+.sk-grid{align-content:start;flex:1;overflow:auto;padding:4px;max-height:min(56vh,510px)}
+.ss .sk-grid img{aspect-ratio:1.36}
+.ss .sk-grid button[aria-pressed=true]{outline:2px solid #202124;outline-offset:2px}
+.ss .sk-grid button small{width:100%;display:block;text-overflow:ellipsis;overflow:hidden;padding:0 4px 5px;color:#47494e}
+.sk-grid button span{position:absolute;top:8px;right:8px;background:white;border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
+.sk-inspect{width:295px;display:flex;flex-direction:column;gap:7px;border-radius:10px;background:#f7f7f5;border:1px solid #e4e5e4;padding:15px;font-size:13px;overflow-wrap:anywhere}
+.sk-inspect img{width:100%;height:min(21vh,169px);object-fit:contain;background:#ebeae7;border-radius:5px;margin-bottom:5px}
+.sk-inspect strong{font-size:16px}
+.sk-inspect .sk-copy{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.ss .sk-inspect textarea{font-size:12px;padding:6px;min-height:50px}
+.ss .sk-inspect button.sb{margin-top:5px}
+.sk-pages{display:flex;align-items:center;gap:11px;justify-content:center;font-size:13px;margin-top:12px}
+.ss .sk-pages .iconbtn{border:1px solid var(--line)}
+@container sk (max-width:665px){
+ .sk-grid,.sk-ideas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sk-body{flex-direction:column}
+ .sk-inspect{width:100%}
+ .sk-grid{max-height:30vh;min-height:120px}
+ .sk-options{grid-template-columns:1fr 1fr;gap:7px}
+ .sk-options select:first-child{grid-column:1/-1}
+ .ss .sk-options select{font-size:12px;padding:6px}
+ .ss .stock-picker fieldset{gap:8px}
+ .ss .stock-picker fieldset .sb{padding:0 10px}
+}

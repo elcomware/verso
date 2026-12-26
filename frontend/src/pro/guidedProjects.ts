@@ -1,0 +1,501 @@
+import { blankPage, createProject, formats, type Page, type Project, type Format } from '../model'
+import { neutral, mix, type Brand } from '../brand'
+import { photos } from '../editions'
+import type { Layer } from '../layers'
+import { compose } from '../scene'
+
+export type Procedure = 'Steps' | 'Workflow' | 'Data' | 'Compare'
+export type Entry = { label: string; detail: string }
+export type Collection = {
+  name: string
+  sector: string
+  topic: string
+  plan: 'Free' | 'Starter' | 'Pro'
+  brand: string
+  color: string
+  images: number[]
+  title: string
+  copy: string[]
+  guide: string
+  steps: Entry[]
+}
+export function lines(input: string): Entry[] {
+  return input
+    .split(/\r?\n/)
+    .filter((s) => s.trim())
+    .map((l) => {
+      const [title, ...detail] = l.split(/[|\t]/)
+      return { label: title.trim(), detail: detail.join(' | ').trim() }
+    })
+}
+function pack(
+  name: string,
+  sector: string,
+  topic: string,
+  plan: Collection['plan'],
+  brand: string,
+  color: string,
+  images: number[],
+  title: string,
+  copy: string[],
+  guide: string,
+  steps: string,
+): Collection {
+  return {
+    name,
+    sector,
+    topic,
+    plan,
+    brand,
+    color,
+    images,
+    title,
+    copy,
+    guide,
+    steps: lines(steps.replaceAll('~', '\n')),
+  }
+}
+export const packs = [
+  pack(
+    'Hotel essentials',
+    'Hospitality',
+    'Hotels & resorts',
+    'Starter',
+    'Île Hotels',
+    '#153f33',
+    [1, 6, 2],
+    'A slower weekend.',
+    [
+      'Suites overlooking the bay',
+      'Breakfast in the courtyard',
+      'An afternoon under the palms',
+      'Book a private stay',
+    ],
+    'Your arrival guide',
+    'Confirm your stay | Check the dates in your booking email.~Bring your ID | Have your passport or ID card ready.~Meet us at reception | Check in from 3 pm at the main desk.~Collect your room key | Your host will show you to your suite.',
+  ),
+  pack(
+    'Studio collection',
+    'Retail',
+    'Furniture',
+    'Free',
+    'Forma',
+    '#ae402c',
+    [5, 7, 0],
+    'A seat of your own.',
+    ['Make room for a reading corner', 'Choose your finish', 'Settle in and take a seat'],
+    'Find your perfect fit',
+    'Measure the space | Leave enough room to move around.~Match the height | Compare the seat to your desk.~Choose a fabric | Request swatches for your room.~Confirm delivery | Pick the best date for your schedule.',
+  ),
+  pack(
+    'Campus life',
+    'Education',
+    'Admissions',
+    'Pro',
+    'Westfield',
+    '#183452',
+    [4, 7, 6],
+    'Make your mark.',
+    ['Meet our teachers', 'Tour the campus', 'Find your subjects', 'Come to open day'],
+    'How to apply',
+    'Choose a programme | Explore course options and requirements.~Prepare your documents | Include copies of your latest results.~Visit our campus | Arrange a meeting with our team.~Apply online | Submit your application before the deadline.',
+  ),
+  pack(
+    'Field to table',
+    'Hospitality',
+    'Restaurants',
+    'Free',
+    'Table No. 3',
+    '#514728',
+    [2, 6, 1],
+    'In season today.',
+    ['Fresh from the harbour', 'Local produce, seasonal plates', 'Join us for dinner'],
+    'A table for you',
+    'Choose a date | Select lunch or dinner.~Tell us about your party | Include dietary requirements.~Confirm your booking | Check your inbox for your reservation.',
+  ),
+  pack(
+    'The ritual',
+    'Wellness',
+    'Skin care',
+    'Pro',
+    'Neroli',
+    '#89512b',
+    [3, 0, 6],
+    'A gentler routine.',
+    ['The morning ritual', 'Behind the formula', 'Explore our collection'],
+    'Refill your bottle',
+    'Bring your empty bottle | Take it to any of our stores.~Choose a refill | Explore the fragrance collection.~Leave the rest to us | Our team will prepare your bottle.',
+  ),
+  pack(
+    'Inside the studio',
+    'Arts',
+    'Makers & workshops',
+    'Starter',
+    'Workshop',
+    '#623731',
+    [0, 5, 7],
+    'Shaped by hand.',
+    ['Start with a ball of clay', 'Feel the wheel turn', 'Shape your own vessel', 'Join our next session'],
+    'Your first workshop',
+    'Book a seat | Choose a suitable date.~Dress for making | Bring comfortable clothes.~Learn the basics | Our team will demonstrate each step.~Collect your work | We will contact you after firing.',
+  ),
+  pack(
+    'Field report',
+    'Nonprofit',
+    'Community projects',
+    'Free',
+    'Field Notes',
+    '#355643',
+    [6, 4, 7],
+    'A year in the field.',
+    ['Where the work began', 'Voices from the community', 'What comes next'],
+    'Start a local project',
+    'Listen | Invite local partners to share their priorities.~Build a plan | Agree on roles and realistic dates.~Collect feedback | Meet again to check the results.',
+  ),
+  pack(
+    'Learning together',
+    'Education',
+    'Teacher development',
+    'Starter',
+    'Teaching Lab',
+    '#203f58',
+    [4, 0, 7],
+    'What changed in class?',
+    ['Observe one lesson', 'Ask a colleague', 'Try a new approach', 'Reflect on progress'],
+    'Observe a lesson',
+    'Agree on a focus | Select a single question to explore.~Watch and listen | Collect concrete examples of learning.~Share feedback | Compare what each observer noticed.~Follow up | Pick one change for next week.',
+  ),
+  pack(
+    'Open house',
+    'Real estate',
+    'Property tours',
+    'Pro',
+    'Habitat',
+    '#533524',
+    [7, 1, 5],
+    'A closer look.',
+    ['Step into the courtyard', 'Explore the living spaces', 'View the neighbourhood'],
+    'Plan your visit',
+    'Select a property | Save the locations you like.~Request a tour | Send us your available dates.~Meet your agent | Confirm the address and meeting point.',
+  ),
+]
+// The free sample has its own copy. Paid packages have independent content and proof sheets.
+export const editorial: Collection = {
+  ...packs[0],
+  name: 'Coastal editorial',
+  plan: 'Free',
+  copy: [
+    'Wake up by the water',
+    'Follow the trail at sunrise',
+    'Stay for the local catch',
+    'Plan your island escape',
+  ],
+}
+export const presets: Record<Procedure, Entry[]> = {
+  Steps: editorial.steps,
+  Workflow: lines(
+    'Booking confirmed? | Check the reservation number.\nCheck in | Confirm identity at reception.\nFind a booking | Contact the reservations desk.',
+  ),
+  Data: lines('Direct bookings | 48\nTravel agents | 32\nReferrals | 20'),
+  Compare: lines(
+    'Courtyard suite | Garden view and private terrace.\nOcean suite | Sea view and direct beach access.',
+  ),
+}
+export const procedureNames: Record<Procedure, string> = {
+  Steps: editorial.guide,
+  Workflow: 'Guest check-in',
+  Data: 'Sample bookings',
+  Compare: 'Choose your suite',
+}
+export function sampleBrand(item: Collection): Brand {
+  return {
+    ...neutral,
+    name: item.brand,
+    ink: item.color,
+    accent: item.color,
+    paper: '#F9F5EE',
+    heading: 'LiberationSerif',
+  }
+}
+export function shot(pack: Collection, index: number) {
+  return photos[pack.images[index % pack.images.length]][1]
+}
+export function canUse(pack: Collection, pro: boolean) {
+  return pack.plan === 'Free' || pro
+}
+
+export type Design = {
+  title: string
+  rows: Entry[]
+  kit: Brand
+  pack: Collection
+  picture: string
+  format: Format
+  kind?: Procedure
+}
+const block = (id: string, x: number, y: number, w: number, h: number, ink: string, opacity = 1): Layer => ({
+  id,
+  kind: 'box',
+  x,
+  y,
+  w,
+  h,
+  ink,
+  opacity,
+})
+const picture = (photo: string, h: number): Layer => ({
+  id: 'image',
+  name: 'Photograph',
+  kind: 'image',
+  photo,
+  x: 0,
+  y: 0,
+  w: 1,
+  h,
+})
+function layout(input: Design, title: string, body: string, label: string, light: boolean) {
+  const { kit, format } = input
+  const p = blankPage(kit)
+  const words = {
+    ...p.en,
+    title,
+    body,
+    label,
+    caption: [title, body].filter(Boolean).join('\n\n'),
+    alt: [title, body].filter(Boolean).join('. '),
+  }
+  const layers: Layer[] = []
+  const page: Page = { ...p, light, logo: kit.logo ? 'full' : 'none', en: words, fr: { ...words }, layers }
+  const capacity = new Map<string, number>()
+  const text = (
+    id: string,
+    str: string,
+    x: number,
+    y: number,
+    w: number,
+    size: number,
+    maxHeight: number,
+    opt: Partial<Layer> = {},
+  ) => {
+    layers.push({
+      id,
+      name: id,
+      kind: 'text',
+      en: str,
+      fr: str,
+      x,
+      y,
+      w,
+      size,
+      leading: 1.1,
+      tracking: 0,
+      ...opt,
+    })
+    capacity.set(id, maxHeight)
+  }
+  const mark = (ink: string) => {
+    if (kit.logo) layers.push({ id: 'logo', kind: 'brand', name: 'Logo', x: 0.06, y: 0.035, w: 0.25 })
+    else if (label) text('Brand', label, 0.065, 0.05, 0.84, 28, 0.07, { field: 'label', tracking: 3, ink })
+  }
+  // Fit the same measured text used in exports. Never truncate user content.
+  const finish = () => {
+    for (let pass = 0; pass < 20; pass++) {
+      const scene = compose(page, format, 'en')
+      let changed = false
+      for (const item of scene.items) {
+        const limit = capacity.get(item.l.id)
+        if (!limit || item.h <= scene.h * limit || !item.raw || item.size <= 14) continue
+        item.l.size = Math.max(14, Math.floor(item.size * 0.88))
+        changed = true
+      }
+      if (!changed) break
+    }
+    return page
+  }
+  return { text, mark, layers, finish }
+}
+function slide(input: Design, index: number, entry: Entry) {
+  const { kit, pack, rows } = input
+  const isLast = index > 0 && index === rows.length
+  const inset = index % 2 === 1 && !isLast
+  const label = kit.name === neutral.name ? '' : kit.name.toUpperCase()
+  const { text, mark, layers, finish } = layout(input, entry.label, entry.detail, label, inset)
+  const ink = inset ? kit.ink : isLast ? kit.paper : '#FFFFFF'
+  if (!isLast) {
+    const photo = index === 0 && input.picture ? input.picture : shot(pack, Math.max(0, index - 1))
+    if (inset) layers.push({ ...picture(photo, 0.4), x: 0.065, w: 0.87, y: 0.15 })
+    else layers.push(picture(photo, 1), block('Shade', 0, 0, 1, 1, '#100F0B', 0.32))
+  }
+  mark(ink)
+  const x = 0.065,
+    y = isLast ? 0.26 : inset ? 0.59 : entry.detail ? 0.43 : 0.595
+  const stop = entry.detail ? (inset ? 0.755 : 0.68) : 0.88
+  const lastWord = entry.label.lastIndexOf(' ') + 1
+  const italic =
+    lastWord && kit.heading === 'LiberationSerif'
+      ? [{ from: lastWord, to: entry.label.length, italic: true }]
+      : []
+  text('Headline', entry.label, x, y, 0.87, index ? 114 : 165, stop - y, {
+    field: 'title',
+    face: kit.heading === 'LiberationSerif' ? 'CormorantGaramond' : (kit.heading ?? kit.font),
+    ink,
+    bold: kit.heading !== 'LiberationSerif',
+    leading: 0.95,
+    tracking: -2,
+    runs: { en: italic, fr: italic },
+  })
+  if (entry.detail)
+    text('Detail', entry.detail, x, stop + 0.012, 0.85, 42, 0.89 - stop, { field: 'body', ink, bold: false })
+  text(
+    'Page-number',
+    String(index + 1).padStart(2, '0') + '   /   ' + String(rows.length + 1).padStart(2, '0'),
+    x,
+    0.917,
+    0.78,
+    26,
+    0.06,
+    { ink, tracking: 3 },
+  )
+  return finish()
+}
+
+function graphic(input: Design) {
+  const { kit, title, rows, format, pack, picture: cover, kind } = input,
+    ink = kit.ink,
+    paper = kit.paper
+  const { mark, text, layers, finish } = layout(
+    input,
+    title,
+    rows.map((r) => [r.label, r.detail].filter(Boolean).join(' — ')).join('\n'),
+    kit.name === neutral.name ? '' : kit.name.toUpperCase(),
+    true,
+  )
+  const tint = mix(paper, ink, 0.09)
+  layers.push(picture(cover || shot(pack, 0), 0.29), block('Shade', 0, 0, 1, 0.29, '#11140F', 0.4))
+  mark('#FFFFFF')
+  text('Headline', title, 0.06, 0.15, 0.88, 113, 0.125, {
+    field: 'title',
+    ink: '#FFFFFF',
+    bold: false,
+    face: kit.heading === 'LiberationSerif' ? 'CormorantGaramond' : (kit.heading ?? kit.font),
+    tracking: -2,
+  })
+  const heading = (j: number, x: number, y: number, w: number, h: number, size = 38, center = false) => {
+    const row = rows[j]
+    const align = center ? 'center' : 'left'
+    text('Step-' + (j + 1), row.label, x, y, w, size, row.detail ? h * 0.43 : h, { ink, align })
+    if (row.detail)
+      text('Note-' + (j + 1), row.detail, x, y + h * 0.45, w, size * 0.8, h * 0.52, {
+        ink,
+        bold: false,
+        align,
+      })
+  }
+  if (kind === 'Workflow') {
+    layers.push(
+      block('Decision', 0.17, 0.335, 0.66, 0.15, tint),
+      block('Stem', 0.495, 0.485, 0.01, 0.062, ink),
+      block('Split', 0.257, 0.54, 0.486, 0.005, ink),
+    )
+    heading(0, 0.18, 0.356, 0.64, 0.113, 43, true)
+    for (let j = 0; j < 2; j++) {
+      const x = 0.055 + j * 0.484
+      layers.push(
+        block('Path-' + j, x + 0.202, 0.54, 0.01, 0.06, ink),
+        block('Action-' + j, x, 0.6, 0.407, 0.27, tint),
+      )
+      text('Branch-' + j, j ? 'NO' : 'YES', x, 0.624, 0.407, 26, 0.04, { align: 'center', tracking: 3 })
+      heading(j + 1, x + 0.02, 0.674, 0.367, 0.176, 39, true)
+    }
+  } else if (kind === 'Compare') {
+    rows.forEach((r, j) => {
+      const x = 0.05 + 0.47 * j
+      layers.push(block('Option-' + j, x, 0.354, 0.43, 0.51, tint))
+      text('Option-name-' + j, r.label, x + 0.03, 0.425, 0.37, 65, 0.16, {
+        face: kit.heading ?? kit.font,
+        bold: false,
+      })
+      layers.push(block('Rule-' + j, x + 0.03, 0.6, 0.37, 0.002, ink))
+      text('Details-' + j, r.detail, x + 0.03, 0.636, 0.37, 37, 0.195, { bold: false })
+    })
+  } else {
+    const height = 0.56 / rows.length,
+      max = Math.max(...rows.map((r) => Number(r.detail) || 0), 1)
+    const ratio = formats[format][0] / formats[format][1]
+    if (kind === 'Steps' && rows.length > 1)
+      layers.push(
+        block(
+          'Connector',
+          0.112,
+          0.33 + height * 0.43,
+          0.01,
+          height * (rows.length - 1),
+          mix(ink, paper, 0.65),
+        ),
+      )
+    rows.forEach((row, j) => {
+      const top = 0.33 + j * height,
+        center = top + height * 0.43
+      if (kind === 'Data') {
+        const amount = Number(row.detail)
+        text('Category-' + j, row.label, 0.06, top, 0.62, 43, height * 0.38)
+        text('Value-' + j, row.detail, 0.69, top, 0.25, 40, height * 0.38, { align: 'right' })
+        layers.push(block('Track-' + j, 0.06, top + height * 0.5, 0.88, height * 0.19, tint))
+        if (Number.isFinite(amount) && amount > 0)
+          layers.push(
+            block(
+              'Bar-' + j,
+              0.06,
+              top + height * 0.5,
+              Math.max(0.01, (0.88 * amount) / max),
+              height * 0.19,
+              ink,
+            ),
+          )
+      } else {
+        const diameter = Math.min(0.108, (height * 0.78) / ratio)
+        layers.push({
+          ...block(
+            'Point-' + j,
+            0.117 - diameter / 2,
+            center - (diameter * ratio) / 2,
+            diameter,
+            diameter * ratio,
+            ink,
+          ),
+          kind: 'ellipse',
+        })
+        const size = Math.floor(diameter * 340)
+        text(
+          'Number-' + j,
+          String(j + 1).padStart(2, '0'),
+          0.063,
+          center - (size * ratio) / 2160,
+          0.108,
+          size,
+          0.055,
+          { align: 'center', ink: paper },
+        )
+        const h = Math.min(0.115, height * 0.86)
+        heading(j, 0.215, center - h / 2, 0.72, h, 42)
+      }
+    })
+  }
+  layers.push(block('Footer-rule', 0.06, 0.91, 0.88, 0.002, mix(ink, paper, 0.7)))
+  text('Footer', kit.name === neutral.name ? '' : kit.name.toUpperCase(), 0.06, 0.935, 0.55, 24, 0.045, {
+    tracking: 2,
+  })
+  text('Type', kind!.toUpperCase(), 0.69, 0.935, 0.25, 24, 0.045, { align: 'right', tracking: 2 })
+  return finish()
+}
+export function materialize(input: Design, carousel: boolean): Project {
+  const { title, format, rows } = input
+  const slides =
+    input.kind === 'Workflow'
+      ? rows.map((r, i) => ({ ...r, label: i === 0 ? r.label : (i === 1 ? 'Yes — ' : 'No — ') + r.label }))
+      : rows
+  const pages = carousel
+    ? [{ label: title, detail: '' }, ...slides].map((row, j) => slide(input, j, row))
+    : [graphic(input)]
+  return { ...createProject(), format, name: title.trim().slice(0, 78) || 'Untitled design', pages }
+}

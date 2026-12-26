@@ -3,8 +3,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"github.com/elcomware/social-studio/internal/accountbridge"
@@ -101,7 +104,8 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	other := launch(t.TempDir(), "web", "other@example.org")
 	guest := launch(t.TempDir(), "web", "")
 	doc := project.Project{ID: "post", Schema: 2, Name: "Android draft", Locale: "fr", Format: "portrait", Pages: []project.Page{{
-		ID: "cover", Duration: 5, Zoom: 100, Size: 82, Align: "left", Logo: "none", Accent: "silver",
+		Timing: &project.Timing{Effect: "None", Phase: "In", Ease: "Linear", Seconds: 1, Scale: 100, Brightness: 100, Contrast: 100, Saturation: 100, Speed: 1, Keys: []project.ScaleKey{}, Source: &project.VideoSource{Asset: "original", Seconds: 10}},
+		ID:     "cover", Duration: 5, Zoom: 100, Size: 82, Align: "left", Logo: "none", Accent: "silver",
 		EN: project.Copy{Title: "First"}, FR: project.Copy{Title: "Édition"},
 	}}}
 	list := func(d *testDevice, state string) []project.Summary {
@@ -131,13 +135,39 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if len(list(linux, "synced")) != 0 {
 		t.Fatal("transferred local-only project")
 	}
+	const path = "project-sources/post/video-original/"
+	phone.call("GET", path+"-1", "", 404)
 	consent(phone, 1, true, "synced")
+	first := bytes.Repeat([]byte{99}, projectsync.Chunk)
+	last := []byte("test source tail")
+	a, b := sha256.Sum256(first), sha256.Sum256(last)
+	sum := sha256.Sum256(append(a[:], b[:]...))
+	piece := projectsync.Piece{Metadata: projectsync.Metadata{MIME: "video/webm", Hash: hex.EncodeToString(sum[:]), Size: len(first) + len(last)}, Data: first}
+	phone.call("PUT", "project-sources/post/video-unknown/0", wire(t, piece), 404)
+	lostACK.Store(true)
+	phone.call("PUT", path+"0", wire(t, piece), 500)
+	if decodeSync[projectsync.Piece](t, phone.call("GET", path+"-1", "", 200)).Next != 1 {
+		t.Fatal("lost acknowledged offset")
+	}
+	phone.transfer("PUT", path+"0", wire(t, piece), "", 0)
+	phone.call("GET", path+"0", "", 404)
+	piece.Data = []byte("bad source bytes")
+	phone.call("PUT", path+"1", wire(t, piece), 400)
+	piece.Data = last
+	phone.transfer("PUT", path+"1", wire(t, piece), "", 0)
+	piece.Data = bytes.Repeat([]byte{88}, projectsync.Chunk)
+	phone.call("PUT", path+"0", wire(t, piece), 409)
+	other.call("GET", path+"0", "", 404)
+
 	if len(list(other, "synced")) != 0 {
 		t.Fatal("another account saw a project")
 	}
 	other.call("GET", "projects/post", "", 404)
 	if len(list(linux, "synced")) != 1 {
 		t.Fatal("missing Linux project")
+	}
+	if got := decodeSync[projectsync.Piece](t, linux.transfer("GET", path+"0", "", "", 0)); !bytes.Equal(got.Data, first) {
+		t.Fatal("first piece changed")
 	}
 	v := load(linux)
 	if v.Pages[0].FR.Title != "Édition" {
@@ -147,6 +177,9 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	save(linux, v, "synced")
 	if len(list(web, "synced")) != 1 || load(web).Name != v.Name {
 		t.Fatal("web did not resume Linux edit")
+	}
+	if got := decodeSync[projectsync.Piece](t, web.transfer("GET", path+"1", "", "", 0)); !bytes.Equal(got.Data, last) {
+		t.Fatal("last piece changed")
 	}
 	if list(phone, "synced")[0].Name != v.Name {
 		t.Fatal("phone did not resume Linux edit")
@@ -195,6 +228,7 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	}
 	v = load(phone)
 	consent(phone, v.Revision, false, "local")
+	phone.call("GET", path+"-1", "", 404)
 	v.Name = "Personal copy"
 	save(phone, v, "local")
 	if list(phone, "synced")[0].Name != "Personal copy" {
@@ -209,6 +243,10 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 		t.Fatal("delete not synced")
 	}
 	web.call("GET", "projects/post", "", 404)
+	var remaining int
+	if err := db.QueryRow("SELECT count(*) FROM source_pieces WHERE project='post'").Scan(&remaining); err != nil || remaining != 0 {
+		t.Fatal("deleted source retained")
+	}
 	if load(phone).Name != v.Name {
 		t.Fatal("deleted paused project")
 	}

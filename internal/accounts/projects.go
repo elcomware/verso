@@ -45,6 +45,10 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		return
 	}
 	id := strings.TrimPrefix(r.URL.Path, "/v1/projects/")
+	if strings.Contains(id, "/") {
+		s.source(w, r, user, strings.Split(id, "/"), fail)
+		return
+	}
 	if !project.ValidID(id) {
 		invalid()
 		return

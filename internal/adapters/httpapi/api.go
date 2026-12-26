@@ -39,6 +39,7 @@ func Mount(mux *http.ServeMux, service application.Projects, syncer *projectsync
 		}
 	}
 	if syncer != nil {
+		mountSources(mux, syncer)
 		mux.HandleFunc("GET /api/project-sync/{id}", func(w http.ResponseWriter, r *http.Request) {
 			info, err := syncer.Info(r.Context(), r.PathValue("id"))
 			reply(w, info, err)

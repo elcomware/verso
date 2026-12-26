@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
 	_ "image/png"
 	"net/http"
+	"time"
 
 	"github.com/elcomware/social-studio/internal/media/core"
 )
@@ -30,8 +32,11 @@ func (i *images) Preview(ctx context.Context, c core.Candidate) (string, error) 
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
-	data, w, h, err := i.read(ctx, c.Preview, 2<<20, 3_000_000, 300, 74)
-	if err != nil || w < 16 || h < 16 {
+	data, w, h, err := i.rendition(ctx, c.Preview, c.PreviewFallback, 2<<20, 3_000_000, 300, 74)
+	if err != nil {
+		return "", err
+	}
+	if w < 16 || h < 16 {
 		return "", unavailable
 	}
 	return data, nil
@@ -43,7 +48,23 @@ func (i *images) Import(ctx context.Context, c core.Candidate) (string, int, int
 	case <-ctx.Done():
 		return "", 0, 0, ctx.Err()
 	}
-	return i.read(ctx, c.Original, 12<<20, 16_000_000, 1920, 89)
+	return i.rendition(ctx, c.Original, c.ImportFallback, 12<<20, 16_000_000, 1920, 89)
+}
+
+// Give an approved alternative a chance on slow connections. Both reads
+// share one slot and deadline. Never follow redirects or use an original
+// as a search thumbnail.
+func (i *images) rendition(ctx context.Context, primary, fallback string, maxBytes int64, maxPixels, longest, quality int) (string, int, int, error) {
+	if fallback == "" || primary == fallback {
+		return i.read(ctx, primary, maxBytes, maxPixels, longest, quality)
+	}
+	budget, cancel := context.WithTimeout(ctx, 7*time.Second)
+	data, w, h, err := i.read(budget, primary, maxBytes, maxPixels, longest, quality)
+	cancel()
+	if err == nil || ctx.Err() != nil || errors.Is(err, core.ErrDenied) || errors.Is(err, core.ErrLimited) || errors.Is(err, core.ErrBusy) {
+		return data, w, h, err
+	}
+	return i.read(ctx, fallback, maxBytes, maxPixels, longest, quality)
 }
 
 // No browser-supplied URLs, bearer tokens, cookies or headers are forwarded.

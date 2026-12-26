@@ -88,7 +88,7 @@ func mount(mux *http.ServeMux, keys credentials, transport http.RoundTripper) {
 				write(w, 429, map[string]string{"error": "Another image request is in progress. Try again shortly."})
 				return
 			}
-			ctx, cancel := context.WithTimeout(r.Context(), 19*time.Second)
+			ctx, cancel := context.WithTimeout(r.Context(), 24*time.Second)
 			defer cancel()
 			v, err := op(ctx, r)
 			if err == nil {

@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/elcomware/social-studio/internal/media/core"
 )
@@ -55,10 +56,16 @@ func get(ctx context.Context, client *http.Client, endpoint, accept, key string,
 	}
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Accept", accept)
+	if req.URL.Host == "api.artic.edu" || req.URL.Host == "www.artic.edu" {
+		req.Header.Set("AIC-User-Agent", userAgent)
+	}
 	if key != "" {
 		req.Header.Set("Authorization", key)
 	}
 	res, err := client.Do(req)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return nil, context.DeadlineExceeded
+	}
 	if err != nil {
 		return nil, unavailable
 	}
@@ -67,8 +74,13 @@ func get(ctx context.Context, client *http.Client, endpoint, accept, key string,
 }
 
 func readResponse(res *http.Response, maxBytes int64) ([]byte, error) {
-	if res.StatusCode == http.StatusTooManyRequests {
+	switch res.StatusCode {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return nil, core.ErrDenied
+	case http.StatusTooManyRequests:
 		return nil, core.ErrLimited
+	case http.StatusServiceUnavailable:
+		return nil, core.ErrBusy
 	}
 	if res.StatusCode != http.StatusOK || res.ContentLength > maxBytes {
 		return nil, unavailable
@@ -167,6 +179,25 @@ func openverseOrigin(original, page string) bool {
 	}
 }
 
+// The indexer's thumbnail can fail even when the source image is online.
+// Derive only documented, reduced versions of the same licensed image.
+// Reject arbitrary image URLs, queries and Flickr original-size secrets.
+var flickrImage = regexp.MustCompile(`^(https://live\.staticflickr\.com/[0-9]+/[0-9]+_[a-f0-9]+)(?:_[bchzk])?\.jpg$`)
+var commonsImage = regexp.MustCompile(`^https://upload\.wikimedia\.org/wikipedia/commons/([a-f0-9]/[a-f0-9]{2})/([^/?#]+\.(?:[jJ][pP][eE]?[gG]|[pP][nN][gG]))$`)
+
+func openversePreview(original string) string {
+	if m := flickrImage.FindStringSubmatch(original); m != nil {
+		return m[1] + "_n.jpg"
+	}
+	if m := commonsImage.FindStringSubmatch(original); m != nil {
+		name, err := url.PathUnescape(m[2])
+		if err == nil && !strings.ContainsAny(name, "/\\") {
+			return "https://upload.wikimedia.org/wikipedia/commons/thumb/" + m[1] + "/" + m[2] + "/330px-" + m[2]
+		}
+	}
+	return ""
+}
+
 func openverse(ctx context.Context, p provider, q core.Query, size int) ([]core.Candidate, bool, error) {
 	args := url.Values{"q": {q.Text}, "page": {strconv.Itoa(q.Page)}, "page_size": {strconv.Itoa(size)}, "license": {map[string]string{"all": "cc0,pdm,by", "public": "cc0,pdm", "by": "by"}[q.License]}, "mature": {"false"}, "source": {"flickr,wikimedia,wordpress,stocksnap"}}
 	if aspect := map[string]string{"landscape": "wide", "portrait": "tall", "square": "square"}[q.Orientation]; aspect != "" {
@@ -196,7 +227,7 @@ func openverse(ctx context.Context, p provider, q core.Query, size int) ([]core.
 		}
 		c := core.Candidate{
 			Item:    core.Item{Title: title(v.Title), Author: clean(v.Creator, 200), Width: v.Width, Height: v.Height, SourceURL: v.Page},
-			Preview: openverseURL + v.ID + "/thumb/", Original: v.URL,
+			Preview: openverseURL + v.ID + "/thumb/", Original: v.URL, PreviewFallback: openversePreview(v.URL),
 		}
 		if !licensed(&c, v.License, v.LicenseVersion) {
 			continue
@@ -217,9 +248,9 @@ func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.
 		"action": {"query"}, "format": {"json"}, "formatversion": {"2"}, "generator": {"search"}, "gsrsearch": {q.Text + " filetype:bitmap"}, "gsrnamespace": {"6"}, "gsrlimit": {strconv.Itoa(size)}, "gsroffset": {strconv.Itoa((q.Page - 1) * size)},
 		"prop": {"imageinfo"}, "iiprop": {"url|size|mime|extmetadata"}, "iiurlwidth": {"330"}, "iiextmetadatafilter": {"Artist|Attribution|Restrictions|LicenseShortName|LicenseUrl"}, "iiextmetadatalanguage": {"en"},
 	}
-	var resp struct {
+	type commonsPage struct {
 		Continue json.RawMessage
-		Error    json.RawMessage
+		Error    *struct{ Code string }
 		Query    struct {
 			Pages []struct {
 				Title         string
@@ -232,11 +263,40 @@ func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.
 			}
 		}
 	}
+	var resp commonsPage
 	if err := p.request(ctx, commonsURL+"w/api.php", args, &resp); err != nil {
 		return nil, false, err
 	}
-	if len(resp.Error) > 0 {
-		return nil, false, unavailable
+	// Commons returns HTTP 200 even for a Cirrus overload. On the first
+	// page we can still search its filename index with the exact phrase.
+	// Never switch providers or retry a refused or rate-limited request.
+	prefix := resp.Error != nil && resp.Error.Code == "cirrussearch-too-busy-error"
+	if prefix && q.Page == 1 && ctx.Err() == nil {
+		name := []rune(strings.TrimSpace(q.Text))
+		if len(name) == 0 {
+			return nil, false, core.ErrInvalid
+		}
+		name[0] = unicode.ToUpper(name[0])
+		args.Set("generator", "allimages")
+		for _, key := range []string{"gsrsearch", "gsrnamespace", "gsrlimit", "gsroffset"} {
+			args.Del(key)
+		}
+		args.Set("gaiprefix", string(name))
+		args.Set("gailimit", strconv.Itoa(size))
+		resp = commonsPage{}
+		if err := p.request(ctx, commonsURL+"w/api.php", args, &resp); err != nil {
+			return nil, false, err
+		}
+	}
+	if resp.Error != nil {
+		switch resp.Error.Code {
+		case "ratelimited":
+			return nil, false, core.ErrLimited
+		case "cirrussearch-too-busy-error", "maxlag":
+			return nil, false, core.ErrBusy
+		default:
+			return nil, false, unavailable
+		}
 	}
 	var entries []core.Candidate
 	pages := resp.Query.Pages
@@ -282,7 +342,11 @@ func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.
 		}
 		entries = append(entries, c)
 	}
-	return entries, len(resp.Continue) > 0, nil
+	// Filename pagination needs a continuation token, not the search offset.
+	if prefix && len(entries) == 0 {
+		return nil, false, core.ErrBusy
+	}
+	return entries, !prefix && len(resp.Continue) > 0, nil
 }
 
 func artic(ctx context.Context, p provider, q core.Query, size int) ([]core.Candidate, bool, error) {
@@ -315,6 +379,8 @@ func artic(ctx context.Context, p provider, q core.Query, size int) ([]core.Cand
 		c := core.Candidate{
 			Item:    core.Item{Title: title(v.Title), Author: clean(v.Artist, 180), Width: v.Thumbnail.Width, Height: v.Thumbnail.Height, SourceURL: articURL + "artworks/" + strconv.Itoa(v.ID)},
 			Preview: img + "400,/0/default.jpg", Original: img + "1686,/0/default.jpg",
+			// The museum recommends 843 as its widely cached IIIF size.
+			PreviewFallback: img + "843,/0/default.jpg", ImportFallback: img + "843,/0/default.jpg",
 		}
 		licensed(&c, "pdm", "")
 		c.Attribution += " · Art Institute of Chicago"

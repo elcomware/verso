@@ -50,7 +50,8 @@ type Item struct {
 
 type Candidate struct {
 	Item
-	Class, Preview, Original string
+	Class, Preview, Original        string
+	PreviewFallback, ImportFallback string
 }
 
 func (q Query) Matches(c Candidate) bool {
@@ -128,6 +129,8 @@ var (
 	ErrExpired = errors.New("This selection expired. Search again to refresh it.")
 	ErrImage   = errors.New("The original could not be imported as a supported image. Choose another image.")
 	ErrLimited = errors.New("search quota reached")
+	ErrDenied  = errors.New("provider declined the request")
+	ErrBusy    = errors.New("provider is busy")
 )
 
 func (catalog Catalog) Sources() []Source {
@@ -173,10 +176,14 @@ func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
 		return out, err
 	}
 
+	type preview struct {
+		candidate Candidate
+		err       error
+	}
 	type feed struct {
 		provider Provider
 		index    int
-		entries  []Candidate
+		entries  []preview
 		more     bool
 		err      error
 	}
@@ -209,37 +216,94 @@ func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
 	if len(feeds) > 1 {
 		size = 4
 	}
+	// A slow search must not use up the other providers' preview budget.
+	// Start each feed's bounded thumbnails as soon as that feed returns.
 	var searches sync.WaitGroup
 	for i := range feeds {
 		f := &feeds[i]
 		searches.Go(func() {
-			deadline, cancel := context.WithTimeout(ctx, 7*time.Second)
-			defer cancel()
+			deadline, cancel := context.WithTimeout(ctx, 11*time.Second)
 			query := q
 			query.Source = out.Sources[f.index].ID
 			if deadline.Err() != nil {
 				f.err = deadline.Err()
+				cancel()
 				return
 			}
-			f.entries, f.more, f.err = f.provider.Search(deadline, query, size)
+			entries, more, err := f.provider.Search(deadline, query, size)
+			cancel()
+			f.more, f.err = more, err
+			if err != nil {
+				return
+			}
+			seen := make(map[string]bool)
+			for _, c := range entries {
+				if !q.Matches(c) || seen[c.Original] {
+					continue
+				}
+				seen[c.Original] = true
+				c.Source = query.Source
+				c.Thumbnail, c.DataURL = "", ""
+				f.entries = append(f.entries, preview{candidate: c})
+				if len(f.entries) == size {
+					break
+				}
+			}
+			var previews sync.WaitGroup
+			for j := range f.entries {
+				p := &f.entries[j]
+				previews.Go(func() {
+					p.candidate.Thumbnail, p.err = catalog.Images.Preview(ctx, p.candidate)
+				})
+			}
+			previews.Wait()
 		})
 	}
 	searches.Wait()
-	var failures int
-	for i, f := range feeds {
-		if f.err != nil || ctx.Err() != nil {
-			failures++
+
+	// Interleave in the user's source order, not network completion order.
+	// Only a usable preview can suppress the same photo from a later feed.
+	seen := make(map[string]bool)
+	for range size {
+		before := len(out.Items)
+		for i := range feeds {
+			f := &feeds[i]
 			summary := &out.Sources[f.index]
-			summary.Status = "error"
-			summary.Message = "Temporarily unavailable."
-			if errors.Is(f.err, ErrLimited) {
-				summary.Message = "Request limit reached. Try again later."
+			for len(f.entries) > 0 {
+				entry := f.entries[0]
+				f.entries = f.entries[1:]
+				c := entry.candidate
+				if seen[c.Original] {
+					continue
+				}
+				if entry.err != nil || c.Thumbnail == "" {
+					summary.Message = sourceMessage(entry.err, "Some previews were unavailable.")
+					continue
+				}
+				seen[c.Original] = true
+				c.ID = catalog.References.Remember(c)
+				out.Items = append(out.Items, c.Item)
+				summary.Count++
+				break
 			}
-			// Transport errors can include keys and URLs. Expose only fixed text.
-			out.Warnings = append(out.Warnings, f.provider.Source().Name+" · "+summary.Message)
-			feeds[i].entries = nil
+		}
+		if len(out.Items) == before {
+			break
+		}
+	}
+	failures := 0
+	for _, f := range feeds {
+		summary := &out.Sources[f.index]
+		if f.err != nil {
+			failures++
+			summary.Status = "error"
+			summary.Message = sourceMessage(f.err, "Temporarily unavailable.")
 		} else if f.more && q.Page < 20 {
 			out.More = true
+		}
+		if summary.Message != "" && summary.Count == 0 {
+			summary.Status = "error"
+			out.Warnings = append(out.Warnings, f.provider.Source().Name+" · "+summary.Message)
 		}
 	}
 	if failures == len(feeds) {
@@ -248,68 +312,23 @@ func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
 		}
 		return out, ErrOffline
 	}
-
-	// Take one eligible candidate per source per round, skipping duplicates
-	// and licence or shape mismatches before moving on to the next provider.
-	type preview struct {
-		candidate Candidate
-		index     int
-	}
-	var pending []preview
-	seen := make(map[string]bool)
-	for range size {
-		before := len(pending)
-		for i := range feeds {
-			f := &feeds[i]
-			for len(f.entries) > 0 {
-				c := f.entries[0]
-				f.entries = f.entries[1:]
-				if !q.Matches(c) || seen[c.Original] {
-					continue
-				}
-				seen[c.Original] = true
-				c.Source = out.Sources[f.index].ID
-				c.Thumbnail, c.DataURL = "", ""
-				pending = append(pending, preview{c, f.index})
-				break
-			}
-		}
-		if len(pending) == before {
-			break
-		}
-	}
-	// Fetch only this page, never prefetch originals or future result pages.
-	var previews sync.WaitGroup
-	for i := range pending {
-		previews.Go(func() {
-			c := &pending[i].candidate
-			if thumb, err := catalog.Images.Preview(ctx, *c); err == nil {
-				c.Thumbnail = thumb
-			}
-		})
-	}
-	previews.Wait()
-	for _, p := range pending {
-		c := p.candidate
-		summary := &out.Sources[p.index]
-		if c.Thumbnail == "" {
-			summary.Message = "Some previews were unavailable."
-			continue
-		}
-		c.ID = catalog.References.Remember(c)
-		out.Items = append(out.Items, c.Item)
-		summary.Count++
-	}
-	if len(out.Items) < len(pending) {
-		for i, s := range out.Sources {
-			if s.Status == "ok" && s.Count == 0 && s.Message != "" {
-				out.Sources[i].Status = "error"
-				out.Sources[i].Message = "Previews could not be loaded."
-			}
-		}
-		out.Warnings = append(out.Warnings, "Some previews were unavailable. Try another page or source.")
-	}
 	return out, nil
+}
+
+// Never forward transport errors, upstream HTML or URLs with credentials.
+func sourceMessage(err error, fallback string) string {
+	switch {
+	case errors.Is(err, ErrLimited):
+		return "Request limit reached. Try again later."
+	case errors.Is(err, ErrDenied):
+		return "The provider declined this request."
+	case errors.Is(err, ErrBusy):
+		return "The provider is busy. Try again later."
+	case errors.Is(err, context.DeadlineExceeded):
+		return "Timed out. Try again on a stronger connection."
+	default:
+		return fallback
+	}
 }
 
 func (catalog Catalog) Import(ctx context.Context, id string) (Item, error) {

@@ -1301,8 +1301,9 @@
       "points": 5,
       "dependencies": "EW-029, EW-077",
       "acceptance": "Select a template and ratio, edit copy and switch its approved background. Locked brand elements remain protected with touch controls.",
-      "status": "Backlog",
-      "evidence": "A responsive web view is insufficient to verify protected template editing with native touch controls."
+      "status": "Review",
+      "evidence": "On a 360 px touch browser, a personal template opened as an independent story. Edited the title and switched the background to the kit paper colour. Kit changes skipped the locked logo page and left both earlier designs unchanged. Native touch and formal team approval remain open.",
+      "verification": "brand-guards, brand-selection, kits and personal-template browser suites. The page picker, preview and bulk kit application share the same protection for locked brand layers. This is an editing safeguard, not team authorisation."
     },
     {
       "id": "EW-082",
@@ -1314,8 +1315,9 @@
       "points": 5,
       "dependencies": "EW-079, EW-081",
       "acceptance": "Handle orientation, permission denial and low storage. Set a focal point, remove location data by default and keep the selected original private.",
-      "status": "Backlog",
-      "evidence": "No device tests covering camera selection, orientation, metadata removal and permission denial."
+      "status": "Review",
+      "evidence": "The camera picker and gallery save originals inside the local profile. A fresh working image omits location metadata and the source name. Tested orientation, denied access, quota rollback, focal point and reload in a touch browser. Physical camera and low-storage validation remain.",
+      "verification": "phone-image exercised eight EXIF orientations, rejected permission requests and simulated quota exhaustion in Chromium. Verified the private original bytes, working JPEG and stored focal point. The media-library, photo and android suites also passed using fixtures."
     },
     {
       "id": "EW-083",
@@ -2216,9 +2218,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 36,
+        "Backlog": 34,
         "Active": 0,
-        "Review": 10,
+        "Review": 12,
         "Blocked": 9,
         "Done": 80
       },

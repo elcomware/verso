@@ -160,25 +160,50 @@ type Update =
 
 // Read and apply each change in a single transaction. A second tab may
 // have imported the file or removed the selected record in the meantime.
-export function storage(workspace: string, update?: Update): Promise<Asset[]> {
+export async function storage(workspace: string, update?: Update): Promise<Asset[]> {
+  // Check the minimum required space, never the size of skipped duplicates.
+  // Some WebViews omit estimates. The transaction still handles actual
+  // storage failures, including other writes racing this estimate.
+  let available = Infinity
+  if (update?.kind === 'add' || update?.kind === 'relink') {
+    try {
+      const estimate = await navigator.storage?.estimate?.()
+      if (estimate?.usage !== undefined && estimate.quota !== undefined)
+        available = Math.max(0, estimate.quota - estimate.usage)
+    } catch {}
+  }
   return new Promise((resolve, reject) => {
     if (!workspace) return reject(new Error('Open a workspace to save images.'))
     const req = indexedDB.open('studio-media-' + workspace, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('media', { keyPath: 'id' })
-    req.onerror = () => reject(new Error('Cannot open image storage on this device.'))
+    req.onerror = () => reject(req.error ?? new Error('Cannot open image storage on this device.'))
     req.onsuccess = () => {
       const db = req.result
-      const tx = db.transaction('media', update ? 'readwrite' : 'readonly')
+      let tx: IDBTransaction
+      try {
+        tx = db.transaction('media', update ? 'readwrite' : 'readonly')
+      } catch (e) {
+        db.close()
+        reject(e)
+        return
+      }
       const store = tx.objectStore('media')
       const read = store.getAll()
       let rows: Asset[] = []
       let problem = 'Photo storage failed. Check free space and try again.'
+      function fits(original?: Blob) {
+        available -= original?.size ?? 0
+        if (available >= 0) return true
+        tx.abort()
+        return false
+      }
       read.onsuccess = () => {
         rows = read.result.reverse()
         if (!update) return
         if (update.kind === 'add') {
           for (const item of update.items) {
             if (rows.some((a) => sameImage(item, a))) continue
+            if (!fits(item.original)) return
             store.add(item)
             rows.unshift(item)
           }
@@ -201,6 +226,7 @@ export function storage(workspace: string, update?: Update): Promise<Asset[]> {
           tx.abort()
           return
         }
+        if (update.kind === 'relink' && !fits(update.values.original)) return
         rows[i] = { ...previous, ...update.values }
         store.put(rows[i])
       }
@@ -210,7 +236,10 @@ export function storage(workspace: string, update?: Update): Promise<Asset[]> {
       }
       tx.onabort = () => {
         db.close()
-        reject(new Error(problem))
+        // Preserve the cause for low-storage recovery. The UI never shows
+        // partially written rows, even when a multi-file import runs out.
+        if (available < 0) reject(new DOMException('Photo storage full.', 'QuotaExceededError'))
+        else reject(tx.error?.name === 'QuotaExceededError' ? tx.error : new Error(problem))
       }
     }
   })

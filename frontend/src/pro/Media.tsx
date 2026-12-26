@@ -3,6 +3,7 @@ import {
   ArrowRight,
   HardDrive,
   Bookmark,
+  Camera,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -24,7 +25,7 @@ import {
 import { library, PackPanel } from '../Kits'
 import { blankPage, createProject, id, type Page } from '../model'
 import { stack } from '../layers'
-import { acceptedImages, prepareImage, matchesSearch, sameImage } from './mediaFiles'
+import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
 import { Dialog } from './UI'
 import { Stock } from './Stock'
 import type { WorkProps } from './Workspace'
@@ -52,7 +53,6 @@ type Panel = 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | '
 type Tab = 'On device' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Unable to load this image.')
 const photoName = (name: string) =>
   name
     .replace(/\.[^.]+$/, '')
@@ -99,6 +99,7 @@ function Browser({
     localSource(a) &&
     (!a.src || broken.includes(a.id) || (a.format && a.source === 'My uploads' && !a.original))
   const fr = x?.p.locale === 'fr'
+  const message = (e: unknown) => imageIssue(e, fr)
   const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
   const [local, save] = useState<Asset[]>([]),
     [packArt, setPacks] = useState<Asset[]>([])
@@ -115,8 +116,26 @@ function Browser({
     [busy, working] = useState(false)
   const [dimensions, measure] = useState<{ id: string; text: string }>()
   const inspector = useRef<HTMLElement>(null)
+  const warning = useRef<HTMLParagraphElement>(null)
   const files = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
   const [backgrounds] = useState(offlineBackgrounds)
+  useEffect(() => {
+    if (error && !modal) warning.current?.scrollIntoView({ block: 'nearest' })
+  }, [error, modal])
+  useEffect(() => {
+    const capture = camera.current
+    // Some system pickers report a refusal as cancellation. Do not assume
+    // permission or keep prompting. The regular picker remains available.
+    const cancelled = () =>
+      announce(
+        fr
+          ? 'Aucune photo prise. Réessayez ou choisissez une photo enregistrée.'
+          : 'No photo taken. Try again or choose a saved photo.',
+      )
+    capture?.addEventListener('cancel', cancelled)
+    return () => capture?.removeEventListener('cancel', cancelled)
+  }, [fr])
   useEffect(() => {
     let live = true
     if (workspace)
@@ -222,6 +241,24 @@ function Browser({
     if (items.some((item) => !stored.some((a) => a.id === item.id)))
       announce(fr ? 'Les doublons ont été ignorés.' : 'Duplicate images were skipped.')
   }
+  function focusSelection() {
+    requestAnimationFrame(() => {
+      const box = inspector.current
+      if (box && (box.parentElement?.offsetWidth ?? 0) <= 830) {
+        box.scrollIntoView({ block: 'end' })
+        box.focus({ preventScroll: true })
+      }
+    })
+  }
+  function openFiles(input: HTMLInputElement | null) {
+    report('')
+    announce('')
+    try {
+      input?.click()
+    } catch (e) {
+      report(message(e))
+    }
+  }
   async function upload(list: File[]) {
     if (!list.length || busy) return
     if (list.length > 20) return report('Choose up to 20 images at once.')
@@ -238,6 +275,7 @@ function Browser({
         })
       }
       await addAssets(items)
+      if (list.length === 1) focusSelection()
     } catch (e) {
       report(message(e))
     } finally {
@@ -342,14 +380,18 @@ function Browser({
       if (!x) return
       const page: Page = blankPage(x.kits.data.brand ?? undefined)
       const detail = a.credit || ''
-      page.en = { ...page.en, caption: detail, alt: a.name }
-      page.fr = { ...page.fr, caption: detail, alt: a.name }
+      // Camera filenames can include a location, date or person's name.
+      // Keep the source label in the private library, out of shared designs.
+      const personal = a.source === 'My uploads' && a.format !== 'SVG'
+      const name = personal ? 'Photo' : a.name
+      page.en = { ...page.en, caption: detail, alt: personal ? '' : name }
+      page.fr = { ...page.fr, caption: detail, alt: personal ? '' : name }
       if (layer)
         page.layers = [
           {
             id: id(),
             kind: 'image',
-            name: a.name.slice(0, 60),
+            name: name.slice(0, 60),
             photo: url,
             x: 0.08,
             y: 0.14,
@@ -359,10 +401,10 @@ function Browser({
           ...stack(page),
         ]
       else {
-        page.background = { name: a.name.slice(0, 80), src: url }
+        page.background = { name: name.slice(0, 80), src: url }
         page.shade = 0
       }
-      x.open({ ...createProject(), name: a.name, pages: [page] })
+      x.open({ ...createProject(), name, pages: [page] })
     } catch (e) {
       report(message(e))
     } finally {
@@ -377,13 +419,7 @@ function Browser({
         aria-pressed={choice?.id === a.id}
         onClick={() => {
           pick(a.id)
-          requestAnimationFrame(() => {
-            const box = inspector.current
-            if (box && (box.parentElement?.offsetWidth ?? 0) <= 830) {
-              box.scrollIntoView({ block: 'end' })
-              box.focus({ preventScroll: true })
-            }
-          })
+          focusSelection()
         }}
       >
         {missing(a) ? (
@@ -434,20 +470,23 @@ function Browser({
     </button>
   )
   const groupButton = (
-    <button className="sb" onClick={() => launch('new')}>
+    <button
+      className="sb ml-new"
+      aria-label="New collection"
+      title="New collection"
+      onClick={() => launch('new')}
+    >
       <FolderPlus />
-      New collection
+      <span>New collection</span>
     </button>
   )
   const uploadButton = (
-    <button className="sb dark" disabled={busy} onClick={() => files.current?.click()}>
+    <button className="sb dark" disabled={busy} onClick={() => openFiles(files.current)}>
       <Upload />
       {busy ? 'Preparing…' : 'Upload media'}
     </button>
   )
-  const onlineNote = choice?.credit && (
-    <small className="ml-credit">Photo credit · {choice.credit}</small>
-  )
+  const onlineNote = choice?.credit && <small className="ml-credit">Photo credit · {choice.credit}</small>
   const chosen = choice && (
     <aside className="ml-selected" tabIndex={-1} ref={inspector} aria-label="Selected image">
       <button
@@ -488,7 +527,7 @@ function Browser({
                   ? 'Sélectionnez le fichier initial pour conserver ses détails et collections.'
                   : 'Choose the original file to keep its details and collections.'}
               </small>
-              <button className="sb" disabled={busy} onClick={() => replacement.current?.click()}>
+              <button className="sb" disabled={busy} onClick={() => openFiles(replacement.current)}>
                 <Link2 />
                 {fr ? 'Réassocier l’original' : 'Relink original'}
               </button>
@@ -582,6 +621,13 @@ function Browser({
         )}
       </div>
       {onlineNote}
+      {choice.source === 'My uploads' && choice.original && choice.format !== 'SVG' && (
+        <small className="ml-private">
+          {fr
+            ? 'Original sur cet appareil. Le projet reçoit une copie sans données de localisation.'
+            : 'Original kept on this device. The design uses a copy without location metadata.'}
+        </small>
+      )}
       <div className="sx ml-available">
         {!missing(choice) && (
           <>
@@ -656,10 +702,28 @@ function Browser({
           e.target.value = ''
         }}
       />
+      <input
+        hidden
+        type="file"
+        ref={camera}
+        aria-label={fr ? 'Photo de l’appareil' : 'Camera photo'}
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0]
+          e.currentTarget.value = ''
+          if (file) void upload([file])
+          else announce(fr ? 'Choisissez une photo enregistrée.' : 'Choose a saved photo instead.')
+        }}
+      />
       <div className="sx ml-top">
         {!picker && <h1>Media library</h1>}
         {gap}
         {!online && groupButton}
+        <button className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
+          <Camera />
+          {fr ? 'Prendre une photo' : 'Take photo'}
+        </button>
         {uploadButton}
       </div>
       <nav className="ml-tabs" aria-label="Media sources">
@@ -682,7 +746,11 @@ function Browser({
           </button>
         ))}
       </nav>
-      {error && !modal && <p role="alert">{error}</p>}
+      {error && !modal && (
+        <p ref={warning} className="ml-warning" role="alert">
+          {error}
+        </p>
+      )}
       {!error && notice && !modal && (
         <p role="status" className="ml-notice">
           {notice}

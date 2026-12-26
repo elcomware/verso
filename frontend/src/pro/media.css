@@ -8,6 +8,15 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.ss .ml .ml-top .ml-camera {
+  display: none;
+}
+.ss .ml small.ml-private {
+  color: var(--sub);
+  line-height: 1.45;
+  margin-top: 6px;
+  grid-column: 2;
+}
 .ss .ml h3 {
   font: 700 19px Inter;
   letter-spacing: -0.025em;
@@ -497,6 +506,15 @@
   color: #275a42;
   margin-bottom: 16px;
 }
+.ss .ml .ml-warning {
+  background: #fbf1e3;
+  color: #6b4213;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  line-height: 1.45;
+  scroll-margin: 24px;
+}
 .ss .ml .ml-file-warning,
 .ss .ml .ml-missing {
   display: grid;
@@ -544,5 +562,40 @@
   .ss .ml-selected:has(.ml-meta) .ml-available {
     margin: 8px 0;
     padding-top: 7px;
+  }
+}
+@media (any-pointer: coarse) {
+  .ss .ml .ml-top .ml-camera {
+    display: inline-flex;
+  }
+  .ss .ml .ml-top button.sb {
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  @container (max-width: 560px) {
+    .ss .ml .ml-top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ss .ml .ml-top h1,
+    .ss .ml .ml-top .ml-new {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .ss .ml .ml-top button.sb {
+      min-width: 0;
+    }
+    .ss .ml .ml-top h1 ~ .ml-new {
+      justify-self: end;
+      width: 44px;
+    }
+    .ss .ml .ml-top h1 ~ .ml-new span {
+      display: none;
+    }
+    .ss .ml .ml-selected button.sb,
+    .ss .ml .ml-selected .ml-meta {
+      min-height: 44px;
+    }
   }
 }

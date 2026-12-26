@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react'
-import { neutral, withBrand, contrast, validBrand, type Brand } from '../brand'
+import { neutral, withBrand, brandLocked, contrast, validBrand, type Brand } from '../brand'
 import { type Layer, stack } from '../layers'
 import { id, type Project, type Page } from '../model'
 import type { KitData } from '../Kits'
@@ -173,6 +173,7 @@ const systemFace = (face: Face): Brand['font'] =>
       ? 'LiberationSerif'
       : 'Inter'
 function proof(page: Page, kit: Kit) {
+  if (brandLocked(page)) return page
   const { brand: b, styles, wordmark } = kit
   const base = withBrand(page, b)
   const sample = covers.includes(page.edition ?? '') || page.brand?.name === maison.name
@@ -234,7 +235,7 @@ function apply(kit: Kit, source: Project, preserve: boolean, selection?: Set<str
     updated: new Date().toISOString(),
     name: (source.name + ' · ' + kit.brand.name).slice(0, 80),
     pages: source.pages.map((page) => {
-      if ((preserve && page.ownTheme) || (selection && !selection.has(page.id))) return page
+      if (brandLocked(page) || (preserve && page.ownTheme) || (selection && !selection.has(page.id))) return page
       const custom = selection && selection.size < source.pages.length
       return { ...proof(page, kit), ownTheme: custom || undefined }
     }),
@@ -252,7 +253,7 @@ function PagePicker({
 }) {
   const [selected, setSelected] = useState(() => new Set<string>())
   const pages = useMemo(() => source.pages.map((page) => proof(page, kit)), [source, kit])
-  const eligible = source.pages.filter((page) => !preserve || !page.ownTheme)
+  const eligible = source.pages.filter((page) => !brandLocked(page) && (!preserve || !page.ownTheme))
   const chosen = new Set(eligible.filter((page) => selected.has(page.id)).map((page) => page.id))
   const all = chosen.size === eligible.length && eligible.length > 0
   return (
@@ -276,7 +277,7 @@ function PagePicker({
       <div className="bv-picker-grid" role="group" aria-label="Pages to style">
         {source.pages.map((page, i) => {
           const active = chosen.has(page.id)
-          const locked = preserve && page.ownTheme
+          const locked = brandLocked(page) || (preserve && page.ownTheme)
           return (
             <button
               key={page.id}
@@ -502,7 +503,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   function start(source: Project, selection?: Set<string>) {
     const proj = apply(kit, source, preserve, selection)
     if (proj.pages.every((page, i) => page === source.pages[i]))
-      return report('All pages have custom themes. Turn off protection to include them.')
+      return report(source.pages.some(brandLocked)
+        ? source.locale === 'fr' ? 'Les pages avec des éléments de marque verrouillés restent inchangées.' : 'Pages with locked brand elements stay unchanged.'
+        : 'All pages have custom themes. Turn off protection to include them.')
     if (proj.pages.some((pg) => (pg.layers?.length ?? 0) > 64))
       return report('Remove a layer before adding the logo to this design.')
     if (new Blob([JSON.stringify(proj)]).size > 16 * 1024 * 1024)
@@ -894,6 +897,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             {modal === 'apply' && (
               <>
                 <p>Open a new copy with this kit on all pages or choose individual pages. Your original stays unchanged.</p>
+                {p.pages.some(brandLocked) && <p>{p.locale === 'fr'
+                  ? 'Les pages avec un logo ou un texte de marque verrouillé gardent leur thème.'
+                  : 'Pages with a locked logo or brand text keep their theme.'}</p>}
                 {p.pages.some((page) => page.ownTheme) && (
                   <label className="bv-keep">
                     <input type="checkbox" checked={preserve} onChange={(e) => toggle(e.target.checked)} />

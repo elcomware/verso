@@ -7,7 +7,7 @@ import { PageLayouts } from './pro/PageLayouts'
 import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
 import { BrandPanel, PackPanel } from './Kits'
 import { PaintField } from './pro/PaintField'
-import { contrast, neutral, withBrand, type Brand } from './brand'
+import { brandLocked, contrast, neutral, withBrand, type Brand } from './brand'
 import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from './Billing'
 import { stack } from './layers'
@@ -280,12 +280,27 @@ function Studio() {
     }
   }
   function applyBrand(b: Brand, all: boolean, includeOverrides: boolean) {
+    let protectedKit = false
     const pages = p.pages.map((v, j) => {
       if (all ? v.ownTheme && !includeOverrides : j !== i) return v
+      if (brandLocked(v)) {
+        protectedKit = true
+        return v
+      }
       return { ...withBrand(v, b), ownTheme: all ? undefined : true }
     })
     if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024)
       return notify('Try a smaller logo or apply to just one page.')
+    if (protectedKit) {
+      const applied = pages.some((page, j) => page !== p.pages[j])
+      if (applied) {
+        edit({ pages })
+        open(false)
+      }
+      return notify(p.locale === 'fr'
+        ? 'Les pages avec des éléments de marque verrouillés gardent leur thème.'
+        : 'Pages with locked brand elements keep their theme.')
+    }
     edit({ pages })
     open(false)
     notify(

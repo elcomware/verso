@@ -133,6 +133,32 @@ export function staticSVG(source: string) {
 }
 
 export const acceptedImages = 'image/jpeg,image/png,image/webp,image/svg+xml,.svg'
+
+// File-picker and storage exceptions can contain private paths. Give a useful
+// next step without showing the underlying device message.
+export function imageIssue(e: unknown, fr: boolean) {
+  if (e instanceof DOMException) {
+    switch (e.name) {
+      case 'NotAllowedError':
+      case 'NotReadableError':
+      case 'NotFoundError':
+      case 'SecurityError':
+        return fr
+          ? 'Accès refusé ou photo indisponible. Vérifiez les autorisations ou choisissez une autre image.'
+          : 'Photo access denied or unavailable. Check permissions or choose another image.'
+      case 'QuotaExceededError':
+        return fr
+          ? 'Espace insuffisant. Libérez de la place sur cet appareil ou choisissez une image plus petite.'
+          : 'Not enough storage. Free space on this device or choose a smaller image.'
+      case 'EncodingError':
+        return fr
+          ? 'Impossible de lire cette photo. Essayez un fichier JPEG, PNG ou WebP.'
+          : 'Cannot read this photo. Try a JPEG, PNG or WebP file.'
+    }
+  } else if (e instanceof Error) return e.message
+  return fr ? 'Impossible de charger cette image.' : 'Unable to load this image.'
+}
+
 export async function prepareImage(file: File) {
   if (!file.size || file.size > 20 * 1024 * 1024) throw Error('Choose a non-empty image up to 20 MB.')
   const bytes = await file.arrayBuffer()
@@ -155,18 +181,23 @@ export async function prepareImage(file: File) {
     : undefined
   const url = URL.createObjectURL(original)
   try {
+    // Let the native decoder apply EXIF rotation and mirroring exactly once.
+    // Drawing the oriented pixels to a new canvas drops EXIF, GPS and XMP.
     const image = new Image()
+    image.style.imageOrientation = 'from-image'
     image.src = url
     await image.decode()
     const canvas = document.createElement('canvas')
     const scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight))
     canvas.width = Math.max(1, image.naturalWidth * scale)
     canvas.height = Math.max(1, image.naturalHeight * scale)
-    const c = canvas.getContext('2d')!
+    const c = canvas.getContext('2d')
+    if (!c) throw new DOMException('Cannot create a working copy.', 'EncodingError')
     c.fillStyle = '#fff'
     c.fillRect(0, 0, canvas.width, canvas.height)
     c.drawImage(image, 0, 0, canvas.width, canvas.height)
     const src = canvas.toDataURL('image/jpeg', 0.89)
+    canvas.width = canvas.height = 0
     if (!src.startsWith('data:image/jpeg;base64,')) throw Error('Image conversion failed.')
     return { src, digest, format, original }
   } finally {

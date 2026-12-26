@@ -4,6 +4,16 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Phone templates and photos
+
+The 360 × 806 touch simulation opened a two-page personal template at Story size, edited the headline, applied the kit paper colour and changed kits on the unlocked page. A locked logo or linked text layer preserves the page's theme during bulk kit application. A creator can still unlock a personal copy intentionally. This flow uses the existing New design gallery. Approval by a team brand manager remains separate.
+
+The Media library offers camera capture on supported small screens and file selection. The system picker controls the available sources. Eight synthetic JPEG orientations, denied permission, a cancelled selection and a quota failure were checked in local Chromium. The project uses a reduced working copy without GPS metadata or the source filename. The original remains in the selected local profile. Reopening preserved the focal point. Physical Android camera, storage and keyboard behaviour remain open.
+
+## Shared review access
+
+Two local installations at 1366 and 360 px confirmed recipient-only previews, per-page full-size downloads, revocation, expiry in the client and account isolation. Caching is optional and cleared on loss of access or sign-out. With the option enabled, a second view checked the grant again without downloading the preview. Temporary refusal hid it and a refresh restored it. Native lifecycle testing remains open.
+
 ## Planner review inbox
 
 Pending named reviews appear in deadline order. The preview resolves the exact saved project ID, page and revision. A later edit holds the request and removes the outdated preview. The language buttons change only the review copy, including the captions. Horizontal swipes, arrow keys and page controls preserve page order. Video uses muted local playback. On a short landscape screen the controls sit beside the video.

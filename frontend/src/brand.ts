@@ -82,7 +82,13 @@ export const validBackground = (v: Background) =>
   validName(v.name) &&
   typeof v.src === 'string' &&
   /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(v.src)
+// Replacing a kit changes shared colours, type and logo data even if the
+// layer object itself is untouched. Leave that page intact when locked.
+export function brandLocked(p: Page): boolean {
+  return !!p.layers?.some(l => l.locked && (l.kind === 'brand' || l.id === 'wordmark' || !!l.field))
+}
 export function withBrand(p: Page, brand: Brand): Page {
+  if (brandLocked(p)) return p
   const revise = (copy: Copy) => ({
     ...copy,
     footer:

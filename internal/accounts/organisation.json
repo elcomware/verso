@@ -1,0 +1,339 @@
+{
+  "name": "Elcomware",
+  "version": 1,
+  "ink": "#0F131B",
+  "paper": "#F8FAFC",
+  "accent": "#D4A853",
+  "palette": [
+    "#C4CBD4",
+    "#8B95A5",
+    "#D4A853",
+    "#9E7328",
+    "#0F131B",
+    "#181E2A",
+    "#F8FAFC",
+    "#12161F"
+  ],
+  "heading": "Montserrat",
+  "font": "Inter",
+  "items": [
+    {
+      "kind": [
+        "Announcement",
+        "Annonce"
+      ],
+      "layout": "plan",
+      "styles": [
+        6,
+        13
+      ],
+      "label": [
+        "STUDIO NEWS",
+        "ACTUALITÉS"
+      ],
+      "title": [
+        "What would make work easier?",
+        "Comment faciliter votre travail ?"
+      ],
+      "lead": [
+        "We build customised solutions for the way people work.",
+        "Nous créons des solutions adaptées à vos méthodes de travail."
+      ],
+      "subject": [
+        "How we work",
+        "Notre démarche"
+      ],
+      "steps": [
+        [
+          "Discover",
+          "Découvrir"
+        ],
+        [
+          "Develop",
+          "Développer"
+        ],
+        [
+          "Deploy",
+          "Déployer"
+        ]
+      ],
+      "close": [
+        "Tell us about your work.",
+        "Parlons de votre travail."
+      ],
+      "body": [
+        "Start with one task your team would like to simplify.",
+        "Quelle tâche votre équipe aimerait-elle simplifier ?"
+      ],
+      "action": [
+        "Start a project",
+        "Lancer un projet"
+      ]
+    },
+    {
+      "kind": [
+        "Brand & Identity Systems",
+        "Identité de marque"
+      ],
+      "layout": "reflection",
+      "styles": [
+        19,
+        16
+      ],
+      "label": [
+        "DISCOVER",
+        "DÉCOUVRIR"
+      ],
+      "title": [
+        "One voice across every format.",
+        "Une voix sur tous les supports."
+      ],
+      "lead": [
+        "A brand review begins with the documents people use every day.",
+        "Un audit de marque commence par les documents du quotidien."
+      ],
+      "subject": [
+        "A quick brand review",
+        "Revue de marque"
+      ],
+      "steps": [
+        [
+          "Where do people find the logo?",
+          "Où trouver le logo ?"
+        ],
+        [
+          "Which colours work in print?",
+          "Quelles couleurs pour l’impression ?"
+        ],
+        [
+          "Who updates the templates?",
+          "Qui actualise les modèles ?"
+        ]
+      ],
+      "close": [
+        "Start with a sample.",
+        "Partons d’un exemple."
+      ],
+      "body": [
+        "Bring a report, a presentation and a recent post to the review.",
+        "Préparez un rapport, une présentation et une publication récente."
+      ],
+      "action": [
+        "Review my brand",
+        "Revoir ma marque"
+      ]
+    },
+    {
+      "kind": [
+        "Custom Software & Digital Workflows",
+        "Logiciels et processus numériques"
+      ],
+      "layout": "plan",
+      "styles": [
+        20,
+        7
+      ],
+      "label": [
+        "DEVELOP",
+        "DÉVELOPPER"
+      ],
+      "title": [
+        "From request to approval.",
+        "De la demande à la validation."
+      ],
+      "lead": [
+        "We design software around the people who use it.",
+        "Nos logiciels s’adaptent aux personnes qui les utilisent."
+      ],
+      "subject": [
+        "A simpler workflow",
+        "Un circuit plus simple"
+      ],
+      "steps": [
+        [
+          "Record the request",
+          "Saisir la demande"
+        ],
+        [
+          "Assign a reviewer",
+          "Désigner un responsable"
+        ],
+        [
+          "Notify the team",
+          "Informer l’équipe"
+        ]
+      ],
+      "close": [
+        "Map a recurring task.",
+        "Décrivons une tâche."
+      ],
+      "body": [
+        "Show us where your team waits for a decision.",
+        "Où votre équipe attend-elle une décision ?"
+      ],
+      "action": [
+        "Map a workflow",
+        "Décrire un processus"
+      ]
+    },
+    {
+      "kind": [
+        "Ergonomic Hardware & Spaces",
+        "Matériel et espaces ergonomiques"
+      ],
+      "layout": "reflection",
+      "styles": [
+        9,
+        6
+      ],
+      "label": [
+        "DEPLOY",
+        "DÉPLOYER"
+      ],
+      "title": [
+        "Tools within reach.",
+        "Les outils à portée de main."
+      ],
+      "lead": [
+        "Plan a workspace around the tasks people perform in it.",
+        "Organisez l’espace en fonction des tâches à accomplir."
+      ],
+      "subject": [
+        "Before installation",
+        "Avant l’installation"
+      ],
+      "steps": [
+        [
+          "Which tools are used together?",
+          "Quels outils vont ensemble ?"
+        ],
+        [
+          "Who shares the space?",
+          "Qui partage cet espace ?"
+        ],
+        [
+          "What changes during the day?",
+          "Que change la journée ?"
+        ]
+      ],
+      "close": [
+        "Try a workstation.",
+        "Testez un poste."
+      ],
+      "body": [
+        "Invite the team to test the layout before the full rollout.",
+        "Invitez l’équipe à tester l’agencement avant le déploiement."
+      ],
+      "action": [
+        "Plan a visit",
+        "Prévoir une visite"
+      ]
+    },
+    {
+      "kind": [
+        "Case study",
+        "Étude de cas"
+      ],
+      "layout": "plan",
+      "styles": [
+        22,
+        18
+      ],
+      "label": [
+        "CASE STUDY · DRAFT",
+        "ÉTUDE DE CAS · BROUILLON"
+      ],
+      "title": [
+        "[Project name]",
+        "[Nom du projet]"
+      ],
+      "lead": [
+        "[Describe the problem in the client’s own words.]",
+        "[Décrire le problème avec les mots du client.]"
+      ],
+      "subject": [
+        "The work",
+        "La réalisation"
+      ],
+      "steps": [
+        [
+          "[Initial brief]",
+          "[Besoin initial]"
+        ],
+        [
+          "[What changed]",
+          "[Changement]"
+        ],
+        [
+          "[Verified result]",
+          "[Résultat vérifié]"
+        ]
+      ],
+      "close": [
+        "[Approved outcome]",
+        "[Résultat validé]"
+      ],
+      "body": [
+        "[Add a cleared quotation and source before sharing.]",
+        "[Ajouter une citation autorisée et sa source avant diffusion.]"
+      ],
+      "action": [
+        "Read the case",
+        "Lire l’étude"
+      ]
+    },
+    {
+      "kind": [
+        "Process infographic",
+        "Infographie"
+      ],
+      "layout": "plan",
+      "styles": [
+        13,
+        19
+      ],
+      "label": [
+        "OUR METHOD",
+        "NOTRE MÉTHODE"
+      ],
+      "title": [
+        "A better way to work.",
+        "Mieux travailler."
+      ],
+      "lead": [
+        "A shared brief keeps the team focused on the right problem.",
+        "Un cahier des charges commun aide à cibler le bon problème."
+      ],
+      "subject": [
+        "Three stages",
+        "Trois étapes"
+      ],
+      "steps": [
+        [
+          "Discover the need",
+          "Cerner le besoin"
+        ],
+        [
+          "Develop a solution",
+          "Créer la solution"
+        ],
+        [
+          "Deploy with support",
+          "Accompagner la mise en service"
+        ]
+      ],
+      "close": [
+        "What needs to change?",
+        "Que faut-il changer ?"
+      ],
+      "body": [
+        "Tell us how your team works today and what gets in the way.",
+        "Décrivez votre quotidien et les difficultés rencontrées."
+      ],
+      "action": [
+        "Contact us",
+        "Nous contacter"
+      ]
+    }
+  ]
+}

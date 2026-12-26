@@ -28,6 +28,16 @@ func readMarks(path string) ([][]byte, error) {
 		return nil, errors.New("cannot open private archive")
 	}
 	defer z.Close()
+	tokens, err := z.Open("elcomware_brand_assets/brand_profile/brand_tokens.json")
+	if err != nil {
+		return nil, errors.New("missing private palette")
+	}
+	content, err := io.ReadAll(io.LimitReader(tokens, 65536))
+	tokens.Close()
+	sum := sha256.Sum256(content)
+	if err != nil || hex.EncodeToString(sum[:]) != "7d5cfa6a0dfd9b283ecff2e94402a69bf04c7dcc49524cffdedb75c40948fb92" {
+		return nil, errors.New("unreviewed private palette")
+	}
 	var marks [][]byte
 	for _, m := range originalMarks {
 		f, err := z.Open("elcomware_brand_assets/logos/color/" + m.file)

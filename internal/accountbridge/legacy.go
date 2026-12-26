@@ -23,12 +23,20 @@ func (b *bridge) legacy(w http.ResponseWriter, r *http.Request) {
 	}
 	req.Header.Set("Authorization", "Bearer "+s.Token)
 	resp, err := b.remote.client.Do(req)
-	if err != nil {
+	if err != nil || resp.StatusCode >= 500 {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		if pack, ok := b.cached(s); ok {
+			reply(w, 200, pack.Marks)
+			return
+		}
 		fail(w, 503)
 		return
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
+		b.forget(s)
 		fail(w, 403)
 		return
 	}
@@ -37,6 +45,7 @@ func (b *bridge) legacy(w http.ResponseWriter, r *http.Request) {
 		Marks     [][]byte `json:"marks"`
 	}
 	if json.NewDecoder(io.LimitReader(resp.Body, 850000)).Decode(&result) != nil || result.AccountID != s.AccountID || len(result.Marks) != 3 || !s.valid() {
+		b.forget(s)
 		fail(w, 403)
 		return
 	}

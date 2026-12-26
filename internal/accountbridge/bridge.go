@@ -100,6 +100,9 @@ func (b *bridge) switchTo(s session) error {
 		}
 	}
 	if b.active != nil {
+		if b.active.Token != s.Token {
+			b.forget(b.active.session)
+		}
 		b.active.stop()
 	}
 	b.active = &workspace{session: s, generation: rand.Text(), api: api, stop: stop}
@@ -182,6 +185,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	supplied := r.Header.Get(workspaceHeader)
 	if supplied != active.generation && (!bootstrap || supplied != "") {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
+		return
+	}
+	if path == "/api/account/collection" {
+		b.collection(w, r)
 		return
 	}
 	if path == "/api/account/legacy-marks" {

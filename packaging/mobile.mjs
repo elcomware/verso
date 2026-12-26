@@ -15,8 +15,8 @@ for (const file of ['Info.plist', 'Info.dev.plist']) {
 }
 const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
-change(gradle, 'versionCode = 1', 'versionCode = 7')
-change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.7"')
+change(gradle, 'versionCode = 1', 'versionCode = 8')
+change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.8"')
 // Wails 3.2.0's fat package normally builds arm64 and x86_64 only.
 // A 64-bit SoC may run a 32-bit Android userspace. Include ARMv7 as well.
 const androidTask = 'build/android/Taskfile.yml'
@@ -48,6 +48,27 @@ change(manifest, '    <application', `    <uses-permission android:name="android
 change(manifest, /    <queries>[\s\S]*?<\/queries>\n/, '')
 change(manifest, /        <service[\s\S]*?\/>\n/, '')
 change(main + 'res/xml/file_paths.xml', '</paths>', '    <files-path name="studio_exports" path="exports/" />\n</paths>')
+// Returning null from a local path handler sends the WebView to the network.
+// Keep a failed cold start local and make a retry possible without clearing data.
+const retryPage = `<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Studio</title>
+<style>
+body{margin:0;background:#f5f5f3;color:#202226;font:16px/1.5 sans-serif}
+main{max-width:28rem;margin:15vh auto;padding:24px}
+h1{font-size:24px;line-height:1.2}
+a{display:inline-block;padding:12px 20px;background:#202226;color:white;border-radius:8px;text-decoration:none}
+</style></head><body><main><strong>Social Studio</strong>
+<h1>The editor couldn’t start</h1><p>Try opening it again. If this continues, share this screen with support.</p>
+<a href="/">Try again</a><p>Local startup · SS-01</p></main></body></html>`
+change(main + 'java/com/wails/app/WailsPathHandler.java',
+  'return null; // Return null to let WebView handle 404',
+  `boolean entry = "/index.html".equals(path) || "index.html".equals(path);
+            String body = entry ? ${JSON.stringify(retryPage)} : "Local asset unavailable";
+            return new WebResourceResponse(entry ? "text/html" : "text/plain", "UTF-8",
+                    entry ? 503 : 404, entry ? "Service Unavailable" : "Not Found",
+                    java.util.Collections.singletonMap("Cache-Control", "no-store"),
+                    new ByteArrayInputStream(body.getBytes(java.nio.charset.StandardCharsets.UTF_8)));`)
 // Keep the upstream Java namespace: the Wails Go JNI entry points require it.
 // The public app ID, provider authority and user-facing name are independent.
 change(main + 'java/com/wails/app/WailsBridge.java',

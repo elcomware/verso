@@ -63,7 +63,11 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api)
-	mux.Handle("/", http.FileServerFS(root))
+	files := http.FileServerFS(root)
+	// Android Wails requests /index.html and rejects redirects. Serve the
+	// root internally so FileServerFS does not return its usual 301 to ./.
+	mux.Handle("/index.html", http.StripPrefix("/index.html", files))
+	mux.Handle("/", files)
 	return mux, stop, nil
 }
 

@@ -4,6 +4,14 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Browser drafts
+
+On localhost or HTTPS in an unconfigured guest web workspace, Project options offers an independent offline copy. The separate editor page at `/offline/studio.html#canvas` can be bookmarked. A service worker restricted to that directory caches only the built editor, local fonts and static artwork. Photos in the project and transferable video and audio use the existing portable copy path. The editable document and its summary commit together in IndexedDB. The browser may remove data when storage is temporary. The dialog offers a persistence request and a portable backup. Shared browser profiles share these drafts.
+
+Local Chromium opened a fresh tab offline, changed the headline and simulated a quota error on the second write. Both existing records stayed intact. The downloaded backup contained the unsaved headline, retry succeeded and a reload showed the correct text. After reconnection the local editor issued no project API requests. Importing the backup into Projects created a separate design. The original on the host remained unchanged. An account fixture did not expose guest copying.
+
+A second tab saved a newer revision. The older tab showed both first-page previews at 320 × 640 and the stored time. With connectivity disabled, Keep both drafts restored the older tab’s edits into their own project. A subsequent edit changed only that new project. This guest comparison omits author history and server replacement. Account conflict resolution remains open under EW-054. Physical storage exhaustion, WebKit and Firefox offline behaviour remain unverified.
+
 ## Editorial gallery
 
 New design and the Canvas template picker share a category selector, English and French copy, light and dark artwork and searchable descriptions. Case studies, data stories, checklists, events, recruitment, product demos, carousels and vertical covers each add two structures. The portrait check disregards colours, typefaces, words and photograph identity when comparing layer geometry. All 24 had unique arrangements. The first render pass exposed collisions between type and ink circles in two wide formats and the portrait rings on a square. The corrected set passed. A single diagram can have many editable shapes. Changing a text value does not recalculate a bar or a dot count.

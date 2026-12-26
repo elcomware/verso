@@ -1,8 +1,16 @@
+import { browserRequest } from './offline/storage.ts'
+
 // Browser builds use the same endpoints as native installations. Wails on
 // Android serves assets with a GET-only loader, so send mutations over IPC.
 export const native =
   typeof location !== 'undefined' &&
   (location.protocol === 'wails:' || location.hostname === 'wails.localhost')
+
+// Only the installed, separately scoped web shell uses local browser storage.
+// A connection failure on an account page must never silently open guest data.
+export const browserDrafts =
+  !native && typeof document !== 'undefined' &&
+  document.documentElement.dataset.drafts === 'guest' && location.pathname === '/offline/studio.html'
 
 const runtime = native ? import('@wailsio/runtime') : null
 
@@ -13,6 +21,7 @@ async function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
 }
 
 async function rawStudioFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (browserDrafts) return browserRequest(path, init)
   if (!native) return fetch(path, init)
   if (init.signal?.aborted) throw init.signal.reason
   if (init.body != null && typeof init.body !== 'string') throw new Error('Expected a JSON request.')
@@ -45,6 +54,7 @@ let lastSync = 'local'
 const perProject = new Map<string, string>()
 let lastProject = ''
 export function projectSaveMessage(id = lastProject) {
+  if (browserDrafts) return 'Saved in this browser'
   switch (perProject.get(id)) {
     case 'synced':
       return 'Saved and synced'

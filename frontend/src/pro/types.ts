@@ -1,5 +1,6 @@
 import type { Project } from '../model'
 export type EditorProps = {
+  browserStorage?: () => void
   signedIn?: boolean
   projectSync?: boolean
   accountEmail?: string

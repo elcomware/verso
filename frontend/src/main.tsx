@@ -1,3 +1,4 @@
+import { BrowserDrafts } from './offline/BrowserDrafts'
 import { addCredit, copyForSize } from './copyVariants'
 import { PostCopy } from './pro/PostCopy'
 import { needsMark, legacyMark, markNotice } from './legacyMarks'
@@ -11,7 +12,7 @@ import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from './Billing'
 import { stack } from './layers'
 import WindowControls from './WindowControls'
-import { desktop, desktopWindow, native } from './platform'
+import { browserDrafts, desktop, desktopWindow, native } from './platform'
 import { createRoot } from 'react-dom/client'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -87,6 +88,7 @@ const routes: View[] = [
 // Installed apps open in the workspace, even when an old bookmark or
 // the WebView's history points to the public website.
 function hostView(view: View): View {
+  if (browserDrafts && view === 'landing') return 'canvas'
   return native && view === 'landing' ? 'home' : view
 }
 function readView(): View {
@@ -142,7 +144,7 @@ function Studio() {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit, cancelEdit, save, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit, cancelEdit, save, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
@@ -741,6 +743,9 @@ function Studio() {
     edit(patch, remember, group)
   }
   const common: EditorProps = {
+    browserStorage: !native && workspace === 'social-studio.device' && !access.status.accountEnabled &&
+      !access.status.configured && !access.status.matrix && !access.status.signedIn
+      ? () => show('browser-drafts') : undefined,
     signedIn: access.status.signedIn,
     projectSync: access.status.projectSync,
     accountEmail: access.status.email,
@@ -836,6 +841,10 @@ function Studio() {
           close={() => setPick(null)}
         />
       ) : null}
+      {(browserDrafts || modal === 'browser-drafts') && (
+        <BrowserDrafts project={p} replace={replace} save={save} status={status} opened={modal === 'browser-drafts'}
+          close={() => show('')} />
+      )}
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner

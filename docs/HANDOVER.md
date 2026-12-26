@@ -26,9 +26,11 @@ Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) be
 
 **Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
-Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 67 passed engineering acceptance, 51 remain in the backlog, eight require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 68 passed engineering acceptance, 50 remain in the backlog, eight require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 
 **Desktop video measurement.** The [Linux probe](desktop-encoder.md) runs against a locally installed FFmpeg using synthetic content. EW-034 integration and codec distribution review remain open.
+
+**Guest browser recovery.** From Project options → Offline drafts, select Save and open offline copy while connected. Bookmark the opened page. The browser saves an independent copy on this profile. Anyone sharing the profile can reopen it. Use the portable backup action to bring edits back through Projects. Reconnection never merges the two versions. Account profiles and installed apps keep their existing storage. See the [browser recovery checks](screen-audit.md#browser-drafts) for limitations.
 
 **Portable backup.** Use Export → Portable backup for a private .ewstudio copy including local video and audio. Restore it through Import design. Existing JSON files still work. Checks on a second operating system remain pending.
 

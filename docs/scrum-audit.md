@@ -2,7 +2,7 @@
 
 ## Private source checkpoint after alpha.10
 
-**67 of 135 stories complete · 285 of 575 points.** The [board](backlog.json) records 51 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**68 of 135 stories complete · 290 of 575 points.** The [board](backlog.json) records 50 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
@@ -17,6 +17,8 @@
 | EW-127 | Personal templates preserve locks by default. Unlocked, editable copies keep distinct project IDs and preserve prior revisions. |
 | EW-033 | Five headline presets preserved logo bounds and body position in decoded test frames. Existing projects keep their authored whole-frame effects. |
 | EW-005 | The isolated Linux encoder probe verified 150 frames with no drops or repeats. Runtime integration, redistribution and other systems remain open. |
+| EW-046 | The optional guest web copy reopened offline in Chromium. Quota rollback, backup, retry, persistence and independent editing of conflicting drafts passed. |
+| EW-054, EW-055 | A guest tab retained both versions without contacting the host. Account identity, replacement, history and a combined sync fault exercise remain open. |
 | EW-052 | Verified upload resume across database restart, account-scoped deduplication, integrity and cleanup in the private SQLite host. EW-050 staging is separate and pending. |
 | EW-015 | Canvas Preview checked visible logo width and clearance, low contrast, layer selection and reversible corrections. Local Chromium tests passed at four widths. |
 | EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |

@@ -1,0 +1,78 @@
+.ss dialog .browser-drafts {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ss dialog .browser-drafts p {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ss dialog .browser-drafts .temporary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fbf3e4;
+  border-radius: 8px;
+  color: #714216;
+  padding: 14px;
+}
+.ss dialog .browser-drafts svg {
+  flex: none;
+}
+.ss dialog .browser-drafts .temporary p {
+  color: inherit;
+  margin-top: 6px;
+}
+.ss dialog .browser-drafts .temporary button {
+  margin-top: 10px;
+  width: 100%;
+}
+.ss dialog .browser-drafts .sb {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  line-height: 1.35;
+  padding: 8px 12px;
+}
+.ss dialog .browser-drafts [role='alert'] {
+  color: #943d2d;
+  background: #fff2ee;
+  padding: 10px;
+  border-radius: 7px;
+}
+.ss dialog .browser-drafts [role='status'] {
+  color: #235746;
+}
+
+.browser-drafts .draft-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.browser-drafts .draft-comparison figure {
+  margin: 0;
+  min-width: 0;
+}
+.browser-drafts .draft-comparison canvas {
+  width: 100%;
+  height: 105px;
+  object-fit: contain;
+  background: #eff0f2;
+  border-radius: 5px;
+}
+.browser-drafts .draft-comparison figcaption {
+  display: grid;
+  gap: 3px;
+  font:
+    400 12px/1.35 DM,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.browser-drafts .draft-comparison time {
+  color: #535861;
+}
+.browser-drafts .draft-comparison span {
+  overflow: hidden;
+  max-height: 3.8em;
+}

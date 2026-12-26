@@ -819,8 +819,9 @@
       "points": 5,
       "dependencies": "EW-003, EW-007, EW-028",
       "acceptance": "Open a draft offline after first load. Simulate quota exhaustion, test recovery, warn if browser storage is temporary and allow a portable backup.",
-      "status": "Backlog",
-      "evidence": "Loopback persistence assumes a running Go service. Browser-only offline recovery, quota and backup tests remain."
+      "status": "Done",
+      "evidence": "An unconfigured web guest opted into an independent copy, opened a fresh Chromium tab offline and edited it. A simulated quota failure aborted both IndexedDB writes. A portable backup contained the unsaved edits and restored as a separate project. Retry and reload succeeded. The 320 px warning and conflicting-tab comparison passed. No offline project traffic reached the host after reconnection. Signed-in exclusion used a fixture. Firefox, Safari and device trials remain separate.",
+      "verification": "frontend/tests/browser-drafts.e2e.mjs, portable-offline.e2e.mjs and docs/screen-audit.md"
     },
     {
       "id": "EW-047",
@@ -927,7 +928,8 @@
       "dependencies": "EW-053",
       "acceptance": "Show author, preview and timestamp for two conflicting drafts. Allow keep-both, restore or explicit replacement and preserve revision history.",
       "status": "Backlog",
-      "evidence": "No two-draft comparison, keep-both choice or version history restoration."
+      "evidence": "Two browser tabs compared first-page previews and the saved timestamp after a stale revision. Keeping both offline created an independently editable copy and preserved the newer draft. This covers guest drafts only. Author identity, revision history, restoration and explicit replacement in the account sync pilot are outstanding.",
+      "verification": "frontend/tests/browser-drafts.e2e.mjs"
     },
     {
       "id": "EW-055",
@@ -940,7 +942,8 @@
       "dependencies": "EW-051, EW-054",
       "acceptance": "Interrupt a sync, exhaust storage and revoke access. Verify clear errors, no new uploads after revocation and successful private backup restore.",
       "status": "Backlog",
-      "evidence": "No multi-client fault trial covering quota, access revocation, recovery and backup."
+      "evidence": "The independent browser store rolled back a simulated quota failure, preserved the previous save and restored the unsaved version from a portable backup. Interrupted multi-client sync, revocation during upload and recovery in one private trial remain outstanding.",
+      "verification": "frontend/tests/browser-drafts.e2e.mjs and portable-offline.e2e.mjs"
     },
     {
       "id": "EW-056",
@@ -2199,13 +2202,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 51,
+        "Backlog": 50,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 67
+        "Done": 68
       },
-      "donePoints": 285
+      "donePoints": 290
     },
     "beforeLinux": {
       "sprints": 27,

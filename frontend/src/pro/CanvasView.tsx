@@ -94,7 +94,7 @@ import { type Layer, stack, update, revise } from '../layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../model'
 import { paint } from '../render'
 import { Preview } from '../Preview'
-import { projectSaveMessage } from '../platform'
+import { browserDrafts, projectSaveMessage } from '../platform'
 import './editors.css'
 import { LayerCommands, LayerFolderEditor } from './LayerPanel'
 import { layerTitle } from '../layerFolders'
@@ -226,7 +226,7 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
           </span>
         )}
         <div className="pe-title">
-          <b title={p.name}>{p.name}</b>
+          <b title={p.name}>{browserDrafts && (p.locale === 'fr' ? 'Hors ligne · ' : 'Offline · ')}{p.name}</b>
           <button className="pe-options" title="Project options" aria-label="Project options"
             aria-haspopup="dialog" onClick={() => open('Project options')}>
             <ChevronDown />
@@ -332,6 +332,11 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
                 />
                 <button type="submit">Rename</button>
               </form>
+              {x.browserStorage && (
+                <button type="button" onClick={() => { close(); x.browserStorage?.() }}>
+                  {p.locale === 'fr' ? 'Brouillons hors ligne' : 'Offline drafts'}
+                </button>
+              )}
               {x.projectSync && (
                 <Tool title="Sync project" icon={Cloud} run={() => open('Sync project')}>
                   Sync project

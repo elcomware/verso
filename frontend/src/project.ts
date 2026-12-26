@@ -1,6 +1,6 @@
 import { useKits, library } from './Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { studioFetch } from './platform'
+import { browserDrafts, studioFetch } from './platform'
 import { createProject, type Project, type Summary } from './model'
 export async function request<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const r = await studioFetch('/api/projects' + url, opts)
@@ -74,6 +74,8 @@ export function useProjects() {
           show('New project')
         }
       } catch (e) {
+        // A failed open must never autosave a placeholder over the draft list.
+        if (browserDrafts) saved.current = current.current
         show('Storage unavailable · ' + (e as Error).message)
       }
       start(true)

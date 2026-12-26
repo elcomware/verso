@@ -304,3 +304,39 @@
     display: inline;
   }
 }
+
+.desk-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  background: rgb(16 22 26 / 8%);
+}
+.desk-wait section,
+.desk-retry section {
+  position: fixed;
+  z-index: 241;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 66px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: max-content;
+  max-width: 94vw;
+  background: #fff;
+  color: #1a2026;
+  padding: 10px 14px;
+  border-radius: 5px;
+  border: 1px solid #ddd;
+  box-shadow: 0 6px 22px #19222a22;
+}
+.desk-wait button,
+.desk-retry button {
+  background: #20252c;
+  color: white;
+  padding: 7px 10px;
+  border-radius: 3px;
+}
+.pages button[draggable]:active {
+  cursor: grabbing;
+}

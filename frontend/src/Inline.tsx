@@ -41,11 +41,12 @@ interface EditorProps {
   range: RangePair
   setRange: (v: RangePair) => void
   write: (text: string) => void
+  cancel: () => void
   finish: () => void
   format: (key: 'bold' | 'italic' | 'underline') => void
 }
 
-export function Inline({ item, lang, range, setRange, write, finish, format }: EditorProps) {
+export function Inline({ item, lang, range, setRange, write, cancel, finish, format }: EditorProps) {
   const el = useRef<HTMLDivElement>(null),
     first = useRef(true),
     composing = useRef(false)
@@ -59,7 +60,11 @@ export function Inline({ item, lang, range, setRange, write, finish, format }: E
   useLayoutEffect(() => {
     const root = el.current!
     if (composing.current) return
-    const cursor = first.current ? ([0, raw.length] as RangePair) : (offsets(root) ?? range)
+    const cursor = first.current
+      ? ([0, raw.length] as RangePair)
+      : document.activeElement === root
+        ? (offsets(root) ?? range)
+        : range
     const stops = [0, ...(l.runs?.[lang] ?? []).flatMap((r) => [r.from, r.to]), raw.length]
     const fragment = document.createDocumentFragment()
     for (let i = 1; i < stops.length; i++) {
@@ -90,6 +95,7 @@ export function Inline({ item, lang, range, setRange, write, finish, format }: E
       first.current = false
       setRange(cursor)
     }
+    if (document.activeElement === document.body) root.focus({ preventScroll: true })
     restore(root, cursor)
   }, [l, raw, lang, item.ink, item.bold])
   function commit() {
@@ -136,7 +142,7 @@ export function Inline({ item, lang, range, setRange, write, finish, format }: E
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={remember}
       onKeyUp={remember}
-      onBlur={remember}
+      onSelect={remember}
       onInput={() => {
         if (!composing.current) commit()
       }}
@@ -155,7 +161,7 @@ export function Inline({ item, lang, range, setRange, write, finish, format }: E
         if (e.key === 'Escape') {
           e.preventDefault()
           e.stopPropagation()
-          finish()
+          cancel()
         }
         if (e.key === 'Enter') {
           e.preventDefault()

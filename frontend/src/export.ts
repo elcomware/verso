@@ -76,14 +76,35 @@ export async function deliver(p: Project, selected: number, kind: string, progre
   else if (kind === 'zip') {
     const { zipSync, strToU8 } = await import('fflate')
     const files: Record<string, Uint8Array> = {}
+    const pages = []
     for (let i = 0; i < p.pages.length; i++) {
+      progress('Preparing page ' + (i + 1) + ' of ' + p.pages.length)
       const item = p.pages[i][p.locale],
         name = String(i + 1).padStart(2, '0')
-      files[name + '.jpg'] = new Uint8Array(
-        await (await renderBlob(await frame(p, i), 'image/jpeg')).arrayBuffer(),
-      )
-      files[name + '.txt'] = strToU8(item.caption + '\n\nAlt text\n' + item.alt)
+      const canvas = await frame(p, i)
+      const jpeg = name + '.jpg',
+        png = name + '.png',
+        copy = name + '.txt'
+      files[jpeg] = new Uint8Array(await (await renderBlob(canvas, 'image/jpeg')).arrayBuffer())
+      files[png] = new Uint8Array(await (await renderBlob(canvas, 'image/png')).arrayBuffer())
+      files[copy] = strToU8(item.caption + '\n\nAlt text\n' + item.alt)
+      pages.push({
+        number: i + 1,
+        id: p.pages[i].id,
+        width: canvas.width,
+        height: canvas.height,
+        jpeg,
+        png,
+        copy,
+        jpegBytes: files[jpeg].length,
+        pngBytes: files[png].length,
+        caption: item.caption,
+        alt: item.alt,
+      })
     }
+    files['manifest.json'] = strToU8(
+      JSON.stringify({ version: 1, locale: p.locale, format: p.format, pages }, null, 2),
+    )
     blob = new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/zip' })
   } else if (kind === 'pdf') {
     const { PDFDocument } = await import('pdf-lib')

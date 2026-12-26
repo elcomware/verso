@@ -29,7 +29,7 @@ func Mount(mux *http.ServeMux, db *sql.DB) error {
 		}
 		write(w, http.StatusOK, data)
 	})
-	mux.HandleFunc("PUT /api/kits", func(w http.ResponseWriter, r *http.Request) {
+	store := func(w http.ResponseWriter, r *http.Request) {
 		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if kind != "application/json" {
 			fail(w, http.StatusUnsupportedMediaType, "Send a JSON library.")
@@ -57,6 +57,11 @@ func Mount(mux *http.ServeMux, db *sql.DB) error {
 			fail(w, code, err.Error())
 			return
 		}
+		if r.Method == http.MethodPost {
+			// Validate imported bytes before the browser decodes preview images.
+			write(w, http.StatusOK, data)
+			return
+		}
 		_, err = db.ExecContext(r.Context(), `INSERT INTO studio_kits (id,document) VALUES(1,?)
 			ON CONFLICT(id) DO UPDATE SET document=excluded.document`, data)
 		if err != nil {
@@ -64,7 +69,9 @@ func Mount(mux *http.ServeMux, db *sql.DB) error {
 			return
 		}
 		write(w, http.StatusOK, data)
-	})
+	}
+	mux.HandleFunc("POST /api/kits", store)
+	mux.HandleFunc("PUT /api/kits", store)
 	return nil
 }
 

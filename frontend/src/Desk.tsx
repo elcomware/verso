@@ -105,7 +105,7 @@ export function Desk({ starters, start, children, locale }: Props) {
             </label>
           </div>
           <div className="proof-art">
-            <Preview p={active.page} lang={lang} scale={0.8} />
+            <Preview p={active.page} lang={lang} scale={1} />
           </div>
           <div className="proof-heading">
             <h2>{active.name}</h2>

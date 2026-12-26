@@ -20,6 +20,7 @@ import {
   ArrowUp,
   Minus,
   Check,
+  X,
   Pencil,
   Settings2,
   Scan,
@@ -45,15 +46,24 @@ type Args = {
   p: Page
   lang: Locale
   format: Format
-  change: (patch: Partial<Page>, record?: boolean) => void
+  change: (patch: Partial<Page>, record?: boolean, group?: symbol) => void
+  cancelEdit: (group: symbol) => void
   closePanel: () => void
   notify: (message: string) => void
   inactive: boolean
 }
-type Grab = { x: number; y: number; start: Item; resize: boolean; dragged: boolean; scale: number }
+type Grab = {
+  x: number
+  y: number
+  start: Item
+  resize: boolean
+  dragged: boolean
+  scale: number
+  secondTap: boolean
+}
 type MarkKey = 'bold' | 'italic' | 'underline'
 
-export function useCanvas({ p, lang, format, change, closePanel, notify, inactive }: Args) {
+export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, notify, inactive }: Args) {
   const [, refresh] = useState(0)
   const [selection, pick] = useState(''),
     [typing, type] = useState(false),
@@ -75,6 +85,11 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
   const [pixelWidth, pixelHeight] = formats[format]
   const selected = !!item && !inactive
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
+  const session = React.useMemo(() => Symbol(), [selection, editing, p.id, format, lang])
+  const cancel = () => {
+    cancelEdit(session)
+    type(false)
+  }
   const select = (value = '', edit = false) => {
     pick(value)
     type(edit)
@@ -94,7 +109,7 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
     return () => observer.disconnect()
   }, [w, inactive])
   function patch(value: Partial<Layer>, record = true) {
-    if (l) change(update(p, l, value), record)
+    if (l) change(update(p, l, value), record, editing ? session : undefined)
   }
   const ink = l ? inkAt(l, lang, editing ? range[0] : -1) : {}
   const apply = (props: Emphasis) => {
@@ -191,7 +206,15 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
     if (typing && selection === it.l.id && !resize) return
     if (resize) type(false)
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { x: e.clientX, y: e.clientY, start: it, resize, dragged: false, scale }
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      start: it,
+      resize,
+      dragged: false,
+      scale,
+      secondTap: e.pointerType === 'touch' && it.l.kind === 'text' && selection === it.l.id && !resize,
+    }
   }
   function move(e: React.PointerEvent) {
     const d = drag.current
@@ -215,7 +238,9 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
     change(update(p, it.l, patch), !d.dragged)
     d.dragged = true
   }
-  function release() {
+  function release(e: React.PointerEvent) {
+    const d = drag.current
+    if (e.type === 'pointerup' && d?.secondTap && !d.dragged) select(d.start.l.id, true)
     drag.current = null
     guide([false, false])
   }
@@ -225,7 +250,8 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
       const el = e.target as HTMLElement
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (e.key === 'Escape') {
-        reset()
+        if (editing) cancel()
+        else reset()
         return
       }
       if (l.locked || editing) return
@@ -301,9 +327,10 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
                 lang={lang}
                 range={range}
                 setRange={setRange}
+                cancel={cancel}
                 finish={() => type(false)}
                 format={formatKey}
-                write={(v) => change(revise(p, obj, lang, v))}
+                write={(v) => change(revise(p, obj, lang, v), true, session)}
               />
             )}
             {active && !editing && !obj.locked && (
@@ -474,7 +501,7 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
         role="toolbar"
         aria-label="Format selected words"
         style={{
-          left: Math.min(Math.max(6, item.x * scale), w * scale - 249),
+          left: Math.min(Math.max(6, item.x * scale), w * scale - 282),
           top:
             item.y * scale >= 58
               ? item.y * scale - 52
@@ -484,6 +511,9 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
       >
         {emphasis}
         {colour}
+        <button title="Cancel edits" aria-label="Cancel edits" onClick={cancel}>
+          <X />
+        </button>
         <button title="Finish editing" onClick={() => type(false)}>
           <Check /> Done
         </button>
@@ -502,6 +532,11 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
           <>
             {l.kind === 'text' && (
               <>
+                {!inlineTools && editing && (
+                  <button title="Cancel edits" aria-label="Cancel edits" onClick={cancel}>
+                    <X />
+                  </button>
+                )}
                 {!inlineTools && (
                   <button
                     title={editing ? 'Finish editing' : 'Edit on canvas'}
@@ -769,6 +804,11 @@ function Numeric({
       onChange={(e) => set(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          // Committing returns focus to the text. Never insert the same Enter there.
+          e.preventDefault()
+          e.stopPropagation()
+        }
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') set(output)
       }}

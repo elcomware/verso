@@ -41,7 +41,8 @@ async function launch(bin, name, origin) {
     : { STUDIO_FREEMIUS_SANDBOX: 'true', STUDIO_ACCOUNTS_DEV_OUTBOX: outbox }
   const listener = origin ? ['-port', port] : ['-listen', host]
   const server = spawn(bin, ['-data', join(home, name), ...listener], {
-    env: { ...clean, ...env }, stdio: 'inherit',
+    env: { ...clean, ...env },
+    stdio: 'inherit',
   })
   children.push(server)
   for (let n = 0; n < 100 && server.exitCode === null; n++) {
@@ -71,21 +72,21 @@ async function open(url, width = 1360) {
   return page
 }
 
-async function signIn(page) {
+async function signIn(page, addressOverride = address) {
   const old = new Set(await readdir(outbox))
-  await page.getByLabel('Account email').fill(address)
+  await page.getByLabel('Account email').fill(addressOverride)
   await button(page, 'Send sign-in code').click()
   const otp = page.getByLabel('8-digit code')
   await otp.waitFor()
   const files = (await readdir(outbox)).filter((file) => file.endsWith('.json') && !old.has(file))
   assert.equal(files.length, 1)
   const message = JSON.parse(await readFile(join(outbox, files[0]), 'utf8'))
-  assert.equal(message.email, address)
+  assert.equal(message.email, addressOverride)
   assert.match(message.code, /^\d{8}$/)
   await otp.fill(message.code)
   await Promise.all([page.waitForEvent('load'), button(page, 'Sign in').click()])
   await plan(page)
-  await page.getByText(address, { exact: true }).waitFor()
+  await page.getByText(addressOverride, { exact: true }).waitFor()
   assert.equal(await page.locator('.billing input[type=password]').count(), 0)
   const response = await page.request.get(new URL('/api/billing', page.url()).href)
   const status = await response.json()
@@ -94,6 +95,62 @@ async function signIn(page) {
   assert.equal(status.tier, 'free')
   assert.equal(status.token, undefined)
   return status.accountId
+}
+
+async function snapshot(page, path) {
+  const base = new URL('/api/', page.url())
+  const plan = await page.request.get(new URL('billing', base).href)
+  const response = await page.request.get(new URL(path, base).href, {
+    headers: { [header]: plan.headers()[header] },
+  })
+  assert.ok(response.ok())
+  return response.json()
+}
+
+async function testKitTransfer(desktop, other) {
+  await desktop.getByTitle('Close plan').click()
+  await button(desktop, 'Blank canvas').click()
+  await desktop.getByTitle('Saved locally · Ctrl+S').waitFor()
+  await desktop.getByTitle('Brand', { exact: true }).click()
+  const logo = await desktop.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    ctx.fillRect(20, 20, 50, 50)
+    return canvas.toDataURL().split(',')[1]
+  })
+  const image = { name: 'mark.png', mimeType: 'image/png', buffer: Buffer.from(logo, 'base64') }
+  await desktop.getByLabel('Brand name', { exact: true }).fill('Creator private')
+  await desktop.getByLabel('Upload brand logo').setInputFiles(image)
+  await desktop.locator('.brand-proof img').waitFor()
+  await button(desktop, 'Save as default').click()
+  await desktop.getByText(/Your default is saved/).waitFor()
+  const next = desktop.waitForEvent('download')
+  await button(desktop, 'Export kit').click()
+  const buffer = await readFile(await (await next).path())
+  const brand = JSON.parse(buffer).brand
+  assert.ok(brand.logo)
+  await desktop.reload()
+  await desktop.getByTitle('Saved locally · Ctrl+S').waitFor()
+  assert.deepEqual((await snapshot(desktop, 'kits')).brand, brand)
+  assert.equal((await snapshot(desktop, 'projects')).length, 1)
+  await plan(desktop)
+  // A shared plan never silently copies a private default.
+  assert.deepEqual(await snapshot(other, 'kits'), { brand: null, packs: [] })
+  await other.getByTitle('Close plan').click()
+  await button(other, 'Blank canvas').click()
+  await other.getByTitle('Saved locally · Ctrl+S').waitFor({ state: 'attached' })
+  await other.getByTitle('Brand', { exact: true }).click()
+  await other
+    .getByLabel('Import brand kit')
+    .setInputFiles({ name: 'kit.json', mimeType: 'application/json', buffer })
+  await other.getByText(/Preview loaded/).waitFor()
+  assert.equal((await snapshot(other, 'kits')).brand, null)
+  await button(other, 'Save as default').click()
+  await other.getByText(/Your default is saved/).waitFor()
+  await other.reload()
+  await other.getByTitle('Saved locally · Ctrl+S').waitFor({ state: 'attached' })
+  assert.deepEqual((await snapshot(other, 'kits')).brand, brand)
+  await plan(other)
 }
 
 let browser
@@ -108,6 +165,7 @@ try {
   const other = await open(second, 390)
   const account = await signIn(desktop)
   assert.equal(await signIn(other), account)
+  await testKitTransfer(desktop, other)
   // Another tab on this installation stays pinned to the preceding generation.
   const stale = await browser.newPage()
   stale.setDefaultTimeout(12000)
@@ -124,19 +182,43 @@ try {
   ])
   await plan(stale)
   await stale.getByLabel('Account email').waitFor()
+  assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
+  assert.deepEqual(await snapshot(desktop, 'projects'), [])
+  assert.equal((await snapshot(other, 'kits')).brand.name, 'Creator private')
   await button(other, 'Refresh plan').click()
   const signedIn = await (await other.request.get(second + '/api/billing')).json()
   assert.equal(signedIn.accountId, account)
   assert.equal(signedIn.signedIn, true)
+  const nextAccount = await signIn(desktop, 'another@example.test')
+  assert.notEqual(nextAccount, account)
+  assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
+  assert.deepEqual(await snapshot(desktop, 'projects'), [])
+  await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
+  assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
+  // Restart the receiving process against the same private SQLite directory.
+  const previous = await snapshot(other, 'kits')
+  await other.close()
+  const processTwo = children[2]
+  const stopped = once(processTwo, 'exit')
+  processTwo.kill('SIGINT')
+  await stopped
+  const reopened = await launch(studio, 'second', origin)
+  const restored = await browser.newPage()
+  await restored.goto(reopened)
+  await restored.getByTitle('Saved locally · Ctrl+S').waitFor()
+  assert.deepEqual(await snapshot(restored, 'kits'), previous)
+  console.log('EW-119 opt-in device transfer, service restart, second-user and guest isolation passed.')
   assert.deepEqual(errors, [])
   console.log('Two local clients, one account, separate sign-out and stale-tab recovery passed.')
 } finally {
   await browser?.close()
-  await Promise.all(children.map(async (server) => {
-    if (server.exitCode !== null || server.signalCode !== null) return
-    const stopped = once(server, 'exit')
-    server.kill('SIGINT')
-    await stopped
-  }))
+  await Promise.all(
+    children.map(async (server) => {
+      if (server.exitCode !== null || server.signalCode !== null) return
+      const stopped = once(server, 'exit')
+      server.kill('SIGINT')
+      await stopped
+    }),
+  )
   await rm(home, { recursive: true, force: true })
 }

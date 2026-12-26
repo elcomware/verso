@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"sync"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/elcomware/social-studio/internal/publishing/core"
 )
@@ -92,6 +93,10 @@ func register(mux *http.ServeMux, q core.Queue) {
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, q.Channels(), nil)
 	})
+	mux.HandleFunc("GET /api/deliveries/due", func(w http.ResponseWriter, r *http.Request) {
+		count, err := q.Store.Due(r.Context())
+		reply(w, map[string]int{"due": count}, err)
+	})
 	mux.HandleFunc("GET /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
 		items, err := q.Store.List(r.Context())
 		reply(w, items, err)
@@ -104,19 +109,38 @@ func register(mux *http.ServeMux, q core.Queue) {
 		err := q.Store.Cancel(r.Context(), r.PathValue("id"))
 		reply(w, map[string]string{"status": core.Cancelled}, err)
 	})
-	mux.HandleFunc("POST /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			ID, Channel, Project, ScheduledAt, Caption, Alt, Image, Account string
-			Auto                                                            bool
-		}
-		mimeType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<20))
-		dec.DisallowUnknownFields()
-		if mimeType != "application/json" || dec.Decode(&body) != nil || dec.Decode(new(any)) != io.EOF {
+	mux.HandleFunc("POST /api/deliveries/{id}/confirm", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Posted bool }
+		if !jsonBody(w, r, 1024, &body) || !body.Posted {
 			reply(w, nil, core.ErrInvalid)
 			return
 		}
-		v := core.Snapshot{ID: body.ID, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
+		err := q.Store.ConfirmManual(r.Context(), r.PathValue("id"), q.Now().UTC())
+		reply(w, map[string]string{"status": core.Confirmed}, err)
+	})
+	mux.HandleFunc("POST /api/deliveries/{id}/replace", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID, Account, TimeZone, LocalTime string
+			ScheduledAt                      time.Time
+			Auto                             bool
+		}
+		if !jsonBody(w, r, 4096, &body) {
+			reply(w, nil, core.ErrInvalid)
+			return
+		}
+		item, err := q.Replace(r.Context(), r.PathValue("id"), core.Snapshot{ID: body.ID, ScheduledAt: body.ScheduledAt, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Account: body.Account, Auto: body.Auto})
+		reply(w, item, err)
+	})
+	mux.HandleFunc("POST /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID, Channel, Project, ScheduledAt, Caption, Alt, Image, Account, TimeZone, LocalTime string
+			Auto                                                                                 bool
+		}
+		if !jsonBody(w, r, 12<<20, &body) {
+			reply(w, nil, core.ErrInvalid)
+			return
+		}
+		v := core.Snapshot{ID: body.ID, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
 		if body.ScheduledAt != "" {
 			t, err := time.Parse(time.RFC3339, body.ScheduledAt)
 			if err != nil || t.IsZero() {
@@ -128,4 +152,11 @@ func register(mux *http.ServeMux, q core.Queue) {
 		item, err := q.Schedule(r.Context(), v)
 		reply(w, item, err)
 	})
+}
+
+func jsonBody(w http.ResponseWriter, r *http.Request, limit int64, body any) bool {
+	mimeType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
+	dec.DisallowUnknownFields()
+	return mimeType == "application/json" && dec.Decode(body) == nil && dec.Decode(new(any)) == io.EOF
 }

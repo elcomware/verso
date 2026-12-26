@@ -32,9 +32,15 @@ var (
 	errSize   = errors.New("The entire library must fit within 14 MiB.")
 )
 
+type studioIdentity struct {
+	Wordmark string `json:"wordmark"`
+	Logo     string `json:"logo"`
+}
+
 type library struct {
-	Brand json.RawMessage `json:"brand"`
-	Packs []pack          `json:"packs"`
+	Studio *studioIdentity `json:"studio,omitempty"`
+	Brand  json.RawMessage `json:"brand"`
+	Packs  []pack          `json:"packs"`
 }
 
 type brand struct {
@@ -49,8 +55,29 @@ type brand struct {
 
 type pack struct {
 	ID          string       `json:"id"`
+	Version     *int32       `json:"version,omitempty"`
+	Previous    *revision    `json:"previous,omitempty"`
 	Name        string       `json:"name"`
 	Backgrounds []background `json:"backgrounds"`
+}
+
+// Retain one validated snapshot, never a recursive chain of imports.
+type revision struct {
+	Version     int32        `json:"version"`
+	Name        string       `json:"name"`
+	Backgrounds []background `json:"backgrounds"`
+}
+
+func (r revision) valid() bool {
+	if r.Version < 1 || !validName(r.Name) || len(r.Backgrounds) < 1 || len(r.Backgrounds) > 20 {
+		return false
+	}
+	for _, bg := range r.Backgrounds {
+		if !validName(bg.Name) || !validImage(bg.Source, backgroundPrefix) {
+			return false
+		}
+	}
+	return true
 }
 
 type background struct {
@@ -97,6 +124,9 @@ func validate(raw []byte) ([]byte, error) {
 	if !utf8.Valid(raw) || !decode(raw, &lib) || len(lib.Brand) == 0 || lib.Packs == nil || len(lib.Packs) > 10 {
 		return nil, errFormat
 	}
+	if v := lib.Studio; v != nil && (!validName(v.Wordmark) || len(utf16.Encode([]rune(v.Wordmark))) > 36 || len(v.Logo) > 600000 || (v.Logo != "" && !validImage(v.Logo, logoPrefix))) {
+		return nil, errors.New("Use a workspace name of 1–36 characters and a valid PNG logo under 600 kB.")
+	}
 	if !bytes.Equal(lib.Brand, []byte("null")) {
 		var b brand
 		if !decode(lib.Brand, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
@@ -108,15 +138,16 @@ func validate(raw []byte) ([]byte, error) {
 	}
 	seen := map[string]bool{}
 	for _, p := range lib.Packs {
-		if seen[p.ID] || !validID.MatchString(p.ID) || !validName(p.Name) || len(p.Backgrounds) < 1 || len(p.Backgrounds) > 20 {
+		version := int32(1) // Original libraries omitted the version.
+		if p.Version != nil {
+			version = *p.Version
+		}
+		current := revision{version, p.Name, p.Backgrounds}
+		if seen[p.ID] || !validID.MatchString(p.ID) || !current.valid() ||
+			(p.Previous != nil && (p.Previous.Version >= version || !p.Previous.valid())) {
 			return nil, errPack
 		}
 		seen[p.ID] = true
-		for _, bg := range p.Backgrounds {
-			if !validName(bg.Name) || !validImage(bg.Source, backgroundPrefix) {
-				return nil, errPack
-			}
-		}
 	}
 	data, err := json.Marshal(lib)
 	if err != nil {

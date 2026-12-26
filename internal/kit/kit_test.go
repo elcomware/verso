@@ -114,3 +114,33 @@ func TestDurableAndAtomic(t *testing.T) {
 		t.Fatal("reset failed")
 	}
 }
+
+func TestPackRevisions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "studio.db")
+	h, db := open(t, path)
+	jpg := encoded(t, backgroundPrefix, 4)
+	first := `{"version":1,"name":"Dusk","backgrounds":[{"name":"Dusk","src":"` + jpg + `"}]}`
+	second := `{"id":"A","version":2,"previous":` + first + `,"name":"Dawn","backgrounds":[{"name":"Dawn","src":"` + jpg + `"}]}`
+	upgraded := `{"brand":null,"packs":[` + second + `]}`
+	if request(t, h, "POST", upgraded, 200) != upgraded || request(t, h, "GET", "", 200) != empty {
+		t.Fatal("preview wrote to database")
+	}
+	request(t, h, "PUT", upgraded, 200)
+	for _, bad := range []string{
+		strings.Replace(upgraded, `"version":2`, `"version":1`, 1),
+		strings.Replace(upgraded, `"version":2`, `"version":2147483648`, 1),
+		strings.Replace(upgraded, `"version":1`, `"version":0`, 1),
+		strings.Replace(upgraded, jpg, jpg[:len(jpg)-20], 1),
+		strings.Replace(upgraded, first, second, 1),
+		upgraded[:len(upgraded)/2],
+	} {
+		request(t, h, "PUT", bad, 400)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	h, _ = open(t, path)
+	if request(t, h, "GET", "", 200) != upgraded {
+		t.Fatal("invalid transfer destroyed rollback snapshot")
+	}
+}

@@ -192,3 +192,12 @@ body:has(.ew-planner[open]) { overflow: hidden; }
   .ew-planner .ep-head nav span { display: none; }
   .ew-planner h2 { font-size: 15px; }
 }
+.ew-planner .ep-variants > div > label, .ew-planner .ep-reschedule label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-size: 13px; }
+.ew-planner .ep-variants input[type=checkbox], .ew-planner .ep-reschedule input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--ep-ink); }
+.ew-planner .ep-variant, .ew-planner .ep-reschedule { background: var(--ep-ivory); padding: 12px; border: 1px solid var(--ep-rule); border-radius: 6px; }
+.ew-planner .ep-variant { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.ew-planner .ep-variant label { font-size: 13px; font-weight: 600; display: grid; gap: 4px; }
+.ew-planner .ep-variant :is(input, textarea) { width: 100%; min-width: 0; }
+.ew-planner .ep-variant img { width: 100px; height: 72px; object-fit: contain; vertical-align: middle; }
+.ew-planner .ep-variant small { color: var(--ep-muted); }
+.ew-planner .ep-confirmed { background: #e7f5ed; color: #196848; }

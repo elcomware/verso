@@ -2,7 +2,9 @@ package publishing
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -23,7 +25,32 @@ func (s store) init() error {
  (auto=1 AND account<>'' AND consent_at IS NOT NULL))
  );
  CREATE INDEX IF NOT EXISTS deliveries_due ON deliveries(status,channel,scheduled);`)
-	return err
+	if err != nil {
+		return err
+	}
+	// Add scheduling metadata without rebuilding the table or rewriting
+	// approved media. Existing queues retain their original UTC instants.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision"} {
+		var exists bool
+		if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM pragma_table_info('deliveries') WHERE name=?)", col).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			if _, err = tx.Exec("ALTER TABLE deliveries ADD COLUMN " + col + " TEXT"); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err = tx.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS delivery_revision ON deliveries(channel,account,revision,scheduled)
+ WHERE auto=1 AND status IN ('queued','sending','published','unknown')`); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func changed(result sql.Result, err error) error {
@@ -45,14 +72,57 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 	} else if !v.ScheduledAt.After(now) {
 		status = core.Manual
 	}
-	return changed(s.db.ExecContext(ctx, `INSERT INTO deliveries
- (id,channel,project,scheduled,caption,alt,image,auto,account,consent_at,status,updated)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
-		v.ID, v.Channel, v.Project, v.ScheduledAt.UnixMilli(), v.Caption, v.Alt, v.Image, v.Auto, v.Account, consent, status, now.UnixMilli()))
+	// The approved revision is the actual creative, including its alt text.
+	// A new UI request ID does not bypass deduplication of a scheduled send.
+	content, err := json.Marshal([3]string{v.Caption, v.Alt, v.Image})
+	if err != nil {
+		return err
+	}
+	revision := sha256.Sum256(content)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if v.Replaces != "" {
+		// A concurrent worker may already have claimed the original delivery.
+		// Any conflict inserting the replacement restores the original intact.
+		err = changed(tx.ExecContext(ctx, `UPDATE deliveries SET replaced_by=?,
+ status=CASE WHEN status='failed' THEN status ELSE 'cancelled' END,
+ updated=CASE WHEN status='failed' THEN updated ELSE ? END
+ WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL`, v.ID, now.UnixMilli(), v.Replaces))
+		if err != nil {
+			return err
+		}
+	}
+	err = changed(tx.ExecContext(ctx, `INSERT INTO deliveries
+ (id,channel,project,scheduled,caption,alt,image,auto,account,consent_at,status,updated,time_zone,local_time,revision)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
+		v.ID, v.Channel, v.Project, v.ScheduledAt.UnixMilli(), v.Caption, v.Alt, v.Image, v.Auto, v.Account, consent, status, now.UnixMilli(), v.TimeZone, v.LocalTime, revision[:]))
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s store) ForReplacement(ctx context.Context, id string) (core.Snapshot, error) {
+	var v core.Snapshot
+	err := s.db.QueryRowContext(ctx, `SELECT channel,project,caption,alt,image,auto,account
+ FROM deliveries WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL`, id).Scan(&v.Channel, &v.Project, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account)
+	if errors.Is(err, sql.ErrNoRows) {
+		return v, core.ErrConflict
+	}
+	return v, err
+}
+
+func (s store) ConfirmManual(ctx context.Context, id string, now time.Time) error {
+	return changed(s.db.ExecContext(ctx, `UPDATE deliveries SET status='confirmed',updated=?
+ WHERE id=? AND auto=0 AND status='manual' AND scheduled<=? AND receipt=''`, now.UnixMilli(), id, now.UnixMilli()))
 }
 
 func (s store) List(ctx context.Context) ([]core.Delivery, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,channel,project,scheduled,caption,alt,auto,account,status,receipt,error
+	rows, err := s.db.QueryContext(ctx, `SELECT id,channel,project,scheduled,caption,alt,auto,account,status,receipt,error,updated,
+ COALESCE(time_zone,'UTC'),COALESCE(local_time,''),COALESCE(replaced_by,'')
  FROM deliveries ORDER BY scheduled DESC,id`)
 	if err != nil {
 		return nil, err
@@ -61,11 +131,21 @@ func (s store) List(ctx context.Context) ([]core.Delivery, error) {
 	out := []core.Delivery{}
 	for rows.Next() {
 		var v core.Delivery
-		var at int64
-		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error); err != nil {
+		var at, updated int64
+		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.TimeZone, &v.LocalTime, &v.ReplacedBy); err != nil {
 			return nil, err
 		}
 		v.ScheduledAt = time.UnixMilli(at).UTC()
+		if v.LocalTime == "" {
+			v.LocalTime = v.ScheduledAt.Format("2006-01-02T15:04")
+		}
+		stamp := time.UnixMilli(updated).UTC()
+		if v.Status == core.Published && v.Receipt != "" {
+			v.VerifiedAt = &stamp
+		}
+		if v.Status == core.Confirmed {
+			v.ConfirmedAt = &stamp
+		}
 		out = append(out, v)
 	}
 	return out, rows.Err()
@@ -120,4 +200,10 @@ func (s store) Advance(ctx context.Context, now time.Time) error {
  (status='queued' AND ((auto=0 AND scheduled<=?) OR (auto=1 AND scheduled<?)))`,
 		now.UnixMilli(), now.Add(-2*time.Minute).UnixMilli(), now.UnixMilli(), now.Add(-core.LateLimit).UnixMilli())
 	return err
+}
+
+func (s store) Due(ctx context.Context) (int, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM deliveries WHERE status='manual'").Scan(&count)
+	return count, err
 }

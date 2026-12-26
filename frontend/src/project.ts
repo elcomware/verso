@@ -15,6 +15,7 @@ export function useProjects() {
     [ready, start] = useState(false)
   const [history, H] = useState<Project[]>([]),
     [future, F] = useState<Project[]>([])
+  const editGroup = useRef<symbol | undefined>(undefined)
   const current = useRef(p),
     saved = useRef<Project | null>(null),
     rev = useRef(0),
@@ -25,6 +26,7 @@ export function useProjects() {
     show(next === saved.current ? 'Saved locally' : 'Unsaved')
   }
   const replace = (doc: Project) => {
+    editGroup.current = undefined
     H([])
     F([])
     rev.current = doc.revision
@@ -101,15 +103,25 @@ export function useProjects() {
       document.removeEventListener('visibilitychange', persist)
     }
   }, [ready, save])
-  function edit(patch: Partial<Project>, remember = true) {
-    if (remember) {
+  // Inline changes still autosave. Group consecutive writes to the same
+  // editing session so Undo and Cancel both return to the pre-edit text.
+  function edit(patch: Partial<Project>, remember = true, group?: symbol) {
+    if (remember && (!group || editGroup.current !== group)) {
       H([...history.slice(-39), p])
       F([])
     }
+    editGroup.current = group
     update({ ...p, ...patch, schema: 2 })
     show('Unsaved')
   }
+  function cancelEdit(group: symbol) {
+    if (editGroup.current !== group || !history.length) return
+    editGroup.current = undefined
+    update(history.at(-1)!)
+    H(history.slice(0, -1))
+  }
   const undo = () => {
+    editGroup.current = undefined
     if (history.length) {
       F([p, ...future])
       update(history.at(-1)!)
@@ -117,6 +129,7 @@ export function useProjects() {
     }
   }
   const redo = () => {
+    editGroup.current = undefined
     if (future.length) {
       H([...history, p])
       update(future[0])
@@ -129,12 +142,15 @@ export function useProjects() {
     desk,
     p,
     edit,
+    cancelEdit,
     undo,
     redo,
     save,
     replace,
     ready,
     status,
+    dirty: () => saved.current !== current.current,
+    lastRevision: () => rev.current,
     canUndo: !!history.length,
     canRedo: !!future.length,
   }

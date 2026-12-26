@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AlertCircle, CalendarClock, Check, Clock3, Download, FileText,
-  Image as ImageIcon, Inbox, LoaderCircle, RefreshCw, Send, X,
+  AlertCircle,
+  CalendarClock,
+  Check,
+  Clock3,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Inbox,
+  LoaderCircle,
+  RefreshCw,
+  Send,
+  X,
 } from 'lucide-react'
 import { saveBlob, studioFetch } from './platform'
 import { id as newId } from './model'
 import './planner.css'
 
 type PlannerProps = {
-  allowAutomatic:boolean
+  allowAutomatic: boolean
   close: () => void
   name: string
   caption: string
@@ -23,7 +33,12 @@ type Delivery = {
   channel: string
   project: string
   scheduledAt: string
-  status: 'queued' | 'sending' | 'published' | 'failed' | 'unknown' | 'cancelled' | 'manual'
+  timeZone: string
+  localTime: string
+  verifiedAt?: string
+  confirmedAt?: string
+  replacedBy?: string
+  status: 'confirmed' | 'queued' | 'sending' | 'published' | 'failed' | 'unknown' | 'cancelled' | 'manual'
   receipt: string
   error: string
   caption: string
@@ -31,11 +46,18 @@ type Delivery = {
   auto?: boolean
 }
 type Preview = { url: string; width: number; height: number; bytes: number }
+type Variant = { copy: string; alt: string; when: string; image?: Preview }
 type Message = { text: string; error?: boolean }
 
 const statuses = {
-  queued: 'Queued', sending: 'Sending', published: 'Published', failed: 'Failed',
-  unknown: 'Unconfirmed', cancelled: 'Cancelled', manual: 'Manual handoff',
+  confirmed: 'Posted manually',
+  queued: 'Queued',
+  sending: 'Sending',
+  published: 'Published',
+  failed: 'Failed',
+  unknown: 'Unconfirmed',
+  cancelled: 'Cancelled',
+  manual: 'Manual handoff',
 }
 
 function describe(error: unknown) {
@@ -54,6 +76,13 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 
 function localTime(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+function future(wall: string) {
+  const date = new Date(wall)
+  return Number.isFinite(date.getTime()) && localTime(date) === wall && date.getTime() > Date.now()
+    ? date
+    : null
 }
 
 function mediaBlob(url: string) {
@@ -90,10 +119,14 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
   const [copy, setCopy] = useState(caption)
   const [description, setDescription] = useState(alt)
   const [later, setLater] = useState(false)
-  const [when, setWhen] = useState(() => localTime(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000)))
+  const [when, setWhen] = useState(() =>
+    localTime(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000)),
+  )
   const [notice, setNotice] = useState<Message>()
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState('')
+  const [variants, setVariants] = useState<Record<string, Variant>>({})
+  const [change, setChange] = useState<{ id: string; when: string; approved: boolean }>()
   const refreshNumber = useRef(0)
 
   const loadQueue = useCallback(async () => {
@@ -126,7 +159,9 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     const timer = window.setTimeout(() => {
       void loadChannels()
       void loadQueue()
-      prepare(snapshot.current).then(setPreview).catch(error => setPreviewError(describe(error)))
+      prepare(snapshot.current)
+        .then(setPreview)
+        .catch((error) => setPreviewError(describe(error)))
     }, 0)
     return () => {
       window.clearTimeout(timer)
@@ -135,28 +170,32 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
   }, [loadChannels, loadQueue])
 
   useEffect(() => {
-    if (!showQueue) return
-    const refresh = () => { if (!document.hidden) void loadQueue() }
+    const refresh = () => {
+      if (!document.hidden) void loadQueue()
+    }
     const timer = window.setInterval(refresh, 5000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [showQueue, loadQueue])
+  }, [loadQueue])
 
-  const selected = channels.filter(channel => selection.includes(channel.id))
-  const connected = selected.filter(channel => channel.connected && channel.account)
-  const automatic = connected.filter(channel => allowAutomatic && approvals[channel.id] === channel.account)
+  const selected = channels.filter((channel) => selection.includes(channel.id))
+  const connected = selected.filter((channel) => channel.connected && channel.account)
+  const automatic = connected.filter(
+    (channel) => allowAutomatic && approvals[channel.id] === channel.account,
+  )
   const manual = selected.length - automatic.length
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const counts = [
-    automatic.length ? automatic.length + ' automatic' : '',
-    manual ? manual + ' manual' : '',
-  ].filter(Boolean).join(' · ')
+  const due = queue?.filter((item) => item.status === 'manual') || []
+  const counts = [automatic.length ? automatic.length + ' automatic' : '', manual ? manual + ' manual' : '']
+    .filter(Boolean)
+    .join(' · ')
 
   function switchView(toQueue: boolean) {
     setShowQueue(toQueue)
+    setChange(undefined)
     setConfirm('')
     setNotice(undefined)
     if (toQueue) void loadQueue()
@@ -167,45 +206,110 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     setNotice(undefined)
   }
 
-  function toggle(channel: Channel) {
+  function updateVariant(key: string, value?: Variant) {
+    setVariants((prev) => {
+      const next = { ...prev }
+      if (value) next[key] = value
+      else delete next[key]
+      return next
+    })
+    setApprovals((current) => ({ ...current, [key]: '' }))
     setNotice(undefined)
-    setSelection(current => current.includes(channel.id)
-      ? current.filter(key => key !== channel.id) : [...current, channel.id])
-    setApprovals(current => ({ ...current, [channel.id]: '' }))
+  }
+
+  async function chooseImage(key: string, variant: Variant, file: File) {
+    setBusy(true)
+    try {
+      if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 8 * 1024 * 1024)
+        throw Error('Choose a JPEG or PNG under 8 MB.')
+      const reader = new FileReader()
+      const image = await prepare(
+        () =>
+          new Promise<string>((resolve, reject) => {
+            reader.onerror = () => reject(Error('This file cannot be read.'))
+            reader.onload = () => resolve(String(reader.result))
+            reader.readAsDataURL(file)
+          }),
+      )
+      if (image.width > 8192 || image.height > 8192 || image.width * image.height > 16_000_000)
+        throw Error('Use at most 16 megapixels and 8192 pixels per side.')
+      updateVariant(key, { ...variant, image, alt: '' })
+    } catch (error) {
+      setNotice({ text: describe(error), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function toggle(channel: Channel) {
+    if (selection.includes(channel.id)) updateVariant(channel.id)
+    setNotice(undefined)
+    setSelection((current) =>
+      current.includes(channel.id) ? current.filter((key) => key !== channel.id) : [...current, channel.id],
+    )
+    setApprovals((current) => ({ ...current, [channel.id]: '' }))
   }
 
   async function submit() {
     if (busy || !selected.length || !preview) return
-    const date = later ? new Date(when) : new Date()
-    if (later && (!Number.isFinite(date.getTime()) || localTime(date) !== when || date.getTime() <= Date.now())) {
-      setNotice({ error: true, text: 'Choose a valid future time in ' + zone + '.' })
-      return
-    }
+    const now = new Date()
+    const submissions = selected.map((channel) => {
+      const variant = variants[channel.id]
+      const wall = variant?.when || (later ? when : '')
+      const date = wall ? future(wall) : now
+      return {
+        channel,
+        date,
+        auto: automatic.includes(channel),
+        caption: variant?.copy ?? copy,
+        alt: variant?.alt ?? description,
+        media: variant?.image ?? preview,
+      }
+    })
     if (!name.trim()) {
       setNotice({ error: true, text: 'Name your project before adding a post.' })
       return
     }
-    if (new Blob([copy]).size > 32000 || new Blob([description]).size > 8000) {
-      setNotice({ error: true, text: 'Shorten the caption or alt text before scheduling.' })
-      return
-    }
-    if (automatic.some(channel => channel.id === 'bluesky') && preview.bytes > 2000000) {
-      setNotice({ error: true, text: 'For Bluesky, use an image under 2 MB or turn off automatic posting.' })
-      return
+    for (const { channel, date, auto, caption, alt, media } of submissions) {
+      if (!date || (later && !when)) {
+        setNotice({ error: true, text: channel.name + ' needs a valid future time in ' + zone + '.' })
+        return
+      }
+      if (new Blob([caption]).size > 32000 || new Blob([alt]).size > 8000) {
+        setNotice({ error: true, text: 'Shorten the caption or alt text for ' + channel.name + '.' })
+        return
+      }
+      if (auto && channel.id === 'bluesky' && media.bytes > 2000000) {
+        setNotice({
+          error: true,
+          text: 'For Bluesky, use an image under 2 MB or turn off automatic posting.',
+        })
+        return
+      }
     }
     setBusy(true)
     setNotice(undefined)
     const failures: string[] = []
     const failedIds: string[] = []
     // Keep the JPEG in only one in-flight request at a time on phones.
-    for (const channel of selected) {
-      const auto = automatic.includes(channel)
+    for (const { channel, date, auto, caption, alt, media } of submissions) {
+      if (!date) continue
       try {
         await request('/api/deliveries', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            id: newId(), project: name, channel: channel.id, scheduledAt: date.toISOString(),
-            auto, account: auto ? channel.account : '', caption: copy, alt: description, image: preview.url,
+            id: newId(),
+            project: name,
+            channel: channel.id,
+            scheduledAt: date.toISOString(),
+            auto,
+            account: auto ? channel.account : '',
+            caption,
+            alt,
+            image: media.url,
+            localTime: localTime(date),
+            timeZone: zone,
           }),
         })
       } catch (error) {
@@ -213,6 +317,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
         failures.push(channel.name + ' — ' + describe(error))
       }
     }
+    setVariants((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.includes(id))))
     setSelection(failedIds)
     setApprovals({})
     await loadQueue()
@@ -223,7 +328,45 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     }
     setShowQueue(true)
     setConfirm('')
-    setNotice({ text: 'Added to the queue · ' + counts + (manual ? '. Download manual posts below.' : '.') })
+    setNotice({
+      text: 'Added to the queue · ' + counts + (manual ? '. Download manual posts below.' : '.'),
+    })
+  }
+
+  async function update(item: Delivery, action: 'confirm' | 'replace') {
+    const date = change && change.id === item.id && future(change.when)
+    if (action === 'replace' && (!date || (item.auto && !change?.approved))) {
+      setNotice({ error: true, text: 'Check the time and approval for this destination.' })
+      return
+    }
+    setBusy(true)
+    try {
+      const body =
+        action === 'replace' && date
+          ? {
+              id: newId(),
+              scheduledAt: date.toISOString(),
+              localTime: localTime(date),
+              timeZone: zone,
+              account: item.account,
+              auto: item.auto,
+            }
+          : { posted: true }
+      await request('/api/deliveries/' + encodeURIComponent(item.id) + '/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      setChange(undefined)
+      setNotice({
+        text: action === 'confirm' ? 'Manual publication recorded.' : 'New delivery time saved.',
+      })
+    } catch (error) {
+      setNotice({ error: true, text: describe(error) })
+    } finally {
+      await loadQueue()
+      setBusy(false)
+    }
   }
 
   async function cancel(item: Delivery) {
@@ -246,10 +389,19 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     try {
       const prefix = (item.project + '-' + item.channel).replace(/[^\p{L}\p{N} _-]+/gu, '').trim()
       const file = media
-        ? mediaBlob((await request<{ image: string }>('/api/deliveries/' + encodeURIComponent(item.id) + '/media')).image)
+        ? mediaBlob(
+            (await request<{ image: string }>('/api/deliveries/' + encodeURIComponent(item.id) + '/media'))
+              .image,
+          )
         : new Blob([item.caption], { type: 'text/plain;charset=utf-8' })
-      const result = await saveBlob(file, prefix + (media ? file.type === 'image/png' ? '.png' : '.jpg' : '-caption.txt'))
-      if (result !== 'cancelled') setNotice({ text: result === 'shared' ? 'Sent to the share sheet.' : 'File handed off for download.' })
+      const result = await saveBlob(
+        file,
+        prefix + (media ? (file.type === 'image/png' ? '.png' : '.jpg') : '-caption.txt'),
+      )
+      if (result !== 'cancelled')
+        setNotice({
+          text: result === 'shared' ? 'Sent to the share sheet.' : 'File handed off for download.',
+        })
     } catch (error) {
       setNotice({ error: true, text: describe(error) })
     } finally {
@@ -257,154 +409,595 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     }
   }
 
-  const buttonText = later ? 'Schedule post' : automatic.length ? 'Publish now' : 'Add to queue'
+  const scheduled = later || selected.some((c) => variants[c.id]?.when)
+  const buttonText = scheduled ? 'Schedule post' : automatic.length ? 'Publish now' : 'Add to queue'
 
   return createPortal(
-    <dialog ref={dialog} className="ew-planner" aria-labelledby="ew-planner-heading"
-      onCancel={event => { event.preventDefault(); if (!busy) close() }}
-      onKeyDown={event => event.stopPropagation()}
-      onClick={event => {
+    <dialog
+      ref={dialog}
+      className="ew-planner"
+      aria-labelledby="ew-planner-heading"
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) close()
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
         event.stopPropagation()
         if (event.target === dialog.current && !busy) close()
-      }}>
+      }}
+    >
       <div className="ep-shell">
         <header className="ep-head">
-          <h2 id="ew-planner-heading"><CalendarClock size={21} />Post planner</h2>
+          <h2 id="ew-planner-heading">
+            <CalendarClock size={21} />
+            Post planner
+          </h2>
           <nav aria-label="Planner views">
-            <button type="button" disabled={busy} aria-pressed={!showQueue} onClick={() => switchView(false)}>Compose</button>
-            <button type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>Queue
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={!showQueue}
+              onClick={() => switchView(false)}
+            >
+              Compose
+            </button>
+            <button type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
+              Queue
               {!!queue?.length && <span>{queue.length}</span>}
             </button>
           </nav>
-          <button className="ep-close" type="button" aria-label="Close planner" disabled={busy} onClick={close}><X size={20} /></button>
+          <button
+            className="ep-close"
+            type="button"
+            aria-label="Close planner"
+            disabled={busy}
+            onClick={close}
+          >
+            <X size={20} />
+          </button>
         </header>
-        {notice && <p className={'ep-message' + (notice.error ? ' ep-danger' : '')} role={notice.error ? 'alert' : 'status'}>
-          {notice.error ? <AlertCircle size={16} /> : <Check size={16} />}{notice.text}
-        </p>}
+        {notice && (
+          <p
+            className={'ep-message' + (notice.error ? ' ep-danger' : '')}
+            role={notice.error ? 'alert' : 'status'}
+          >
+            {notice.error ? <AlertCircle size={16} /> : <Check size={16} />}
+            {notice.text}
+          </p>
+        )}
 
+        {!!due.length && (
+          <div className="ep-message ep-manual" role="status">
+            <Clock3 size={16} />
+            {due.length === 1 ? 'One manual post is due' : due.length + ' manual posts are due'}
+            {!showQueue && (
+              <button type="button" disabled={busy} onClick={() => switchView(true)}>
+                View queue
+              </button>
+            )}
+          </div>
+        )}
         {showQueue ? (
           <section className="ep-queue">
             <div className="ep-queue-header">
               <h3>All deliveries</h3>
-              <button type="button" className="ep-plain" disabled={busy} onClick={loadQueue}><RefreshCw size={14} />Refresh</button>
+              <button type="button" className="ep-plain" disabled={busy} onClick={loadQueue}>
+                <RefreshCw size={14} />
+                Refresh
+              </button>
             </div>
-            <p className="ep-note">Times in {zone}. Keep the host running for automatic posts. Download manual posts and share them yourself.</p>
-            {queueError && <p className="ep-error" role="alert">{queueError}</p>}
+            <p className="ep-note">
+              Times in {zone}. Keep the host running for automatic posts. Download manual posts and share
+              them yourself.
+            </p>
+            {queueError && (
+              <p className="ep-error" role="alert">
+                {queueError}
+              </p>
+            )}
             {!queue && !queueError && <p role="status">Loading deliveries…</p>}
-            {queue && !queue.length && !queueError && <div className="ep-empty">
-              <Inbox size={38} strokeWidth={1.4} /><h3>Your queue is empty</h3>
-              <p>Choose destinations for this page to add your first post.</p>
-              <button type="button" className="ep-primary" onClick={() => switchView(false)}>Compose a post</button>
-            </div>}
-            {queue?.map(item => {
-              const channel = channels.find(entry => entry.id === item.channel)?.name || item.channel
-              const cancellable = item.status === 'manual' || item.status === 'queued'
-              const time = new Date(item.scheduledAt)
-              return <article key={item.id} className="ep-delivery" aria-label={channel + ' · ' + item.project}>
-                <div className="ep-delivery-top">
-                  <h4>{channel}{item.account && <span>{item.account}</span>}</h4>
-                  <span className={'ep-status ep-' + item.status}>
-                    {item.status === 'queued' && item.auto === false ? 'Manual · scheduled' : statuses[item.status] || item.status}
-                  </span>
-                </div>
-                <div className="ep-meta">
-                  <strong>{item.project}</strong>
-                  <time dateTime={item.scheduledAt}><Clock3 size={13} />
-                    {time.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                  </time>
-                </div>
-                {item.caption && <p className="ep-snippet">{item.caption}</p>}
-                {item.receipt && <p className="ep-receipt">Receipt <code>{item.receipt}</code></p>}
-                {item.error && <p className="ep-error">{item.error}</p>}
-                {item.status === 'unknown' && <p className="ep-error">Check the account before posting again. Delivery is unconfirmed.</p>}
-                {item.status !== 'cancelled' && <div className="ep-actions">
-                  <button type="button" className="ep-plain" disabled={busy} onClick={() => download(item, true)}><Download size={14} />Image</button>
-                  {item.caption && <button type="button" className="ep-plain" disabled={busy} onClick={() => download(item, false)}><FileText size={14} />Caption</button>}
-                  {cancellable && (confirm === item.id ? <div className="ep-confirm">
-                    <button type="button" disabled={busy} onClick={() => setConfirm('')}>Keep</button>
-                    <button type="button" className="ep-cancel" disabled={busy} onClick={() => cancel(item)}>Confirm cancellation</button>
-                  </div> : <button type="button" className="ep-cancel" disabled={busy} onClick={() => setConfirm(item.id)}>Cancel delivery</button>)}
-                </div>}
-              </article>
-            })}
+            {queue && !queue.length && !queueError && (
+              <div className="ep-empty">
+                <Inbox size={38} strokeWidth={1.4} />
+                <h3>Your queue is empty</h3>
+                <p>Choose destinations for this page to add your first post.</p>
+                <button type="button" className="ep-primary" onClick={() => switchView(false)}>
+                  Compose a post
+                </button>
+              </div>
+            )}
+            {queue
+              ?.slice()
+              .sort((a, b) => Number(b.status === 'manual') - Number(a.status === 'manual'))
+              .map((item) => {
+                const channel = channels.find((entry) => entry.id === item.channel)?.name || item.channel
+                const cancellable = item.status === 'manual' || item.status === 'queued'
+                const canMove =
+                  !item.replacedBy &&
+                  (cancellable || item.status === 'failed') &&
+                  (!item.auto ||
+                    (allowAutomatic &&
+                      channels.some(
+                        (c) => c.id === item.channel && c.connected && c.account === item.account,
+                      )))
+                const time = new Date(item.scheduledAt)
+                return (
+                  <article
+                    key={item.id}
+                    className="ep-delivery"
+                    aria-label={channel + ' · ' + item.project}
+                  >
+                    <div className="ep-delivery-top">
+                      <h4>
+                        {channel}
+                        {item.account && <span>{item.account}</span>}
+                      </h4>
+                      <span className={'ep-status ep-' + item.status}>
+                        {item.status === 'queued' && item.auto === false
+                          ? 'Manual · scheduled'
+                          : statuses[item.status] || item.status}
+                      </span>
+                    </div>
+                    <div className="ep-meta">
+                      <strong>{item.project}</strong>
+                      <time dateTime={item.scheduledAt}>
+                        <Clock3 size={13} />
+                        {time.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                      </time>
+                      {item.timeZone && item.timeZone !== zone && (
+                        <span>
+                          Originally {item.localTime.replace('T', ' ')} · {item.timeZone}
+                        </span>
+                      )}
+                    </div>
+                    {item.caption && <p className="ep-snippet">{item.caption}</p>}
+                    {item.receipt && (
+                      <p className="ep-receipt">
+                        Receipt <code>{item.receipt}</code>
+                      </p>
+                    )}
+                    {item.verifiedAt && (
+                      <p className="ep-receipt">
+                        Verified by provider · {new Date(item.verifiedAt).toLocaleString()}
+                      </p>
+                    )}
+                    {item.confirmedAt && (
+                      <p className="ep-note">
+                        Confirmed by you · {new Date(item.confirmedAt).toLocaleString()}
+                      </p>
+                    )}
+                    {item.replacedBy && <p className="ep-note">Replaced by a new delivery</p>}
+                    {item.error && <p className="ep-error">{item.error}</p>}
+                    {item.status === 'unknown' && (
+                      <p className="ep-error">
+                        Check the account before posting again. Delivery is unconfirmed.
+                      </p>
+                    )}
+                    {canMove && change?.id === item.id && (
+                      <div className="ep-reschedule">
+                        <label>
+                          New time · {zone}
+                          <input
+                            type="datetime-local"
+                            value={change.when}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setChange({ ...change, when: e.target.value, approved: false })
+                            }
+                          />
+                        </label>
+                        {item.auto && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              disabled={busy}
+                              checked={change.approved}
+                              onChange={(e) => setChange({ ...change, approved: e.target.checked })}
+                            />{' '}
+                            Approve public posting as {item.account} at the new time
+                          </label>
+                        )}
+                        <button
+                          className="ep-primary"
+                          type="button"
+                          disabled={busy || (!!item.auto && !change.approved)}
+                          onClick={() => update(item, 'replace')}
+                        >
+                          Save new time
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => setChange(undefined)}>
+                          Keep original
+                        </button>
+                      </div>
+                    )}
+                    {item.status !== 'cancelled' &&
+                      item.status !== 'unknown' &&
+                      item.status !== 'sending' && (
+                        <div className="ep-actions">
+                          {item.status === 'manual' && (
+                            <button
+                              className="ep-plain"
+                              type="button"
+                              disabled={busy}
+                              onClick={() => update(item, 'confirm')}
+                            >
+                              I posted this
+                            </button>
+                          )}
+                          {canMove && change?.id !== item.id && (
+                            <button
+                              className="ep-plain"
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setConfirm('')
+                                setChange({
+                                  id: item.id,
+                                  when: localTime(new Date(Math.max(time.getTime(), Date.now() + 3600000))),
+                                  approved: false,
+                                })
+                              }}
+                            >
+                              {item.status === 'failed' ? 'Retry delivery' : 'Reschedule'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="ep-plain"
+                            disabled={busy}
+                            onClick={() => download(item, true)}
+                          >
+                            <Download size={14} />
+                            Image
+                          </button>
+                          {item.caption && (
+                            <button
+                              type="button"
+                              className="ep-plain"
+                              disabled={busy}
+                              onClick={() => download(item, false)}
+                            >
+                              <FileText size={14} />
+                              Caption
+                            </button>
+                          )}
+                          {cancellable &&
+                            (confirm === item.id ? (
+                              <div className="ep-confirm">
+                                <button type="button" disabled={busy} onClick={() => setConfirm('')}>
+                                  Keep
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ep-cancel"
+                                  disabled={busy}
+                                  onClick={() => cancel(item)}
+                                >
+                                  Confirm cancellation
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="ep-cancel"
+                                disabled={busy}
+                                onClick={() => setConfirm(item.id)}
+                              >
+                                Cancel delivery
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                  </article>
+                )
+              })}
           </section>
         ) : (
-          <form className="ep-compose" onSubmit={event => { event.preventDefault(); event.stopPropagation(); void submit() }}>
+          <form
+            className="ep-compose"
+            onSubmit={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void submit()
+            }}
+          >
             <div className="ep-body">
               <section className="ep-preview">
                 <div className="ep-poster">
-                  {preview ? <img src={preview.url} alt={description || 'Current page'} />
-                    : previewError ? <ImageIcon size={30} /> : <LoaderCircle className="ep-spin" aria-label="Preparing preview" size={25} />}
+                  {preview ? (
+                    <img src={preview.url} alt={description || 'Current page'} />
+                  ) : previewError ? (
+                    <ImageIcon size={30} />
+                  ) : (
+                    <LoaderCircle className="ep-spin" aria-label="Preparing preview" size={25} />
+                  )}
                 </div>
                 <div className="ep-detail">
                   <h3>{name}</h3>
-                  {preview && <p className="ep-note">JPEG · {preview.width} × {preview.height} px</p>}
-                  {previewError && <p role="alert" className="ep-error">{previewError}</p>}
-                  <label className="ep-label">Alt text
-                    <textarea value={description} disabled={busy} rows={3} placeholder="Describe the image for screen readers"
-                      onChange={event => { setDescription(event.target.value); clearApproval() }} />
+                  {preview && (
+                    <p className="ep-note">
+                      JPEG · {preview.width} × {preview.height} px
+                    </p>
+                  )}
+                  {previewError && (
+                    <p role="alert" className="ep-error">
+                      {previewError}
+                    </p>
+                  )}
+                  <label className="ep-label">
+                    Alt text
+                    <textarea
+                      value={description}
+                      disabled={busy}
+                      rows={3}
+                      placeholder="Describe the image for screen readers"
+                      onChange={(event) => {
+                        setDescription(event.target.value)
+                        clearApproval()
+                      }}
+                    />
                   </label>
                 </div>
               </section>
               <section className="ep-options">
                 <fieldset disabled={busy}>
                   <legend>Destinations</legend>
-                  {channelError && <p className="ep-error" role="alert">{channelError} <button type="button" className="ep-plain" onClick={loadChannels}>Retry</button></p>}
+                  {channelError && (
+                    <p className="ep-error" role="alert">
+                      {channelError}{' '}
+                      <button type="button" className="ep-plain" onClick={loadChannels}>
+                        Retry
+                      </button>
+                    </p>
+                  )}
                   {!channels.length && !channelError && <p className="ep-note">Loading destinations…</p>}
                   <div className="ep-channels">
-                    {channels.map(channel => {
+                    {channels.map((channel) => {
                       const checked = selection.includes(channel.id)
-                      return <button key={channel.id} type="button" aria-pressed={checked} onClick={() => toggle(channel)}
-                        title={channel.connected ? channel.account : 'Manual handoff'}>
-                        <span className="ep-checkbox">{checked && <Check size={12} strokeWidth={3} />}</span>
-                        {channel.name}
-                        {channel.connected && <span aria-hidden="true" className="ep-connected" />}
-                      </button>
+                      return (
+                        <button
+                          key={channel.id}
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() => toggle(channel)}
+                          title={channel.connected ? channel.account : 'Manual handoff'}
+                        >
+                          <span className="ep-checkbox">
+                            {checked && <Check size={12} strokeWidth={3} />}
+                          </span>
+                          {channel.name}
+                          {channel.connected && <span aria-hidden="true" className="ep-connected" />}
+                        </button>
+                      )
                     })}
                   </div>
-                  {!!channels.length && <p className="ep-note">{channels.some(c => c.connected)
-                    ? !allowAutomatic ? 'Green dots mark connected accounts. Free includes manual handoff.' : 'Green dots mark connected accounts. Approve automatic posting below or share manually.'
-                    : 'Manual handoff only. Configure an account on the host to publish automatically.'}</p>}
+                  {!!channels.length && (
+                    <p className="ep-note">
+                      {channels.some((c) => c.connected)
+                        ? !allowAutomatic
+                          ? 'Green dots mark connected accounts. Free includes manual handoff.'
+                          : 'Green dots mark connected accounts. Approve automatic posting below or share manually.'
+                        : 'Manual handoff only. Configure an account on the host to publish automatically.'}
+                    </p>
+                  )}
                 </fieldset>
                 <label className="ep-label">
-                  <span>Caption <small>{Array.from(copy).length.toLocaleString()} characters</small></span>
-                  <textarea value={copy} disabled={busy} rows={3} placeholder="Write a caption…"
-                    onChange={event => { setCopy(event.target.value); clearApproval() }} />
+                  <span>
+                    Caption <small>{Array.from(copy).length.toLocaleString()} characters</small>
+                  </span>
+                  <textarea
+                    value={copy}
+                    disabled={busy}
+                    rows={3}
+                    placeholder="Write a caption…"
+                    onChange={(event) => {
+                      setCopy(event.target.value)
+                      clearApproval()
+                    }}
+                  />
                 </label>
                 <div className="ep-timing">
                   <span>Delivery</span>
                   <div className="ep-segment">
-                    <button type="button" disabled={busy} aria-pressed={!later} onClick={() => { setLater(false); clearApproval() }}>Now</button>
-                    <button type="button" disabled={busy} aria-pressed={later} onClick={() => { setLater(true); clearApproval() }}>Schedule</button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={!later}
+                      onClick={() => {
+                        setLater(false)
+                        clearApproval()
+                      }}
+                    >
+                      Now
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-pressed={later}
+                      onClick={() => {
+                        setLater(true)
+                        clearApproval()
+                      }}
+                    >
+                      Schedule
+                    </button>
                   </div>
                 </div>
-                {later && <label className="ep-date">
-                  <span>Local time · {zone}</span>
-                  <input type="datetime-local" value={when} required disabled={busy}
-                    onChange={event => { setWhen(event.target.value); clearApproval() }} />
-                </label>}
-                {connected.length > 0 && !allowAutomatic && <p className="ep-note">Automatic publishing requires Pro. You can queue this post and share it manually.</p>}
-                {connected.length > 0 && allowAutomatic && <fieldset className="ep-approval" disabled={busy}>
-                  <legend>Automatic publishing</legend>
-                  {connected.map(channel => <label key={channel.id}>
-                    <input type="checkbox" checked={approvals[channel.id] === channel.account}
-                      onChange={event => setApprovals({ ...approvals, [channel.id]: event.target.checked ? channel.account : '' })} />
-                    <span>Publish this post publicly on {channel.name} as <strong>{channel.account}</strong></span>
-                  </label>)}
-                  <p className="ep-note">Keep this app or its server running at delivery time. Unchecked accounts get a manual handoff.</p>
-                </fieldset>}
+                {later && (
+                  <label className="ep-date">
+                    <span>Local time · {zone}</span>
+                    <input
+                      type="datetime-local"
+                      value={when}
+                      required
+                      disabled={busy}
+                      onChange={(event) => {
+                        setWhen(event.target.value)
+                        clearApproval()
+                      }}
+                    />
+                  </label>
+                )}
+                {(selected.length > 1 || selected.some((c) => variants[c.id])) && (
+                  <fieldset className="ep-variants" disabled={busy}>
+                    <legend>Customise by destination</legend>
+                    {selected.map((channel) => {
+                      const key = channel.id
+                      const variant = variants[key]
+                      return (
+                        <div key={key}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={!!variant}
+                              onChange={(e) =>
+                                updateVariant(
+                                  key,
+                                  e.target.checked ? { copy, alt: description, when: '' } : undefined,
+                                )
+                              }
+                            />{' '}
+                            Custom post for {channel.name}
+                          </label>
+                          {variant && (
+                            <div className="ep-variant">
+                              <label>
+                                Caption for {channel.name}
+                                <textarea
+                                  rows={2}
+                                  value={variant.copy}
+                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
+                                />
+                              </label>
+                              <label>
+                                Image for {channel.name}
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0]
+                                    if (file) void chooseImage(key, variant, file)
+                                    e.target.value = ''
+                                  }}
+                                />
+                              </label>
+                              {variant.image ? (
+                                <div>
+                                  <img src={variant.image.url} alt={variant.alt} />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateVariant(key, { ...variant, image: undefined, alt: description })
+                                    }
+                                  >
+                                    Use original image
+                                  </button>
+                                </div>
+                              ) : (
+                                <small>Uses the current page</small>
+                              )}
+                              <label>
+                                Alt text for {channel.name}
+                                <textarea
+                                  rows={2}
+                                  value={variant.alt}
+                                  onChange={(e) => updateVariant(key, { ...variant, alt: e.target.value })}
+                                />
+                              </label>
+                              <label>
+                                Time for {channel.name} · {zone}
+                                <input
+                                  type="datetime-local"
+                                  value={variant.when}
+                                  onChange={(e) => updateVariant(key, { ...variant, when: e.target.value })}
+                                />
+                              </label>
+                              <small>Leave blank to follow the shared delivery time.</small>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </fieldset>
+                )}
+                {connected.length > 0 && !allowAutomatic && (
+                  <p className="ep-note">
+                    Automatic publishing requires Pro. You can queue this post and share it manually.
+                  </p>
+                )}
+                {connected.length > 0 && allowAutomatic && (
+                  <fieldset className="ep-approval" disabled={busy}>
+                    <legend>Automatic publishing</legend>
+                    {connected.map((channel) => (
+                      <label key={channel.id}>
+                        <input
+                          type="checkbox"
+                          checked={approvals[channel.id] === channel.account}
+                          onChange={(event) =>
+                            setApprovals({
+                              ...approvals,
+                              [channel.id]: event.target.checked ? channel.account : '',
+                            })
+                          }
+                        />
+                        <span>
+                          Publish this post publicly on {channel.name} as <strong>{channel.account}</strong>
+                        </span>
+                      </label>
+                    ))}
+                    <p className="ep-note">
+                      Keep this app or its server running at delivery time. Unchecked accounts get a manual
+                      handoff.
+                    </p>
+                  </fieldset>
+                )}
               </section>
             </div>
             <footer className="ep-footer">
               <span>{counts || 'Select at least one destination'}</span>
               <button type="submit" className="ep-primary" disabled={busy || !selected.length || !preview}>
-                {busy ? <LoaderCircle className="ep-spin" size={16} /> : later ? <CalendarClock size={16} /> : <Send size={16} />}
+                {busy ? (
+                  <LoaderCircle className="ep-spin" size={16} />
+                ) : scheduled ? (
+                  <CalendarClock size={16} />
+                ) : (
+                  <Send size={16} />
+                )}
                 {busy ? 'Adding…' : buttonText}
               </button>
             </footer>
           </form>
         )}
       </div>
-    </dialog>, document.body,
+    </dialog>,
+    document.body,
   )
+}
+
+// Poll a count only. The editor need not retrieve the entire history or copy.
+export function useDueReminders(active: boolean) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!active) return
+    let disposed = false
+    const check = async () => {
+      if (document.hidden) return
+      try {
+        const result = await request<{ due: number }>('/api/deliveries/due')
+        if (!disposed) setCount(result.due || 0)
+      } catch {
+        if (!disposed) setCount(0)
+      }
+    }
+    void check()
+    const timer = window.setInterval(check, 15000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      disposed = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [active])
+  return count
 }

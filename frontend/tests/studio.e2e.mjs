@@ -76,9 +76,12 @@ try {
   assert.equal((await PDFDocument.load(await output(3, 'pdf'))).getPageCount(), 2)
   assert.deepEqual(Object.keys(unzipSync(await output(4, 'zip'))).sort(), [
     '01.jpg',
+    '01.png',
     '01.txt',
     '02.jpg',
+    '02.png',
     '02.txt',
+    'manifest.json',
   ])
   assert.equal(JSON.parse((await output(6, 'json')).toString()).pages.length, 2)
   if (
@@ -123,7 +126,7 @@ try {
   await $('.format').nth(2).click()
   await $('canvas[aria-label][height="1920"]').waitFor()
   await page.getByTitle('Change copy language').click()
-  await page.getByTitle('Change copy language').filter({hasText:'FR'}).waitFor()
+  await page.getByTitle('Change copy language').filter({ hasText: 'FR' }).waitFor()
   await save()
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.deepEqual(errors, [])

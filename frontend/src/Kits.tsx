@@ -18,13 +18,13 @@ import {
 import './kits.css'
 
 const max = 14 * 1024 * 1024
-export async function library(data?: Library): Promise<Library> {
+export async function library(data?: Library, preview = false): Promise<Library> {
   const body = data ? JSON.stringify(data) : undefined
   if (body && new Blob([body]).size > max)
     throw Error('The library limit is 14 MiB. Use smaller images or remove a pack.')
   const res = await studioFetch(
     '/api/kits',
-    body ? { method: 'PUT', body, headers: { 'Content-Type': 'application/json' } } : {},
+    body ? { method: preview ? 'POST' : 'PUT', body, headers: { 'Content-Type': 'application/json' } } : {},
   )
   const value = await res.json()
   if (!res.ok || !Array.isArray(value.packs))
@@ -57,6 +57,10 @@ export function useKits() {
     wait(true)
     try {
       const fresh = await library()
+      if (delta.packs && JSON.stringify(data.packs) !== JSON.stringify(fresh.packs)) {
+        set(fresh)
+        throw Error('Your library changed in another window. Review the latest packs and try again.')
+      }
       set(await library({ ...fresh, ...delta }))
     } finally {
       pending.current = false
@@ -67,6 +71,113 @@ export function useKits() {
 }
 type Props = { kits: KitData; notify: (msg: string) => void }
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not update the library.')
+const defaultStudio = { wordmark: 'Social Studio', logo: '' }
+export function StudioIdentity({ kits }: { kits: KitData }) {
+  const { logo, wordmark } = kits.data.studio ?? defaultStudio
+  return (
+    <>
+      <img className={logo ? 'custom-mark' : ''} src={logo || '/studio.svg'} alt="" />
+      <b title={wordmark}>{wordmark}</b>
+    </>
+  )
+}
+
+function Workspace({ kits, notify }: Props) {
+  const [draft, set] = useState(kits.data.studio ?? defaultStudio)
+  const [busy, wait] = useState(false)
+  async function upload(file: File) {
+    wait(true)
+    try {
+      const logo = await photo(file, true)
+      if (logo.length > 600000) throw Error('Choose a smaller workspace logo.')
+      set((current) => ({ ...current, logo }))
+    } catch (e) {
+      notify(message(e))
+    } finally {
+      wait(false)
+    }
+  }
+  async function persist(reset = false) {
+    try {
+      await kits.save({ studio: reset ? undefined : { ...draft, wordmark: draft.wordmark.trim() } })
+      if (reset) {
+        set(defaultStudio)
+        kits.changeAppearance('neutral')
+      }
+      notify(reset ? 'Workspace reset.' : 'Workspace identity saved.')
+    } catch (e) {
+      notify(message(e))
+    }
+  }
+  return (
+    <>
+      <label className="field">
+        Workspace appearance
+        <select
+          aria-label="Workspace appearance"
+          value={kits.appearance}
+          onChange={(e) => kits.changeAppearance(e.target.value)}
+        >
+          <option value="neutral">Neutral</option>
+          <option value="graphite">Graphite</option>
+          <option value="forest">Forest</option>
+          <option value="plum">Plum</option>
+          <option value="classic">Classic gold</option>
+        </select>
+      </label>
+      <details className="studio-settings">
+        <summary>Workspace identity</summary>
+        <div className="kit">
+          <small>Applies to the header only. Your designs and exports stay unchanged.</small>
+          <label className="field">
+            Workspace wordmark
+            <input
+              maxLength={36}
+              value={draft.wordmark}
+              onChange={(e) => set({ ...draft, wordmark: e.target.value })}
+            />
+          </label>
+          <div className="kit-actions">
+            <label className="lineBtn">
+              <ImagePlus />
+              Workspace logo
+              <input
+                hidden
+                type="file"
+                disabled={busy || kits.busy}
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Upload workspace logo"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void upload(f)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            {draft.logo && (
+              <button title="Remove workspace logo" onClick={() => set({ ...draft, logo: '' })}>
+                <img src={draft.logo} alt="Workspace proof" />
+                <Trash2 />
+              </button>
+            )}
+          </div>
+          <div className="kit-actions">
+            <button
+              className="lineBtn"
+              disabled={busy || kits.busy || !draft.wordmark.trim()}
+              onClick={() => void persist()}
+            >
+              Save identity
+            </button>
+            <button disabled={busy || kits.busy} onClick={() => void persist(true)}>
+              Reset workspace
+            </button>
+          </div>
+        </div>
+      </details>
+    </>
+  )
+}
 export function BrandPanel({
   kits,
   notify,
@@ -138,20 +249,7 @@ export function BrandPanel({
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
-      <label className="field">
-        Workspace appearance
-        <select
-          aria-label="Workspace appearance"
-          value={kits.appearance}
-          onChange={(e) => kits.changeAppearance(e.target.value)}
-        >
-          <option value="neutral">Neutral</option>
-          <option value="graphite">Graphite</option>
-          <option value="forest">Forest</option>
-          <option value="plum">Plum</option>
-          <option value="classic">Classic gold</option>
-        </select>
-      </label>
+      <Workspace kits={kits} notify={notify} />
       <div
         className="brand-proof"
         style={{ background: light ? b.paper : b.ink, color: light ? b.ink : b.paper, fontFamily: b.font }}
@@ -304,6 +402,46 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
   const [name, rename] = useState('')
   const [busy, wait] = useState(false)
   const packs = kits.data.packs
+  const [candidate, preview] = useState<Pack>()
+  const [problem, explain] = useState('')
+  const locked = busy || kits.busy || !!candidate
+  async function commit(pack: Pack) {
+    try {
+      const existing = packs.find((p) => p.id === pack.id)
+      if (existing && (existing.version ?? 1) >= (pack.version ?? 1))
+        throw Error('This version or a newer one is already installed.')
+      if (!existing && packs.length >= 10)
+        throw Error('Remove a pack before adding another. Each library holds ten.')
+      const updated = existing
+        ? {
+            ...pack,
+            previous: {
+              version: existing.version ?? 1,
+              name: existing.name,
+              backgrounds: existing.backgrounds,
+            },
+          }
+        : pack
+      await kits.save({ packs: [updated, ...packs.filter((p) => p.id !== pack.id)] })
+      preview(undefined)
+      rename('')
+      explain('')
+      notify(existing ? 'Pack updated. Existing designs keep their artwork.' : 'Background pack added.')
+    } catch (e) {
+      explain(message(e))
+    }
+  }
+  async function rollback(pack: Pack) {
+    if (!pack.previous || !confirm('Restore the previous version? Saved designs will keep their artwork.'))
+      return
+    try {
+      await kits.save({ packs: packs.map((p) => (p.id === pack.id ? { id: p.id, ...pack.previous! } : p)) })
+      explain('')
+      notify('Previous version restored.')
+    } catch (e) {
+      explain(message(e))
+    }
+  }
   type Offer = { url: string; name: string }
   const [catalog, list] = useState<Offer[]>([])
   useEffect(() => {
@@ -323,18 +461,26 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       notify('Could not open checkout in your browser.')
     }
   }
-  async function install(files: File[], json = false) {
-    if (!files.length || busy) return
+  async function install(files: File[], json = false, replace?: Pack) {
+    if (!files.length || locked) return
+    explain('')
     wait(true)
     try {
-      if (packs.length >= 10) throw Error('Remove a pack before adding another. Each library holds ten.')
       let pack: Pack
       if (json) {
         if (files[0].size > max) throw Error('Select a pack under 14 MiB.')
         const input = JSON.parse(await files[0].text())
         const bgs = input?.backgrounds
         if (
-          input.format !== 'studio-backgrounds-v1' ||
+          !input ||
+          (input.format !== 'studio-backgrounds-v1' && input.format !== 'studio-backgrounds-v2') ||
+          (input.format === 'studio-backgrounds-v2' &&
+            (typeof input.id !== 'string' ||
+              !/^[a-zA-Z0-9_-]{1,64}$/.test(input.id) ||
+              !Number.isInteger(input.version) ||
+              input.version < 1 ||
+              input.version > 2147483647)) ||
+          (input.format === 'studio-backgrounds-v1' && ('id' in input || 'version' in input)) ||
           !validName(input.name) ||
           !Array.isArray(bgs) ||
           bgs.length < 1 ||
@@ -343,13 +489,19 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
         )
           throw Error('Select a valid Studio background pack.')
         pack = {
-          id: id(),
+          id: input.id ?? id(),
+          version: input.version ?? 1,
           name: input.name,
           backgrounds: bgs.map(({ name, src }: Background) => ({ name, src })),
         }
       } else {
         if (files.length > 20) throw Error('Use up to 20 images in one pack.')
-        pack = { id: id(), name: name.trim() || 'Collection ' + (packs.length + 1), backgrounds: [] }
+        pack = {
+          id: replace?.id ?? id(),
+          version: replace ? (replace.version ?? 1) + 1 : 1,
+          name: replace?.name ?? (name.trim() || 'Collection ' + (packs.length + 1)),
+          backgrounds: [],
+        }
         let size = 0
         for (const f of files) {
           const src = await photo(f, false, 1920)
@@ -365,18 +517,30 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
           })
         }
       }
-      await kits.save({ packs: [pack, ...packs] })
-      rename('')
-      notify('Background pack added.')
+      const existing = packs.find((p) => p.id === pack.id)
+      if (existing && (existing.version ?? 1) >= (pack.version ?? 1))
+        throw Error('This version or a newer one is already installed.')
+      if (json || replace) {
+        const validated = await library({ brand: null, packs: [pack] }, true)
+        preview(validated.packs[0])
+      } else await commit(pack)
     } catch (e) {
-      notify(message(e))
+      explain(message(e))
     } finally {
       wait(false)
     }
   }
   async function download(p: Pack) {
     try {
-      const data = { format: 'studio-backgrounds-v1', name: p.name, backgrounds: p.backgrounds }
+      if (!confirm('Export only artwork you own or have permission to share. Do you have those rights?'))
+        return
+      const data = {
+        format: 'studio-backgrounds-v2',
+        id: p.id,
+        version: p.version ?? 1,
+        name: p.name,
+        backgrounds: p.backgrounds,
+      }
       await saveBlob(
         new Blob([JSON.stringify(data)], { type: 'application/json' }),
         'studio-pack-' + p.id.slice(0, 10) + '.json',
@@ -415,7 +579,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
             type="file"
             aria-label="Add images to new pack"
             hidden
-            disabled={busy || kits.busy}
+            disabled={locked}
             multiple
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => {
@@ -431,7 +595,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
             type="file"
             aria-label="Import background pack"
             hidden
-            disabled={busy || kits.busy}
+            disabled={locked}
             accept=".json"
             onChange={(e) => {
               void install(Array.from(e.target.files ?? []), true)
@@ -445,6 +609,38 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
           ? 'Preparing your library…'
           : 'Select up to 20 images at once or import a Studio pack. Library limit 14 MiB.'}
       </small>
+      {problem && <small role="alert">{problem}</small>}
+      {candidate && (
+        <section className="pack preview-pack" aria-label="Pack preview">
+          <strong>
+            {candidate.name} · v{candidate.version}
+          </strong>
+          <div className="gallery">
+            {candidate.backgrounds.map((bg, i) => (
+              <img key={i} src={bg.src} alt={bg.name} />
+            ))}
+          </div>
+          <small>Saved designs keep their current artwork.</small>
+          <div className="kit-actions">
+            <button
+              className="lineBtn gold"
+              disabled={busy || kits.busy}
+              onClick={() => void commit(candidate)}
+            >
+              {packs.some((p) => p.id === candidate.id) ? 'Apply update' : 'Install pack'}
+            </button>
+            <button
+              disabled={busy || kits.busy}
+              onClick={() => {
+                preview(undefined)
+                explain('')
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
       {catalog.length > 0 && (
         <>
           <div className="eyebrow">Available packs</div>
@@ -461,17 +657,37 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       {packs.map((pack) => (
         <div key={pack.id} className="pack">
           <div className="kit-actions">
-            <strong>{pack.name}</strong>
+            <strong>
+              {pack.name} · v{pack.version ?? 1}
+            </strong>
             <button title={'Export ' + pack.name} onClick={() => void download(pack)}>
               <Download />
             </button>
-            <button
-              title={'Remove ' + pack.name}
-              disabled={busy || kits.busy}
-              onClick={() => void remove(pack)}
-            >
+            <button title={'Remove ' + pack.name} disabled={locked} onClick={() => void remove(pack)}>
               <Trash2 />
             </button>
+          </div>
+          <div className="kit-actions">
+            <label className="lineBtn">
+              Replace images
+              <input
+                type="file"
+                hidden
+                multiple
+                aria-label={'Update ' + pack.name}
+                disabled={locked}
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  void install(Array.from(e.target.files ?? []), false, pack)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            {pack.previous && (
+              <button disabled={locked} onClick={() => void rollback(pack)}>
+                Restore v{pack.previous.version}
+              </button>
+            )}
           </div>
           <div className="gallery">
             {pack.backgrounds.map((bg, i) => (

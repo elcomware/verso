@@ -13,12 +13,17 @@ export interface Background {
   name: string
   src: string
 }
-export interface Pack {
+export interface Pack extends PackRevision {
   id: string
+  previous?: PackRevision
+}
+export interface PackRevision {
+  version?: number
   name: string
   backgrounds: Background[]
 }
 export interface Library {
+  studio?: { wordmark: string; logo: string }
   brand: Brand | null
   packs: Pack[]
 }

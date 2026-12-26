@@ -139,6 +139,7 @@ func TestRestartAndCancellation(t *testing.T) {
 	v.Account = p.account
 	for _, id := range []string{"scheduled", "cancel", "manual", "replacement_account", "late", "interrupted"} {
 		v.ID = id
+		v.Caption = id // distinct revisions, deliberately scheduled for the same instant
 		v.Auto = id != "manual"
 		if id == "late" {
 			v.ScheduledAt = now

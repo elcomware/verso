@@ -15,7 +15,7 @@ try {
   const api = async (path) => (await page.request.get(url + '/api/projects' + path)).json()
   assert.deepEqual(await api(''), [])
   await page.goto(url)
-  await $('.proof-art canvas[width="864"]').waitFor()
+  await $('.proof-art canvas[width="1080"]').waitFor()
   await page.waitForFunction(
     () => document.querySelectorAll('.desk-grid canvas[width="281"]').length === 14,
   )
@@ -29,10 +29,16 @@ try {
   await page.getByLabel('Template language').selectOption('fr')
   await page.getByLabel('Find a template').fill('aube')
   assert.equal(await $('.desk-item').count(), 1)
+  await page.waitForFunction(() => document.querySelector('.proof-art canvas')?.height === 1350)
+  const preview = await $('.proof-art canvas').evaluate((c) => c.toDataURL())
   await button('Use template').click()
   await $('canvas[aria-label][width="1080"]').waitFor()
   await page.waitForFunction(() => document.querySelector('.state')?.title.startsWith('Saved locally'))
   await page.screenshot({ path: out + '/mobile-editor.png' })
+  await page.waitForFunction(
+    (pixels) => document.querySelector('canvas[aria-label][width="1080"]')?.toDataURL() === pixels,
+    preview,
+  )
   const id = (await api(''))[0].id
   const project = await api('/' + id)
   assert.equal(project.locale, 'fr')

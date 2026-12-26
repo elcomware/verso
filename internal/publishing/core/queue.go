@@ -22,6 +22,7 @@ const (
 	Unknown   = "unknown"
 	Cancelled = "cancelled"
 	Manual    = "manual"
+	Confirmed = "confirmed"
 	MaxImage  = 8 << 20
 	LateLimit = 15 * time.Minute
 )
@@ -29,10 +30,10 @@ const (
 var (
 	ErrAccess   = errors.New("automatic publishing requires verified Pro access. Choose manual handoff or check your plan")
 	ErrMissing  = errors.New("delivery not found")
-	ErrConflict = errors.New("delivery already exists or can no longer be cancelled")
+	ErrConflict = errors.New("this delivery already exists or has changed. Refresh the queue")
 	ErrInvalid  = errors.New("provide a unique ID, channel, project and valid PNG or JPEG")
 	ErrConsent  = errors.New("confirm the configured account for automatic posting or choose manual handoff")
-	ErrTime     = errors.New("use an RFC3339 time with a zone, or leave it empty to send now")
+	ErrTime     = errors.New("check the date, time and time zone before scheduling")
 	ErrSize     = errors.New("this image exceeds the channel limit")
 	validID     = regexp.MustCompile("^[A-Za-z0-9_-]{1,80}$")
 )
@@ -42,22 +43,29 @@ var (
 type Snapshot struct {
 	ID, Channel, Project string
 	ScheduledAt          time.Time
+	TimeZone, LocalTime  string
+	Replaces             string `json:"-"`
 	Caption, Alt, Image  string
 	Auto                 bool
 	Account              string
 }
 type Delivery struct {
-	ID          string    `json:"id"`
-	Channel     string    `json:"channel"`
-	Project     string    `json:"project"`
-	ScheduledAt time.Time `json:"scheduledAt"`
-	Status      string    `json:"status"`
-	Receipt     string    `json:"receipt"`
-	Error       string    `json:"error"`
-	Caption     string    `json:"caption"`
-	Alt         string    `json:"alt"`
-	Auto        bool      `json:"auto"`
-	Account     string    `json:"account"`
+	ID          string     `json:"id"`
+	Channel     string     `json:"channel"`
+	Project     string     `json:"project"`
+	ScheduledAt time.Time  `json:"scheduledAt"`
+	TimeZone    string     `json:"timeZone"`
+	LocalTime   string     `json:"localTime"`
+	VerifiedAt  *time.Time `json:"verifiedAt,omitempty"`
+	ConfirmedAt *time.Time `json:"confirmedAt,omitempty"`
+	ReplacedBy  string     `json:"replacedBy,omitempty"`
+	Status      string     `json:"status"`
+	Receipt     string     `json:"receipt"`
+	Error       string     `json:"error"`
+	Caption     string     `json:"caption"`
+	Alt         string     `json:"alt"`
+	Auto        bool       `json:"auto"`
+	Account     string     `json:"account"`
 }
 type Channel struct {
 	ID        string `json:"id"`
@@ -69,7 +77,10 @@ type Channel struct {
 type Store interface {
 	Schedule(context.Context, Snapshot, time.Time) error
 	List(context.Context) ([]Delivery, error)
+	Due(context.Context) (int, error)
 	Cancel(context.Context, string) error
+	ConfirmManual(context.Context, string, time.Time) error
+	ForReplacement(context.Context, string) (Snapshot, error)
 	Media(context.Context, string) (string, error)
 	Claim(context.Context, string, time.Time) (Snapshot, error)
 	Finish(context.Context, string, Outcome, time.Time) error
@@ -163,6 +174,21 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	if s.ScheduledAt.Before(now.Add(-LateLimit)) || s.ScheduledAt.Year() > 9999 {
 		return Delivery{}, ErrTime
 	}
+	if s.TimeZone == "" {
+		s.TimeZone = "UTC"
+	}
+	if s.TimeZone == "Local" || len(s.TimeZone) > 100 {
+		return Delivery{}, ErrTime
+	}
+	loc, err := time.LoadLocation(s.TimeZone)
+	if err != nil {
+		return Delivery{}, ErrTime
+	}
+	wall := s.ScheduledAt.In(loc).Format("2006-01-02T15:04")
+	if s.LocalTime != "" && s.LocalTime != wall {
+		return Delivery{}, ErrTime
+	}
+	s.LocalTime = wall
 	_, buf, err := imageData(s.Image)
 	if err != nil {
 		return Delivery{}, err
@@ -177,7 +203,25 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	if !s.Auto && !s.ScheduledAt.After(now) {
 		status = Manual
 	}
-	return Delivery{ID: s.ID, Channel: s.Channel, Project: s.Project, ScheduledAt: s.ScheduledAt, Status: status, Caption: s.Caption, Alt: s.Alt, Auto: s.Auto, Account: s.Account}, nil
+	return Delivery{ID: s.ID, Channel: s.Channel, Project: s.Project, ScheduledAt: s.ScheduledAt, TimeZone: s.TimeZone, LocalTime: s.LocalTime, Status: status, Caption: s.Caption, Alt: s.Alt, Auto: s.Auto, Account: s.Account}, nil
+}
+
+// Replace queues a new approval for the same snapshot and destination. The
+// store retires the previous approval atomically, only if still replaceable.
+func (q Queue) Replace(ctx context.Context, oldID string, next Snapshot) (Delivery, error) {
+	if next.ScheduledAt.IsZero() || !next.ScheduledAt.After(q.Now()) {
+		return Delivery{}, ErrTime
+	}
+	original, err := q.Store.ForReplacement(ctx, oldID)
+	if err != nil {
+		return Delivery{}, err
+	}
+	if original.Auto != next.Auto || original.Account != next.Account {
+		return Delivery{}, ErrConsent
+	}
+	original.ID, original.Replaces = next.ID, oldID
+	original.ScheduledAt, original.TimeZone, original.LocalTime = next.ScheduledAt, next.TimeZone, next.LocalTime
+	return q.Schedule(ctx, original)
 }
 
 // Dispatch attempts one post. A crash after claiming must never silently

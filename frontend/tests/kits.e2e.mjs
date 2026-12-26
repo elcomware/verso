@@ -105,6 +105,7 @@ try {
   await save()
   const chosen = (await project(current.id)).pages[0].background
   assert.equal(chosen.name, 'Sample')
+  page.once('dialog', (dialog) => dialog.accept())
   const savePack = page.waitForEvent('download')
   await tool('Export Archive').click()
   const pack = await readFile(await (await savePack).path())
@@ -121,6 +122,7 @@ try {
   await page
     .getByLabel('Import background pack')
     .setInputFiles({ name: 'pack.json', mimeType: 'application/json', buffer: pack })
+  await click('Install pack')
   await tool('Use Sample').waitFor()
   await tool('Projects').click()
   await tool('Use Untitled post as template').first().click()

@@ -1,6 +1,7 @@
 import { Preview } from './Preview'
+import { MasterPreview } from './MasterPreview'
 import { Desk } from './Desk'
-import { BrandPanel, PackPanel } from './Kits'
+import { BrandPanel, PackPanel, StudioIdentity } from './Kits'
 import { neutral, withBrand, type Brand } from './brand'
 import { Palette, PackageOpen } from 'lucide-react'
 import { useAccess, PlanButton, PlanDialog } from './Billing'
@@ -68,7 +69,7 @@ import {
 import { paint, photo } from './render'
 import { deliver, jpeg } from './export'
 import { request, useProjects } from './project'
-import Planner from './Planner'
+import Planner, { useDueReminders } from './Planner'
 import './style.css'
 const tools = [
   ['Templates', LayoutTemplate],
@@ -86,7 +87,7 @@ const types = [
   ['jpg', 'JPEG', 'Current page'],
   ['webp', 'WebP', 'Current page'],
   ['pdf', 'PDF document', 'All pages'],
-  ['zip', 'JPEG carousel + copy', 'ZIP · all pages'],
+  ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
   ['mp4', 'MP4 motion', 'Silent · all pages'],
   ['json', 'Editable project', 'JSON · all pages'],
 ]
@@ -120,14 +121,34 @@ function Range({
   )
 }
 function Studio() {
-  const { kits, home, desk, p, edit, save, ready, status, canUndo, canRedo, undo, redo, replace } =
-    useProjects()
+  const {
+    kits,
+    home,
+    desk,
+    p,
+    edit,
+    cancelEdit,
+    dirty,
+    lastRevision,
+    save,
+    ready,
+    status,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
+    replace,
+  } = useProjects()
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false),
     [full, focus] = useState(false)
+  const [leaving, setLeaving] = useState<'saving' | 'failed' | ''>('')
+  const previousFocus = useRef<HTMLElement | null>(null)
+  const navigation = useRef(0)
   const [list, library] = useState<Summary[]>([]),
     [modal, show] = useState(''),
+    dueCount = useDueReminders(modal !== 'planner'),
     [mode, kind] = useState('png'),
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
@@ -148,6 +169,25 @@ function Studio() {
     lang = p.locale,
     copy = pg[lang],
     fmt = formats[p.format]
+  const opened = useRef('')
+  useEffect(() => {
+    if (!ready || home) return
+    try {
+      const key = 'studio.page.' + p.id
+      if (opened.current !== p.id) {
+        opened.current = p.id
+        const last = localStorage.getItem(key)
+        const index = p.pages.findIndex((v) => v.id === last)
+        if (index >= 0 && index !== i) {
+          select(index)
+          return
+        }
+      }
+      localStorage.setItem(key, pg.id)
+    } catch {
+      /* Preferences are optional in private browsing. */
+    }
+  }, [ready, home, p.id, pg.id, i, p.pages])
   const chosen = pg.brand ?? kits.data.brand ?? neutral
   const [collection, setCollection] = useState<typeof import('./editions')>()
   useEffect(() => {
@@ -174,13 +214,14 @@ function Studio() {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => tell(''), 4200)
   }
-  const change = (patch: Partial<Page>, record = true) =>
-    edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record)
+  const change = (patch: Partial<Page>, record = true, group?: symbol) =>
+    edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
   const editor = useCanvas({
     p: pg,
     lang,
     format: p.format,
     change,
+    cancelEdit,
     closePanel: () => open(false),
     notify,
     inactive: !ready || home || play || !!modal,
@@ -192,24 +233,43 @@ function Studio() {
     else change({ [lang]: { ...copy, [k]: v } })
   }
   const selectTool = (t: Tool) => {
-    if (t !== 'Layers') editor.reset()
-    focus(false)
     if (t === 'Projects') {
-      animate(false)
-      open(false)
       void refresh(true)
       return
     }
+    if (t !== 'Layers') editor.reset()
+    focus(false)
     choose(t)
     open(true)
   }
+  function cancelNavigation() {
+    navigation.current++
+    setLeaving('')
+    previousFocus.current?.focus({ preventScroll: true })
+  }
   const refresh = async (leaveEditor = false) => {
+    const token = ++navigation.current
+    if (leaveEditor) setLeaving('saving')
     try {
       await save()
       const entries = await request<Summary[]>('')
+      if (token !== navigation.current) return
+      if (leaveEditor && dirty()) {
+        cancelNavigation()
+        return
+      }
       library(entries)
-      if (leaveEditor) desk(true)
+      if (leaveEditor) {
+        setLeaving('')
+        animate(false)
+        open(false)
+        focus(false)
+        editor.reset()
+        desk(true)
+      }
     } catch (e) {
+      if (token !== navigation.current) return
+      if (leaveEditor) setLeaving('failed')
       notify(errMsg(e))
     }
   }
@@ -245,11 +305,14 @@ function Studio() {
     edit({ pages })
     select(i + 1)
   }
-  function move(dir: number) {
-    let a = [...p.pages]
-    ;[a[i], a[i + dir]] = [a[i + dir], a[i]]
-    edit({ pages: a })
-    select(i + dir)
+  function reorder(from: number, to: number) {
+    if (from < 0 || to < 0 || from >= p.pages.length || to >= p.pages.length || from === to) return
+    const pages = [...p.pages]
+    const [moved] = pages.splice(from, 1)
+    pages.splice(to, 0, moved)
+    animate(false)
+    edit({ pages })
+    select(to)
   }
   function applyBrand(b: Brand, all: boolean) {
     const pages = p.pages.map((v, j) => (all || j === i ? withBrand(v, b) : v))
@@ -316,6 +379,10 @@ function Studio() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (modal === 'plan' || home) return
+      if (leaving) {
+        if (e.key === 'Escape') cancelNavigation()
+        return
+      }
       if (e.key === 'Escape') {
         if (!busy) {
           show('')
@@ -448,7 +515,34 @@ function Studio() {
     try {
       if (project) {
         if (file.size > 16 * 1024 * 1024) throw Error('The project is larger than 16 MB.')
-        await switchTo(importProject(await file.text()))
+        const copy = importProject(await file.text())
+        // Check embedded files before switching away from the last usable draft.
+        const sources = new Set(
+          copy.pages.flatMap((page) => [
+            page.picture,
+            page.brand?.logo,
+            page.background?.src,
+            ...stack(page).map((layer) => layer.photo),
+          ]),
+        )
+        for (const src of sources) {
+          if (!src) continue
+          const image = new Image()
+          image.src = src
+          try {
+            await image.decode()
+          } catch {
+            throw Error('The project contains a damaged image.')
+          }
+        }
+        // Keep the open draft intact if storage or Go validation rejects an import.
+        await save()
+        const meta = await request<Summary>('/' + copy.id, {
+          method: 'PUT',
+          body: JSON.stringify(copy),
+          headers: { 'Content-Type': 'application/json' },
+        })
+        await switchTo({ ...copy, ...meta })
       } else {
         change({ picture: await photo(file), background: undefined })
         choose('Photo')
@@ -709,13 +803,12 @@ function Studio() {
                 }}
               />
             </label>
-            <small>Recent projects</small>
-            {!list.length && <small>Your projects will appear here when you start designing.</small>}
+            {!!list.length && <small>Recent projects</small>}
             {list.map((d) => (
               <div className="saved" key={d.id}>
                 <button
                   onClick={async () => {
-                    if (d.id === p.id) {
+                    if (d.id === p.id && d.revision === lastRevision()) {
                       desk(false)
                       choose('Templates')
                       return
@@ -732,6 +825,7 @@ function Studio() {
                     v{d.revision} · {new Date(d.updated).toLocaleDateString()}
                   </small>
                 </button>
+                <MasterPreview item={d} notify={notify} />
                 <button
                   title={'Use ' + d.name + ' as template'}
                   onClick={async () => {
@@ -779,8 +873,7 @@ function Studio() {
       <header className={'top' + (desktop ? ' native' : '') + (home ? ' desk-top' : '')}>
         {home ? (
           <div className="identity">
-            <img src="/studio.svg" alt="" />
-            <b>Social Studio</b>
+            <StudioIdentity kits={kits} />
           </div>
         ) : (
           <>
@@ -789,9 +882,14 @@ function Studio() {
               onClick={() => selectTool('Projects')}
               title="Projects"
               aria-label="Open projects"
+              onPointerDown={() => {
+                previousFocus.current = document.activeElement as HTMLElement
+              }}
+              onKeyDown={() => {
+                previousFocus.current = document.activeElement as HTMLElement
+              }}
             >
-              <img src="/studio.svg" alt="" />
-              <b>Social Studio</b>
+              <StudioIdentity kits={kits} />
               <ChevronDown />
             </button>
             <input
@@ -829,7 +927,7 @@ function Studio() {
             </button>
             <button className="schedule" aria-label="Schedule" onClick={() => show('planner')}>
               <CalendarClock />
-              <span>Schedule</span>
+              <span>Schedule{dueCount ? ` · ${dueCount} due` : ''}</span>
             </button>
             <button
               className="gold"
@@ -963,6 +1061,22 @@ function Studio() {
                   <button
                     key={page.id}
                     title={'Page ' + (j + 1)}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('application/x-studio-page', page.id)
+                    }}
+                    onDragOver={(e) => {
+                      if (e.dataTransfer.types.includes('application/x-studio-page')) e.preventDefault()
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      const id = e.dataTransfer.getData('application/x-studio-page')
+                      reorder(
+                        p.pages.findIndex((v) => v.id === id),
+                        j,
+                      )
+                    }}
                     className={j === i ? 'active' : ''}
                     onClick={() => {
                       select(j)
@@ -981,10 +1095,14 @@ function Studio() {
               <span>
                 {i + 1} / {p.pages.length}
               </span>
-              <button title="Move left" disabled={!i} onClick={() => move(-1)}>
+              <button title="Move left" disabled={!i} onClick={() => reorder(i, i - 1)}>
                 <ArrowLeft />
               </button>
-              <button title="Move right" disabled={i === p.pages.length - 1} onClick={() => move(1)}>
+              <button
+                title="Move right"
+                disabled={i === p.pages.length - 1}
+                onClick={() => reorder(i, i + 1)}
+              >
                 <ArrowRight />
               </button>
               <button title="Duplicate page" onClick={() => add(true)}>
@@ -1022,6 +1140,19 @@ function Studio() {
             )}
           </aside>
         </>
+      )}
+      {leaving && (
+        <div className={leaving === 'saving' ? 'desk-wait' : 'desk-retry'}>
+          <section role="status">
+            <span>
+              {leaving === 'saving'
+                ? 'Saving before opening projects…'
+                : 'Could not open projects. Your draft is still here.'}
+            </span>
+            {leaving === 'failed' && <button onClick={() => void refresh(true)}>Retry</button>}
+            <button onClick={cancelNavigation}>{leaving === 'failed' ? 'Dismiss' : 'Cancel'}</button>
+          </section>
+        </div>
       )}
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (

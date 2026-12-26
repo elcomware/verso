@@ -247,6 +247,55 @@ async function testProjectHandoff(desktop, phone) {
   }
   await switchTo(phone, 'TikTok')
   await editName(phone, name)
+  const media = process.env.STUDIO_TEST_SOURCES === '1'
+  if (media) {
+    const clip = join(home, 'sample.webm'),
+      audio = join(home, 'sample.wav')
+    execFileSync('ffmpeg', [
+      '-loglevel',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=s=480x360:r=30:d=4',
+      '-c:v',
+      'libvpx',
+      '-b:v',
+      '1M',
+      '-threads',
+      '2',
+      '-deadline',
+      'realtime',
+      clip,
+    ])
+    execFileSync('ffmpeg', [
+      '-loglevel',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'anoisesrc=amplitude=0.1:duration=4:seed=72:sample_rate=48000',
+      audio,
+    ])
+    await route(phone, 'motion')
+    await phone.getByLabel('Import clip', { exact: true }).setInputFiles(clip)
+    await phone.locator('.pm-clip').nth(1).waitFor({ state: 'attached' })
+    await phone.locator('input[accept="audio/*"]').setInputFiles(audio)
+    await phone.getByText('sample.wav', { exact: true }).first().waitFor({ state: 'attached' })
+  }
+  const move = async (page, direction) => {
+    const panel = await openConsent(page)
+    await panel.locator('.source-tools summary').click()
+    for (const kind of ['video', 'audio']) {
+      const action = button(panel, direction + ' ' + kind)
+      await action.click()
+      await panel.locator('.source-tools span,[role=alert]').last().waitFor()
+      await page.waitForFunction(() => !document.querySelector('.source-tools button:disabled'))
+      assert.equal(await panel.getByRole('alert').count(), 0, await panel.innerText())
+      assert.match(await panel.innerText(), new RegExp(direction + ' complete'))
+    }
+    await button(panel, 'Close sync settings').click()
+  }
   const panel = await openConsent(phone)
   await panel.getByText(/This project is local/).waitFor()
   await button(panel, 'Cancel').click()
@@ -259,6 +308,7 @@ async function testProjectHandoff(desktop, phone) {
   await openConsent(phone)
   await button(panel, 'Enable sync').click()
   await phone.getByText('Saved and synced', { exact: true }).waitFor()
+  if (media) await move(phone, 'Upload')
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sync now').click()])
   await desktop.locator('.ss-projects').waitFor()
   const recipient = (await snapshot(desktop, 'projects')).find((row) => row.id === local.id)
@@ -266,6 +316,22 @@ async function testProjectHandoff(desktop, phone) {
   await desktop.getByText(name, { exact: true }).first().click()
   await desktop.locator('.pe-board').waitFor()
   assert.match(await desktop.locator('.platform-trigger').innerText(), /TikTok/)
+  if (media) {
+    await route(desktop, 'motion')
+    await desktop.locator('.pm-clip').nth(1).waitFor()
+    await move(desktop, 'Restore')
+    await desktop.getByText('Studio.wav', { exact: true }).first().waitFor({ state: 'attached' })
+    await desktop.locator('.pm-clip').nth(1).click()
+    await desktop.getByRole('button', { name: 'Play', exact: true }).first().click()
+    await desktop.getByRole('button', { name: 'Pause', exact: true }).first().click()
+    const original = await snapshot(phone, 'projects/' + local.id)
+    const restored = await snapshot(desktop, 'projects/' + local.id)
+    assert.deepEqual(restored.pages, original.pages)
+    await route(desktop, 'canvas')
+    console.log(
+      'WebM, WAV, poster, editable cuts and playback restored in a second isolated browser profile.',
+    )
+  }
   await switchTo(desktop, 'YouTube')
   await editName(desktop, continued)
   await button(desktop, 'Save project').click()

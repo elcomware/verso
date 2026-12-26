@@ -24,7 +24,7 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
     }
   } catch {}
 }
-export function saveClip(id: string, file?: File): Promise<File | undefined> {
+export function saveClip(id: string, file?: File, onlyIfMissing = false): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('social-studio-local-clips', 1)
     req.onupgradeneeded = () => req.result.createObjectStore('clips')
@@ -34,8 +34,10 @@ export function saveClip(id: string, file?: File): Promise<File | undefined> {
         tx = db.transaction('clips', file ? 'readwrite' : 'readonly'),
         s = tx.objectStore('clips')
       let result: File | undefined
-      if (file) s.put(file, id)
-      else {
+      if (file) {
+        if (onlyIfMissing) s.add(file, id)
+        else s.put(file, id)
+      } else {
         const get = s.get(id)
         get.onsuccess = () => {
           result = get.result
@@ -232,7 +234,14 @@ export function renderer() {
         cached.factor !== factor
       ) {
         try {
-          await drawCut(outgoing, p, prev, prev.duration - 1 / 30, retrieve(p.id, prev) || defaults, factor)
+          await drawCut(
+            outgoing,
+            p,
+            prev,
+            prev.duration - 1 / 30,
+            retrieve(p.id, prev) || defaults,
+            factor,
+          )
         } catch (error) {
           if (error instanceof MissingClip)
             throw Error('Relink the preceding video to preview the dissolve.')
@@ -248,9 +257,11 @@ export function renderer() {
       ctx.globalAlpha = 1 - frame / m.dissolve
       ctx.drawImage(outgoing, 0, 0)
     }
-    const track = p.locale==='fr' ? p.captionsFr : p.captions
+    const track = p.locale === 'fr' ? p.captionsFr : p.captions
     if (track?.burn) {
-      const start = p.pages.slice(0,p.pages.indexOf(g)).reduce((t,page) => t + Math.round(page.duration * 30),0) / 30
+      const start =
+        p.pages.slice(0, p.pages.indexOf(g)).reduce((t, page) => t + Math.round(page.duration * 30), 0) /
+        30
       drawCaptions(dst, track, start + frame)
     }
     return overflow

@@ -83,6 +83,18 @@ export function importTrack(project: string, file: File) {
     return { file, buffer, ...controls }
   })
 }
+export function restoreTrack(project: string, file: File, controls: Controls) {
+  return ordered(project, async () => {
+    await decodeTrack(file)
+    await transaction<void>('readwrite', (store) => {
+      store.add(
+        { blob: new Blob([file], { type: file.type }), name: file.name },
+        'file:' + trackKey(project),
+      )
+      store.add(controls, 'controls:' + trackKey(project))
+    })
+  })
+}
 export function loadTrack(project: string): Promise<Soundtrack | undefined> {
   return ordered(project, async () => {
     const entry = await transaction<{ file?: File; controls?: Controls }>('readonly', (store, out) => {
@@ -90,7 +102,9 @@ export function loadTrack(project: string): Promise<Soundtrack | undefined> {
       const asset = store.get('file:' + trackKey(project))
       asset.onsuccess = () => {
         if (asset.result)
-          result.file = new File([asset.result.blob], asset.result.name, { type: asset.result.blob.type })
+          result.file = new File([asset.result.blob], asset.result.name, {
+            type: asset.result.blob.type,
+          })
       }
       const prefs = store.get('controls:' + trackKey(project))
       prefs.onsuccess = () => {

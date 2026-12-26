@@ -12,6 +12,10 @@ interface Consent {
 }
 export function ProjectSync({ x, close }: { x: EditorProps; close: () => void }) {
   const [data, set] = useState<Consent>()
+  const [progress, report] = useState('')
+  const videos = new Set(x.p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : [])))
+    .size
+  const fr = x.p.locale === 'fr'
   const [error, fail] = useState('')
   const [saving, busy] = useState(false)
   const sending = useRef(false)
@@ -33,6 +37,37 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
       live = false
     }
   }, [x.p.id, x.signedIn])
+  async function originals(kind: 'audio' | 'video', upload: boolean) {
+    if (!data?.enabled || data.state !== 'synced' || sending.current) return
+    sending.current = true
+    busy(true)
+    fail('')
+    report(fr ? 'Vérification…' : 'Checking originals…')
+    try {
+      const { transferSources } = await import('./sourceTransfer')
+      const count = await transferSources(x.p, kind, upload, report)
+      report(
+        count
+          ? upload
+            ? fr
+              ? 'Envoi terminé'
+              : 'Upload complete'
+            : fr
+              ? 'Restauration terminée'
+              : 'Restore complete'
+          : fr
+            ? 'Déjà disponible ici'
+            : 'Already available here',
+      )
+    } catch (e) {
+      report('')
+      fail(e instanceof Error ? e.message : 'Transfer interrupted.')
+    } finally {
+      if (!upload) x.sourcesChanged?.()
+      sending.current = false
+      busy(false)
+    }
+  }
   async function toggle(enabled: boolean) {
     if (!data || sending.current) return
     sending.current = true
@@ -105,6 +140,44 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 Edits sync with your account. Pausing keeps the account copy and stops updates on this
                 device.
               </p>
+              {data.state === 'synced' && (
+                <details className="source-tools">
+                  <summary>{fr ? 'Fichiers vidéo et audio' : 'Video and audio files'}</summary>
+                  <p>
+                    {fr
+                      ? 'Envoyez uniquement les fichiers que vous pouvez partager. La restauration conserve vos originaux locaux.'
+                      : 'Upload only files you have permission to share. Restore fills missing files and keeps existing originals.'}
+                  </p>
+                  {(['video', 'audio'] as const).map((kind) =>
+                    kind === 'video' && !videos ? null : (
+                      <div key={kind}>
+                        <b>
+                          {kind === 'video'
+                            ? (fr ? 'Vidéos' : 'Videos') + ' · ' + videos
+                            : fr
+                              ? 'Piste audio'
+                              : 'Soundtrack'}
+                        </b>
+                        <button
+                          disabled={saving}
+                          onClick={() => originals(kind, true)}
+                          aria-label={'Upload ' + kind}
+                        >
+                          {fr ? 'Envoyer' : 'Upload'}
+                        </button>
+                        <button
+                          disabled={saving}
+                          onClick={() => originals(kind, false)}
+                          aria-label={'Restore ' + kind}
+                        >
+                          {fr ? 'Restaurer' : 'Restore'}
+                        </button>
+                      </div>
+                    ),
+                  )}
+                  {progress && <span role="status">{progress}</span>}
+                </details>
+              )}
               {data.state === 'conflict' && <p>Choose Sync now in Account to keep both versions.</p>}
               {data.state === 'pending' && (
                 <button disabled={saving} onClick={() => toggle(true)}>
@@ -122,8 +195,8 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 colours, logos and timing. Future edits will sync automatically.
               </p>
               <p>
-                Source videos, audio and private notes stay here. Reconnect the original media on another
-                device.
+                Video and audio originals stay local until you reopen Sync project and choose Upload.
+                Private notes stay here.
               </p>
               <button className="ps-allow" disabled={saving} onClick={() => toggle(true)}>
                 <CloudCheck />

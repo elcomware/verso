@@ -40,3 +40,18 @@
 .pe-root .ps-consent p[role='alert'] {
   color: #cb513d;
 }
+.ps-consent .source-tools {
+  border-block:1px solid var(--em);
+  padding:10px 0;
+  font-size:13px;
+}
+.ps-consent .source-tools summary {cursor:pointer;font-weight:600}
+.ps-consent .source-tools > * + * {margin-top:9px}
+.ps-consent .source-tools div {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.ps-consent .source-tools b {margin-right:auto}
+.ps-consent .source-tools span {display:block;font-variant-numeric:tabular-nums}

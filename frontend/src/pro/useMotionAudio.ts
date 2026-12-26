@@ -87,7 +87,7 @@ export function useMotionAudio(
       context.current = null
       gainNode.current = null
     }
-  }, [project])
+  }, [project, reload])
   async function choose(file?: File) {
     const version = ++revision.current
     silence()

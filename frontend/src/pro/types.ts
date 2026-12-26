@@ -4,6 +4,7 @@ export type EditorProps = {
   accountEmail?: string
   accountSettings?: () => void
   inVideo?: boolean
+  sourcesChanged?: () => void
   motion?: () => void
   canvas: () => void
   p: Project

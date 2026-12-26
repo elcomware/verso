@@ -1,6 +1,6 @@
 # One Studio account across devices
 
-Sign in with the billing email on each device. Link one eligible Freemius key from a desktop or direct web client. Other clients recover the verified tier at sign-in or on the next account refresh. Logging out revokes only that session. Unlinking affects every device but leaves the vendor subscription intact.
+Sign in with the billing email on each device. Link an eligible plan key from desktop or direct web. The private [annual pilot](freemius-adapter.md) also verifies a separate key for each purchased pack. Other clients recover the verified tier at sign-in or on the next account refresh. Logging out revokes only that session. Unlinking affects every device but leaves the vendor subscription intact.
 
 The account host stores identity, plan data and projects you explicitly enable. Each Go client keeps a separate workspace per account. The browser preview serves a single workspace session per process. Keep it on loopback. Hosted multi-user browser sessions, store receipt validation and store distribution remain open.
 
@@ -13,7 +13,15 @@ The private alpha has no deployed account service. For a test on one Linux machi
 3. On the second device choose **Settings → Account → Manage account → Sync now**. Open the design in **Projects**. Save a change and repeat **Sync now** on the first device.
 4. If a save is pending, reconnect and use **Retry sync**. If two devices edited the same revision, choose **Sync now** to preserve both versions and review them. **Pause on this device** leaves the stored account copy in place.
 
-The 16 MiB project document can include pages, English and French text, layer positions, embedded images, colours, logos, clip timing and posters. Relink original footage in **Video** on the receiving device. Embedded clip audio is not imported. Soundtracks, private notes, brand kits, publishing queues and credentials remain local.
+The 16 MiB project document can include pages, English and French text, layer positions, embedded images, colours, logos, clip timing and posters. Originals are optional and separate. Private notes, brand kits, publishing queues and credentials remain local.
+
+### Video and audio originals
+
+After enabling document sync, reopen **Sync project → Video and audio files**. Upload the original videos or the soundtrack separately. Use **Restore** on the other device with the same synced project. This sends complete source files, including unused footage, metadata and sound. Obtain permission for those files first. Split cuts share a single upload. Restore skips local originals. Playback controls for the original soundtrack travel with the initial upload.
+
+Uploads resume at the first missing 256 KiB piece. Downloads restart on retry and are checked before installation. An authenticated account, an opted-in local copy and the current acknowledged cloud revision are required. The private test host reserves at most 1 GiB per account for originals. Individual limits are 200 MB for video and 50 MiB for audio. Pausing keeps the remote files. Deleting the synced project removes its stored pieces. Unused originals and partial uploads currently stay until project deletion. Replacing a different original or mix in the same slot is refused. Keep both versions separately. Offline editing and manual relinking still work.
+
+Local verification uses `STUDIO_TEST_SOURCES=1` with the accounts browser suite and ffmpeg. It transfers generated test footage and noise between isolated browser profiles. The Go integration fixture uses the native request adapter, simulates Android, Linux and web, loses an acknowledgement, replays a piece and verifies deletion. Physical devices and a reachable external service remain untested.
 
 Guest projects stay on the device. Without a shared server, export an editable JSON project, transfer the file privately and import it from Home on the other installation. This also lets you copy a guest design into a signed-in profile.
 

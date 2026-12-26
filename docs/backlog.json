@@ -2599,8 +2599,8 @@
         "id": "M32",
         "title": "Cross-device projects and media",
         "stories": "EW-055, EW-106, EW-110, EW-133",
-        "status": "Backlog",
-        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks."
+        "status": "Review",
+        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks. Go race integration simulated Android, Linux and web through native dispatch. Tested lost acknowledgements, resume, hash failure, duplicate and conflicting pieces, consent, account isolation, deletion and offline document recovery. The accounts browser suite transferred real generated WebM and WAV bytes from a phone viewport to a separate desktop profile, checked poster and editable pages and played the result. Clip editing and MP4 inspection passed separately. See accounts.md for explicit opt-in, immutable slots and pilot limits. Physical device handoff, interrupted download resume, replacement and full-length file stress tests remain open."
       },
       {
         "id": "M33",

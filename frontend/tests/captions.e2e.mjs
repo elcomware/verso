@@ -153,6 +153,10 @@ try {
   await tap('Add caption')
   assert.equal(await label('Start 3').inputValue(), '1.6')
   await tap('Delete caption 3')
+  const initialStart = Number(await label('Start 2').inputValue())
+  await tap('Increase start 2')
+  assert.equal(Number(await label('Start 2').inputValue()),Math.round((initialStart+.1)*1000)/1000)
+  await tap('Decrease start 2')
   assert.equal(await dialog.locator('.cc-row').count(), 2)
   await burn.uncheck()
   await sidecar(

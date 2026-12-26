@@ -1,3 +1,4 @@
+import { StepControl } from './StepControl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dice5, RefreshCcw, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { Preview } from '../Preview'
@@ -82,8 +83,9 @@ function Slider({
 }) {
   const gesture = useRef<symbol | undefined>(undefined)
   return (
-    <label className="bg-adjust">
+    <div className="bg-adjust">
       <span>{name}</span>
+      <StepControl name={name} value={value} min={min} max={max} change={set}>
       <input
         type="range"
         aria-label={name}
@@ -96,11 +98,12 @@ function Slider({
         onPointerCancel={() => (gesture.current = undefined)}
         onChange={(e) => set(+e.target.value, gesture.current)}
       />
+      </StepControl>
       <output>
         {Math.round(value)}
         {unit}
       </output>
-    </label>
+    </div>
   )
 }
 
@@ -202,9 +205,9 @@ function Adjustments(props: Props) {
       <Slider name="Text mask" value={active.mask} set={(mask, g) => set({ mask }, g)} />
       {!photo && (
         <div className="bg-seed">
-          <label>
-            Seed
-            <input
+          <span>Seed</span>
+          <StepControl name="Seed" value={active.seed} min={0} max={9999} change={seed=>set({seed})}>
+            <input aria-label="Seed"
               type="number"
               min="0"
               max="9999"
@@ -215,7 +218,7 @@ function Adjustments(props: Props) {
                 if (Number.isInteger(seed) && seed >= 0 && seed <= 9999) set({ seed })
               }}
             />
-          </label>
+          </StepControl>
           <button onClick={() => set({ seed: (active.seed + 7919) % 10000 })}>
             <Dice5 size={16} />
             Next variation

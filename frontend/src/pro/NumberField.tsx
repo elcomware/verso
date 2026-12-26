@@ -44,7 +44,7 @@ export function Num({
       step={step}
       value={draft}
       readOnly={read}
-      onChange={e => set(e.target.value)}
+      onChange={(e) => set(e.target.value)}
       onBlur={() => {
         if (!read && draft.trim() && Number.isFinite(+draft)) {
           const next = limit(Number(draft), min, max)
@@ -52,7 +52,7 @@ export function Num({
         }
         set(undefined)
       }}
-      onKeyDown={e => {
+      onKeyDown={(e) => {
         if (read) return
         if (e.key === 'Enter') {
           e.preventDefault()
@@ -68,24 +68,39 @@ export function Num({
       }}
     />
   )
-  if (!stepper) return <label className="pe-num">{caption || text}{input}{unit}</label>
+  if (!stepper)
+    return (
+      <label className="pe-num">
+        {caption || text}
+        {input}
+        {unit}
+      </label>
+    )
   const adjust = (up: boolean) => {
     const label = (up ? 'Increase ' : 'Decrease ') + text.toLowerCase()
     const Icon = up ? Plus : Minus
     const n = draft.trim() ? Number(draft) : Number(initial)
     return (
-      <button type="button" className={up ? 'num-plus' : 'num-minus'} aria-label={label}
+      <button
+        type="button"
+        className={up ? 'num-plus' : 'num-minus'}
+        aria-label={label}
         title={label + ' · Shift for 10 steps'}
         disabled={up ? n >= max : n <= min}
-        onMouseDown={e => e.preventDefault()}
-        onClick={e => bump(up ? 1 : -1, e.shiftKey)}>
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => bump(up ? 1 : -1, e.shiftKey)}
+      >
         <Icon />
       </button>
     )
   }
   return (
     <div className="pe-num pe-step" role="group" aria-label={text + ' adjustment'}>
-      <label title={text}>{caption || text}{input}<span>{unit}</span></label>
+      <label title={text}>
+        {caption || text}
+        {input}
+        <span>{unit}</span>
+      </label>
       {adjust(false)}
       {adjust(true)}
     </div>

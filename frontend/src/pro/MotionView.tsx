@@ -1,3 +1,4 @@
+import { StepControl } from './StepControl'
 import { CaptionEditor } from './CaptionEditor'
 import { FormatPicker } from './PlatformPicker'
 import { pageLimit } from '../plans'
@@ -93,8 +94,9 @@ function Slider({
   unit?: string
 }) {
   return (
-    <label className="pm-slider">
+    <div className="pm-slider">
       <span>{label}</span>
+      <StepControl name={label} min={min} max={max} value={n} step={step} change={change}>
       <input
         type="range"
         aria-label={label}
@@ -104,11 +106,12 @@ function Slider({
         step={step}
         onChange={(e) => change(+e.target.value)}
       />
+      </StepControl>
       <output>
         {n}
         {unit}
       </output>
-    </label>
+    </div>
   )
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {

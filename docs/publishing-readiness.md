@@ -71,3 +71,14 @@ Keep a private record per service and identity. Duplicate the record for persona
 | Decision | Keep manual or approve the named route, reviewer, decision date and next review |
 
 Offline verification uses `go test -count=1 -tags server ./internal/publishing/...`. [Scheduled fixture tests](../internal/publishing/schedule_test.go) cover all four adapters with no live accounts. [Provider tests](../internal/publishing/publishing_test.go) and the [LinkedIn](../internal/publishing/linkedin_test.go) and [Facebook](../internal/publishing/facebook_test.go) cases check receipts and failures. [Reliability tests](../internal/publishing/reliability_test.go) cover local cooldowns, review after timeouts and duplicate prevention under EW-069. Provider access, automated eligibility checks, account connection, native device acceptance and live approval remain separate work under EW-066, EW-067, EW-070, EW-073 and EW-075.
+
+## Scheduled receipt rehearsal · 26 December 2026
+
+Run `go test -race -tags server ./internal/publishing -run TestScheduledTeamReceipt -count=1`. The test starts each route independently with a disposable queue, test clock and an in-process HTTP transport. The transport cannot reach the network.
+
+| Fixture | What was verified | Remaining approval |
+| --- | --- | --- |
+| LinkedIn organisation | Approved revision, account, role, media and scheduled time, then a simulated post receipt and a separate lost-response case. | No authorised organisation or provider receipt. |
+| Facebook Page | Matching Page and content role, exact PNG, caption and consent, then a simulated Page receipt and a photo-only response. | No authorised Page or provider receipt. |
+
+Both routes held an ambiguous write for an independent read. A mismatched read left it unresolved. A matching read recorded the receipt without a second upload. The numeric IDs in the test are fictitious and cannot be used for account configuration.

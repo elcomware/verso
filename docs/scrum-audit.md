@@ -2,10 +2,12 @@
 
 ## Private source checkpoint after alpha.10
 
-**81 of 135 stories complete · 349 of 575 points.** The [board](backlog.json) records 28 backlog, 17 review, 9 blocked and 0 active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**82 of 135 stories complete · 352 of 575 points.** The [board](backlog.json) records 25 backlog, 19 review, 9 blocked and 0 active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-020, EW-125 | [Proof review](pack-review.md) now covers 192 full-size backgrounds, 112 photos in seven sizes and both six-page bilingual export sequences. Native and rights checks remain open. |
+| EW-070, EW-072 | The two scheduled team routes passed four in-process cases through the real adapters and local SQLite approvals. EW-070 explicitly allows simulation. Live receipts remain unverified for both routes. |
 | EW-084, EW-086 | Simulated phone handoff passed with PNG, JPEG and a previously rendered MP4. Only an explicit manual decision confirms posting. Physical sharing is pending. |
 | EW-003, EW-100, EW-113, EW-115 | [Linux keyboard and export verification](native.md) covers real GTK window actions, bilingual save, two restarts, preview bounds, cancellation, focus and PNG output on a virtual display. |
 | EW-048 | The private personal workspace checks owner, editor, reviewer and revoked actions on versioned routes and legacy aliases. Mismatched workspace IDs are refused. Reviewers can discuss a saved proof without editor access. A host operator can change roles without restarting. Multi-member teams remain separate. |

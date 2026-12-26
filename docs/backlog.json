@@ -466,7 +466,8 @@
       "dependencies": "EW-018, EW-019",
       "acceptance": "Render 24 options across four ratios and two languages. Inspect 192 proofs for clipping and contrast, then compare selected samples on all targets.",
       "status": "Review",
-      "evidence": "Chromium checked the 24 original options and 12 Studio options, with original and textured surfaces at four ratios in two languages (576 renders). No clipping or sampled contrast failures. Material, intensity and format overrides persisted after reopening. Native comparisons remain open for the six target families."
+      "evidence": "Verified 192 full-size Soft and Detailed PNGs from 24 treatments, four ratios and two languages inside the 576-render check. Minimum sampled contrast was 10.618. Contact sheets reviewed. Physical targets and design approval remain open.",
+      "verification": "frontend/tests/artwork.e2e.mjs and docs/pack-review.md"
     },
     {
       "id": "EW-021",
@@ -1154,8 +1155,9 @@
       "points": 3,
       "dependencies": "EW-058, EW-068, EW-069",
       "acceptance": "Use an authorised test account. Match the provider’s post ID to the intended account and revision. If access is missing, simulate and keep live status pending.",
-      "status": "Backlog",
-      "evidence": "Immediate LinkedIn fixtures do not prove a scheduled delivery. Test the full timed path with fixtures before an authorised trial."
+      "status": "Done",
+      "evidence": "The permitted simulation covered the actual LinkedIn organisation adapter and SQLite queue. Confirmed the approved page, revision, artwork, caption, author and due time. A missing receipt stayed on hold without retry. The simulated provider read rejected mismatches before accepting urn:li:share:17304. No live receipt or posting authority.",
+      "verification": "internal/publishing/scheduled_receipt_test.go TestScheduledTeamReceipt/linkedin and docs/publishing-readiness.md"
     },
     {
       "id": "EW-071",
@@ -1180,8 +1182,9 @@
       "points": 5,
       "dependencies": "EW-067, EW-069",
       "acceptance": "Verify Page identity, consent, roles and media on the existing single-image route. Run separately from Instagram. Record a provider ID or specific failure.",
-      "status": "Backlog",
-      "evidence": "A Page ID and mocked image receipt are checked. Verify role, consent, media eligibility and isolated team results."
+      "status": "Review",
+      "evidence": "Tested the Page adapter separately with a simulated Page identity, role, media rules, approval and account consent. A photo-only ID stayed unknown. A matching simulated read verified 420_95 without repeating the upload. Authorised Page access and live pilot remain pending.",
+      "verification": "internal/publishing/scheduled_receipt_test.go TestScheduledTeamReceipt/facebook"
     },
     {
       "id": "EW-073",
@@ -1908,8 +1911,9 @@
       "points": 5,
       "dependencies": "EW-040, EW-115, EW-123, EW-124",
       "acceptance": "Test six briefs in seven sizes and two languages. Review 84 proofs on a phone. Check a still, ordered carousel and video frame for clipping and legibility.",
-      "status": "Backlog",
-      "evidence": "196 automated layouts passed, including 112 photo combinations. Review real phone rendering, carousel and decoded video on-device."
+      "status": "Review",
+      "evidence": "Eight briefs across seven sizes in English and French produced 112 full-resolution PNGs in a simulated 360 × 800 viewport. Fixed Forest trail contrast and small banner copy. Minimum sampled contrast 4.976. Both ordered six-page ZIPs matched their PNGs. The decoded MP4 midpoint frames matched all 12 portrait cuts. Physical phone and photography clearance remain open.",
+      "verification": "frontend/tests/photo-proofs.e2e.mjs and docs/pack-review.md"
     },
     {
       "id": "EW-126",
@@ -2221,13 +2225,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 28,
+        "Backlog": 25,
         "Active": 0,
-        "Review": 17,
+        "Review": 19,
         "Blocked": 9,
-        "Done": 81
+        "Done": 82
       },
-      "donePoints": 349
+      "donePoints": 352
     },
     "beforeLinux": {
       "sprints": 27,
@@ -2610,7 +2614,7 @@
         "title": "Premium backgrounds and industry collections",
         "stories": "EW-016, EW-017, EW-020, EW-044, EW-099",
         "status": "Active",
-        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review the 13 industry packs with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. All 13 packs reviewed in pack-proofs.e2e.mjs (78 designs, 124 pages). Five repeated compositions replaced. Photo shading reduced 45 sampled contrast warnings to zero. See pack-review.md. All 13 campaign series now have individual editable diagrams, three-page bilingual projects, a sample cover and a silent 14-second variant. All 624 full-resolution PNGs passed in campaigns.e2e.mjs, including a correction to architecture line thickness and French punctuation. Photography, usage rights, native review and motion export checks remain open. All six families now include editable component and mask examples. Compared 576 default renders and checked edited PNGs in eight formats. Creative approval remains separate."
+        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review the 13 industry packs with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. All 13 packs reviewed in pack-proofs.e2e.mjs (78 designs, 124 pages). Five repeated compositions replaced. Photo shading reduced 45 sampled contrast warnings to zero. See pack-review.md. All 13 campaign series now have individual editable diagrams, three-page bilingual projects, a sample cover and a silent 14-second variant. All 624 full-resolution PNGs passed in campaigns.e2e.mjs, including a correction to architecture line thickness and French punctuation. Photography, usage rights, native review and motion export checks remain open. All six families now include editable component and mask examples. Compared 576 default renders and checked edited PNGs in eight formats. Creative approval remains separate. 76f1c503 fixed French starter copy, two photo contrast failures and banner crops. Validated 192 full-resolution backgrounds, 112 bilingual photo PNGs, two six-page ZIPs and decoded MP4s. Checked 248 pack PNGs and 312 campaign frames. Native, rights and creative sign-off remain open."
       },
       {
         "id": "M29",

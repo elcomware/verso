@@ -406,7 +406,10 @@ function Num({
           } else set(initial)
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            e.currentTarget.blur()
+          }
           if (e.key === 'Escape') set(initial)
         }}
       />
@@ -550,6 +553,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
       </label>
       <Tool title="More typography settings" icon={Ellipsis} run={more} />
       <i className="pe-sep" />
+      {a.editing && <Tool title="Cancel edits" icon={X} run={a.cancel} />}
       <Tool
         title={a.editing ? 'Finish editing' : 'Edit on canvas'}
         icon={a.editing ? Check : Pencil}

@@ -13,12 +13,36 @@ try {
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const tool = (name) => page.getByTitle(name, { exact: true })
   const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
+  const board = $('.pe-board canvas[width="1080"]')
   const save = async () => {
-    await page.keyboard.press('Control+s')
-    await tool('Saved locally · Ctrl+S').waitFor()
+    await board.waitFor()
+    // Wait for a fresh acknowledgement even when the previous one is still visible.
+    const shortcut = !(await page.getByText('Project saved locally', { exact: true }).isVisible())
+    if (shortcut) await page.keyboard.press('Control+s')
+    else await tool('Save project').click()
+    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+  }
+  const blankDesign = async () => {
+    await $('.s-cards button')
+      .filter({ has: page.getByText('Blank', { exact: true }) })
+      .click()
+    await board.waitFor()
+  }
+  const rename = async (name) => {
+    await tool('Project options').click()
+    await page.getByLabel('Project name', { exact: true }).fill(name)
+    await click('Rename')
+    await $('.pe-title').filter({ hasText: name }).waitFor()
+  }
+  const openDesign = async (name) => {
+    await $('.ws-open')
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .click()
+    await board.waitFor()
+    assert.equal(await $('.pe-title').innerText(), name)
   }
   const exportFile = async (index) => {
-    await $('.top .gold').click()
+    await tool('Export').click()
     await $('.types button').nth(index).click()
     const evt = page.waitForEvent('download', { timeout: 45000 })
     await $('.dialog .gold').click()
@@ -34,11 +58,11 @@ try {
       ? r.continue()
       : r.abort(),
   )
-  await page.goto(url + '/#advanced')
-  await $('.proof-art canvas[width="1080"]').waitFor()
+  await page.goto(url + '/#create')
+  await $('.s-cards').waitFor()
   assert.deepEqual(await api(), [])
   assert.equal(await page.getByText('Recent projects').count(), 0)
-  await click('Blank canvas')
+  await blankDesign()
   await save()
   const blank = (await api())[0]
   const design = await api('/' + blank.id)
@@ -57,26 +81,46 @@ try {
     ].slice(0, 8)
   }, png.toString('base64'))
   assert.equal(pixels.length, 1, 'A blank export must be solid with no watermark or branding')
-  await click('Open projects')
-  await click('Announcement')
-  await click('Use template')
-  await tool('Saved locally · Ctrl+S').waitFor()
+  await click('Projects')
+  await $('.ws-project').getByRole('button', { name: 'New design' }).click()
+  await blankDesign()
+  await tool('Templates').click()
+  const templates = page.getByRole('dialog', { name: 'Page templates' })
+  await templates.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await templates.waitFor({ state: 'detached' })
+  await rename('Clay workshop')
+  await save()
   const id = (await api())[0].id
   const original = await api('/' + id)
-  const headline = $('.right textarea').first()
+  assert.notEqual(blank.id, id)
+  const titles = ['A guide to clay', 'Prepare', 'Shape', 'Finish', 'Visit the studio']
+  const active = $('.pe-tile[aria-pressed="true"]')
   for (let i = 0; i < 5; i++) {
     if (i) await tool('Duplicate page').click()
-    await headline.fill(['A guide to clay', 'Prepare', 'Shape', 'Finish', 'Visit the studio'][i])
-    await tool('Caption').click()
+    await $('[data-layer="title"]').dblclick()
+    await $('.direct-copy').waitFor()
+    await page.keyboard.press('Control+a')
+    await page.keyboard.insertText(titles[i])
+    await tool('Finish editing').click()
+    await tool('Project options').click()
+    await tool('Edit caption').click()
     await page.getByLabel('Post caption', { exact: true }).fill('Lomé · ' + (i + 1))
     await page.getByLabel('Alternative text', { exact: true }).fill('View ' + (i + 1))
     await page.keyboard.press('Escape')
   }
   await tool('Page 2').dragTo(tool('Page 4'))
-  assert.equal(await $('.pages .active em').textContent(), '4')
+  assert.equal(await active.locator('small').textContent(), '4')
   await save()
   const project = await api('/' + id)
   assert.equal(new Set(project.pages.map((p) => p.id)).size, 5)
+  assert.deepEqual(
+    project.pages.map((p) => p.en.title),
+    [0, 2, 3, 1, 4].map((i) => titles[i]),
+  )
+  assert.deepEqual(
+    project.pages.map((p) => p.en.alt),
+    [1, 3, 4, 2, 5].map((n) => 'View ' + n),
+  )
   assert.deepEqual(
     project.pages.map((p) => p.en.caption),
     [1, 3, 4, 2, 5].map((n) => 'Lomé · ' + n),
@@ -150,45 +194,57 @@ try {
   }
   assert.equal(new Set(jpg).size, 5)
   await page.reload()
-  await $('.pages .active[title="Page 4"]').waitFor()
-  await click('Open projects')
-  await click('Clay workshop')
+  const page4 = $('.pe-tile[aria-pressed="true"][title="Page 4"]')
+  await page4.waitFor()
+  await click('Projects')
+  await openDesign(blank.name)
   assert.deepEqual(await api('/' + id), project)
-  await $('.saved button:first-child').filter({ hasText: blank.name }).click()
-  await tool('Saved locally · Ctrl+S').waitFor()
-  assert.equal(await page.getByLabel('Project name').inputValue(), blank.name)
-  await click('Open projects')
-  await $('.saved button:first-child').filter({ hasText: original.name }).click()
-  await $('.pages .active[title="Page 4"]').waitFor()
-  const name = page.getByLabel('Project name')
+  await click('Projects')
+  await openDesign(original.name)
+  await page4.waitFor()
+  await tool('Project options').click()
+  await page.getByLabel('Project name', { exact: true }).fill('Cancelled rename')
+  await page.keyboard.press('Escape')
+  await page.getByLabel('Project name', { exact: true }).waitFor({ state: 'detached' })
+  assert.equal(await $('.pe-title').innerText(), original.name)
+  // Projects waits for the active write. The canvas must stay mounted until it succeeds.
   let release
   const hold = new Promise((r) => (release = r))
   await page.route('**/api/projects/*', async (r) => {
     if (r.request().method() === 'PUT') await hold
     await r.continue()
   })
-  await name.fill('Changed before leaving')
-  await click('Open projects')
-  await click('Cancel')
-  assert.ok(await name.evaluate((n) => n === document.activeElement))
+  const saving = page.waitForRequest(
+    (r) => r.method() === 'PUT' && r.url().endsWith('/api/projects/' + id),
+  )
+  await rename('Changed before leaving')
+  await click('Projects')
+  await saving
+  assert.ok(await board.isVisible())
+  assert.deepEqual(await api('/' + id), project)
   release()
-  await tool('Saved locally · Ctrl+S').waitFor()
-  assert.equal(await name.inputValue(), 'Changed before leaving')
+  await $('.ws-project').waitFor()
   await page.unroute('**/api/projects/*')
-  await page.route('**/api/projects/*', (r) => r.fulfill({ status: 503, json: { error: 'Write failure' } }))
-  await name.fill('Recovered draft')
-  await click('Open projects')
-  await $('.desk-retry button').first().waitFor()
-  assert.equal(await name.inputValue(), 'Recovered draft')
+  await openDesign('Changed before leaving')
+  await page.route('**/api/projects/*', (r) =>
+    r.request().method() === 'PUT'
+      ? r.fulfill({ status: 503, json: { error: 'Write failure' } })
+      : r.continue(),
+  )
+  await rename('Recovered draft')
+  await click('Projects')
+  await page.getByText('Write failure', { exact: true }).waitFor()
+  assert.equal(await $('.pe-title').innerText(), 'Recovered draft')
+  assert.equal((await api('/' + id)).name, 'Changed before leaving')
   await page.unroute('**/api/projects/*')
-  await click('Retry')
-  await $('.project-desk').waitFor()
+  await click('Projects')
+  await $('.ws-project').waitFor()
   const stored = await api('/' + id)
   assert.equal(stored.name, 'Recovered draft')
   assert.equal(stored.revision, project.revision + 2)
   assert.deepEqual(errors, [])
   console.log(
-    'Neutral guest PNG, desk, five pages, drag order, archive, PDF artwork, cancellation, retry and revision checks passed.',
+    'Neutral guest PNG, projects, five pages, drag order, archive, PDF artwork, cancellation, retry and revision checks passed.',
   )
 } finally {
   await browser.close()

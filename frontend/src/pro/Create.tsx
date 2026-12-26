@@ -304,10 +304,12 @@ function Preview({ index }: { index: number }) {
   )
 }
 export function Create({
+  newBlank,
   go,
   open,
   starter,
 }: {
+  newBlank: () => void
   starter?: { id: number } | null
   go: Nav
   open: (p: Project) => void
@@ -323,7 +325,7 @@ export function Create({
     if (starter) pick(starter.id)
   }, [starter])
   function pick(i: number) {
-    if (i === 0) return open(diagram(0, 'Untitled post', []))
+    if (i === 0) return newBlank()
     if (i >= 10) return go(i === 10 ? 'info' : 'quick')
     N(kinds[i])
     M(i)

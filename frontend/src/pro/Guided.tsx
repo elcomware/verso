@@ -39,7 +39,7 @@ import { Dialog, Network } from './UI'
 import { photos } from '../editions'
 import { fonts } from '../render'
 import { neutral, type Brand, validBrand } from '../brand'
-import { formats, blankPage, createProject, type Format, type Project } from '../model'
+import { formats, type Format, type Project } from '../model'
 import { deliver } from '../export'
 import { Preview } from '../Preview'
 import {
@@ -60,6 +60,7 @@ import './guided.css'
 
 type Mode = 'quick' | 'info' | 'packs'
 type Props = {
+  newBlank: () => void
   mode: Mode
   onMode: (mode: Mode) => void
   open: (p: Project) => void
@@ -172,7 +173,9 @@ function PackArt({ pack }: { pack: Collection }) {
     last = words.pop()
   return (
     <div className="g-pack-art" style={{ background: pack.color + '20' }}>
-      <div style={{ backgroundImage: 'linear-gradient(transparent,#16120491),url(' + shot(pack, 0) + ')' }}>
+      <div
+        style={{ backgroundImage: 'linear-gradient(transparent,#16120491),url(' + shot(pack, 0) + ')' }}
+      >
         <span>{pack.brand}</span>
         <strong>
           {words.join(' ')}
@@ -299,7 +302,12 @@ function Collections({
             {1 + n * 6}–{n * 6 + pageItems.length} of {count(choices.length, 'pack')}
           </small>
           {gap}
-          <button className="iconbtn" disabled={!n} aria-label="Previous packs" onClick={() => change(n - 1)}>
+          <button
+            className="iconbtn"
+            disabled={!n}
+            aria-label="Previous packs"
+            onClick={() => change(n - 1)}
+          >
             <ChevronLeft />
           </button>
           {Array.from({ length: Math.ceil(choices.length / 6) }, (_, index) => (
@@ -381,11 +389,23 @@ function Collections({
   )
 }
 
-type Modal = 'paste' | 'drafts' | 'image' | 'export' | 'preview' | 'channels' | 'sample' | 'import' | null
+type Modal =
+  'paste' | 'drafts' | 'image' | 'export' | 'preview' | 'channels' | 'sample' | 'import' | null
 export function Guided(props: Props) {
   return <Workspace key={props.workspace} {...props} />
 }
-function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, templates }: Props) {
+function Workspace({
+  newBlank,
+  workspace,
+  brand,
+  mode,
+  onMode,
+  open,
+  media,
+  pro,
+  plan,
+  templates,
+}: Props) {
   const info = mode === 'info',
     key = workspace ? 'social-studio-guided-v1-' + workspace : undefined
   const [kind, type] = useState<Procedure>('Steps')
@@ -417,7 +437,11 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
     { title, rows, format, custom, style } = draft
   const pack = catalog.find((p) => p.name === draft.collection) ?? editorial
   const kit =
-    style === 'mine' && brand && validBrand(brand) ? brand : style === 'neutral' ? neutral : sampleBrand(pack)
+    style === 'mine' && brand && validBrand(brand)
+      ? brand
+      : style === 'neutral'
+        ? neutral
+        : sampleBrand(pack)
   const usesDeck = !info || multi
   const design = useMemo(
     () => ({
@@ -445,7 +469,9 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
         ? 'Complete each ' + unit + '.'
         : info &&
             kind === 'Data' &&
-            rows.some((r) => !r.detail.trim() || !Number.isFinite(Number(r.detail)) || Number(r.detail) < 0)
+            rows.some(
+              (r) => !r.detail.trim() || !Number.isFinite(Number(r.detail)) || Number(r.detail) < 0,
+            )
           ? 'Use non-negative numbers for the chart.'
           : ''
   const cover = custom || shot(pack, 0)
@@ -516,7 +542,11 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
   }
   function pasteLines(raw: string) {
     const values = lines(raw)
-    if (values.length === 0 || values.length > limit(doc) || (fixed(doc) && values.length !== limit(doc))) {
+    if (
+      values.length === 0 ||
+      values.length > limit(doc) ||
+      (fixed(doc) && values.length !== limit(doc))
+    ) {
       message(
         fixed(doc)
           ? 'Paste exactly ' + limit(doc) + ' lines.'
@@ -582,15 +612,16 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
           {names[m]}
         </button>
       ))}
-      <button onClick={() => open({ ...createProject(), pages: [blankPage(brand ?? neutral)] })}>
-        Blank design
-      </button>
+      <button onClick={newBlank}>Blank design</button>
     </div>
   )
   const preview = (
     <div className="g-paper">
       <div
-        style={{ aspectRatio: size[0] + '/' + size[1], width: Math.round((435 * size[0]) / size[1]) + 'px' }}
+        style={{
+          aspectRatio: size[0] + '/' + size[1],
+          width: Math.round((435 * size[0]) / size[1]) + 'px',
+        }}
       >
         <Preview p={project.pages[pick]} format={format} scale={0.75} />
       </div>
@@ -1048,15 +1079,17 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
               <>
                 <p>
                   Paste {fixed(doc) ? 'exactly ' + limit(doc) : 'up to ' + limit(doc)} lines. Separate a
-                  heading and its {kind === 'Data' && info ? 'numeric value' : 'detail'} with a vertical bar
-                  or a tab. This replaces the list.
+                  heading and its {kind === 'Data' && info ? 'numeric value' : 'detail'} with a vertical
+                  bar or a tab. This replaces the list.
                 </p>
                 <textarea
                   rows={8}
                   autoFocus
                   value={paste}
                   aria-label="Pasted lines"
-                  placeholder={kind === 'Data' && info ? 'Category | 42' : 'First step | Optional detail'}
+                  placeholder={
+                    kind === 'Data' && info ? 'Category | 42' : 'First step | Optional detail'
+                  }
                   onChange={(e) => setPaste(e.target.value)}
                 />
                 <button className="sb dark" onClick={() => pasteLines(paste)}>
@@ -1075,7 +1108,9 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
             )}
             {modal === 'drafts' && (
               <>
-                <small>One working draft per design type. Open in the editor to save a new project.</small>
+                <small>
+                  One working draft per design type. Open in the editor to save a new project.
+                </small>
                 {(Object.keys(drafts) as Doc[]).map((k) => (
                   <button
                     key={k}
@@ -1100,8 +1135,8 @@ function Workspace({ workspace, brand, mode, onMode, open, media, pro, plan, tem
             {modal === 'channels' && (
               <>
                 <small>
-                  Choose your preview destinations. Select a channel in the draft to switch formats. Schedule
-                  separately in Planner.
+                  Choose your preview destinations. Select a channel in the draft to switch formats.
+                  Schedule separately in Planner.
                 </small>
                 {(Object.keys(networks) as Channel[]).map((net) => (
                   <button

@@ -29,30 +29,38 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   const $ = (selector) => page.locator(selector)
+  const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const save = async () => {
-    await page.keyboard.press('Control+s')
-    await page.getByTitle('Saved locally · Ctrl+S').waitFor({ state: 'attached' })
+    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
+    if (shortcut) await page.keyboard.press('Control+s')
+    else await click('Save project')
+    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
   }
-  await page.goto(url + '/#advanced')
-  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
-  await page.getByRole('button', { name: 'Use template', exact: true }).click()
-  await $('canvas[aria-label][width="1080"]').waitFor()
-  await page.getByTitle('Saved locally · Ctrl+S').waitFor()
+  const project = async () => api('projects/' + (await api('projects'))[0].id)
+  await page.goto(url + '/?start=post#canvas')
+  await $('.pe-board canvas[width="1080"]').waitFor()
   await page.screenshot({ path: work + '/desktop.png' })
-  const headline = $('.right textarea').first()
+  const headline = page.getByLabel('Selected text', { exact: true })
+  await click('Content')
   await headline.fill('Designed for\nyour team.')
   await save()
   await page.reload()
+  await click('Content')
   assert.equal(await headline.inputValue(), 'Designed for\nyour team.')
-  await page.getByTitle('Duplicate page').click()
+  await click('Duplicate page')
+  await click('Templates')
   await page.getByText('Founder’s note', { exact: true }).click()
   await save()
-  assert.equal((await api('projects/' + (await api('projects'))[0].id)).pages.length, 2)
-  const output = async (index, ext) => {
-    await $('.top .gold').click()
-    await $('.types button').nth(index).click()
+  const stored = await project()
+  assert.deepEqual(
+    stored.pages.map((p) => p.en.title),
+    ['Designed for\nyour team.', 'Listen first.\nThen build.'],
+  )
+  const output = async (option, ext) => {
+    await click('Export')
+    await $('.types').getByRole('button', { name: option }).click()
     const event = page.waitForEvent('download', { timeout: 90000 })
-    await $('.dialog .gold').click()
+    await click('Save ' + ext.toUpperCase())
     const download = await Promise.race([
       event,
       $('.dialog [role=alert]')
@@ -69,12 +77,25 @@ try {
     console.log(ext, data.length, 'bytes')
     return data
   }
-  const png = await output(0, 'png')
+  const png = await output('PNG Current page', 'png')
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350])
-  assert.equal((await output(1, 'jpg')).readUInt16BE(0), 0xffd8)
-  assert.equal((await output(2, 'webp')).toString('ascii', 8, 12), 'WEBP')
-  assert.equal((await PDFDocument.load(await output(3, 'pdf'))).getPageCount(), 2)
-  assert.deepEqual(Object.keys(unzipSync(await output(4, 'zip'))).sort(), [
+  const jpeg = await output('JPEG Current page', 'jpg')
+  assert.equal(jpeg.readUInt16BE(0), 0xffd8)
+  assert.equal((await output('WebP', 'webp')).toString('ascii', 8, 12), 'WEBP')
+  assert.equal((await PDFDocument.load(await output('PDF document', 'pdf'))).getPageCount(), 2)
+  const files = unzipSync(await output('PNG + JPEG carousel', 'zip'))
+  const manifest = JSON.parse(Buffer.from(files['manifest.json']))
+  assert.deepEqual(
+    manifest.pages.map((p) => p.id),
+    stored.pages.map((p) => p.id),
+  )
+  assert.ok(Buffer.from(files['02.png']).equals(png), 'Carousel PNG must match the single image')
+  assert.ok(Buffer.from(files['02.jpg']).equals(jpeg), 'Carousel JPEG must match the single image')
+  for (const [index, p] of stored.pages.entries()) {
+    const item = manifest.pages[index]
+    assert.equal(Buffer.from(files[item.copy]).toString(), p.en.caption + '\n\nAlt text\n' + p.en.alt)
+  }
+  assert.deepEqual(Object.keys(files).sort(), [
     '01.jpg',
     '01.png',
     '01.txt',
@@ -83,7 +104,7 @@ try {
     '02.txt',
     'manifest.json',
   ])
-  assert.equal(JSON.parse((await output(6, 'json')).toString()).pages.length, 2)
+  assert.deepEqual(JSON.parse((await output('Editable project', 'json')).toString()).pages, stored.pages)
   if (
     await page.evaluate(
       async () =>
@@ -99,9 +120,10 @@ try {
         ).supported,
     )
   ) {
-    assert.equal((await output(5, 'mp4')).toString('ascii', 4, 8), 'ftyp')
+    assert.equal((await output('MP4 motion', 'mp4')).toString('ascii', 4, 8), 'ftyp')
   } else console.log('Device does not support H.264 encoding')
-  await $('.schedule').click()
+  await page.getByTitle('Project options').click()
+  await click('Schedule post')
   const dialog = page.getByRole('dialog')
   const button = (name) => dialog.getByRole('button', { name, exact: true })
   await button('LinkedIn').click()
@@ -111,7 +133,7 @@ try {
   await page.screenshot({ path: work + '/planner.png' })
   await button('Schedule post').click()
   await $('.ep-delivery').nth(1).waitFor()
-  let queue = await api('deliveries')
+  const queue = await api('deliveries')
   assert.equal(queue.length, 2)
   assert.ok(queue.every((j) => j.status === 'queued' && !j.auto))
   await button('Cancel delivery').first().click()
@@ -120,14 +142,21 @@ try {
   assert.equal((await api('deliveries')).filter((d) => d.status === 'cancelled').length, 1)
   await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.pe-inspect').waitFor({ state: 'hidden' })
   await page.getByTitle('Page 1', { exact: true }).click()
   await page.screenshot({ path: work + '/phone.png' })
-  await page.getByTitle('Resize', { exact: true }).click()
-  await $('.format').nth(2).click()
-  await $('canvas[aria-label][height="1920"]').waitFor()
-  await page.getByTitle('Change copy language').click()
-  await page.getByTitle('Change copy language').filter({ hasText: 'FR' }).waitFor()
+  await click('More')
+  await click('Resize design')
+  await $('.format').filter({ hasText: 'Story' }).click()
+  await $('.pe-board canvas[height="1920"]').waitFor()
+  await click('Layers')
+  await page.getByLabel('Language', { exact: true }).selectOption('fr')
+  await click('Collapse panel')
   await save()
+  const mobile = await project()
+  assert.equal(mobile.format, 'story')
+  assert.equal(mobile.locale, 'fr')
+  assert.equal(mobile.pages[0].en.title, 'Designed for\nyour team.')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.deepEqual(errors, [])
   console.log('All editor, export, scheduling and mobile viewport checks passed.')

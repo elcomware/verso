@@ -21,27 +21,64 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
   const stored = async () => api('/' + (await api())[0].id)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const board = $('.pe-board canvas')
   const save = async () => {
-    await page.keyboard.press('Control+s')
-    await tool('Saved locally · Ctrl+S').waitFor()
+    await board.waitFor()
+    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
+    if (shortcut) await page.keyboard.press('Control+s')
+    else await button('Save project').click()
+    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+  }
+  const newDesign = async (name) => {
+    await button('Projects').click()
+    await button('Templates').click()
+    await button('Blank design').click()
+    await board.waitFor()
+    await button('Templates').click()
+    await page.getByRole('dialog', { name: 'Page templates' }).getByText(name, { exact: true }).tap()
+    await save()
+  }
+  async function copyField(id, value) {
+    if (id === 'footer' && !(await $('[data-layer="footer"]').isVisible()))
+      await tool('Select Footer').tap()
+    else await $('[data-layer="' + id + '"]').tap()
+    const editor = label('Selected text')
+    if (!(await editor.isVisible())) await button('Content').tap()
+    await editor.tap()
+    await page.keyboard.press('Control+a')
+    await page.keyboard.insertText(value)
+    assert.equal(await editor.inputValue(), value)
+  }
+  async function setNumber(name, value) {
+    await label(name).fill(String(value))
+    await label(name).blur()
   }
   const exportFile = async (stem, ext) => {
-    await $('.top .gold').click()
-    await $('.types button').nth(['png', 'jpg', 'webp', 'pdf', 'zip', 'mp4', 'json'].indexOf(ext)).click()
+    await button('Export').click()
+    const options = { png: 'PNG Current page', zip: 'PNG + JPEG carousel', mp4: 'MP4 motion' }
+    await $('.types').getByRole('button', { name: options[ext] }).click()
     const event = page.waitForEvent('download', { timeout: 100000 })
-    await $('.dialog .gold').click()
+    await button('Save ' + ext.toUpperCase()).click()
     const file = out + '/' + stem + '.' + ext
-    await (await event).saveAs(file)
+    const download = await Promise.race([
+      event,
+      $('.dialog [role=alert]')
+        .waitFor({ timeout: 100000 })
+        .then(async () => {
+          throw Error(await $('.dialog [role=alert]').innerText())
+        }),
+    ])
+    await download.saveAs(file)
     const data = await readFile(file)
     return { file, data }
   }
   const compare = async (w, h) => {
-    await $('canvas[aria-label][width="' + w + '"][height="' + h + '"]').waitFor()
+    await $('.pe-board canvas[width="' + w + '"][height="' + h + '"]').waitFor()
     const { data } = await exportFile('proof-' + w, 'png')
     assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20)], [w, h])
-    const preview = await $('canvas[aria-label]')
-      .first()
-      .evaluate((c) => c.toDataURL().split(',')[1])
+    const preview = await board.evaluate((c) => c.toDataURL().split(',')[1])
     assert.ok(Buffer.from(preview, 'base64').equals(data), 'preview and exported PNG must be identical')
   }
   assert.deepEqual(await api(), [])
@@ -53,36 +90,40 @@ try {
       ? r.continue()
       : r.abort(),
   )
-  await page.goto(url + '/#advanced')
+  await page.goto(url + '/#projects')
   if (process.env.STUDIO_EXAMPLE) {
-    await page.getByLabel('Import project').setInputFiles(process.env.STUDIO_EXAMPLE)
-    await tool('Saved locally · Ctrl+S').waitFor()
+    await button('Shared with me').click()
+    const picker = page.waitForEvent('filechooser')
+    await button('Import design').click()
+    await (await picker).setFiles(process.env.STUDIO_EXAMPLE)
+    await save()
     const base = await stored()
     const prior = base.pages[0]
     assert.equal(prior.logo, 'full')
-    await tool('Change copy language').tap()
-    for (const [field, copy] of [
-      ['Headline', 'À votre service'],
-      ['Supporting text', 'Une solution pour votre équipe.'],
-      ['Footer', 'Réservez un appel'],
-    ]) {
-      const editor = $('.right').getByLabel(field, { exact: true })
-      await editor.tap()
-      await page.keyboard.press('Control+a')
-      await page.keyboard.insertText(copy)
+    await label('Language').selectOption('fr')
+    await copyField('title', 'À votre service')
+    await copyField('body', 'Une solution pour votre équipe.')
+    await copyField('footer', 'Réservez un appel')
+    const photos = async () => {
+      await button('More').tap()
+      await button('Photo backgrounds').tap()
     }
-    await tool('Backgrounds').tap()
-    await button('Photo backgrounds').tap()
+    await photos()
     await page.getByLabel('Add a photo', { exact: true }).setInputFiles('src/photographs/facade.jpg')
     await $('img.photoPreview').waitFor()
+    await button('Close tools').tap()
     await tool('Undo').tap()
+    await photos()
     assert.equal(await $('img.photoPreview').count(), 0)
+    await button('Close tools').tap()
     await tool('Redo').tap()
+    await photos()
     await $('img.photoPreview').waitFor()
+    await button('Close tools').tap()
     await save()
     const changed = await stored()
     await page.reload()
-    await tool('Saved locally · Ctrl+S').waitFor()
+    await board.waitFor()
     const restored = await stored()
     const pg = restored.pages[0]
     assert.equal(restored.locale, 'fr')
@@ -100,18 +141,17 @@ try {
     )
     assert.match(pg.picture, /^data:image\/jpeg;/)
     console.log('EW-009 branded example, French CTA, touch, keyboard, image undo and restart passed.')
-    await button('Open projects').click()
   }
-  await button('Courtyard stay').tap()
-  await button('Use template').tap()
-  await save()
+  await newDesign('Courtyard stay')
   const original = await stored()
   await $('[data-layer="photograph"]').tap({ position: { x: 60, y: 80 } })
-  await label('Replace image').setInputFiles('src/photographs/facade.jpg')
-  await page.waitForFunction(() => document.querySelector('.state')?.title.startsWith('Unsaved'))
-  await label('Vertical %').fill('32')
-  await label('Vertical %').blur()
-  await label('Image zoom').press('ArrowRight')
+  await button('Replace image').tap()
+  await label('Upload images').setInputFiles('src/photographs/facade.jpg')
+  await button('Preview facade').tap()
+  await button('Choose image').tap()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await setNumber('Vertical', 32)
+  await setNumber('Zoom', 101)
   await save()
   const cropped = (await stored()).pages[0]
   assert.equal(cropped.layers[0].cropY, 0.32)
@@ -120,8 +160,7 @@ try {
   const text = (p) => p.layers.filter((l) => l.kind === 'text')
   assert.deepEqual(text(cropped), text(original.pages[0]))
   await $('[data-layer="panel"]').click({ position: { x: 6, y: 6 } })
-  await label('Opacity %').fill('80')
-  await label('Opacity %').blur()
+  await setNumber('Opacity', 80)
   await save()
   assert.equal((await stored()).pages[0].layers[1].opacity, 0.8)
   await tool('Undo').tap()
@@ -130,38 +169,35 @@ try {
   await tool('Redo').tap()
   await save()
   await page.reload()
-  await tool('Saved locally · Ctrl+S').waitFor()
+  await board.waitFor()
   await compare(1080, 1350)
-  await tool('Resize').click()
-  await $('.format').nth(3).click()
+  await button('More').tap()
+  await button('Resize design').tap()
+  await $('.format').filter({ hasText: '1200' }).tap()
   await save()
   await page.reload()
-  await tool('Saved locally · Ctrl+S').waitFor()
+  await board.waitFor()
   await compare(1200, 630)
   console.log(
     'Offline portrait and wide photo replacement, crop, focus, overlay, undo and exported pixels passed.',
   )
-  await button('Open projects').click()
-  await button('Website checklist').waitFor()
   let start = performance.now()
-  await button('Website checklist').click()
-  await button('Use template').click()
-  await tool('Saved locally · Ctrl+S').waitFor()
-  const field = (key) => $('.right').getByLabel(key, { exact: true })
-  await field('Headline').fill('Check the links')
-  await field('Supporting text').fill('Open every menu link on a phone before launch.')
-  await field('Footer').fill('Save this checklist')
+  await newDesign('Website checklist')
+  await copyField('title', 'Check the links')
+  await copyField('body', 'Open every menu link on a phone before launch.')
+  await copyField('footer', 'Save this checklist')
   await save()
   const tip = await exportFile('tip', 'png')
   console.log('Tip', Math.round(performance.now() - start), 'ms', tip.data.length, 'bytes')
   start = performance.now()
   for (const title of ['Open the menu', 'Follow each link', 'Try the form', 'Fix broken links']) {
     await tool('Duplicate page').click()
-    await field('Headline').fill(title)
+    await copyField('title', title)
   }
   await save()
   const carousel = await exportFile('carousel', 'zip')
-  assert.equal(Object.keys(unzipSync(carousel.data)).length, 16)
+  const files = unzipSync(carousel.data)
+  assert.equal(Object.keys(files).length, 16)
   console.log(
     'Carousel from tip',
     Math.round(performance.now() - start),
@@ -169,11 +205,18 @@ try {
     carousel.data.length,
     'bytes',
   )
-  await button('Open projects').click()
+  const campaign = await stored()
+  assert.deepEqual(
+    campaign.pages.map((pg) => pg.en.title),
+    ['Check the links', 'Open the menu', 'Follow each link', 'Try the form', 'Fix broken links'],
+  )
+  assert.ok(campaign.pages.every((pg) => pg.en.footer === 'Save this checklist'))
+  assert.deepEqual(
+    JSON.parse(Buffer.from(files['manifest.json'])).pages.map((pg) => pg.id),
+    campaign.pages.map((pg) => pg.id),
+  )
   start = performance.now()
-  await button('Clay workshop').click()
-  await button('Use template').click()
-  await tool('Saved locally · Ctrl+S').waitFor()
+  await newDesign('Clay workshop')
   const clip = await exportFile('clip', 'mp4')
   console.log('Clip', Math.round(performance.now() - start), 'ms', clip.data.length, 'bytes')
   const info = JSON.parse(
@@ -185,6 +228,9 @@ try {
     [1080, 1350, 'h264', 150],
   )
   assert.equal(info.streams.length, 1)
+  assert.equal(stream.avg_frame_rate, '30/1')
+  assert.equal(Number(stream.duration), 5)
+  assert.deepEqual(errors, [])
   console.log('Silent clip', stream.avg_frame_rate, stream.duration, stream.nb_frames)
 } finally {
   await browser.close()

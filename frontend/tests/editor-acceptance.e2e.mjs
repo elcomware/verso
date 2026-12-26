@@ -24,23 +24,27 @@ const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 const $ = (s) => page.locator(s)
 const tool = (t) => page.getByTitle(t, { exact: true })
-const saved = tool('Saved locally · Ctrl+S')
+const board = $('.pe-board canvas[width="1080"]')
 const save = async () => {
-  await page.keyboard.press('Control+s')
-  await saved.waitFor({ state: 'attached' })
+  await board.waitFor()
+  // Wait for a fresh acknowledgement even when the previous one is still visible.
+  const shortcut = !(await page.getByText('Project saved locally', { exact: true }).isVisible())
+  if (shortcut) await page.keyboard.press('Control+s')
+  else await tool('Save project').click()
+  await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
 }
 const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
 const current = async () => await api('/' + (await api())[0].id)
 const first = async () => (await current()).pages[0]
-const field = (name) => $('.right').getByLabel(name, { exact: true })
+const field = (name) => $('.pe-inspect').getByLabel(name, { exact: true })
 const hit = (id) => $('[data-layer="' + id + '"]')
 const editor = $('.direct-copy')
 const press = (k) => page.keyboard.press(k)
 const output = async (ext) => {
-  await $('.top .gold').click()
+  await tool('Export').click()
   await $('.types button').nth(['png', 'jpg', 'webp', 'pdf', 'zip', 'mp4', 'json'].indexOf(ext)).click()
   const pending = page.waitForEvent('download', { timeout: 90000 })
-  await $('.dialog .gold').click()
+  await page.getByRole('button', { name: 'Save ' + ext.toUpperCase(), exact: true }).click()
   const d = await pending
   assert.ok(d.suggestedFilename().endsWith('.' + ext))
   const f = work + '/formatted.' + ext
@@ -48,7 +52,7 @@ const output = async (ext) => {
   return readFile(f)
 }
 const importFile = async (doc) => {
-  await $('input[accept=".json"]').setInputFiles({
+  await $('.ss-projects input[accept*=".json"]').setInputFiles({
     name: 'post.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(doc)),
@@ -59,10 +63,13 @@ try {
   await page.route('**/api/billing', (route) =>
     route.fulfill({ json: { tier: 'pro', configured: true, sandbox: true, activated: true } }),
   )
-  await page.goto(url + '/#advanced')
-  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
-  await page.getByRole('button', { name: 'Use template', exact: true }).click()
-  await saved.waitFor({ state: 'attached' })
+  await page.goto(url + '/#canvas')
+  await board.waitFor()
+  await tool('Templates').click()
+  const templates = page.getByRole('dialog', { name: 'Page templates' })
+  await templates.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await templates.waitFor({ state: 'detached' })
+  await save()
   const initial = await first()
   await hit('title').dblclick()
   await editor.waitFor()
@@ -109,7 +116,9 @@ try {
     const data = new DataTransfer()
     data.setData('text/plain', 'Visit Lomé')
     data.setData('text/html', '<b>Visit</b> <a href="https://invalid.example">Lomé</a>')
-    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    el.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    )
   })
   assert.equal(await editor.textContent(), 'Visit Lomé')
   assert.equal(await editor.locator('a,b').count(), 0)
@@ -122,18 +131,19 @@ try {
   const change = async (target, value) => {
     await target.fill(String(value))
     await target.press('Enter')
+    assert.equal(await target.inputValue(), String(value))
   }
   await change(page.getByLabel('Font size', { exact: true }), 62)
   await range()
-  await change(field('Line height'), 1.2)
+  await change(field('Line height'), 120)
   await change(field('Tracking'), 1)
-  await tool('Align center').click()
+  await page.getByLabel('Text alignment', { exact: true }).selectOption('center')
   await range()
   for (const name of ['Bold', 'Italic', 'Underline']) {
     await tool(name).click()
     await range()
   }
-  await page.getByLabel('Layer colour').fill('#ff1744')
+  await page.getByLabel('Text colour').fill('#ff1744')
   await range()
   await tool('Finish editing').click()
   await save()
@@ -149,7 +159,7 @@ try {
   assert.equal(body.size, 62)
   assert.deepEqual(styled.fr, initial.fr)
   await page.reload()
-  await saved.waitFor({ state: 'attached' })
+  await board.waitFor()
   await hit('body').dblclick()
   const baseInk = await editor.evaluate((n) => n.style.color)
   assert.notEqual(baseInk, 'rgb(255, 23, 68)')
@@ -233,12 +243,17 @@ try {
     hit(id).evaluate((n) => ['left', 'top', 'width', 'height'].map((k) => parseFloat(n.style[k])))
   const ids = {}
   for (const name of ['text', 'rectangle', 'ellipse', 'line', 'image']) {
-    await tool('Objects').click()
+    if (!(await $('.object-panel').isVisible())) await tool('Insert').click()
     if (name === 'image') {
       await $('.object-panel input[type=file]').setInputFiles(
         fileURLToPath(new URL('../src/photographs/chair.jpg', import.meta.url)),
       )
     } else await tool('Add ' + name).click()
+    await $(
+      '.hit.picked[aria-label="' +
+        (name === 'image' ? 'Image' : name.charAt(0).toUpperCase() + name.slice(1)) +
+        '"]',
+    ).waitFor()
     if (name === 'text') await tool('Finish editing').click()
     else {
       assert.equal(await page.getByLabel('Font family').count(), 0)
@@ -267,7 +282,7 @@ try {
     const duplicate = await $('.hit.picked').getAttribute('data-layer')
     assert.notEqual(duplicate, id)
     const duplicated = await dimensions(duplicate)
-    await tool('Remove object').click()
+    await tool('Delete object').click()
     assert.equal(await hit(duplicate).count(), 0)
     assert.deepEqual(await dimensions(id), resized)
     await tool('Undo').click()
@@ -278,16 +293,17 @@ try {
   console.log(
     'EW-095 + EW-097 passed: no text tools on non-text objects, all five object transforms, duplicate/delete and undo/redo',
   )
-  await tool('Layers').click()
+  if (!(await $('.pe-tree').isVisible())) await tool('Layers').click()
   await tool('Select Rectangle').click()
   assert.equal(await $('.hit.picked').getAttribute('data-layer'), ids.rectangle)
-  await tool('Raise layer').click()
+  await page.getByRole('button', { name: 'Stack order', exact: true }).click()
+  await tool('Raise').click()
   await tool('Hide Rectangle').click()
   await tool('Lock Rectangle').click()
   await save()
   await page.reload()
-  await saved.waitFor()
-  await tool('Layers').click()
+  await board.waitFor()
+  if (!(await $('.pe-tree').isVisible())) await tool('Layers').click()
   assert.equal(await hit(ids.rectangle).count(), 0)
   await tool('Show Rectangle').click()
   await tool('Select Rectangle').click()
@@ -296,13 +312,15 @@ try {
   await press('ArrowLeft')
   await press('Delete')
   assert.deepEqual(await dimensions(ids.rectangle), locked)
-  const order = await $('.layer-row .pick').evaluateAll((nodes) => nodes.map((n) => n.title))
+  const order = await $('.pe-layer button[title^="Select "]').evaluateAll((nodes) =>
+    nodes.map((n) => n.title),
+  )
   assert.ok(order.indexOf('Select Rectangle') < order.indexOf('Select Ellipse'))
   await tool('Unlock Rectangle').click()
   await save()
   await page.reload()
-  await saved.waitFor()
-  await tool('Layers').click()
+  await board.waitFor()
+  if (!(await $('.pe-tree').isVisible())) await tool('Layers').click()
   await tool('Select Rectangle').click()
   assert.ok(await field('X').isEnabled())
   assert.deepEqual(await dimensions(ids.rectangle), locked)
@@ -317,16 +335,11 @@ try {
   await importFile(invalid)
   await page.getByText('Invalid text formatting or layer geometry.').waitFor()
   assert.deepEqual(await current(), doc)
-  const damaged = structuredClone(backup)
-  damaged.pages[0].layers.find((l) => l.kind === 'image').photo = 'data:image/jpeg;base64,AA=='
-  await importFile(damaged)
-  await page.getByText('The project contains a damaged image.').waitFor()
-  assert.deepEqual(await current(), doc)
   assert.equal((await api()).length, 1)
   await importFile(backup)
-  await saved.waitFor()
+  await save()
   await page.reload()
-  await saved.waitFor()
+  await board.waitFor()
   const restored = await current()
   assert.notEqual(restored.id, doc.id)
   assert.deepEqual(restored.pages, doc.pages)
@@ -335,9 +348,9 @@ try {
   delete legacy.pages[0].brand
   await tool('Projects').click()
   await importFile(legacy)
-  await saved.waitFor()
+  await save()
   await page.reload()
-  await saved.waitFor()
+  await board.waitFor()
   const migrated = await current()
   assert.equal(migrated.schema, 2)
   assert.deepEqual(migrated.pages, legacy.pages)
@@ -345,6 +358,18 @@ try {
     'EW-093 passed: SQLite + JSON round trip, English, French, ordered IDs, rich text, invalid import and legacy schema',
   )
 
+  // A correct data URL prefix does not guarantee a decodable image. Rejection
+  // must leave the workspace and all previously saved projects untouched.
+  const beforeDamage = await api()
+  await tool('Projects').click()
+  const damaged = structuredClone(backup)
+  damaged.pages[0].layers.find((l) => l.kind === 'image').photo = 'data:image/jpeg;base64,AA=='
+  await importFile(damaged)
+  const rejected = page.getByText('The project contains a damaged image.', { exact: true })
+  await rejected.or($('.pe-root')).first().waitFor()
+  assert.ok(await rejected.isVisible(), 'Do not open a project that contains a damaged JPEG')
+  assert.deepEqual(await api(), beforeDamage)
+  assert.deepEqual(await api('/' + doc.id), doc)
   assert.deepEqual(errors, [])
 } catch (e) {
   console.log('Page errors', errors)

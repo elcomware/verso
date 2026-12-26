@@ -36,7 +36,16 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { type Project, type Summary, type Format, type Locale, formats, id } from '../model'
+import {
+  type Project,
+  type Summary,
+  type Format,
+  type Locale,
+  formats,
+  id,
+  blankPage,
+  createProject,
+} from '../model'
 import type { KitData } from '../Kits'
 import { request } from '../project'
 import { photo } from '../render'
@@ -48,7 +57,7 @@ import { Agenda } from './Agenda'
 import { Home, Templates } from './Home'
 import { Guided } from './Guided'
 import { BrandView } from './BrandView'
-import { Create, diagram } from './Create'
+import { Create } from './Create'
 import FindTool from './FindTool'
 import { Media } from './Media'
 import type { View, Nav, EditorProps } from './types'
@@ -183,8 +192,11 @@ export function Workspace(x: WorkProps) {
     S('')
     x.stockSearch(q, source)
   }
+  function newBlank() {
+    open({ ...createProject(), pages: [blankPage(kits.data.brand ?? undefined)] })
+  }
   function launchDiagram(n: number) {
-    if (n === 0) return open(diagram(0, 'Untitled post', []))
+    if (n === 0) return newBlank()
     setStarter({ id: n })
     visit('create')
   }
@@ -303,6 +315,7 @@ export function Workspace(x: WorkProps) {
     ...x,
     projects,
     workspaceName: teamName,
+    newBlank,
     showSamples: prefs.samples,
     username: username.trim(),
     importFile: () => file.current?.click(),
@@ -326,7 +339,7 @@ export function Workspace(x: WorkProps) {
           />
           {view === 'home' && <Home {...common} />}
           {view === 'templates' && <Templates {...common} />}
-          {view === 'create' && <Create go={go} open={open} starter={starter} />}
+          {view === 'create' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && (
             <Agenda schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
@@ -334,6 +347,7 @@ export function Workspace(x: WorkProps) {
           {view === 'media' && <Media {...x} />}
           {['quick', 'info', 'packs'].includes(view) && (
             <Guided
+              newBlank={newBlank}
               mode={view as 'quick' | 'info' | 'packs'}
               onMode={go}
               open={open}

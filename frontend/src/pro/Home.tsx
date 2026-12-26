@@ -27,16 +27,7 @@ import {
 import type { Nav } from './types'
 import { Art, gallery, covers, stock } from './Art'
 import { Network, Dialog } from './UI'
-import {
-  type Summary,
-  type Project,
-  type Format,
-  type Locale,
-  formats,
-  importProject,
-  createProject,
-  blankPage,
-} from '../model'
+import { type Summary, type Project, type Format, type Locale, formats, importProject } from '../model'
 import { request } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
@@ -45,6 +36,7 @@ import { Stock } from './Stock'
 import './home.css'
 
 type Props = {
+  newBlank: () => void
   go: Nav
   projects: Summary[]
   open: (p: Project) => void
@@ -539,7 +531,7 @@ const library: Card[] = gallery.map(([id, name, category, count]) => ({
 }))
 const available = [...new Set(library.map((c) => c.category))]
 const tabs = ['Explore', 'My templates', 'Brand templates', 'Background packs']
-export function Templates({ go, projects = [], open, start, workspace, notify }: Props) {
+export function Templates({ newBlank, go, projects = [], open, start, workspace, notify }: Props) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -694,7 +686,7 @@ export function Templates({ go, projects = [], open, start, workspace, notify }:
           <Bookmark fill={only ? 'currentColor' : 'none'} />
           Saved
         </button>
-        <button className="sb dark" onClick={() => open({ ...createProject(), pages: [blankPage()] })}>
+        <button className="sb dark" onClick={newBlank}>
           <Plus />
           Blank design
         </button>

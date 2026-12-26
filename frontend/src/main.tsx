@@ -33,6 +33,7 @@ import {
   formats,
   accents,
   type Project,
+  type Summary,
   type Page,
   type Copy as Text,
   type Format,
@@ -40,7 +41,7 @@ import {
 } from './model'
 import { photo } from './render'
 import { deliver, jpeg } from './export'
-import { useProjects } from './project'
+import { request, useProjects } from './project'
 import Planner, { useDueReminders } from './Planner'
 import './style.css'
 import './pro/pro.css'
@@ -673,7 +674,35 @@ function Studio() {
     try {
       if (file.name.toLowerCase().endsWith('.json')) {
         if (file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
-        openPro(importProject(await file.text()))
+        const copy = importProject(await file.text())
+        // Decode each distinct embedded image before saving or leaving the current design.
+        const sources = new Set(
+          copy.pages.flatMap((page) => [
+            page.picture,
+            page.brand?.logo,
+            page.background?.src,
+            ...stack(page).map((layer) => layer.photo),
+          ]),
+        )
+        for (const src of sources) {
+          if (!src) continue
+          if (typeof src !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,/.test(src))
+            throw Error('This project contains unsupported media.')
+          const image = new Image()
+          image.src = src
+          try {
+            await image.decode()
+          } catch {
+            throw Error('The project contains a damaged image.')
+          }
+        }
+        await save()
+        const meta = await request<Summary>('/' + copy.id, {
+          method: 'PUT',
+          body: JSON.stringify(copy),
+          headers: { 'Content-Type': 'application/json' },
+        })
+        openPro({ ...copy, ...meta })
       } else await useImage(await photo(file))
     } catch (e) {
       notify(errMsg(e))

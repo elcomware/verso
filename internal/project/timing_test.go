@@ -91,3 +91,21 @@ func TestSceneRatesAndLayerWindows(t *testing.T) {
 		}
 	}
 }
+
+func TestPortableBrandMotion(t *testing.T) {
+	p := designFixture(t)
+	for _, effect := range []string{"Still", "Title fade", "Line reveal", "Slide", "Focus shift", "None", "Fade", "Rise", "Zoom"} {
+		p.Pages[0].Timing = &Timing{Effect: effect, Phase: "In", Ease: "Ease out", Seconds: .5, Scale: 100, Speed: 1, Keys: []ScaleKey{{Time: .2, Scale: 120}}}
+		if err := p.Validate(); err != nil {
+			t.Fatalf("%s: %v", effect, err)
+		}
+		b, err := json.Marshal(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var restored Project
+		if err := json.Unmarshal(b, &restored); err != nil || restored.Validate() != nil || restored.Pages[0].Timing.Effect != effect || restored.Pages[0].Timing.Keys[0].Scale != 120 {
+			t.Fatalf("changed effect or scale keys in %s", effect)
+		}
+	}
+}

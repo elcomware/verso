@@ -255,8 +255,9 @@
       "points": 5,
       "dependencies": "EW-003",
       "acceptance": "Stream 150 portrait frames at 30 fps through the encoder port. Record time, peak memory, dropped frames and licensing questions. Confirm cancellation.",
-      "status": "Backlog",
-      "evidence": "A silent browser MP4 demonstrates encoding. Measure the 150-frame desktop port, resources, dropped frames and cancellation."
+      "status": "Done",
+      "evidence": "Local Linux x64 probe sent 150 portrait frames at 30 fps, verified all identifiers and timestamps and cancelled a second run without overwriting an existing output. Encoded in 8.906 seconds. Separate peak resident sizes were 26,576 KiB for Go and 207,932 KiB for FFmpeg. See docs/desktop-encoder.md for licensing questions. No encoder packaged or enabled in the application.",
+      "verification": "internal/adapters/ffmpeg/encoder_test.go, probe_linux_test.go and docs/desktop-encoder.md"
     },
     {
       "id": "EW-006",
@@ -641,8 +642,9 @@
       "points": 3,
       "dependencies": "EW-017, EW-032",
       "acceptance": "Provide fade, line reveal, slide, focus shift and a still option. No animation distorts an EW mark or makes body copy move while being read.",
-      "status": "Backlog",
-      "evidence": "A basic motion treatment renders. Supply all five choices and verify logo geometry and reading stability."
+      "status": "Done",
+      "evidence": "Still, Fade, Line reveal, Slide and Focus shift animate headlines independently. Inspected 120 decoded MP4 frames with a synthetic logo and unchanged body text. EN/FR, four viewports and the original starters passed, including a 330-frame film. Saved legacy whole-frame effects remain available.",
+      "verification": "brandMotion.test.mjs, brand-motion.e2e.mjs, timing_test.go, video-editor.e2e.mjs, scene-clock.e2e.mjs and film-starters.e2e.mjs"
     },
     {
       "id": "EW-034",
@@ -2193,13 +2195,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 54,
+        "Backlog": 52,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 64
+        "Done": 66
       },
-      "donePoints": 272
+      "donePoints": 280
     },
     "beforeLinux": {
       "sprints": 27,

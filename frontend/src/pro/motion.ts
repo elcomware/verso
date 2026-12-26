@@ -1,3 +1,4 @@
+import { isPreset, progress } from '../brandMotion'
 import { legacyMark } from '../legacyMarks'
 import { drawCaptions } from '../captions'
 import type { Page, Project } from '../model'
@@ -91,21 +92,9 @@ export async function localVideo(file: File) {
   }
 }
 export function effectAt(m: Motion, time: number, d: number) {
-  const phase =
-    m.phase === 'Loop'
-      ? 0.5 - 0.5 * Math.cos((2 * Math.PI * time) / m.seconds)
-      : m.phase === 'Out'
-        ? (d - time) / m.seconds
-        : time / m.seconds
-  const t = Math.min(1, Math.max(0, phase))
-  const v =
-    m.ease === 'Ease in'
-      ? t * t
-      : m.ease === 'Ease out'
-        ? t * (2 - t)
-        : m.ease === 'Ease in-out'
-          ? t * t * (3 - 2 * t)
-          : t
+  // Keep legacy keyframes for switching back to whole-frame effects.
+  if (isPreset(m.effect)) return { opacity: 1, rise: 0, scale: 1 }
+  const v = progress(m, time, d)
   let scale = m.effect === 'Zoom' ? 1 + (m.scale / 100 - 1) * (1 - v) : 1
   if (m.keys.length) {
     const l = m.keys.filter((k) => k.time <= time).at(-1) || { time: 0, scale: 100 },
@@ -195,6 +184,9 @@ export function renderer() {
     factor: number,
   ) {
     let overflow = false
+    const title = isPreset(m.effect) && m.effect !== 'Still'
+      ? { timing: m, time, duration: g.duration }
+      : undefined
     g = layersAt(g, time)
     if (m.source) {
       await videoFrame(raw, p, g, time, m, factor)
@@ -203,10 +195,10 @@ export function renderer() {
           ctx = raw.getContext('2d')!
         ctx.scale(raw.width / scene.w, raw.height / scene.h)
         const logo = g.brand?.logo ? await load(g.brand.logo) : await legacyMark(g)
-        await drawScene(ctx, scene, g, logo, load, '')
+        await drawScene(ctx, scene, g, logo, load, '', title)
         overflow = scene.overflow
       }
-    } else overflow = await paint(raw, g, p.format, p.locale, factor)
+    } else overflow = await paint(raw, g, p.format, p.locale, factor, 0, '', false, title)
     dst.width = raw.width
     dst.height = raw.height
     const c = dst.getContext('2d')!,

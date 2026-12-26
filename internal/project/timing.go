@@ -51,7 +51,7 @@ func validTiming(t *Timing, duration float64) bool {
 		}
 	}
 	switch t.Effect {
-	case "None", "Fade", "Rise", "Zoom":
+	case "None", "Fade", "Rise", "Zoom", "Still", "Title fade", "Line reveal", "Slide", "Focus shift":
 	default:
 		return false
 	}

@@ -1,10 +1,11 @@
+import { isPreset, type Preset } from './brandMotion.ts'
 import type { Layer } from './layers.ts'
 import type { Page } from './model.ts'
 
 export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
   fps?: (typeof frameRates)[number]
-  effect: 'None' | 'Fade' | 'Rise' | 'Zoom'
+  effect: Preset | 'None' | 'Fade' | 'Rise' | 'Zoom'
   phase: 'In' | 'Out' | 'Loop'
   seconds: number
   scale: number
@@ -24,7 +25,7 @@ export interface Timing {
 }
 export const defaults: Timing = {
   fps: 30,
-  effect: 'Zoom',
+  effect: 'Still',
   phase: 'In',
   seconds: 0.8,
   scale: 110,
@@ -50,7 +51,7 @@ export function validTiming(t: Timing, duration: number) {
     return false
   if (
     (t.fps !== undefined && !frameRates.includes(t.fps)) ||
-    !['None', 'Fade', 'Rise', 'Zoom'].includes(t.effect) ||
+    (!isPreset(t.effect) && !['None', 'Fade', 'Rise', 'Zoom'].includes(t.effect)) ||
     !['In', 'Out', 'Loop'].includes(t.phase) ||
     !['Linear', 'Ease in', 'Ease out', 'Ease in-out'].includes(t.ease) ||
     !between(t.seconds, 0.1, 3) ||

@@ -1,3 +1,5 @@
+import { isPreset } from '../brandMotion'
+import { BrandPresets } from './BrandPresets'
 import { pageForSize, sharedPatch } from '../copyVariants'
 import {usePolicy} from '../Policy'
 import { StepControl } from './StepControl'
@@ -6,10 +8,7 @@ import { FormatPicker } from './PlatformPicker'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowUpFromLine,
   AudioLines,
-  Ban,
-  Blend,
   ChevronLeft,
   ChevronRight,
   Minimize,
@@ -30,7 +29,6 @@ import {
   Plus,
   Repeat2,
   RotateCcw,
-  Scan,
   ScanLine,
   Scissors,
   Search,
@@ -898,10 +896,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             <>
               <div className="pe-section">
                 <div className="pe-row">
-                  <b>Animation</b>
+                  <b>{p.locale === 'fr' ? 'Animation de marque' : 'Brand motion'}</b>
                   <span />
                   <Tool
-                    title="Reset animation"
+                    title={p.locale === 'fr' ? 'Réinitialiser l’animation' : 'Reset animation'}
                     icon={RotateCcw}
                     run={() =>
                       patch({
@@ -915,107 +913,125 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                     }
                   />
                 </div>
-                <div className="pm-segments">
-                  {(['In', 'Out', 'Loop'] as const).map((n) => (
-                    <Tool title={n} key={n} active={m.phase === n} run={() => patch({ phase: n })}>
-                      {n}
-                    </Tool>
-                  ))}
-                </div>
-                <div className="pm-presets">
-                  {(['None', 'Fade', 'Rise', 'Zoom'] as const).map((n, k) => (
-                    <Tool
-                      title={n}
-                      key={n}
-                      active={m.effect === n}
-                      run={() => patch({ effect: n })}
-                      icon={[Ban, Blend, ArrowUpFromLine, Scan][k]}
-                    >
-                      {n}
-                    </Tool>
-                  ))}
-                </div>
-                <Slider
-                  label="Duration"
-                  min={0.1}
-                  max={Math.min(3, pg.duration)}
-                  step={0.1}
-                  n={m.seconds}
-                  change={(seconds) => patch({ seconds })}
-                  unit=" s"
-                />
-                <Slider
-                  label="Scale"
-                  min={100}
-                  max={130}
-                  n={m.scale}
-                  change={(scale) =>
-                    patch({
-                      scale,
-                      ...(keyNow >= 0
-                        ? { keys: m.keys.map((k, j) => (j === keyNow ? { ...k, scale } : k)) }
-                        : {}),
-                    })
+                <BrandPresets
+                  fr={p.locale === 'fr'}
+                  timing={m}
+                  title={
+                    stack(pg).some((l) => l.field === 'title' && !l.hidden && l.opacity !== 0) &&
+                    !!pageForSize(pg, p.format)[p.locale].title.trim()
                   }
-                  unit="%"
+                  change={(effect) => patch({ effect })}
                 />
-              </div>
-              <div className="pe-section">
-                <b>Easing</b>
-                <div className="pe-row">
-                  <svg viewBox="0 0 110 66" className="pm-curve">
-                    <path d="M6 58 104 8M6 32H104M55 8V58" stroke="#505256" strokeDasharray="3 3" />
-                    <path
-                      d={
-                        'M6 58' +
-                        {
-                          Linear: 'L104 8',
-                          'Ease in': 'Q90 58 104 8',
-                          'Ease out': 'Q20 8 104 8',
-                          'Ease in-out': 'C47 58 63 8 104 8',
-                        }[m.ease]
-                      }
-                      stroke="#166956"
-                      fill="none"
+                {m.effect !== 'Still' && (
+                  <>
+                    <div className="pm-segments">
+                      {(['In', 'Out', 'Loop'] as const).map((n, i) => {
+                        const label = p.locale === 'fr' ? ['Entrée', 'Sortie', 'Boucle'][i] : n
+                        return (
+                          <Tool
+                            title={label}
+                            key={n}
+                            active={m.phase === n}
+                            run={() => patch({ phase: n })}
+                          >
+                            {label}
+                          </Tool>
+                        )
+                      })}
+                    </div>
+                    <Slider
+                      label={p.locale === 'fr' ? 'Durée' : 'Duration'}
+                      min={0.1}
+                      max={Math.min(3, pg.duration)}
+                      step={0.1}
+                      n={m.seconds}
+                      change={(seconds) => patch({ seconds })}
+                      unit=" s"
                     />
-                    <circle cx="6" cy="58" r="3" fill="#166956" />
-                    <circle cx="104" cy="8" r="3" fill="#166956" />
-                  </svg>
-                  <select
-                    aria-label="Easing"
-                    value={m.ease}
-                    onChange={(e) => patch({ ease: e.target.value as Motion['ease'] })}
-                  >
-                    {['Linear', 'Ease in', 'Ease out', 'Ease in-out'].map((k) => (
-                      <option key={k}>{k}</option>
-                    ))}
-                  </select>
+                  </>
+                )}
+                {!isPreset(m.effect) && (
+                  <Slider
+                    label={p.locale === 'fr' ? 'Échelle' : 'Scale'}
+                    min={100}
+                    max={130}
+                    n={m.scale}
+                    change={(scale) =>
+                      patch({
+                        scale,
+                        ...(keyNow >= 0
+                          ? { keys: m.keys.map((k, j) => (j === keyNow ? { ...k, scale } : k)) }
+                          : {}),
+                      })
+                    }
+                    unit="%"
+                  />
+                )}
+              </div>
+              {m.effect !== 'Still' && (
+                <div className="pe-section">
+                  <b>{p.locale === 'fr' ? 'Progression' : 'Easing'}</b>
+                  <div className="pe-row">
+                    <svg viewBox="0 0 110 66" className="pm-curve">
+                      <path d="M6 58 104 8M6 32H104M55 8V58" stroke="#505256" strokeDasharray="3 3" />
+                      <path
+                        d={
+                          'M6 58' +
+                          {
+                            Linear: 'L104 8',
+                            'Ease in': 'Q90 58 104 8',
+                            'Ease out': 'Q20 8 104 8',
+                            'Ease in-out': 'C47 58 63 8 104 8',
+                          }[m.ease]
+                        }
+                        stroke="#166956"
+                        fill="none"
+                      />
+                      <circle cx="6" cy="58" r="3" fill="#166956" />
+                      <circle cx="104" cy="8" r="3" fill="#166956" />
+                    </svg>
+                    <select
+                      aria-label={p.locale === 'fr' ? 'Progression' : 'Easing'}
+                      value={m.ease}
+                      onChange={(e) => patch({ ease: e.target.value as Motion['ease'] })}
+                    >
+                      {['Linear', 'Ease in', 'Ease out', 'Ease in-out'].map((k, i) => (
+                        <option key={k} value={k}>
+                          {p.locale === 'fr'
+                            ? ['Linéaire', 'Accélération', 'Décélération', 'Accélération et freinage'][i]
+                            : k}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
-              <div className="pe-row">
-                <b>Keyframes</b>
-                <span />
-                <Tool
-                  title="Previous keyframe"
-                  run={() =>
-                    seek(starts[i] + (m.keys.filter((k) => k.time < offset - 0.05).at(-1)?.time || 0))
-                  }
-                  icon={ChevronLeft}
-                />
-                <Tool
-                  title={keyNow >= 0 ? 'Remove keyframe' : 'Add keyframe'}
-                  active={keyNow >= 0}
-                  run={keyFrame}
-                  icon={DiamondPlus}
-                />
-                <Tool
-                  title="Next keyframe"
-                  run={() =>
-                    seek(starts[i] + (m.keys.find((k) => k.time > offset + 0.05)?.time ?? pg.duration))
-                  }
-                  icon={ChevronRight}
-                />
-              </div>
+              )}
+              {!isPreset(m.effect) && (
+                <div className="pe-row">
+                  <b>Keyframes</b>
+                  <span />
+                  <Tool
+                    title="Previous keyframe"
+                    run={() =>
+                      seek(starts[i] + (m.keys.filter((k) => k.time < offset - 0.05).at(-1)?.time || 0))
+                    }
+                    icon={ChevronLeft}
+                  />
+                  <Tool
+                    title={keyNow >= 0 ? 'Remove keyframe' : 'Add keyframe'}
+                    active={keyNow >= 0}
+                    run={keyFrame}
+                    icon={DiamondPlus}
+                  />
+                  <Tool
+                    title="Next keyframe"
+                    run={() =>
+                      seek(starts[i] + (m.keys.find((k) => k.time > offset + 0.05)?.time ?? pg.duration))
+                    }
+                    icon={ChevronRight}
+                  />
+                </div>
+              )}
             </>
           ) : tab === 'Colour' ? (
             <div className="pe-section">

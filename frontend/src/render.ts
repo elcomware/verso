@@ -1,3 +1,4 @@
+import type { TitleMotion } from './brandMotion'
 import { legacyMark } from './legacyMarks'
 import { mix } from './brand'
 import { artwork } from './art'
@@ -295,6 +296,7 @@ export async function paint(
   t = 0,
   omit = '',
   backgroundProof = false,
+  title?: TitleMotion,
 ) {
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
@@ -328,7 +330,7 @@ export async function paint(
   if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, scene, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   if (backgroundProof) scene.items = scene.items.filter((it) => it.l.kind !== 'text')
-  await drawScene(c, scene, p, logo, load, omit)
+  await drawScene(c, scene, p, logo, load, omit, title)
   return scene.overflow
 }
 export function renderBlob(cv: HTMLCanvasElement, type = 'image/png', quality = 0.93): Promise<Blob> {

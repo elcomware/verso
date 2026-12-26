@@ -37,7 +37,7 @@
   display: block;
   margin-top: 5px;
 }
-.pm-root :is(.pm-tabs, .pm-presets, .pm-slider, .pm-segments, .pm-controls, .pm-tracks, .pm-line) {
+.pm-root :is(.pm-tabs, .pm-slider, .pm-segments, .pm-controls, .pm-tracks, .pm-line) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -190,29 +190,57 @@
 .pm-root.pm-root .pm-segments button[aria-pressed='true'] {
   background: var(--ep);
 }
-.pm-root .pm-presets {
-  gap: 8px;
-  justify-content: space-between;
+.pm-root .pm-brand {
+  display: grid;
+  gap: 10px;
 }
-.pm-root.pm-root .pm-presets button.pe-btn {
-  flex-direction: column;
-  height: auto;
-  background: none;
-  padding: 0;
-  font: 12px Inter;
+.pm-root .pm-brand [role='group'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
-.pm-root .pm-presets svg {
-  padding: 12px;
+.pm-root .pm-options .pm-brand button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--el);
+  color: inherit;
+  border-radius: 7px;
+  white-space: normal;
+  text-align: left;
   background: var(--ef);
-  border-radius: 6px;
-  width: 58px;
-  height: 48px;
-  color: #515a60;
+  font:
+    600 12px/1.25 DM,
+    sans-serif;
 }
-.pm-root .pm-presets button[aria-pressed='true'] svg {
-  color: #155b4d;
+.pm-root .pm-options .pm-brand button:first-child {
+  grid-column: 1/-1;
+}
+.pm-root .pm-options .pm-brand button[aria-pressed='true'] {
   background: #ecf7f3;
-  border: 1px solid #207361;
+  color: #155b4d;
+  border-color: #207361;
+}
+.pm-root .pm-options .pm-brand button:hover:enabled {
+  border-color: #207361;
+}
+.pm-root .pm-brand small {
+  color: var(--em);
+  line-height: 1.45;
+  white-space: normal;
+}
+.pm-root .pm-brand label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+.pm-root .pm-brand select {
+  min-height: 40px;
+  min-width: 98px;
 }
 .pm-root .pm-slider {
   font-size: 13px;
@@ -392,9 +420,6 @@
   .pm-root .pm-options .pm-tabs {
     gap: 13px;
   }
-  .pm-root .pm-presets svg {
-    width: 48px;
-  }
   .pm-root .pm-names {
     width: 150px;
   }
@@ -436,9 +461,6 @@
   }
   .pm-root .pm-options .pm-tabs {
     overflow: auto;
-  }
-  .pm-root .pm-presets {
-    flex-wrap: wrap;
   }
   .pm-root .pm-slider {
     flex-wrap: wrap;
@@ -637,18 +659,6 @@
   .pm-root.pm-root .pm-options > .pe-section {
     padding: 12px 16px;
     gap: 12px;
-  }
-  .pm-root.pm-root .pm-options .pm-presets {
-    gap: 4px;
-    justify-content: space-between;
-  }
-  .pm-root.pm-root .pm-options .pm-presets button {
-    width: 22%;
-    padding: 0;
-  }
-  .pm-root.pm-root .pm-options .pm-presets svg {
-    width: 100%;
-    max-width: 55px;
   }
   .pm-root .pm-options .pm-slider input {
     min-width: 0;

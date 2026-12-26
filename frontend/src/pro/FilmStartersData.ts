@@ -280,7 +280,7 @@ export async function buildFilmStarter(key: Starter, locale: Locale): Promise<Pr
       ...project,
       name,
       platform: 'TikTok',
-      pages: project.pages.map((page) => ({ ...page, timing: { ...defaults, keys: [] } })),
+      pages: project.pages.map((page) => ({ ...page, timing: { ...defaults, effect: 'Zoom', keys: [] } })),
     }
   }
   const script: Script = films[key]
@@ -315,6 +315,8 @@ export async function buildFilmStarter(key: Starter, locale: Locale): Promise<Pr
         layers: artwork(key, await photos.get(src)!, index, end),
         timing: {
           ...defaults,
+          // These film starters already specify a camera move for every cut.
+          effect: 'Zoom',
           seconds: 1.4,
           dissolve: index ? (key === 'event' ? 0.12 : 0.38) : 0,
           keys: [

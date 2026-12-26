@@ -1,3 +1,4 @@
+import { animateLine, titleProgress, type TitleMotion } from './brandMotion'
 import { pageForSize } from './copyVariants'
 import { layoutFormat } from './formats'
 import { readable, mix } from './brand'
@@ -199,7 +200,8 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     }
     return item
   })
-  let cursor = (h * p.y) / 100 + 10 * t * k
+  // Untimed exports may pan the background. Hold the reading position.
+  let cursor = (h * p.y) / 100
   for (const field of fields.slice(0, 3)) {
     const item = items.find((it) => it.l.field === field)
     if (!item || item.l.hidden || !item.raw) continue
@@ -232,6 +234,7 @@ export async function drawScene(
   logo: HTMLImageElement | null,
   load: (src: string) => Promise<HTMLImageElement>,
   omit: string,
+  title?: TitleMotion,
 ) {
   for (const item of scene.items) {
     const { l, x, y, w, h } = item
@@ -268,9 +271,15 @@ export async function drawScene(
       }
       c.textAlign = 'left'
       c.textBaseline = 'top'
+      const animate = l.field === 'title' && title ? title : undefined
+      const phase = animate ? titleProgress(animate, l.window) : 1
       item.rows.forEach((row, i) => {
         const top = i * item.size * item.leading
         let left = item.align === 'left' ? 0 : (w - row.width) / (item.align === 'center' ? 2 : 1)
+        if (animate) {
+          c.save()
+          animateLine(c, animate.timing.effect, phase, i, item.rows.length, left, row.width, item.size)
+        }
         for (const run of row.parts) {
           setFont(c, item, run)
           c.fillStyle = run.ink ?? item.ink
@@ -278,6 +287,7 @@ export async function drawScene(
           if (run.underline) c.fillRect(left, top + item.size, run.width, Math.max(1, item.size * 0.045))
           left += run.width
         }
+        if (animate) c.restore()
       })
     } else if (l.kind === 'box' && l.photoShade) {
       // Leave the subject visible between the masthead and lower caption.

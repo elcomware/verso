@@ -16,7 +16,8 @@ import {
 } from 'lucide-react'
 import { saveBlob, studioFetch } from './platform'
 import { id as newId } from './model'
-import { checkQueueReceipt } from './plannerReceipt'
+import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
+import { PlannerReview } from './PlannerReview'
 import './planner.css'
 
 type PlannerProps = {
@@ -37,6 +38,8 @@ type Delivery = {
   timeZone: string
   localTime: string
   verifiedAt?: string
+  retryAt?: string
+  checkedAt?: string
   confirmedAt?: string
   replacedBy?: string
   status:
@@ -346,7 +349,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
 
   async function update(item: Delivery, action: 'confirm' | 'replace') {
     const date = change && change.id === item.id && future(change.when)
-    if (action === 'replace' && (!date || (item.auto && !change?.approved))) {
+    if (action === 'replace' && (!date || +date < retryTime(item) || (item.auto && !change?.approved))) {
       setNotice({ error: true, text: 'Check the time and approval for this destination.' })
       return
     }
@@ -594,11 +597,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                     )}
                     {item.replacedBy && <p className="ep-note">Replaced by a new delivery</p>}
                     {item.error && <p className="ep-error">{item.error}</p>}
-                    {item.status === 'unknown' && (
-                      <p className="ep-error">
-                        Check the account before posting again. Delivery is unconfirmed.
-                      </p>
-                    )}
+                    <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />
                     {canMove && change?.id === item.id && (
                       <div className="ep-reschedule">
                         <label>
@@ -626,7 +625,12 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                         <button
                           className="ep-primary"
                           type="button"
-                          disabled={busy || (!!item.auto && !change.approved)}
+                          disabled={
+                            busy ||
+                            !future(change.when) ||
+                            Date.parse(change.when) < retryTime(item) ||
+                            (!!item.auto && !change.approved)
+                          }
                           onClick={() => update(item, 'replace')}
                         >
                           Save new time
@@ -659,9 +663,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                                 setConfirm('')
                                 setChange({
                                   id: item.id,
-                                  when: localTime(
-                                    new Date(Math.max(time.getTime(), Date.now() + 3600000)),
-                                  ),
+                                  when: localTime(suggestedTime(item)),
                                   approved: false,
                                 })
                               }}

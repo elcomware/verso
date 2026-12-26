@@ -1,0 +1,87 @@
+:is(.ss .agenda, .ew-planner) .pr-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #525963;
+}
+:is(.ss .agenda, .ew-planner) .pr-check button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #ced2d7;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  color: #20252b;
+  text-align: left;
+  white-space: normal;
+}
+:is(.ss .agenda, .ew-planner) .pr-check .pr-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f6f6f4;
+  color: #242830;
+}
+.pr-fields img {
+  display: block;
+  width: 100%;
+  height: clamp(140px, 26vh, 280px);
+  object-fit: contain;
+}
+:is(.ss .agenda, .ew-planner) .pr-fields input[type='text'] {
+  display: block;
+  background: white;
+  color: #242830;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  margin-top: 4px;
+  border-radius: 7px;
+  border: 1px solid #c7ccd1;
+  font-size: 16px;
+}
+.pr-check .pr-help {
+  color: #8a3c20;
+}
+:is(.ss .agenda, .ew-planner) .pr-check .pr-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+:is(.ss .agenda, .ew-planner) .pr-confirm input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #20252b;
+}
+:is(.ss .agenda, .ew-planner) .pr-check button.pr-verify {
+  background: #20252b;
+  border-color: #20252b;
+  color: #fff;
+}
+:is(.ss .agenda, .ew-planner) .pr-check button:disabled {
+  opacity: 0.54;
+}
+:is(.ss .agenda, .ew-planner) .pr-check button:not(:disabled):hover {
+  border-color: #666e79;
+  background: #e9ecef;
+  color: #20252b;
+}
+@media (max-width: 620px) {
+  :is(.ss .agenda, .ew-planner) .pr-check button {
+    justify-self: stretch;
+  }
+}

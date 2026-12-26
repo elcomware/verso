@@ -26,3 +26,15 @@ export function checkQueueReceipt(result: unknown, expected: ExpectedJob | 'conf
   }
   throw Error('The change was not confirmed. Refresh the queue before trying again.')
 }
+
+export function retryTime(item: { retryAt?: string }) {
+  return item.retryAt ? Date.parse(item.retryAt) || 0 : 0
+}
+
+// Datetime-local inputs display whole minutes. Round up a partial minute
+// so the prefilled replacement is never earlier than the provider allows.
+export function suggestedTime(item: { scheduledAt: string; retryAt?: string }) {
+  return new Date(
+    Math.max(Date.parse(item.scheduledAt), Date.now() + 3600000, Math.ceil(retryTime(item) / 60000) * 60000),
+  )
+}

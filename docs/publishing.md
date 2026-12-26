@@ -84,7 +84,7 @@ On HTTP 429 the worker records the refusal and pauses that account on that servi
 
 Before the public write, Studio records the provider identity, attempt time and any pre-uploaded media ID. A timeout during that write, an ambiguous response, a reused receipt or an interrupted sending claim holds the affected creative. While unresolved, the queue blocks new automatic attempts and manual handoffs for the same content and destination at any time. Manual entries have no named account, so this check covers the entire channel. Other matching pending approvals are cancelled on an unknown result. They will not run silently after a successful review.
 
-The private host offers an operator-initiated check through its local API. The planner has no reconciliation form yet. After identifying a candidate on the original account and independently checking its media, supply the exact account, candidate ID and confirmation to `POST /api/deliveries/{id}/reconcile`.
+The private host offers an operator-initiated check through its local API. Open Planner → Actions → Check provider receipt, or use Queue in the editor. After identifying a candidate on the original account and independently checking its media, supply the exact account, candidate ID and confirmation to `POST /api/deliveries/{id}/reconcile`.
 
 ```json
 {"account":"@studio@social.example.org","receipt":"12345","reviewedMedia":true}

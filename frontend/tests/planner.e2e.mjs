@@ -155,10 +155,7 @@ try {
     await phone.locator('.ag-pick').tap()
     if (useSheet) {
       await sheet.waitFor()
-      assert.ok(
-        await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-        'Sheet fits at ' + width,
-      )
+      assert.ok(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Sheet fits at ' + width)
       await click('Close', sheet)
     } else await phone.locator('.ag-preview img').waitFor()
   }
@@ -195,6 +192,7 @@ try {
     { ...linkedin, id: 'sibling', project: 'Blue', auto: true, account: 'Other account' },
   ]
   const writes = []
+  const checks = []
   await phone.route('**/api/channels', (r) =>
     r.fulfill({
       json: [{ id: 'linkedin', name: 'LinkedIn', connected: true, account: 'Studio team' }],
@@ -205,6 +203,14 @@ try {
     if (req.method() === 'GET') {
       if (req.url().endsWith('/media')) return route.fulfill({ json: { image: await media(linkedin) } })
       return route.fulfill({ json: rows })
+    }
+    if (req.url().endsWith('/review/reconcile')) {
+      checks.push(req.postDataJSON())
+      rows[0].checkedAt = '2038-01-01T14:00:45Z'
+      if (checks.length === 1) return route.fulfill({ json: { status: 'unknown', receipt: '' } })
+      const receipt = 'urn:li:share:242'
+      Object.assign(rows[0], { status: 'published', receipt, verifiedAt: rows[0].checkedAt })
+      return route.fulfill({ json: { status: 'published', receipt } })
     }
     writes.push(new URL(req.url()).pathname)
     await route.fulfill({ json: { status: 'queued', id: 'unrelated-job' } })
@@ -236,6 +242,59 @@ try {
   await phone.getByText(/delivery changed/).waitFor()
   assert.equal(await sheet.count(), 0)
   assert.deepEqual(writes, ['/api/deliveries/active/replace'])
+  // No handoff or retry for an uncertain send. The operator must compare
+  // the saved image and provide the post ID on the original account.
+  const review = {
+    ...linkedin,
+    id: 'review',
+    status: 'unknown',
+    account: 'Studio team',
+    auto: true,
+    project: 'Review job',
+    receipt: '',
+  }
+  rows = [
+    { ...review },
+    { ...review, id: 'offline', account: 'Other account', project: 'Disconnected' },
+    { ...review, id: 'limited', retryAt: '2038-03-01T11:00:21Z', project: 'Cooling down' },
+  ]
+  await phone.setViewportSize({ width: 320, height: 650 })
+  await phone.reload()
+  await choose('Delivery status', 'attention')
+  await click('Actions for Disconnected', phone)
+  await sheet.getByText(/Reconnect Other account/).waitFor()
+  assert.equal(await sheet.locator('.pr-check button').count(), 0)
+  await click('Close', sheet)
+  await click('Actions for Cooling down', phone)
+  await sheet.getByText(/Provider limit until/).waitFor()
+  assert.equal(await sheet.locator('.pr-check button').count(), 0)
+  await click('Close', sheet)
+  await click('Actions for Review job', phone)
+  assert.equal(
+    await sheet.getByRole('button', { name: /Reschedule|Mark as posted|Image|Caption/ }).count(),
+    0,
+  )
+  await click('Check provider receipt', sheet)
+  await sheet.getByAltText('Approved image for comparison').waitFor()
+  await sheet.getByLabel('LinkedIn post URN').fill(' urn:li:share:242 ')
+  const verify = sheet.getByRole('button', { name: 'Verify receipt' })
+  const reviewed = sheet.getByLabel(/I matched the image/)
+  assert.ok(await verify.isDisabled())
+  await reviewed.check()
+  assert.ok(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await verify.tap()
+  await sheet.getByText(/could not confirm this post/).waitFor()
+  await sheet.getByText(/Last checked/).waitFor()
+  assert.ok(await verify.isDisabled())
+  const body = { account: 'Studio team', receipt: 'urn:li:share:242', reviewedMedia: true }
+  assert.deepEqual(checks, [body])
+  await reviewed.check()
+  await verify.tap()
+  await sheet.getByText(/Verified by provider/).waitFor()
+  await sheet.getByText('Receipt · urn:li:share:242').waitFor()
+  assert.equal(await verify.count(), 0)
+  assert.deepEqual(checks, [body, body])
+  assert.deepEqual(writes, ['/api/deliveries/active/replace'])
   await phone.close()
   // Keep every automatic request in the browser. The Go integration test
   // exercises the four adapters against its own in-memory transports.
@@ -243,6 +302,8 @@ try {
   const channels = [
     { id: 'facebook', name: 'Facebook', connected: true, account: 'Page 420' },
     { id: 'linkedin', name: 'LinkedIn', connected: true, account: 'urn:li:person:abc' },
+    { id: 'bluesky', name: 'Bluesky', connected: true, account: 'my.design' },
+    { id: 'mastodon', name: 'Mastodon', connected: true, account: 'my@instance.test' },
   ]
   await page.route('**/api/channels', (route) => route.fulfill({ json: channels }))
   const mixed = [
@@ -262,6 +323,7 @@ try {
       auto: true,
       status: 'failed',
       error: 'Not sent',
+      retryAt: '2038-03-01T10:01:43Z',
     },
     {
       ...facebook,
@@ -271,11 +333,30 @@ try {
       status: 'unknown',
       project: 'Unconfirmed post',
     },
+    {
+      ...review,
+      id: 'silent',
+      project: 'No caption',
+      channel: 'facebook',
+      account: channels[0].account,
+      caption: '',
+    },
+    { ...review, id: 'blue', project: 'Quote', channel: 'bluesky', account: channels[2].account },
+    { ...review, id: 'mast', project: 'Event', channel: 'mastodon', account: channels[3].account },
   ]
   const mutations = []
   await page.route('**/api/deliveries**', async (route) => {
     const req = route.request()
-    if (req.method() === 'GET') return route.fulfill({ json: mixed })
+    if (req.method() === 'GET') {
+      if (req.url().endsWith('/mast/media'))
+        return route.fulfill({ json: { image: 'https://example.invalid/blocked' } })
+      if (req.url().endsWith('/media')) return route.fulfill({ json: { image: await media(facebook) } })
+      return route.fulfill({ json: mixed })
+    }
+    if (req.url().endsWith('/unknown/reconcile')) {
+      checks.push(req.postDataJSON())
+      return route.fulfill({ json: { status: 'published', receipt: '420_999' } })
+    }
     mutations.push({ path: new URL(req.url()).pathname, body: req.postDataJSON() })
     const { id, account, auto, scheduledAt, channel = 'facebook' } = req.postDataJSON()
     await route.fulfill({ json: { id, account, auto, scheduledAt, channel, status: 'queued' } })
@@ -286,16 +367,48 @@ try {
   await dialog.getByText('urn:li:share:1234', { exact: true }).waitFor()
   await dialog.getByText(/Verified by provider/).waitFor()
   assert.equal(await dialog.getByRole('button', { name: 'Retry delivery' }).count(), 1)
-  assert.equal(
-    await dialog
-      .getByRole('article', { name: /Unconfirmed post/ })
-      .getByRole('button')
-      .count(),
-    0,
-  )
+  const unknown = dialog.getByRole('article', { name: /Unconfirmed post/ })
+  assert.equal(await unknown.getByRole('button').count(), 1)
+  await click('Check provider receipt', unknown)
+  const fbID = unknown.getByLabel('Facebook Page post ID')
+  const matched = unknown.getByLabel(/I matched the image/)
+  await fbID.fill('123_812')
+  await unknown.getByText(/Use this format/).waitFor()
+  assert.ok(await matched.isDisabled())
+  await fbID.fill('420_812')
+  await matched.check()
+  await fbID.fill('420_8120')
+  assert.ok(!(await matched.isChecked()))
+  await matched.check()
+  await click('Verify receipt', unknown)
+  await unknown.getByText(/Could not confirm the receipt/).waitFor()
+  assert.equal(await unknown.getByText(/Verified by provider/).count(), 0)
+  assert.equal(checks.length, 3)
+  assert.deepEqual(checks.at(-1), { account: 'Page 420', receipt: '420_8120', reviewedMedia: true })
+  await click('Close check', unknown)
+  await dialog.getByText(/Facebook needs an original caption/).waitFor()
+  const blue = dialog.getByRole('article', { name: /Bluesky/ })
+  await click('Check provider receipt', blue)
+  const uri = blue.getByLabel('Bluesky record URI')
+  await uri.fill('https://example.invalid/post/120')
+  await blue.getByText(/Use this format/).waitFor()
+  await uri.fill('at://did:plc:abc/app.bsky.feed.post/120')
+  await blue.getByLabel(/I matched the image/).check()
+  await click('Close check', blue)
+  const mast = dialog.getByRole('article', { name: /Mastodon/ })
+  await click('Check provider receipt', mast)
+  await mast.getByLabel('Mastodon status ID').fill('102989893')
+  await mast.getByText(/could not be loaded/).waitFor()
+  assert.ok(await mast.getByRole('button', { name: 'Verify receipt' }).isDisabled())
+  assert.equal(await mast.locator('img').count(), 0)
+  await click('Close check', mast)
+  assert.equal(checks.length, 3)
   await click('Retry delivery', dialog)
   const approve = dialog.getByLabel('Approve public posting as Page 420')
+  assert.equal(await dialog.getByLabel(/^New time/).inputValue(), '2038-03-01T10:02')
+  await dialog.getByLabel(/^New time/).fill('2038-03-01T10:01')
   await approve.check()
+  assert.ok(await dialog.getByRole('button', { name: 'Save new time' }).isDisabled())
   await dialog.getByLabel(/^New time/).fill('2038-03-01T11:00')
   assert.equal(await approve.isChecked(), false)
   await approve.check()

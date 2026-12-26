@@ -29,7 +29,8 @@ import {
 } from 'lucide-react'
 import { id as newId, type Summary } from '../model'
 import { saveBlob, studioFetch } from '../platform'
-import { checkQueueReceipt } from '../plannerReceipt'
+import { checkQueueReceipt, retryTime, suggestedTime } from '../plannerReceipt'
+import { PlannerReview } from '../PlannerReview'
 import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
 import './agenda.css'
@@ -65,6 +66,8 @@ type Job = {
   replacedBy?: string
   receipt?: string
   verifiedAt?: string
+  retryAt?: string
+  checkedAt?: string
   confirmedAt?: string
   example?: string
   format?: string
@@ -539,7 +542,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
   }
   const openTime = () => {
     if (!active || !moveable) return
-    setTime(wall(new Date(Math.max(Date.now() + 60 * 60 * 1000, Date.parse(active.scheduledAt)))))
+    setTime(wall(suggestedTime(active)))
     setApproved(false)
     setDialog('time')
   }
@@ -588,6 +591,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
           (!Number.isFinite(+date) ||
             wall(date) !== time ||
             +date <= Date.now() ||
+            +date < retryTime(active) ||
             (active.auto && !approved))
         )
           throw Error('Choose a valid future time and approve automatic posting when required.')
@@ -1062,12 +1066,23 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
               {active.example ? (
                 <p>This example has no scheduled delivery. Open the design to make your own version.</p>
               ) : (
-                <p>{active.error || active.caption || 'No caption'}</p>
+                <>
+                  <p>{active.caption || 'No caption'}</p>
+                  {active.error && <p>{active.error}</p>}
+                </>
               )}
               {dialog === 'actions' && (
                 <>
-                  {active.status === 'unknown' && (
-                    <p>Check the destination before posting again. Delivery has not been confirmed.</p>
+                  {!active.example && (
+                    <PlannerReview
+                      key={active.id}
+                      item={active}
+                      channels={channels}
+                      onRefresh={(matched) => {
+                        if (matched) setStatus('')
+                        setRefresh((n) => n + 1)
+                      }}
+                    />
                   )}
                   {active.receipt && <p>Receipt · {active.receipt}</p>}
                   {active.verifiedAt && (
@@ -1102,7 +1117,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                     )}
                     {!active.example && (
                       <>
-                        {active.status !== 'cancelled' && (
+                        {!['cancelled', 'sending', 'unknown'].includes(active.status) && (
                           <>
                             <button className="sb" disabled={busy} onClick={() => act('image')}>
                               <Download size={15} />
@@ -1142,6 +1157,9 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                 <>
                   {dialog === 'time' ? (
                     <div className="ag-change">
+                      {retryTime(active) > Date.now() && (
+                        <p>Provider limit until {new Date(active.retryAt!).toLocaleString()} on this device.</p>
+                      )}
                       <label>
                         New date and time in {localZone}
                         <input
@@ -1178,7 +1196,12 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                       Back
                     </button>
                     <button
-                      disabled={busy || (dialog === 'time' && active.auto && !approved)}
+                      disabled={
+                        busy ||
+                        (dialog === 'time' &&
+                          (!time || Date.parse(time) <= Date.now() || Date.parse(time) < retryTime(active) ||
+                            (active.auto && !approved)))
+                      }
                       className="sb dark"
                       onClick={() => act(dialog)}
                     >

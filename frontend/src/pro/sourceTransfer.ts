@@ -1,3 +1,4 @@
+import { downloadCache } from './downloadCache'
 import type { Project } from '../model'
 import { studioFetch } from '../platform'
 import { clipKey, saveClip, localVideo } from './motion'
@@ -75,17 +76,35 @@ async function receive(path: string, info: Piece | undefined, progress: Progress
   if (!info || info.next !== Math.ceil(info.size / chunk))
     throw Error('No complete original yet. Finish the upload on the source device.')
   const parts: Blob[] = []
-  for (let i = 0; i < info.next; i++) {
-    const piece = await transfer(path, i)
-    if (!piece?.data || piece.hash !== info.hash) throw Error('Source changed. Retry the download.')
-    const bytes = Uint8Array.from(atob(piece.data), (v) => v.charCodeAt(0))
-    parts.push(new Blob([bytes]))
-    progress(Math.round(((i + 1) / info.next) * 100) + '%')
+  const cache =
+    info.next > 1
+      ? await downloadCache(JSON.stringify([path, info.hash, info.size, info.mime]))
+      : undefined
+  try {
+    for (let i = 0; i < info.next; i++) {
+      const size = Math.min(chunk, info.size - i * chunk)
+      let part = i + 1 < info.next ? await cache?.read(i) : undefined
+      if (part?.size !== size) {
+        const piece = await transfer(path, i)
+        if (!piece?.data || piece.hash !== info.hash || piece.size !== info.size)
+          throw Error('Source changed. Retry the download.')
+        const bytes = Uint8Array.from(atob(piece.data), (v) => v.charCodeAt(0))
+        if (bytes.length !== size) throw Error('Transfer interrupted. Retry when connected.')
+        part = new Blob([bytes])
+        // Always fetch the final piece with a fresh account and revision check.
+        if (i + 1 < info.next) await cache?.write(i, part)
+      }
+      parts.push(part)
+      progress(Math.round(((i + 1) / info.next) * 100) + '%')
+    }
+    const file = new File(parts, 'Studio.' + info.mime.split('/')[1], { type: info.mime })
+    const valid = file.size === info.size && (await checksum(file)) === info.hash
+    await cache?.clear()
+    if (!valid) throw Error('Incomplete download. The local copy has not changed.')
+    return file
+  } finally {
+    cache?.close()
   }
-  const file = new File(parts, 'Studio.' + info.mime.split('/')[1], { type: info.mime })
-  if (file.size !== info.size || (await checksum(file)) !== info.hash)
-    throw Error('Incomplete download. The local copy has not changed.')
-  return file
 }
 // Upload and restore are separate explicit actions. A missing local file
 // must never mean permission to replace a remote one, or vice versa.

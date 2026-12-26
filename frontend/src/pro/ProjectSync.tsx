@@ -61,7 +61,17 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
       )
     } catch (e) {
       report('')
-      fail(e instanceof Error ? e.message : 'Transfer interrupted.')
+      const interrupted =
+        e instanceof TypeError || (e instanceof Error && e.message.startsWith('Transfer interrupted'))
+      fail(
+        interrupted && !upload
+          ? fr
+            ? 'Téléchargement interrompu. Reconnectez-vous puis choisissez Restaurer pour reprendre.'
+            : 'Download interrupted. Reconnect and choose Restore to resume.'
+          : e instanceof Error
+            ? e.message
+            : 'Transfer interrupted.',
+      )
     } finally {
       if (!upload) x.sourcesChanged?.()
       sending.current = false

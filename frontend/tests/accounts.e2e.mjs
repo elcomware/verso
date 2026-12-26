@@ -320,7 +320,36 @@ async function testProjectHandoff(desktop, phone) {
   if (media) {
     await route(desktop, 'motion')
     await desktop.locator('.pm-clip').nth(1).waitFor()
+    // Interrupt the second piece, reload the receiving workspace and count
+    // real requests. A silent whole-file retry must fail this test.
+    const downloads = []
+    const pattern = '**/api/project-sources/*/video-*/*'
+    await desktop.route(pattern, async (route) => {
+      const index = Number(new URL(route.request().url()).pathname.split('/').at(-1))
+      downloads.push(index)
+      if (index === 1 && downloads.length === 3) return route.fulfill({ status: 503 })
+      return route.continue()
+    })
+    const settings = await openConsent(desktop)
+    await settings.locator('.source-tools summary').click()
+    await button(settings, 'Restore video').click()
+    await settings.getByText(/Download interrupted/).waitFor()
+    assert.deepEqual(downloads, [-1, 0, 1])
+    await button(settings, 'Close sync settings').click()
+    await route(desktop, 'projects')
+    await desktop.locator('.ss-projects').waitFor()
+    await desktop.reload()
+    await desktop.getByText(name, { exact: true }).first().click()
+    await desktop.locator('.pe-board').waitFor()
+    await route(desktop, 'motion')
+    await desktop.locator('.pm-clip').nth(1).waitFor()
     await move(desktop, 'Restore')
+    await desktop.unroute(pattern)
+    assert.deepEqual(downloads.slice(0, 5), [-1, 0, 1, -1, 1])
+    assert.equal(downloads.filter((n) => n === 0).length, 1)
+    console.log(
+      'Interrupted download resumed after reload with fresh metadata and no repeated first piece.',
+    )
     await desktop.getByText('Studio.wav', { exact: true }).first().waitFor({ state: 'attached' })
     await desktop.locator('.pm-clip').nth(1).click()
     await desktop.getByRole('button', { name: 'Play', exact: true }).first().click()

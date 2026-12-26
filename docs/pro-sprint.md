@@ -20,7 +20,7 @@ These checks extend the [135-story baseline](scrum-audit.md). Product review and
 
 ## Private Android, Linux and web follow-up
 
-[Screen review and evidence](screen-audit.md) · [Previous alpha.10 record](alpha10-verification.md). Keep new test packages on hold until the full Scrum plan is complete.
+[Screen review and evidence](screen-audit.md) · [Previous alpha.10 record](alpha10-verification.md). Keep new test packages on hold until the full Scrum plan is complete. See the [annual plan and pack requirements](monetization.md) for M27–M33. These checks extend the existing stories without changing baseline points.
 
 | Ref | Task | Baseline stories | State | Acceptance or evidence |
 | --- | --- | --- | --- | --- |
@@ -50,6 +50,13 @@ These checks extend the [135-story baseline](scrum-audit.md). Product review and
 | M24 | Purchase and activation | EW-132–135 | Blocked | No approved sandbox receipt or store product. Test purchase, independent ownership, installation, restoration and refund in order. No live checkout. |
 | M25 | Screen review | EW-113, EW-115, UX-11 | Review | Reviewed narrow and wide workspace, canvas and video views. Continue native rendering, accessible focus, real keyboard and hardware checks. |
 | M26 | Delivery reconciliation | EW-069 | Done | Verified retry holds, account cooldown and receipt checks against private fixtures. No posts sent. |
+| M27 | Owner-managed plan settings | EW-101, EW-103, EW-104 | Backlog | Edit Free, Mini, Max and Ultimate tools, controls, limits, packs, destinations, posting and schedules without a code change. Validate, preview, publish and roll back policy with audit history. Check server enforcement, role isolation and offline fallback. |
+| M28 | Premium backgrounds and industry collections | EW-016, EW-017, EW-020, EW-044, EW-099 | Backlog | Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review the 13 industry packs with real posts, carousels, diagrams and motion examples. |
+| M29 | Private Elcomware pack | EW-002, EW-008, EW-044, EW-059, EW-133 | Backlog | Use one shared app. Verify approved Elcomware logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs. |
+| M30 | Annual Freemius checkout by offer | EW-101, EW-102, EW-105, EW-131, EW-135 | Backlog | Each paid plan and separately sold pack maps to its own validated annual offer. Check annual disclosures, correct checkout destination, emailed key handling and closed sales on unapproved channels. No activation from a redirect. |
+| M31 | Account activation and expiry | EW-106, EW-107, EW-110, EW-132, EW-133, EW-134 | Backlog | Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. |
+| M32 | Cross-device projects and media | EW-055, EW-106, EW-110, EW-133 | Backlog | Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks. |
+| M33 | Screen and purchase journey review | UX-11, EW-105, EW-108, EW-109, EW-110, EW-135 | Backlog | Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. |
 
 ## Create New
 

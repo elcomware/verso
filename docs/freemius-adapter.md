@@ -1,5 +1,7 @@
 # Freemius activation for Social Studio
 
+**Implementation status.** This page documents the current pilot. [M27–M33](monetization.md) specify the next phase. The single checkout setting and one-off pack labels below do not implement annual checkout for every offer. Do not enable production sales to test this work.
+
 The adapter covers one directly distributed desktop or loopback web installation per Studio data directory. It verifies existing customer keys. [Dashboard setup and pricing](monetization.md) cover creating the App product, checkout and purchase tests. No payment is taken by any activation route.
 
 ## Host configuration

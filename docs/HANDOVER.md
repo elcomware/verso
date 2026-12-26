@@ -9,11 +9,20 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Never inject a company logo or URL into someone else’s work. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
+## Next phase · annual plans and the private Elcomware pack
+
+Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) before implementing. These are planned changes. The old one-time offer and price comparisons are historical. The existing M24 checkout blocker and M25 device review remain open.
+
+1. Begin M27 with a tested path from the owner's plan settings to an editor control and a server-side posting decision. Extend the same policy to every plan gate. Compare `frontend/src/plans.ts` with `internal/plans`, `internal/accounts/freemius.go` and `internal/billing/catalog.go`.
+2. Complete the creative work in M28 and the optional private pack in M29. Keep one Social Studio product. Audit bundled assets before extracting private branding and protect existing project rendering.
+3. Implement M30–M31 using fixtures first. The [Freemius adapter](freemius-adapter.md) describes today's limited pilot. Keep private builds free from live checkout. Complete cross-device media and screen checks in M32–M33, then continue through all remaining baseline stories and outstanding review gates.
+4. Record evidence one task at a time in `docs/backlog.json`. Regenerate with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`. Preserve the distribution hold and local verification below.
+
 ## Current private checkpoint
 
 **Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
-Read the [current board](backlog.json), [follow-up checks M16–M26](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 55 passed engineering acceptance, 66 remain in the backlog, five require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 55 passed engineering acceptance, 66 remain in the backlog, five require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 
 **Latest editor changes.** One New design route, shared photographic and editorial collections, 13 industry packs, eight editable graphic inserts, independent photo crop edges and a directional feather tool. Video has an explicit Text command, eight film choices and separate timed tracks for English and French. The six new background treatments keep the old saved style IDs valid.
 

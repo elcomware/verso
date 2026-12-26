@@ -2376,7 +2376,7 @@
   },
   "deviceSprint": {
     "scope": "Private source work following alpha.10",
-    "baseline": "[Screen review and evidence](screen-audit.md) · [Previous alpha.10 record](alpha10-verification.md). Keep new test packages on hold until the full Scrum plan is complete.",
+    "baseline": "[Screen review and evidence](screen-audit.md) · [Previous alpha.10 record](alpha10-verification.md). Keep new test packages on hold until the full Scrum plan is complete. See the [annual plan and pack requirements](monetization.md) for M27–M33. These checks extend the existing stories without changing baseline points.",
     "work": [
       {
         "id": "M01",
@@ -2559,6 +2559,55 @@
         "stories": "EW-069",
         "status": "Done",
         "check": "Verified retry holds, account cooldown and receipt checks against private fixtures. No posts sent."
+      },
+      {
+        "id": "M27",
+        "title": "Owner-managed plan settings",
+        "stories": "EW-101, EW-103, EW-104",
+        "status": "Backlog",
+        "check": "Edit Free, Mini, Max and Ultimate tools, controls, limits, packs, destinations, posting and schedules without a code change. Validate, preview, publish and roll back policy with audit history. Check server enforcement, role isolation and offline fallback."
+      },
+      {
+        "id": "M28",
+        "title": "Premium backgrounds and industry collections",
+        "stories": "EW-016, EW-017, EW-020, EW-044, EW-099",
+        "status": "Backlog",
+        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review the 13 industry packs with real posts, carousels, diagrams and motion examples."
+      },
+      {
+        "id": "M29",
+        "title": "Private Elcomware pack",
+        "stories": "EW-002, EW-008, EW-044, EW-059, EW-133",
+        "status": "Backlog",
+        "check": "Use one shared app. Verify approved Elcomware logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs."
+      },
+      {
+        "id": "M30",
+        "title": "Annual Freemius checkout by offer",
+        "stories": "EW-101, EW-102, EW-105, EW-131, EW-135",
+        "status": "Backlog",
+        "check": "Each paid plan and separately sold pack maps to its own validated annual offer. Check annual disclosures, correct checkout destination, emailed key handling and closed sales on unapproved channels. No activation from a redirect."
+      },
+      {
+        "id": "M31",
+        "title": "Account activation and expiry",
+        "stories": "EW-106, EW-107, EW-110, EW-132, EW-133, EW-134",
+        "status": "Backlog",
+        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts."
+      },
+      {
+        "id": "M32",
+        "title": "Cross-device projects and media",
+        "stories": "EW-055, EW-106, EW-110, EW-133",
+        "status": "Backlog",
+        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks."
+      },
+      {
+        "id": "M33",
+        "title": "Screen and purchase journey review",
+        "stories": "UX-11, EW-105, EW-108, EW-109, EW-110, EW-135",
+        "status": "Backlog",
+        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results."
       }
     ]
   }

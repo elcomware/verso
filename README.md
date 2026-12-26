@@ -1,10 +1,10 @@
 # Social Studio
 
-**1.0.0-alpha.4 · private test build**
+**1.0.0-alpha.5 · private test build**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
-[Continue development](docs/HANDOVER.md) · [Technical specification](docs/Elcomware-Social-Studio-Specification.pdf) · [Scrum plan](docs/Elcomware-Social-Studio-Backlog.xlsx) · [Builds](https://github.com/elcomware/social-studio/actions/workflows/alpha.yml)
+[Public edition sprint](docs/pro-sprint.md) · [Online images](docs/online-media.md) · [Continue development](docs/HANDOVER.md) · [Technical specification](docs/Elcomware-Social-Studio-Specification.pdf) · [Scrum plan](docs/Elcomware-Social-Studio-Backlog.xlsx) · [Builds](https://github.com/elcomware/social-studio/actions/workflows/alpha.yml)
 
 ## Try it locally
 
@@ -25,12 +25,14 @@ The Go binary embeds the built editor. Rebuild it after changes. Follow the [bui
 
 ## First design
 
-Select the Social Studio mark in the editor to open the project desk. The desk opens automatically on a fresh installation. Search 14 layouts by topic or language, review the caption and select **Use template**. Eight photo layouts include editable images, event or product copy and alt text in both languages.
+Start at the public landing page and choose **Start designing**. Home opens recent projects or clearly identified examples. **Templates** lets you inspect and favourite a design before opening an editable copy. Choose **New design** for Blank, nine editable diagrams, Infographic or Carousel. The Gantt and Kanban starters produce graphics. They have no task database, resource scheduling or live dependency engine.
 
-1. Choose **Blank canvas** or an editable starter. Open **Brand** to customise your colours, type and optional logo. Choose **Apply theme** for the open design or **Save as default** for future projects. Double-click a headline to type and select a word to format it. Change the language to edit the second version. Copy is independent across languages.
+Use **Infographics → Paste list** with one step per line and a vertical bar between the title and detail. Change the order, replace the cover and convert the result into a carousel. Open it in the editor to make a saved project. **Industry packs** groups designs by sector, speciality and proposed plan.
+
+1. Choose **Blank** or an editable starter. Open **Brand** to customise your colours, type and optional logo. Choose **Apply theme** for the open design or **Save as default** for future projects. Double-click a headline to type and select a word to format it. Change the language to edit the second version. Copy is independent across languages.
 2. Use **Insert** for objects and **Layers** to select covered content. Select a photograph to replace it or adjust its zoom and crop. Find photo backgrounds, patterns and imported packs under **Backgrounds**. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
 3. Duplicate a page to make a carousel. Set each scene's duration, reorder and preview. Page count is limited to 20 and the whole editable document to 16 MiB including images.
-4. Export the current page as PNG, JPEG or WebP. Export all pages as a raster PDF, ZIP of JPEGs and text, editable JSON or silent H.264 MP4. Video depends on local WebCodecs support. Start with a short project.
+4. Export the current page as PNG, JPEG or WebP. Export all pages as a raster PDF, a ZIP of PNGs, JPEGs, copy and a manifest, editable JSON or H.264 MP4 with optional audio. Soundtracks are stored on this device and are excluded from editable JSON. Video depends on local WebCodecs support. Start with a short project.
 5. Review caption and alt text for the selected page before scheduling. Editing a headline does not rewrite your caption. A schedule freezes the image and copy at approval time. Use the queue to check or cancel a delivery.
 
 ## Personalisation and licensing

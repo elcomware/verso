@@ -158,6 +158,14 @@
   height: 30px;
   color: var(--ei);
 }
+.pe-root .pe-head .win-controls button {
+  --wails-draggable: no-drag;
+  color: inherit;
+}
+.pe-root .pe-head .win-controls button.win-close:hover:enabled {
+  color: #fff;
+  background: #c93837;
+}
 .pe-root.pe-root .pe-head .pe-title {
   flex: 0 1 auto;
   font-size: 15px;

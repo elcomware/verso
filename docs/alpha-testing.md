@@ -1,4 +1,4 @@
-# Test Social Studio 1.0.0-alpha.4
+# Test Social Studio 1.0.0-alpha.5
 
 Use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
 
@@ -10,6 +10,7 @@ Build the frontend, then use the following commands from the repository root wit
 mkdir -p bin
 CGO_ENABLED=0 go build -tags server,production -o bin/social-studio-server .
 STUDIO_BROWSER="$(command -v google-chrome)" bash packaging/acceptance.sh
+(cd frontend && STUDIO_BROWSER="$(command -v google-chrome)" node tests/motion-audio.e2e.mjs)
 python3 packaging/scrum.py --check
 ```
 
@@ -17,12 +18,12 @@ The runner creates disposable stores and uses local account and provider fixture
 
 ## Creator test
 
-1. Start with a fresh profile. Confirm the project desk opens without creating a project. Try a blank canvas. Use **Insert** to add a text layer, then undo. Go back via the Social Studio mark and review a starter in French. Open it, replace its photo, adjust zoom and crop, then save and reopen. Check all 14 starters at portrait and cover sizes. Check both languages and verify the actual exported file.
+1. Start with a fresh profile. Check the landing page, choose Start designing and confirm the desk opens without creating a project. Try a blank canvas. Use **Insert** to add a text layer, then undo. Return to Projects and review a starter in French. Open it, replace its photo, adjust zoom and crop, then save and reopen. Check all 14 starters at portrait and cover sizes. Check both languages and verify the actual exported file.
 2. In **Brand** choose another workspace appearance. Confirm the exported artwork is unchanged. Enter your own brand name, optional logo, colours and font. Apply to the active page or whole project, then save the default. Restart offline. A new project should use the default. A previously saved one should retain its own appearance.
 3. Double-click a headline or select it and choose the pencil. Type two lines. Select one word and apply italic and an accent. Finish editing and save. Check that the other language is intact after reopening. Test an accented word and an emoji.
 4. In **Insert** add text, a rectangle, an ellipse, a line and a picture. Drag a layer, resize from the lower-right corner, nudge using arrows or Shift+arrows, rotate and adjust opacity. In **Layers**, select a covered layer, change its order, hide it and lock it. Confirm undo and redo.
 5. In **Backgrounds → My background packs** import a Studio JSON pack or make a collection from images. Use one, adjust the overlay in **Backgrounds**, export the pack, remove it and reopen the project. Check that the saved image remains intact. Reimport the pack. Edit a copied template and confirm its source is unchanged.
-6. Export PNG, JPEG and WebP, then PDF, ZIP and editable JSON with two pages. Test a short silent MP4 on supported hardware. Check the language, page order, pixel dimensions and line breaks. Transfer the editable file to a different host.
+6. Export PNG, JPEG and WebP, then PDF, ZIP and editable JSON with two pages. Test an MP4 with audio, then mute it and check the output on supported hardware. Check the language, page order, pixel dimensions and line breaks. Transfer the editable file to a different host.
 7. Prepare a manual handoff to two destinations, cancel one, restart the host and verify queue status. Check that accounts start disconnected and that no network delivery occurs.
 
 ## Host and commerce checks

@@ -63,7 +63,15 @@ const assertPortrait = (pixels, bottom) => {
   assert.ok(pixels[0][2] > 180 && pixels[0][0] < 70, JSON.stringify(pixels))
   assert.ok(pixels[1][bottom] > 180 && pixels[1][2] < 70, JSON.stringify(pixels))
 }
-async function screen() {
+async function screen(bottom) {
+  // drawImage first paints an offscreen surface. Sample the visible monitor
+  // only after it presents the requested trim, including a second decode.
+  await page.waitForFunction((bottom) => {
+    const c = document.querySelector('.pm-screen canvas')
+    if (!c?.width || !c.height) return false
+    const pixel = (y) => c.getContext('2d').getImageData(c.width / 2, c.height * y, 1, 1).data
+    return pixel(.2)[2] > 180 && pixel(.8)[bottom] > 180
+  }, bottom)
   return page
     .locator('.pm-screen canvas')
     .evaluate((canvas) =>
@@ -109,12 +117,12 @@ try {
   await click('Video settings')
   await waitForQuality('270 × 480')
   await waitForDraw(270)
-  assertPortrait(await screen(), 0)
+  assertPortrait(await screen(0), 0)
   await page.evaluate(() => (window.draws = []))
   assert.equal(await page.evaluate(() => window.proxies.size), 1)
   await quality.selectOption('original')
   await waitForDraw(540)
-  assertPortrait(await screen(), 0)
+  assertPortrait(await screen(0), 0)
   assert.equal(await page.evaluate(() => window.proxies.size), 0)
   await quality.selectOption('auto')
   await waitForQuality('270 × 480')
@@ -168,7 +176,7 @@ try {
   await label('Trim start').fill('1')
   await waitForQuality('270 × 480')
   await waitForDraw(270)
-  assertPortrait(await screen(), 1)
+  assertPortrait(await screen(1), 1)
   assert.equal(await page.evaluate(() => window.proxies.size), 1)
   await saveLocal(page, false)
   await page.addInitScript(() => Object.defineProperty(window, 'VideoEncoder', { value: undefined }))
@@ -177,7 +185,7 @@ try {
   await waitForQuality('Original')
   assert.equal(await page.evaluate(() => window.proxies.size), 0)
   await waitForDraw(540)
-  assertPortrait(await screen(), 1)
+  assertPortrait(await screen(1), 1)
   await label('Import clip').setInputFiles(badFile)
   await page.getByText(/This device could not decode this clip/).waitFor()
   await click('Text settings')

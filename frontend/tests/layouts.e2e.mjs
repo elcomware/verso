@@ -39,13 +39,14 @@ try {
     let n = 0
     const designs = [...templates.map((_, i) => makePage(i)), ...editions.map((e) => e.page)]
     for (const { page } of editions) importProject(JSON.stringify({ ...createProject(), pages: [page] }))
+    // Reuse the proof surface so 196 native-size backing stores cannot accumulate.
+    const cv = document.createElement('canvas')
     for (const locale of ['en', 'fr'])
       for (const format of Object.keys(formats)) {
         const row = document.createElement('div')
         row.style = 'display:flex;gap:10px;margin-bottom:10px'
         document.body.appendChild(row)
         for (const i of designs.keys()) {
-          const cv = document.createElement('canvas')
           const p = reflow(designs[i], 'portrait', format)
           if (JSON.stringify(reflow(p, format, 'portrait')) !== JSON.stringify(designs[i]))
             throw Error('resize lost original layout')
@@ -65,6 +66,7 @@ try {
           tile.width = 245
           tile.height = Math.round((245 * h) / w)
           tile.getContext('2d').drawImage(cv, 0, 0, tile.width, tile.height)
+          cv.width = 0
           row.appendChild(tile)
           n++
         }

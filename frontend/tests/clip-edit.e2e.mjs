@@ -124,9 +124,16 @@ try {
   await clips.last().tap()
   await tap('Video settings')
   await label('Clip volume').waitFor()
+  // The last cut lasts one second. Loop until the user pauses so a slow
+  // browser cannot finish the movie between the two real touch events.
+  await tap('Repeat')
+  assert.equal(await button('Repeat').getAttribute('aria-pressed'), 'true')
   await tap('Play')
   await button('Pause').waitFor()
   await tap('Pause')
+  await button('Play').waitFor()
+  await tap('Repeat')
+  await clips.last().tap()
   for (const [width, height] of [
     [360, 806],
     [806, 360],

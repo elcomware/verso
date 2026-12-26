@@ -201,8 +201,9 @@
       "points": 3,
       "dependencies": "None",
       "acceptance": "Record time and files for a tip, carousel and clip. Specify the pure Go use cases, input ports and storage, media and export interfaces.",
-      "status": "Backlog",
-      "evidence": "The specification and Go ports describe the architecture. Timed tip, carousel and clip trials are missing."
+      "status": "Done",
+      "evidence": "Measured tip PNG, five-page carousel ZIP and five-second clip against the extracted Linux bundle. Recorded timings, file sizes, ports and implementation boundaries.",
+      "verification": "docs/linux-acceptance.md and frontend/tests/workflows.e2e.mjs"
     },
     {
       "id": "EW-002",
@@ -229,7 +230,7 @@
       "dependencies": "EW-001",
       "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets.",
       "status": "Backlog",
-      "evidence": "The frameless Wails shell, React controls, host simulation and build workflow exist. Record real window behaviour and all six target builds."
+      "evidence": "All six targets built in alpha.3. In alpha.4 Linux Wails started and saved under Xvfb. Verify window-manager gestures and controls per desktop."
     },
     {
       "id": "EW-004",
@@ -282,7 +283,7 @@
       "dependencies": "EW-006",
       "acceptance": "Test interrupted SQLite saves and reopen the last valid revision. Desktop close warns about pending posts. Cancelling keeps edits and the queue intact.",
       "status": "Backlog",
-      "evidence": "SQLite reopen and simulated pending-close tests exist. Exercise interrupted writes, cancelled close and durable queue recovery together."
+      "evidence": "Save failure, cancellation, retry and full server restart passed. Test SQLite interruption and OS close with an actual pending queue."
     },
     {
       "id": "EW-008",
@@ -307,8 +308,9 @@
       "points": 5,
       "dependencies": "EW-006, EW-007, EW-008",
       "acceptance": "Replace title, subtitle, CTA and image. Undo, redo, save by button or Ctrl+S and reopen with layout, locale and logo intact. Test touch and keyboard.",
-      "status": "Backlog",
-      "evidence": "The editor supports bilingual copy, photos, undo, save and reload. Verify all fields and shortcuts with touch and keyboard on each target."
+      "status": "Done",
+      "evidence": "Imported the optional branded example. Touch emulation and keyboard changed French title, detail, CTA and photo. Undo, redo, save, reload and logo, locale and geometry checks passed.",
+      "verification": "frontend/tests/workflows.e2e.mjs with STUDIO_EXAMPLE"
     },
     {
       "id": "EW-010",
@@ -884,7 +886,7 @@
       "dependencies": "EW-047, EW-052",
       "acceptance": "Replay offline edits twice without duplicate versions. A stale base revision returns a conflict and never silently replaces server work.",
       "status": "Backlog",
-      "evidence": "The store rejects stale revisions. Implement and replay a durable offline outbox twice."
+      "evidence": "Go save rejects stale revisions and keeps the last good document. Offline outbox replay remains."
     },
     {
       "id": "EW-054",
@@ -1015,8 +1017,9 @@
       "points": 5,
       "dependencies": "EW-034, EW-049, EW-052",
       "acceptance": "Test a supported browser encode and mux or a separately budgeted worker. Otherwise open the desktop export path. No heavy job runs on the API host.",
-      "status": "Backlog",
-      "evidence": "The browser encodes and muxes a silent MP4. Add a supported desktop fallback and test an incompatible browser."
+      "status": "Done",
+      "evidence": "Encoded and muxed a five-second silent H.264 clip in Linux Chromium. ffprobe counted 150 frames at 30 fps. The Go host did not render video. Unsupported encoders still need a fallback.",
+      "verification": "frontend/tests/workflows.e2e.mjs and docs/linux-acceptance.md"
     },
     {
       "id": "EW-064",
@@ -1507,7 +1510,7 @@
       "dependencies": "EW-096, EW-098, EW-099",
       "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
       "status": "Backlog",
-      "evidence": "Record repeatable tests, timings and exact builds. Keep untested targets pending."
+      "evidence": "Linux Chromium passed keyboard, emulated touch, layer transforms and cross-format exports. Native and phone comparisons and latency baseline remain."
     },
     {
       "id": "EW-101",
@@ -1707,7 +1710,7 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Backlog",
-      "evidence": "Capture task results on all targets and resolve confusing labels before acceptance."
+      "evidence": "Chromium passed guest, bilingual desk and editor, mobile size, preview pixels and export. Verify custom controls on physical desktop systems."
     },
     {
       "id": "EW-116",
@@ -1802,8 +1805,9 @@
       "points": 5,
       "dependencies": "EW-029, EW-112, EW-121",
       "acceptance": "Create six editable social briefs spanning full-bleed, split, framed, editorial, product and portrait layouts. Vary crops, alignment and contrast. Keep subjects visible.",
-      "status": "Backlog",
-      "evidence": "Photographic starters are in development. Review composition and visual range at feed size."
+      "status": "Done",
+      "evidence": "Reviewed eight editable compositions at feed size including full-bleed, split, framed, editorial, product and portrait treatments. All 196 combinations met the layout checks.",
+      "verification": "frontend/tests/layouts.e2e.mjs and docs/linux-acceptance.md"
     },
     {
       "id": "EW-123",
@@ -1815,8 +1819,9 @@
       "points": 5,
       "dependencies": "EW-014, EW-018, EW-122",
       "acceptance": "Replace the background without moving copy. Adjust focus, crop and overlay. Undo, reopen offline and compare preview and export in portrait and wide formats.",
-      "status": "Backlog",
-      "evidence": "Images and overlays are available. Check replaceable starter photos and crop fidelity."
+      "status": "Done",
+      "evidence": "Changed a full-bleed photograph without moving text layers, adjusted crop, focal position and panel opacity, then undid and redid. After offline reopen, portrait and wide exports matched their canvas bytes.",
+      "verification": "frontend/tests/workflows.e2e.mjs"
     },
     {
       "id": "EW-124",
@@ -1842,7 +1847,7 @@
       "dependencies": "EW-040, EW-115, EW-123, EW-124",
       "acceptance": "Test six briefs in seven sizes and two languages. Review 84 proofs on a phone. Check a still, ordered carousel and video frame for clipping and legibility.",
       "status": "Backlog",
-      "evidence": "Record 84 photo proofs separately from the 192 background proofs in S04."
+      "evidence": "196 automated layouts passed, including 112 photo combinations. Review real phone rendering, carousel and decoded video on-device."
     },
     {
       "id": "EW-126",
@@ -1924,7 +1929,7 @@
       "dependencies": "EW-101, EW-128",
       "acceptance": "Show pack contents, allowed uses, price, ownership and refund terms. Separate built-ins, Pro features and individual purchases. Hide sales on unapproved channels.",
       "status": "Backlog",
-      "evidence": "The direct catalogue supports operator links. Local navigation tests prove no transaction."
+      "evidence": "Catalogue and direct-only checkout validation exist. Verify actual offer information, channel visibility, ownership and refund terms."
     },
     {
       "id": "EW-132",
@@ -2151,13 +2156,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 93,
+        "Backlog": 88,
         "Active": 0,
         "Review": 1,
         "Blocked": 9,
-        "Done": 32
+        "Done": 37
       },
-      "donePoints": 132
+      "donePoints": 155
     },
     "beforeLinux": {
       "sprints": 27,
@@ -2171,6 +2176,12 @@
         "Done": 0
       },
       "donePoints": 0
+    },
+    "linuxEvidence": {
+      "revision": "180a56c12b871112e803c84450884d6b5efafdcf",
+      "run": 51894646115,
+      "record": "docs/linux-acceptance.md",
+      "zipSHA256": "150a0f0ae50c3a276f877bfce562ae4b7871cdf08933e1dfcc786d4dd1c9ed53"
     }
   }
 }

@@ -2,27 +2,36 @@
 
 **26 December 2026 · 1.0.0-alpha.4 · Linux testing**
 
-Engineering has verified **32 of 135 stories** (132 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.
+Engineering has verified **37 of 135 stories** (155 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.
 
 | Snapshot | Backlog | Active | Review | Blocked | Done |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Before this audit | 62 | 70 | 3 | 0 | 0 |
-| Current | 93 | 0 | 1 | 9 | 32 |
+| Current | 88 | 0 | 1 | 9 | 37 |
+
+Of the 70 originally active stories, **33 passed, 31 were paused and 6 were blocked**. Two stories passed from Review and two passed from Backlog. Three more backlog stories needed external prerequisites. All IDs, criteria, estimates, dependencies and sprint assignments were compared against the [previous board](https://github.com/elcomware/social-studio/blob/80943a5f6c6df31259cb8377ce62f86042139f02/docs/backlog.json).
 
 The previous board counted any partial implementation as active, including work that had stopped. It also waited for team confirmation before closing stories. This made the active count grow across several milestones without showing what worked. Paused stories are back in the backlog with their original evidence. Only work being implemented or tested is active. A story closes after an engineering review checks its original criteria against the listed evidence. Sprint reviews, physical device checks, distribution rights and live provider trials remain separate.
+
+## Next work
+
+Finish failure recovery and window close checks (EW-007), then the remaining command review and native launch journey (EW-113 and EW-115). Use [the Linux test record](linux-acceptance.md) as the baseline. Review and reconcile throttled or uncertain provider deliveries before automatic retry (EW-069). Do not restart every partial story at once.
 
 ## Verified work
 
 | Story | Result | Evidence |
 | --- | --- | --- |
+| EW-001 | Measured tip PNG, five-page carousel ZIP and five-second clip against the extracted Linux bundle. Recorded timings, file sizes, ports and implementation boundaries. | docs/linux-acceptance.md and frontend/tests/workflows.e2e.mjs |
 | EW-002 | Recounted 89 files, including 16 SVGs with embedded bitmaps and no installable font files. Lockups include no tagline, HARDWARE & SOFTWARE TOOLS and TOOLS FOR WORK. PDF and workbook present. Rights approval remains separate. | docs/elcomware_brand_assets.zip, specification p.3 and workbook EW-002 |
 | EW-006 | Fake storage round-tripped both schemas. Invalid writes and reads, stale revisions and infrastructure imports are covered by Go tests. | internal/application/studio_test.go and architecture_test.go |
+| EW-009 | Imported the optional branded example. Touch emulation and keyboard changed French title, detail, CTA and photo. Undo, redo, save, reload and logo, locale and geometry checks passed. | frontend/tests/workflows.e2e.mjs with STUDIO_EXAMPLE |
 | EW-010 | Verified a clean 1080 × 1350 guest export and single-image Facebook Pages, LinkedIn, Mastodon and Bluesky simulations, consent, clock and cancellation. No live writes. | frontend/tests/carousel.e2e.mjs, internal/publishing/schedule_test.go and publishing_test.go |
 | EW-023 | Made and named five pages, duplicated, dragged and checked numbering. Applied a local theme and shared theme, verified the individual override survived and restored both edits with undo. | frontend/tests/carousel.e2e.mjs |
 | EW-024 | Opened five-page PDF and ZIP. Decoded the numbered JPEGs, checked PNG dimensions, manifest sizes, page IDs, captions and alternative text. Compared corresponding artwork. | frontend/tests/carousel.e2e.mjs |
 | EW-027 | Moved an Africa/Lome post and checked UTC and manual confirmation separately. Automatic scheduling needs the running host, a configured account and permission. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
 | EW-061 | Independent media, captions and modes per destination. Verified UTC, IANA wall times, daylight saving changes, cancellation and replacement. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
 | EW-062 | Closed the client, restarted SQLite and ran the worker alone. Rejected duplicate snapshots. Cancelled and withdrawn jobs could not post. | internal/publishing/schedule_test.go |
+| EW-063 | Encoded and muxed a five-second silent H.264 clip in Linux Chromium. ffprobe counted 150 frames at 30 fps. The Go host did not render video. Unsupported encoders still need a fallback. | frontend/tests/workflows.e2e.mjs and docs/linux-acceptance.md |
 | EW-064 | Manual reminders, image and caption downloads and confirmation passed. A user declaration did not create a provider receipt. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
 | EW-065 | Four local provider fixtures exercised unattended dispatch, downtime, cancellation, simulated HTTP 429, failed replacement rollback and clock rollback. No production accounts. | internal/publishing/schedule_test.go |
 | EW-074 | Validated badge, account, due time, verification timestamps and mixed results. Only the failed channel sent again. Other receipts remained unchanged. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
@@ -43,6 +52,8 @@ The previous board counted any partial implementation as active, including work 
 | EW-118 | Custom logo and wordmark, control focus and contrast, offline persistence, neutral reset and byte-identical exported PNGs after interface changes. | frontend/tests/pack-acceptance.e2e.mjs |
 | EW-119 | Two isolated client processes with distinct stores. Explicit kit export, preview and import, restart and prior-user privacy verified for a second account and guest. | frontend/tests/accounts.e2e.mjs |
 | EW-120 | Legacy bilingual design survived default changes. Tested single-page and global application, retained text and layer overrides, undo and reopen. | frontend/tests/pack-acceptance.e2e.mjs |
+| EW-122 | Reviewed eight editable compositions at feed size including full-bleed, split, framed, editorial, product and portrait treatments. All 196 combinations met the layout checks. | frontend/tests/layouts.e2e.mjs and docs/linux-acceptance.md |
+| EW-123 | Changed a full-bleed photograph without moving text layers, adjusted crop, focal position and panel opacity, then undid and redid. After offline reopen, portrait and wide exports matched their canvas bytes. | frontend/tests/workflows.e2e.mjs |
 | EW-126 | Previewed, copied and exported a named master. Verified the original and copy kept independent IDs, layers, edits and revisions through reload and import. | frontend/tests/pack-acceptance.e2e.mjs |
 | EW-128 | Creator-confirmed rights, collection preview, installation, removal, import, source colours and built-in access checked independently of design kits. | frontend/tests/pack-acceptance.e2e.mjs |
 | EW-129 | Versioned preview and one-version rollback passed. Embedded artwork survived removal, sharing and updates. | frontend/tests/pack-acceptance.e2e.mjs and internal/kit/kit_test.go |

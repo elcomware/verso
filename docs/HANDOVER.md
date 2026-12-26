@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.3
+# Continuation guide · 1.0.0-alpha.4
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -9,7 +9,17 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Never inject a company logo or URL into someone else’s work. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
-## Current private alpha.3 checkpoint
+## Current Linux checkpoint
+
+[Application source 180a56c](https://github.com/elcomware/social-studio/tree/180a56c12b871112e803c84450884d6b5efafdcf) passed [run 51894646115](https://github.com/elcomware/social-studio/actions/runs/51894646115). Only the Linux package and verification jobs ran. Both source verification and the native Wails save succeeded. Private draft 498025403 holds Linux test archives. The separate tester ZIP contains the desktop app, loopback server, local account demo, optional examples, licence files, instructions and checksums. Its SHA-256 is recorded in backlog.json. The ZIP uses a local build of the same application revision.
+
+Read [the audit](scrum-audit.md) and [the Linux test record](linux-acceptance.md) first. Of 135 stories, 37 passed engineering acceptance for 155 points. 88 are queued, 9 blocked and one needs review. No sprint has product-owner sign-off. Move only work being undertaken to Active. Update the story evidence and run `python3 packaging/scrum.py` and `python3 packaging/scrum.py --check`. The workbook holds sprint decisions and release checks separately.
+
+The acceptance runner starts clean local profiles. Run `bash packaging/acceptance.sh` with STUDIO_BROWSER set to a Chrome executable after building the server and frontend. The optional workflows suite adds art comparisons, measurements and a branded example check. The editorial and planner tests simulate touch and provider responses. Unknown delivery outcomes must not be retried. A paid provider receipt and live publication remain unverified.
+
+Prioritise EW-007, EW-113 and EW-115 before starting the next features. Keep the Linux bundle only for this test round. Preserve the other platform adapters. Push a normal commit for source checks, use [linux-alpha] for an explicit Linux checkpoint and reserve the all-platform marker for a future request.
+
+## Historical private alpha.3 checkpoint
 
 The [tested source](https://github.com/elcomware/social-studio/tree/5da139e9d3fbe2d85a0711f5d006092e52dc3d5e) is associated with [run 51888598048](https://github.com/elcomware/social-studio/actions/runs/51888598048). All seven jobs passed. Use test build **15** in the [private drafts](https://github.com/elcomware/social-studio/releases), draft ID 497987235. Build 14 was superseded. No draft was published. Use [alpha testing](alpha-testing.md) for reproduction.
 

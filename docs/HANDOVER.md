@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.3 in development
+# Continuation guide · 1.0.0-alpha.3
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -8,6 +8,17 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - Render a Social Studio title bar with the same controls on Linux, Windows and macOS. The native window is frameless. The OS handles movement, resizing and file pickers. Browsers and phones retain their own system controls.
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Never inject a company logo or URL into someone else’s work. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
+
+## Current private alpha.3 checkpoint
+
+The [tested source](https://github.com/elcomware/social-studio/tree/5da139e9d3fbe2d85a0711f5d006092e52dc3d5e) is associated with [run 51888598048](https://github.com/elcomware/social-studio/actions/runs/51888598048). Verify its job outcomes before using CI artifacts. Use [alpha testing](alpha-testing.md) for reproduction.
+
+- The [Social Studio identity](studio-identity.md) has its own black and white S, neutral workspace and independent customer palette. The desk separates creation and project management from editing. Existing users open the most recent design and can use the top-left mark to return to the desk.
+- Portable kit files support separate heading and body fonts, preview before application and deliberate transfer. Export and reimport were exercised without changing defaults. A simulated save failure kept the editor open.
+- Eight original photo layouts join six graphics. Layer controls include crop, replace, zoom and on-canvas word formatting. The layout test checked all 196 combinations of format and language. Photo slots reflow for wide and cover output. Custom positions still need review. The bundled source photos are 621 px square. For high-resolution client work, replace them with approved originals.
+- All eight local browser suites passed. Go vet, server race, commercial and pure-Go tests passed. Linux and the loopback web server built locally. Windows x64 and unsigned macOS arm64 cross-builds completed. Android and iOS host preparation succeeded. Real-device acceptance is open.
+- The [account host](accounts.md) and [client bridge](account-host.md) are optional. Separate clients authenticated against one service in local tests. Verified email, isolated projects and queues, one shared Pro grant, device sign-out and revocation use test inboxes and simulated provider data. A production service, provider test purchase and device verification are outstanding. Session storage is a private file pending platform keychain integration.
+- The roadmap, including packs and hosted sync, remains open. The saved spreadsheet's Active and Review counts describe workflow state.
 
 ## Previous private alpha.2 checkpoint
 
@@ -22,7 +33,7 @@ The [technical spec](Elcomware-Social-Studio-Specification.pdf), [Scrum workbook
 1. Check [Actions](https://github.com/elcomware/social-studio/actions/workflows/alpha.yml) for the current code revision. Confirm each artifact and save its test evidence separately. Fix failed jobs before declaring native readiness.
 2. Repeat the workflows in [native.md](native.md) on the target machines. Verify keyboard close, drag, edges, minimise, restore, quit during queued delivery, restart, offline editing, exports and sharing. Verify the final exported image in both languages. Record unsupported codecs per device.
 3. Check [publishing.md](publishing.md). Keep provider tests on local fixtures until authorised accounts exist. Test a single approved image and verify its remote receipt before enabling an account. Add hosted authentication, tenant isolation and a durable always-on deployment before multi-user use.
-4. Continue with accessible editing, more background variants, per-site validation, carousel and video publishing. Validate the single-user licence pilot before building shared account ownership, verified purchases and restores. Preserve working export and scheduling tests.
+4. Continue with accessible editing, more background variants, per-site validation, carousel and video publishing. Test account ownership and licence restoration with a sandbox product, then add verified store receipts and independent pack entitlements. Preserve working export and scheduling tests.
 
 ## Evidence at alpha.2
 

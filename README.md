@@ -1,6 +1,6 @@
-# Elcomware Social Studio
+# Social Studio
 
-**1.0.0-alpha.2 · private test build**
+**1.0.0-alpha.3 · private test build**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -25,17 +25,21 @@ The Go binary embeds the built editor. Rebuild it after changes. Follow the [bui
 
 ## First design
 
+Select the Social Studio mark in the editor to open the project desk. The desk opens automatically on a fresh installation. Search 14 layouts by topic or language, review the caption and select **Use template**. Eight photo layouts include editable images, event or product copy and alt text in both languages.
+
 1. Choose **Blank canvas** or an editable starter. Open **Brand** to customise your colours, type and optional logo. Choose **Apply theme** for the open design or **Save as default** for future projects. Double-click a headline to type and select a word to format it. Change the language to edit the second version. Copy is independent across languages.
-2. Choose a background, tone, accent and pattern scale or import a photo. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
+2. Use **Insert** for objects and **Layers** to select covered content. Select a photograph to replace it or adjust its zoom and crop. Find photo backgrounds, patterns and imported packs under **Backgrounds**. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
 3. Duplicate a page to make a carousel. Set each scene's duration, reorder and preview. Page count is limited to 20 and the whole editable document to 16 MiB including images.
 4. Export the current page as PNG, JPEG or WebP. Export all pages as a raster PDF, ZIP of JPEGs and text, editable JSON or silent H.264 MP4. Video depends on local WebCodecs support. Start with a short project.
 5. Review caption and alt text for the selected page before scheduling. Editing a headline does not rewrite your caption. A schedule freezes the image and copy at approval time. Use the queue to check or cancel a delivery.
 
 ## Personalisation and licensing
 
-New designs use neutral styling without a logo, URL or watermark. The [brand and pack guide](docs/kits.md) covers local defaults, reusing a project as a template and importing artwork. The editor appearance can be changed without affecting the design. Legacy projects preserve their original artwork.
+The [workspace and default colour scheme](docs/studio-identity.md) are neutral. Photo templates have their own palettes. Customer designs have no imposed logo, URL or watermark. The [brand and pack guide](docs/kits.md) covers local defaults, reusing a project as a template and importing artwork. The editor appearance can be changed without affecting the design. Legacy projects preserve their original artwork.
 
-The private preview includes the editor and automation controls without requiring payment. See [proposed pricing and seller setup](docs/monetization.md), [Freemius integration](docs/freemius-adapter.md), [competitive research](docs/competitive-research.md) and the [Scrum audit](docs/scrum-audit.md). No web account, live checkout, store purchase or cross-device entitlement is configured.
+Transfer personal palettes, logos and type settings with **Brand → Export kit** and **Brand → Import kit**. A kit opens for preview. Apply or save it explicitly.
+
+The private preview includes the editor and automation controls without requiring payment. See [proposed pricing and seller setup](docs/monetization.md), [Freemius integration](docs/freemius-adapter.md), [competitive research](docs/competitive-research.md) and the [Scrum audit](docs/scrum-audit.md). See [account service setup](docs/accounts.md) and [client configuration](docs/account-host.md) to try the shared sign-in and subscription path. The ordinary private build opens offline without a service. The web editor runs locally for one user. Hosting and live billing require separate operator setup.
 
 ## Publishing
 

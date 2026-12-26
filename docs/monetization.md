@@ -6,7 +6,7 @@ Give creators a complete free workflow from blank canvas to published image. Cha
 
 **Alpha status**
 
-Keep pilot access open until billing is configured. A pilot has no charge, expiry countdown or automatic conversion. The dashboard instructions below are setup steps. No live checkout, payout, store purchase or shared account has been verified. Keep pilot builds private and prevent a production release from silently falling back to pilot access.
+Keep pilot access open until billing is configured. A pilot has no charge, expiry countdown or automatic conversion. The dashboard instructions below are setup steps. Shared accounts have passed local service and device simulations. Live checkout, payout and store purchases remain unverified. Keep pilot builds private and prevent a production release from silently falling back to pilot access.
 
 ## Offer to test
 
@@ -33,6 +33,10 @@ These are public price snapshots. Taxes, markets and billing periods vary.
 Annual Pro costs $7.50 per month equivalent, saving $18 against twelve monthly charges. Show **$90 billed yearly** prominently and offer monthly payment alongside it. Avoid lifetime promises while network integrations need continuing maintenance.
 
 For the first paid cohort, measure conversion after a successful free export, renewal, refunds, support time and delivery costs per subscriber. Separate failed checkouts from decisions to stay Free. Test checkout with creators in Togo in French and English before expanding distribution. Collect aggregate counts with permission and exclude designs, captions, keys and social credentials.
+
+## Shared plan in alpha.3
+
+The optional [account service](accounts.md) links a verified owner to one subscription and allows independent device sessions. Production clients need the same [service origin](account-host.md). Its server checks the provider rather than relying on a local purchase flag. The single-installation pilot below remains available when no account origin is configured. Shared accounts use a separate grant model and require the seller to confirm licensing terms. Cross-store receipt support and webhooks remain open.
 
 ## Direct sales through Freemius
 
@@ -78,6 +82,6 @@ Start with a free sampler and a **$12 one-time price to test** for an original t
 
 1. In **Packs** create and export the collection. Test its JSON in a second empty installation. Check the exported carousel and an offline reopen. Keep the product version and source artwork in your own release records.
 2. Create a separate [Templates & Kits product with one-time pricing](https://freemius.com/help/documentation/selling-templates/templates-plans-pricing/). Put the JSON, usage terms and installation instructions in a ZIP. [Upload it as an unreleased version](https://freemius.com/help/documentation/selling-templates/deployments/). Use a sandbox purchase to check customer access before releasing any paid file.
-3. Add the customer instructions to Freemius. After purchase, download the ZIP, extract it, open Studio and choose **Packs → Import pack**. Select the JSON and choose a background. Check the [confirmation email and Customer Portal download](https://freemius.com/help/documentation/selling-templates/distribution/) with a test buyer.
+3. Add the customer instructions to Freemius. After purchase, download the ZIP, extract it, open Studio and choose **Backgrounds → My background packs → Import pack**. Select the JSON and choose a background. Check the [confirmation email and Customer Portal download](https://freemius.com/help/documentation/selling-templates/distribution/) with a test buyer.
 4. After commercial sign-off, configure direct desktop and web builds with the approved product and plan IDs described in [the operator guide](freemius-adapter.md). Billing and each pack purchase are independent. Studio can open a [hosted checkout](https://freemius.com/help/documentation/checkout/integration/hosted-checkout/). The price and charge are confirmed on Freemius. Importing a file does not grant Pro.
 5. Keep purchases out of the mobile alpha. Add verified ownership records, restores, refund reconciliation, entitlement checks and store-specific purchase flows before launching an in-app library of paid packs. The current JSON files are portable. The app does not restrict copying by a buyer or check ownership of an imported file.

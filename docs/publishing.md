@@ -1,4 +1,4 @@
-# Publishing in 1.0.0-alpha.2
+# Publishing in 1.0.0-alpha.3
 
 Use the planner to send a single image with a caption and alt text now or at a specified time. The host keeps an immutable copy of the approved media and text for each destination. Changing a project or deleting a draft leaves its deliveries intact. To change a queued delivery, cancel it and approve a replacement.
 

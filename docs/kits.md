@@ -4,12 +4,18 @@ Studio keeps one default brand and a collection of imported background packs in 
 
 ## For creators
 
-1. Launch **Brand**. Set a name, upload a transparent PNG or a JPEG or WebP, select the ink, paper and accent by hex value or colour picker, then choose Inter or Montserrat. The sample shows the current choices. Low contrast produces a warning.
+1. Launch **Brand**. Set a name, upload a transparent PNG or a JPEG or WebP, select the ink, paper and accent by hex value or colour picker, then choose independent heading and body fonts from Inter, Montserrat and Liberation Serif. Switch the sample between light and dark. Low contrast produces a warning.
 2. Choose **Apply theme** to update the current project. Clear **Apply to every page** to change only the active page. The brand name replaces an empty or automatic footer. Custom copy and deliberate per-object colour and font overrides remain editable. Existing designs keep their embedded settings.
 3. Choose **Save as default** to style future projects on this device. Start a new project from **Projects**. To revert, select **Neutral** and apply or save it. **Workspace appearance** changes only the application controls and is remembered where local storage is available.
-4. In **Templates** choose a starter or **Blank canvas**. A blank canvas uses the current paper without a logo or copy. To reuse any of your own designs, select the copy action beside it in **Projects**. The new project has a separate ID and history. Transfer a template as editable JSON.
-5. In **Packs** give a collection a name and select **Images** to choose up to 20 files together. PNG, JPEG and WebP inputs are resized to a maximum of 1,920 pixels and converted to JPEG. Click an image to apply it. Adjust the overlay from **Backgrounds**. The built-in patterns adapt to the brand palette. Imported pictures retain their pixels beneath the overlay.
+4. In **Templates** choose a starter or **Blank canvas**. In the editor this replaces the active page. To start a separate project, use the Social Studio mark to return to the project desk. A blank canvas uses your default paper without a logo or copy. To reuse any of your own designs, select the copy action beside it in **Projects**. The new project has a separate ID and history. Transfer a template as editable JSON.
+5. In **Backgrounds → My background packs** give a collection a name and select **Images** to choose up to 20 files together. PNG, JPEG and WebP inputs are resized to a maximum of 1,920 pixels and converted to JPEG. Click an image to apply it. Adjust the overlay from **Backgrounds**. The built-in patterns adapt to the brand palette. Imported pictures retain their pixels beneath the overlay.
 6. Use the download icon to export your own collection. **Import pack** accepts the resulting JSON. For a purchased ZIP, extract it first. A page keeps a snapshot, so removing its pack leaves that page intact. Project files can include private logos and artwork. Share only files whose licence allows redistribution.
+
+## Transferring a personal kit
+
+Choose **Brand → Export kit** on the first device. Transfer the file privately. On the second device use **Brand → Import kit**. The preview loads without changing the current project or the saved default. Use **Apply theme** or **Save as default** as needed. A file can contain a private logo. It carries no project, account, purchase or connected publishing data.
+
+The portable format has a format field of `studio-brand-v1` and a `brand` object as below. The file limit is 700,000 bytes. Studio-generated logos are limited to 640 px along their longest side. The optional `heading` key overrides the headline font on designs without explicit layer-level choices.
 
 ## Saving a default
 
@@ -30,7 +36,8 @@ A minimal default brand without a logo or imported packs
     "accent": "#AE6336",
     "ink": "#19222E",
     "paper": "#FFF9EF",
-    "font": "Montserrat"
+    "font": "Inter",
+    "heading": "Montserrat"
   },
   "packs": []
 }
@@ -41,7 +48,7 @@ To remove the default while keeping packs, read the library, set `brand` to `nul
 ## Import limits
 
 - Use nonblank names of up to 80 Unicode characters. Each pack ID must be unique and contain 1–64 ASCII letters, digits, underscores or hyphens.
-- Choose Inter or Montserrat. All colors use a hash followed by six hexadecimal digits.
+- Choose Inter, Montserrat or LiberationSerif. All colors use a hash followed by six hexadecimal digits.
 - Use an empty string or a PNG data URL starting with `data:image/png;base64,` for the logo. Background sources must start with `data:image/jpeg;base64,`. Supply standard padded base64 without line breaks.
 - Each image must decode completely using the declared format, with sides up to 8,192 pixels and at most 16,000,000 pixels total. Resize large originals before importing.
 - The complete JSON library including encoded images must fit in 14 MiB. Store up to 10 packs with 1–20 backgrounds each.

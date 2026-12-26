@@ -2,6 +2,10 @@
 
 The signature combines a cut-paper S and the Social Studio wordmark in Montserrat Bold. At compact widths the standalone mark links back to projects. Elcomware is the publisher. Existing application identifiers and project directories stay fixed to preserve installations.
 
+[Visual reference](identity/identity.svg) · [On light](identity/primary.svg) · [On dark](identity/reverse.svg) · [Standalone S](../frontend/public/studio.svg)
+
+The horizontal signatures have outlined letters to render without installed fonts. For the product UI, set the name as live text beside the mark. A compact launcher uses the standalone tile.
+
 ## Studio colours
 
 | Role | Colour |

@@ -22,7 +22,22 @@ func TestDesktopProbe(t *testing.T) {
 	if os.Getenv("STUDIO_FFMPEG_TEST") != "1" {
 		t.Skip("opt-in local FFmpeg measurement")
 	}
-	const width, height, count, fps = 1080, 1920, 150, 30
+	measureDesktop(t, 150)
+}
+
+// Exercise cancellation at the midpoint of a full 15-second vertical export,
+// then encode again to the same destination. Keep this opt-in and separate
+// from the single-run throughput measurement above.
+func TestDesktopRestart(t *testing.T) {
+	if os.Getenv("STUDIO_FFMPEG_TEST") != "1" {
+		t.Skip("opt-in Linux restart measurement")
+	}
+	measureDesktop(t, 450)
+}
+
+func measureDesktop(t *testing.T, count int) {
+	t.Helper()
+	const width, height, fps = 1080, 1920, 30
 	spec := application.VideoSpec{Width: width, Height: height, Frames: count, FPS: fps}
 	filename := filepath.Join(t.TempDir(), "portrait.mp4")
 	var encoder application.VideoEncoder = Encoder{Destination: filename}
@@ -33,11 +48,17 @@ func TestDesktopProbe(t *testing.T) {
 		}
 		return usage.Maxrss
 	}
-	if peak(syscall.RUSAGE_CHILDREN) != 0 {
+	if count == 150 && peak(syscall.RUSAGE_CHILDREN) != 0 {
 		t.Fatal("run TestDesktopProbe in its own test process for isolated RSS")
 	}
-	ctx, stop := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, stop := context.WithTimeout(t.Context(), 240*time.Second)
 	defer stop()
+	if count == 450 {
+		if err := os.WriteFile(filename, []byte("previous export"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		verifyCancellation(t, ctx, encoder, spec, filename, count/2)
+	}
 	start := time.Now()
 	if err := encoder.Encode(ctx, spec, testFrame); err != nil {
 		t.Fatal(err)
@@ -51,7 +72,7 @@ func TestDesktopProbe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("encode+sync=%s, %.2f fps, Go max RSS=%d KiB, FFmpeg max RSS=%d KiB, bytes=%d", elapsed, count/elapsed.Seconds(), caller, child, st.Size())
+	t.Logf("encode+sync=%s, %.2f fps, Go max RSS=%d KiB, FFmpeg max RSS=%d KiB, bytes=%d", elapsed, float64(count)/elapsed.Seconds(), caller, child, st.Size())
 
 	command := func(tool string, args ...string) []byte {
 		out, err := exec.CommandContext(ctx, tool, args...).Output()
@@ -79,7 +100,7 @@ func TestDesktopProbe(t *testing.T) {
 		t.Fatalf("streams=%d frames=%d", len(probe.Streams), len(probe.Frames))
 	}
 	v := probe.Streams[0]
-	if v.Codec != "h264" || v.Width != width || v.Height != height || v.Rate != "30/1" || v.Duration != "5.000000" {
+	if v.Codec != "h264" || v.Width != width || v.Height != height || v.Rate != "30/1" || v.Duration != strconv.Itoa(count/fps)+".000000" {
 		t.Fatalf("unexpected output %+v", v)
 	}
 	// Decode all markers. Counting timestamps alone could miss reordered or
@@ -95,7 +116,7 @@ func TestDesktopProbe(t *testing.T) {
 			t.Fatalf("frame %d timestamp %s", i, frame.Time)
 		}
 		value := 0
-		for bit := 0; bit < 8; bit++ {
+		for bit := 0; bit < 9; bit++ {
 			if raw[i*size+6*135+6+12*bit] > 128 {
 				value |= 1 << bit
 			}
@@ -106,7 +127,31 @@ func TestDesktopProbe(t *testing.T) {
 	}
 	t.Logf("%dx%d %s at %s fps, %s seconds, %d markers and PTS verified, zero drops and duplicates", v.Width, v.Height, v.Codec, v.Rate, v.Duration, count)
 
-	// Reuse the target. A cancelled overwrite must leave the verified file intact.
+	if count == 450 {
+		// Check a fixed, flat neighbourhood away from the moving stripe on
+		// both sides of each loop boundary. Tolerate limited-range YUV rounding.
+		patch := command("ffmpeg", "-v", "error", "-threads", "1", "-i", filename, "-vf", "crop=8:8:1000:800", "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1")
+		const frameBytes = 8 * 8 * 3
+		if len(patch) != count*frameBytes {
+			t.Fatal("incomplete colour sample")
+		}
+		for _, index := range []int{0, 149, 150, 299, 300, 449} {
+			for c, want := range []int{200, 100, 120} {
+				actual := int(patch[index*frameBytes+c])
+				if actual < want-8 || actual > want+8 {
+					t.Fatalf("frame %d colour channel %d was %d, expected about %d", index, c, actual, want)
+				}
+			}
+		}
+		t.Log("Verified reference colours at frames 0, 149/150, 299/300 and 449")
+	} else {
+		verifyCancellation(t, ctx, encoder, spec, filename, 8)
+	}
+}
+
+func verifyCancellation(t *testing.T, ctx context.Context, encoder application.VideoEncoder, spec application.VideoSpec, filename string, afterFrames int) {
+	t.Helper()
+	// A cancelled overwrite must leave the existing file intact.
 	before, err := os.ReadFile(filename)
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +162,7 @@ func TestDesktopProbe(t *testing.T) {
 	calls := 0
 	err = encoder.Encode(ch, spec, func(ctx context.Context, i int, rgba []byte) error {
 		calls++
-		if i == 8 {
+		if i == afterFrames {
 			cancelled = time.Now()
 			cancel()
 			return nil
@@ -125,7 +170,7 @@ func TestDesktopProbe(t *testing.T) {
 		return testFrame(ctx, i, rgba)
 	})
 	delay := time.Since(cancelled)
-	if !errors.Is(err, context.Canceled) || calls != 9 || delay > 5*time.Second {
+	if !errors.Is(err, context.Canceled) || calls != afterFrames+1 || delay > 5*time.Second {
 		t.Fatalf("cancellation %v after %d callbacks in %s", err, calls, delay)
 	}
 	after, err := os.ReadFile(filename)
@@ -136,12 +181,13 @@ func TestDesktopProbe(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatal("cancel left a partial output")
 	}
-	t.Logf("cancel after 8 writes returned in %s, preserved prior MP4, no partial file", delay)
+	t.Logf("cancel after %d writes returned in %s, preserved prior target, no partial file", afterFrames, delay)
 }
 
-// Opaque synthetic gradient, moving stripe and eight high-contrast bits.
+// Opaque synthetic gradient, moving stripe and nine high-contrast bits.
 func testFrame(ctx context.Context, index int, rgba []byte) error {
 	const w = 1080
+	left := (index % 150) * 6
 	for y := 0; y < 1920; y++ {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -149,10 +195,10 @@ func testFrame(ctx context.Context, index int, rgba []byte) error {
 		for x := 0; x < w; x++ {
 			at := (y*w + x) * 4
 			r, g, b := byte(x/5), byte(y/8), byte(120)
-			if y < 96 && x < 8*96 {
+			if y < 96 && x < 9*96 {
 				v := byte(255 * ((index >> (x / 96)) & 1))
 				r, g, b = v, v, v
-			} else if x >= index*6 && x < index*6+80 {
+			} else if x >= left && x < left+80 {
 				r, g, b = 245, 235, 215
 			}
 			rgba[at], rgba[at+1], rgba[at+2], rgba[at+3] = r, g, b, 255

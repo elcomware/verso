@@ -4,6 +4,14 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Desktop window and close protection
+
+The shared title bar uses the account language. The close warning puts keyboard focus on keeping the window open. Enter and Escape kept the editor open with a pending delivery. A failed queue read after saving produced a separate warning. Repeating the operating system close request did not trigger a second confirmation or mutate the queue. The French prompt fit an 820 × 530 window. These checks used the Chromium mock window adapter. The phone and browser continue to use their system controls.
+
+On Linux x64 a private Wails 3.2.0 build with CGO disabled opened the actual editor under Xvfb. The window started at 1380 × 900 and resized to 820 × 530. A read-only check found revision 1 with a non-empty page list in the temporary SQLite database. Clicking Close in the compact title bar exited normally. The separate Wails smoke test also observed the first autosave through the bridge.
+
+The isolated test host could not initialise the nested WebKit sandbox. The test process used an exception confined to that process with a disposable profile and local content. No application or packaging setting changed. No system or session bus was available. Normal sandbox startup on the laptop, window-manager drag, minimise and restore, sleep, theme changes, Windows and macOS are still pending.
+
 ## Annual purchase and restoration follow-up
 
 The private fixture opens all three paid plan reviews and an individual pack. It inspects the requested destinations locally without leaving Studio. The six keyboard profiles are 320 × 640, 390 × 844, 806 × 360, 768 × 1024, 1280 × 720 and 1920 × 1080. English and French review copy now includes operator-supplied usage, inventory and refund terms. Those fields are mandatory in both languages.

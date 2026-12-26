@@ -16,9 +16,15 @@ On 26 December 2026 the isolated Linux x64 development host encoded a five-secon
 
 The [application port](../internal/application/video.go) requests one opaque RGBA frame at a time. The [desktop adapter](../internal/adapters/ffmpeg/encoder.go) reuses an 8,294,400-byte buffer and passes the pixels through a pipe to the local encoder. Backpressure pauses generation. A successful run commits a temporary file in the destination directory after the encoder has exited. Cancellation stops the child and waits for cleanup.
 
-The [Linux measurement](../internal/adapters/ffmpeg/probe_linux_test.go) uses synthetic gradients, a moving stripe and eight high-contrast bits identifying each frame. It checks every presentation timestamp against the frame index divided by 30, within one microsecond. A separate decode reads all 150 identifiers in order. Both checks run after the timed region.
+The [Linux measurement](../internal/adapters/ffmpeg/probe_linux_test.go) uses synthetic gradients, a moving stripe and high-contrast bits identifying each frame. It checks every presentation timestamp against the frame index divided by 30, within one microsecond. A separate decode reads all 150 identifiers in order. Both checks run after the timed region.
 
 The test reads Linux process high-water marks with `getrusage` immediately after the encode. The Go figure includes the test harness. The only child at that point is FFmpeg. Peak times can differ, so the two measurements are reported separately. Host load and source complexity affect results. No physical laptop, WebView or GPU performance is inferred from this run.
+
+## Cancellation and restart · EW-034 and EW-035
+
+The original five-second measurement above used an eight-bit marker. The extended test uses nine bits to distinguish all 450 frames. A repeat of the short run took 4.697 seconds with zero lost or repeated frames. These timings reflect changing load on the development host.
+
+On the same Linux x64 host the long fixture cancelled after 225 writes. The encoder returned in 12.69 ms, left the existing target unchanged and removed the temporary file. Restarting to that path encoded 450 frames in 13.928 seconds and wrote a 635,545-byte silent H.264 file. The decoded duration was 15.000000 seconds at 30 fps, 1080 × 1920. All 450 frame identifiers and presentation timestamps matched. At frames 0, 149, 150, 299, 300 and 449 the reference pixel matched RGB (200, 100, 120) within eight units per channel. Those samples straddle the two stripe resets. These checks exercise a synthetic source on one system. They do not establish another system’s output, installation or performance.
 
 ## Reproduce privately
 
@@ -27,6 +33,7 @@ The test used Go 1.26.10 and the existing local FFmpeg and ffprobe 7.1.6 Debian 
 ```sh
 CGO_ENABLED=0 go test -count=1 ./internal/application ./internal/adapters/ffmpeg
 STUDIO_FFMPEG_TEST=1 CGO_ENABLED=0 go test -count=1 -run '^TestDesktopProbe$' -v ./internal/adapters/ffmpeg
+STUDIO_FFMPEG_TEST=1 CGO_ENABLED=0 go test -count=1 -run '^TestDesktopRestart$' -v ./internal/adapters/ffmpeg
 ```
 
 The adapter remains separate from shipped builds and the Wails bridge. The editor continues to use its existing export path. No codec binary was installed or bundled. This measurement covers fixed-rate silent frames. Audio, variable-rate sources, distribution and real-device compatibility remain separate work.

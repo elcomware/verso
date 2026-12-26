@@ -653,7 +653,7 @@ function Studio() {
       .then(doc => openPro({ ...doc, platform }))
       .catch((e) => notify(errMsg(e)))
   const windows = desktop ? (
-    <WindowControls host={desktopWindow} save={save} busy={!!busy} warn={notify} />
+    <WindowControls fr={accountLanguage === 'fr'} host={desktopWindow} save={save} busy={!!busy} warn={notify} />
   ) : null
   const workspace = localNamespace()
   const media = (choose?: (url: string) => void, tab?: 'Saved') => setPick({ choose, tab })

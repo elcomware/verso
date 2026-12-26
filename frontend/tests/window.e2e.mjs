@@ -32,6 +32,7 @@ export const Window = {
 export const Call = {ByName:async(name,method,path)=>{
  if(name==='main.Bridge.SetCloseGuard') {window.calls.push('guard-'+method);return}
  if(method==='PUT') window.calls.push('saved')
+ if(window.failQueue && path==='/api/deliveries')return {status:503,headers:{},body:'{}'}
  if(path.startsWith('/api/deliveries') && method!=='GET')window.queueWrites++
  const rows = path==='/api/kits'?{brand:null,packs:[]}:path==='/api/billing'?{tier:'free',configured:false,preview:true}:path==='/api/deliveries' ? window.queue : method==='GET' ? [] : {revision:1}
  return {status:200,headers:{},body:JSON.stringify(rows)}
@@ -130,6 +131,34 @@ try {
   await page.goBack()
   await page.locator('.sh-home').waitFor()
   assert.equal(await page.locator('.launch').count(), 0)
+  await page.evaluate(() => localStorage.setItem('social-studio.account-language', 'fr'))
+  await page.setViewportSize({ width: 820, height: 530 })
+  await page.goto('https://wails.localhost/?host=desktop&start=post')
+  await page.locator('.pe-head').waitFor()
+  await checkTitlebar('.pe-head')
+  await button('Agrandir la fenêtre').click()
+  await button('Restaurer la fenêtre').click()
+  const confirm = page.locator('.win-confirm')
+  await button('Fermer la fenêtre').click()
+  await confirm.getByText('Garder ouvert', { exact: true }).waitFor()
+  await confirm.getByText(/Une publication automatique/).waitFor()
+  assert.equal(await confirm.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1), true)
+  assert.equal(await confirm.evaluate(el => el.querySelector('.gold') === document.activeElement), true)
+  await page.screenshot({ path: work + '/french-queue.png' })
+  await page.keyboard.press('Enter')
+  await confirm.waitFor({state:'hidden'})
+  assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
+  await page.evaluate(() => {
+    window.failQueue = true
+    window.onSystemClose()
+    window.onSystemClose()
+  })
+  await confirm.getByRole('heading', {name: 'Fermer sans vérification ?'}).waitFor()
+  assert.equal(await confirm.evaluate(el => el.querySelector('.gold') === document.activeElement), true)
+  await page.keyboard.press('Escape')
+  await confirm.waitFor({state:'hidden'})
+  assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
+  assert.equal(await page.evaluate(() => window.queueWrites), 0)
   assert.deepEqual(errors, [])
   console.log(
     'Direct Home, native history, custom title bar, save-before-close, native close request, queue warning and mobile exclusion passed with a mock host.',

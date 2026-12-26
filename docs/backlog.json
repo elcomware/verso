@@ -230,7 +230,8 @@
       "dependencies": "EW-001",
       "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets.",
       "status": "Backlog",
-      "evidence": "All six targets built in alpha.3. In alpha.4 Linux Wails started and saved under Xvfb. Verify window-manager gestures and controls per desktop."
+      "evidence": "All six targets built in alpha.3. On 26 December 2026 the pure-Go Wails 3.2.0 editor opened on Linux x64 Xvfb, resized from 1380 × 900 to 820 × 530, saved revision 1 to SQLite and closed through the title bar. This isolated run required a test-only WebKit sandbox exception. EN/FR warnings and key handling passed with a simulated window port. Verify native window-manager gestures and controls per desktop and a current six-target build.",
+      "verification": "frontend/tests/window.e2e.mjs, packaging/smoke.py and docs/screen-audit.md"
     },
     {
       "id": "EW-004",
@@ -657,7 +658,8 @@
       "dependencies": "EW-005, EW-031",
       "acceptance": "Install the matching FFmpeg pack per desktop. Encode 450 frames as a 15-second vertical MP4. Stills remain usable with the encoder absent.",
       "status": "Backlog",
-      "evidence": "Browser encoding does not exercise an optional desktop FFmpeg pack or a 450-frame export."
+      "evidence": "Isolated Linux x64 adapter used the host encoder to write 450 portrait frames at 1080 × 1920 and 30 fps. Decoded exactly 15 seconds. Desktop pack installation, Wails integration and cross-platform fallback are pending.",
+      "verification": "internal/adapters/ffmpeg/probe_linux_test.go TestDesktopRestart and docs/desktop-encoder.md"
     },
     {
       "id": "EW-035",
@@ -670,7 +672,8 @@
       "dependencies": "EW-032, EW-034",
       "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems.",
       "status": "Backlog",
-      "evidence": "No cross-system reference frame, cancellation cleanup or restart test."
+      "evidence": "Linux x64 synthetic job cancelled after 225 writes. Prior target survived, temporary output was removed and the retry passed all 450 markers and timestamps. Reference colours passed around both loop boundaries and at the endpoints. A second system and full editor integration remain pending.",
+      "verification": "internal/adapters/ffmpeg/probe_linux_test.go TestDesktopRestart and docs/desktop-encoder.md"
     },
     {
       "id": "EW-036",

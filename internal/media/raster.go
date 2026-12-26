@@ -49,7 +49,7 @@ func (i *images) Import(ctx context.Context, c core.Candidate) (string, int, int
 // No browser-supplied URLs, bearer tokens, cookies or headers are forwarded.
 // Restrict the fetch even if a provider returns an unexpected image host.
 func (i *images) read(ctx context.Context, endpoint string, maxBytes int64, maxPixels, longest, quality int) (string, int, int, error) {
-	if !trusted(endpoint, "api.openverse.org", "live.staticflickr.com", "upload.wikimedia.org", "thumb.wikimedia.org", "images.pexels.com", "www.artic.edu") {
+	if !trusted(endpoint, "api.openverse.org", "live.staticflickr.com", "upload.wikimedia.org", "thumb.wikimedia.org", "images.pexels.com", "www.artic.edu") && !pixabayImage(endpoint) {
 		return "", 0, 0, unavailable
 	}
 	data, err := get(ctx, i.client, endpoint, "image/jpeg, image/png", "", maxBytes)

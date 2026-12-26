@@ -65,6 +65,7 @@ func (r *refs) Lookup(id string) (core.Candidate, bool) {
 func Mount(mux *http.ServeMux) {
 	providers := credentials{
 		pexels:    strings.TrimSpace(os.Getenv("STUDIO_PEXELS_API_KEY")),
+		pixabay:   strings.TrimSpace(os.Getenv("STUDIO_PIXABAY_API_KEY")),
 		openverse: strings.TrimSpace(os.Getenv("STUDIO_OPENVERSE_TOKEN")),
 	}
 	mount(mux, providers, nil)

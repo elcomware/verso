@@ -12,9 +12,9 @@ type Item = {
 }
 type Results = {items:Item[];page:number;more:boolean;warnings:string[]}
 type Props={onPick:(url:string,attribution:string)=>void; close:()=>void}
-const choices={all:'All licences',public:'Public domain / CC0',by:'CC BY',stock:'Pexels licence'}
+const choices={all:'All licences',public:'Public domain / CC0',by:'CC BY',stock:'Stock licences'}
 const ideas=[['valley','Landscape'],['clay','Artisan'],['chair','Design'],['facade','Architecture'],['hero','Coast'],['petal','Flowers']]
-const origins=['www.artic.edu','www.flickr.com','flickr.com','commons.wikimedia.org','creativecommons.org','www.pexels.com','openverse.org']
+const origins=['www.artic.edu','www.flickr.com','flickr.com','commons.wikimedia.org','creativecommons.org','www.pexels.com','pixabay.com','openverse.org']
 
 async function request<T>(path:string,init:RequestInit={}):Promise<T>{
  const res=await studioFetch('/api/media/'+path,{cache:'no-store',...init})
@@ -49,6 +49,7 @@ export function Stock({onPick,close}:Props){
  const credit=useRef<HTMLTextAreaElement>(null)
  const top=useRef<HTMLDivElement>(null)
  const pexels=sources.find(s=>s.id==='pexels')?.enabled
+ const pixabay=sources.find(s=>s.id==='pixabay')?.enabled
  const enabled=sources.filter(s=>s.enabled&&(source==='all'||s.id===source))
  const provider=(id:string)=>sources.find(s=>s.id===id)?.name||id
  useEffect(()=>{
@@ -125,7 +126,7 @@ export function Stock({onPick,close}:Props){
      </div>
     </fieldset>
    </form>
-   <div className="sk-disclosure">Uses <Reference href="https://openverse.org/">Openverse</Reference>. No endorsement or certification by Openverse. {pexels&&<Reference href="https://www.pexels.com/">Photos by Pexels</Reference>}</div>
+   <div className="sk-disclosure">Uses <Reference href="https://openverse.org/">Openverse</Reference>. No endorsement or certification by Openverse. {pexels&&<Reference href="https://www.pexels.com/">Photos by Pexels</Reference>} {pixabay&&<Reference href="https://pixabay.com/">Photos by Pixabay</Reference>}</div>
    {error&&<div role="alert" className="sk-alert">{error} {!sources.length&&<button className="sb small" onClick={()=>{setError('');setLoad(n=>n+1)}}>Retry</button>}</div>}
    {result?.warnings.length? <div className="sk-alert">{result.warnings.join(' ')}</div>:null}
    {!result?<div className="sk-start">
@@ -136,7 +137,7 @@ export function Stock({onPick,close}:Props){
     <div className="sk-body">
      {result.items.length?<div ref={top} className="sk-grid">
       {result.items.map(item=><button key={item.id} title={item.title} aria-pressed={selected?.id===item.id} disabled={!!busy} onClick={()=>{setSelected(item);setCopied(false);setError('')}}>
-       <img src={item.thumbnail} alt={item.title}/><small>{item.author||provider(item.source)}</small>
+       <img src={item.thumbnail} alt={item.title}/><small>{item.source==='pixabay'?'Pixabay · ':''}{item.author||provider(item.source)}</small>
        {selected?.id===item.id&&<span><Check size={13}/></span>}
       </button>)}
      </div>:<p role="status">No usable matches on this page. Try another subject, a different filter or the next page when available.</p>}
@@ -147,7 +148,7 @@ export function Stock({onPick,close}:Props){
       <div><Reference href={selected.licenseUrl}>{selected.license}</Reference> · {selected.width} × {selected.height} px</div>
       <div className="sk-copy">Photo credit <button aria-label="Copy attribution" className="iconbtn" onClick={copy}>{copied?<Check size={14}/>:<Copy size={14}/>}</button></div>
       <textarea aria-label="Photo credit" readOnly rows={2} ref={credit} value={selected.attribution}/>
-      <small>Verify the rights at the source. Include required credit and state any changes when posting.</small>
+      <small>{selected.source==='pixabay'?'Use in a new creative design. Do not distribute the photo alone. Check brand and model permissions.':'Verify the rights at the source. Include required credit and state any changes when posting.'}</small>
       <button className="sb dark" disabled={!!busy} onClick={useImage}><Download size={15}/>{busy==='import'?'Importing…':'Use image'}</button>
      </div>}
     </div>

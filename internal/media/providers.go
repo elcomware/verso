@@ -26,7 +26,7 @@ const pexelsURL = "https://www.pexels.com/"
 
 var unavailable = errors.New("source unavailable")
 
-type credentials struct{ openverse, pexels string }
+type credentials struct{ openverse, pexels, pixabay string }
 type provider struct {
 	info   core.Source
 	client *http.Client
@@ -40,6 +40,7 @@ func providers(client *http.Client, keys credentials) []core.Provider {
 		provider{core.Source{ID: "wikimedia", Licenses: []string{"public", "by"}, Name: "Wikimedia Commons", Enabled: true, Website: commonsURL}, client, "", wikimedia},
 		provider{core.Source{ID: "artic", Licenses: []string{"public"}, Name: "Art Institute of Chicago", Enabled: true, Website: articURL}, client, "", artic},
 		provider{core.Source{ID: "pexels", Licenses: []string{"stock"}, Name: "Pexels", Enabled: keys.pexels != "", Website: pexelsURL}, client, keys.pexels, pexels},
+		newPixabay(client, keys.pixabay),
 	}
 }
 func (p provider) Source() core.Source { return p.info }
@@ -62,6 +63,10 @@ func get(ctx context.Context, client *http.Client, endpoint, accept, key string,
 		return nil, unavailable
 	}
 	defer res.Body.Close()
+	return readResponse(res, maxBytes)
+}
+
+func readResponse(res *http.Response, maxBytes int64) ([]byte, error) {
 	if res.StatusCode == http.StatusTooManyRequests {
 		return nil, core.ErrLimited
 	}

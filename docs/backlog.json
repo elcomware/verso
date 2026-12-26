@@ -351,9 +351,9 @@
       "points": 5,
       "dependencies": "EW-009",
       "acceptance": "Set size, tracking, weight, spacing and alignment. EN and FR labels switch without losing text. Warn on missing glyphs and overset text.",
-      "status": "Backlog",
-      "evidence": "Proportional type resize, auto sizing, alignment, colour, text frame fill and separate English and French content passed. Full typography, overset and missing glyph warnings remain open.",
-      "verification": "geometry.e2e.mjs, phone-paint.e2e.mjs, editor-acceptance.e2e.mjs"
+      "status": "Done",
+      "evidence": "The shared text editor preserves English and French copy, exposes type settings and flags overflow and missing glyphs. Open the affected layer to change font or wording. Device fallback remains system-dependent.",
+      "verification": "frontend/tests/glyphs.e2e.mjs, glyphs.test.mjs, precision.e2e.mjs and editor-acceptance.e2e.mjs"
     },
     {
       "id": "EW-013",
@@ -378,8 +378,9 @@
       "points": 3,
       "dependencies": "EW-011, EW-013",
       "acceptance": "Fit, fill, mask, pan, flip and set a focal point. Reset restores the original. A low-resolution crop raises a warning.",
-      "status": "Backlog",
-      "evidence": "Automatic background fitting lacks manual crop, mask, focal point, reset and effective-resolution checks."
+      "status": "Done",
+      "evidence": "Image layers support fit, fill, focal point, pan, flip, masks, four independent edges and directional feathering. The resolution warning includes crop zoom. Reset, undo, project reopen and exported pixels checked.",
+      "verification": "frontend/tests/photo.e2e.mjs, geometry.test.mjs and internal/project/photo_test.go"
     },
     {
       "id": "EW-015",
@@ -405,7 +406,7 @@
       "dependencies": "EW-001, EW-008",
       "acceptance": "Document purpose, focal area, copy zone and prohibited uses for each family. Supply editable shapes, masks and one reference per family.",
       "status": "Backlog",
-      "evidence": "The renderer has named procedural designs. Supply editable masks, copy zones, usage rules and approved references for each family."
+      "evidence": "Six soft and six detailed compositions include focal and copy guidance, editable geometry and masks. Editing the component vector paths independently on the canvas remains open."
     },
     {
       "id": "EW-017",
@@ -417,9 +418,9 @@
       "points": 5,
       "dependencies": "EW-011, EW-016",
       "acceptance": "Change geometry, colour role, scale, intensity, anchor and seed. A saved seed reproduces the same layers after restart and export.",
-      "status": "Backlog",
-      "evidence": "Backgrounds supports custom page colours, template cover visibility and applying a colour to all pages. Pattern generation, intensity, anchor and seed controls need more tests.",
-      "verification": "phone-paint.e2e.mjs and alpha7-verification.md"
+      "status": "Done",
+      "evidence": "Anchor, skew, scale, colour role, intensity, text mask and seed survive a project round trip. Checked base settings, size-specific adjustments and deterministic PNG output.",
+      "verification": "frontend/tests/artwork.e2e.mjs, internal/project/artwork_test.go"
     },
     {
       "id": "EW-018",
@@ -431,8 +432,9 @@
       "points": 5,
       "dependencies": "EW-015, EW-017",
       "acceptance": "Move or fade decoration behind copy. A photo overlay and a contrast warning respond to the final crop. Preserve any deliberate per-size override.",
-      "status": "Backlog",
-      "evidence": "A photo overlay exists. Add crop-aware contrast, copy avoidance and saved per-format overrides."
+      "status": "Done",
+      "evidence": "Copy protection fades the underlying treatment. The overlay and contrast check sample the rendered crop. Size-specific overrides and restore were checked independently.",
+      "verification": "frontend/src/artGuard.ts, frontend/tests/artwork.e2e.mjs"
     },
     {
       "id": "EW-019",
@@ -444,8 +446,9 @@
       "points": 5,
       "dependencies": "EW-016, EW-017",
       "acceptance": "Ship two layouts each for educational tips, founder notes, announcements and service spotlights. Each offers light and dark previews.",
-      "status": "Backlog",
-      "evidence": "Six starter templates exist. Confirm eight distinct layouts across all four categories and previews in both tones."
+      "status": "Done",
+      "evidence": "Eight distinct editorial structures, two per category. Each has light and dark versions and editable English and French content in New design and Canvas.",
+      "verification": "frontend/tests/editorial.e2e.mjs and collection.e2e.mjs"
     },
     {
       "id": "EW-020",
@@ -457,8 +460,8 @@
       "points": 3,
       "dependencies": "EW-018, EW-019",
       "acceptance": "Render 24 options across four ratios and two languages. Inspect 192 proofs for clipping and contrast, then compare selected samples on all targets.",
-      "status": "Backlog",
-      "evidence": "Existing layout sweeps cover shorter starter examples. Produce all 192 family, composition, tone, ratio and language proofs and review on devices."
+      "status": "Review",
+      "evidence": "All 192 browser proofs passed the clipping and sampled contrast checks. Native comparisons remain open for the six target families."
     },
     {
       "id": "EW-021",
@@ -711,8 +714,9 @@
       "points": 5,
       "dependencies": "EW-012, EW-037",
       "acceptance": "Import and export SRT and VTT. Correct timing, warn on overlaps, check the safe area and allow either burned-in captions or a separate file.",
-      "status": "Backlog",
-      "evidence": "No timed subtitle import, overlap checks or burned and separate outputs."
+      "status": "Done",
+      "evidence": "Timed captions import SRT and WebVTT, allow start and end changes and check overlaps, film bounds and safe area. Checked English and French tracks, sidecars and MP4 output with and without burned captions.",
+      "verification": "frontend/tests/captions.e2e.mjs, captions.test.mjs and internal/project/captions_test.go"
     },
     {
       "id": "EW-040",
@@ -724,8 +728,9 @@
       "points": 3,
       "dependencies": "EW-033, EW-037",
       "acceptance": "Provide a tip, demo, testimonial, event, before/after and service sequence. Each supports a cover frame, silent viewing and an editable closing action.",
-      "status": "Backlog",
-      "evidence": "The still layouts do not provide the six editable motion sequences."
+      "status": "Done",
+      "evidence": "The tip, demo, testimonial, event, before/after and service sequences have editable scenes and closing actions. Verified 42 bilingual scene checks, silent playback, cover export, saved video reopening and a 330-frame silent MP4.",
+      "verification": "frontend/tests/film-starters.e2e.mjs with optional STUDIO_FILM_EXPORT=1"
     },
     {
       "id": "EW-041",
@@ -986,8 +991,9 @@
       "points": 3,
       "dependencies": "EW-048",
       "acceptance": "Record company versus personal identity, eligibility, required permissions, costs and test accounts per service. No external application is sent automatically.",
-      "status": "Backlog",
-      "evidence": "publishing.md lists configuration and access needs. Record cost, eligibility and authorised test accounts per route."
+      "status": "Review",
+      "evidence": "The checklist covers all eleven destinations, identity types, permissions, costs, quotas and proposed test accounts. Actual account assignments and approval remain open.",
+      "verification": "docs/publishing-readiness.md"
     },
     {
       "id": "EW-061",
@@ -1108,8 +1114,9 @@
       "points": 5,
       "dependencies": "EW-062, EW-066",
       "acceptance": "Deduplicate each job. Back off on throttling. After a timeout, reconcile with the provider before any retry or manual handoff. Record the outcome.",
-      "status": "Backlog",
-      "evidence": "Duplicate snapshots, clock rollback and uncertain-result safeguards passed. Still need provider reconciliation and timed backoff after throttling."
+      "status": "Done",
+      "evidence": "Added durable account cooldowns after throttling. An uncertain send blocks automatic and manual duplicates. The planner and editor queue can check a candidate receipt on the original account and record the outcome. Verified with local provider fixtures only.",
+      "verification": "internal/publishing/reliability_test.go, schedule_test.go and frontend/tests/planner.e2e.mjs"
     },
     {
       "id": "EW-070",
@@ -1511,8 +1518,9 @@
       "points": 5,
       "dependencies": "EW-008, EW-091",
       "acceptance": "Compare six original treatments in both tones with bilingual headlines, a photo and a logo. Reject busy copy areas and misplaced highlights at thumbnail size.",
-      "status": "Backlog",
-      "evidence": "art.ts introduces new geometry. Inspect light and dark samples and record an art-direction decision."
+      "status": "Done",
+      "evidence": "Six quieter treatments were compared with the detailed plates in both tones. Browser proofs include bilingual text, photo and logo checks. Contrast sampling and thumbnail review are engineering checks only.",
+      "verification": "frontend/tests/artwork.e2e.mjs and docs/screen-audit.md"
     },
     {
       "id": "EW-100",
@@ -1698,7 +1706,7 @@
       "dependencies": "EW-095, EW-111",
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
-      "evidence": "Canvas and video use the same platform control. The compact native header, inspector, optional drawer, toolbar and page controls are covered in functional tests. Final tool placement and visual approval remain.",
+      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review.",
       "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs"
     },
     {
@@ -1726,7 +1734,7 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
-      "evidence": "Linux and local web launched. Phone, tablet, laptop and desktop layouts passed browser checks. Physical Android keyboard, export and rotation, cross-OS window controls and a bilingual end-to-end device review remain.",
+      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open.",
       "verification": "alpha7-verification.md and alpha6-verification.md"
     },
     {
@@ -1850,8 +1858,9 @@
       "points": 3,
       "dependencies": "EW-026, EW-122",
       "acceptance": "Write credible English and French examples with a headline, details, call to action, caption and alt text. Flag sample dates and offers for confirmation before posting.",
-      "status": "Backlog",
-      "evidence": "Review each example in both languages. Remove filler and unsupported claims."
+      "status": "Done",
+      "evidence": "Eight editorial examples include English and French headlines, body copy, calls to action, captions and alt text. The gallery and planner flag example dates and offers for confirmation. Separate photo clearance still applies.",
+      "verification": "frontend/tests/editorial.e2e.mjs and collection.e2e.mjs, frontend/src/Planner.tsx"
     },
     {
       "id": "EW-125",
@@ -1945,8 +1954,9 @@
       "points": 3,
       "dependencies": "EW-101, EW-128",
       "acceptance": "Show pack contents, allowed uses, price, ownership and refund terms. Separate built-ins, Pro features and individual purchases. Hide sales on unapproved channels.",
-      "status": "Backlog",
-      "evidence": "Catalogue and direct-only checkout validation exist. Verify actual offer information, channel visibility, ownership and refund terms."
+      "status": "Done",
+      "evidence": "Built-in packs show eligibility separately. Individual offers require complete licence, price, ownership, contents, delivery and refund disclosures and channel approval. Incomplete offers and native mobile checkout stay hidden. Used synthetic fixtures only.",
+      "verification": "internal/billing/catalog_test.go, server_test.go, frontend/tests/pack-offers.e2e.mjs and pack-store.e2e.mjs"
     },
     {
       "id": "EW-132",
@@ -1959,7 +1969,7 @@
       "dependencies": "EW-107, EW-129, EW-131",
       "acceptance": "Verify a Freemius sandbox receipt for the account, product and pack version. Reject duplicate claims. A local pack ID or Pro plan alone cannot establish ownership.",
       "status": "Backlog",
-      "evidence": "No paid pack receipt or account ownership has been verified."
+      "evidence": "No sandbox receipt has been verified. Wait for a configured test product and customer. Never treat a plan, browser return or imported JSON as proof of purchase."
     },
     {
       "id": "EW-133",
@@ -1972,7 +1982,7 @@
       "dependencies": "EW-119, EW-132",
       "acceptance": "Install a verified package. Retry an interrupted download and restore on a second device without repurchase. Retain the pack after Pro ends. Deny a different account.",
       "status": "Backlog",
-      "evidence": "Entitled downloads and purchase history need a hosted service."
+      "evidence": "Plan styles can be installed on one device. Verified paid downloads, second-device recovery and interrupted download tests remain open."
     },
     {
       "id": "EW-134",
@@ -1985,7 +1995,7 @@
       "dependencies": "EW-132, EW-133",
       "acceptance": "Replay a refund twice. Withdraw new use and restore rights for that pack only. Preserve existing work, unrelated packs and the Pro term. Explain recovery to the creator.",
       "status": "Backlog",
-      "evidence": "Confirm the reuse terms before sales. Test delayed events and history recovery."
+      "evidence": "Purchase-specific refund replay, retention and independent restoration still require a verified purchase ledger."
     },
     {
       "id": "EW-135",
@@ -1998,7 +2008,7 @@
       "dependencies": "EW-110, EW-125, EW-130, EW-134",
       "acceptance": "Check receipt, restore and refund on all six targets. Test native store products or keep sales off. Record asset rights, redacted evidence and a decision per channel.",
       "status": "Backlog",
-      "evidence": "No pack sales channel has approval. Keep payments disabled until separately authorised."
+      "evidence": "Sales remain off. Check distribution rights and approve each channel independently before exposing a live offer."
     }
   ],
   "edition": "1.0.0-alpha.10",
@@ -2085,7 +2095,7 @@
   "audit": {
     "date": "2026-12-26",
     "foundationCommit": "3ae5347",
-    "basis": "Private alpha.10, 26 December 2026. See docs/alpha10-verification.md for engineering checks, visual differences and the open hardware, commerce and delivery gates. Sprint and release acceptance remain separate.",
+    "basis": "Private engineering checkpoint after alpha.10, 26 December 2026. Source checks are separate from hardware, sales and release approval. See docs/screen-audit.md.",
     "statuses": {
       "Backlog": "Waiting, including paused work with evidence retained.",
       "Active": "Being implemented or tested in this checkpoint.",
@@ -2173,13 +2183,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 79,
+        "Backlog": 66,
         "Active": 0,
-        "Review": 3,
+        "Review": 5,
         "Blocked": 9,
-        "Done": 44
+        "Done": 55
       },
-      "donePoints": 188
+      "donePoints": 235
     },
     "beforeLinux": {
       "sprints": 27,
@@ -2285,7 +2295,7 @@
         "title": "Home and templates",
         "status": "Done",
         "acceptance": "Find a tool, template or online image from the same Home. Import a photo or design. Reopen projects after restart. Compare Home and Templates with the references.",
-        "evidence": "Same workspace for guest and account sessions. Checked search, favourites, blank brand defaults, imports, failed saves and reloads.",
+        "evidence": "Same workspace for guest and account sessions. Checked search, favourites, blank brand defaults, imports, failed saves and reloads. See M16–M26 for subsequent source checks.",
         "verification": "public, desk, kits, accounts, guided, unified and sources suites"
       },
       {
@@ -2293,7 +2303,7 @@
         "title": "Canvas and carousels",
         "status": "Done",
         "acceptance": "Use one editor for all entry points, including old bookmarks. Edit text in place, change layers and page order, undo and export. Compare with 04-Canvas.",
-        "evidence": "Retired the second editor. In-place drawers, old links, rich text, Enter in number fields, touch cancellation, imports and carousel output passed. Checked the unpacked Linux app.",
+        "evidence": "Retired the second editor. In-place drawers, old links, rich text, Enter in number fields, touch cancellation, imports and carousel output passed. Checked the unpacked Linux app. See M16–M26 for subsequent source checks.",
         "verification": "unified, canvas, editor-acceptance, carousel, window and Linux alpha.6 checks"
       },
       {
@@ -2301,7 +2311,7 @@
         "title": "Motion editor",
         "status": "Done",
         "acceptance": "Trim a clip, edit titles, adjust audio and compare timing, sound and output with the 05-Motion preview.",
-        "evidence": "Compared the motion workspace with reference 05 and checked video cuts, title timing, cover, sound and exported frames. Device codec support remains a release check.",
+        "evidence": "Compared the motion workspace with reference 05 and checked video cuts, title timing, cover, sound and exported frames. Device codec support remains a release check. See M16–M26 for subsequent source checks.",
         "verification": "clip-edit.e2e.mjs, timing.e2e.mjs and motion-audio.e2e.mjs"
       },
       {
@@ -2317,7 +2327,7 @@
         "title": "Planner and reminders",
         "status": "Done",
         "acceptance": "Compare 07-Planner, preview by channel, switch dates and filters, reschedule, cancel and confirm a manual handoff. Require approval before posting.",
-        "evidence": "Reviewed reference 07. Tested account and status filters, date jump, previews, schedule changes, cancellation, manual handoff and approval checks using local services. No external posts.",
+        "evidence": "Reviewed reference 07. Tested account and status filters, date jump, previews, schedule changes, cancellation, manual handoff and approval checks using local services. No external posts. See M16–M26 for subsequent source checks.",
         "verification": "planner.e2e.mjs and studio.e2e.mjs"
       },
       {
@@ -2325,7 +2335,7 @@
         "title": "Guided creation and packs",
         "status": "Done",
         "acceptance": "Try 10 starters, 8 categories, Infographic and Carousel. Turn steps into editable procedures and workflows. Filter packs by industry and speciality.",
-        "evidence": "All eight groups and twelve entry points worked. Saved all nine diagrams. Tested Education and Admissions filtering, workflow generation and a reordered four-step carousel with owner details.",
+        "evidence": "All eight groups and twelve entry points worked. Saved all nine diagrams. Tested Education and Admissions filtering, workflow generation and a reordered four-step carousel with owner details. See M16–M26 for subsequent source checks.",
         "verification": "public.e2e.mjs, guided.e2e.mjs and extracted server tests. These are editable graphic starters."
       },
       {
@@ -2365,8 +2375,8 @@
     }
   },
   "deviceSprint": {
-    "scope": "Private alpha.10 for Android, Linux and web",
-    "baseline": "[Alpha.10 checks and remaining differences](alpha10-verification.md). One Android update and one Linux x64 bundle. Hardware acceptance and live service setup are separate.",
+    "scope": "Private source work following alpha.10",
+    "baseline": "[Screen review and evidence](screen-audit.md) · [Previous alpha.10 record](alpha10-verification.md). Keep new test packages on hold until the full Scrum plan is complete.",
     "work": [
       {
         "id": "M01",
@@ -2472,6 +2482,83 @@
         "stories": "EW-085, UX-07",
         "status": "Done",
         "check": "Checked account filters, reschedule and cancel receipts, stale responses and handoff in a private queue. No live delivery."
+      },
+      {
+        "id": "M16",
+        "title": "One creation path",
+        "stories": "EW-113, UX-03",
+        "status": "Done",
+        "check": "Templates, Carousel, Infographic, Diagrams and Video share New design. A page can be replaced from the same collection without changing neighbouring pages."
+      },
+      {
+        "id": "M17",
+        "title": "Photo tools",
+        "stories": "EW-014",
+        "status": "Done",
+        "check": "Drag from transparent to solid. Independent edges, feather strength, fit, fill, masks, focal point, flips and reset checked in preview and export."
+      },
+      {
+        "id": "M18",
+        "title": "Inspector controls",
+        "stories": "EW-012, EW-113",
+        "status": "Done",
+        "check": "Steppers, direct typing, arrow keys, Shift increments, bounds and Escape checked. Font coverage and overflow diagnostics link to the affected layer."
+      },
+      {
+        "id": "M19",
+        "title": "Editable graphics",
+        "stories": "EW-011, UX-04",
+        "status": "Done",
+        "check": "Eight inserts form editable named groups. Tested 672 format, language, theme and placement combinations, invalid data, save and a single undo."
+      },
+      {
+        "id": "M20",
+        "title": "Video continuity",
+        "stories": "EW-040, UX-05",
+        "status": "Done",
+        "check": "A title tap selects its scene. Explicit Text opens editing. Canvas and Video share the project and undo history. Reopen a saved film directly in Video."
+      },
+      {
+        "id": "M21",
+        "title": "Timed captions",
+        "stories": "EW-039",
+        "status": "Done",
+        "check": "Import, edit, validate and export distinct English and French tracks. Checked 120 decoded MP4 frames and separate SRT and VTT files."
+      },
+      {
+        "id": "M22",
+        "title": "Editorial collections and backgrounds",
+        "stories": "EW-017–020, EW-099, EW-124",
+        "status": "Done",
+        "check": "Eight new layouts and six adjustable designs passed 224 editorial and 192 background proof checks in the browser. Native review is tracked separately."
+      },
+      {
+        "id": "M23",
+        "title": "Industry store",
+        "stories": "EW-131, UX-08",
+        "status": "Done",
+        "check": "Thirteen packs with six items apiece. Checked education, NGO search, offline technology artwork, plan changes, per-profile installation and draft preservation."
+      },
+      {
+        "id": "M24",
+        "title": "Purchase and activation",
+        "stories": "EW-132–135",
+        "status": "Blocked",
+        "check": "No approved sandbox receipt or store product. Test purchase, independent ownership, installation, restoration and refund in order. No live checkout."
+      },
+      {
+        "id": "M25",
+        "title": "Screen review",
+        "stories": "EW-113, EW-115, UX-11",
+        "status": "Review",
+        "check": "Reviewed narrow and wide workspace, canvas and video views. Continue native rendering, accessible focus, real keyboard and hardware checks."
+      },
+      {
+        "id": "M26",
+        "title": "Delivery reconciliation",
+        "stories": "EW-069",
+        "status": "Done",
+        "check": "Verified retry holds, account cooldown and receipt checks against private fixtures. No posts sent."
       }
     ]
   }

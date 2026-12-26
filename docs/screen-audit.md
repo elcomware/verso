@@ -1,0 +1,59 @@
+# Social Studio screen review
+
+**26 December 2026 · Private source after alpha.10**
+
+This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
+
+## Interaction decisions
+
+One workspace owns the current design. Start a project in **New design**, choose a destination independently, then use Canvas for composition or Video for timing. Both editors share project history and file actions. A label needs a separate affordance when touching it could change modes or open a file.
+
+| Screen | Finding and change | Local evidence | Open check |
+| --- | --- | --- | --- |
+| Landing | Keep public discovery on the web. Native startup goes directly to Home. | public, android, unified | Review a signed launch on each native platform. |
+| Workspace shell | The large title bar and repeated phone heading used space needed for tools. Compact commands remain beside a draggable desktop area. Narrow screens show the Studio mark above one page title. | window, responsive, desk | Verify real title bar drag and system shortcuts across desktops. |
+| Home | A person needs one place to resume a design, use a quick tool or find an image. Personal settings stay separate from workspace actions. | desk, unified, access | Check first-use comprehension with new users. |
+| Projects | Opening a video in Canvas forced another mode switch. Projects created in Video now preserve that preference. Keep the legacy film detection for older projects. | film-starters, accounts, studio | Project data travels through a configured account host. Local clip and audio files may need relinking. |
+| New design | Two starting menus separated similar choices. Old template links now open the same gallery. The five choices are Templates, Carousel, Infographic, Diagrams and Video. | creation, collection, guided | Native keyboard and screen reader review. |
+| Template gallery | A design can use the same collection from New design or replace just one page through Canvas. A page replacement keeps the project size, page ID, duration, timing and neighbours. Editors can undo it. | page-layouts, editorial, collection | Check the original and resized variants on physical screens. |
+| Carousel | A compact content form, line editing, preview and draft recovery precede the full editor. A pinned pack is local to the current profile. | carousel, guided, creation | Verify actual phone keyboard and long pasted lists. |
+| Infographic and diagrams | Steps, workflows, data and comparisons belong to Infographic. Nine diagram starters are grouped separately. An existing post can also accept eight individual editable graphics. | guided, precision, visualObjects.test.mjs | Check very long labels in real layouts. |
+| Pack store | Search by industry including Technology and Nonprofit / NGO. Preview a pack, install a permitted style, save it or open its items. A plan downgrade preserves existing work. Individual offers have separate terms and gates. | pack-store, pack-offers, kits, pack-acceptance | No approved paid sales channel, receipt validation, paid restoration or refund processing. |
+| Media | Distinguish on-device media from source-selectable free image search. Search remains available from Home and both editors. | sources, unified | Quotas, network errors and individual licences need checks for real use. |
+| Brand kits | Start neutral, preview an example explicitly and apply the chosen identity deliberately. Personalise the workspace independently of exported artwork. | brand-selection, kits, pack-acceptance | Redistribution approval is outstanding for sample photography. |
+| Canvas | Selection exposes commands and a single inspector. Phone controls use a bottom tray. Tablet controls can sit beside the artboard. The filmstrip keeps page actions visible. | canvas, geometry, folders, phone-paint, precision | Continue checking all commands with keyboard, assistive tools and touch. |
+| Photo and backgrounds | Drag one crop edge or drag a feather from the transparent side to the solid side. Adjust strength, reverse direction, change focal point or reset. Six quieter backgrounds have their own seed and optional size overrides. | photo, artwork, phone-paint | Layer photo controls apply to selectable images. Page backgrounds have their own crop, mask and overlay tools. |
+| Typography | Direct editing, alignment and numeric steps share the inspector. Overflow and missing-character warnings lead to the affected layer in both languages. | glyphs, precision, editor-acceptance | Fonts outside the bundled set depend on device fallback. |
+| Video | The same file header surrounds a dark monitor and timeline. Tapping a scene selects it. The Text command edits it. Selecting a title never opens another project. Preview, clip controls, trim, sound and transitions stay in Video. | video-editor, clip-edit, timing, motion-audio, film-starters | Check hardware codecs and sustained playback on the target Android device. |
+| Captions | In Video → Text, pick English or French. Open Timed captions to enter or import a track, check the two-line area and overlaps, adjust times in seconds and export SRT or VTT. Enable burn-in to include the track in a movie. | captions, captions.test.mjs | Tracks use absolute film time. Recheck timing after changing scene lengths or order. Input styling and rich subtitle markup are reduced to plain text. |
+| Planner | Show the original account, approved media and delivery outcome. A rate limit starts a stored cooldown. A timeout requires a matching receipt before any duplicate handoff. Inconclusive results stay on hold. | planner, internal/publishing/reliability_test.go | Test accounts, permissions, real transport and pilot approval remain outstanding. |
+| Settings and plans | Keep profile, workspace appearance, publishing and plan access separate. Free, Mini, Max and Ultimate preview states never establish ownership of purchases. | accounts, access, desk | One live cross-device subscription still requires a service and approved billing setup. |
+
+The names in the evidence column refer to the browser suites in `frontend/tests` unless a file is named. The local acceptance runner starts each suite in an isolated profile.
+
+## Coverage and limits
+
+The workspace and editor pass captured **102 views** across 320 × 640, 360 × 806, 806 × 360, 768 × 1024, 1280 × 720, 1440 × 900 and 1920 × 1080 CSS pixels. The desktop inspector shares the canvas view. The smaller layouts also have a separate open-inspector capture. The shell, editor and content suites include additional 1024 and 2560 widths. Horizontal scrolling is intentional for recent work and long timelines. The test matrix checks reachable controls, and separate content proofs check artwork at export dimensions.
+
+- Eight graphic components were checked in 672 combinations of destination size, placement, theme and language. The result is a group of ordinary editable layers. Updating a label after insertion does not recalculate a chart.
+- The eight editorial layouts produced 224 bilingual light and dark proofs across seven sizes. Checks cover text and image bounds, both copies, blank fields, saving and resizing. Content is illustrative. Check sample dates, commercial terms, names and image rights before publishing.
+- Twenty-four background choices produced 192 proofs across four sizes and two languages. No sampled contrast or overflow checks failed. These samples provide no guarantee for other fonts, colours or images.
+- Two caption exports were decoded and checked across 120 frames. The film starter check also covered 42 scene and language combinations, closing actions, cover export and reopening a saved film.
+- All payment and delivery tests used controlled fixtures. No account activation, messages, live charges or social posts were requested from external providers.
+
+Chromium viewport checks cannot establish physical Android behaviour, native window behaviour, Safari parity or complete visual approval. The remaining review is tracked in [the board](backlog.json). See also [publisher readiness](publishing-readiness.md) and [the Freemius adapter](freemius-adapter.md).
+
+
+## Verification record
+
+[Source checkpoint 4e62d09](https://github.com/elcomware/social-studio/tree/4e62d09445b848e73ae498b92dadac3da5b6ab75) includes the following local checks.
+
+| Check | Outcome |
+| --- | --- |
+| TypeScript and Vite production compilation | Passed. The main bundle still exceeds the Vite chunk-size warning threshold. |
+| Node tests | 34 passed. |
+| Browser acceptance | 40 suite names passed across the private builds. The initial combined run caught a 320 px overflow after adding time steppers. After the CSS correction the caption suite passed twice on a rebuilt host. |
+| Go | Module verification, vet, race-enabled server tests, commercial server tests and the pure Go suite passed. |
+| Scrum evidence | The JSON board, generated Markdown report and zipped workbook XML passed validation. |
+
+The tests used a disposable data directory on the loopback host. No desktop or phone package was built for distribution. The native window bridge, mobile routes and hosted account network were exercised with local test doubles or an isolated service. Private results do not establish paid access, platform approval or real-world publishing.

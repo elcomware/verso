@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.10
+# Continuation guide · private source after 1.0.0-alpha.10
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -11,7 +11,13 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 
 ## Current private checkpoint
 
-Read [alpha.10 verification](alpha10-verification.md) for tested packages and remaining gaps. Use one APK signed with the same test certificate for the itel P40. Confirm offline launch, project reopen, provider search and touch orientation on the physical phone. Use Home for native clients. Keep the landing page on the web. Plan previews are temporary for unconfigured private guests. Do not deploy an account server or enable charges for testing.
+**Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
+
+Read the [current board](backlog.json), [follow-up checks M16–M26](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 55 passed engineering acceptance, 66 remain in the backlog, five require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+
+**Latest editor changes.** One New design route, shared photographic and editorial collections, 13 industry packs, eight editable graphic inserts, independent photo crop edges and a directional feather tool. Video has an explicit Text command, eight film choices and separate timed tracks for English and French. The six new background treatments keep the old saved style IDs valid.
+
+**Remaining boundaries.** The [checklist](publishing-readiness.md) names eleven publishing routes. Only a private simulated queue was used. The store distinguishes approved operator offers from plan installations. Keep direct sales disabled until verified customer receipts, restore, refunds, rights and sales-channel review pass. Do not grant rights on a redirect. One account host is still private and project sync does not copy media files referenced by local device IDs.
 
 Keep this repository private. The remote branch contains the original brand archive, specification, design inputs and unresolved photography rights. Check release history and logs before any publication. Retaining a separate reviewed public snapshot is an option only after rights clearance. A private switch cannot recall earlier copies.
 
@@ -23,7 +29,7 @@ Use the Openverse API directly through the Go media service. Surface per-source 
 
 The optional project platform is a design target. Never infer a publishing account from it. Preserve old files without this field. Keep draft changes outside the saved document until Apply and maintain the shared history across canvas and motion.
 
-Next review EW-113, EW-115 and UX-11 with the owner. Follow up on EW-022 custom dimensions and dated platform rules, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all 28 suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
+Next continue the command audit and native acceptance work under EW-113, EW-115 and UX-11. Track the hardware and commercial gates separately. Follow up on EW-022 custom dimensions and dated platform rules, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all 28 suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
 
 ## Historical private alpha.4 checkpoint
 

@@ -1,6 +1,24 @@
 # Social Studio Scrum audit
 
-**Alpha.10 private test**  The current [board](backlog.json) records 44 of 135 stories complete, 188 of 575 points, 3 in review, 9 blocked and 79 in the backlog. No stories are left marked active. The [public edition sprint](pro-sprint.md) tracks 9 of 11 complete separately. See [verification](alpha10-verification.md) for local evidence, visual differences and open decisions. Older entries below describe earlier builds.
+## Private source checkpoint after alpha.10
+
+**55 of 135 stories complete · 235 of 575 points.** The [board](backlog.json) records 66 backlog, five review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+
+| Scope | Engineering decision |
+| --- | --- |
+| EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |
+| EW-017, EW-018, EW-099 | Saved treatments, size overrides, layered contrast protection and sampled backgrounds passed browser checks. |
+| EW-019, EW-124 | Eight editorial layouts passed bilingual copy, tone, size and overlap checks. |
+| EW-039, EW-040 | Subtitle round trips, burned caption frames, six new video starters and two retained films passed. |
+| EW-069 | Persistent cooldowns, duplicate holds, manual reconciliation and planner checks passed against provider fixtures. |
+| EW-131 | Checkout information, eligibility and hidden-channel boundaries passed private tests. No live sale or ownership grant. |
+| EW-020, EW-060 | Browser proofs and service research are ready for review. Native comparisons and approved test identities remain outstanding. |
+
+See [screen review](screen-audit.md) for scope and unresolved differences, [public edition follow-up](pro-sprint.md) for M16–M26 and [publication readiness](publishing-readiness.md) for the eleven routes.
+
+## Prior checkpoints
+
+**Alpha.10 private test**  At that checkpoint the board recorded 44 of 135 stories complete, 188 of 575 points, 3 in review, 9 blocked and 79 in the backlog. No stories are left marked active. The [public edition sprint](pro-sprint.md) tracks 9 of 11 complete separately. See [verification](alpha10-verification.md) for local evidence, visual differences and open decisions. Older entries below describe earlier builds.
 
 **Alpha.8 Android correction**  The [phone startup regression](alpha8-verification.md) passed on the host. Alpha.7 installed but did not launch on Android 12. M07 remains in review until the phone update and offline launch are verified. Baseline totals remain unchanged.
 

@@ -154,12 +154,12 @@
       "id": "EW-003",
       "sprint": "S01",
       "epic": "Foundation",
-      "title": "Wire the Wails 3.2.0 build matrix",
+      "title": "Build the shared Wails 3.2.0 window shell",
       "owner": "Native engineer",
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-001",
-      "acceptance": "GitHub Actions builds the Go server and Wails 3.2.0 for Linux, Windows, macOS, Android and iOS. Test one shared use case through each adapter."
+      "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets."
     },
     {
       "id": "EW-004",
@@ -170,7 +170,7 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-002, EW-003",
-      "acceptance": "Render EN and FR at 1080 × 1350 in React and TypeScript. Check line breaks, missing fonts and software fallback in browser, desktop and mobile builds."
+      "acceptance": "Render EN and FR at 1080 × 1350 in React and TypeScript. Check text and fallback rendering via shared Go use cases on web, desktop, Android and iOS."
     },
     {
       "id": "EW-005",
@@ -198,12 +198,12 @@
       "id": "EW-007",
       "sprint": "S02",
       "epic": "Projects",
-      "title": "Recover interrupted saves through the project port",
+      "title": "Keep edits and scheduled jobs safe on close",
       "owner": "Native engineer",
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-006",
-      "acceptance": "Check the SQLite adapter and browser drafts against shared contract tests. Interrupt a two-second autosave cycle and recover the last valid revision."
+      "acceptance": "Test interrupted SQLite saves and reopen the last valid revision. Desktop close warns about pending posts. Cancelling keeps edits and the queue intact."
     },
     {
       "id": "EW-008",
@@ -231,12 +231,12 @@
       "id": "EW-010",
       "sprint": "S02",
       "epic": "Export",
-      "title": "Verify PNG export and alpha scheduling",
+      "title": "Verify PNG export and four publishing adapters",
       "owner": "Native engineer",
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-003, EW-009",
-      "acceptance": "Verify a clean 1080 × 1350 PNG per build. Test one image scheduled to Mastodon and Bluesky. Mark live delivery unverified without real receipts."
+      "acceptance": "Check a clean 1080 × 1350 PNG. Simulate one image to Facebook Pages, LinkedIn, Mastodon and Bluesky. Verify consent, timing, cancellation and fallback."
     },
     {
       "id": "EW-011",
@@ -616,12 +616,12 @@
       "id": "EW-045",
       "sprint": "S09",
       "epic": "Release",
-      "title": "Accept desktop builds and issue an offline guide",
+      "title": "Approve each desktop shell for offline use",
       "owner": "QA lead",
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-041, EW-042, EW-043, EW-044",
-      "acceptance": "Run three real campaigns offline with fresh profiles on Linux, Windows and macOS. Report defects and a release decision for each OS."
+      "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide."
     },
     {
       "id": "EW-046",
@@ -841,7 +841,7 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-055, EW-058, EW-063, EW-064",
-      "acceptance": "Simulate Mastodon and Bluesky with clients closed. Test host recovery, missed times, cancelled jobs, rate limits and rollback. Keep live writes off in tests."
+      "acceptance": "Simulate all four alpha adapters with clients closed. Test host recovery, missed times, cancellation, rate limits and rollback. Keep live writes off."
     },
     {
       "id": "EW-066",
@@ -869,12 +869,12 @@
       "id": "EW-068",
       "sprint": "S14",
       "epic": "LinkedIn",
-      "title": "Schedule LinkedIn documents and images",
+      "title": "Extend LinkedIn to PDFs and image sets",
       "owner": "API engineer",
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-024, EW-067",
-      "acceptance": "Queue an approved PDF or ordered images for an eligible account. Validate media limits. Exercise a timed send with fixtures before a permitted trial."
+      "acceptance": "Extend the single-image adapter to an approved PDF or ordered images. Validate media limits. Exercise a timed send with fixtures before a permitted trial."
     },
     {
       "id": "EW-069",
@@ -913,12 +913,12 @@
       "id": "EW-072",
       "sprint": "S15",
       "epic": "Facebook",
-      "title": "Schedule Facebook Page delivery",
+      "title": "Extend Facebook Pages to team accounts",
       "owner": "API engineer",
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-067, EW-069",
-      "acceptance": "Confirm Page identity, consent, rights and media. Run its job separately from Instagram. Verify the resulting post ID or show a specific failure."
+      "acceptance": "Verify Page identity, consent, roles and media on the existing single-image route. Run separately from Instagram. Record a provider ID or specific failure."
     },
     {
       "id": "EW-073",
@@ -1130,5 +1130,74 @@
     "iOS"
   ],
   "architecture": "Wails 3.2.0, pure Go ports and adapters, React and TypeScript",
-  "tracking": "The workbook records progress. This JSON file contains the planned scope and baseline estimates."
+  "tracking": "The workbook records progress. This JSON file contains the planned scope and baseline estimates.",
+  "alphaAcceptance": {
+    "desktopWindow": {
+      "stories": [
+        "EW-003",
+        "EW-007",
+        "EW-045"
+      ],
+      "targets": [
+        "Linux",
+        "Windows",
+        "macOS"
+      ],
+      "tests": [
+        {
+          "name": "One branded shell",
+          "expectation": "Launch one frameless Elcomware window with a single custom title bar. Check that its controls stay visible after resizing."
+        },
+        {
+          "name": "Drag",
+          "expectation": "Drag the title bar to move the window. Confirm that clicks on buttons and text edits do not move it."
+        },
+        {
+          "name": "Minimize",
+          "expectation": "Minimize the window, bring it back and confirm the same page and edits are still open."
+        },
+        {
+          "name": "Maximize and restore",
+          "expectation": "Maximize the window, then restore its previous bounds. Verify that both the control and its accessible label reflect the current state."
+        },
+        {
+          "name": "Safe close",
+          "expectation": "Try the close button and the OS close command. Save edits before exit. If saving fails, keep the document open for recovery."
+        },
+        {
+          "name": "Queue warning",
+          "expectation": "Queue a future local post. Closing must warn that delivery pauses. Cancel and verify the job remains. Confirm close, reopen and check for duplicates."
+        }
+      ],
+      "gate": "Test the exact build on each OS. Record evidence on Alpha. A failed window check blocks only that desktop target."
+    },
+    "singleImagePublishing": {
+      "stories": [
+        "EW-010",
+        "EW-065",
+        "EW-068",
+        "EW-072"
+      ],
+      "adapters": [
+        {
+          "name": "Facebook Pages",
+          "identity": "Approved Page"
+        },
+        {
+          "name": "LinkedIn",
+          "identity": "Approved author"
+        },
+        {
+          "name": "Mastodon",
+          "identity": "User and instance"
+        },
+        {
+          "name": "Bluesky",
+          "identity": "Configured handle"
+        }
+      ],
+      "simulation": "With network writes disabled, test one approved image now and later, cancellation, manual fallback without consent and independent results per account.",
+      "liveEvidence": "Only an authorised test with a matching account, provider receipt and named reviewer can verify a live result. Keep simulations separate."
+    }
+  }
 }

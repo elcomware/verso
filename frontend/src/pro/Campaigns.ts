@@ -1,3 +1,4 @@
+import { industry, diagram, illustration } from './IndustryCampaigns'
 import { defaults } from '../timing'
 import { blankPage, createProject, type Format, type Locale, type Page, type Project } from '../model'
 import { neutral, mix } from '../brand'
@@ -6,7 +7,19 @@ import { tune } from '../artwork'
 import type { Layer } from '../layers'
 
 type Pair = [string, string]
-type Campaign = {
+export type Campaign = {
+  layout?:
+    | 'agenda'
+    | 'reflection'
+    | 'plan'
+    | 'clay'
+    | 'rooms'
+    | 'swatches'
+    | 'itinerary'
+    | 'menu'
+    | 'route'
+    | 'notes'
+  markers?: string[]
   colors: [string, string, string]
   styles: [number, number]
   label: Pair
@@ -19,6 +32,7 @@ type Campaign = {
   action: Pair
 }
 export const campaigns: Record<string, Campaign> = {
+  ...industry,
   'Product pulse': {
     colors: ['#0B1B3E', '#EDF5FF', '#57B7FF'],
     styles: [19, 20],
@@ -105,14 +119,18 @@ export function campaignProject(
   const pages = [0, 1, 2].map((i): Page => {
     const middle = i === 1
     const light = (tech ? middle : i !== 2) !== inverse
+    const bg = light ? paper : ink
+    const serif = school || ['menu', 'itinerary', 'notes', 'clay', 'rooms'].includes(c.layout ?? '')
+    const center = !!c.layout && !wide && !middle && serif
     const fg = light ? ink : paper
     const layers: Layer[] = []
     const style = c.styles[i === 0 ? 0 : 1]
     const page: Page = { ...blankPage(brand), style, light, layers, duration: middle ? 6 : 4 }
     const adjust = tune(page, format, {
-      mask: 28,
+      mask: c.layout ? 56 : 28,
+      ...(c.layout ? { material: 'auto' as const, depth: 32 } : {}),
       scale: middle ? 77 : large ? 123 : wide ? 87 : 100,
-      intensity: middle ? 48 : 100,
+      intensity: c.layout ? (middle ? 20 : i === 0 ? 12 : 72) : middle ? 48 : 100,
     })
     Object.assign(page, adjust)
     const heading = middle ? c.subject : i === 0 ? c.title : c.close
@@ -125,6 +143,7 @@ export function campaignProject(
             .map(
               (s, k) =>
                 s[j] +
+                (c.markers ? ' ' + c.markers[k] : '') +
                 (tech
                   ? ' ' + [56, 32, 12][k] + '%'
                   : school
@@ -185,15 +204,16 @@ export function campaignProject(
     text(
       'Headline',
       heading,
-      0.065,
+      center ? 0.09 : 0.065,
       middle ? 0.17 : 0.193,
       wide ? 0.58 : 0.82,
       middle ? (large ? 108 : 89) : large ? 139 : 113,
       middle ? 0.16 : 0.257,
       {
         field: 'title',
-        face: school ? 'LiberationSerif' : tech ? 'Inter' : 'DM',
-        bold: !school,
+        align: center ? 'center' : 'left',
+        face: serif ? 'LiberationSerif' : tech ? 'Inter' : 'DM',
+        bold: !serif,
         tracking: school ? -1 : -3,
       },
     )
@@ -201,22 +221,34 @@ export function campaignProject(
       text(
         'Introduction',
         body,
-        0.07,
+        center ? 0.155 : 0.07,
         0.484,
-        wide ? 0.43 : large ? 0.79 : 0.58,
+        wide ? 0.43 : center ? 0.69 : large ? 0.79 : 0.58,
         large ? 49 : 38,
         0.158,
-        { field: 'body', leading: 1.19 },
+        { field: 'body', align: center ? 'center' : 'left', leading: 1.19 },
       )
+      if (c.layout && i === 0) illustration(name, layers, wide, large, fg, bg)
       if (i === 2) {
-        box('Invitation', 0.07, 0.719, wide ? 0.375 : 0.41, 0.082, fg)
-        text('Action', c.action, 0.085, 0.741, wide ? 0.345 : 0.38, large ? 39 : 31, 0.042, {
-          align: 'center',
-          ink: light ? paper : ink,
-          textBackground: fg,
-          bold: true,
-        })
+        box('Invitation', center ? 0.295 : 0.07, 0.719, wide ? 0.375 : 0.41, 0.082, fg)
+        text(
+          'Action',
+          c.action,
+          center ? 0.31 : 0.085,
+          0.741,
+          wide ? 0.345 : 0.38,
+          large ? 39 : 31,
+          0.042,
+          {
+            align: 'center',
+            ink: light ? paper : ink,
+            textBackground: fg,
+            bold: true,
+          },
+        )
       }
+    } else if (c.layout) {
+      diagram(c, text, box, layers, fg, bg, large, wide)
     } else {
       if (school) box('Path', 0.073, 0.4, 0.01, 0.36, mix(fg, light ? paper : ink, 0.45))
       c.steps.forEach((pair, k) => {
@@ -270,7 +302,19 @@ export function campaignProject(
       for (const lang of ['en', 'fr'] as const) {
         const scene = compose(page, format, lang)
         for (const item of scene.items)
-          if (item.raw && item.h > scene.h * caps[item.l.id]) tooTall.add(item.l)
+          if (
+            item.raw &&
+            (item.h > scene.h * caps[item.l.id] ||
+              item.rows.some((row) =>
+                /^[?!:;»]+$/.test(
+                  row.parts
+                    .map((part) => part.value)
+                    .join('')
+                    .trim(),
+                ),
+              ))
+          )
+            tooTall.add(item.l)
       }
       if (!tooTall.size) break
       for (const l of tooTall) l.size = Math.max(16, Math.floor(l.size! * 0.92))

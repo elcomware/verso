@@ -72,7 +72,20 @@ try {
         for (const [j, locale] of ['en', 'fr'].entries()) {
           for (const inverse of [false, true]) {
             const design = campaignProject(name, format, locale, inverse)
-            const doc = importProject(JSON.stringify(design))
+            let doc
+            try {
+              doc = importProject(JSON.stringify(design))
+            } catch (err) {
+              for (const page of design.pages)
+                for (const layer of page.layers) {
+                  try {
+                    importProject(JSON.stringify({ ...design, pages: [{ ...page, layers: [layer] }] }))
+                  } catch {
+                    throw Error(name + format + JSON.stringify(layer))
+                  }
+                }
+              throw Error(name + format + err.message)
+            }
             const film = importProject(JSON.stringify(campaignVideo(design)))
             if (
               !film.videoProject ||
@@ -123,7 +136,7 @@ try {
     await writeFile(out + '/' + key + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
   console.log(report.total, 'PNG exports, minimum sampled contrast', report.lowest)
   assert.deepEqual(report.issues, [])
-  assert.ok(report.total >= 144)
+  assert.equal(report.total, 624)
   const click = (name) => btn(name).tap()
   const series = async (name) => {
     await click('Preview ' + name)

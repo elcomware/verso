@@ -8,6 +8,14 @@ The host constructs a fixed destination for the product, plan, currency and annu
 
 Private fixtures exercise link selection without visiting checkout. Dashboard login, product type, actual price selection, effective annual cycle, email delivery and renewal remain external checks. Do not enable sales.
 
+## Account activation in the annual pilot
+
+Choose the plan or pack in Account and enter the sandbox key from the billing email. The Go bridge forwards the selection and key to the authenticated host. Only a published match is eligible. The account host checks an exact licence search, owner email, environment, plan, pricing, fixed expiry, [payments](https://freemius.com/help/api/payments/list/) and [subscription](https://freemius.com/help/api/subscriptions/retrieve/). Never log requests, search strings, provider responses, checkout URLs or customer keys.
+
+The private pilot supports full-price annual payments only. It refuses a truncated 50-record payment window and holds access for disputed payments. A cancelled renewal retains the verified remaining time. An invalid licence, reversed payment or elapsed term suspends that grant. This is read-through reconciliation on refresh rather than webhook delivery. A product outage can temporarily suspend access. Actual provider response shapes, partial refunds, discounts, retries, signed events and an approved recovery process still need validation.
+
+The account database stores one plan slot and one per independent pack. Each keeps its purchased mapping and immutable licence reference. Keep the original product token configured for refresh even after a mapping changes. Repeating activation for the same reference is safe. A different reference in the same slot requires resolution. Unlinking the plan leaves packs intact. Mobile can restore access with account sign-in. Offline editing uses an in-memory lease up to 15 minutes, bounded separately by the paid term and session. Restarting without a connection does not renew access. Neither path deletes projects.
+
 ## Historical direct adapter
 
 **Implementation status.** This page documents the current pilot. [M27–M33](monetization.md) specify the next phase. The single checkout setting and one-off pack labels below do not implement annual checkout for every offer. Do not enable production sales to test this work.

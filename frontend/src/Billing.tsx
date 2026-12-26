@@ -3,9 +3,13 @@ import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
 import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from './platform'
 import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
+import { usePolicy } from './Policy'
 import { PlanList } from './PlanList'
 import { PlanAdmin } from './PlanAdmin'
 type Status = {
+  packs?: Record<string, string>
+  annualMode?: boolean
+  redeem?: string[]
   annual?: Record<string, import('./pro/PackOffers').Annual>
   matrix?: import('./plans').Matrix
   policyVersion?: number
@@ -68,7 +72,16 @@ export function useAccess() {
       const data = await result.json()
       if (!isTier(data?.tier) || typeof data?.configured !== 'boolean') {
         set((current) => ({
-          ...(action ? current : { ...current, tier: 'free' as const, preview: false }),
+          ...(action
+            ? current
+            : {
+                ...current,
+                tier: 'free' as const,
+                preview: false,
+                packs: undefined,
+                annual: undefined,
+                redeem: undefined,
+              }),
           error: data?.error || 'Plan information is unavailable. Try again.',
         }))
         return false
@@ -88,6 +101,9 @@ export function useAccess() {
       set((current) => ({
         ...current,
         tier: 'free',
+        packs: undefined,
+        annual: undefined,
+        redeem: undefined,
         preview: false,
         error: 'Could not reach Studio. Check your connection and try again.',
       }))
@@ -111,6 +127,29 @@ export function useAccess() {
       document.removeEventListener('visibilitychange', visible)
     }
   }, [])
+  useEffect(() => {
+    const deadlines = Object.values(status.packs ?? {})
+      .map(Date.parse)
+      .filter(Number.isFinite)
+    if (!deadlines.length) return
+    const ms = Math.min(...deadlines) - Date.now()
+    if (ms > 2147483647) return
+    const timer = window.setTimeout(
+      () =>
+        set((prev) =>
+          prev === status
+            ? {
+                ...prev,
+                packs: Object.fromEntries(
+                  Object.entries(prev.packs ?? {}).filter(([, end]) => Date.parse(end) > Date.now()),
+                ),
+              }
+            : prev,
+        ),
+      Math.max(0, ms),
+    )
+    return () => clearTimeout(timer)
+  }, [status])
   useEffect(() => {
     if (!status.expiresAt || status.tier === 'free') return
     const remaining = Date.parse(status.expiresAt) - Date.now()
@@ -150,6 +189,12 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const { status: s, label, check, pending, reason } = access
   const [admin, manage] = useState(false)
   const [key, write] = useState('')
+  const [offer, choose] = useState('')
+  const { fr, owned } = usePolicy()
+  const eligible = (s.redeem ?? [])
+    .filter((k) => !owned[k] && (!s.activated || k.startsWith('pack.')))
+    .sort()
+  const target = eligible.includes(offer) ? offer : ''
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState('')
@@ -396,6 +441,15 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </small>
         </section>
       )}
+      {Object.entries(owned).map(([name, end]) => (
+        <div className="plan-current" key={name}>
+          <BadgeCheck />
+          <strong>{name.slice(5)}</strong>
+          <span>
+            {fr ? 'Pack annuel jusqu’au' : 'Annual pack until'} {new Date(end).toLocaleDateString()}
+          </span>
+        </div>
+      ))}
       {s.error && <p role="alert">{s.error}</p>}
       {!access.preview && <PlanList compact current={access.current} />}
       <small>
@@ -415,11 +469,14 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             </button>
           )}
           {checkoutError && <p role="alert">{checkoutError}</p>}
-          {s.activated && !s.needsKey ? (
-            s.accountEnabled && unlink ? (
+          {s.activated &&
+            !s.needsKey &&
+            (s.accountEnabled && unlink ? (
               <div className="account-unlink">
                 <strong>Unlink this licence from all devices?</strong>
-                <small>Paid access will end everywhere on this account. Billing will continue.</small>
+                <small>
+                  Plan access will end on this account. Billing continues. Separate packs stay linked.
+                </small>
                 <div className="account-actions">
                   <button className="lineBtn" disabled={pending} onClick={() => confirmUnlink(false)}>
                     Keep licence
@@ -443,17 +500,37 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               >
                 {s.accountEnabled ? 'Unlink licence on all devices' : 'Deactivate this installation'}
               </button>
-            )
-          ) : (
+            ))}
+          {(s.annualMode ? eligible.length > 0 : !s.activated || s.needsKey) && (
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (!pending && key.trim()) {
-                  void check('activate', { key: key.trim() })
+                if (!pending && key.trim() && (!s.annualMode || target)) {
+                  void check('activate', { key: key.trim(), ...(s.annualMode ? { offer: target } : {}) })
                   write('')
                 }
               }}
             >
+              {s.annualMode && (
+                <label className="field">
+                  {fr ? 'Offre annuelle' : 'Annual purchase'}
+                  <select
+                    required
+                    value={target}
+                    onChange={(e) => {
+                      choose(e.target.value)
+                      write('')
+                    }}
+                  >
+                    <option value="">{fr ? 'Choisir une offre' : 'Select your plan or pack'}</option>
+                    {eligible.map((k) => (
+                      <option key={k} value={k}>
+                        {k.startsWith('pack.') ? k.slice(5) : planName(k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="field">
                 {s.needsKey ? 'Re-enter the original licence key' : 'Freemius licence key'}
                 <input
@@ -471,7 +548,17 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   ? 'Use the key purchased with your account email. Studio verifies it with Freemius for all your devices.'
                   : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}
               </small>
-              <button className="lineBtn gold" disabled={pending || !key.trim()}>
+              {s.annualMode && (
+                <small>
+                  {fr
+                    ? 'Clé perdue ? Consultez vos courriers indésirables ou demandez un nouvel envoi au support avec votre adresse de facturation.'
+                    : 'Missing your key? Check spam or request a resend from support with your billing email.'}
+                </small>
+              )}
+              <button
+                className="lineBtn gold"
+                disabled={pending || !key.trim() || (s.annualMode && !target)}
+              >
                 {pending
                   ? 'Checking…'
                   : s.accountEnabled

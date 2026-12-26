@@ -6,7 +6,19 @@ export function policy(
   matrix?: Matrix,
   annual?: Record<string, import('./pro/PackOffers').Annual>,
   fr = false,
+  purchases?: Record<string, string>,
 ) {
+  const base = matrix
+  const owned = Object.entries(purchases ?? {}).filter(
+    ([k, v]) => k.startsWith('pack.') && Date.parse(v) > Date.now() && matrix?.free?.[k] !== undefined,
+  )
+  if (matrix && owned.length) {
+    const tier = plan.toLowerCase()
+    matrix = {
+      ...matrix,
+      [tier]: { ...matrix[tier], ...Object.fromEntries(owned.map(([k]) => [k, 1])) },
+    }
+  }
   const rules = matrix?.[plan.toLowerCase()]
   const enabled = (key: string, minimum: Plan = 'Free') =>
     matrix ? rules?.[key] === 1 : includesPlan(plan, minimum)
@@ -17,10 +29,22 @@ export function policy(
     return !['mp4', 'zip', 'pdf'].includes(kind) || count <= (rules?.['export.pages'] ?? pages)
   }
   const unlock = (key: string) =>
-    plans.filter((p) => matrix?.[p.toLowerCase()]?.[key] === 1).join(', ') || 'Unavailable'
+    plans.filter((p) => base?.[p.toLowerCase()]?.[key] === 1).join(', ') || 'Unavailable'
   const exportPlans = (kind: string, count: number) =>
     plans.filter((p) => policy(p, matrix).exportable(kind, count)).join(', ') || 'Unavailable'
-  return { annual, fr, matrix, enabled, pages, exportable, unlock, exportPlans, rules }
+  return {
+    base,
+    owned: Object.fromEntries(owned),
+    annual,
+    fr,
+    matrix,
+    enabled,
+    pages,
+    exportable,
+    unlock,
+    exportPlans,
+    rules,
+  }
 }
 export const PolicyContext = createContext(policy('Free'))
 export const usePolicy = () => useContext(PolicyContext)

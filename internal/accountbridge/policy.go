@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/elcomware/social-studio/internal/plans"
@@ -33,6 +34,11 @@ func (b *bridge) decisions(s session, connected bool) plans.Source {
 			v.Matrix = plans.Default().Matrix
 		}
 		r := v.Matrix[tier]
+		for name := range v.activePacks(time.Now()) {
+			if r != nil {
+				r[name] = 1
+			}
+		}
 		if r != nil && !connected {
 			r["publish.automatic"] = 0
 			r["publish.now"] = 0
@@ -111,25 +117,62 @@ type editorLease struct {
 	version int64
 	tier    plans.Tier
 	until   time.Time
+	packs   map[string]time.Time
+	annual  bool
 }
 
+func (v result) activePacks(now time.Time) map[string]time.Time {
+	result := make(map[string]time.Time)
+	if !v.valid(now) || !v.Configured || !v.AnnualMode {
+		return result
+	}
+	for key, end := range v.Packs {
+		_, known := v.Matrix[plans.Free][key]
+		if known && strings.HasPrefix(key, "pack.") && end.After(now) {
+			result[key] = end
+		}
+	}
+	return result
+}
 func (l *editorLease) remember(v result, now time.Time) {
 	*l = editorLease{}
-	if !v.entitled(now) || v.Version < 1 || v.Matrix[v.Tier.Public()] == nil {
+	if v.Version < 1 || v.Matrix[v.Tier.Public()] == nil {
 		return
 	}
 	end := now.Add(15 * time.Minute)
 	if end.After(v.SessionExpiry) {
 		end = v.SessionExpiry
 	}
+	packs := v.activePacks(now)
+	for key, e := range packs {
+		if e.After(end) {
+			packs[key] = end
+		}
+	}
+	if !v.entitled(now) && len(packs) == 0 {
+		return
+	}
+	if !v.entitled(now) {
+		v.Tier = plans.Free
+	}
 	if v.Expires != nil && end.After(*v.Expires) {
 		end = *v.Expires
 	}
-	*l = editorLease{v.Matrix, v.Version, v.Tier, end}
+	*l = editorLease{v.Matrix, v.Version, v.Tier, end, packs, v.AnnualMode}
 }
 func (l editorLease) offline(s session, now time.Time) result {
-	if !l.until.After(now) || !s.Expiry.After(now) {
+	if !s.Expiry.After(now) {
 		return result{}
 	}
-	return result{Matrix: l.matrix, Version: l.version, Tier: l.tier, Activated: true, Configured: true, Expires: &l.until, SessionExpiry: s.Expiry, AccountID: s.AccountID, Email: s.Email}
+	v := result{Matrix: l.matrix, Version: l.version, Tier: plans.Free, Configured: true, SessionExpiry: s.Expiry, AccountID: s.AccountID, Email: s.Email, AnnualMode: l.annual, Packs: l.packs}
+	v.Packs = v.activePacks(now)
+	if l.until.After(now) && l.tier.Paid() {
+		v.Tier = l.tier
+		v.Activated = true
+		v.Expires = &l.until
+	}
+	if !v.Activated && len(v.Packs) == 0 {
+		return result{}
+	}
+	return v
 }

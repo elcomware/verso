@@ -154,7 +154,7 @@ function Studio() {
     show('plan')
   }
   const rights=policy(access.current,access.status.matrix,
-    access.status.signedIn && access.status.sandbox && !/^(android|ios)$/i.test(access.status.device ?? '') ? access.status.annual : undefined, p.locale === 'fr')
+    access.status.signedIn && access.status.sandbox && !/^(android|ios)$/i.test(access.status.device ?? '') ? access.status.annual : undefined, p.locale === 'fr', access.status.packs)
   const restricted = (format:string)=>!rights.exportable(format,p.pages.length)
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),

@@ -41,6 +41,8 @@ try {
       headers: { 'X-Studio-Workspace': 'fixture' },
       json: {
         accountEnabled: true,
+        annualMode: true,
+        redeem: ['mini', 'max', 'ultimate', 'pack.Product pulse'],
         accountId: 'a'.repeat(32),
         signedIn: true,
         email: 'creator@example.test',
@@ -103,6 +105,37 @@ try {
       11 + i,
     )
   }
+  let request
+  await page.route('**/api/billing/activate', (route) => {
+    request = route.request().postDataJSON()
+    return route.fulfill({
+      json: {
+        accountEnabled: true,
+        signedIn: true,
+        email: 'creator@example.test',
+        tier: 'free',
+        configured: true,
+        sandbox: true,
+        device,
+        annualMode: true,
+        redeem: ['mini', 'pack.Product pulse'],
+        matrix: { free: { 'pack.Product pulse': 0, pages: 5 } },
+        packs: { 'pack.Product pulse': new Date(Date.now() + 3500).toISOString() },
+      },
+    })
+  })
+  await page.getByLabel('Annual purchase').selectOption('pack.Product pulse')
+  const key = page.locator('.billing input[type=password]')
+  await key.fill('fixture-only')
+  await page.getByRole('button', { name: 'Link licence to account' }).click()
+  await page.getByText(/Annual pack until/).waitFor()
+  assert.deepEqual(request, { key: 'fixture-only', offer: 'pack.Product pulse' })
+  assert.equal(await key.inputValue(), '')
+  await page.locator('.plan-current').getByText('Free', { exact: true }).waitFor()
+  await page.getByTitle('Close plan').click()
+  await page.goto(app + '/?license_id=100&plan_id=13#packs')
+  await page.getByText('Annual licence', { exact: true }).waitFor()
+  await page.getByText('Annual licence', { exact: true }).waitFor({ state: 'detached' })
   device = 'android'
   await page.goto(app + '/?mobile=1#packs')
   await page.locator('.pack-store').waitFor()

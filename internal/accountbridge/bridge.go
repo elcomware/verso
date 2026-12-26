@@ -156,12 +156,26 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 	if message != "" {
 		out["error"] = message
 	}
+	if v.AnnualMode && s.valid() && v.AccountID == s.AccountID {
+		out["annualMode"] = true
+		out["packs"] = v.activePacks(time.Now())
+	}
 	if !b.config.Mobile && !b.config.Commercial && v.Sandbox && s.valid() && v.AccountID == s.AccountID {
 		listings := map[string]plans.Listing{}
+		redeem := []string{}
 		for key, l := range v.Annual {
+			if l.Valid(key) && l.Channel == b.config.Device {
+				redeem = append(redeem, key)
+			}
+			if v.Packs[key].After(time.Now()) || v.Activated && !strings.HasPrefix(key, "pack.") {
+				continue
+			}
 			if l.Valid(key) && l.Channel == b.config.Device && v.Matrix[v.Tier.Public()][key] != 1 && string(v.Tier.Public()) != key {
 				listings[key] = l
 			}
+		}
+		if len(redeem) > 0 {
+			out["redeem"] = redeem
 		}
 		if len(listings) > 0 {
 			out["annual"] = listings
@@ -244,7 +258,7 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			b.report(w, result{}, "Sign in again to open your account workspace.")
 		default:
 			lease := active.lease
-			if cached := lease.offline(active.session, time.Now()); code == 503 && cached.Activated {
+			if cached := lease.offline(active.session, time.Now()); code == 503 && (cached.Activated || len(cached.Packs) > 0) {
 				b.report(w, cached, "Offline. Temporary editing access ends at the displayed expiry.")
 				active.lease = lease
 			} else {
@@ -341,7 +355,7 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		action := strings.TrimPrefix(r.URL.Path, "/api/billing/")
-		if action == "activate" && (len(fields) != 1 || strings.TrimSpace(fields["key"]) == "") || action == "deactivate" && len(fields) != 0 {
+		if action == "activate" && ((len(fields) != 1 && (len(fields) != 2 || fields["offer"] == "" || b.config.Commercial)) || strings.TrimSpace(fields["key"]) == "") || action == "deactivate" && len(fields) != 0 {
 			fail(w, 400)
 			return
 		}

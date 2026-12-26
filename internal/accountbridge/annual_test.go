@@ -28,3 +28,19 @@ func TestAnnualChannels(t *testing.T) {
 		}
 	}
 }
+
+func TestPackOnlyLease(t *testing.T) {
+	now := time.Now()
+	s := session{AccountID: strings.Repeat("a", 32), Email: "a@test.example", Token: "abc", Expiry: now.Add(time.Hour)}
+	expiry := now.Add(time.Minute)
+	v := result{AccountID: s.AccountID, Email: s.Email, SessionExpiry: s.Expiry, Configured: true, Activated: true, Tier: plans.Max, Expires: &expiry, Version: 1, Matrix: plans.Default().Matrix, AnnualMode: true,
+		Packs: map[string]time.Time{"pack.Product pulse": now.Add(time.Hour), "publish.now": now.Add(time.Hour), "pack.Unknown": now.Add(time.Hour), "pack.The ritual": now}}
+	var l editorLease
+	l.remember(v, now)
+	if held := l.offline(s, expiry); held.Activated || held.Tier != plans.Free || len(held.Packs) != 1 || !held.Packs["pack.Product pulse"].Equal(now.Add(15*time.Minute)) {
+		t.Fatal("independent pack lease")
+	}
+	if len(l.offline(s, now.Add(15*time.Minute)).Packs) != 0 {
+		t.Fatal("stale pack")
+	}
+}

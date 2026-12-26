@@ -422,11 +422,14 @@ function PackDialog({
               <div className="pk-rights">
                 <strong>
                   {allowed
-                    ? canUse(item, 'Free', rights.matrix)
-                      ? 'Free to use'
-                      : previewPlan
-                        ? 'Available in your ' + currentPlan + ' preview'
-                        : 'Included in your ' + currentPlan + ' plan'
+                    ? rights.owned['pack.' + item.name]
+                      ? 'Annual pack · ' +
+                        new Date(rights.owned['pack.' + item.name]).toLocaleDateString()
+                      : canUse(item, 'Free', rights.matrix)
+                        ? 'Free to use'
+                        : previewPlan
+                          ? 'Available in your ' + currentPlan + ' preview'
+                          : 'Included in your ' + currentPlan + ' plan'
                     : rights.matrix
                       ? 'Available plans · ' + rights.unlock('pack.' + item.name)
                       : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
@@ -439,7 +442,11 @@ function PackDialog({
                     ? 'Install to pin this style in Carousel and Infographic on this device.'
                     : 'You can still preview and save the pack.'}
                 <span>
-                  Built into Studio. No separate purchase.{' '}
+                  {rights.owned['pack.' + item.name]
+                    ? 'Separate annual licence. '
+                    : rights.annual?.['pack.' + item.name]
+                      ? 'Available separately each year. '
+                      : 'Built into Studio. '}
                   {item.sector === 'Technology'
                     ? 'Original dashboard illustrations use sample data.'
                     : 'Replace sample photos before publishing.'}
@@ -511,7 +518,12 @@ export function PackStore(props: Props) {
           ))}
         </div>
       </div>
-      <Organisation open={props.open} shelf={section} query={query} hidden={tier !== 'All plans' || sector !== 'All industries'} />
+      <Organisation
+        open={props.open}
+        shelf={section}
+        query={query}
+        hidden={tier !== 'All plans' || sector !== 'All industries'}
+      />
       {section === 'All packs' && !filtered && <PackOffers />}
       <div className="pk-filters">
         <label className="pk-search">
@@ -564,7 +576,11 @@ export function PackStore(props: Props) {
                   <b>{p.name}</b>
                   <span className={'pk-tier ' + p.plan}>
                     {!allowed && <LockKeyhole />}
-                    {rights.matrix ? rights.unlock('pack.' + p.name) : p.plan}
+                    {rights.owned['pack.' + p.name]
+                      ? 'Annual licence'
+                      : rights.matrix
+                        ? rights.unlock('pack.' + p.name)
+                        : p.plan}
                   </span>
                 </span>
                 <small>

@@ -16,7 +16,7 @@ type Props = {
   compact?: boolean
 }
 export function PlanList({ current, preview, compact = false }: Props) {
-  const { matrix } = usePolicy()
+  const { base: matrix } = usePolicy()
   return (
     <section className={'studio-plans' + (compact ? ' is-compact' : '')} aria-label="Plan comparison">
       {plans.map((name) => {

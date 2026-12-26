@@ -43,6 +43,8 @@ type remote struct {
 }
 
 type result struct {
+	Packs         map[string]time.Time     `json:"packs"`
+	AnnualMode    bool                     `json:"annualMode"`
 	Annual        map[string]plans.Listing `json:"annual"`
 	Matrix        plans.Matrix             `json:"matrix"`
 	Version       int64                    `json:"policyVersion"`

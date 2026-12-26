@@ -2585,15 +2585,15 @@
         "id": "M30",
         "title": "Annual Freemius checkout by offer",
         "stories": "EW-101, EW-102, EW-105, EW-131, EW-135",
-        "status": "Active",
+        "status": "Blocked",
         "check": "Each paid plan and separately sold pack maps to its own validated annual offer. Check annual disclosures, correct checkout destination, emailed key handling and closed sales on unapproved channels. No activation from a redirect. Server race tests cover operator-only sandbox configuration, price drift, invalid terms and channels. The 320px pack-offers browser fixture captured the destinations for three plans and one independent pack without navigation. The redirect stayed Free, a simulated Android client hid listings and malformed offers were excluded. Dashboard required sign-in. No provider session, email, charge or store approval verified."
       },
       {
         "id": "M31",
         "title": "Account activation and expiry",
         "stories": "EW-106, EW-107, EW-110, EW-132, EW-133, EW-134",
-        "status": "Backlog",
-        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts."
+        "status": "Review",
+        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price, monthly and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. Signed events, real sandbox email and purchases, durable offline restoration and devices remain pending."
       },
       {
         "id": "M32",

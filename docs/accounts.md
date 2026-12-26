@@ -2,7 +2,20 @@
 
 Sign in with the billing email on each device. Link one eligible Freemius key from a desktop or direct web client. Other clients recover Pro at sign-in or on the next account refresh. Logging out revokes only that session. Unlinking affects every device but leaves the vendor subscription intact.
 
-The account host owns identity and plan data. Each Go client keeps a separate local workspace and communicates with the host for the user. Projects, brand kits, queues and social credentials stay local. The current web preview serves one local workspace session per process. Do not expose that preview as a multi-user site. Hosted browser isolation, project sync, store receipt validation and store distribution remain separate work.
+The account host stores identity, plan data and projects you explicitly enable. Each Go client keeps a separate workspace per account. The browser preview serves a single workspace session per process. Keep it on loopback. Hosted multi-user browser sessions, store receipt validation and store distribution remain open.
+
+## Continue a project on another device
+
+The private alpha has no deployed account service. For a test on one Linux machine, run `./try-shared-account --desktop` from the extracted package or follow the instructions below. Separate physical devices require the same reachable HTTPS account host and email delivery. A phone cannot use the computer's loopback address.
+
+1. In **Settings → Account**, use **Connect account server** if your operator supplied a private server. Sign in with the same email on both installations. Each needs its own code.
+2. Open a project in the signed-in profile. Tap its title and choose **Sync project**. Check the account, estimated size and contents. Closing the dialog keeps a local project local. Choose **Enable sync** to upload this project and its future saved changes.
+3. On the second device choose **Settings → Account → Manage account → Sync now**. Open the design in **Projects**. Save a change and repeat **Sync now** on the first device.
+4. If a save is pending, reconnect and use **Retry sync**. If two devices edited the same revision, choose **Sync now** to preserve both versions and review them. **Pause on this device** leaves the stored account copy in place.
+
+The 16 MiB project document can include pages, English and French text, layer positions, embedded images, colours, logos, clip timing and posters. Relink original footage in **Video** on the receiving device. Embedded clip audio is not imported. Soundtracks, private notes, brand kits, publishing queues and credentials remain local.
+
+Guest projects stay on the device. Without a shared server, export an editable JSON project, transfer the file privately and import it from Home on the other installation. This also lets you copy a guest design into a signed-in profile.
 
 ## Try it locally
 

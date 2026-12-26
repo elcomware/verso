@@ -337,8 +337,9 @@
       "points": 5,
       "dependencies": "EW-009",
       "acceptance": "Move, rotate, align, distribute, lock and group objects. Keyboard nudging and numeric position fields agree after undo and redo.",
-      "status": "Active",
-      "evidence": "The page-level copy offset cannot demonstrate independent transforms, grouping or numeric and keyboard parity."
+      "status": "Review",
+      "evidence": "Single-level named folders, duplicate, copy, paste and movement persist. Eight rotated grips, object alignment and undo passed. Review distribution and parity between numeric fields and keyboard nudges.",
+      "verification": "folders.e2e.mjs, geometry.e2e.mjs, editor-acceptance.e2e.mjs and layers.test.mjs"
     },
     {
       "id": "EW-012",
@@ -351,7 +352,8 @@
       "dependencies": "EW-009",
       "acceptance": "Set size, tracking, weight, spacing and alignment. EN and FR labels switch without losing text. Warn on missing glyphs and overset text.",
       "status": "Backlog",
-      "evidence": "Size, alignment, overflow and separate EN/FR fields exist. Complete tracking, line spacing, weight and missing-glyph warnings."
+      "evidence": "Proportional type resize, auto sizing, alignment, colour, text frame fill and separate English and French content passed. Full typography, overset and missing glyph warnings remain open.",
+      "verification": "geometry.e2e.mjs, phone-paint.e2e.mjs, editor-acceptance.e2e.mjs"
     },
     {
       "id": "EW-013",
@@ -416,7 +418,8 @@
       "dependencies": "EW-011, EW-016",
       "acceptance": "Change geometry, colour role, scale, intensity, anchor and seed. A saved seed reproduces the same layers after restart and export.",
       "status": "Backlog",
-      "evidence": "Saved pattern, tone and scale control repeatable renders. Add geometry, intensity, anchor and seed controls with restart tests."
+      "evidence": "Backgrounds supports custom page colours, template cover visibility and applying a colour to all pages. Pattern generation, intensity, anchor and seed controls need more tests.",
+      "verification": "phone-paint.e2e.mjs and alpha7-verification.md"
     },
     {
       "id": "EW-018",
@@ -601,7 +604,8 @@
       "dependencies": "EW-006, EW-023",
       "acceptance": "Load older projects with default timing. A scene stores duration, layer start and end, transition, easing and frame rate without losing page order.",
       "status": "Backlog",
-      "evidence": "Page timing and order persist. Add layer ranges, transitions, easing, frame rate and legacy timing tests."
+      "evidence": "Saved clip timing, speed, page order, split scenes and relinking passed. Review legacy timing, transitions, easing and frame rate.",
+      "verification": "timing.e2e.mjs and alpha7-verification.md"
     },
     {
       "id": "EW-032",
@@ -678,8 +682,9 @@
       "points": 5,
       "dependencies": "EW-032, EW-036",
       "acceptance": "Trim, split, crop and reorder clips. Set overlay timing, transition and cover frame. On reopening, every cut remains in place.",
-      "status": "Active",
-      "evidence": "No persisted trim, split, overlay and cover-frame controls for source clips."
+      "status": "Review",
+      "evidence": "Trim, split, undo, relink, playback speed and saved cuts passed with real silent footage and MP4 inspection. Review clip-specific crop, reorder, transitions and cover frame choice. Embedded source audio is not imported.",
+      "verification": "timing.e2e.mjs, motion-audio.e2e.mjs, phone-paint.e2e.mjs and ffprobe"
     },
     {
       "id": "EW-038",
@@ -860,8 +865,9 @@
       "points": 3,
       "dependencies": "EW-046, EW-048",
       "acceptance": "Create local-only and shared campaigns. Explain which assets will upload, estimate bytes and allow a user to cancel before transmission.",
-      "status": "Active",
-      "evidence": "No explicit opt-in sync with upload inventory, size estimate and cancellation."
+      "status": "Done",
+      "evidence": "New and guest projects remain local. Two signed-in clients verified opt-in per design, a size estimate and an asset list. Cancelling left the server empty. Enabling sync transferred the selected design and allowed an edit back to the first device.",
+      "verification": "project_sync_test.go and frontend/tests/accounts.e2e.mjs with an isolated account service"
     },
     {
       "id": "EW-052",
@@ -886,8 +892,9 @@
       "points": 5,
       "dependencies": "EW-047, EW-052",
       "acceptance": "Replay offline edits twice without duplicate versions. A stale base revision returns a conflict and never silently replaces server work.",
-      "status": "Backlog",
-      "evidence": "Go save rejects stale revisions and keeps the last good document. Offline outbox replay remains."
+      "status": "Done",
+      "evidence": "Offline saves survived restart, repeated replay and a lost acknowledgement without duplicate cloud versions. A stale save preserved the remote revision. Explicit refresh kept a conflict copy. Pause and deletion tests passed.",
+      "verification": "project_sync_test.go with separate Go clients, real private account storage and simulated transport interruption"
     },
     {
       "id": "EW-054",
@@ -1192,7 +1199,8 @@
       "dependencies": "EW-003, EW-010, EW-049, EW-065",
       "acceptance": "Check launch, memory, offline recovery, playback and native sharing on Android and iOS devices. Compare browser behaviour on the same hardware.",
       "status": "Blocked",
-      "evidence": "Android alpha.6 built on Wails 3.2.0. Verified APK signing, permissions, 16 KiB alignment and both Android libraries. Three phone-size browser passes covered touch, save, reload and simulated PNG handoff. Physical Android and iOS launch, recovery, performance, playback and native sharing remain open. See docs/alpha-testing.md."
+      "evidence": "One Wails 3.2.0 alpha.7 APK contains ARMv7 and ARM64. Android 12 signature checks and phone-sized browser tests passed. Installation, launch, memory, playback, offline recovery and native sharing need hardware on both platforms.",
+      "verification": "alpha7-verification.md, android.e2e.mjs and phone-paint.e2e.mjs"
     },
     {
       "id": "EW-077",
@@ -1335,7 +1343,8 @@
       "dependencies": "EW-080, EW-083, EW-084, EW-086",
       "acceptance": "Check text, page order, versions, approvals, access, media and receipts across the Go server, Wails desktops and both native phone builds.",
       "status": "Backlog",
-      "evidence": "No end-to-end campaign with consistent revisions, access and receipts on all six targets."
+      "evidence": "Two authenticated browser profiles and Go clients representing Android, Linux and web exchanged edits. Relinked video in a second profile. Native hardware, approvals, receipts and all-target parity are open.",
+      "verification": "project_sync_test.go, accounts.e2e.mjs, timing.e2e.mjs"
     },
     {
       "id": "EW-088",
@@ -1348,7 +1357,8 @@
       "dependencies": "EW-079, EW-087",
       "acceptance": "Use GitHub Actions to test Android and iOS upgrades. Verify signatures, privacy declarations and recovery. Record store review separately.",
       "status": "Backlog",
-      "evidence": "Android alpha.6 uses a development signature verified with apksigner. Persistent release keys, signed Android and iOS upgrades, privacy and recovery checks remain open."
+      "evidence": "Android alpha.7 has the same local development certificate as the earlier local download. No on-device upgrade has been confirmed. Release key management, store signing and recovery checks remain open.",
+      "verification": "alpha7-verification.md and apksigner API 31 and 32"
     },
     {
       "id": "EW-089",
@@ -1684,8 +1694,8 @@
       "dependencies": "EW-095, EW-111",
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
-      "evidence": "One editing shell. Templates, brand, caption, packs and resize use the active canvas or timeline. Review every command with creators.",
-      "verification": "unified, canvas and editor-acceptance browser tests"
+      "evidence": "The same editor now exposes Backgrounds, Video, selection paint, folders, copy and page deletion. Back controls and narrow layouts passed browser checks. Complete the remaining action review with creators.",
+      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs"
     },
     {
       "id": "EW-114",
@@ -1712,8 +1722,8 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
-      "evidence": "Tested first use, manual scheduling, 7 export formats, editor shortcuts, mobile width and Linux save and close. Physical devices and both language journeys remain to review.",
-      "verification": "Linux alpha.6 record and 18 browser suites"
+      "evidence": "Linux app launched from the extracted ZIP. Checked narrow phone controls, simulated Android sharing, keyboard navigation, saves and export. Complete multilingual and native window flows on actual devices.",
+      "verification": "alpha7-verification.md and alpha6-verification.md"
     },
     {
       "id": "EW-116",
@@ -2071,7 +2081,7 @@
   "audit": {
     "date": "2026-12-26",
     "foundationCommit": "3ae5347",
-    "basis": "Linux engineering acceptance, 26 December 2026. beforeLinux retains the alpha.3 totals. Earlier phase counts are historical. Original acceptance criteria and estimates are unchanged. Sprint sign-off, live services and release approval are separate decisions.",
+    "basis": "Private alpha.7 engineering acceptance, 26 December 2026. See docs/alpha7-verification.md. Earlier counts are historical. Original acceptance criteria and estimates are unchanged. Sprint sign-off, live services and release approval are separate decisions.",
     "statuses": {
       "Backlog": "Waiting, including paused work with evidence retained.",
       "Active": "Being implemented or tested in this checkpoint.",
@@ -2159,13 +2169,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 82,
-        "Active": 3,
-        "Review": 4,
+        "Backlog": 81,
+        "Active": 0,
+        "Review": 6,
         "Blocked": 9,
-        "Done": 37
+        "Done": 39
       },
-      "donePoints": 157
+      "donePoints": 165
     },
     "beforeLinux": {
       "sprints": 27,
@@ -2287,8 +2297,8 @@
         "title": "Motion editor",
         "status": "Review",
         "acceptance": "Trim a clip, edit titles, adjust audio and compare timing, sound and output with the 05-Motion preview.",
-        "evidence": "Project, Stock and Saved open from Motion. Tested return to Canvas, 150 H.264 frames, two seconds with audio, mute and restart. Native encoding and video trimming still need review.",
-        "verification": "motion-audio.e2e.mjs and FFmpeg. No native AAC claim."
+        "evidence": "Real silent clip trim, speed, split, persisted timing, relink, narrow playback and MP4 output passed. Separate soundtrack controls tested. Native codecs, source audio and visual review remain open.",
+        "verification": "timing.e2e.mjs, motion-audio.e2e.mjs, phone-paint.e2e.mjs, ffprobe"
       },
       {
         "id": "UX-06",
@@ -2327,16 +2337,16 @@
         "title": "Shared subscription access",
         "status": "Blocked",
         "acceptance": "Check Free, Starter and Pro pack access on desktop, web and mobile with one account. Confirm access after downgrade.",
-        "evidence": "Guest and two account profiles passed isolation and restart checks across two web clients. Live billing, Starter mapping and physical device restoration remain open.",
-        "verification": "accounts.e2e.mjs and access.e2e.mjs use local test identities and simulated billing."
+        "evidence": "Guest isolation, project consent and same-account handoff passed in private fixtures. Live billing, Starter mapping, downgrade and physical restoration remain open.",
+        "verification": "accounts.e2e.mjs, access.e2e.mjs and project_sync_test.go using private fixtures"
       },
       {
         "id": "UX-11",
         "title": "Linux and web acceptance",
         "status": "Review",
         "acceptance": "Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences.",
-        "evidence": "18 browser suites, 196 layout cases and all 16 ZIP checksums passed. Extracted Linux desktop saved, exported a PNG and closed normally. Final visual approval and physical device checks remain.",
-        "verification": "Application 48461d5. See alpha6-verification.md."
+        "evidence": "23 browser suites and 196 layout cases passed across local runs. Checked the packaged Linux files and launched the extracted Wails desktop. Final visual comparison and hardware checks remain.",
+        "verification": "Application efb6ff9 and acceptance scripts 48e2dda. See alpha7-verification.md."
       }
     ],
     "summary": {
@@ -2352,55 +2362,55 @@
   },
   "deviceSprint": {
     "scope": "Private alpha.7",
-    "baseline": "Continue the public edition reviews and baseline stories. Count only verified acceptance criteria.",
+    "baseline": "See [alpha.7 verification](alpha7-verification.md) for evidence and limitations. These focused checks do not close the broader baseline stories. M07 awaits installation and launch on the physical itel P40.",
     "work": [
       {
         "id": "M01",
         "title": "Layer editing and folders",
         "stories": "EW-011, EW-093",
-        "status": "Backlog",
+        "status": "Done",
         "check": "Duplicate, copy and paste between pages. Group, rename, move together, ungroup and undo."
       },
       {
         "id": "M02",
         "title": "Frame geometry and crop",
         "stories": "EW-011, EW-012",
-        "status": "Backlog",
+        "status": "Done",
         "check": "Drag eight handles on rotated text and photos. Crop interactively. Check alignment and export."
       },
       {
         "id": "M03",
         "title": "Page, type and layer paint",
         "stories": "EW-017, EW-113",
-        "status": "Backlog",
+        "status": "Done",
         "check": "Find Backgrounds, use hex colours and apply to text, frame, shape, page or all pages."
       },
       {
         "id": "M04",
         "title": "Navigation and pages",
         "stories": "EW-113, EW-115",
-        "status": "Backlog",
+        "status": "Done",
         "check": "Check back controls and phone actions. Delete from the page strip, confirm, undo, protect last page."
       },
       {
         "id": "M05",
         "title": "Video tools",
         "stories": "EW-031, EW-037, UX-05",
-        "status": "Backlog",
+        "status": "Done",
         "check": "Add a real clip, trim, preview, split, reopen and export. Verify narrow screens."
       },
       {
         "id": "M06",
         "title": "Shared account projects",
         "stories": "EW-051, EW-053, EW-087",
-        "status": "Backlog",
+        "status": "Done",
         "check": "Keep projects private by default. Sign in to multiple clients, sync by choice, handle offline edits and conflicts."
       },
       {
         "id": "M07",
         "title": "Private test build",
         "stories": "EW-076, EW-088, UX-11",
-        "status": "Backlog",
+        "status": "Review",
         "check": "Verify signed upgrade, direct Android delivery, browser and Linux package checks. Record physical tests separately."
       }
     ]

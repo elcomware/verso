@@ -1,5 +1,7 @@
 # Social Studio Scrum audit
 
+**Alpha.7 private test**  See [current evidence](alpha7-verification.md), the [device checklist](pro-sprint.md) and [backlog](backlog.json). EW-051 and EW-053 passed private acceptance. Six of the seven device work items passed their scoped checks. M07 awaits physical installation and launch. The baseline now has 39 of 135 stories done. This is a test build.
+
 **Alpha.6 update**  The audit below records alpha.4. See [the current board](backlog.json) and [alpha.6 review](alpha6-verification.md) for subsequent changes. EW-113, EW-115 and EW-118 are in review. The approved editor supersedes the earlier switchable appearance controls.
 
 **26 December 2026 · 1.0.0-alpha.4 · Linux testing**

@@ -30,7 +30,7 @@ The browser editor still runs on loopback, one active account per process. Do no
 
 ## Local work and privacy
 
-- Guest work stays in the existing database. Signed-in profiles use separate SQLite files per service origin and account ID. Projects, imported packs, brand kits and pending deliveries stay local. They do not sync across devices.
+- Guest work stays in the existing database. Signed-in profiles use separate SQLite files per service origin and account ID. Only projects with explicit sync consent travel across installations. [Project handoff](accounts.md#continue-a-project-on-another-device) covers scope, conflicts and offline use.
 - The Go host saves a token in `accounts/<origin-hash>/device-session.json` under the private app data directory. The directory and file have owner-only permissions on Unix. Windows relies on the user's profile ACL. The file contains a bearer credential in plaintext. Exclude it from backups, support bundles and exports. Use separate OS logins on shared hardware and one running instance per data directory. Platform keychain integration remains a release hardening task.
 - A service outage pauses Pro operations. An unexpired profile can keep editing locally. A rejected or expired session returns to the guest workspace on refresh. Signing out removes the local token even if the service cannot be reached. In that case remote revocation is unconfirmed.
 - Store clients can retrieve their existing plan. The bridge blocks key activation and unlinking on Android and iOS and omits checkout URLs. Direct commercial clients accept a Freemius checkout URL from the configured account service.
@@ -54,6 +54,12 @@ Begin with `GET /api/billing`. Save its non-secret `X-Studio-Workspace` response
 | POST /api/billing/deactivate | empty object | Unlink it across all devices |
 
 Success returns a billing summary. The browser receives display fields and plan status. Service tokens stay in the Go process and private device storage. Errors use a local message.
+
+## Project sync
+
+The local editor uses the same workspace header for project requests. `GET /api/project-sync/{id}` reads the current revision, estimated bytes, enabled flag and sync state. It does not grant permission. Send `POST /api/project-sync/{id}` with `{"revision":1,"enabled":true}` using the reviewed local revision to opt in. Pass false to pause. Refresh the estimate after a stale revision error. `POST /api/project-sync` with `{}` reconciles the active account and preserves conflicts. Inspect `X-Studio-Sync` for local, pending, synced or conflict status.
+
+The Go client calls the authenticated account service. `GET /v1/projects` lists revisions and deletion markers for the signed-in owner. `GET /v1/projects/{id}` reads a document. PUT and DELETE require a numeric `If-Match` cloud revision, initially zero for creation. Keep local and cloud revisions distinct. A stale client cannot replace a newer cloud version.
 
 ## Verification
 

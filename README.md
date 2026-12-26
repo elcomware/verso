@@ -1,6 +1,6 @@
 # Social Studio
 
-**1.0.0-alpha.6 · private test build**
+**1.0.0-alpha.7 · private test build**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -8,7 +8,7 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 ## Try it locally
 
-This checkpoint targets Linux x86-64. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.7 verification](docs/alpha7-verification.md) for package hashes and the limits of the phone tests. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
 
 From source, use Go 1.26.x, Node 22.18+ or 24 and npm.
 
@@ -27,7 +27,7 @@ The Go binary embeds the built editor. Rebuild it after changes. Follow the [bui
 
 The canvas and motion timeline share a project, header, undo history, image sources and export tools. Older `#advanced` bookmarks and the desktop post shortcut open the current canvas. Tools stay beside the design. Workspace settings control local preferences. Account settings show the profile and plan. A shared design opens as an independent copy.
 
-To find a photograph, use **Find free images** on Home or **Free images** in the editor. Clear **All available sources** and check **Openverse** for a single-service search. See the [Linux test record](docs/alpha6-verification.md) for live results and known gaps.
+To find a photograph, use **Find free images** on Home or **Free images** in the editor. Clear **All available sources** and check **Openverse** for a single-service search. See the [image provider guide](docs/online-media.md) for availability and known gaps.
 
 ## First design
 
@@ -36,10 +36,14 @@ Start at the public landing page and choose **Start designing**. Home opens rece
 Use **Infographics → Paste list** with one step per line and a vertical bar between the title and detail. Change the order, replace the cover and convert the result into a carousel. Open it in the editor to make a saved project. **Industry packs** groups designs by sector, speciality and proposed plan.
 
 1. Choose **Blank** or an editable starter. Open **Brand** to customise your colours, type and optional logo. Choose **Apply theme** for the open design or **Save as default** for future projects. Double-click a headline to type and select a word to format it. Change the language to edit the second version. Copy is independent across languages.
-2. Use **Insert** for objects and **Layers** to select covered content. Select a photograph to replace it or adjust its zoom and crop. Find photo backgrounds, patterns and imported packs under **Insert → Browse backgrounds**. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
-3. Duplicate a page to make a carousel. Set each scene's duration, reorder and preview. Page count is limited to 20 and the whole editable document to 16 MiB including images.
+2. Use **Insert** for objects and **Layers** to select covered content. Select a photograph to replace it or adjust its zoom and crop. Open **Backgrounds** for page colour, photos, patterns or packs. The Fill inspector controls type colour and the text frame separately. Copy and paste layers between pages or group them into a named folder. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
+3. Use the trash icon beside the page thumbnails to delete a page. Duplicate a page to make a carousel. Open **Video** to import a clip, trim its start and length, adjust speed and play it. Reconnect the original file on another device. Set each scene's duration, reorder and preview. Page count is limited to 20 and the whole editable document to 16 MiB including images.
 4. Export the current page as PNG, JPEG or WebP. Export all pages as a raster PDF, a ZIP of PNGs, JPEGs, copy and a manifest, editable JSON or H.264 MP4 with optional audio. Soundtracks are stored on this device and are excluded from editable JSON. Video depends on local WebCodecs support. Start with a short project.
 5. Review caption and alt text for the selected page before scheduling. Editing a headline does not rewrite your caption. A schedule freezes the image and copy at approval time. Use the queue to check or cancel a delivery.
+
+## Continue on another installation
+
+For now, transfer an editable JSON file privately and import it from Home. The [private account test](docs/accounts.md#continue-a-project-on-another-device) supports opt-in sync with a configured account host. Open the design title, choose **Sync project**, review the contents and choose **Enable sync**. On the other signed-in client use **Manage account → Sync now**. Relink video sources separately. No shared host has been deployed.
 
 ## Personalisation and licensing
 

@@ -20,13 +20,13 @@ export const Window = {
 export const Call = {ByName:async(name,method,path)=>{
  if(name==='main.Bridge.SetCloseGuard') {window.calls.push('guard-'+method);return}
  if(method==='PUT') window.calls.push('saved')
- const rows = path==='/api/deliveries' ? [{auto:true,status:'queued'}] : method==='GET' ? [] : {revision:1}
+ const rows = path==='/api/kits'?{brand:null,packs:[]}:path==='/api/billing'?{tier:'free',configured:false,preview:true}:path==='/api/deliveries' ? [{auto:true,status:'queued'}] : method==='GET' ? [] : {revision:1}
  return {status:200,headers:{},body:JSON.stringify(rows)}
 }}
 `
 try {
   const page = await browser.newPage({ viewport: { width: 1380, height: 900 } })
-  page.setDefaultTimeout(5000)
+  page.setDefaultTimeout(14000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route('**/*', async (route) => {

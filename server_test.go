@@ -197,6 +197,7 @@ func TestWebLocalAccess(t *testing.T) {
 }
 
 func TestCommercialAccessBoundary(t *testing.T) {
+	t.Setenv("STUDIO_FREEMIUS_PACKS", `[{"name":"Edition 1","product":1,"plan":2}]`)
 	t.Setenv("STUDIO_FREEMIUS_PRODUCT_ID", "")
 	t.Setenv("STUDIO_FREEMIUS_PRO_PLAN_IDS", "")
 	t.Setenv("STUDIO_FREEMIUS_SANDBOX", "true")
@@ -212,6 +213,10 @@ func TestCommercialAccessBoundary(t *testing.T) {
 		}
 	}
 	get(local)
+	catalog := serveWeb(t, local, browserRequest("GET", "/api/pack-catalog", ""), 200)
+	if strings.Contains(catalog.Body.String(), "checkout.freemius.com") == allowPreview {
+		t.Fatal("catalog exposure does not match build channel")
+	}
 	if status.Preview != allowPreview || status.Configured || status.Tier != "free" {
 		t.Fatal(status)
 	}

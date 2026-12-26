@@ -1,3 +1,4 @@
+import { neutral, withBrand, validBrand, validBackground, type Brand, type Background } from './brand.ts'
 import { validLayers, type Layer } from './layers.ts'
 import { artNames } from './art.ts'
 export type Copy = {
@@ -9,6 +10,8 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  brand?: Brand
+  background?: Background
   layers?: Layer[]
   id: string
   style: number
@@ -46,7 +49,7 @@ export function id() {
     n.toString(16).padStart(8, '0'),
   ).join('')
 }
-const copy = (label: string, title: string, body: string, footer = 'elcomware.com'): Copy => ({
+const copy = (label: string, title: string, body: string, footer = ''): Copy => ({
   label,
   title,
   body,
@@ -56,16 +59,16 @@ const copy = (label: string, title: string, body: string, footer = 'elcomware.co
 })
 export const templates = [
   {
-    name: 'Studio introduction',
+    name: 'Announcement',
     en: copy(
-      'DESIGN & TECHNOLOGY',
-      'Built for how\nyou work.',
-      'Custom digital tools that make everyday work easier.',
+      'ANNOUNCEMENT',
+      'A new chapter\nbegins.',
+      'Share what’s changing and why it matters to your audience.',
     ),
     fr: copy(
-      'DESIGN & TECHNOLOGIE',
-      'Pensé pour\nvotre façon\nde travailler.',
-      'Des outils numériques sur mesure pour simplifier votre quotidien.',
+      'ANNONCE',
+      'Un nouveau\nchapitre.',
+      'Présentez les nouveautés et ce qu’elles changent pour votre public.',
     ),
   },
   {
@@ -134,36 +137,39 @@ export const templates = [
     ),
   },
 ]
-export function makePage(index = 0): Page {
+export function makePage(index = 0, brand: Brand = neutral): Page {
   const t = templates[index]
-  return {
-    id: id(),
-    style: 6 + index,
-    light: index % 2 === 1,
-    accent: 'gold',
-    picture: '',
-    zoom: 100,
-    shade: 65,
-    x: 8,
-    y: 31,
-    size: 98,
-    align: 'left',
-    logo: 'full',
-    duration: 5,
-    en: { ...t.en },
-    fr: { ...t.fr },
-  }
+  return withBrand(
+    {
+      id: id(),
+      style: [10, 7, 8, 9, 6, 11][index],
+      light: index % 2 === 1,
+      accent: 'gold',
+      picture: '',
+      zoom: 100,
+      shade: 65,
+      x: 8,
+      y: 31,
+      size: 98,
+      align: 'left',
+      logo: 'full',
+      duration: 5,
+      en: { ...t.en },
+      fr: { ...t.fr },
+    },
+    brand,
+  )
 }
-export function createProject(): Project {
+export function createProject(brand: Brand = neutral): Project {
   return {
     schema: 2,
     id: id(),
-    name: 'Elcomware introduction',
+    name: 'Untitled post',
     revision: 0,
     updated: new Date().toISOString(),
     locale: 'en',
     format: 'portrait',
-    pages: [makePage()],
+    pages: [makePage(0, brand)],
   }
 }
 export function clonePage(page: Page) {
@@ -187,6 +193,11 @@ export function importProject(text: string): Project {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))
       throw Error('Invalid page identifier.')
     ids.add(pg.id)
+    if (
+      (pg.brand !== undefined && !validBrand(pg.brand)) ||
+      (pg.background !== undefined && !validBackground(pg.background))
+    )
+      throw Error('Invalid embedded theme or background.')
     if (!validLayers(pg)) throw Error('Invalid text formatting or layer geometry.')
     if (
       typeof pg.light !== 'boolean' ||

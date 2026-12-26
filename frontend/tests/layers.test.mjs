@@ -10,6 +10,8 @@ test('a legacy document imports as a new editable project, preserving the origin
   const legacy = createProject()
   legacy.schema = 1
   legacy.revision = 12
+  delete legacy.pages[0].brand
+  legacy.pages[0].logo='full'
   legacy.pages[0].style = 5
   const copy = portable(legacy)
   assert.equal(copy.schema, 2)

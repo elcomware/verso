@@ -40,3 +40,33 @@ test('unsafe or incompatible project data fails before entering the editor', () 
   p.pages.push(p.pages[0])
   assert.throws(() => importProject(JSON.stringify(p)))
 })
+
+test('new projects are neutral and personal kit snapshots keep projects independent', async () => {
+  const { neutral, withBrand } = await import('../src/brand.ts')
+  for (const i of templates.keys()) {
+    const p = makePage(i)
+    assert.equal(p.logo, 'none')
+    assert.ok(!JSON.stringify(p).toLowerCase().includes('elcomware'))
+    assert.equal(p.en.footer, '')
+    assert.equal(p.fr.footer, '')
+  }
+  const pg = makePage()
+  const branded = withBrand(pg, { ...neutral, name: 'My own label', ink: '#261223' })
+  branded.layers = [
+    { id: 'footer', kind: 'text', field: 'footer', runs: { en: [{ from: 3, to: 7, italic: true }] } },
+  ]
+  const next = withBrand(branded, { ...neutral, name: 'XX' })
+  assert.equal(next.en.footer, 'XX')
+  assert.equal(next.layers[0].runs.en, undefined)
+  assert.equal(branded.en.footer, 'My own label')
+  assert.equal(pg.en.footer, '')
+  for (const patch of [
+    { brand: { ...neutral, logo: 'https://invalid.tld/logo.png' } },
+    { background: { name: 'x', src: 'data:image/svg+xml,<svg/>' } },
+    { brand: { ...neutral, font: 'remote' } },
+  ]) {
+    const doc = createProject()
+    Object.assign(doc.pages[0], patch)
+    assert.throws(() => importProject(JSON.stringify(doc)))
+  }
+})

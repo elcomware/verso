@@ -15,6 +15,7 @@ import (
 )
 
 type status struct {
+	Checkout   string     `json:"checkout,omitempty"`
 	Tier       string     `json:"tier"`
 	Configured bool       `json:"configured"`
 	Sandbox    bool       `json:"sandbox"`
@@ -79,7 +80,7 @@ func register(mux *http.ServeMux, db *sql.DB, transport http.RoundTripper) (*ser
 // All state transitions, including the network round trip, share the service
 // lock. No SQLite transaction is held during a call to the provider.
 func (s *service) status() status {
-	v := status{Tier: "free", Configured: s.api.product > 0, Sandbox: s.api.sandbox,
+	v := status{Checkout: s.api.checkout, Tier: "free", Configured: s.api.product > 0, Sandbox: s.api.sandbox,
 		Activated: s.c.Install > 0, NeedsKey: s.c.Install > 0 && s.c.Key == ""}
 	if s.checkErr != nil {
 		v.Error = s.checkErr.Error()

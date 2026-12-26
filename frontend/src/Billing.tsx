@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X } from 'lucide-react'
-import { studioFetch, native, desktop } from './platform'
+import { studioFetch, native, desktop, openCheckout, validCheckout } from './platform'
 import './billing.css'
 type Status = {
+  checkout?: string
   tier: 'free' | 'pro'
   configured: boolean
   activated?: boolean
@@ -85,6 +86,7 @@ export function PlanButton({ access, open }: { access: Access; open: () => void 
 export function PlanDialog({ access, close }: { access: Access; close: () => void }) {
   const { status: s, label, check, pending, reason } = access
   const [key, write] = useState('')
+  const [checkoutError, fail] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const node = dialog.current!
@@ -127,12 +129,12 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
         </thead>
         <tbody>
           <tr>
-            <th>Design tools & backgrounds</th>
+            <th>Tools & built-in backgrounds</th>
             <td>All</td>
             <td>All</td>
           </tr>
           <tr>
-            <th>New carousel pages</th>
+            <th>Carousel length</th>
             <td>Up to 5</td>
             <td>Up to 20</td>
           </tr>
@@ -159,6 +161,17 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
       </small>
       {s.configured && (!native || desktop) && (
         <>
+          {!s.activated && !s.sandbox && s.checkout && validCheckout(s.checkout) && (
+            <button
+              className="lineBtn"
+              onClick={() =>
+                void openCheckout(s.checkout!).catch(() => fail('Could not open your browser.'))
+              }
+            >
+              Review Pro prices on Freemius ↗
+            </button>
+          )}
+          {checkoutError && <p role="alert">{checkoutError}</p>}
           {s.activated && !s.needsKey ? (
             <button className="lineBtn" disabled={pending} onClick={() => void check('deactivate')}>
               Deactivate this installation

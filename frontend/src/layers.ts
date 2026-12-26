@@ -27,7 +27,7 @@ export type Layer = Emphasis & {
 }
 export const fields: Field[] = ['label', 'title', 'body', 'footer']
 const original: Layer[] = [
-  { id: 'brand', kind: 'brand', name: 'Elcomware' },
+  { id: 'brand', kind: 'brand', name: 'Logo' },
   ...fields.map(
     (field, i): Layer => ({
       id: field,

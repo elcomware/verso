@@ -119,9 +119,7 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
       y: text ? 0.68 : 0.36,
       w: text ? 0.75 : 0.34,
       h: kind === 'line' ? 0.005 : kind === 'ellipse' ? Math.min(0.31, (0.34 * w) / h) : 0.2,
-      ...(text
-        ? { en: 'Your text here', fr: 'Votre texte ici', size: 52, bold: true, face: 'Inter' as const }
-        : {}),
+      ...(text ? { en: 'Your text here', fr: 'Votre texte ici', size: 52, bold: true } : {}),
       ...(src ? { photo: src } : {}),
     }
     change({ layers: [...stack(p), layer] })
@@ -573,7 +571,10 @@ export function useCanvas({ p, lang, format, change, closePanel, notify, inactiv
             <div className="ink-row">
               {colour}
               <code>{(ink.ink ?? item.ink).toUpperCase()}</code>
-              {[...Object.values(accents), '#FFFFFF', '#111722'].map((col) => (
+              {(p.brand
+                ? [...new Set([p.brand.accent, p.brand.paper, p.brand.ink, '#FFFFFF', '#111722'])]
+                : [...Object.values(accents), '#FFFFFF', '#111722']
+              ).map((col) => (
                 <button
                   key={col}
                   title={'Apply ' + col}

@@ -50,6 +50,13 @@ func settings() (freemius, store, error) {
 		}
 		f.plans[plan] = true
 	}
+	if value := get("CHECKOUT_PLAN_ID"); value != "" {
+		id, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || !f.plans[id] || f.sandbox || !allowCheckout {
+			return f, s, fmt.Errorf("checkout requires an allowed production plan on a direct commercial build")
+		}
+		f.checkout = checkoutURL(f.product, id)
+	}
 	s.scope = fmt.Sprintf("freemius:%d:%t", product, f.sandbox)
 	if raw := get("STORAGE_KEY"); raw != "" {
 		key, err := base64.StdEncoding.DecodeString(raw)

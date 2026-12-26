@@ -23,10 +23,11 @@ var (
 )
 
 type freemius struct {
-	client  *http.Client
-	product int64
-	plans   map[int64]bool
-	sandbox bool
+	checkout string
+	client   *http.Client
+	product  int64
+	plans    map[int64]bool
+	sandbox  bool
 }
 
 // The only values retained from activation are the install binding and

@@ -1,3 +1,4 @@
+import { mix, type Brand } from './brand.ts'
 // Material studies in the EW palette. Draw in vector space for every export,
 // including video, with the same point of focus across all aspect ratios.
 export const artNames = ['Alloy', 'Cadence', 'Relief', 'Atrium', 'Swell', 'Meridian']
@@ -32,7 +33,23 @@ function plane(c: Context, ink: Paint, ...points: Point[]) {
   c.fill()
 }
 
-function palette(light: boolean, accent: string) {
+function palette(light: boolean, accent: string, brand?: Brand) {
+  if (brand) {
+    const base = light ? brand.paper : brand.ink
+    const ink = light ? brand.ink : brand.paper
+    const shade = (value: number) => mix(base, ink, value)
+    return {
+      paper: base,
+      shadow: light ? shade(0.43) : mix(base, '#000000', 0.74),
+      mid: shade(light ? 0.14 : 0.085),
+      high: light ? mix(base, '#FFFFFF', 0.85) : shade(0.26),
+      glint: light ? '#ffffff' : shade(0.78),
+      rule: shade(0.54),
+      metal: accent,
+      oxide: mix(accent, brand.ink, 0.68),
+      foil: mix(accent, brand.paper, 0.8),
+    }
+  }
   const silver = accent.toLowerCase() === '#c4cbd4'
   return {
     paper: light ? '#f8f8f7' : '#0f131b',
@@ -329,13 +346,23 @@ export function artwork(
   w: number,
   h: number,
   t = 0,
+  brand?: Brand,
 ): void {
-  const p = palette(light, accent)
+  const p = palette(light, accent, brand)
   const width = c.canvas.width,
     height = c.canvas.height
   const area = width * height
   const cacheable = area >= 180000 && area <= 2100000 && typeof document !== 'undefined'
-  const key = [width, height, w, h, light, ...(t === 0 ? [style, accent, zoom] : ['finish'])].join('/')
+  const key = [
+    width,
+    height,
+    w,
+    h,
+    light,
+    brand?.ink,
+    brand?.paper,
+    ...(t === 0 ? [style, accent, zoom] : ['finish']),
+  ].join('/')
   if (cacheable && working?.key === key && t === 0) {
     c.drawImage(working.tile, 0, 0, w, h)
     return
@@ -355,7 +382,7 @@ export function artwork(
   const surface = c.createRadialGradient(w * 0.91, 0, 0, w * 0.9, h * 0.1, Math.max(w, h * 0.73))
   surface.addColorStop(0, p.mid)
   surface.addColorStop(0.64, p.paper)
-  surface.addColorStop(1, light ? '#f1efea' : '#101620')
+  surface.addColorStop(1, brand ? p.paper : light ? '#f1efea' : '#101620')
   c.fillStyle = surface
   c.fillRect(0, 0, w, h)
   c.save()

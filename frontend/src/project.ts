@@ -1,3 +1,4 @@
+import { useKits, library } from './Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { studioFetch } from './platform'
 import { createProject, type Project, type Summary } from './model'
@@ -7,7 +8,8 @@ export async function request<T>(url: string, opts: RequestInit = {}): Promise<T
   return r.status === 204 ? (undefined as T) : await r.json()
 }
 export function useProjects() {
-  const [p, set] = useState<Project>(createProject)
+  const kits = useKits()
+  const [p, set] = useState<Project>(() => createProject())
   const [status, show] = useState('Opening…'),
     [ready, start] = useState(false)
   const [history, H] = useState<Project[]>([]),
@@ -59,8 +61,10 @@ export function useProjects() {
   useEffect(() => {
     ;(async () => {
       try {
-        const list = await request<Summary[]>('')
+        const [list, assets] = await Promise.all([request<Summary[]>(''), library().catch(() => null)])
+        if (assets) kits.set(assets)
         if (list.length) replace(await request<Project>('/' + list[0].id))
+        else if (assets?.brand) replace(createProject(assets.brand))
         else show('New project')
       } catch (e) {
         show('Storage unavailable · ' + (e as Error).message)
@@ -113,6 +117,7 @@ export function useProjects() {
     }
   }
   return {
+    kits,
     p,
     edit,
     undo,

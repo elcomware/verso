@@ -1,3 +1,4 @@
+import { readable, mix } from './brand'
 import { formats, accents, type Page, type Format, type Locale } from './model'
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from './layers'
 type Ctx = CanvasRenderingContext2D
@@ -86,8 +87,8 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     w = 1080,
     h = (height * w) / width,
     k = Math.min(1, h / 1000)
-  const a = accents[p.accent],
-    fg = p.light ? '#111722' : '#F9FBFF'
+  const a = p.brand?.accent ?? accents[p.accent],
+    fg = p.brand ? (p.light ? p.brand.ink : p.brand.paper) : p.light ? '#111722' : '#F9FBFF'
   const banner = format === 'cover'
   const items = stack(p).map((l) => {
     const f = l.field
@@ -98,17 +99,25 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const tracking = l.tracking ?? (f === 'label' ? 2 : 0)
     const ink =
       l.ink ??
-      (f === 'label'
-        ? p.light
-          ? '#78551B'
-          : a
-        : f === 'body'
-          ? p.light
-            ? '#38455C'
-            : '#D5DDE8'
+      (p.brand
+        ? f === 'label'
+          ? readable(p.brand, p.light)
           : l.kind === 'text'
-            ? fg
-            : a)
+            ? f === 'body'
+              ? mix(fg, p.light ? p.brand.paper : p.brand.ink, 0.1)
+              : fg
+            : a
+        : f === 'label'
+          ? p.light
+            ? '#78551B'
+            : a
+          : f === 'body'
+            ? p.light
+              ? '#38455C'
+              : '#D5DDE8'
+            : l.kind === 'text'
+              ? fg
+              : a)
     const x =
       l.x !== undefined
         ? l.x * w
@@ -131,7 +140,10 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
             ? w * 0.83
             : available
     const bw = l.w === undefined ? baseWidth : l.w * w
-    const bh = l.kind === 'brand' ? bw * (p.logo === 'mark' ? 226 / 445 : 250 / 1573) : (l.h ?? 0.14) * h
+    const bh =
+      l.kind === 'brand'
+        ? bw * (p.brand?.logo ? 0.36 : p.logo === 'mark' ? 226 / 445 : 250 / 1573)
+        : (l.h ?? 0.14) * h
     const item: Item = {
       l,
       x,
@@ -139,7 +151,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       w: bw,
       h: bh,
       raw: content(p, l, lang),
-      face: l.face ?? (f === 'title' ? 'Montserrat' : 'Inter'),
+      face: l.face ?? p.brand?.font ?? (f === 'title' ? 'Montserrat' : 'Inter'),
       size,
       nominal,
       align,
@@ -182,7 +194,7 @@ export async function drawScene(
   c: Ctx,
   scene: Scene,
   p: Page,
-  logo: HTMLImageElement,
+  logo: HTMLImageElement | null,
   load: (src: string) => Promise<HTMLImageElement>,
   omit: string,
 ) {
@@ -196,8 +208,13 @@ export async function drawScene(
     c.translate(-w / 2, -h / 2)
     c.fillStyle = item.ink
     if (l.kind === 'brand') {
-      if (p.logo === 'full') c.drawImage(logo, 208, 135, 1573, 250, 0, 0, w, h)
-      if (p.logo === 'mark') c.drawImage(logo, 33, 143, 445, 226, 0, 0, w, h)
+      if (logo && p.brand) {
+        const scale = Math.min(w / logo.width, h / logo.height)
+        c.drawImage(logo, 0, (h - logo.height * scale) / 2, logo.width * scale, logo.height * scale)
+      } else if (logo) {
+        if (p.logo === 'full') c.drawImage(logo, 208, 135, 1573, 250, 0, 0, w, h)
+        if (p.logo === 'mark') c.drawImage(logo, 33, 143, 445, 226, 0, 0, w, h)
+      }
     } else if (l.kind === 'image' && l.photo) {
       const img = await load(l.photo)
       const scale = Math.max(w / img.width, h / img.height)
@@ -210,7 +227,7 @@ export async function drawScene(
       c.fill()
     } else if (l.kind === 'text') {
       if (l.field === 'footer' && item.raw && x > 80) {
-        c.fillStyle = accents[p.accent]
+        c.fillStyle = p.brand?.accent ?? accents[p.accent]
         c.fillRect(-68, item.size * 0.52, 50, item.size * 0.2)
       }
       c.textAlign = 'left'

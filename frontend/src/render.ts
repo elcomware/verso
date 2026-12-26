@@ -1,3 +1,4 @@
+import { mix } from './brand'
 import { artwork } from './art'
 import { compose, drawScene } from './scene'
 import { type Format, type Page, type Locale, formats, accents } from './model'
@@ -39,13 +40,27 @@ function gradient(c: Ctx, x: number, y: number, u: number, v: number, ...colors:
   return g
 }
 export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
-  if (p.style >= 6) return artwork(c, p.style - 6, p.light, accents[p.accent], p.zoom, w, h, t)
+  if (p.style >= 6)
+    return artwork(c, p.style - 6, p.light, p.brand?.accent ?? accents[p.accent], p.zoom, w, h, t, p.brand)
   const light = p.light,
-    a = accents[p.accent],
-    base = light ? '#F9FAFB' : '#0E131D',
-    shade = light ? '#DDE2EB' : '#222D40',
-    rim = light ? '#C5CCD6' : '#38455B'
-  const metal = gradient(c, w * 0.53, h, w, h * 0.47, '#795520', a, '#F8E4B3', a, '#966426')
+    a = p.brand?.accent ?? accents[p.accent],
+    base = p.brand ? (light ? p.brand.paper : p.brand.ink) : light ? '#F9FAFB' : '#0E131D',
+    shade = p.brand ? mix(base, light ? p.brand.ink : p.brand.paper, 0.11) : light ? '#DDE2EB' : '#222D40',
+    rim = p.brand ? mix(base, light ? p.brand.ink : p.brand.paper, 0.25) : light ? '#C5CCD6' : '#38455B'
+  const metal = p.brand
+    ? gradient(
+        c,
+        w * 0.53,
+        h,
+        w,
+        h * 0.47,
+        mix(a, p.brand.ink, 0.5),
+        a,
+        mix(a, p.brand.paper, 0.75),
+        a,
+        mix(a, p.brand.ink, 0.55),
+      )
+    : gradient(c, w * 0.53, h, w, h * 0.47, '#795520', a, '#F8E4B3', a, '#966426')
   c.fillStyle = gradient(c, 0, 0, w, h, shade, base, base, shade)
   c.fillRect(0, 0, w, h)
   c.save()
@@ -110,7 +125,7 @@ export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
           [1.1, 0.5],
           [0.8, -0.1],
         ],
-        light ? '#ADB6C4' : '#8B95A5',
+        p.brand ? rim : light ? '#ADB6C4' : '#8B95A5',
         2.5,
       )
       for (let i = 0; i < 20; i++)
@@ -252,8 +267,14 @@ export async function paint(
 ) {
   const [width, height] = formats[format]
   const [logo, pic] = await Promise.all([
-    load('/assets/' + (p.logo === 'mark' ? 'ew' : p.light ? 'ink' : 'light') + '.png'),
-    p.picture ? load(p.picture) : null,
+    p.logo === 'none'
+      ? null
+      : p.brand
+        ? p.brand.logo
+          ? load(p.brand.logo)
+          : null
+        : load('/assets/' + (p.logo === 'mark' ? 'ew' : p.light ? 'ink' : 'light') + '.png'),
+    p.picture ? load(p.picture) : p.background ? load(p.background.src) : null,
     fonts,
   ])
   const w = 1080,
@@ -262,13 +283,13 @@ export async function paint(
   canvas.height = Math.round(height * scale)
   const c = canvas.getContext('2d')!
   c.scale(canvas.width / w, canvas.height / h)
-  pattern(c, p, w, h, t)
+  if (!pic) pattern(c, p, w, h, t)
   if (pic) {
     const ratio = Math.max(w / pic.width, h / pic.height) * (1 + t * 0.04),
       pw = pic.width * ratio,
       ph = pic.height * ratio
     c.drawImage(pic, (w - pw) / 2, (h - ph) / 2, pw, ph)
-    c.fillStyle = p.light ? '#f8fafc' : '#0f131b'
+    c.fillStyle = p.brand ? (p.light ? p.brand.paper : p.brand.ink) : p.light ? '#f8fafc' : '#0f131b'
     c.globalAlpha = p.shade / 100
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
@@ -287,7 +308,7 @@ export function renderBlob(cv: HTMLCanvasElement, type = 'image/png', quality = 
     ),
   )
 }
-export async function photo(file: File) {
+export async function photo(file: File, logo = false, max = 2400) {
   if (!/^image\/(jpeg|webp|png)$/.test(file.type) || file.size > 20 * 1024 * 1024)
     throw Error('Use a JPEG, PNG or WebP up to 20 MB.')
   const src = URL.createObjectURL(file)
@@ -296,11 +317,11 @@ export async function photo(file: File) {
     image.src = src
     await image.decode()
     const cv = document.createElement('canvas')
-    const f = Math.min(1, 2400 / Math.max(image.width, image.height))
-    cv.width = image.width * f
-    cv.height = image.height * f
+    const f = Math.min(1, (logo ? 640 : max) / Math.max(image.width, image.height))
+    cv.width = Math.max(1, image.width * f)
+    cv.height = Math.max(1, image.height * f)
     cv.getContext('2d')!.drawImage(image, 0, 0, cv.width, cv.height)
-    return cv.toDataURL('image/jpeg', 0.89)
+    return logo ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.89)
   } finally {
     URL.revokeObjectURL(src)
   }

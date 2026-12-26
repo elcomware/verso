@@ -112,3 +112,12 @@ export const desktopWindow: WindowPort = {
     }
   },
 }
+
+export function validCheckout(url: string) {
+  return /^https:\/\/checkout\.freemius\.com\/product\/\d+\/plan\/\d+\/$/.test(url)
+}
+export async function openCheckout(url: string) {
+  if (!validCheckout(url)) throw Error('Invalid checkout address.')
+  if (!native) window.open(url, '_blank', 'noopener,noreferrer')
+  else if (desktop) await (await import('@wailsio/runtime')).Browser.OpenURL(url)
+}

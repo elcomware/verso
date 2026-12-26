@@ -1,3 +1,6 @@
+import { BrandPanel, PackPanel } from './Kits'
+import { neutral, withBrand, type Brand } from './brand'
+import { Palette, PanelsTopLeft, PackageOpen } from 'lucide-react'
 import { useAccess, PlanButton, PlanDialog } from './Billing'
 import { useCanvas } from './Canvas'
 import { revise, stack } from './layers'
@@ -69,7 +72,9 @@ import Planner from './Planner'
 import './style.css'
 const tools = [
   ['Templates', LayoutTemplate],
+  ['Brand', Palette],
   ['Backgrounds', Layers3],
+  ['Packs', PackageOpen],
   ['Objects', Boxes],
   ['Text', Type],
   ['Layers', ListTree],
@@ -158,7 +163,7 @@ function Range({
   )
 }
 function Studio() {
-  const { p, edit, save, ready, status, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit, save, ready, status, canUndo, canRedo, undo, redo, replace } = useProjects()
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false),
@@ -185,6 +190,8 @@ function Studio() {
     lang = p.locale,
     copy = pg[lang],
     fmt = formats[p.format]
+  const chosen = pg.brand ?? kits.data.brand ?? neutral
+  const starters = React.useMemo(() => previews.map((t) => withBrand(t, chosen)), [chosen])
   const notify = (s: string) => {
     tell(s)
     clearTimeout(timer.current)
@@ -240,7 +247,14 @@ function Studio() {
     if (p.pages.length === 20) return notify('A project can hold up to 20 pages.')
     const item = duplicate
       ? clonePage(pg)
-      : { ...makePage(), style: pg.style, light: pg.light, accent: pg.accent }
+      : {
+          ...makePage(0, chosen),
+          style: pg.style,
+          light: pg.light,
+          accent: pg.accent,
+          background: pg.background,
+          shade: pg.shade,
+        }
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, item)
     edit({ pages })
@@ -252,13 +266,23 @@ function Studio() {
     edit({ pages: a })
     select(i + dir)
   }
+  function applyBrand(b: Brand, all: boolean) {
+    const pages = p.pages.map((v, j) => (all || j === i ? withBrand(v, b) : v))
+    if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024)
+      return notify('Try a smaller logo or apply to just one page.')
+    edit({ pages })
+    editor.reset()
+    open(false)
+    notify(all ? 'Theme applied to all pages.' : 'Theme applied to this page.')
+  }
   function loadTemplate(idx: number) {
-    change({ ...makePage(idx), layers: undefined, id: pg.id })
+    change({ ...makePage(idx, chosen), background: undefined, layers: undefined, id: pg.id })
     editor.reset()
     open(false)
   }
 
   useEffect(() => {
+    if (!ready) return
     let active = true
     let frame = 0
     const start = performance.now()
@@ -295,7 +319,7 @@ function Studio() {
       active = false
       cancelAnimationFrame(frame)
     }
-  }, [pg, p.format, lang, play, editor.editing, editor.selection])
+  }, [ready, pg, p.format, lang, play, editor.editing, editor.selection])
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (modal === 'plan') return
@@ -370,20 +394,33 @@ function Studio() {
             </button>
           ))}
         </div>
-        <div className="swatches">
-          Accent{' '}
-          {Object.entries(accents).map(([k, v]) => (
-            <button
-              key={k}
-              title={k}
-              aria-label={k}
-              style={{ background: v }}
-              onClick={() => change({ accent: k as Page['accent'] })}
-            >
-              {pg.accent === k && <Check />}
-            </button>
-          ))}
-        </div>
+        {pg.brand ? (
+          <label className="kit-accent">
+            Accent
+            <input
+              aria-label="Page accent"
+              type="color"
+              value={pg.brand.accent}
+              onChange={(e) => change({ brand: { ...chosen, accent: e.target.value } })}
+            />
+            <button onClick={() => selectTool('Brand')}>Edit theme</button>
+          </label>
+        ) : (
+          <div className="swatches">
+            Accent{' '}
+            {Object.entries(accents).map(([k, v]) => (
+              <button
+                key={k}
+                title={k}
+                aria-label={k}
+                style={{ background: v }}
+                onClick={() => change({ accent: k as Page['accent'] })}
+              >
+                {pg.accent === k && <Check />}
+              </button>
+            ))}
+          </div>
+        )}
       </>
     )
   }
@@ -429,8 +466,14 @@ function Studio() {
         <label className="field">
           Brand signature
           <select value={pg.logo} onChange={(e) => change({ logo: e.target.value as Page['logo'] })}>
-            <option value="full">Elcomware logo</option>
-            <option value="mark">EW mark</option>
+            {pg.brand ? (
+              pg.brand.logo && <option value="full">My logo</option>
+            ) : (
+              <>
+                <option value="full">Original logo</option>
+                <option value="mark">Original mark</option>
+              </>
+            )}
             <option value="none">Hidden</option>
           </select>
         </label>
@@ -443,7 +486,7 @@ function Studio() {
         if (file.size > 16 * 1024 * 1024) throw Error('The project is larger than 16 MB.')
         await switchTo(importProject(await file.text()))
       } else {
-        change({ picture: await photo(file) })
+        change({ picture: await photo(file), background: undefined })
         choose('Photo')
       }
     } catch (e) {
@@ -453,6 +496,29 @@ function Studio() {
 
   function panel() {
     switch (tool) {
+      case 'Brand':
+        return <BrandPanel key={pg.id} kits={kits} page={pg} notify={notify} apply={applyBrand} />
+      case 'Packs':
+        return (
+          <PackPanel
+            kits={kits}
+            notify={notify}
+            apply={(background) => {
+              if (
+                new Blob([
+                  JSON.stringify({
+                    ...p,
+                    pages: p.pages.map((v, j) => (i === j ? { ...v, picture: '', background } : v)),
+                  }),
+                ]).size >
+                16 * 1024 * 1024
+              )
+                return notify('Choose a smaller background for this project.')
+              change({ background, picture: '', shade: 30 })
+              open(false)
+            }}
+          />
+        )
       case 'Objects':
         return (
           <>
@@ -471,16 +537,19 @@ function Studio() {
         return (
           <>
             <div className="eyebrow">
-              Elcomware collection <span>06</span>
+              Starter layouts <span>06</span>
             </div>
             <div className="gallery">
               {templates.map((t, j) => (
                 <button
-                  className={'tile ' + (pg.style === j ? 'chosen' : '')}
+                  className={
+                    'tile ' +
+                    (!pg.picture && !pg.background && pg.style === starters[j].style ? 'chosen' : '')
+                  }
                   key={j}
                   onClick={() => loadTemplate(j)}
                 >
-                  <Preview p={previews[j]} lang={lang} />
+                  <Preview p={starters[j]} lang={lang} />
                   <span>{t.name}</span>
                 </button>
               ))}
@@ -491,12 +560,29 @@ function Studio() {
         return (
           <>
             {colors()}
+            <button className="lineBtn" onClick={() => selectTool('Packs')}>
+              <PackageOpen />
+              My background packs
+            </button>
+            {pg.background && (
+              <>
+                <small>From your library · {pg.background.name}</small>
+                <Range
+                  label="Overlay"
+                  min={0}
+                  max={100}
+                  unit="%"
+                  value={pg.shade}
+                  fn={(shade) => change({ shade })}
+                />
+              </>
+            )}
             <div className="gallery">
               {[6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5].map((j) => (
                 <button
-                  className={'tile ' + (pg.style === j ? 'chosen' : '')}
+                  className={'tile ' + (!pg.picture && !pg.background && pg.style === j ? 'chosen' : '')}
                   key={j}
-                  onClick={() => change({ style: j, picture: '' })}
+                  onClick={() => change({ style: j, picture: '', background: undefined })}
                 >
                   <Preview p={{ ...pg, style: j }} blank />
                   <span>{families[j]}</span>
@@ -627,7 +713,7 @@ function Studio() {
           <>
             <button
               className="lineBtn"
-              onClick={() => void switchTo({ ...createProject(), name: 'Untitled post' })}
+              onClick={() => void switchTo(createProject(kits.data.brand ?? neutral))}
             >
               <FilePlus2 />
               New project
@@ -662,6 +748,20 @@ function Studio() {
                     v{d.revision} · {new Date(d.updated).toLocaleDateString()}
                   </small>
                 </button>
+                <button
+                  title={'Use ' + d.name + ' as template'}
+                  onClick={async () => {
+                    try {
+                      const doc = d.id === p.id ? p : await request<Project>('/' + d.id)
+                      const duplicate = importProject(JSON.stringify(doc))
+                      await switchTo(duplicate)
+                    } catch (e) {
+                      notify(errMsg(e))
+                    }
+                  }}
+                >
+                  <Copy />
+                </button>
                 {p.id !== d.id ? (
                   <button
                     aria-label="Delete project"
@@ -694,7 +794,7 @@ function Studio() {
     <main className={full ? 'studio focus' : 'studio'}>
       <header className={desktop ? 'top native' : 'top'}>
         <button className="identity" onClick={() => selectTool('Projects')} title="Open projects">
-          <img src="/assets/ew.png" alt="Elcomware" />
+          <PanelsTopLeft />
           <b>Social Studio</b>
         </button>
         <input

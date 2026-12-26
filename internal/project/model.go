@@ -27,22 +27,24 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
-	Layers   []Layer `json:"layers,omitempty"`
-	ID       string  `json:"id"`
-	Style    int     `json:"style"`
-	Light    bool    `json:"light"`
-	Accent   string  `json:"accent"`
-	Picture  string  `json:"picture"`
-	Zoom     float64 `json:"zoom"`
-	Shade    float64 `json:"shade"`
-	X        float64 `json:"x"`
-	Y        float64 `json:"y"`
-	Size     float64 `json:"size"`
-	Align    string  `json:"align"`
-	Logo     string  `json:"logo"`
-	Duration int     `json:"duration"`
-	EN       Copy    `json:"en"`
-	FR       Copy    `json:"fr"`
+	Brand      *Brand      `json:"brand,omitempty"`
+	Background *Background `json:"background,omitempty"`
+	Layers     []Layer     `json:"layers,omitempty"`
+	ID         string      `json:"id"`
+	Style      int         `json:"style"`
+	Light      bool        `json:"light"`
+	Accent     string      `json:"accent"`
+	Picture    string      `json:"picture"`
+	Zoom       float64     `json:"zoom"`
+	Shade      float64     `json:"shade"`
+	X          float64     `json:"x"`
+	Y          float64     `json:"y"`
+	Size       float64     `json:"size"`
+	Align      string      `json:"align"`
+	Logo       string      `json:"logo"`
+	Duration   int         `json:"duration"`
+	EN         Copy        `json:"en"`
+	FR         Copy        `json:"fr"`
 }
 type Project struct {
 	Schema   int       `json:"schema"`
@@ -85,7 +87,10 @@ func (p Project) Validate() error {
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
 			return ErrInvalid
 		}
-		if !v.validLayers() || p.Schema == 1 && (len(v.Layers) > 0 || v.Style > 5) {
+		if p.Schema == 1 && (v.Brand != nil || v.Background != nil || len(v.Layers) > 0 || v.Style > 5) {
+			return ErrInvalid
+		}
+		if !v.validLayers() || v.Brand != nil && !v.Brand.valid() || v.Background != nil && !v.Background.valid() {
 			return ErrInvalid
 		}
 		seen[v.ID] = true

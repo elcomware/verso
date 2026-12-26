@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -104,10 +105,23 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		invalid()
 		return
 	}
+	// An explicit organisation route fails closed on older personal-only hosts.
+	if tail, scoped := strings.CutPrefix(r.URL.Path, "/organisations/"); scoped {
+		team, rest, ok := strings.Cut(tail, "/")
+		if !ok || !validTeamID(team) || r.URL.RawPath != "" || (rest != "v1/me" && rest != "v1/workspace" && rest != "v1/projects" && !strings.HasPrefix(rest, "v1/projects/") && rest != "v1/activate" && rest != "v1/deactivate") {
+			invalid()
+			return
+		}
+		ctx = context.WithValue(ctx, teamContext{}, team)
+		r = r.Clone(ctx)
+		r.URL.Path = "/" + rest
+		w.Header().Set("X-Studio-Organisation", team)
+	}
 	if product, ok := strings.CutPrefix(r.URL.Path, sandboxEventPrefix); ok && r.Method == http.MethodPost {
 		w.WriteHeader(s.sandboxEvent(w, r, product))
 		return
 	}
+	directoryRoute := r.URL.Path == "/v1/organisations" || strings.HasPrefix(r.URL.Path, "/v1/organisations/")
 	projectRoute := r.URL.Path == "/v1/projects" || strings.HasPrefix(r.URL.Path, "/v1/projects/")
 	reviewRoute := r.URL.Path == "/v1/reviews" || strings.HasPrefix(r.URL.Path, "/v1/reviews/")
 	route := r.Method + " " + r.URL.Path
@@ -134,7 +148,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:
-		if !projectRoute && !reviewRoute {
+		if !projectRoute && !reviewRoute && !directoryRoute {
 			fail(404, "Unknown account route.")
 			return
 		}
@@ -146,6 +160,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	u, hash, err := s.authenticate(ctx, r.Header.Get("Authorization"))
 	if err != nil {
 		reply(nil, err)
+		return
+	}
+	if directoryRoute {
+		s.organisations(w, r, u, fail)
 		return
 	}
 	if projectRoute || reviewRoute || route == "GET /v1/workspace" || route == "GET /v1/collection" || route == "GET /v1/legacy-marks" {

@@ -136,11 +136,12 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
  CREATE TABLE IF NOT EXISTS sessions(digest BLOB PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), device TEXT NOT NULL, until INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account,until);
  CREATE INDEX IF NOT EXISTS session_lifetime ON sessions(until);
- CREATE TABLE IF NOT EXISTS account_projects(
-  account TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, revision INTEGER NOT NULL,
-  document BLOB, PRIMARY KEY(account,id));
- CREATE TABLE IF NOT EXISTS grants(scope TEXT NOT NULL, account TEXT NOT NULL REFERENCES accounts(id), reference TEXT NOT NULL, PRIMARY KEY(scope,account), UNIQUE(scope,reference));` + sourceSchema + revisionSchema + reviewSchema)
+
+ CREATE TABLE IF NOT EXISTS grants(scope TEXT NOT NULL, account TEXT NOT NULL REFERENCES accounts(id), reference TEXT NOT NULL, PRIMARY KEY(scope,account), UNIQUE(scope,reference));`)
 	if err != nil {
+		return nil, err
+	}
+	if err := initOrganisations(db); err != nil {
 		return nil, err
 	}
 	if err := initMemberships(db); err != nil {

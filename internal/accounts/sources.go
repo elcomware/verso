@@ -122,7 +122,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 	defer tx.Rollback()
 	// Read only source references, never materialise all embedded photos per piece.
 	var revision int64
-	err = tx.QueryRowContext(ctx, `SELECT revision FROM account_projects WHERE account=? AND id=? AND document IS NOT NULL`, user.AccountID, id).Scan(&revision)
+	err = tx.QueryRowContext(ctx, `SELECT revision FROM account_projects WHERE account=? AND id=? AND document IS NOT NULL`, space(ctx, user.AccountID), id).Scan(&revision)
 	if err == sql.ErrNoRows {
 		missing()
 		return
@@ -135,7 +135,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 		conflict()
 		return
 	}
-	args := []any{user.AccountID, id, slot}
+	args := []any{space(ctx, user.AccountID), id, slot}
 	var out projectsync.Piece
 	var raw string
 	err = tx.QueryRowContext(ctx, "SELECT metadata FROM source_pieces WHERE account=? AND project=? AND slot=? AND part=0", args...).Scan(&raw)
@@ -151,7 +151,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 		}
 		if !projectsync.AudioSlot(slot) {
 			var found bool
-			err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM account_projects p,json_each(CAST(p.document AS TEXT),'$.pages') item WHERE p.account=? AND p.id=? AND json_extract(item.value,'$.timing.source.asset')=?)`, user.AccountID, id, strings.TrimPrefix(slot, "video-")).Scan(&found)
+			err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM account_projects p,json_each(CAST(p.document AS TEXT),'$.pages') item WHERE p.account=? AND p.id=? AND json_extract(item.value,'$.timing.source.asset')=?)`, space(ctx, user.AccountID), id, strings.TrimPrefix(slot, "video-")).Scan(&found)
 			if err != nil {
 				unavailable()
 				return
@@ -162,7 +162,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 			}
 		}
 		var reserved int64
-		if tx.QueryRowContext(ctx, `SELECT coalesce(sum(json_extract(metadata,'$.size')),0) FROM source_pieces WHERE account=? AND part=0`, user.AccountID).Scan(&reserved) != nil {
+		if tx.QueryRowContext(ctx, `SELECT coalesce(sum(json_extract(metadata,'$.size')),0) FROM source_pieces WHERE account=? AND part=0`, space(ctx, user.AccountID)).Scan(&reserved) != nil {
 			unavailable()
 			return
 		}
@@ -174,7 +174,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 		encoded, _ := json.Marshal(in.Metadata)
 		raw = string(encoded)
 		sum := sha256.Sum256(in.Data)
-		reused, e := reuseOriginal(ctx, tx, user.AccountID, id, slot, raw, in.Count(), sum[:])
+		reused, e := reuseOriginal(ctx, tx, space(ctx, user.AccountID), id, slot, raw, in.Count(), sum[:])
 		if e != nil {
 			unavailable()
 			return
@@ -202,11 +202,11 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 		}
 		sum := sha256.Sum256(in.Data)
 		if part == out.Next {
-			if _, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO source_blocks VALUES(?,?,?)", user.AccountID, sum[:], in.Data); err != nil {
+			if _, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO source_blocks VALUES(?,?,?)", space(ctx, user.AccountID), sum[:], in.Data); err != nil {
 				unavailable()
 				return
 			}
-			_, err = tx.ExecContext(ctx, "INSERT INTO source_pieces VALUES(?,?,?,?,?,?,x'')", user.AccountID, id, slot, part, raw, sum[:])
+			_, err = tx.ExecContext(ctx, "INSERT INTO source_pieces VALUES(?,?,?,?,?,?,x'')", space(ctx, user.AccountID), id, slot, part, raw, sum[:])
 			if err != nil {
 				unavailable()
 				return
@@ -240,7 +240,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 			}
 		} else {
 			var same bool
-			if tx.QueryRowContext(ctx, "SELECT checksum=? FROM source_pieces WHERE account=? AND project=? AND slot=? AND part=?", sum[:], user.AccountID, id, slot, part).Scan(&same) != nil || !same {
+			if tx.QueryRowContext(ctx, "SELECT checksum=? FROM source_pieces WHERE account=? AND project=? AND slot=? AND part=?", sum[:], space(ctx, user.AccountID), id, slot, part).Scan(&same) != nil || !same {
 				conflict()
 				return
 			}
@@ -251,7 +251,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 			return
 		}
 		var digest []byte
-		if tx.QueryRowContext(ctx, "SELECT b.payload,b.checksum FROM source_pieces p JOIN source_blocks b USING(account,checksum) WHERE p.account=? AND p.project=? AND p.slot=? AND p.part=?", user.AccountID, id, slot, part).Scan(&out.Data, &digest) != nil {
+		if tx.QueryRowContext(ctx, "SELECT b.payload,b.checksum FROM source_pieces p JOIN source_blocks b USING(account,checksum) WHERE p.account=? AND p.project=? AND p.slot=? AND p.part=?", space(ctx, user.AccountID), id, slot, part).Scan(&out.Data, &digest) != nil {
 			unavailable()
 			return
 		}

@@ -13,7 +13,7 @@ const workspacePrefix = "/api/v1/workspaces"
 
 // workspaceAPI is reached with the installation generation pinned and the
 // active workspace locked. The route never selects a database or a token.
-// Only the signed-in user's own workspace is enrolled in this pilot.
+// Only the selected workspace can receive these operations.
 func (b *bridge) workspaceAPI(w http.ResponseWriter, r *http.Request) {
 	active := b.active
 	if !active.session.valid() {
@@ -32,7 +32,7 @@ func (b *bridge) workspaceAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		sub, ok := strings.CutPrefix(r.URL.Path, workspacePrefix+"/"+active.AccountID+"/")
+		sub, ok := strings.CutPrefix(r.URL.Path, workspacePrefix+"/"+active.workspaceID()+"/")
 		if !ok {
 			fail(w, 403)
 			return

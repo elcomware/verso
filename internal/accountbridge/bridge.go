@@ -29,12 +29,13 @@ type Config struct {
 }
 
 type workspace struct {
-	accessMu  sync.Mutex
-	draft     string
-	rejected  bool
-	role      string
-	transfers *atomic.Bool
-	lease     editorLease
+	organisation *projectsync.Organisation
+	accessMu     sync.Mutex
+	draft        string
+	rejected     bool
+	role         string
+	transfers    *atomic.Bool
+	lease        editorLease
 	session
 	generation string
 	api        http.Handler
@@ -67,10 +68,10 @@ func New(c Config) (http.Handler, func(), error) {
 	}
 	client := &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	b := &bridge{config: c, dir: dir, remote: remote{origin, client, c.Commercial}}
-	if err := b.switchTo(record.session); err != nil {
+	if err := b.switchWorkspace(record.session, record.Organisation, record.WorkspaceRole); err != nil {
 		return nil, nil, err
 	}
-	b.active.role = record.WorkspaceRole
+
 	return b, b.close, nil
 }
 
@@ -85,24 +86,36 @@ func (b *bridge) close() {
 
 // An immutable session is captured for the entire life of a worker. A
 // subsequent login cannot lend an old delivery the new customer's access.
-func (b *bridge) switchTo(s session) error {
+func (b *bridge) switchTo(s session) error { return b.switchWorkspace(s, nil, "") }
+func (b *bridge) switchWorkspace(s session, org *projectsync.Organisation, role string) error {
 	path := b.config.Directory
 	if s.Token != "" {
 		path = filepath.Join(b.dir, "profile-"+s.AccountID)
 	}
-	connected := s.AccountID != "" && s.AccountID == b.config.PublisherID
-	canPost := b.decisions(s, connected)
+	if org != nil {
+		if !s.valid() || !validID.MatchString(org.ID) || org.Pending || s.AccountID == org.ID {
+			return errors.New("invalid organisation selection")
+		}
+		path = filepath.Join(path, "organisations", org.ID)
+	}
+	client := b.remote.scoped(org)
+	connected := org == nil && s.AccountID != "" && s.AccountID == b.config.PublisherID
+	workspaceID := s.AccountID
+	if org != nil {
+		workspaceID = org.ID
+	}
+	canPost := client.decisionsFor(s, connected, workspaceID)
 	transfers := new(atomic.Bool)
 	var cloud projectsync.Remote
 	if s.Token != "" {
-		cloud = projectClient{b.remote, s, transfers}
+		cloud = projectClient{client, s, transfers}
 	}
 	api, stop, err := b.config.Open(path, connected, canPost, cloud)
 	if err != nil {
 		return err
 	}
 	if b.active != nil || s.Token == "" {
-		if err := storeSession(b.dir, s); err != nil {
+		if err := storeSelection(b.dir, s, role, org); err != nil {
 			stop()
 			return err
 		}
@@ -113,7 +126,7 @@ func (b *bridge) switchTo(s session) error {
 		}
 		b.active.stop()
 	}
-	b.active = &workspace{transfers: transfers, session: s, generation: rand.Text(), api: api, stop: stop}
+	b.active = &workspace{organisation: org, role: role, transfers: transfers, session: s, generation: rand.Text(), api: api, stop: stop}
 	return nil
 }
 
@@ -148,18 +161,21 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 	}
 	out["projectSync"] = v.ProjectSync
 	if s.valid() && b.active.transfers != nil {
-		if v.Workspace.ID == s.AccountID && v.AccountID == s.AccountID && v.Email == s.Email {
+		if b.active.organisation != nil {
+			out["organisationId"] = b.active.workspaceID()
+		}
+		if v.Workspace.ID == b.active.workspaceID() && v.AccountID == s.AccountID && v.Email == s.Email {
 			b.recordMembership(v.Workspace, v.ProjectSync)
 			out["workspace"] = v.Workspace
 		} else {
 			// Cached plans never contain a workspace. Only a known outage
 			// may restore the last role for local drafts and review.
 			if message == "" {
-				b.recordMembership(projectsync.Membership(s.AccountID, "revoked", false), false)
+				b.recordMembership(projectsync.Membership(b.active.workspaceID(), "revoked", false), false)
 			}
 			b.active.transfers.Store(false)
 			out["projectSync"] = false
-			out["workspace"] = projectsync.Offline(s.AccountID, b.active.role)
+			out["workspace"] = b.active.offline()
 		}
 	}
 	if v.DeviceLimit > 0 && v.DeviceLimit <= 1000 {
@@ -172,7 +188,7 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		out["matrix"] = v.Matrix
 		out["policyVersion"] = v.Version
 	}
-	if v.Owner && s.Token != "" {
+	if b.active.organisation == nil && v.Owner && s.Token != "" {
 		out["planOwner"] = true
 	}
 	if v.entitled(time.Now()) {
@@ -248,6 +264,15 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
 		return
 	}
+	if path == organisationsPrefix || strings.HasPrefix(path, organisationsPrefix+"/") {
+		b.organisations(w, r)
+		return
+	}
+	// Private personal media, policy and review invitations do not carry into a client profile.
+	if active.organisation != nil && (path == "/api/account/collection" || path == "/api/account/legacy-marks" || path == "/api/account/policy" || path == reviewsPrefix || strings.HasPrefix(path, reviewsPrefix+"/")) {
+		fail(w, 403)
+		return
+	}
 	if path == workspacePrefix || strings.HasPrefix(path, workspacePrefix+"/") {
 		b.workspaceAPI(w, r)
 		return
@@ -305,7 +330,7 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			b.report(w, result{Matrix: free.Matrix, Version: free.Version, ProjectSync: free.ProjectSync, DeviceLimit: free.DeviceLimit}, "")
 			return
 		}
-		v, code := b.remote.status(r.Context(), active.session, "me", nil)
+		v, code := b.accountRemote().status(r.Context(), active.session, "me", nil)
 		// A request can outlive a session while the account service is offline.
 		if active.rejected || !active.Expiry.After(time.Now()) {
 			code = 401
@@ -441,7 +466,7 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400)
 			return
 		}
-		v, status := b.remote.status(ctx, s, action, fields)
+		v, status := b.accountRemote().status(ctx, s, action, fields)
 		if status != 200 {
 			fail(w, status)
 			return

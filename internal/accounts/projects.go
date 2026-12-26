@@ -14,15 +14,15 @@ import (
 	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
-// SQL ownership comes only from the server-authenticated session. None of
-// these routes accepts a user ID, workspace ID, storage path or licence key.
+// The authenticated session determines billing. Authorised membership determines storage.
 func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity, fail func(int, string)) {
 	ctx := r.Context()
+	owner := space(ctx, user.AccountID)
 	w.Header().Set("X-Studio-Account", user.AccountID)
 	unavailable := func() { fail(500, "Could not access the project store.") }
 	invalid := func() { fail(400, "Check the project and revision.") }
 	if r.URL.Path == "/v1/projects" && r.Method == "GET" {
-		rows, err := s.db.QueryContext(ctx, "SELECT id,revision,document IS NULL FROM account_projects WHERE account=? ORDER BY id", user.AccountID)
+		rows, err := s.db.QueryContext(ctx, "SELECT id,revision,document IS NULL FROM account_projects WHERE account=? ORDER BY id", owner)
 		if err != nil {
 			unavailable()
 			return
@@ -60,7 +60,7 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 	}
 	if r.Method == "GET" {
 		var document []byte
-		err := s.db.QueryRowContext(ctx, "SELECT document FROM account_projects WHERE account=? AND id=? AND document IS NOT NULL", user.AccountID, id).Scan(&document)
+		err := s.db.QueryRowContext(ctx, "SELECT document FROM account_projects WHERE account=? AND id=? AND document IS NOT NULL", owner, id).Scan(&document)
 		if errors.Is(err, sql.ErrNoRows) {
 			fail(404, "Project unavailable.")
 			return
@@ -104,7 +104,7 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		if len(p.Pages) > rules["pages"] {
 			var before []byte
 			var old project.Project
-			if expected == 0 || s.db.QueryRowContext(ctx, "SELECT document FROM account_projects WHERE account=? AND id=? AND revision=?", user.AccountID, id, expected).Scan(&before) != nil || json.Unmarshal(before, &old) != nil || len(p.Pages) > len(old.Pages) {
+			if expected == 0 || s.db.QueryRowContext(ctx, "SELECT document FROM account_projects WHERE account=? AND id=? AND revision=?", owner, id, expected).Scan(&before) != nil || json.Unmarshal(before, &old) != nil || len(p.Pages) > len(old.Pages) {
 				fail(403, "Project exceeds the plan page limit.")
 				return
 			}
@@ -125,12 +125,25 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		fail(405, "Unsupported project request.")
 		return
 	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		unavailable()
+		return
+	}
+	defer tx.Rollback()
+	if owner != user.AccountID {
+		var role string
+		if tx.QueryRowContext(ctx, "SELECT role FROM organisation_members WHERE organisation=? AND account=? AND pending=0", owner, user.AccountID).Scan(&role) != nil || role != "owner" && (role != "editor" || r.Method == "DELETE") {
+			fail(403, "Organisation action unavailable.")
+			return
+		}
+	}
 	var result sql.Result
 	if expected == 0 {
-		result, err = s.db.ExecContext(ctx, "INSERT INTO account_projects(account,id,revision,document) SELECT ?,?,1,? WHERE (SELECT COUNT(*) FROM account_projects WHERE account=? AND document IS NOT NULL)<? ON CONFLICT DO NOTHING", user.AccountID, id, payload, user.AccountID, capacity)
+		result, err = tx.ExecContext(ctx, "INSERT INTO account_projects(account,id,revision,document) SELECT ?,?,1,? WHERE (SELECT COUNT(*) FROM account_projects WHERE account=? AND document IS NOT NULL)<? ON CONFLICT DO NOTHING", owner, id, payload, owner, capacity)
 	} else {
 		// Retain the revision after deletion so an offline client cannot revive it.
-		result, err = s.db.ExecContext(ctx, "UPDATE account_projects SET revision=revision+1,document=? WHERE account=? AND id=? AND revision=? AND document IS NOT NULL", payload, user.AccountID, id, expected)
+		result, err = tx.ExecContext(ctx, "UPDATE account_projects SET revision=revision+1,document=? WHERE account=? AND id=? AND revision=? AND document IS NOT NULL", payload, owner, id, expected)
 	}
 	if err != nil {
 		unavailable()
@@ -144,12 +157,22 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 	if count != 1 {
 		if expected == 0 {
 			var existing bool
-			if s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM account_projects WHERE account=? AND id=?)", user.AccountID, id).Scan(&existing) == nil && !existing {
+			if tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM account_projects WHERE account=? AND id=?)", owner, id).Scan(&existing) == nil && !existing {
 				fail(403, "Synced project limit reached.")
 				return
 			}
 		}
 		fail(409, "This project changed on another device.")
+		return
+	}
+	if owner != user.AccountID && payload != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO organisation_authors VALUES(?,?,?,?)", owner, id, expected+1, user.AccountID); err != nil {
+			unavailable()
+			return
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		unavailable()
 		return
 	}
 	_ = json.NewEncoder(w).Encode(projectsync.Revision{ID: id, Revision: expected + 1, Deleted: r.Method == "DELETE"})

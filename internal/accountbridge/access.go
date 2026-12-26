@@ -26,7 +26,7 @@ func (b *bridge) recordMembership(w projectsync.Workspace, cloud bool) {
 	if b.dir == "" {
 		return
 	}
-	if err := storeRecord(b.dir, a.session, a.role); err != nil {
+	if err := storeSelection(b.dir, a.session, a.role, a.organisation); err != nil {
 		// Never let an older, more privileged role survive a failed disk update.
 		_ = storeSession(b.dir, session{})
 	}
@@ -38,14 +38,14 @@ func (b *bridge) authorise(ctx context.Context, action string, local bool, draft
 	a := b.active
 	a.accessMu.Lock()
 	defer a.accessMu.Unlock()
-	denied := projectsync.Membership(a.AccountID, "revoked", false)
+	denied := projectsync.Membership(a.workspaceID(), "revoked", false)
 	if !a.session.valid() {
 		return denied, 401
 	}
 	var v result
 	status := 401
 	if !a.rejected {
-		v, status = b.remote.call(ctx, "workspace", a.Token, nil)
+		v, status = b.accountRemote().call(ctx, "workspace", a.Token, nil)
 	}
 	if !a.session.valid() {
 		return denied, 401
@@ -53,14 +53,14 @@ func (b *bridge) authorise(ctx context.Context, action string, local bool, draft
 	var w projectsync.Workspace
 	switch {
 	case status == 200:
-		if !v.valid(time.Now()) || v.AccountID != a.AccountID || v.Email != a.Email || v.Workspace.ID != a.AccountID {
+		if !v.valid(time.Now()) || v.AccountID != a.AccountID || v.Email != a.Email || v.Workspace.ID != a.workspaceID() {
 			b.recordMembership(denied, false)
 			return denied, 403
 		}
 		w = v.Workspace
 		b.recordMembership(w, v.ProjectSync)
 	case status == 503 && local:
-		w = projectsync.Offline(a.AccountID, a.role)
+		w = a.offline()
 		w.Disconnected = true
 	case status == 401:
 		// Lock the session to the last successfully opened local draft. Keep
@@ -79,7 +79,7 @@ func (b *bridge) authorise(ctx context.Context, action string, local bool, draft
 			}
 			return denied, 401
 		}
-		w = projectsync.Offline(a.AccountID, a.role)
+		w = a.offline()
 	default:
 		if status == 403 {
 			b.recordMembership(denied, false)

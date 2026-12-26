@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/elcomware/social-studio/internal/projectsync"
 	"io"
 	"os"
 	"path/filepath"
@@ -42,6 +43,7 @@ const stateFile = "device-session.json"
 // Retain only the role needed to reopen device-local work while offline.
 // Network-backed operations still require a current authenticated response.
 type sessionRecord struct {
+	Organisation *projectsync.Organisation `json:"organisation,omitempty"`
 	session
 	WorkspaceRole string `json:"workspaceRole,omitempty"`
 }
@@ -70,13 +72,17 @@ func readRecord(dir string) (sessionRecord, error) {
 	if dec.Decode(&s) != nil || dec.Decode(new(any)) != io.EOF || !s.valid() {
 		return sessionRecord{}, nil
 	}
+	if s.Organisation != nil && (!validID.MatchString(s.Organisation.ID) || s.Organisation.ID == s.AccountID || s.Organisation.Pending) {
+		return sessionRecord{}, errors.New("invalid stored organisation")
+	}
 	return s, nil
 }
 
 // Each installation is private to the OS user. Never include the session file
 // in project backups, exports, server logs or account service configuration.
-func storeSession(dir string, s session) error { return storeRecord(dir, s, "") }
-func storeRecord(dir string, s session, role string) error {
+func storeSession(dir string, s session) error             { return storeRecord(dir, s, "") }
+func storeRecord(dir string, s session, role string) error { return storeSelection(dir, s, role, nil) }
+func storeSelection(dir string, s session, role string, org *projectsync.Organisation) error {
 	path := filepath.Join(dir, stateFile)
 	if s.Token == "" {
 		err := os.Remove(path)
@@ -90,7 +96,7 @@ func storeRecord(dir string, s session, role string) error {
 		return err
 	}
 	defer os.Remove(f.Name())
-	err = json.NewEncoder(f).Encode(sessionRecord{s, role})
+	err = json.NewEncoder(f).Encode(sessionRecord{session: s, WorkspaceRole: role, Organisation: org})
 	if err == nil {
 		err = f.Sync()
 	}

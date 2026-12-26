@@ -15,15 +15,18 @@ import (
 // This callback is bound to a single workspace. Queue workers always fetch
 // current decisions, never an editor preview or a cached paid grant.
 func (b *bridge) decisions(s session, connected bool) plans.Source {
+	return b.remote.decisionsFor(s, connected, s.AccountID)
+}
+func (client remote) decisionsFor(s session, connected bool, workspaceID string) plans.Source {
 	return func(ctx context.Context) plans.Rules {
 		var v result
 		var code int
 		if s.Token == "" {
-			v, code = b.remote.call(ctx, "free", "", nil)
+			v, code = client.call(ctx, "free", "", nil)
 		} else {
-			v, code = b.remote.status(ctx, s, "me", nil)
+			v, code = client.status(ctx, s, "me", nil)
 		}
-		if code != 200 || s.Token != "" && (v.Workspace.ID != s.AccountID || !v.Workspace.Allows("jobs.publish")) {
+		if code != 200 || s.Token != "" && (v.Workspace.ID != workspaceID || !v.Workspace.Allows("projects.read")) {
 			return nil
 		}
 		tier := plans.Free
@@ -39,7 +42,7 @@ func (b *bridge) decisions(s session, connected bool) plans.Source {
 				r[name] = 1
 			}
 		}
-		if r != nil && !connected {
+		if r != nil && (!connected || !v.Workspace.Allows("jobs.publish") && s.Token != "") {
 			r["publish.automatic"] = 0
 			r["publish.now"] = 0
 		}

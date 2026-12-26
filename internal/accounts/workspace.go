@@ -73,6 +73,12 @@ func (s *service) membership(ctx context.Context, account string) (projectsync.W
 	if errors.Is(err, sql.ErrNoRows) {
 		err = nil
 	}
+	if team, ok := ctx.Value(teamContext{}).(string); ok {
+		if err != nil || role == "" {
+			return projectsync.Membership(team, "revoked", false), err
+		}
+		return s.teamMembership(ctx, team, account)
+	}
 	return projectsync.Membership(account, role, s.projectSync), err
 }
 

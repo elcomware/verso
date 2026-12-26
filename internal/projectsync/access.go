@@ -8,6 +8,7 @@ import (
 // Workspace scopes one installation profile. Sharing a review never makes
 // its recipient a member of the creator's workspace.
 type Workspace struct {
+	Organisation *Organisation `json:"organisation,omitempty"`
 	// Disconnected is set by the local bridge only on a temporary outage.
 	Disconnected bool     `json:"-"`
 	ID           string   `json:"id"`
@@ -25,7 +26,7 @@ func Membership(id, role string, cloud bool) Workspace {
 		w.Resources = append(w.Resources, "projects", "jobs")
 		add("projects.read", "projects.write", "jobs.read", "jobs.write", "jobs.comment", "jobs.cancel", "jobs.publish")
 		if role == "owner" {
-			add("projects.delete", "jobs.approve")
+			add("projects.delete", "jobs.approve", "channels.manage")
 		}
 		if cloud {
 			w.Resources = append(w.Resources, "revisions", "assets")
@@ -51,7 +52,7 @@ func Membership(id, role string, cloud bool) Workspace {
 func Offline(id, role string) Workspace {
 	w := Membership(id, role, false)
 	w.Actions = slices.DeleteFunc(w.Actions, func(action string) bool {
-		return action == "jobs.publish" || action == "jobs.write" || action == "kits.publish"
+		return action == "channels.manage" || action == "jobs.publish" || action == "jobs.write" || action == "kits.publish"
 	})
 	return w
 }
@@ -91,6 +92,13 @@ func ResourceAction(method, target string) string {
 		if method == "PUT" {
 			return "assets.write"
 		}
+	case "pack-media":
+		if get && len(p) == 1 {
+			return "projects.read"
+		}
+		if post && len(p) > 1 {
+			return "projects.write"
+		}
 	case "kit-releases":
 		if get {
 			return "projects.read"
@@ -106,6 +114,9 @@ func ResourceAction(method, target string) string {
 			return "projects.write"
 		}
 	case "channels":
+		if len(p) >= 2 && p[1] == "profiles" && ((post && len(p) == 2) || (method == "DELETE" && len(p) == 3)) {
+			return "channels.manage"
+		}
 		if get {
 			return "jobs.read"
 		}
@@ -122,6 +133,8 @@ func ResourceAction(method, target string) string {
 			}
 			if len(p) == 3 {
 				switch p[2] {
+				case "cancel-series":
+					return "jobs.cancel"
 				case "comments":
 					return "jobs.comment"
 				case "replace":

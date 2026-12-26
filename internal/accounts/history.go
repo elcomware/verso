@@ -31,8 +31,7 @@ const revisionSchema = `
   DELETE FROM account_versions WHERE account=OLD.account AND project=OLD.id;
  END;`
 
-// Each signed-in workspace belongs to one account. Authorship comes from the
-// authenticated owner, never an attribution field in an uploaded document.
+// Authorship comes from the authenticated writer of each revision.
 func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity, path []string, fail func(int, string)) {
 	if r.Method != "GET" || !project.ValidID(path[0]) || len(path) > 3 || r.URL.RawQuery != "" {
 		fail(400, "Invalid version request.")
@@ -53,7 +52,7 @@ func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity
 			return
 		}
 		var raw []byte
-		err = s.db.QueryRowContext(ctx, `SELECT document FROM (`+documents+`) WHERE revision=?3`, user.AccountID, path[0], n).Scan(&raw)
+		err = s.db.QueryRowContext(ctx, `SELECT document FROM (`+documents+`) WHERE revision=?3`, space(ctx, user.AccountID), path[0], n).Scan(&raw)
 		if err == sql.ErrNoRows {
 			missing()
 			return
@@ -67,11 +66,14 @@ func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity
 	}
 	// Return only metadata. Preview images are rendered on demand by Studio.
 	rows, err := s.db.QueryContext(ctx, `
- SELECT revision,json_extract(CAST(document AS TEXT),'$.updated')
+ SELECT v.revision,v.updated,coalesce(a.email,?3) FROM (
+ SELECT revision,json_extract(CAST(document AS TEXT),'$.updated') AS updated
  FROM account_projects WHERE account=?1 AND id=?2 AND document IS NOT NULL
  UNION ALL
  SELECT revision,updated FROM account_versions WHERE account=?1 AND project=?2
- ORDER BY revision DESC`, user.AccountID, path[0])
+ ) v LEFT JOIN organisation_authors e ON e.organisation=?1 AND e.project=?2 AND e.revision=v.revision
+ LEFT JOIN accounts a ON a.id=e.author
+ ORDER BY v.revision DESC`, space(ctx, user.AccountID), path[0], user.Email)
 	if err != nil {
 		failed()
 		return
@@ -81,7 +83,7 @@ func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity
 	for rows.Next() {
 		var v projectsync.Version
 		var date string
-		if rows.Scan(&v.Revision, &date) != nil {
+		if rows.Scan(&v.Revision, &date, &v.Author) != nil {
 			failed()
 			return
 		}
@@ -90,7 +92,7 @@ func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity
 			failed()
 			return
 		}
-		v.Author = user.Email
+
 		versions = append(versions, v)
 	}
 	if rows.Err() != nil {

@@ -1,3 +1,4 @@
+import { legacyMark } from '../legacyMarks'
 import { drawCaptions } from '../captions'
 import type { Page, Project } from '../model'
 import { formats } from '../model'
@@ -197,7 +198,7 @@ export function renderer() {
         const scene = compose(g, p.format, p.locale),
           ctx = raw.getContext('2d')!
         ctx.scale(raw.width / scene.w, raw.height / scene.h)
-        const logo = g.brand?.logo ? await load(g.brand.logo) : null
+        const logo = g.brand?.logo ? await load(g.brand.logo) : await legacyMark(g)
         await drawScene(ctx, scene, g, logo, load, '')
         overflow = scene.overflow
       }

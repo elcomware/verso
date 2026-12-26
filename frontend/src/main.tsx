@@ -1,3 +1,4 @@
+import { needsMark, legacyMark, markNotice } from './legacyMarks'
 import { editorialNotice, reflowEditorial } from './pro/EditorialData'
 import { PageLayouts } from './pro/PageLayouts'
 import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
@@ -205,6 +206,14 @@ function Studio() {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => tell(''), 4200)
   }
+  useEffect(() => {
+    if (!ready || !['canvas', 'motion'].includes(view) || !needsMark(pg)) return
+    let active = true
+    void legacyMark(pg).then((mark) => {
+      if (active && !mark) notify(markNotice(lang))
+    })
+    return () => { active = false }
+  }, [ready, view, p.id, pg.id, pg.logo, pg.light, !!pg.brand, lang])
   const change = (patch: Partial<Page>, record = true, group?: symbol) =>
     edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
   const write = (k: keyof Text, v: string) => {

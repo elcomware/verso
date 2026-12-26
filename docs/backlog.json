@@ -2579,7 +2579,7 @@
         "title": "Private Elcomware pack",
         "stories": "EW-002, EW-008, EW-044, EW-059, EW-133",
         "status": "Backlog",
-        "check": "Use one shared app. Verify approved Elcomware logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs."
+        "check": "Use one shared app. Verify approved Elcomware logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs. Prerequisite only: all three bundled PNGs matched the original archive and were removed from public assets. Account-host and bridge fixtures tested isolation, expiry and revocation. The legacy-marks browser suite scanned dist and checked synthetic rendering, unchanged project data and export refusal. See private-resources.md. Pack creation, offline access and authorised installation remain open."
       },
       {
         "id": "M30",

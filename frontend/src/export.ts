@@ -1,3 +1,4 @@
+import { prepareMarks } from './legacyMarks'
 import { captionProblem, drawCaptions } from './captions'
 import { formats, type Project } from './model'
 import { paint, renderBlob } from './render'
@@ -10,7 +11,7 @@ async function frame(project: Project, i: number) {
   return canvas
 }
 export async function jpeg(p: Project, i: number) {
-  return (await frame(p, i)).toDataURL('image/jpeg', 0.9)
+  return (await frame(await prepareMarks(p, i), i)).toDataURL('image/jpeg', 0.9)
 }
 async function video(p: Project, progress: (t: string) => void) {
   if (typeof VideoEncoder === 'undefined')
@@ -98,6 +99,7 @@ export async function deliver(
   kind: string,
   progress: (t: string) => void,
 ) {
+  if (kind !== 'json') p = await prepareMarks(p, ['zip', 'pdf', 'mp4'].includes(kind) ? undefined : selected)
   const title =
     p.name
       .trim()

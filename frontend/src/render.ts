@@ -1,3 +1,4 @@
+import { legacyMark } from './legacyMarks'
 import { mix } from './brand'
 import { artwork } from './art'
 import { treatment } from './artwork'
@@ -303,7 +304,7 @@ export async function paint(
         ? p.brand.logo
           ? load(p.brand.logo)
           : null
-        : load('/assets/' + (p.logo === 'mark' ? 'ew' : p.light ? 'ink' : 'light') + '.png'),
+        : legacyMark(p),
     p.picture ? load(p.picture) : p.background ? load(p.background.src) : null,
     fonts,
   ])

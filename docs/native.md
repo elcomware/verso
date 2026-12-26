@@ -1,6 +1,6 @@
 # Social Studio native builds
 
-The alpha uses Wails 3.2.0 with plain Go. Mobile support is experimental. The desktop and mobile apps run the editor and SQLite store on the same device. They never open a listening port. The browser target uses a separate loopback HTTP server and a separate project directory.
+The alpha uses Wails 3.2.0 with plain Go. Android and iOS are supported in the [stable Wails 3.2.0 release](https://github.com/wailsapp/wails/releases/tag/v3.2.0). Social Studio itself is a test build. The desktop and mobile apps run the editor and SQLite store on the same device. They never open a listening port. The browser target uses a separate loopback HTTP server and a separate project directory.
 
 ## Build the editor once
 
@@ -48,7 +48,7 @@ bash packaging/native.sh android
 adb install -r bin/social-studio.apk
 ```
 
-The APK contains arm64-v8a and x86_64. Wails uses a development signing key when no release credentials are configured. Different ephemeral CI runners can produce incompatible signatures. Back up projects before uninstalling an earlier test build. Android uses `com.elcomware.socialstudio` as its application ID. The generated Java namespace stays compatible with Wails JNI. The custom file provider grants the chosen receiving app temporary read access to the shared export.
+The APK contains arm64-v8a and x86_64. The private `[android-alpha]` checkpoint on main builds only the Android native target alongside source verification. It checks the signature, application identity, Wails version and SHA-256. The APK is kept in an unpublished draft and as a seven-day workflow artifact. Wails uses a development signing key when no release credentials are configured. Different ephemeral CI runners can produce incompatible signatures. Back up projects before uninstalling an earlier test build. Android uses `com.elcomware.socialstudio` as its application ID. The generated Java namespace stays compatible with Wails JNI. The custom file provider grants the chosen receiving app temporary read access to the shared export.
 
 ### iOS simulator and device
 

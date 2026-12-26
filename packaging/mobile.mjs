@@ -15,6 +15,7 @@ for (const file of ['Info.plist', 'Info.dev.plist']) {
 }
 const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
+change(gradle, 'versionCode = 1', 'versionCode = 6')
 change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.6"')
 change(main + 'res/values/strings.xml', '>Wails App<', '>Social Studio<')
 const manifest = main + 'AndroidManifest.xml'

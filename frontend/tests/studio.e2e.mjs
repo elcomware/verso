@@ -48,6 +48,9 @@ try {
   await click('Duplicate page')
   await click('Templates')
   await page.getByText('Founder’s note', { exact: true }).click()
+  await $('.platform-trigger').click()
+  await page.getByLabel('Design platform').selectOption('LinkedIn')
+  await $('.platform-settings footer button').click()
   await save()
   const stored = await project()
   assert.deepEqual(
@@ -67,7 +70,8 @@ try {
           throw Error(await $('.dialog [role=alert]').textContent())
         }),
     ])
-    assert.ok(download.suggestedFilename().endsWith('.' + ext))
+    assert.ok(download.suggestedFilename().endsWith('-linkedin-portrait.' + ext) ||
+      download.suggestedFilename().endsWith('-linkedin-portrait-02.' + ext), download.suggestedFilename())
     const file = work + '/export.' + ext
     await download.saveAs(file)
     const data = await readFile(file)
@@ -83,6 +87,7 @@ try {
   assert.equal((await PDFDocument.load(await output('PDF document', 'pdf'))).getPageCount(), 2)
   const files = unzipSync(await output('PNG + JPEG carousel', 'zip'))
   const manifest = JSON.parse(Buffer.from(files['manifest.json']))
+  assert.equal(manifest.platform, 'LinkedIn')
   assert.deepEqual(
     manifest.pages.map((p) => p.id),
     stored.pages.map((p) => p.id),

@@ -155,7 +155,14 @@ try {
     })
     console.log('mobile overflow', key, excess)
     assert.equal(excess, 0, key + ' overflows on a 390-pixel phone')
+    if (['landing','home','templates','brand','planner'].includes(key)) await shot('phone-' + key)
   }
+  await hash('canvas')
+  await page.locator('.pe-board canvas').first().waitFor()
+  await shot('phone-canvas')
+  await click('Video editor')
+  await page.locator('.pm-screen canvas').waitFor()
+  await shot('phone-motion')
   assert.deepEqual(errors, [])
   console.log('Passed public navigation, canvas save and export, history, 9 diagram saves')
 } catch (e) {

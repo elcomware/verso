@@ -241,10 +241,24 @@ try {
   await shot('03-mobile-library')
   await save.click()
   await page.locator('.ml-credit').filter({ hasText: items[2].attribution }).first().waitFor()
+  // The editor itself runs on the loopback connection. Disable provider
+  // access after saving and verify that reuse needs no new download.
+  await page.route('**/api/media/**', route => route.abort('internetdisconnected'))
   await page.reload()
   await click('My uploads')
   await click('Preview chair')
   await page.locator('.ml-credit').filter({ hasText: items[2].attribution }).first().waitFor()
+  await click('Use as background')
+  await page.locator('.pe-board canvas[width="1080"]').waitFor()
+  await saveLocal(page)
+  const reopened = await page.evaluate(async () => {
+    const rows = await (await fetch('/api/projects')).json()
+    const project = rows.find(row => row.name === 'chair')
+    const doc = await (await fetch('/api/projects/' + project.id)).json()
+    const p = doc.pages[0]
+    return [p.background.src.startsWith('data:image/jpeg;base64,'), p.en.caption, p.fr.caption]
+  })
+  assert.deepEqual(reopened, [true, items[2].attribution, items[2].attribution])
   assert.deepEqual(errors, [])
   console.log(
     'Passed source selection, partial and full failures, editor credits and mobile library persistence.',

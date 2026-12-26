@@ -1,6 +1,6 @@
 # Social Studio
 
-**Android, Linux and web 1.0.0-alpha.9 · private test builds**
+**Android, Linux and web 1.0.0-alpha.10 · private test builds**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -8,7 +8,9 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 ## Try it locally
 
-This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.9 verification](docs/alpha9-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.10 verification](docs/alpha10-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+
+Choose **Platform and size** above the canvas or video preview. Pick a network, check the preview and apply it to the design. The selected platform is saved even when two networks share the same size. The same choices are available under Templates and Prepare for in guided creation. Planner handles connected accounts separately.
 
 From source, use Go 1.26.x, Node 22.18+ or 24 and npm.
 

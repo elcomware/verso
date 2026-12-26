@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.9
+# Continuation guide · 1.0.0-alpha.10
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -11,7 +11,7 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 
 ## Current private checkpoint
 
-Read [alpha.9 verification](alpha9-verification.md) for tested packages and remaining gaps. Use one APK signed with the same test certificate for the itel P40. Confirm offline launch, project reopen, provider search and touch orientation on the physical phone. Use Home for native clients. Keep the landing page on the web. Plan previews are temporary for unconfigured private guests. Do not deploy an account server or enable charges for testing.
+Read [alpha.10 verification](alpha10-verification.md) for tested packages and remaining gaps. Use one APK signed with the same test certificate for the itel P40. Confirm offline launch, project reopen, provider search and touch orientation on the physical phone. Use Home for native clients. Keep the landing page on the web. Plan previews are temporary for unconfigured private guests. Do not deploy an account server or enable charges for testing.
 
 Keep this repository private. The remote branch contains the original brand archive, specification, design inputs and unresolved photography rights. Check release history and logs before any publication. Retaining a separate reviewed public snapshot is an option only after rights clearance. A private switch cannot recall earlier copies.
 
@@ -21,7 +21,9 @@ Keep one editor. The approved artwork defines the light canvas and dark motion t
 
 Use the Openverse API directly through the Go media service. Surface per-source selection, original collections and failures. See [online media](online-media.md) for supported combinations. Billing tests use private local fixtures. Do not claim live checkout, shared team storage or live delivery based on these tests.
 
-Next review EW-113, EW-115 and EW-118 against the approved designs. Preserve the neutral application. Verify physical device codecs, additional provider imports, billing plans and selected-page branding. Keep running all 24 suites in packaging/acceptance.sh with separate profiles and updating the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
+The optional project platform is a design target. Never infer a publishing account from it. Preserve old files without this field. Keep draft changes outside the saved document until Apply and maintain the shared history across canvas and motion.
+
+Next review EW-113, EW-115 and UX-11 with the owner. Follow up on EW-022 custom dimensions and dated platform rules, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all 28 suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
 
 ## Historical private alpha.4 checkpoint
 

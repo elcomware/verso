@@ -1,10 +1,10 @@
-# Test Social Studio 1.0.0-alpha.9
+# Test Social Studio 1.0.0-alpha.10
 
 For desktop or web tests, use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
 
 ## Android phone test
 
-Open **Social-Studio-itel-P40-alpha.9.apk** from Downloads and tap **Update** over alpha.8. Keep the app and its data. With airplane mode enabled, open Studio and check for **Home** or your existing workspace. If you see SS-01, tap **Try again** and record the result. If the installer refuses the update, keep the original and record its exact message. This private build uses a development certificate. Guest projects stay on this device. Signed-in projects start local and can be synced by choice. Export an editable copy before removing the app or changing signing keys.
+Open **Social-Studio-itel-P40-alpha.10.apk** from Downloads and tap **Update** over alpha.9. Keep the app and its data. With airplane mode enabled, open Studio and check for **Home** or your existing workspace. If you see SS-01, tap **Try again** and record the result. If the installer refuses the update, keep the original and record its exact message. This private build uses a development certificate. Guest projects stay on this device. Signed-in projects start local and can be synced by choice. Export an editable copy before removing the app or changing signing keys.
 
 1. Choose **Use template** from Home. Tap the project title, choose **Edit caption**, make a change and close the panel. Tap the cloud save icon. Wait for **Saved locally**.
 2. Close the app and reopen it offline. Confirm your caption is still there. Select a headline and tap the pencil. Check that the keyboard leaves the text and finish control reachable.
@@ -17,7 +17,10 @@ Open **Social-Studio-itel-P40-alpha.9.apk** from Downloads and tap **Update** ov
 8. In Home choose **Plans** and preview Free. Inspect a Mini pack, open the plan comparison, then preview Mini and try the same pack. Repeat with Max and Ultimate. No card is needed.
 9. Rotate between portrait and landscape. Verify that you can still reach navigation, the text toolbar, preview, play and the close control. Check the same project on a tablet if available.
 
-See [alpha.9 results](alpha9-verification.md). For a private same-account trial use [account setup](accounts.md). No external service was deployed.
+10. Tap the network name above the design. Pick **TikTok**, then **Vertical video**. Apply it. Open **Video**, tap **TikTok**, select **YouTube** and keep **Shorts**. Apply and return to the canvas. The network should read **YouTube** and the size should still be 1080 × 1920. Save and reopen offline.
+11. Try **LinkedIn → Link preview**. Close without applying and check that the original returns. Then apply and undo. Nothing should appear in Planner. Check **Templates** and **Quick Create → Prepare for** as well.
+
+See [alpha.10 results](alpha10-verification.md). For a private same-account trial use [account setup](accounts.md). No external service was deployed.
 
 ## Repeat the automated Linux checks
 

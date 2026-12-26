@@ -337,9 +337,9 @@
       "points": 5,
       "dependencies": "EW-009",
       "acceptance": "Move, rotate, align, distribute, lock and group objects. Keyboard nudging and numeric position fields agree after undo and redo.",
-      "status": "Review",
-      "evidence": "Single-level named folders, duplicate, copy, paste and movement persist. Eight rotated grips, object alignment and undo passed. Review distribution and parity between numeric fields and keyboard nudges.",
-      "verification": "folders.e2e.mjs, geometry.e2e.mjs, editor-acceptance.e2e.mjs and layers.test.mjs"
+      "status": "Done",
+      "evidence": "Tested named folders and independent duplicate/paste, snapping, alignment, locked and hidden members, equal spacing including rotated bounds, and consistent numeric, drag and keyboard moves. Undo, redo and reopen retained positions.",
+      "verification": "folders.test.mjs, folders.e2e.mjs, geometry.e2e.mjs, editor-acceptance.e2e.mjs"
     },
     {
       "id": "EW-012",
@@ -484,7 +484,8 @@
       "dependencies": "EW-015",
       "acceptance": "Store channel, placement, route, dimensions, safe zones, source and check date. An expired rule shows a warning and a custom size remains possible.",
       "status": "Backlog",
-      "evidence": "Seven fixed presets are present. Add placement metadata, dated rule sources, expiry, safe zones and custom dimensions."
+      "evidence": "Choose 12 named networks or Other independently of seven sizes in Templates, guided creation, canvas and motion. Confirm to apply to the design. Undo, reload, transfer, JSON and carousel manifest tested. Dated placement rules, expiry, route-specific safe areas and custom dimensions remain.",
+      "verification": "destinations.e2e.mjs, creation.e2e.mjs, studio.e2e.mjs, accounts.e2e.mjs and platform_test.go"
     },
     {
       "id": "EW-023",
@@ -617,8 +618,9 @@
       "points": 5,
       "dependencies": "EW-031",
       "acceptance": "Convert five pages to timed scenes, scrub, split, change duration and reorder. Pause on an exact frame and support a static preview.",
-      "status": "Backlog",
-      "evidence": "The editor previews and reorders timed pages. Add exact frame pause, splitting and scrubbing on a five-page storyboard."
+      "status": "Done",
+      "evidence": "Converted five still pages to timed scenes. Checked duration and order changes, pause, single-frame stepping at 30 fps, split at the playhead, and the still monitor.",
+      "verification": "clip-edit.e2e.mjs, timing.e2e.mjs and alpha10-verification.md"
     },
     {
       "id": "EW-033",
@@ -682,9 +684,9 @@
       "points": 5,
       "dependencies": "EW-032, EW-036",
       "acceptance": "Trim, split, crop and reorder clips. Set overlay timing, transition and cover frame. On reopening, every cut remains in place.",
-      "status": "Review",
-      "evidence": "Trim, split, undo, relink, playback speed and saved cuts passed with real silent footage and MP4 inspection. Review clip-specific crop, reorder, transitions and cover frame choice. Embedded source audio is not imported.",
-      "verification": "timing.e2e.mjs, motion-audio.e2e.mjs, phone-paint.e2e.mjs and ffprobe"
+      "status": "Done",
+      "evidence": "Verified trim, split, crop, reorder, overlay interval, dissolve, source audio level and poster frame selection. Reopened saved cuts and relinked original files on a fresh profile. Inspected a 60-frame MP4 and the audio intervals.",
+      "verification": "clip-edit.e2e.mjs, timing.e2e.mjs, motion-audio.e2e.mjs and FFmpeg"
     },
     {
       "id": "EW-038",
@@ -1317,7 +1319,8 @@
       "dependencies": "EW-061, EW-077",
       "acceptance": "Show local time and delivery status per account. An authorised editor can reschedule or cancel one job and verify server confirmation. Reviewers cannot.",
       "status": "Backlog",
-      "evidence": "No phone role checks or confirmed server rescheduling by account."
+      "evidence": "Tested per-account schedules, local dates, time conversion, reschedule, cancel, manual handoff and stale receipt handling with local services. Shared reviewer permissions and device checks remain.",
+      "verification": "planner.e2e.mjs"
     },
     {
       "id": "EW-086",
@@ -1410,8 +1413,9 @@
       "points": 5,
       "dependencies": "EW-003, EW-091",
       "acceptance": "Use a quiet neutral workspace, clear type and one accent. At 1280 × 720 and phone width, open and dismiss tools without covering the selected object.",
-      "status": "Backlog",
-      "evidence": "Workspace redesign in progress. Check density, keyboard focus, mobile panels and the custom desktop frame."
+      "status": "Done",
+      "evidence": "Neutral workspace and 42 px native header. The canvas fits above touch panels and beside landscape panels. Checked the visible board against the inspector, layer and tool bounds, restored zoom, and inspected laptop actions and large desktop covers.",
+      "verification": "destinations.e2e.mjs, creation.e2e.mjs, window.e2e.mjs and Linux launch"
     },
     {
       "id": "EW-093",
@@ -1527,14 +1531,14 @@
       "id": "EW-101",
       "sprint": "S19",
       "epic": "Pricing",
-      "title": "Review the Free and Pro offer",
+      "title": "Approve the four-tier offer and payout route",
       "owner": "Product owner",
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-091",
-      "acceptance": "Review the $9 monthly and $90 annual Pro proposal, fees, refund terms and a USD payout route in Togo. Keep Team sales deferred.",
+      "acceptance": "Review Free, Mini, Max and Ultimate feature and pack access, prices, fees, refund terms and a supported payout route in Togo. Keep shared team sales deferred.",
       "status": "Review",
-      "evidence": "monetization.md benchmarks three services. Confirm the offer, payout route and terms before launch."
+      "evidence": "Four plan previews are available. No price is approved. Earlier Pro prices are historical examples. Confirm merchant eligibility and terms before charging customers."
     },
     {
       "id": "EW-102",
@@ -1694,7 +1698,7 @@
       "dependencies": "EW-095, EW-111",
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
-      "evidence": "The same editor now exposes Backgrounds, Video, selection paint, folders, copy and page deletion. Back controls and narrow layouts passed browser checks. Complete the remaining action review with creators.",
+      "evidence": "Canvas and video use the same platform control. The compact native header, inspector, optional drawer, toolbar and page controls are covered in functional tests. Final tool placement and visual approval remain.",
       "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs"
     },
     {
@@ -1722,7 +1726,7 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
-      "evidence": "Linux app launched from the extracted ZIP. Checked narrow phone controls, simulated Android sharing, keyboard navigation, saves and export. Complete multilingual and native window flows on actual devices.",
+      "evidence": "Linux and local web launched. Phone, tablet, laptop and desktop layouts passed browser checks. Physical Android keyboard, export and rotation, cross-OS window controls and a bilingual end-to-end device review remain.",
       "verification": "alpha7-verification.md and alpha6-verification.md"
     },
     {
@@ -1763,9 +1767,9 @@
       "points": 3,
       "dependencies": "EW-116",
       "acceptance": "Start with a neutral UI. Set a studio logo, wordmark and colours. Reset and relaunch offline. Check focus and contrast. Compare exported pixels before and after.",
-      "status": "Review",
-      "evidence": "Reopened after retirement of the legacy appearance controls. The new studio has one neutral shell. Workspace name and profile photo persist independently of artwork. Review the earlier request for shell customisation against the approved design.",
-      "verification": "pack-acceptance.e2e.mjs and accounts.e2e.mjs"
+      "status": "Done",
+      "evidence": "Workspace logo, wordmark and colours persist on the device. Checked contrast, focus, reset, reload and neutral project defaults. The same project exported identical PNG artwork before and after workspace changes.",
+      "verification": "brand-selection.e2e.mjs, kits.e2e.mjs, pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-119",
@@ -1997,7 +2001,7 @@
       "evidence": "No pack sales channel has approval. Keep payments disabled until separately authorised."
     }
   ],
-  "edition": "1.0.0-alpha.9",
+  "edition": "1.0.0-alpha.10",
   "sprintWeeks": 2,
   "targets": [
     "Linux",
@@ -2081,7 +2085,7 @@
   "audit": {
     "date": "2026-12-26",
     "foundationCommit": "3ae5347",
-    "basis": "Private alpha.9, 26 December 2026. See docs/alpha9-verification.md for local checks and outstanding hardware, commerce and delivery gates. Product acceptance remains separate.",
+    "basis": "Private alpha.10, 26 December 2026. See docs/alpha10-verification.md for engineering checks, visual differences and the open hardware, commerce and delivery gates. Sprint and release acceptance remain separate.",
     "statuses": {
       "Backlog": "Waiting, including paused work with evidence retained.",
       "Active": "Being implemented or tested in this checkpoint.",
@@ -2169,13 +2173,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 81,
+        "Backlog": 79,
         "Active": 0,
-        "Review": 6,
+        "Review": 3,
         "Blocked": 9,
-        "Done": 39
+        "Done": 44
       },
-      "donePoints": 165
+      "donePoints": 188
     },
     "beforeLinux": {
       "sprints": 27,
@@ -2295,26 +2299,26 @@
       {
         "id": "UX-05",
         "title": "Motion editor",
-        "status": "Review",
+        "status": "Done",
         "acceptance": "Trim a clip, edit titles, adjust audio and compare timing, sound and output with the 05-Motion preview.",
-        "evidence": "Real silent clip trim, speed, split, persisted timing, relink, narrow playback and MP4 output passed. Separate soundtrack controls tested. Native codecs, source audio and visual review remain open.",
-        "verification": "timing.e2e.mjs, motion-audio.e2e.mjs, phone-paint.e2e.mjs, ffprobe"
+        "evidence": "Compared the motion workspace with reference 05 and checked video cuts, title timing, cover, sound and exported frames. Device codec support remains a release check.",
+        "verification": "clip-edit.e2e.mjs, timing.e2e.mjs and motion-audio.e2e.mjs"
       },
       {
         "id": "UX-06",
         "title": "Reusable brand kits",
-        "status": "Review",
+        "status": "Done",
         "acceptance": "Apply a logo, colours and type to selected pages. Check the result against 06-Brand-Kit and verify neutral defaults in blank projects.",
-        "evidence": "Saved defaults now apply via Templates, Create, search and Text to carousel. Single-page and whole-design themes, transfer, neutral reset and preserved originals passed. Review selected subsets in Brand kits.",
-        "verification": "guided.e2e.mjs, kits.e2e.mjs and pack-acceptance.e2e.mjs."
+        "evidence": "Reviewed reference 06. Selected pages on an editable copy get the kit. Protected overrides and unselected pages survive. Neutral projects stay independent of workspace identity.",
+        "verification": "brand-selection.e2e.mjs, kits.e2e.mjs and pack-acceptance.e2e.mjs"
       },
       {
         "id": "UX-07",
         "title": "Planner and reminders",
-        "status": "Review",
+        "status": "Done",
         "acceptance": "Compare 07-Planner, preview by channel, switch dates and filters, reschedule, cancel and confirm a manual handoff. Require approval before posting.",
-        "evidence": "Planner, reminders, date changes, manual handoff and cancellation passed locally. The demo feed is labelled. No third-party delivery was attempted.",
-        "verification": "planner.e2e.mjs, simulated provider tests and integrated planner screenshot."
+        "evidence": "Reviewed reference 07. Tested account and status filters, date jump, previews, schedule changes, cancellation, manual handoff and approval checks using local services. No external posts.",
+        "verification": "planner.e2e.mjs and studio.e2e.mjs"
       },
       {
         "id": "UX-08",
@@ -2327,10 +2331,10 @@
       {
         "id": "UX-09",
         "title": "Stock image imports",
-        "status": "Review",
+        "status": "Done",
         "acceptance": "Choose one, several or all available APIs. See result counts, origin, licence and failures for each. Verify offline reuse and credits after restart.",
-        "evidence": "Live search and import passed separately for Openverse, Commons and Art Institute of Chicago. Offline reuse, failure states and credits passed in fixtures. Check phone networking and operator keys for Pexels and Pixabay.",
-        "verification": "internal/media, native live test, sources.e2e.mjs and unified.e2e.mjs"
+        "evidence": "Verified individual and combined searches, per-provider reporting, failure controls, credit and licence details. Reused a saved photo after reload with provider access blocked and verified both caption languages. Alpha.9 checked live imports from Openverse, Commons and the Art Institute. Keyed providers need operator credentials.",
+        "verification": "sources.e2e.mjs, alpha9-verification.md and Go media tests"
       },
       {
         "id": "UX-10",
@@ -2345,8 +2349,8 @@
         "title": "Linux and web acceptance",
         "status": "Review",
         "acceptance": "Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences.",
-        "evidence": "All 24 local browser suites and 196 layout cases passed. Opened Home on the extracted Linux desktop. Web index and all 16 package checksums verified. Visual approval and physical user tests remain.",
-        "verification": "alpha9-verification.md, layouts.e2e.mjs, responsive.e2e.mjs and private Linux launch"
+        "evidence": "Reviewed all seven 1600 × 1000 screens and small layouts. The extracted Linux app opened Home and its local server served the expected editor. 28 browser suites and 196 artwork cases passed. See alpha10-verification.md for visual differences. Owner approval and physical testing remain.",
+        "verification": "alpha10-verification.md, public.e2e.mjs, responsive.e2e.mjs, destinations.e2e.mjs and Linux launch"
       }
     ],
     "summary": {
@@ -2354,15 +2358,15 @@
       "byStatus": {
         "Backlog": 0,
         "Active": 0,
-        "Review": 5,
+        "Review": 1,
         "Blocked": 1,
-        "Done": 5
+        "Done": 9
       }
     }
   },
   "deviceSprint": {
-    "scope": "Private alpha.9 for Android, Linux and web",
-    "baseline": "[Alpha.9 evidence](alpha9-verification.md). The owner reached image search after the alpha.8 startup correction and reported provider failures. Confirm the next update and offline project reopen on the phone. Keep commercial launch separate.",
+    "scope": "Private alpha.10 for Android, Linux and web",
+    "baseline": "[Alpha.10 checks and remaining differences](alpha10-verification.md). One Android update and one Linux x64 bundle. Hardware acceptance and live service setup are separate.",
     "work": [
       {
         "id": "M01",
@@ -2411,7 +2415,7 @@
         "title": "Private test build",
         "stories": "EW-076, EW-088, UX-11",
         "status": "Review",
-        "check": "Verify a signed in-place Android upgrade, private delivery, successful offline launch and reload on the physical phone. Retain the separate browser and Linux checks."
+        "check": "One APK verified for ARMv7 and ARM64, same signing certificate as alpha.9. Confirm in-place update, keyboard, offline reopen and device sharing on the itel P40."
       },
       {
         "id": "M08",
@@ -2432,7 +2436,42 @@
         "title": "Phone and tablet layouts",
         "stories": "EW-113, EW-115, UX-11",
         "status": "Review",
-        "check": "Verified phone tabs, tablet rail, orientation, filters, plan selection, preview, canvas and timeline on simulated touch screens. Check keyboard reach, rotation, editing and playback on devices."
+        "check": "Measured artwork and tool bounds on phone, tablet, landscape, laptop and desktop. Check native rotation, keyboard and playback on physical hardware."
+      },
+      {
+        "id": "M11",
+        "title": "Platform and size",
+        "stories": "EW-022, EW-051, EW-053",
+        "status": "Done",
+        "check": "Pick a platform independently of the dimensions. Tested Templates, Quick Create, Infographics, carousel, video, cancel, undo and a same-size change returned from desktop to a simulated phone through private sync."
+      },
+      {
+        "id": "M12",
+        "title": "Compact desktop shell and responsive panels",
+        "stories": "EW-092, EW-113",
+        "status": "Done",
+        "check": "42 px native bar. Artwork stays visible during selection. Laptop actions and large desktop cover geometry checked from 1280 to 2560 px."
+      },
+      {
+        "id": "M13",
+        "title": "Layer distribution and exact clip edits",
+        "stories": "EW-011, EW-032, EW-037",
+        "status": "Done",
+        "check": "Verified group movement, equal spacing, split, trim, cover and timed overlays. Inspected MP4 frames and audio."
+      },
+      {
+        "id": "M14",
+        "title": "Workspace appearance and selected pages",
+        "stories": "EW-118, UX-06",
+        "status": "Done",
+        "check": "Separate local studio appearance from export branding. Check neutral defaults and apply a brand to a chosen page subset."
+      },
+      {
+        "id": "M15",
+        "title": "Planner account receipts",
+        "stories": "EW-085, UX-07",
+        "status": "Done",
+        "check": "Checked account filters, reschedule and cancel receipts, stale responses and handoff in a private queue. No live delivery."
       }
     ]
   }

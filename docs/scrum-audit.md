@@ -1,5 +1,7 @@
 # Social Studio Scrum audit
 
+**Alpha.10 private test**  The current [board](backlog.json) records 44 of 135 stories complete, 188 of 575 points, 3 in review, 9 blocked and 79 in the backlog. No stories are left marked active. The [public edition sprint](pro-sprint.md) tracks 9 of 11 complete separately. See [verification](alpha10-verification.md) for local evidence, visual differences and open decisions. Older entries below describe earlier builds.
+
 **Alpha.8 Android correction**  The [phone startup regression](alpha8-verification.md) passed on the host. Alpha.7 installed but did not launch on Android 12. M07 remains in review until the phone update and offline launch are verified. Baseline totals remain unchanged.
 
 **Alpha.7 private test**  See [current evidence](alpha7-verification.md), the [device checklist](pro-sprint.md) and [backlog](backlog.json). EW-051 and EW-053 passed private acceptance. Six of the seven device work items passed their scoped checks. M07 awaits physical installation and launch. The baseline now has 39 of 135 stories done. This is a test build.

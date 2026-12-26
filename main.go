@@ -20,6 +20,7 @@ import (
 	"github.com/elcomware/social-studio/internal/application"
 	"github.com/elcomware/social-studio/internal/billing"
 	"github.com/elcomware/social-studio/internal/kit"
+	"github.com/elcomware/social-studio/internal/media"
 	"github.com/elcomware/social-studio/internal/publishing"
 )
 
@@ -71,6 +72,7 @@ func openStudio(dataDir string, connected bool, access func(context.Context) boo
 	}
 	mux := http.NewServeMux()
 	httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now})
+	media.Mount(mux)
 	if err := kit.Mount(mux, repo.DB); err != nil {
 		repo.DB.Close()
 		return nil, nil, err

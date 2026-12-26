@@ -31,7 +31,14 @@ func (s Studio) Load(ctx context.Context, id string) (project.Project, error) {
 	if !project.ValidID(id) {
 		return project.Project{}, project.ErrInvalid
 	}
-	return s.Repo.Get(ctx, id)
+	p, err := s.Repo.Get(ctx, id)
+	if err != nil {
+		return project.Project{}, err
+	}
+	if p.ID != id || p.Validate() != nil {
+		return project.Project{}, project.ErrInvalid
+	}
+	return p, nil
 }
 func (s Studio) Save(ctx context.Context, p project.Project) (project.Summary, error) {
 	if err := p.Validate(); err != nil {

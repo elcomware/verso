@@ -9,6 +9,9 @@ import {
   ChevronRight,
   CircleCheck,
   FolderPlus,
+  FileWarning,
+  Tag,
+  Link2,
   Globe,
   Image as ImageIcon,
   Layers3,
@@ -21,7 +24,7 @@ import {
 import { library, PackPanel } from '../Kits'
 import { blankPage, createProject, id, type Page } from '../model'
 import { stack } from '../layers'
-import { photo } from '../render'
+import { acceptedImages, prepareImage, matchesSearch, sameImage } from './mediaFiles'
 import { Dialog } from './UI'
 import { Stock } from './Stock'
 import type { WorkProps } from './Workspace'
@@ -33,6 +36,7 @@ import {
   offlineBackgrounds,
   preferences,
   storage,
+  type Details,
   type Asset,
   type Preferences,
 } from './mediaStore'
@@ -44,7 +48,7 @@ type PickerProps = {
   close: () => void
   workspace: string
 }
-type Panel = 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
+type Panel = 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
 type Tab = 'On device' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
@@ -86,6 +90,15 @@ function Browser({
   picker?: Omit<PickerProps, 'workspace'>
 }) {
   const [online, setOnline] = useState(false)
+  const [notice, announce] = useState('')
+  const [broken, failImage] = useState<string[]>([])
+  const [draft, edit] = useState<Details>({ tags: '' })
+  const replacement = useRef<HTMLInputElement>(null)
+  const localSource = (a: Asset) => a.collection === 'My uploads'
+  const missing = (a: Asset) =>
+    localSource(a) &&
+    (!a.src || broken.includes(a.id) || (a.format && a.source === 'My uploads' && !a.original))
+  const fr = x?.p.locale === 'fr'
   const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
   const [local, save] = useState<Asset[]>([]),
     [packArt, setPacks] = useState<Asset[]>([])
@@ -135,10 +148,7 @@ function Browser({
         (tab === 'Collections' && current?.items.includes(a.id))) &&
       (kind === 'All media' || a.kind === kind) &&
       (sector === 'All subjects' || a.category === sector) &&
-      [a.name, a.collection, a.tags, a.category]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      matchesSearch(a, query),
   )
   const split = tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
   const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
@@ -161,6 +171,7 @@ function Browser({
     }
   }
   function reset(t: Tab) {
+    announce('')
     setOnline(false)
     visit(t)
     change(0)
@@ -202,18 +213,14 @@ function Browser({
   }
   async function addAssets(items: Asset[]) {
     if (!items.length) return
-    const stored = await storage(workspace, items)
+    const stored = await storage(workspace, { kind: 'add', items })
     save(stored)
     reset('My uploads')
-    pick(items[0].id)
-    change(
-      Math.floor(
-        Math.max(
-          0,
-          stored.findIndex((i) => i.id === items[0].id),
-        ) / 12,
-      ),
-    )
+    const first = stored.findIndex((a) => sameImage(a, items[0]))
+    pick(stored[first].id)
+    change(Math.floor(first / 12))
+    if (items.some((item) => !stored.some((a) => a.id === item.id)))
+      announce(fr ? 'Les doublons ont été ignorés.' : 'Duplicate images were skipped.')
   }
   async function upload(list: File[]) {
     if (!list.length || busy) return
@@ -222,8 +229,49 @@ function Browser({
     working(true)
     try {
       const items: Asset[] = []
-      for (const file of list) items.push(asAsset(await photo(file, false, 1920), photoName(file.name)))
+      for (const file of list) {
+        const info = await prepareImage(file)
+        items.push({
+          ...asAsset(info.src, photoName(file.name)),
+          ...info,
+          origin: file.name.slice(0, 200),
+        })
+      }
       await addAssets(items)
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  async function saveDetails() {
+    if (!choice || busy || !localSource(choice)) return
+    working(true)
+    try {
+      const values: Details = { tags: draft.tags.trim() }
+      if (choice.source === 'My uploads') {
+        values.origin = draft.origin?.trim()
+        values.rights = draft.rights?.trim()
+      }
+      save(await storage(workspace, { kind: 'details', id: choice.id, values }))
+      launch(null)
+      announce(fr ? 'Détails enregistrés.' : 'Details saved.')
+    } catch (e) {
+      report(message(e))
+    } finally {
+      working(false)
+    }
+  }
+  async function relink(file?: File) {
+    if (!file || !choice || busy || !missing(choice) || choice.source !== 'My uploads') return
+    const key = choice.id
+    working(true)
+    report('')
+    try {
+      const values = await prepareImage(file)
+      save(await storage(workspace, { kind: 'relink', id: key, values }))
+      failImage((old) => old.filter((id) => id !== key))
+      announce(fr ? 'Original réassocié.' : 'Original relinked.')
     } catch (e) {
       report(message(e))
     } finally {
@@ -234,7 +282,7 @@ function Browser({
     if (!choice || busy || choice.collection !== 'My uploads') return
     working(true)
     try {
-      save(await storage(workspace, [], choice.id))
+      save(await storage(workspace, { kind: 'remove', id: choice.id }))
       show(null)
       store({
         collections: pref.collections.map((g) => ({
@@ -249,13 +297,23 @@ function Browser({
       working(false)
     }
   }
-  async function stockPhoto(url: string, credit: string, title?: string) {
+  async function stockPhoto(
+    url: string,
+    credit: string,
+    title?: string,
+    provider?: { source: string; sourceUrl: string; license: string },
+  ) {
     const item = asAsset(
       url,
       title?.trim().slice(0, 80) || 'Stock photo · ' + (credit || 'Imported').slice(0, 38),
       credit,
     )
     item.source = 'Online stock'
+    item.tags = ''
+    if (provider) {
+      item.rights = provider.license
+      item.origin = provider.source + ' · ' + provider.sourceUrl
+    }
     working(true)
     try {
       await addAssets([item])
@@ -328,7 +386,20 @@ function Browser({
           })
         }}
       >
-        <img src={a.src} alt="" />
+        {missing(a) ? (
+          <span className="ml-file-warning">
+            <FileWarning />
+            {fr ? 'Original manquant' : 'Missing original'}
+          </span>
+        ) : (
+          <img
+            src={a.src}
+            alt=""
+            onError={() => {
+              if (localSource(a)) failImage((old) => (old.includes(a.id) ? old : [...old, a.id]))
+            }}
+          />
+        )}
         {choice?.id === a.id && (
           <i>
             <Check />
@@ -394,26 +465,68 @@ function Browser({
       <div className="sx">
         <h3>{choice.name}</h3>
         {gap}
-        <button className="iconbtn" aria-label="Expand image" onClick={() => launch('zoom')}>
+        <button
+          className="iconbtn"
+          disabled={!!missing(choice)}
+          aria-label="Expand image"
+          onClick={() => launch('zoom')}
+        >
           <Maximize2 />
         </button>
       </div>
       <small>
         {choice.category} &nbsp;·&nbsp; {choice.kind}
       </small>
-      <button className="ml-full" aria-label="Inspect image" onClick={() => launch('zoom')}>
-        <img
-          key={choice.id}
-          src={choice.src}
-          alt={choice.name}
-          onLoad={(e) =>
-            measure({
-              id: choice.id,
-              text: e.currentTarget.naturalWidth + ' × ' + e.currentTarget.naturalHeight + ' px',
-            })
-          }
-        />
-      </button>
+      {missing(choice) ? (
+        <div className="ml-missing">
+          <FileWarning />
+          <strong>{fr ? 'Original manquant' : 'Missing original'}</strong>
+          {choice.source === 'My uploads' ? (
+            <>
+              <small>
+                {fr
+                  ? 'Sélectionnez le fichier initial pour conserver ses détails et collections.'
+                  : 'Choose the original file to keep its details and collections.'}
+              </small>
+              <button className="sb" disabled={busy} onClick={() => replacement.current?.click()}>
+                <Link2 />
+                {fr ? 'Réassocier l’original' : 'Relink original'}
+              </button>
+              <input
+                type="file"
+                hidden
+                aria-label="Choose original file"
+                accept={acceptedImages}
+                ref={replacement}
+                onChange={(e) => {
+                  void relink(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </>
+          ) : (
+            <small>
+              {fr
+                ? 'Réimportez cette image depuis sa source.'
+                : 'Import the image again from its provider.'}
+            </small>
+          )}
+        </div>
+      ) : (
+        <button className="ml-full" aria-label="Inspect image" onClick={() => launch('zoom')}>
+          <img
+            key={choice.id}
+            src={choice.src}
+            alt={choice.name}
+            onLoad={(e) =>
+              measure({
+                id: choice.id,
+                text: e.currentTarget.naturalWidth + ' × ' + e.currentTarget.naturalHeight + ' px',
+              })
+            }
+          />
+        </button>
+      )}
       <div className="ml-info">
         <div>
           Collection{gap}
@@ -427,16 +540,55 @@ function Browser({
         </div>
         <div>
           Dimensions{gap}
-          <b>{dimensions?.id === choice.id ? dimensions.text : '…'}</b>
+          <b>{missing(choice) ? '—' : dimensions?.id === choice.id ? dimensions.text : '…'}</b>
         </div>
         <div>
           Source{gap}
-          <b>{choice.source}</b>
+          <b>
+            {choice.source}
+            {choice.format ? ' · ' + choice.format : ''}
+          </b>
         </div>
+        {localSource(choice) && (
+          <>
+            <div className="ml-detail-line">
+              {fr ? 'Droits' : 'Rights'}
+              {gap}
+              <b>{choice.rights || (fr ? 'À vérifier' : 'Unverified')}</b>
+            </div>
+            {choice.tags && choice.tags !== choice.credit && (
+              <div className="ml-detail-line">
+                {fr ? 'Mots-clés' : 'Tags'}
+                {gap}
+                <b>{choice.tags}</b>
+              </div>
+            )}
+            <button
+              className="ml-meta"
+              disabled={busy}
+              onClick={() => {
+                edit({
+                  origin: choice.origin ?? '',
+                  rights: choice.rights ?? '',
+                  tags: choice.tags === choice.credit ? '' : choice.tags,
+                })
+                launch('details')
+              }}
+            >
+              <Tag size={15} />
+              {fr ? 'Modifier les détails' : 'Edit details'}
+            </button>
+          </>
+        )}
       </div>
       {onlineNote}
       <div className="sx ml-available">
-        <CircleCheck /> Available offline{gap}
+        {!missing(choice) && (
+          <>
+            <CircleCheck /> Available offline
+          </>
+        )}
+        {gap}
         <button
           className="iconbtn"
           title="Add to collection"
@@ -456,11 +608,13 @@ function Browser({
           </button>
         )}
       </div>
-      <button className="sb dark" disabled={busy} onClick={() => use(choice)}>
-        <ImageIcon />
-        {picker ? 'Choose image' : 'Use as background'}
-      </button>
-      {!picker && (
+      {!missing(choice) && (
+        <button className="sb dark" disabled={busy} onClick={() => use(choice)}>
+          <ImageIcon />
+          {picker ? 'Choose image' : 'Use as background'}
+        </button>
+      )}
+      {!picker && !missing(choice) && (
         <button className="sb" disabled={busy} onClick={() => use(choice, true)}>
           <Layers3 />
           Insert as layer
@@ -469,6 +623,7 @@ function Browser({
     </aside>
   )
   const titles = {
+    details: fr ? 'Détails de l’image' : 'Image details',
     new: 'New collection',
     filter: 'Filter media',
     zoom: choice?.name || 'Preview',
@@ -495,7 +650,7 @@ function Browser({
         multiple
         ref={files}
         aria-label="Upload images"
-        accept="image/jpeg,image/png,image/webp"
+        accept={acceptedImages}
         onChange={(e) => {
           void upload(Array.from(e.target.files || []))
           e.target.value = ''
@@ -528,6 +683,11 @@ function Browser({
         ))}
       </nav>
       {error && !modal && <p role="alert">{error}</p>}
+      {!error && notice && !modal && (
+        <p role="status" className="ml-notice">
+          {notice}
+        </p>
+      )}
       {online ? (
         <Stock
           inline
@@ -546,7 +706,7 @@ function Browser({
                 <input
                   type="search"
                   aria-label="Search media"
-                  placeholder="Search images on this device"
+                  placeholder={fr ? 'Nom, mots-clés, source ou droits' : 'Name, tags, source or rights'}
                   value={query}
                   onChange={(e) => {
                     search(e.target.value)
@@ -625,7 +785,7 @@ function Browser({
                       : tab === 'Collections'
                         ? 'Select an image to add to a collection.'
                         : tab === 'My uploads'
-                          ? 'Upload a JPEG, PNG or WebP image.'
+                          ? 'Upload a JPEG, PNG, WebP or static SVG image.'
                           : 'No images match these filters.'}
                 </h3>
                 {onlineOffer}
@@ -684,6 +844,61 @@ function Browser({
           width={modal === 'zoom' ? 780 : modal === 'packs' ? 640 : 485}
         >
           <div className="ml-dialog">
+            {modal === 'details' && choice && (
+              <form
+                className="ml-details"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void saveDetails()
+                }}
+              >
+                <strong>{choice.name}</strong>
+                <label>
+                  {fr ? 'Mots-clés' : 'Tags'}
+                  <input
+                    maxLength={240}
+                    value={draft.tags}
+                    onChange={(e) => edit({ ...draft, tags: e.target.value })}
+                    placeholder={fr ? 'Équipe, campagne, 2026' : 'Team, campaign, 2026'}
+                  />
+                </label>
+                <label>
+                  {fr ? 'Source ou auteur' : 'Source or creator'}
+                  <input
+                    maxLength={200}
+                    readOnly={choice.source !== 'My uploads'}
+                    value={draft.origin || ''}
+                    onChange={(e) => edit({ ...draft, origin: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {fr ? 'Droits d’utilisation' : 'Usage rights'}
+                  <input
+                    maxLength={200}
+                    readOnly={choice.source !== 'My uploads'}
+                    value={draft.rights || ''}
+                    onChange={(e) => edit({ ...draft, rights: e.target.value })}
+                    placeholder={fr ? 'À vérifier' : 'Unverified'}
+                  />
+                </label>
+                {onlineNote}
+                <small>
+                  {fr
+                    ? 'Vérifiez les autorisations avant toute publication. Ces notes restent sur cet appareil.'
+                    : 'Confirm permission before publishing. These notes stay on this device.'}
+                </small>
+                {choice.format && choice.format !== 'JPEG' && (
+                  <small>
+                    {fr
+                      ? 'Le projet utilise une copie JPEG sur fond blanc.'
+                      : 'Designs use a JPEG copy on a white background.'}
+                  </small>
+                )}
+                <button className="sb dark" type="submit" disabled={busy}>
+                  {fr ? 'Enregistrer les détails' : 'Save details'}
+                </button>
+              </form>
+            )}
             {modal === 'new' && (
               <form
                 onSubmit={(e) => {

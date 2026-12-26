@@ -2,11 +2,12 @@
 
 ## Private source checkpoint after alpha.10
 
-**59 of 135 stories complete · 251 of 575 points.** The [board](backlog.json) records 60 backlog, seven review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**60 of 135 stories complete · 256 of 575 points.** The [board](backlog.json) records 59 backlog, seven review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
 | EW-022 | Custom dimensions, versioned Studio placement guides, expiry warnings, size overrides, video and ZIP handoff passed. Native previews remain separate. |
+| EW-013 | Local image originals, rights metadata, deduplication and relinking passed. Static SVG geometry uses a restricted colour and shape set. Existing projects keep bounded JPEG copies. |
 | EW-052 | Verified upload resume across database restart, account-scoped deduplication, integrity and cleanup in the private SQLite host. EW-050 staging is separate and pending. |
 | EW-015 | Canvas Preview checked visible logo width and clearance, low contrast, layer selection and reversible corrections. Local Chromium tests passed at four widths. |
 | EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |

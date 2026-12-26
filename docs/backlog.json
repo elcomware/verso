@@ -365,8 +365,9 @@
       "points": 5,
       "dependencies": "EW-007",
       "acceptance": "Import PNG, JPEG, WebP and sanitised SVG, tag and search by rights and source, deduplicate copies, and relink a missing original.",
-      "status": "Backlog",
-      "evidence": "Page photos support raster imports. Add safe SVG handling, source and rights records, search, deduplication and relinking."
+      "status": "Done",
+      "evidence": "Imported PNG, JPEG, WebP and sanitised static SVG in the local library. Searched source, rights and tags, detected duplicates, refused a mismatched relink, restored the matching file and reopened old records. Verified independent JPEG project copies on removal. Provider data simulated.",
+      "verification": "media-library.test.mjs, media-library.e2e.mjs, sources.e2e.mjs and desk.e2e.mjs at 320, 768 and 1280 CSS pixels"
     },
     {
       "id": "EW-014",
@@ -2187,13 +2188,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 60,
+        "Backlog": 59,
         "Active": 0,
         "Review": 7,
         "Blocked": 9,
-        "Done": 59
+        "Done": 60
       },
-      "donePoints": 251
+      "donePoints": 256
     },
     "beforeLinux": {
       "sprints": 27,

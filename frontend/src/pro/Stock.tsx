@@ -54,7 +54,7 @@ class MediaError extends Error {
   }
 }
 type Props = {
-  onPick: (url: string, attribution: string, title?: string) => void | Promise<void>
+  onPick: (url: string, attribution: string, title?: string, provider?: Pick<Item,'source'|'sourceUrl'|'license'>) => void | Promise<void>
   close: () => void
   initialQuery?: string
   initialSource?: string
@@ -331,7 +331,7 @@ export function Stock({
       if (abort.signal.aborted) return
       if (data.id !== selected.id || !data.dataUrl.startsWith('data:image/jpeg;base64,'))
         throw Error('This photo could not be imported.')
-      await onPick(data.dataUrl, data.attribution, data.title || selected.title)
+      await onPick(data.dataUrl, data.attribution, data.title || selected.title, selected)
       if (!inline && !abort.signal.aborted) close()
     } catch (e) {
       if (!abort.signal.aborted) setError((e as Error).message)

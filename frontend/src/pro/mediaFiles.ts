@@ -1,0 +1,175 @@
+import type { Asset } from './mediaStore'
+
+export function sameImage(a: Asset, b: Asset) {
+  // Distinct credit obligations must never collapse into a single record.
+  return (
+    a.source === b.source &&
+    a.credit === b.credit &&
+    (a.source !== 'Online stock' || (a.origin === b.origin && a.rights === b.rights)) &&
+    (a.digest && b.digest ? a.digest === b.digest : a.src === b.src)
+  )
+}
+
+export function matchesSearch(a: Asset, query: string) {
+  const text = [
+    a.name,
+    a.collection,
+    a.tags,
+    a.category,
+    a.source,
+    a.origin,
+    a.rights || (a.collection === 'My uploads' ? 'Unverified À vérifier' : ''),
+    a.credit,
+    a.format,
+  ]
+    .join(' ')
+    .toLowerCase()
+  return query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .every((term) => text.includes(term))
+}
+
+// The asset library keeps a private original. Only the bounded JPEG working
+// copy can be embedded into a project. Both are scoped to the same profile.
+const ns = 'http://www.w3.org/2000/svg'
+const shapes = new Set(['g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'])
+const attributes = new Set([
+  'x',
+  'y',
+  'x1',
+  'x2',
+  'y1',
+  'y2',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'width',
+  'height',
+  'd',
+  'points',
+  'fill',
+  'stroke',
+  'fill-rule',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-miterlimit',
+  'transform',
+  'opacity',
+  'fill-opacity',
+  'stroke-opacity',
+  'color',
+])
+
+function unsupported(): never {
+  throw Error('Choose a static SVG with simple shapes and solid colours, or export it as a PNG.')
+}
+
+// Never inject the source into HTML or load it as an image. Copy only
+// known geometry into a new document, dropping comments, labels and IDs.
+export function staticSVG(source: string) {
+  const xml = source.trim().replace(/^<\?xml\s[^?]*\?>/i, '')
+  if (/<!DOCTYPE|<!ENTITY|<\?/i.test(xml)) unsupported()
+  const root = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement
+  if (root?.localName !== 'svg' || (root.namespaceURI && root.namespaceURI !== ns)) unsupported()
+  const output = document.implementation.createDocument(ns, 'svg')
+  const screen = output.documentElement
+  const [width, height] = ['width', 'height'].map((k) =>
+    Number(root.getAttribute(k)?.replace(/px$/, '') || 0),
+  )
+  const box = root.hasAttribute('viewBox')
+    ? root
+        .getAttribute('viewBox')!
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number)
+    : [0, 0, width, height]
+  if (box.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0) unsupported()
+  const ratio = Math.min(1920 / box[2], 1920 / box[3])
+  if (!Number.isFinite(ratio) || Math.min(box[2], box[3]) * ratio < 1) unsupported()
+  screen.setAttribute('viewBox', box.join(' '))
+  screen.setAttribute('width', String(Math.round(box[2] * ratio)))
+  screen.setAttribute('height', String(Math.round(box[3] * ratio)))
+  let count = 0,
+    drawable = false
+  function copy(from: Element, to: Element, depth: number) {
+    if (++count > 2500 || depth > 32) unsupported()
+    for (const attr of from.attributes) {
+      const key = attr.name,
+        value = attr.value.trim()
+      if (
+        attr.namespaceURI === 'http://www.w3.org/2000/xmlns/' ||
+        ['id', 'version', 'role', 'aria-label'].includes(key)
+      )
+        continue
+      if (from === root && ['width', 'height', 'viewBox'].includes(key)) continue
+      if (!attributes.has(key) || attr.namespaceURI) unsupported()
+      if (['fill', 'stroke', 'color'].includes(key)) {
+        if (!/^(?:#[a-f\d]{3,8}|[a-z]+|(?:rgb|hsl)a?\([\d.,% /+-]+\))$/i.test(value)) unsupported()
+      } else if (key === 'transform') {
+        if (!/^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\([\d.eE, +\-]+\)[\s,]*)+$/.test(value))
+          unsupported()
+      } else if (!/^[a-z\d.,%+\-\s]+$/i.test(value)) unsupported()
+      to.setAttribute(key, value)
+    }
+    for (const child of from.children) {
+      if (child.localName === 'title' || child.localName === 'desc') continue
+      if (child.namespaceURI !== root.namespaceURI || !shapes.has(child.localName)) unsupported()
+      if (child.localName !== 'g') drawable = true
+      const next = output.createElementNS(ns, child.localName)
+      copy(child, next, depth + 1)
+      to.appendChild(next)
+    }
+  }
+  copy(root, screen, 0)
+  if (!drawable) unsupported()
+  return new Blob([new XMLSerializer().serializeToString(output)], { type: 'image/svg+xml' })
+}
+
+export const acceptedImages = 'image/jpeg,image/png,image/webp,image/svg+xml,.svg'
+export async function prepareImage(file: File) {
+  if (!file.size || file.size > 20 * 1024 * 1024) throw Error('Choose a non-empty image up to 20 MB.')
+  const bytes = await file.arrayBuffer()
+  const prefix = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))
+  let original: Blob
+  let format: string
+  if (prefix.startsWith('\xff\xd8\xff')) format = 'JPEG'
+  else if (prefix.startsWith('\x89PNG\r\n\x1a\n')) format = 'PNG'
+  else if (prefix.startsWith('RIFF') && prefix.slice(8) === 'WEBP') format = 'WebP'
+  else if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) format = 'SVG'
+  else throw Error('Choose a JPEG, PNG, WebP or static SVG.')
+  if (format === 'SVG') {
+    if (file.size > 1024 * 1024) throw Error('Choose a static SVG up to 1 MB.')
+    original = staticSVG(new TextDecoder().decode(bytes))
+  } else original = new Blob([bytes], { type: 'image/' + format.toLowerCase() })
+  const digest = crypto.subtle
+    ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (n) =>
+        n.toString(16).padStart(2, '0'),
+      ).join('')
+    : undefined
+  const url = URL.createObjectURL(original)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight))
+    canvas.width = Math.max(1, image.naturalWidth * scale)
+    canvas.height = Math.max(1, image.naturalHeight * scale)
+    const c = canvas.getContext('2d')!
+    c.fillStyle = '#fff'
+    c.fillRect(0, 0, canvas.width, canvas.height)
+    c.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const src = canvas.toDataURL('image/jpeg', 0.89)
+    if (!src.startsWith('data:image/jpeg;base64,')) throw Error('Image conversion failed.')
+    return { src, digest, format, original }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

@@ -1,3 +1,4 @@
+import { sameImage } from './mediaFiles'
 import { stock } from './Art'
 import type { Pack } from '../brand'
 
@@ -11,6 +12,11 @@ export type Asset = {
   collection: string
   tags: string
   credit?: string
+  origin?: string
+  rights?: string
+  digest?: string
+  format?: string
+  original?: Blob
 }
 export type PhotoGroup = { id: string; name: string; items: string[] }
 export type Preferences = { saved: string[]; collections: PhotoGroup[] }
@@ -137,14 +143,24 @@ export function preferences(workspace: string): Preferences {
         prefs &&
         Array.isArray(prefs.saved) &&
         Array.isArray(prefs.collections) &&
-        prefs.collections.every((v: PhotoGroup) => v && typeof v.name === 'string' && Array.isArray(v.items))
+        prefs.collections.every(
+          (v: PhotoGroup) => v && typeof v.name === 'string' && Array.isArray(v.items),
+        )
       )
         return prefs
     } catch {}
   return { saved: [], collections: [] }
 }
-// Separate IndexedDB databases keep locally stored photos scoped to the active workspace.
-export function storage(workspace: string, add: Asset[] = [], remove = ''): Promise<Asset[]> {
+export type Details = Pick<Asset, 'tags' | 'origin' | 'rights'>
+type Update =
+  | { kind: 'add'; items: Asset[] }
+  | { kind: 'remove'; id: string }
+  | { kind: 'details'; id: string; values: Details }
+  | { kind: 'relink'; id: string; values: Pick<Asset, 'src' | 'digest' | 'format' | 'original'> }
+
+// Read and apply each change in a single transaction. A second tab may
+// have imported the file or removed the selected record in the meantime.
+export function storage(workspace: string, update?: Update): Promise<Asset[]> {
   return new Promise((resolve, reject) => {
     if (!workspace) return reject(new Error('Open a workspace to save images.'))
     const req = indexedDB.open('studio-media-' + workspace, 1)
@@ -152,18 +168,49 @@ export function storage(workspace: string, add: Asset[] = [], remove = ''): Prom
     req.onerror = () => reject(new Error('Cannot open image storage on this device.'))
     req.onsuccess = () => {
       const db = req.result
-      const tx = db.transaction('media', add.length || remove ? 'readwrite' : 'readonly')
+      const tx = db.transaction('media', update ? 'readwrite' : 'readonly')
       const store = tx.objectStore('media')
-      if (remove) store.delete(remove)
-      for (const image of add) store.put(image)
-      const rows = store.getAll()
+      const read = store.getAll()
+      let rows: Asset[] = []
+      let problem = 'Photo storage failed. Check free space and try again.'
+      read.onsuccess = () => {
+        rows = read.result.reverse()
+        if (!update) return
+        if (update.kind === 'add') {
+          for (const item of update.items) {
+            if (rows.some((a) => sameImage(item, a))) continue
+            store.add(item)
+            rows.unshift(item)
+          }
+          return
+        }
+        const i = rows.findIndex((a) => a.id === update.id)
+        if (i < 0) {
+          problem = 'This image was removed in another window. Reopen the library.'
+          tx.abort()
+          return
+        }
+        if (update.kind === 'remove') {
+          store.delete(update.id)
+          rows.splice(i, 1)
+          return
+        }
+        const previous = rows[i]
+        if (update.kind === 'relink' && previous.digest && previous.digest !== update.values.digest) {
+          problem = 'The selected file does not match the original. Choose the same file.'
+          tx.abort()
+          return
+        }
+        rows[i] = { ...previous, ...update.values }
+        store.put(rows[i])
+      }
       tx.oncomplete = () => {
         db.close()
-        resolve(rows.result.reverse())
+        resolve(rows)
       }
       tx.onabort = () => {
         db.close()
-        reject(new Error('Photo storage failed. Check free space and try again.'))
+        reject(new Error(problem))
       }
     }
   })

@@ -29,7 +29,7 @@ try {
   await page.getByLabel('Template language').selectOption('fr')
   await page.getByLabel('Find a template').fill('aube')
   assert.equal(await $('.desk-item').count(), 1)
-  await page.waitForFunction(() => document.querySelector('.proof-art canvas')?.height === 1350)
+  await $('.proof-art canvas[height="1350"][data-rendered$=":fr"]').waitFor()
   const preview = await $('.proof-art canvas').evaluate((c) => c.toDataURL())
   await button('Use template').click()
   await $('canvas[aria-label][width="1080"]').waitFor()

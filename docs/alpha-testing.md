@@ -1,6 +1,19 @@
-# Test Social Studio 1.0.0-alpha.3
+# Test Social Studio 1.0.0-alpha.4
 
 Use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
+
+## Repeat the automated Linux checks
+
+Build the frontend, then use the following commands from the repository root with Go 1.26, Chrome, FFmpeg and curl on the path.
+
+```sh
+mkdir -p bin
+CGO_ENABLED=0 go build -tags server,production -o bin/social-studio-server .
+STUDIO_BROWSER="$(command -v google-chrome)" bash packaging/acceptance.sh
+python3 packaging/scrum.py --check
+```
+
+The runner creates disposable stores and uses local account and provider fixtures. Set STUDIO_PORT to an unused local port. The default is 7891. Evidence files go to frontend/test-results. A Linux browser run cannot establish real window-manager behavior or touchscreen hardware support.
 
 ## Creator test
 

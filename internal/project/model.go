@@ -27,6 +27,7 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	OwnTheme   bool        `json:"ownTheme,omitempty"`
 	Edition    string      `json:"edition,omitempty"`
 	Brand      *Brand      `json:"brand,omitempty"`
 	Background *Background `json:"background,omitempty"`

@@ -320,8 +320,9 @@
       "points": 3,
       "dependencies": "EW-003, EW-009",
       "acceptance": "Check a clean 1080 × 1350 PNG. Simulate one image to Facebook Pages, LinkedIn, Mastodon and Bluesky. Verify consent, timing, cancellation and fallback.",
-      "status": "Backlog",
-      "evidence": "Chromium exports a portrait PNG. Four local provider fixtures exercise immediate uploads. Run scheduled, cancelled, no-consent and mixed outcomes per adapter."
+      "status": "Done",
+      "evidence": "Verified a clean 1080 × 1350 guest export and single-image Facebook Pages, LinkedIn, Mastodon and Bluesky simulations, consent, clock and cancellation. No live writes.",
+      "verification": "frontend/tests/carousel.e2e.mjs, internal/publishing/schedule_test.go and publishing_test.go"
     },
     {
       "id": "EW-011",
@@ -489,8 +490,9 @@
       "points": 5,
       "dependencies": "EW-019, EW-021",
       "acceptance": "Create cover, body and closing pages, duplicate, drag to reorder and renumber five pages. Global edits respect page overrides.",
-      "status": "Active",
-      "evidence": "Duplicate and reorder controls work at page level. Add drag ordering and inheritance with local overrides for a five-page set."
+      "status": "Done",
+      "evidence": "Made and named five pages, duplicated, dragged and checked numbering. Applied a local theme and shared theme, verified the individual override survived and restored both edits with undo.",
+      "verification": "frontend/tests/carousel.e2e.mjs"
     },
     {
       "id": "EW-024",
@@ -542,8 +544,9 @@
       "points": 3,
       "dependencies": "EW-026",
       "acceptance": "Move a post in Africa/Lome time. Keep export and manual publication distinct. Require an active host and operator-configured accounts for automatic delivery.",
-      "status": "Active",
-      "evidence": "The local planner distinguishes manual and automatic jobs. Verify calendar moves in Africa/Lome and job rescheduling."
+      "status": "Done",
+      "evidence": "Moved an Africa/Lome post and checked UTC and manual confirmation separately. Automatic scheduling needs the running host, a configured account and permission.",
+      "verification": "frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go"
     },
     {
       "id": "EW-028",
@@ -984,8 +987,9 @@
       "points": 5,
       "dependencies": "EW-027, EW-058",
       "acceptance": "Select time, caption, media and automatic or manual mode per account. Store local time, zone and UTC. Test rescheduling, cancellation and clock changes.",
-      "status": "Active",
-      "evidence": "One schedule can target several accounts. Store zone and wall time and permit independent caption, media, mode and rescheduling."
+      "status": "Done",
+      "evidence": "Independent media, captions and modes per destination. Verified UTC, IANA wall times, daylight saving changes, cancellation and replacement.",
+      "verification": "frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go"
     },
     {
       "id": "EW-062",
@@ -997,8 +1001,9 @@
       "points": 5,
       "dependencies": "EW-050, EW-058, EW-061",
       "acceptance": "Queue one job per approved revision, destination and time. Test with all clients closed. Survive restart and stop on withdrawn consent or approval.",
-      "status": "Active",
-      "evidence": "The local worker polls stored jobs. Exercise an always-on host with clients closed, then revoke approval and restart."
+      "status": "Done",
+      "evidence": "Closed the client, restarted SQLite and ran the worker alone. Rejected duplicate snapshots. Cancelled and withdrawn jobs could not post.",
+      "verification": "internal/publishing/schedule_test.go"
     },
     {
       "id": "EW-063",
@@ -1023,8 +1028,9 @@
       "points": 3,
       "dependencies": "EW-024, EW-062",
       "acceptance": "Without access or consent, keep automatic posting off. Offer a due reminder, files and caption. Store manual confirmation apart from provider receipts.",
-      "status": "Active",
-      "evidence": "Manual files and copy remain available. Add timed reminders and separate confirmation of manual publication."
+      "status": "Done",
+      "evidence": "Manual reminders, image and caption downloads and confirmation passed. A user declaration did not create a provider receipt.",
+      "verification": "frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go"
     },
     {
       "id": "EW-065",
@@ -1036,8 +1042,9 @@
       "points": 3,
       "dependencies": "EW-055, EW-058, EW-063, EW-064",
       "acceptance": "Simulate all four alpha adapters with clients closed. Test host recovery, missed times, cancellation, rate limits and rollback. Keep live writes off.",
-      "status": "Active",
-      "evidence": "Local fixtures cover immediate sends and shared queue behaviour. Test every adapter with clients closed, missed times, throttling and rollback."
+      "status": "Done",
+      "evidence": "Four local provider fixtures exercised unattended dispatch, downtime, cancellation, simulated HTTP 429, failed replacement rollback and clock rollback. No production accounts.",
+      "verification": "internal/publishing/schedule_test.go"
     },
     {
       "id": "EW-066",
@@ -1089,7 +1096,7 @@
       "dependencies": "EW-062, EW-066",
       "acceptance": "Deduplicate each job. Back off on throttling. After a timeout, reconcile with the provider before any retry or manual handoff. Record the outcome.",
       "status": "Backlog",
-      "evidence": "Atomic claims limit duplicate sends. Add provider reconciliation after ambiguous failures and tested retry backoff."
+      "evidence": "Duplicate snapshots, clock rollback and uncertain-result safeguards passed. Still need provider reconciliation and timed backoff after throttling."
     },
     {
       "id": "EW-070",
@@ -1153,8 +1160,9 @@
       "points": 3,
       "dependencies": "EW-068, EW-069, EW-071, EW-072",
       "acceptance": "Display account, due time, status, provider ID and verification time per job. Confirm mixed results. Retrying one failure leaves successful posts untouched.",
-      "status": "Active",
-      "evidence": "The local queue reports per-account outcomes. Add verification times and prove isolated failure retry on mixed results."
+      "status": "Done",
+      "evidence": "Validated badge, account, due time, verification timestamps and mixed results. Only the failed channel sent again. Other receipts remained unchanged.",
+      "verification": "frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go"
     },
     {
       "id": "EW-075",
@@ -1524,8 +1532,8 @@
       "points": 5,
       "dependencies": "EW-006, EW-007",
       "acceptance": "Validate the product, plan and environment. Restart without consuming another slot. Deactivate and reclaim the slot. Keep keys out of logs.",
-      "status": "Backlog",
-      "evidence": "internal/billing implements local activation, validation and deactivation. Freemius sandbox verification is pending."
+      "status": "Blocked",
+      "evidence": "Simulated activation, restart and release tests pass. Verify actual slot accounting on a sandbox product before closing."
     },
     {
       "id": "EW-103",
@@ -1551,8 +1559,9 @@
       "points": 3,
       "dependencies": "EW-066, EW-102",
       "acceptance": "Keep manual handoff free. Require Pro and consent to automate. Test expiry before dispatch, cancellation and explicit reapproval after renewal.",
-      "status": "Backlog",
-      "evidence": "Server controls are in progress. Prove both checks with a simulated delivery and no live posts."
+      "status": "Done",
+      "evidence": "Checked consent and access at enqueue and dispatch. Expiry suppressed delivery. Renewal required explicit reapproval. Test doubles verified one send, cancellation and free manual handoff.",
+      "verification": "internal/publishing/renewal_test.go and publishing_test.go"
     },
     {
       "id": "EW-105",
@@ -1577,8 +1586,8 @@
       "points": 5,
       "dependencies": "EW-048, EW-105",
       "acceptance": "Sign in by email code. Reject reused or expired codes. Link one verified purchase to one account. Restore Pro on a second device and clear access on sign-out.",
-      "status": "Backlog",
-      "evidence": "Shared Go sessions and Freemius purchase linking are in development. Verify with independent clients, a second account and the provider sandbox."
+      "status": "Blocked",
+      "evidence": "One-use codes, expiry and provider-fixture Pro restoration across separate sessions passed. Tested two independent clients. A real sandbox purchase remains unverified."
     },
     {
       "id": "EW-107",
@@ -1724,8 +1733,9 @@
       "points": 5,
       "dependencies": "EW-116",
       "acceptance": "Set your logo, wordmark, ink, paper, accent and heading and body fonts. Preview light and dark palettes, flag poor contrast and restore neutral defaults.",
-      "status": "Active",
-      "evidence": "Local defaults support one font. Two font roles and complete preview checks remain."
+      "status": "Done",
+      "evidence": "Logo, name, colours, independent fonts, light and dark proofs, low contrast and neutral reset passed.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs and kits.e2e.mjs"
     },
     {
       "id": "EW-118",
@@ -1737,8 +1747,9 @@
       "points": 3,
       "dependencies": "EW-116",
       "acceptance": "Start with a neutral UI. Set a studio logo, wordmark and colours. Reset and relaunch offline. Check focus and contrast. Compare exported pixels before and after.",
-      "status": "Active",
-      "evidence": "Four workspace palettes exist. Contrast and export comparisons remain open."
+      "status": "Done",
+      "evidence": "Custom logo and wordmark, control focus and contrast, offline persistence, neutral reset and byte-identical exported PNGs after interface changes.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-119",
@@ -1750,8 +1761,9 @@
       "points": 5,
       "dependencies": "EW-048, EW-106, EW-117",
       "acceptance": "Save a kit across restarts. With consent, restore it on a second device. Switch users and return to guest mode without exposing a prior kit, logo or recent list.",
-      "status": "Backlog",
-      "evidence": "The SQLite library is local to the installation. Account isolation and transfer need proof."
+      "status": "Done",
+      "evidence": "Two isolated client processes with distinct stores. Explicit kit export, preview and import, restart and prior-user privacy verified for a second account and guest.",
+      "verification": "frontend/tests/accounts.e2e.mjs"
     },
     {
       "id": "EW-120",
@@ -1763,8 +1775,9 @@
       "points": 5,
       "dependencies": "EW-093, EW-117",
       "acceptance": "Compare both languages of an older project. Preserve its logo, layers, type and colours. Apply a kit only on request to one page or all pages. Retain overrides and undo.",
-      "status": "Active",
-      "evidence": "Two branded references matched in Chromium. Verify page scope, rollback and portable files."
+      "status": "Done",
+      "evidence": "Legacy bilingual design survived default changes. Tested single-page and global application, retained text and layer overrides, undo and reopen.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-121",
@@ -1841,8 +1854,9 @@
       "points": 5,
       "dependencies": "EW-093, EW-120",
       "acceptance": "Name, preview, duplicate and export a local template. Edit a copy and reopen the original offline. Verify independent IDs, revisions, layers and editable text.",
-      "status": "Active",
-      "evidence": "Independent project copies and JSON transfer exist. Test the reusable master lifecycle."
+      "status": "Done",
+      "evidence": "Previewed, copied and exported a named master. Verified the original and copy kept independent IDs, layers, edits and revisions through reload and import.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-127",
@@ -1867,8 +1881,9 @@
       "points": 3,
       "dependencies": "EW-013, EW-117",
       "acceptance": "Name, preview, install, export, remove and reimport a collection independently of a kit. Keep source colours, verify permitted sharing and leave built-ins free.",
-      "status": "Active",
-      "evidence": "Local packs support image and JSON transfers. Verify creator rights and recovery."
+      "status": "Done",
+      "evidence": "Creator-confirmed rights, collection preview, installation, removal, import, source colours and built-in access checked independently of design kits.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-129",
@@ -1880,8 +1895,9 @@
       "points": 5,
       "dependencies": "EW-128",
       "acceptance": "Give packs stable IDs and versions. Preview an update before applying it. Keep the embedded artwork after removal, upgrade or transfer and offer rollback.",
-      "status": "Active",
-      "evidence": "Pages store snapshots. Pack version rules and rollback remain open."
+      "status": "Done",
+      "evidence": "Versioned preview and one-version rollback passed. Embedded artwork survived removal, sharing and updates.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs and internal/kit/kit_test.go"
     },
     {
       "id": "EW-130",
@@ -1893,8 +1909,9 @@
       "points": 3,
       "dependencies": "EW-127, EW-129",
       "acceptance": "Interrupt a transfer. Test damaged images, duplicate IDs, unsupported versions and size limits. Restore the prior library and confirm every saved project still exports.",
-      "status": "Backlog",
-      "evidence": "Input checks exist. Rehearse interrupted upgrades and full restoration."
+      "status": "Done",
+      "evidence": "Interrupted write, duplicate ID, corrupt image, unknown version and oversized payload all left the previous library and saved exports intact.",
+      "verification": "frontend/tests/pack-acceptance.e2e.mjs and internal/kit/kit_test.go"
     },
     {
       "id": "EW-131",
@@ -2134,13 +2151,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 99,
-        "Active": 13,
+        "Backlog": 93,
+        "Active": 0,
         "Review": 1,
-        "Blocked": 7,
-        "Done": 15
+        "Blocked": 9,
+        "Done": 32
       },
-      "donePoints": 65
+      "donePoints": 132
     },
     "beforeLinux": {
       "sprints": 27,

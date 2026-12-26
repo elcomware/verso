@@ -19,6 +19,7 @@ export function Preview({
     const canvas = r.current!
     const tmp = document.createElement('canvas')
     let live = true
+    delete canvas.dataset.rendered
     if (blank) {
       canvas.width = 280
       canvas.height = 172
@@ -33,6 +34,7 @@ export function Preview({
           canvas.width = tmp.width
           canvas.height = tmp.height
           canvas.getContext('2d')!.drawImage(tmp, 0, 0)
+          canvas.dataset.rendered = p.id + ':' + lang
         }
       })
       .catch(() => {})

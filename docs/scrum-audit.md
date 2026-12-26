@@ -2,12 +2,12 @@
 
 **26 December 2026 · 1.0.0-alpha.4 · Linux testing**
 
-Engineering has verified **15 of 135 stories** (65 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.
+Engineering has verified **32 of 135 stories** (132 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.
 
 | Snapshot | Backlog | Active | Review | Blocked | Done |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Before this audit | 62 | 70 | 3 | 0 | 0 |
-| Current | 99 | 13 | 1 | 7 | 15 |
+| Current | 93 | 0 | 1 | 9 | 32 |
 
 The previous board counted any partial implementation as active, including work that had stopped. It also waited for team confirmation before closing stories. This made the active count grow across several milestones without showing what worked. Paused stories are back in the backlog with their original evidence. Only work being implemented or tested is active. A story closes after an engineering review checks its original criteria against the listed evidence. Sprint reviews, physical device checks, distribution rights and live provider trials remain separate.
 
@@ -17,7 +17,15 @@ The previous board counted any partial implementation as active, including work 
 | --- | --- | --- |
 | EW-002 | Recounted 89 files, including 16 SVGs with embedded bitmaps and no installable font files. Lockups include no tagline, HARDWARE & SOFTWARE TOOLS and TOOLS FOR WORK. PDF and workbook present. Rights approval remains separate. | docs/elcomware_brand_assets.zip, specification p.3 and workbook EW-002 |
 | EW-006 | Fake storage round-tripped both schemas. Invalid writes and reads, stale revisions and infrastructure imports are covered by Go tests. | internal/application/studio_test.go and architecture_test.go |
+| EW-010 | Verified a clean 1080 × 1350 guest export and single-image Facebook Pages, LinkedIn, Mastodon and Bluesky simulations, consent, clock and cancellation. No live writes. | frontend/tests/carousel.e2e.mjs, internal/publishing/schedule_test.go and publishing_test.go |
+| EW-023 | Made and named five pages, duplicated, dragged and checked numbering. Applied a local theme and shared theme, verified the individual override survived and restored both edits with undo. | frontend/tests/carousel.e2e.mjs |
 | EW-024 | Opened five-page PDF and ZIP. Decoded the numbered JPEGs, checked PNG dimensions, manifest sizes, page IDs, captions and alternative text. Compared corresponding artwork. | frontend/tests/carousel.e2e.mjs |
+| EW-027 | Moved an Africa/Lome post and checked UTC and manual confirmation separately. Automatic scheduling needs the running host, a configured account and permission. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
+| EW-061 | Independent media, captions and modes per destination. Verified UTC, IANA wall times, daylight saving changes, cancellation and replacement. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
+| EW-062 | Closed the client, restarted SQLite and ran the worker alone. Rejected duplicate snapshots. Cancelled and withdrawn jobs could not post. | internal/publishing/schedule_test.go |
+| EW-064 | Manual reminders, image and caption downloads and confirmation passed. A user declaration did not create a provider receipt. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
+| EW-065 | Four local provider fixtures exercised unattended dispatch, downtime, cancellation, simulated HTTP 429, failed replacement rollback and clock rollback. No production accounts. | internal/publishing/schedule_test.go |
+| EW-074 | Validated badge, account, due time, verification timestamps and mixed results. Only the failed channel sent again. Other receipts remained unchanged. | frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go |
 | EW-091 | Checked twelve documented product comparisons and Studiora against the proposed design tests for editing, contrast, resizing and approval. | docs/competitive-research.md |
 | EW-093 | Legacy and layered projects survived SQLite and JSON round trips. Verified locales, IDs, rich ranges and ordering, plus failed imports without replacing the project. | frontend/tests/editor-acceptance.e2e.mjs |
 | EW-094 | Double click, keyboard and emulated touch. Preserved French copy through accented multiline edits, cancellation after autosave and single-step undo. | frontend/tests/editor-acceptance.e2e.mjs |
@@ -26,10 +34,19 @@ The previous board counted any partial implementation as active, including work 
 | EW-097 | Five object kinds passed independent move, resize, duplicate and delete checks, including restored geometry after undo. | frontend/tests/editor-acceptance.e2e.mjs |
 | EW-098 | Named layer selection, stacking, hiding, locking and unlocking survived reload. Protected edits were refused. | frontend/tests/editor-acceptance.e2e.mjs |
 | EW-103 | Verified Free five-page limit, Pro 6 and 20, refusal at 21, MP4 gate and intact 20-page editable backup on downgrade. Simulated Pro and provider expiry. | frontend/tests/access.e2e.mjs, studio.e2e.mjs and internal/billing/billing_test.go |
+| EW-104 | Checked consent and access at enqueue and dispatch. Expiry suppressed delivery. Renewal required explicit reapproval. Test doubles verified one send, cancellation and free manual handoff. | internal/publishing/renewal_test.go and publishing_test.go |
 | EW-111 | Guest desk has no empty recents. Started blank and from a template and reopened the correct recent project. Plan and default settings are optional. | frontend/tests/desk.e2e.mjs and frontend/tests/carousel.e2e.mjs |
 | EW-112 | French starter proof and opened canvas matched pixel for pixel at 1080 × 1350. Browsing other templates left the saved project unchanged. | frontend/tests/desk.e2e.mjs and frontend/tests/carousel.e2e.mjs |
 | EW-114 | Delayed save cancelled with original focus intact. Failed write retained the draft. Retry persisted the right revision, project and page after reopen. | frontend/tests/carousel.e2e.mjs |
 | EW-116 | Blocked non-loopback requests. Blank guest PNG had one uniform colour over 1080 × 1350 pixels. No brand, URL or watermark was inserted. | frontend/tests/carousel.e2e.mjs |
+| EW-117 | Logo, name, colours, independent fonts, light and dark proofs, low contrast and neutral reset passed. | frontend/tests/pack-acceptance.e2e.mjs and kits.e2e.mjs |
+| EW-118 | Custom logo and wordmark, control focus and contrast, offline persistence, neutral reset and byte-identical exported PNGs after interface changes. | frontend/tests/pack-acceptance.e2e.mjs |
+| EW-119 | Two isolated client processes with distinct stores. Explicit kit export, preview and import, restart and prior-user privacy verified for a second account and guest. | frontend/tests/accounts.e2e.mjs |
+| EW-120 | Legacy bilingual design survived default changes. Tested single-page and global application, retained text and layer overrides, undo and reopen. | frontend/tests/pack-acceptance.e2e.mjs |
+| EW-126 | Previewed, copied and exported a named master. Verified the original and copy kept independent IDs, layers, edits and revisions through reload and import. | frontend/tests/pack-acceptance.e2e.mjs |
+| EW-128 | Creator-confirmed rights, collection preview, installation, removal, import, source colours and built-in access checked independently of design kits. | frontend/tests/pack-acceptance.e2e.mjs |
+| EW-129 | Versioned preview and one-version rollback passed. Embedded artwork survived removal, sharing and updates. | frontend/tests/pack-acceptance.e2e.mjs and internal/kit/kit_test.go |
+| EW-130 | Interrupted write, duplicate ID, corrupt image, unknown version and oversized payload all left the previous library and saved exports intact. | frontend/tests/pack-acceptance.e2e.mjs and internal/kit/kit_test.go |
 
 ## Open decisions and blockers
 
@@ -39,7 +56,9 @@ The previous board counted any partial implementation as active, including work 
 - **EW-049** Chromium has a bilingual smoke test. Compare Firefox and Safari, including software rendering. Safari and Firefox test hosts are outstanding.
 - **EW-076** Build wiring and a narrow browser preview leave physical Android and iOS trials outstanding. Requires physical Android and iOS devices.
 - **EW-101** monetization.md benchmarks three services. Confirm the offer, payout route and terms before launch.
+- **EW-102** Simulated activation, restart and release tests pass. Verify actual slot accounting on a sandbox product before closing.
 - **EW-105** No provider sandbox purchase or payout has been verified. Keep checkout disabled until the owner approves launch. Requires a Freemius sandbox product and a supervised checkout.
+- **EW-106** One-use codes, expiry and provider-fixture Pro restoration across separate sessions passed. Tested two independent clients. A real sandbox purchase remains unverified.
 - **EW-121** Collect rights records for the chosen photographic set before public distribution. Requires distribution clearance for the source media.
 
 ## Maintaining the plan

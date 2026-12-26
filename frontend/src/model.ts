@@ -11,6 +11,7 @@ export type Copy = {
 }
 export type Page = {
   edition?: string
+  ownTheme?: boolean
   brand?: Brand
   background?: Background
   layers?: Layer[]
@@ -205,6 +206,7 @@ export function importProject(text: string): Project {
       throw Error('Invalid page identifier.')
     ids.add(pg.id)
     if (
+      (pg.ownTheme !== undefined && typeof pg.ownTheme !== 'boolean') ||
       (pg.brand !== undefined && !validBrand(pg.brand)) ||
       (pg.background !== undefined && !validBackground(pg.background))
     )

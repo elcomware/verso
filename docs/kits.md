@@ -2,6 +2,16 @@
 
 Studio keeps one default brand and a collection of imported background packs in the installation's SQLite database. The library works offline. It contains no checkout information and never fetches images from the network. Import only artwork you own or have permission to use. A pack identifier is a local name, never proof of purchase.
 
+## Individual choices in alpha.4
+
+The workspace wordmark and optional logo change the header. The project uses a separate design kit. A single-page theme change stays local to that page through a global change, unless **Replace individual page themes** is selected. Undo restores the prior artwork.
+
+Recent projects have a preview control. To reuse an existing design, preview it, choose the copy control and give the new design a name. The original retains its own ID and revision. Export the editable JSON to move the design to another installation.
+
+New background collections use `studio-backgrounds-v2` with a stable ID and version. Older v1 packs still import. Inspect new artwork before replacing a collection. One previous version is available for rollback. Images embedded in a project remain intact after removal. Only confirm export rights for material you can share.
+
+Kit transfers require explicit export and import. Signing in restores a shared plan, while a second installation keeps its own kit until import. The optional workspace identity uses `studio.wordmark` and `studio.logo`. POST to `/api/kits` validates the preview without saving. PUT saves a validated change.
+
 ## For creators
 
 1. Launch **Brand**. Set a name, upload a transparent PNG or a JPEG or WebP, select the ink, paper and accent by hex value or colour picker, then choose independent heading and body fonts from Inter, Montserrat and Liberation Serif. Switch the sample between light and dark. Low contrast produces a warning.

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Run after building the editor and loopback host. Never open a real profile.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+base="$(mktemp -d)"
+pid=""
+cleanup() {
+  if [[ -n "$pid" ]]; then
+    kill "$pid" || true
+    wait "$pid" || true
+    pid=""
+  fi
+}
+trap 'cleanup; rm -rf "$base"' EXIT
+export STUDIO_PORT="${STUDIO_PORT:-7891}"
+results="${STUDIO_RESULTS:-$PWD/frontend/test-results}"
+if [[ $# == 0 ]]; then
+  set -- desk carousel access studio editor-acceptance pack-acceptance planner canvas kits window layouts accounts
+fi
+for suite in "$@"; do
+  echo "Checking $suite"
+  case "$suite" in
+    accounts|window|layouts) ;;
+    *)
+      if curl --connect-timeout 1 --max-time 1 -s "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null; then
+        echo "Port $STUDIO_PORT is already in use. Set STUDIO_PORT to an unused port." >&2
+        exit 1
+      fi
+      env -i PATH="$PATH" HOME="$base" bin/social-studio-server -port "$STUDIO_PORT" -data "$base/$suite" >"$base/$suite.log" 2>&1 &
+      pid=$!
+      for i in {1..100}; do
+        kill -0 "$pid" || { cat "$base/$suite.log"; exit 1; }
+        if curl -fsS "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null 2>/dev/null; then break; fi
+        sleep 0.1
+      done
+      kill -0 "$pid"
+      ;;
+  esac
+  ( cd frontend && STUDIO_RESULTS="$results/$suite" node "tests/$suite.e2e.mjs" )
+  cleanup
+done

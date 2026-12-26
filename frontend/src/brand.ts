@@ -103,7 +103,7 @@ export function withBrand(p: Page, brand: Brand): Page {
     ...(p.layers
       ? {
           layers: p.layers.map((l) => {
-            if (l.kind === 'brand') return { ...l, name: 'Logo', hidden: false }
+            if (l.kind === 'brand') return l
             if (l.field !== 'footer' || !l.runs) return l
             const runs = { ...l.runs }
             if (en.footer !== p.en.footer) delete runs.en

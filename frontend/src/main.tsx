@@ -314,14 +314,23 @@ function Studio() {
     edit({ pages })
     select(to)
   }
-  function applyBrand(b: Brand, all: boolean) {
-    const pages = p.pages.map((v, j) => (all || j === i ? withBrand(v, b) : v))
+  function applyBrand(b: Brand, all: boolean, includeOverrides: boolean) {
+    const pages = p.pages.map((v, j) => {
+      if (all ? v.ownTheme && !includeOverrides : j !== i) return v
+      return { ...withBrand(v, b), ownTheme: all ? undefined : true }
+    })
     if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024)
       return notify('Try a smaller logo or apply to just one page.')
     edit({ pages })
     editor.reset()
     open(false)
-    notify(all ? 'Theme applied to all pages.' : 'Theme applied to this page.')
+    notify(
+      all
+        ? pages.some((page) => page.ownTheme)
+          ? 'Page overrides preserved.'
+          : 'Theme applied to all pages.'
+        : 'This page now has its own theme.',
+    )
   }
   function loadTemplate(idx: number) {
     change({
@@ -555,7 +564,16 @@ function Studio() {
   function panel(which: Tool = tool) {
     switch (which) {
       case 'Brand':
-        return <BrandPanel key={pg.id} kits={kits} page={pg} notify={notify} apply={applyBrand} />
+        return (
+          <BrandPanel
+            hasOverrides={p.pages.some((page) => page.ownTheme)}
+            key={pg.id}
+            kits={kits}
+            page={pg}
+            notify={notify}
+            apply={applyBrand}
+          />
+        )
       case 'Packs':
         return (
           <PackPanel

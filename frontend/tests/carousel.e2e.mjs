@@ -81,6 +81,28 @@ try {
     project.pages.map((p) => p.en.caption),
     [1, 3, 4, 2, 5].map((n) => 'Lomé · ' + n),
   )
+  await tool('Brand').click()
+  await page.getByLabel('Brand name', { exact: true }).fill('Local')
+  await page.getByLabel('Apply to every page').uncheck()
+  await click('Apply theme')
+  await tool('Page 1').click()
+  await tool('Brand').click()
+  await page.getByLabel('Brand name', { exact: true }).fill('Shared')
+  await click('Apply theme')
+  await save()
+  const themed = await api('/' + id)
+  assert.deepEqual(
+    themed.pages.map((p) => p.brand.name),
+    ['Shared', 'Shared', 'Shared', 'Local', 'Shared'],
+  )
+  await tool('Undo').click()
+  await tool('Undo').click()
+  await tool('Page 4').click()
+  await save()
+  const restored = await api('/' + id)
+  assert.deepEqual(restored.pages, project.pages)
+  project.revision = restored.revision
+  project.updated = restored.updated
   const entries = unzipSync(await exportFile(4))
   assert.equal(Object.keys(entries).length, 16)
   const manifest = JSON.parse(Buffer.from(entries['manifest.json']))

@@ -1,4 +1,4 @@
-# Publishing in 1.0.0-alpha.3
+# Publishing in 1.0.0-alpha.4
 
 Use the planner to send a single image with a caption and alt text now or at a specified time. The host keeps an immutable copy of the approved media and text for each destination. Changing a project or deleting a draft leaves its deliveries intact. To change a queued delivery, cancel it and approve a replacement.
 
@@ -46,18 +46,25 @@ Configure one managed Facebook Page per host. Confirm the numeric Page ID shown 
 
 The Go worker checks that the Page token resolves to the approved Page ID and exposes a Page category. If that check fails, the worker sends no image. At the scheduled time, it sends one JPEG or PNG, its caption and any alt text directly to the Page photos endpoint. The host handles timekeeping. The adapter requires both a photo ID and a matching Page post ID to report publication. For a missing or unexpected receipt, check the Page before scheduling another attempt. The integration tests use simulated responses. Verify permissions, image, caption, alt text and receipt on an authorised test Page before relying on this pilot.
 
+## Moving a scheduled post
+
+Select the time zone, image, caption and delivery mode for each destination. Each saved time has an IANA zone such as Africa/Lome, a local wall time and a UTC instant. Existing jobs use UTC. A due badge counts outstanding manual handoffs while the editor is running. Download their image and text separately. A receipt time records when the host received a provider response.
+
+Move a queued delivery or retry a failed one by reviewing the snapshot and authorising a replacement. A single transaction retires the old job and creates a new one. If creation fails the original job is left intact. Successful and uncertain results cannot be retried through this action. A restored subscription does not automatically send a job that already failed.
+
 ## Approve and track a delivery
 
 1. Review the image, caption, alt text and local time. Set an accurate system clock and timezone.
 2. Select each destination. Explicitly confirm **public posting** for each configured account you want to post automatically. Selecting a destination alone queues a manual handoff. Approval of creative content never grants automatic publishing permission.
 3. Submit once. Open the queue and check each destination separately. A successful submission records the job. A provider receipt confirms a remote post.
-4. For manual destinations, download the prepared image and text. Complete any format conversion and posting in the destination app. The queue cannot confirm manual publication.
+4. For manual destinations, download the prepared image and text. Complete any format conversion and posting in the destination app. Choose the manual confirmation only after posting. The queue records your declaration separately from any provider receipt.
 
 Mastodon, Bluesky, LinkedIn and Facebook Pages support automatic single-image posting in this alpha. Instagram, TikTok, YouTube, Pinterest, X, Threads and WhatsApp Status currently use manual handoff. Direct Instagram publishing is planned, subject to permissions, account eligibility and provider approval. Automatic video and carousel delivery are outside this alpha.
 
 | Status | Meaning and next action |
 | --- | --- |
 | `queued` | Waiting for its time or worker. Can be cancelled. |
+| `confirmed` | You reported completing manual delivery. The provider has not verified this. |
 | `manual` | Ready to download and post by hand. Can be cancelled. |
 | `sending` | A worker claimed the item. Cancellation is no longer available. |
 | `published` | The provider returned a Mastodon status ID, Bluesky record URI, LinkedIn post URN or Facebook Page post ID. |
@@ -71,6 +78,9 @@ The worker checks every second. Manual handoffs stay available after their due t
 
 | Endpoint | Behaviour |
 | --- | --- |
+| `GET /api/deliveries/due` | Number of manual handoffs due. |
+| `POST /api/deliveries/{id}/confirm` | Record a user declaration with `posted=true`. Sets confirmedAt only. |
+| `POST /api/deliveries/{id}/replace` | New ID, scheduledAt, localTime, timeZone, same mode and account. Records replacedBy on the old job. |
 | `GET /api/channels` | Lists IDs, display names, configuration flags and public account names. |
 | `POST /api/deliveries` | Accepts one JSON snapshot per destination. Returns the initial delivery state. |
 | `GET /api/deliveries` | Lists deliveries, text, UTC timestamps, status, errors and receipts. |

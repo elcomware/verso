@@ -179,14 +179,20 @@ function Workspace({ kits, notify }: Props) {
   )
 }
 export function BrandPanel({
+  hasOverrides,
   kits,
   notify,
   page,
   apply,
-}: { page: Page; apply: (b: Brand, all: boolean) => void } & Props) {
+}: {
+  page: Page
+  hasOverrides: boolean
+  apply: (b: Brand, all: boolean, includeOverrides: boolean) => void
+} & Props) {
   const [b, set] = useState(page.brand ?? kits.data.brand ?? neutral)
   const [loading, wait] = useState(false)
-  const [all, toggle] = useState(true)
+  const [all, toggle] = useState(!page.ownTheme)
+  const [includeOverrides, overwrite] = useState(false)
   const [light, previewLight] = useState(false)
   const edit = (props: Partial<Brand>) => set((old) => ({ ...old, ...props }))
   async function choose(file: File) {
@@ -348,7 +354,17 @@ export function BrandPanel({
         <input type="checkbox" checked={all} onChange={(e) => toggle(e.target.checked)} />
         Apply to every page
       </label>
-      <button disabled={!ready} className="gold lineBtn" onClick={() => apply(patch, all)}>
+      {all && hasOverrides && (
+        <label className="kit-check">
+          <input type="checkbox" checked={includeOverrides} onChange={(e) => overwrite(e.target.checked)} />
+          Replace individual page themes
+        </label>
+      )}
+      <button
+        disabled={!ready}
+        className="gold lineBtn"
+        onClick={() => apply(patch, all, includeOverrides)}
+      >
         <Check />
         Apply theme
       </button>

@@ -22,7 +22,7 @@ touch build/.studio-generated
 wails3 generate build-assets -dir build -name social-studio -binaryname social-studio \
   -productname "Elcomware Social Studio" -productcompany Elcomware -productversion 1.0.0 \
   -productidentifier com.elcomware.socialstudio -productdescription "Offline social design and export" \
-  -productcomments "1.0.0-alpha.1" -productcopyright "Copyright 2026 Elcomware"
+  -productcomments "1.0.0-alpha.2" -productcopyright "Copyright 2026 Elcomware"
 cp packaging/config.yml build/config.yml
 cp packaging/common.yml build/Taskfile.yml
 # Generated mobile launchers and CLI helper programs are separate from ./...

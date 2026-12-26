@@ -1,0 +1,128 @@
+package project
+
+import (
+	"regexp"
+	"strings"
+	"unicode/utf16"
+)
+
+type Emphasis struct {
+	Bold      *bool  `json:"bold,omitempty"`
+	Italic    *bool  `json:"italic,omitempty"`
+	Underline *bool  `json:"underline,omitempty"`
+	Ink       string `json:"ink,omitempty"`
+}
+
+// Ranges are UTF-16 offsets as used by editor selections. Never accept
+// arbitrary HTML or CSS from a portable project.
+type Span struct {
+	From int `json:"from"`
+	To   int `json:"to"`
+	Emphasis
+}
+type Layer struct {
+	ID       string   `json:"id"`
+	Kind     string   `json:"kind"`
+	Name     string   `json:"name,omitempty"`
+	Field    string   `json:"field,omitempty"`
+	EN       string   `json:"en,omitempty"`
+	FR       string   `json:"fr,omitempty"`
+	Photo    string   `json:"photo,omitempty"`
+	X        *float64 `json:"x,omitempty"`
+	Y        *float64 `json:"y,omitempty"`
+	W        *float64 `json:"w,omitempty"`
+	H        *float64 `json:"h,omitempty"`
+	Angle    float64  `json:"angle,omitempty"`
+	Opacity  *float64 `json:"opacity,omitempty"`
+	Size     *float64 `json:"size,omitempty"`
+	Leading  *float64 `json:"leading,omitempty"`
+	Tracking *float64 `json:"tracking,omitempty"`
+	Face     string   `json:"face,omitempty"`
+	Align    string   `json:"align,omitempty"`
+	Locked   bool     `json:"locked,omitempty"`
+	Hidden   bool     `json:"hidden,omitempty"`
+	Emphasis
+	Runs map[string][]Span `json:"runs,omitempty"`
+}
+
+func bound(v *float64, low, high float64) bool {
+	return v == nil || *v >= low && *v <= high
+}
+
+var hexInk = regexp.MustCompile("^#[A-Fa-f0-9]{6}$")
+
+func (p Page) validLayers() bool {
+	if len(p.Layers) > 64 {
+		return false
+	}
+	seen := map[string]bool{}
+	fields := map[string]bool{}
+	for _, l := range p.Layers {
+		if !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
+			return false
+		}
+		seen[l.ID] = true
+		switch l.Kind {
+		case "text", "box", "ellipse", "line", "image", "brand":
+		default:
+			return false
+		}
+		if l.Photo != "" && (l.Kind != "image" || !strings.HasPrefix(l.Photo, "data:image/jpeg;base64,")) {
+			return false
+		}
+		if l.Kind == "image" && l.Photo == "" {
+			return false
+		}
+		if l.Field != "" {
+			if l.Kind != "text" || fields[l.Field] {
+				return false
+			}
+			switch l.Field {
+			case "label", "title", "body", "footer":
+			default:
+				return false
+			}
+			fields[l.Field] = true
+		}
+		if l.Ink != "" && !hexInk.MatchString(l.Ink) {
+			return false
+		}
+		if l.Align != "" && l.Align != "left" && l.Align != "center" && l.Align != "right" {
+			return false
+		}
+		if l.Face != "" && l.Face != "Inter" && l.Face != "Montserrat" {
+			return false
+		}
+		if !bound(l.X, 0, 1) || !bound(l.Y, 0, 1) || !bound(l.W, .01, 1) || !bound(l.H, .001, 1) || !bound(l.Size, 8, 240) || !bound(l.Opacity, 0, 1) || !bound(l.Tracking, -3, 24) || !bound(l.Leading, .8, 2.5) || l.Angle < -180 || l.Angle > 180 {
+			return false
+		}
+		for lang, runs := range l.Runs {
+			if (lang != "en" && lang != "fr") || len(runs) > 256 || l.Kind != "text" {
+				return false
+			}
+			text, c := l.EN, p.EN
+			if lang == "fr" {
+				text, c = l.FR, p.FR
+			}
+			switch l.Field {
+			case "title":
+				text = c.Title
+			case "label":
+				text = c.Label
+			case "body":
+				text = c.Body
+			case "footer":
+				text = c.Footer
+			}
+			length := len(utf16.Encode([]rune(text)))
+			cursor := 0
+			for _, r := range runs {
+				if r.From < cursor || r.To <= r.From || r.To > length || (r.Ink != "" && !hexInk.MatchString(r.Ink)) {
+					return false
+				}
+				cursor = r.To
+			}
+		}
+	}
+	return true
+}

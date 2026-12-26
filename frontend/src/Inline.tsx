@@ -1,0 +1,157 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { Item } from './scene'
+import { inkAt } from './layers'
+import type { Locale } from './model'
+
+export type RangePair = [number, number]
+
+function offsets(el: HTMLElement): RangePair | undefined {
+  const s = getSelection()
+  if (!s?.rangeCount || !el.contains(s.anchorNode) || !el.contains(s.focusNode)) return
+  const range = s.getRangeAt(0),
+    prefix = range.cloneRange()
+  prefix.selectNodeContents(el)
+  prefix.setEnd(range.startContainer, range.startOffset)
+  const start = prefix.toString().length
+  return [start, start + range.toString().length]
+}
+
+function restore(el: HTMLElement, [start, end]: RangePair) {
+  const selection = getSelection()
+  if (!selection) return
+  const tree = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const r = document.createRange()
+  let remaining = 0
+  for (let node = tree.nextNode(); node; node = tree.nextNode()) {
+    const stop = remaining + (node.textContent?.length ?? 0)
+    if (start >= remaining && start <= stop) r.setStart(node, start - remaining)
+    if (end <= stop) {
+      r.setEnd(node, Math.max(0, end - remaining))
+      selection.removeAllRanges()
+      selection.addRange(r)
+      return
+    }
+    remaining = stop
+  }
+}
+
+interface EditorProps {
+  item: Item
+  lang: Locale
+  range: RangePair
+  setRange: (v: RangePair) => void
+  write: (text: string) => void
+  finish: () => void
+  format: (key: 'bold' | 'italic' | 'underline') => void
+}
+
+export function Inline({ item, lang, range, setRange, write, finish, format }: EditorProps) {
+  const el = useRef<HTMLDivElement>(null),
+    first = useRef(true),
+    composing = useRef(false)
+  const { l, raw } = item
+  const remember = () => {
+    const r = offsets(el.current!)
+    if (r) setRange(r)
+  }
+  // Paint only local strings into text nodes. Never insert pasted HTML. Keep
+  // selection offsets across React updates and browser IME composition.
+  useLayoutEffect(() => {
+    const root = el.current!
+    if (composing.current) return
+    const cursor = first.current ? ([0, raw.length] as RangePair) : (offsets(root) ?? range)
+    const stops = [0, ...(l.runs?.[lang] ?? []).flatMap((r) => [r.from, r.to]), raw.length]
+    const fragment = document.createDocumentFragment()
+    for (let i = 1; i < stops.length; i++) {
+      const from = stops[i - 1],
+        to = stops[i]
+      if (to <= from) continue
+      const a = inkAt(l, lang, from),
+        span = document.createElement('span')
+      span.textContent = raw.slice(from, to)
+      Object.assign(span.style, {
+        color: a.ink ?? item.ink,
+        fontWeight: (a.bold ?? item.bold) ? 700 : 400,
+        fontStyle: a.italic ? 'italic' : 'normal',
+        textDecoration: a.underline ? 'underline' : 'none',
+      })
+      fragment.appendChild(span)
+    }
+    root.replaceChildren(fragment)
+    if (first.current) {
+      root.focus({ preventScroll: true })
+      first.current = false
+      setRange(cursor)
+    }
+    restore(root, cursor)
+  }, [l, raw, lang, item.ink, item.bold])
+  function commit() {
+    const root = el.current!
+    const value = (root.innerText === '\n' ? '' : root.innerText).replaceAll('\u00a0', ' ').slice(0, 2000)
+    remember()
+    if (value !== raw) write(value)
+  }
+  function insert(txt: string) {
+    const [from, to] = offsets(el.current!) ?? range
+    const s = raw.slice(0, from) + txt + raw.slice(to)
+    const cursor = Math.min(from + txt.length, 2000)
+    el.current!.textContent = s.slice(0, 2000)
+    restore(el.current!, [cursor, cursor])
+    setRange([cursor, cursor])
+    write(s.slice(0, 2000))
+  }
+  return (
+    <div
+      ref={el}
+      className="direct-copy"
+      role="textbox"
+      aria-multiline="true"
+      aria-label={'Edit ' + (l.name ?? 'text') + ' on canvas'}
+      contentEditable="plaintext-only"
+      spellCheck
+      style={{
+        fontFamily: item.face,
+        fontSize: item.size + 'px',
+        lineHeight: item.leading,
+        letterSpacing: item.tracking + 'px',
+        textAlign: item.align,
+        color: item.ink,
+        caretColor: item.ink,
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={remember}
+      onKeyUp={remember}
+      onBlur={remember}
+      onInput={() => {
+        if (!composing.current) commit()
+      }}
+      onPaste={(e) => {
+        e.preventDefault()
+        insert(e.clipboardData.getData('text/plain'))
+      }}
+      onCompositionStart={() => (composing.current = true)}
+      onCompositionEnd={() => {
+        composing.current = false
+        commit()
+      }}
+      onKeyDown={(e) => {
+        if (composing.current) return
+        const key = e.key.toLowerCase()
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          finish()
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          if (e.ctrlKey || e.metaKey) finish()
+          else insert('\n')
+        }
+        if ((e.ctrlKey || e.metaKey) && ['b', 'i', 'u'].includes(key)) {
+          e.preventDefault()
+          format(key === 'b' ? 'bold' : key === 'i' ? 'italic' : 'underline')
+        }
+      }}
+    />
+  )
+}

@@ -149,7 +149,7 @@ func TestWebProjectValidation(t *testing.T) {
 		"invalid JSON":        "{",
 		"trailing JSON":       intro + "{}",
 		"ID differs from URL": strings.Replace(intro, "intro", "different", 1),
-		"unsupported schema":  strings.Replace(intro, `"schema":1`, `"schema":2`, 1),
+		"unsupported schema":  strings.Replace(intro, `"schema":1`, `"schema":999`, 1),
 		"unknown field":       strings.Replace(intro, `"schema":1`, `"schema":1,"extra":1`, 1),
 	} {
 		t.Run(name, func(t *testing.T) {

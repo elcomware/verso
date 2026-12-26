@@ -1,3 +1,5 @@
+import { artwork } from './art'
+import { compose, drawScene } from './scene'
 import { type Format, type Page, type Locale, formats, accents } from './model'
 type Ctx = CanvasRenderingContext2D
 const images = new Map<string, Promise<HTMLImageElement>>()
@@ -14,6 +16,7 @@ function load(src: string) {
 }
 export const fonts = Promise.all([
   document.fonts.load('700 40px Montserrat'),
+  document.fonts.load('400 40px Montserrat'),
   document.fonts.load('700 40px Inter'),
   document.fonts.load('400 40px Inter'),
 ])
@@ -36,6 +39,7 @@ function gradient(c: Ctx, x: number, y: number, u: number, v: number, ...colors:
   return g
 }
 export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
+  if (p.style >= 6) return artwork(c, p.style - 6, p.light, accents[p.accent], p.zoom, w, h, t)
   const light = p.light,
     a = accents[p.accent],
     base = light ? '#F9FAFB' : '#0E131D',
@@ -237,27 +241,6 @@ export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
     c.fillRect(0, 0, w, h)
   }
 }
-function lines(c: Ctx, txt: string, max: number) {
-  const out: string[] = []
-  for (const row of txt.split('\n')) {
-    let current = ''
-    for (const word of row.split(/\s+/)) {
-      if (current && c.measureText(current + ' ' + word).width > max) {
-        out.push(current)
-        current = ''
-      }
-      for (const ch of (current ? ' ' : '') + word) {
-        if (current && c.measureText(current + ch).width > max) {
-          out.push(current)
-          current = ''
-        }
-        current += ch
-      }
-    }
-    out.push(current)
-  }
-  return out
-}
 export async function paint(
   canvas: HTMLCanvasElement,
   p: Page,
@@ -265,6 +248,7 @@ export async function paint(
   locale: Locale,
   scale = 1,
   t = 0,
+  omit = '',
 ) {
   const [width, height] = formats[format]
   const [logo, pic] = await Promise.all([
@@ -273,8 +257,7 @@ export async function paint(
     fonts,
   ])
   const w = 1080,
-    h = (height * w) / width,
-    x = (p.x / 100) * w
+    h = (height * w) / width
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
   const c = canvas.getContext('2d')!
@@ -290,70 +273,9 @@ export async function paint(
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
   }
-  const banner = format === 'cover',
-    k = Math.min(1, h / 1000),
-    a = accents[p.accent],
-    fg = p.light ? '#111722' : '#F9FBFF',
-    copy = p[locale]
-  const logoY = h * 0.075
-  if (p.logo === 'full') {
-    let lw = Math.max(158, 295 * k)
-    c.drawImage(logo, 208, 135, 1573, 250, 86, logoY, lw, (lw * 250) / 1573)
-  }
-  if (p.logo === 'mark') {
-    const lw = Math.max(48, 112 * k)
-    c.drawImage(logo, 33, 143, 445, 226, 86, logoY, lw, (lw * 226) / 445)
-  }
-  const center = p.align === 'center',
-    max = center ? w * 0.83 : Math.max(48, w - x - 64),
-    cx = center ? w * 0.5 : x
-  c.textAlign = p.align
-  c.textBaseline = 'top'
-  let y = (h * p.y) / 100 + 10 * t * k
-  const drawText = (s: string, size: number, font: string, col: string, spacing: number) => {
-    if (!s) return
-    c.fillStyle = col
-    c.font = font.replace('@', String(size))
-    for (const row of lines(
-      c,
-      s,
-      !center && !p.picture && font.startsWith('400') ? Math.min(max, h > 830 ? 635 : 565) : max,
-    )) {
-      c.fillText(row, cx, y)
-      y += size * spacing
-    }
-  }
-  if (copy.label) {
-    const size = Math.max(15, 23 * k)
-    c.letterSpacing = '2px'
-    drawText(copy.label.toUpperCase(), size, '700 @px Inter', p.light ? '#78551B' : a, 1.3)
-    c.letterSpacing = '0px'
-    y += 26 * k
-  }
-  drawText(
-    banner ? copy.title.replace(/\s*\n\s*/g, ' ') : copy.title,
-    p.size * (banner ? 0.36 : k),
-    '700 @px Montserrat',
-    fg,
-    1.09,
-  )
-  if (copy.body) {
-    y += 32 * k
-    drawText(copy.body, Math.max(15, 36 * k), '400 @px Inter', p.light ? '#38455C' : '#D5DDE8', 1.37)
-  }
-  const footerY = h * 0.893
-  if (copy.footer) {
-    c.textAlign = 'left'
-    c.fillStyle = a
-    c.fillRect(86, footerY + 13 * k, 50, 5 * k)
-    c.fillStyle = fg
-    c.font = '700 ' + Math.max(14, 25 * k) + 'px Inter'
-    c.fillText(copy.footer, 154, footerY, 750)
-  }
-  return (
-    y > (copy.footer ? footerY - 12 : h * 0.985) ||
-    (p.logo !== 'none' && (h * p.y) / 100 < logoY + Math.max(28, 58 * k) + 12)
-  )
+  const scene = compose(p, format, locale, t)
+  await drawScene(c, scene, p, logo, load, omit)
+  return scene.overflow
 }
 export function renderBlob(cv: HTMLCanvasElement, type = 'image/png', quality = 0.93): Promise<Blob> {
   return new Promise((resolve, reject) =>

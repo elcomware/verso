@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.1"
+const Version = "1.0.0-alpha.2"
 const MaxBytes = 16 << 20
 
 var (
@@ -27,6 +27,7 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	Layers   []Layer `json:"layers,omitempty"`
 	ID       string  `json:"id"`
 	Style    int     `json:"style"`
 	Light    bool    `json:"light"`
@@ -62,7 +63,7 @@ type Summary struct {
 
 func ValidID(id string) bool { return validID.MatchString(id) }
 func (p Project) Validate() error {
-	if !ValidID(p.ID) || p.Schema != 1 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
+	if !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
 		return ErrInvalid
 	}
 	switch p.Format {
@@ -72,7 +73,7 @@ func (p Project) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, v := range p.Pages {
-		if !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 5 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
+		if !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 11 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
 			return ErrInvalid
 		}
 		if v.Align != "left" && v.Align != "center" || v.Logo != "mark" && v.Logo != "full" && v.Logo != "none" {
@@ -82,6 +83,9 @@ func (p Project) Validate() error {
 			return ErrInvalid
 		}
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
+			return ErrInvalid
+		}
+		if !v.validLayers() || p.Schema == 1 && (len(v.Layers) > 0 || v.Style > 5) {
 			return ErrInvalid
 		}
 		seen[v.ID] = true

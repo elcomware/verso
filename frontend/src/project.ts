@@ -95,7 +95,7 @@ export function useProjects() {
       H([...history.slice(-39), p])
       F([])
     }
-    update({ ...p, ...patch })
+    update({ ...p, ...patch, schema: 2 })
     show('Unsaved')
   }
   const undo = () => {

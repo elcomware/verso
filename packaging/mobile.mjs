@@ -9,7 +9,7 @@ function change(file, from, to) {
 }
 const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
-change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.1"')
+change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.2"')
 change(main + 'res/values/strings.xml', '>Wails App<', '>Social Studio<')
 const manifest = main + 'AndroidManifest.xml'
 change(manifest, 'android:allowBackup="true"', 'android:allowBackup="false" android:usesCleartextTraffic="false"')

@@ -1,3 +1,6 @@
+import { useCanvas } from './Canvas'
+import { revise, stack } from './layers'
+import { Boxes, ListTree, Scan } from 'lucide-react'
 import WindowControls from './WindowControls'
 import { desktop, desktopWindow } from './platform'
 import { createRoot } from 'react-dom/client'
@@ -66,7 +69,9 @@ import './style.css'
 const tools = [
   ['Templates', LayoutTemplate],
   ['Backgrounds', Layers3],
+  ['Objects', Boxes],
   ['Text', Type],
+  ['Layers', ListTree],
   ['Photo', ImagePlus],
   ['Resize', Maximize],
   ['Caption', MessageCircle],
@@ -166,8 +171,7 @@ function Studio() {
     [overflow, flag] = useState(false),
     [play, animate] = useState(false)
   const cv = useRef<HTMLCanvasElement>(null),
-    timer = useRef<number>(0),
-    drag = useRef<{ x: number; y: number; a: number; b: number; first: boolean } | null>(null)
+    timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
     lang = p.locale,
@@ -180,8 +184,23 @@ function Studio() {
   }
   const change = (patch: Partial<Page>, record = true) =>
     edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record)
-  const write = (k: keyof Text, v: string) => change({ [lang]: { ...copy, [k]: v } })
+  const editor = useCanvas({
+    p: pg,
+    lang,
+    format: p.format,
+    change,
+    closePanel: () => open(false),
+    notify,
+    inactive: !ready || play || !!modal,
+  })
+  const write = (k: keyof Text, v: string) => {
+    const layer = stack(pg).find((l) => l.field === k)
+    if (layer?.locked) return notify('Unlock this text in Layers first.')
+    if (layer) change(revise(pg, layer, lang, v))
+    else change({ [lang]: { ...copy, [k]: v } })
+  }
   const selectTool = (t: Tool) => {
+    if (t !== 'Layers' && t !== 'Objects') editor.reset()
     focus(false)
     choose(t)
     open(true)
@@ -224,7 +243,8 @@ function Studio() {
     select(i + dir)
   }
   function loadTemplate(idx: number) {
-    change({ ...makePage(idx), id: pg.id })
+    change({ ...makePage(idx), layers: undefined, id: pg.id })
+    editor.reset()
     open(false)
   }
 
@@ -236,7 +256,15 @@ function Studio() {
       const t = play ? Math.min(1, (performance.now() - start) / (pg.duration * 1000)) : 0
       const tmp = document.createElement('canvas')
       try {
-        const tooLong = await paint(tmp, pg, p.format, lang, play ? 0.6 : 1, t)
+        const tooLong = await paint(
+          tmp,
+          pg,
+          p.format,
+          lang,
+          play ? 0.6 : 1,
+          t,
+          editor.editing ? editor.selection : '',
+        )
         if (!active || !cv.current) return
         const out = cv.current
         out.width = tmp.width
@@ -257,7 +285,7 @@ function Studio() {
       active = false
       cancelAnimationFrame(frame)
     }
-  }, [pg, p.format, lang, play])
+  }, [pg, p.format, lang, play, editor.editing, editor.selection])
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -361,7 +389,18 @@ function Studio() {
         {field('title', 'Headline', 3)}
         {field('body', 'Supporting text', 3)}
         {field('footer', 'Footer')}
-        <Range label="Headline size" value={pg.size} min={32} max={150} fn={(size) => change({ size })} />
+        <Range
+          label="Headline size"
+          value={stack(pg).find((l) => l.field === 'title')?.size ?? pg.size}
+          min={32}
+          max={150}
+          fn={(size) =>
+            change({
+              size,
+              layers: stack(pg).map((l) => (l.field === 'title' ? { ...l, size: undefined } : l)),
+            })
+          }
+        />
         <div className="switch">
           {(['left', 'center'] as const).map((align) => (
             <button
@@ -402,10 +441,26 @@ function Studio() {
 
   function panel() {
     switch (tool) {
+      case 'Objects':
+        return (
+          <>
+            {editor.addPanel}
+            {editor.layerList}
+          </>
+        )
+      case 'Layers':
+        return (
+          <>
+            {editor.layerList}
+            {editor.addPanel}
+          </>
+        )
       case 'Templates':
         return (
           <>
-            <small>Choose a layout for this page. Undo restores your edits.</small>
+            <div className="eyebrow">
+              Elcomware collection <span>06</span>
+            </div>
             <div className="gallery">
               {templates.map((t, j) => (
                 <button
@@ -425,14 +480,14 @@ function Studio() {
           <>
             {colors()}
             <div className="gallery">
-              {families.map((name, j) => (
+              {[6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5].map((j) => (
                 <button
                   className={'tile ' + (pg.style === j ? 'chosen' : '')}
                   key={j}
                   onClick={() => change({ style: j, picture: '' })}
                 >
                   <Preview p={{ ...pg, style: j }} blank />
-                  <span>{name}</span>
+                  <span>{families[j]}</span>
                 </button>
               ))}
             </div>
@@ -450,6 +505,10 @@ function Studio() {
       case 'Text':
         return (
           <>
+            <button className="lineBtn" onClick={editor.addText}>
+              <Plus />
+              New text layer
+            </button>
             {textTools()}
             <div className="compact">
               <Range
@@ -691,71 +750,73 @@ function Studio() {
           </button>
         </div>
         {panel()}
+        {tool === 'Templates' && (
+          <div className="quick-add">
+            <div className="eyebrow">Insert</div>
+            {editor.addPanel}
+          </div>
+        )}
       </aside>
       {drawer && <button aria-label="Close panel" className="scrim" onClick={() => open(false)} />}
 
       <section className="work">
-        <div className="toolbar">
-          <button onClick={() => selectTool('Resize')}>
-            {fmt[2]}{' '}
-            <span>
-              {fmt[0]} × {fmt[1]}
-            </span>
-            <ChevronDown />
-          </button>
-          <div className="grow" />
-          <button
-            onClick={() => edit({ locale: lang === 'en' ? 'fr' : 'en' })}
-            title="Change copy language"
-          >
-            <Languages />
-            {lang.toUpperCase()}
-          </button>
-          <button aria-label="Play motion preview" onClick={() => animate(!play)}>
-            {play ? <Pause /> : <Play />}
-            {pg.duration}s
-          </button>
-          <button title="Focus canvas" onClick={() => focus(!full)}>
-            {full ? <Minimize /> : <Maximize />}
-          </button>
-        </div>
+        {editor.bar ?? (
+          <div className="toolbar">
+            <button onClick={() => selectTool('Resize')}>
+              {fmt[2]}{' '}
+              <span>
+                {fmt[0]} × {fmt[1]}
+              </span>
+              <ChevronDown />
+            </button>
+            <div className="grow" />
+            <button
+              onClick={() => edit({ locale: lang === 'en' ? 'fr' : 'en' })}
+              title="Change copy language"
+            >
+              <Languages />
+              {lang.toUpperCase()}
+            </button>
+            <button aria-label="Play motion preview" onClick={() => animate(!play)}>
+              {play ? <Pause /> : <Play />}
+              {pg.duration}s
+            </button>
+            <button title="Add text" onClick={editor.addText}>
+              <Type />
+            </button>
+            <button
+              className="guide-toggle"
+              title="Safe margins"
+              aria-pressed={editor.guides}
+              onClick={editor.toggleGuides}
+            >
+              <Scan />
+            </button>
+            <button title="Focus canvas" onClick={() => focus(!full)}>
+              {full ? <Minimize /> : <Maximize />}
+            </button>
+          </div>
+        )}
         <div
+          onPointerDown={() => editor.reset()}
           className="surface"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault()
-            if (e.dataTransfer.files[0]) void takeFile(e.dataTransfer.files[0])
+            if (e.dataTransfer.files[0]) void editor.insert(e.dataTransfer.files[0])
           }}
         >
-          <canvas
-            ref={cv}
-            aria-label="Design canvas, drag to position text"
+          <div
+            className="artboard"
+            ref={editor.frame}
             style={{
               width: 'min(100cqw, ' + (100 * fmt[0]) / fmt[1] + 'cqh)',
               aspectRatio: fmt[0] + '/' + fmt[1],
             }}
-            onDoubleClick={() => selectTool('Text')}
-            onPointerDown={(e) => {
-              drag.current = { x: e.clientX, y: e.clientY, a: pg.x, b: pg.y, first: true }
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }}
-            onPointerUp={() => (drag.current = null)}
-            onPointerCancel={() => (drag.current = null)}
-            onPointerMove={(e) => {
-              const d = drag.current
-              if (!d) return
-              const box = e.currentTarget.getBoundingClientRect()
-              const clamp = (n: number) => Math.min(90, Math.max(0, Math.round(n)))
-              change(
-                {
-                  x: clamp(d.a + (100 * (e.clientX - d.x)) / box.width),
-                  y: clamp(d.b + (100 * (e.clientY - d.y)) / box.height),
-                },
-                d.first,
-              )
-              d.first = false
-            }}
-          />
+          >
+            <canvas ref={cv} aria-label="Design canvas" />
+            {!play && editor.overlay}
+          </div>
           {overflow && (
             <button className="warning" onClick={() => selectTool('Text')}>
               <AlertCircle />
@@ -763,6 +824,7 @@ function Studio() {
             </button>
           )}
         </div>
+        {editor.floating}
         <div className="bottom">
           <div className="pages">
             {p.pages.map((page, j) => (
@@ -783,6 +845,7 @@ function Studio() {
               <Plus />
             </button>
           </div>
+          <span className="zoom-readout">{Math.round(((editor.scale * 1080) / fmt[0]) * 100)}%</span>
           <span>
             {i + 1} / {p.pages.length}
           </span>
@@ -808,20 +871,30 @@ function Studio() {
         </div>
       </section>
       <aside className="right">
-        <div className="section">
-          <h2>{tool === 'Text' ? 'Page settings' : 'Edit page'}</h2>
-          <span>{String(i + 1).padStart(2, '0')}</span>
-        </div>
-        {tool !== 'Text' && textTools()}
-        <Range
-          label="Scene duration"
-          min={1}
-          max={15}
-          value={pg.duration}
-          fn={(duration) => change({ duration })}
-          unit="s"
-        />
-        {tool === 'Text' && colors()}
+        {editor.inspector ? (
+          <>
+            {editor.inspector}
+            {editor.layerList}
+          </>
+        ) : (
+          <>
+            <div className="section">
+              <h2>{tool === 'Text' ? 'Page settings' : 'Edit page'}</h2>
+              <span>{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            {tool !== 'Text' && textTools()}
+            <Range
+              label="Scene duration"
+              min={1}
+              max={15}
+              value={pg.duration}
+              fn={(duration) => change({ duration })}
+              unit="s"
+            />
+            {tool === 'Text' && colors()}
+            {editor.layerList}
+          </>
+        )}
       </aside>
       {modal === 'planner' && (
         <Planner

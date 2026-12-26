@@ -1,3 +1,5 @@
+import { validLayers, type Layer } from './layers.ts'
+import { artNames } from './art.ts'
 export type Copy = {
   label: string
   title: string
@@ -7,6 +9,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  layers?: Layer[]
   id: string
   style: number
   light: boolean
@@ -25,7 +28,7 @@ export type Page = {
 }
 export type Locale = 'en' | 'fr'
 export type Summary = { id: string; revision: number; updated: string; name: string }
-export type Project = Summary & { schema: 1; locale: Locale; pages: Page[]; format: Format }
+export type Project = Summary & { schema: 1 | 2; locale: Locale; pages: Page[]; format: Format }
 export type Format = keyof typeof formats
 export const formats = {
   portrait: [1080, 1350, 'Portrait', 'LinkedIn, Instagram'],
@@ -36,7 +39,7 @@ export const formats = {
   pin: [1000, 1500, 'Pin', 'Pinterest'],
   cover: [1584, 396, 'Cover', 'LinkedIn profile'],
 } as const
-export const families = ['Interlock', 'Contour', 'Grid', 'Orbit', 'Panels', 'Horizon']
+export const families = ['Interlock', 'Contour', 'Grid', 'Orbit', 'Panels', 'Horizon', ...artNames]
 export const accents = { gold: '#D4A853', silver: '#C4CBD4', bronze: '#B88746' }
 export function id() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
@@ -135,7 +138,7 @@ export function makePage(index = 0): Page {
   const t = templates[index]
   return {
     id: id(),
-    style: index,
+    style: 6 + index,
     light: index % 2 === 1,
     accent: 'gold',
     picture: '',
@@ -153,7 +156,7 @@ export function makePage(index = 0): Page {
 }
 export function createProject(): Project {
   return {
-    schema: 1,
+    schema: 2,
     id: id(),
     name: 'Elcomware introduction',
     revision: 0,
@@ -170,7 +173,7 @@ export function importProject(text: string): Project {
   const p = JSON.parse(text)
   if (
     !p ||
-    p.schema !== 1 ||
+    ![1, 2].includes(p.schema) ||
     typeof p.name !== 'string' ||
     !Object.hasOwn(formats, p.format) ||
     !['en', 'fr'].includes(p.locale) ||
@@ -184,6 +187,7 @@ export function importProject(text: string): Project {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))
       throw Error('Invalid page identifier.')
     ids.add(pg.id)
+    if (!validLayers(pg)) throw Error('Invalid text formatting or layer geometry.')
     if (
       typeof pg.light !== 'boolean' ||
       !['left', 'center'].includes(pg.align) ||
@@ -222,6 +226,7 @@ export function importProject(text: string): Project {
   }
   return {
     ...p,
+    schema: 2,
     name: p.name.slice(0, 78) + ' (copy)',
     updated: new Date().toISOString(),
     revision: 0,

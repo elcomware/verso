@@ -1,0 +1,232 @@
+import { formats, accents, type Page, type Format, type Locale } from './model'
+import { stack, content, inkAt, fields, type Layer, type Emphasis } from './layers'
+type Ctx = CanvasRenderingContext2D
+type Part = Emphasis & { value: string; width: number }
+type Row = { parts: Part[]; width: number }
+export type Item = {
+  l: Layer
+  x: number
+  y: number
+  w: number
+  h: number
+  raw: string
+  align: 'left' | 'center' | 'right'
+  face: string
+  size: number
+  nominal: number
+  leading: number
+  tracking: number
+  ink: string
+  bold: boolean
+  rows: Row[]
+}
+export type Scene = { w: number; h: number; items: Item[]; overflow: boolean }
+let ruler: Ctx
+function setFont(c: Ctx, item: Item, part: Emphasis) {
+  c.font =
+    (part.italic ? 'italic ' : '') +
+    ((part.bold ?? item.bold) ? '700 ' : '400 ') +
+    item.size +
+    'px ' +
+    item.face
+  c.letterSpacing = item.tracking + 'px'
+}
+
+// Measure at artboard scale. Preview, print and motion share line breaks.
+function typeset(item: Item, lang: Locale, banner: boolean) {
+  const c = (ruler ??= document.createElement('canvas').getContext('2d')!)
+  const text = banner ? item.raw.replace(/\n/g, ' ') : item.raw
+  const spans = item.l.runs?.[lang] || []
+  const line = (from: number, to: number): Row => {
+    const stops = [from, ...spans.flatMap((s) => [s.from, s.to]).filter((n) => n > from && n < to), to]
+    const parts: Part[] = []
+    for (let i = 0; i < stops.length - 1; i++) {
+      const start = stops[i],
+        value = text.slice(start, stops[i + 1])
+      if (!value) continue
+      const style = inkAt(item.l, lang, start)
+      setFont(c, item, style)
+      parts.push({ ...style, value, width: c.measureText(value).width })
+    }
+    return { parts, width: parts.reduce((s, r) => s + r.width, 0) }
+  }
+  let start = 0,
+    pos = 0
+  for (const token of text.match(/\n|[^\S\n]+|[^\s]+/gu) ?? []) {
+    if (token === '\n') {
+      item.rows.push(line(start, pos))
+      start = ++pos
+      continue
+    }
+    const end = pos + token.length
+    if (!token.trim() || line(start, end).width <= item.w + 0.01) {
+      pos = end
+      continue
+    }
+    if (pos > start) {
+      item.rows.push(line(start, start + text.slice(start, pos).trimEnd().length))
+      start = pos
+    }
+    if (line(start, end).width > item.w + 0.01) {
+      for (const ch of token) {
+        if (pos > start && line(start, pos + ch.length).width > item.w + 0.01) {
+          item.rows.push(line(start, pos))
+          start = pos
+        }
+        pos += ch.length
+      }
+    }
+    pos = end
+  }
+  item.rows.push(line(start, pos))
+  item.h = item.rows.length * item.size * item.leading
+}
+export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
+  const [width, height] = formats[format],
+    w = 1080,
+    h = (height * w) / width,
+    k = Math.min(1, h / 1000)
+  const a = accents[p.accent],
+    fg = p.light ? '#111722' : '#F9FBFF'
+  const banner = format === 'cover'
+  const items = stack(p).map((l) => {
+    const f = l.field
+    const align = l.align ?? (f && f !== 'footer' ? p.align : 'left')
+    const nominal = l.size ?? { label: 23, title: p.size, body: 36, footer: 25 }[f ?? 'title']
+    const size = Math.max(f === 'title' ? 8 : 14, nominal * (f === 'title' && banner ? 0.36 : k))
+    const leading = l.leading ?? (f === 'title' ? 1.09 : f === 'body' ? 1.37 : 1.22)
+    const tracking = l.tracking ?? (f === 'label' ? 2 : 0)
+    const ink =
+      l.ink ??
+      (f === 'label'
+        ? p.light
+          ? '#78551B'
+          : a
+        : f === 'body'
+          ? p.light
+            ? '#38455C'
+            : '#D5DDE8'
+          : l.kind === 'text'
+            ? fg
+            : a)
+    const x =
+      l.x !== undefined
+        ? l.x * w
+        : f === 'footer'
+          ? 154
+          : align === 'center'
+            ? w * 0.085
+            : l.kind === 'brand'
+              ? 86
+              : (p.x * w) / 100
+    const available = Math.max(48, w - x - 64)
+    const baseWidth =
+      l.kind === 'brand'
+        ? p.logo === 'mark'
+          ? Math.max(48, 112 * k)
+          : Math.max(158, 295 * k)
+        : f === 'body' && align !== 'center' && !p.picture
+          ? Math.min(available, h > 830 ? 635 : 565)
+          : align === 'center'
+            ? w * 0.83
+            : available
+    const bw = l.w === undefined ? baseWidth : l.w * w
+    const bh = l.kind === 'brand' ? bw * (p.logo === 'mark' ? 226 / 445 : 250 / 1573) : (l.h ?? 0.14) * h
+    const item: Item = {
+      l,
+      x,
+      y: l.y !== undefined ? l.y * h : l.kind === 'brand' ? h * 0.075 : h * 0.893,
+      w: bw,
+      h: bh,
+      raw: content(p, l, lang),
+      face: l.face ?? (f === 'title' ? 'Montserrat' : 'Inter'),
+      size,
+      nominal,
+      align,
+      leading,
+      tracking,
+      ink,
+      bold: l.bold ?? f !== 'body',
+      rows: [],
+    }
+    if (l.kind === 'text') typeset(item, lang, banner && !!f)
+    return item
+  })
+  let cursor = (h * p.y) / 100 + 10 * t * k
+  for (const field of fields.slice(0, 3)) {
+    const item = items.find((it) => it.l.field === field)
+    if (!item || item.l.hidden || !item.raw) continue
+    if (field === 'body') cursor += 32 * k
+    if (item.l.y === undefined) item.y = cursor
+    cursor += item.h + (field === 'label' ? 26 * k : 0)
+  }
+  const visible = items.filter(({ l }) => !l.hidden && !(l.kind === 'brand' && p.logo === 'none'))
+  const hasFooter = visible.some((it) => it.l.field === 'footer' && it.l.y === undefined && it.raw)
+  const overflow = visible.some(
+    (it) =>
+      it.l.kind === 'text' &&
+      it.raw &&
+      (it.y + it.h > h + 1 ||
+        it.x + it.w > w + 1 ||
+        it.rows.some((row) => row.width > it.w + 1) ||
+        (it.l.field &&
+          it.l.field !== 'footer' &&
+          it.l.y === undefined &&
+          hasFooter &&
+          it.y + it.h > h * 0.893 - 7)),
+  )
+  return { w, h, items, overflow }
+}
+
+export async function drawScene(
+  c: Ctx,
+  scene: Scene,
+  p: Page,
+  logo: HTMLImageElement,
+  load: (src: string) => Promise<HTMLImageElement>,
+  omit: string,
+) {
+  for (const item of scene.items) {
+    const { l, x, y, w, h } = item
+    if (l.hidden || l.id === omit) continue
+    c.save()
+    c.globalAlpha = l.opacity ?? 1
+    c.translate(x + w / 2, y + h / 2)
+    c.rotate(((l.angle ?? 0) * Math.PI) / 180)
+    c.translate(-w / 2, -h / 2)
+    c.fillStyle = item.ink
+    if (l.kind === 'brand') {
+      if (p.logo === 'full') c.drawImage(logo, 208, 135, 1573, 250, 0, 0, w, h)
+      if (p.logo === 'mark') c.drawImage(logo, 33, 143, 445, 226, 0, 0, w, h)
+    } else if (l.kind === 'image' && l.photo) {
+      const img = await load(l.photo)
+      const scale = Math.max(w / img.width, h / img.height)
+      const sw = w / scale,
+        sh = h / scale
+      c.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h)
+    } else if (l.kind === 'ellipse') {
+      c.beginPath()
+      c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
+      c.fill()
+    } else if (l.kind === 'text') {
+      if (l.field === 'footer' && item.raw && x > 80) {
+        c.fillStyle = accents[p.accent]
+        c.fillRect(-68, item.size * 0.52, 50, item.size * 0.2)
+      }
+      c.textAlign = 'left'
+      c.textBaseline = 'top'
+      item.rows.forEach((row, i) => {
+        const top = i * item.size * item.leading
+        let left = item.align === 'left' ? 0 : (w - row.width) / (item.align === 'center' ? 2 : 1)
+        for (const run of row.parts) {
+          setFont(c, item, run)
+          c.fillStyle = run.ink ?? item.ink
+          c.fillText(run.value, left, top)
+          if (run.underline) c.fillRect(left, top + item.size, run.width, Math.max(1, item.size * 0.045))
+          left += run.width
+        }
+      })
+    } else c.fillRect(0, 0, w, h)
+    c.restore()
+  }
+}

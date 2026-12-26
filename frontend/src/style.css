@@ -778,3 +778,170 @@ h2 {
     min-width: 40px;
   }
 }
+
+/* Studio shell and inspector */
+:root {
+  --navy: #111925;
+  --gold: #ddaf61;
+  --rule: #dfe2e6;
+}
+.studio button,
+.studio .lineBtn,
+.studio .field :is(input, select, textarea),
+.studio .switch {
+  border-radius: 4px;
+}
+.studio .top {
+  background: #121a27;
+  padding-left: 17px;
+}
+.studio .identity {
+  letter-spacing: -0.28px;
+}
+.studio .projectTitle {
+  font-size: 13px;
+}
+.studio .gold,
+.studio .schedule {
+  padding-block: 8px;
+  font-size: 12px;
+}
+.studio > nav {
+  background: #182232;
+  padding: 8px 0;
+  gap: 2px;
+}
+.studio > nav button {
+  border-radius: 0;
+  padding: 10px 1px;
+  gap: 5px;
+  font-size: 10.5px;
+}
+.studio > nav .current {
+  box-shadow: inset 2px 0 0 #deb261;
+  background: #243044;
+}
+.studio > nav svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+}
+.studio > aside {
+  padding: 17px;
+  gap: 15px;
+}
+.studio .section h2 {
+  font-size: 15px;
+  letter-spacing: -0.28px;
+}
+.studio .gallery {
+  gap: 14px 12px;
+}
+.studio .tile canvas {
+  border-radius: 3px;
+}
+.studio .tile span {
+  font-size: 11px;
+  color: #39485b;
+  letter-spacing: -0.13px;
+}
+.studio .tile.chosen span {
+  font-weight: 700;
+  color: #724f17;
+}
+.studio .tile.chosen canvas {
+  outline-width: 2px;
+  outline-color: #b28536;
+}
+.studio .work {
+  background-color: #e8ebed;
+  background-image: radial-gradient(#cbd1d6 0.7px, transparent 0.7px);
+  background-size: 17px 17px;
+}
+.studio .surface {
+  margin: 23px;
+}
+.studio .field,
+.studio .range {
+  font-size: 11.5px;
+  color: #465265;
+  gap: 5px;
+}
+.studio .field :is(textarea, input, select) {
+  padding: 7px 9px;
+  font-size: 12.5px;
+  color: #182538;
+  line-height: 1.5;
+}
+.studio .switch {
+  padding: 2px;
+}
+.studio .switch button {
+  font-size: 11.5px;
+  padding: 6px;
+}
+.studio .range input {
+  accent-color: #374c66;
+}
+.studio .bottom {
+  gap: 5px;
+}
+.bottom .zoom-readout {
+  font-variant-numeric: tabular-nums;
+  padding-right: 12px;
+  margin-right: 6px;
+  border-right: 1px solid var(--rule);
+}
+.studio .ink-row button {
+  border-radius: 50%;
+}
+.studio .toolbar button {
+  font-weight: 400;
+}
+.studio .toolbar button:first-child {
+  font-weight: 700;
+}
+@media (min-width: 1051px) {
+  .studio:not(.focus) {
+    grid-template-columns: 82px clamp(238px, 19.5vw, 300px) minmax(0, 1fr) clamp(264px, 20.5vw, 314px);
+    grid-template-rows: 57px minmax(0, 1fr);
+  }
+  .studio .work {
+    grid-template-rows: 46px minmax(0, 1fr) 80px;
+  }
+}
+@media (max-width: 1200px) {
+  .bottom .zoom-readout {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .studio > nav {
+    padding: 2px 0;
+  }
+  .studio > nav button {
+    font-size: 10px;
+    padding: 9px 4px;
+  }
+  .studio > nav .current {
+    box-shadow: inset 0 2px 0 #deb261;
+  }
+  .studio .top {
+    padding-left: 8px;
+  }
+  .studio .surface {
+    margin: 14px;
+  }
+  .studio .field :is(textarea, input, select) {
+    font-size: 16px;
+  }
+  .toolbar button {
+    gap: 3px;
+    padding: 5px;
+  }
+}
+@media (max-width: 400px) {
+  .toolbar button span {
+    display: none;
+  }
+}

@@ -15,7 +15,7 @@ func TestCoreImports(t *testing.T) {
 	const domain = "github.com/elcomware/social-studio/internal/project"
 	allowed := map[string]bool{
 		"bytes": true, "context": true, "encoding/base64": true, "errors": true,
-		"image": true, "image/jpeg": true, "image/png": true, "regexp": true,
+		"image": true, "image/jpeg": true, "unicode/utf16": true, "image/png": true, "regexp": true,
 		"strings": true, "time": true,
 	}
 	for _, dir := range []string{"internal/project", "internal/application", "internal/publishing/core"} {

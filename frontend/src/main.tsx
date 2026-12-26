@@ -1,3 +1,4 @@
+import { editorialNotice, reflowEditorial } from './pro/EditorialData'
 import { PageLayouts } from './pro/PageLayouts'
 import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
 import { BrandPanel, PackPanel } from './Kits'
@@ -222,7 +223,7 @@ function Studio() {
       ...p,
       ...target,
       pages: target.format === p.format ? p.pages : p.pages.map(
-        (page) => collection?.reflow(page, p.format, target.format) ?? page,
+        (page) => reflowEditorial(page, p.format, target.format) ?? collection?.reflow(page, p.format, target.format) ?? page,
       ),
     }
   }, [drawer, tool, target, p, collection])
@@ -844,6 +845,7 @@ function Studio() {
           allowAutomatic={includesPlan(access.current, 'Ultimate')}
           close={() => show('')}
           name={p.name}
+          editorialNote={editorialNotice(pg, p.locale)}
           caption={copy.caption}
           alt={copy.alt}
           image={() => jpeg(p, i)}

@@ -32,7 +32,9 @@ import { request } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
 import { buildDesign } from './catalog'
-import { platforms } from '../model'
+import { platforms, createProject } from '../model'
+import { EditorialLayouts } from './EditorialLayouts'
+import { editorialMatches, reflowEditorial } from './EditorialData'
 import { Badge, suggestedFormat, targetOf } from './PlatformPicker'
 import { Stock } from './Stock'
 import './home.css'
@@ -532,7 +534,7 @@ const library: Card[] = gallery.map(([id, name, category, count]) => ({
   kind: ['film', 'running'].includes(id) ? 'Video' : count > 1 ? 'Carousel' : 'Image',
 }))
 const available = [...new Set(library.map((c) => c.category))]
-const tabs = ['All templates', 'My templates', 'Brand templates']
+const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial']
 export function Templates({ projects = [], open, start, workspace, notify }: Props) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
@@ -557,7 +559,8 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
     custom: true,
   }))
   const includesBrand = (card: Card) => ['coast', 'film', 'forma', 'sound', 'neroli'].includes(card.id)
-  const source = only
+  const editorialOnly = tab === 3 && !only
+  const source = editorialOnly ? [] : only
     ? [...library, ...master].filter((c) => saved.includes(c.id))
     : tab === 1
       ? master
@@ -616,7 +619,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
     let live = true
     const preview = current.custom
       ? sourceDoc && sourceDoc.format !== format && import('../editions').then(({reflow}) => ({
-          ...sourceDoc, format, pages: sourceDoc.pages.map(page => reflow(page, sourceDoc.format, format)),
+          ...sourceDoc, format, pages: sourceDoc.pages.map(page => reflowEditorial(page, sourceDoc.format, format) ?? reflow(page, sourceDoc.format, format)),
         }))
       : buildDesign(current.id, format, locale)
     if (!preview) return
@@ -645,6 +648,8 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
       }
   }
   const [w, h] = formats[format]
+  const includeEditorial = !only && (tab === 0 || editorialOnly) && !category &&
+    (genre === 'All formats' || genre === 'Image') && editorialMatches(term).length > 0
   const targetPicker = (
     <div className="sh-target">
     <label className="sx">
@@ -713,7 +718,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
   )
   return (
     <div className="sh-templates">
-      <div className="sh-body">
+      <div className={current ? "sh-body" : "sh-body sh-full"}>
         <div className="sh-results">
           <div className="sx sh-find">
             <label className="sx">
@@ -733,7 +738,11 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
                 onChange={e => { clear(); star(false); select(+e.target.value) }}>
                 {tabs.map((name,n) => <option key={name} value={n}>{name}</option>)}
               </select>
-            <select
+            {editorialOnly ? (
+              <select aria-label="Layout language" value={locale} onChange={e=>language(e.target.value as Locale)}>
+                <option value="en">English</option><option value="fr">Français</option>
+              </select>
+            ) : <select
               aria-label="Filter by format"
               value={genre}
               onChange={(e) => {
@@ -749,16 +758,19 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
               ].map((k) => (
                 <option key={k}>{k}</option>
               ))}
-            </select>
+            </select>}
             <button className="sb sh-bookmarks" title="Saved templates" aria-label="Saved" aria-pressed={only}
               onClick={() => { clear(); star(!only) }}>
               <Bookmark fill={only ? 'currentColor' : 'none'} />
             </button>
+            {editorialOnly ? <button className="sb" aria-label="Show all collections" title="Show all collections"
+              onClick={() => {clear(); select(0)}}><ChevronLeft/>All</button> :
             <button className="sb" aria-label="Filters" onClick={() => D('Filters')}>
               <SlidersHorizontal />
               Filters{category ? ' · 1' : ''}
-            </button>
+            </button>}
           </div>
+          {editorialOnly && <div className="editorial-target">{targetPicker}</div>}
           <div className="sh-grid">
             {shown.map((c) => (
               <div key={c.id} className="sh-tile">
@@ -806,7 +818,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
               </div>
             ))}
           </div>
-          {!shown.length ? (
+          {!shown.length && includeEditorial ? null : !shown.length ? (
             <div className="sh-empty">
               <h2>
                 {only && !saved.length
@@ -870,6 +882,11 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
                 <ChevronRight />
               </button>
             </div>
+          )}
+          {includeEditorial && index === 0 && (
+            <EditorialLayouts term={term} format={editorialOnly ? format : 'portrait'} locale={locale}
+              apply={page => open({...createProject(), pages:[page],name:page[locale].title.replaceAll('\n',' ').slice(0,78),
+                platform:editorialOnly ? platform : 'Instagram',format:editorialOnly ? format : 'portrait',locale})} />
           )}
         </div>
         {current && (

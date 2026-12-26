@@ -21,6 +21,7 @@ import { PlannerReview } from './PlannerReview'
 import './planner.css'
 
 type PlannerProps = {
+  editorialNote?: string
   allowAutomatic: boolean
   close: () => void
   name: string
@@ -108,7 +109,7 @@ async function prepare(image: PlannerProps['image']): Promise<Preview> {
   return { url, bytes, width: thumbnail.naturalWidth, height: thumbnail.naturalHeight }
 }
 
-export default function Planner({ allowAutomatic, close, name, caption, alt, image }: PlannerProps) {
+export default function Planner({ editorialNote, allowAutomatic, close, name, caption, alt, image }: PlannerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const snapshot = useRef(image)
   const [preview, setPreview] = useState<Preview>()
@@ -744,6 +745,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                 </div>
                 <div className="ep-detail">
                   <h3>{name}</h3>
+                  {editorialNote && <p className="ep-error" role="note">{editorialNote}</p>}
                   {preview && (
                     <p className="ep-note">
                       JPEG · {preview.width} × {preview.height} px

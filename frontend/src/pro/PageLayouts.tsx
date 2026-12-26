@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, FilePlus2, Search } from 'lucide-react'
+import { EditorialLayouts } from './EditorialLayouts'
+import { editorialMatches } from './EditorialData'
 import { Art, gallery } from './Art'
 import { buildDesign } from './catalog'
 import { Preview } from '../Preview'
@@ -51,7 +53,7 @@ export function PageLayouts({format,locale,page,starters,useLayout,apply}:Props)
       {!term && <button className="lineBtn" onClick={()=>useLayout(-1)}><FilePlus2/>Blank canvas</button>}
       {waiting && <p role="status">Preparing pages…</p>}
       {failed && <p role="alert">These previews could not load. Try again.</p>}
-      {!options.length && !results.length && <p role="status">No templates found. Try another name or category.</p>}
+      {!options.length && !results.length && !editorialMatches(term).length && <p role="status">No templates found. Try another name or category.</p>}
       {results.length>0 && <div className="eyebrow">Collections <span>{results.length}</span></div>}
       <div className="gallery">
         {results.map(([id,name,,n])=>
@@ -60,6 +62,7 @@ export function PageLayouts({format,locale,page,starters,useLayout,apply}:Props)
             <Art id={id}/><span>{name}</span><small>{n===1?'1 page':n+' pages'}</small>
           </button>)}
       </div>
+      <EditorialLayouts format={format} locale={locale} term={term} apply={apply}/>
       {options.length>0 && <div className="eyebrow">Single layouts <span>{options.length}</span></div>}
       <div className="gallery">
         {options.map(({name,page:p,i})=><button key={i} className="tile" onClick={()=>useLayout(i)}>

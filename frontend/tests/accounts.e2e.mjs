@@ -467,6 +467,16 @@ async function testProjectHandoff(desktop, phone) {
   await editName(desktop, 'Account revision')
   await button(desktop, 'Save project').click()
   await desktop.getByText('Saved and synced', { exact: true }).waitFor()
+  if (media) {
+    await route(phone, 'motion')
+    await button(phone, 'Audio settings').click()
+    await button(mixer(phone), 'Voice').click()
+    await permission(phone).uncheck()
+    await button(phone, 'Done').first().click()
+    await route(phone, 'canvas')
+    await phone.locator('.pe-board').waitFor()
+  }
+  const beforeBranch = audioRequests.length
   await editName(phone, 'Phone draft')
   await openConsent(phone)
   await button(panel, 'Compare versions').click()
@@ -498,6 +508,19 @@ async function testProjectHandoff(desktop, phone) {
   assert.equal((await snapshot(phone, 'projects/' + local.id)).name, continued)
   await snapshot(desktop, 'projects')
   assert.equal((await snapshot(desktop, 'projects/' + local.id)).name, continued)
+  if (media) {
+    await route(phone, 'projects')
+    await phone.getByText(copy.name, {exact:true}).first().click()
+    await route(phone, 'motion')
+    await button(phone, 'Audio settings').click()
+    await button(mixer(phone), 'Voice').click()
+    await permission(phone).waitFor()
+    assert.equal(await permission(phone).isChecked(), false)
+    assert.equal(await mixer(phone).getByLabel('Volume', {exact:true}).inputValue(), controls[1].Volume)
+    assert.equal(audioRequests.length, beforeBranch)
+    await button(phone, 'Done').first().click()
+    console.log('Local conflict copy retained the pending voice without any new audio requests.')
+  }
   console.log('Two signed-in workspaces compared previews, kept an independent local copy and restored an older version.')
   await plan(desktop)
   await plan(phone)

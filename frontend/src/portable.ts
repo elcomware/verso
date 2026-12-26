@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
-import { importProject, type Project } from './model'
+import { id, importProject, type Project } from './model'
 import { localNamespace, saveBlob } from './platform'
 import { clipKey, localVideo, retrieve, saveClip } from './pro/motion'
 import { loadTrack, requireApproval, restoreTrack } from './pro/motionAudio'
@@ -256,4 +256,38 @@ export async function openBackup(file: Blob) {
     }
   }
   return { project, restore }
+}
+
+// A local branch is not a transferable backup. Preserve pending recordings
+// without granting redistribution or changing the audio permissions.
+export async function withLocalMediaCopy<T>(p: Project, commit: (copyID: string) => Promise<T>) {
+  const scope = localNamespace()
+  const copyID = id()
+  const undo: Array<() => Promise<unknown>> = []
+  const check = () => {
+    if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the project.')
+  }
+  try {
+    for (const asset of assetIDs(p)) {
+      check()
+      const clip = await saveClip(clipKey(p.id, asset))
+      if (!clip) throw Error('Restore or relink the missing original before keeping both drafts.')
+      check()
+      const key = clipKey(copyID, asset)
+      await saveClip(key, clip, true)
+      undo.push(() => saveClip(key, null))
+    }
+    for (const slot of slots) {
+      check()
+      const audio = await loadTrack(p.id, slot)
+      if (!audio) continue
+      check()
+      undo.push(await restoreTrack(copyID, audio.file, readMix(audio, audio.buffer.duration), slot))
+    }
+    check()
+    return await commit(copyID)
+  } catch (error) {
+    await Promise.allSettled(undo.map(remove => remove()))
+    throw error
+  }
 }

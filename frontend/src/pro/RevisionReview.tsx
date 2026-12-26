@@ -95,9 +95,8 @@ export function RevisionReview({x, back, close}: {x: EditorProps; back: () => vo
     try {
       let doc: Project
       if (action === 'both') {
-        const {makeBackup, openBackup} = await import('../portable')
-        const copy = await openBackup(await makeBackup(pair.local))
-        doc = await copy.restore(() => commit(copy.project.id))
+        const {withLocalMediaCopy} = await import("../portable")
+        doc = await withLocalMediaCopy(pair.local, commit)
       } else doc = await commit()
       x.reloadProject(doc)
       close()

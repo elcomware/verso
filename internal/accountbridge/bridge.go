@@ -1,0 +1,315 @@
+package accountbridge
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+const workspaceHeader = "X-Studio-Workspace"
+
+// OpenWorkspace assembles an isolated data store and its queue. Its stop
+// function joins the workers and closes the database before another user edits.
+type OpenWorkspace func(directory string, connected bool, canPost func(context.Context) bool) (http.Handler, func(), error)
+
+type Config struct {
+	Origin, Directory, Device, PublisherID string
+	Mobile, Commercial                     bool
+	Open                                   OpenWorkspace
+}
+
+type workspace struct {
+	session
+	generation string
+	api        http.Handler
+	stop       func()
+}
+
+type bridge struct {
+	config Config
+	dir    string
+	remote remote
+	mu     sync.RWMutex
+	active *workspace
+}
+
+func New(c Config) (http.Handler, func(), error) {
+	origin, err := endpoint(c.Origin, !c.Commercial)
+	if err != nil {
+		return nil, nil, err
+	}
+	if c.Open == nil || c.Directory == "" || c.Device == "" || c.PublisherID != "" && !validID.MatchString(c.PublisherID) {
+		return nil, nil, errors.New("invalid Studio workspace configuration or publisher account ID")
+	}
+	dir, err := originDir(c.Directory, origin)
+	if err != nil {
+		return nil, nil, err
+	}
+	s, err := readSession(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	client := &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	b := &bridge{config: c, dir: dir, remote: remote{origin, client, c.Commercial}}
+	if err := b.switchTo(s); err != nil {
+		return nil, nil, err
+	}
+	return b, b.close, nil
+}
+
+func (b *bridge) close() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.active != nil {
+		b.active.stop()
+		b.active = nil
+	}
+}
+
+// An immutable session is captured for the entire life of a worker. A
+// subsequent login cannot lend an old delivery the new customer's access.
+func (b *bridge) switchTo(s session) error {
+	path := b.config.Directory
+	if s.Token != "" {
+		path = filepath.Join(b.dir, "profile-"+s.AccountID)
+	}
+	connected := s.AccountID != "" && s.AccountID == b.config.PublisherID
+	canPost := func(ctx context.Context) bool {
+		if !connected {
+			return false
+		}
+		v, status := b.remote.status(ctx, s, "me", nil)
+		return status == 200 && v.entitled(time.Now())
+	}
+	api, stop, err := b.config.Open(path, connected, canPost)
+	if err != nil {
+		return err
+	}
+	if b.active != nil || s.Token == "" {
+		if err := storeSession(b.dir, s); err != nil {
+			stop()
+			return err
+		}
+	}
+	if b.active != nil {
+		b.active.stop()
+	}
+	b.active = &workspace{s, rand.Text(), api, stop}
+	return nil
+}
+
+func reply(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, status int) {
+	msg := map[int]string{
+		400: "Check the account details and try again.",
+		401: "Sign in again or request a new code.",
+		403: "This action is unavailable on this device.",
+		409: "Check the current account and subscription link.",
+		422: "Check your key, plan and billing email.",
+		429: "Please wait before trying again.",
+		500: "Could not open your private workspace.",
+		503: "Account service unavailable. Try again shortly.",
+	}[status]
+	reply(w, status, map[string]string{"error": msg})
+}
+
+func (b *bridge) report(w http.ResponseWriter, v result, message string) {
+	s := b.active.session
+	out := map[string]any{
+		"accountEnabled": true, "signedIn": s.Token != "", "accountId": s.AccountID,
+		"email": s.Email, "device": b.config.Device, "tier": "free",
+		"sandbox": v.Sandbox, "configured": v.Configured, "activated": v.Activated, "needsKey": false,
+	}
+	if v.entitled(time.Now()) {
+		out["tier"] = "pro"
+	}
+	if v.Expires != nil {
+		out["expiresAt"] = v.Expires
+	}
+	if v.Activated && out["tier"] == "free" && message == "" {
+		message = "The linked subscription is no longer active."
+	}
+	if message != "" {
+		out["error"] = message
+	}
+	if !b.config.Mobile && b.config.Commercial && v.Configured && validCheckout.MatchString(v.Checkout) {
+		out["checkout"] = v.Checkout
+	}
+	w.Header().Set(workspaceHeader, b.active.generation)
+	reply(w, 200, out)
+}
+
+func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	path := r.URL.Path
+	account := path == "/api/billing" || strings.HasPrefix(path, "/api/billing/") || strings.HasPrefix(path, "/api/account/")
+	if account {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+	} else {
+		b.mu.RLock()
+		defer b.mu.RUnlock()
+	}
+	if b.active == nil {
+		fail(w, 503)
+		return
+	}
+	active := b.active
+	w.Header().Set(workspaceHeader, active.generation)
+	bootstrap := r.Method == "GET" && path == "/api/billing"
+	supplied := r.Header.Get(workspaceHeader)
+	if supplied != active.generation && (!bootstrap || supplied != "") {
+		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
+		return
+	}
+	if !account {
+		if active.Token != "" && !active.Expiry.After(time.Now()) {
+			reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Session expired. Reload to continue."})
+			return
+		}
+		active.api.ServeHTTP(w, r)
+		return
+	}
+	if bootstrap {
+		if active.Token == "" {
+			b.report(w, result{}, "")
+			return
+		}
+		v, code := b.remote.status(r.Context(), active.session, "me", nil)
+		// A request can outlive a session while the account service is offline.
+		if !active.Expiry.After(time.Now()) {
+			code = 401
+		}
+		switch code {
+		case 200:
+			b.report(w, v, "")
+		case 401, 403:
+			if b.switchTo(session{}) != nil {
+				fail(w, 500)
+				return
+			}
+			if supplied != "" {
+				reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Session expired. Reload to continue."})
+				return
+			}
+			b.report(w, result{}, "Sign in again to open your account workspace.")
+		default:
+			b.report(w, result{}, "Could not check your subscription. Pro features are paused.")
+		}
+		return
+	}
+	if r.Method != "POST" {
+		http.NotFound(w, r)
+		return
+	}
+	b.change(w, r)
+}
+
+func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
+	media, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	var fields map[string]string
+	if media != "application/json" || r.URL.RawQuery != "" || dec.Decode(&fields) != nil || fields == nil || dec.Decode(new(any)) != io.EOF {
+		fail(w, 400)
+		return
+	}
+	ctx := r.Context()
+	s := b.active.session
+	switch r.URL.Path {
+	case "/api/account/request", "/api/account/verify":
+		if s.Token != "" {
+			fail(w, 409)
+			return
+		}
+		email := strings.ToLower(strings.TrimSpace(fields["email"]))
+		if email == "" || len(email) > 254 {
+			fail(w, 400)
+			return
+		}
+		if r.URL.Path == "/api/account/request" {
+			if len(fields) != 1 {
+				fail(w, 400)
+				return
+			}
+			v, status := b.remote.call(ctx, "auth/request", "", map[string]string{"email": email})
+			if status != 200 {
+				fail(w, status)
+				return
+			}
+			if !v.Sent {
+				fail(w, 503)
+				return
+			}
+			b.report(w, result{}, "")
+			return
+		}
+		if len(fields) != 2 || !validCode.MatchString(fields["code"]) {
+			fail(w, 400)
+			return
+		}
+		v, status := b.remote.call(ctx, "auth/verify", "", map[string]string{"email": email, "code": fields["code"], "device": b.config.Device})
+		if status != 200 {
+			fail(w, status)
+			return
+		}
+		next := session{v.AccountID, v.Email, v.SessionExpiry, v.Token}
+		if !v.valid(time.Now()) || !next.valid() || v.Email != email {
+			fail(w, 503)
+			return
+		}
+		if err := b.switchTo(next); err != nil {
+			b.remote.call(ctx, "logout", v.Token, map[string]string{})
+			fail(w, 500)
+			return
+		}
+		b.report(w, v, "")
+	case "/api/account/logout":
+		if len(fields) != 0 {
+			fail(w, 400)
+			return
+		}
+		if s.Token != "" {
+			if err := b.switchTo(session{}); err != nil {
+				fail(w, 500)
+				return
+			}
+			v, status := b.remote.call(ctx, "logout", s.Token, fields)
+			if status != 401 && !v.OK {
+				b.report(w, result{}, "Signed out locally. Remote sign-out could not be confirmed.")
+				return
+			}
+		}
+		b.report(w, result{}, "")
+	case "/api/billing/activate", "/api/billing/deactivate":
+		if b.config.Mobile {
+			fail(w, 403)
+			return
+		}
+		action := strings.TrimPrefix(r.URL.Path, "/api/billing/")
+		if action == "activate" && (len(fields) != 1 || strings.TrimSpace(fields["key"]) == "") || action == "deactivate" && len(fields) != 0 {
+			fail(w, 400)
+			return
+		}
+		v, status := b.remote.status(ctx, s, action, fields)
+		if status != 200 {
+			fail(w, status)
+			return
+		}
+		b.report(w, v, "")
+	default:
+		http.NotFound(w, r)
+	}
+}

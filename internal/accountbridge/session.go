@@ -1,0 +1,92 @@
+package accountbridge
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+)
+
+type session struct {
+	AccountID string
+	Email     string
+	Expiry    time.Time
+	Token     string
+}
+
+func (s session) valid() bool {
+	return validID.MatchString(s.AccountID) && s.Email != "" && len(s.Email) <= 320 && s.Expiry.After(time.Now()) && len(s.Token) > 0 && len(s.Token) < 4096 && !strings.ContainsAny(s.Token, " \t\r\n\x00")
+}
+
+func originDir(root, origin string) (string, error) {
+	sum := sha256.Sum256([]byte(origin))
+	dir := filepath.Join(root, "accounts", hex.EncodeToString(sum[:16]))
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return "", err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil || !info.IsDir() || (runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0) {
+		return "", errors.New("a private account storage directory is required")
+	}
+	return dir, nil
+}
+
+const stateFile = "device-session.json"
+
+func readSession(dir string) (session, error) {
+	path := filepath.Join(dir, stateFile)
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return session{}, nil
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 8192 || runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
+		return session{}, errors.New("check the permissions on the private Studio session file")
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return session{}, err
+	}
+	defer f.Close()
+	var s session
+	dec := json.NewDecoder(io.LimitReader(f, 8193))
+	if dec.Decode(&s) != nil || dec.Decode(new(any)) != io.EOF || !s.valid() {
+		return session{}, nil
+	}
+	return s, nil
+}
+
+// Each installation is private to the OS user. Never include the session file
+// in project backups, exports, server logs or account service configuration.
+func storeSession(dir string, s session) error {
+	path := filepath.Join(dir, stateFile)
+	if s.Token == "" {
+		err := os.Remove(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".new-session-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	err = json.NewEncoder(f).Encode(s)
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(f.Name(), path)
+}

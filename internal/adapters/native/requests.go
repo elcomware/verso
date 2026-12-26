@@ -37,7 +37,7 @@ func Dispatch(ctx context.Context, api http.Handler, method, route, body string,
 	}
 	for k, v := range headers {
 		switch http.CanonicalHeaderKey(k) {
-		case "Content-Type", "Accept", "If-Match":
+		case "Content-Type", "Accept", "If-Match", "X-Studio-Workspace":
 			req.Header.Set(k, v)
 		}
 	}

@@ -75,3 +75,50 @@
   color: #526174;
   line-height: 1.45;
 }
+.billing[open] > * {
+  flex-shrink: 0;
+}
+.billing .studio-account,
+.billing .account-unlink {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.billing .studio-account {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 15px;
+}
+.billing .studio-account small,
+.billing .account-unlink small {
+  font-size: 12px;
+}
+.billing .account-identity,
+.billing .account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.billing .studio-account input {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  min-height: 40px;
+}
+.billing .studio-account input[autocomplete='one-time-code'] {
+  letter-spacing: 0.32em;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+.billing .account-actions .lineBtn {
+  flex: auto;
+}
+.billing .account-unlink {
+  padding: 12px;
+  border: 1px solid #e4c3ba;
+  border-radius: 4px;
+}
+.billing .account-unlink button:last-child {
+  color: #92281f;
+}

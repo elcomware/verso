@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/elcomware/social-studio/internal/accountbridge"
 	"github.com/elcomware/social-studio/internal/adapters/httpapi"
 	"github.com/elcomware/social-studio/internal/adapters/sqlite"
 	"github.com/elcomware/social-studio/internal/application"
@@ -25,17 +26,47 @@ import (
 //go:embed all:frontend/dist
 var bundle embed.FS
 
+// Set the public origin at build time for native distributions, including
+// mobile platforms without an operator-managed process environment.
+var accountURL string
+
+const mobile = runtime.GOOS == "ios" || runtime.GOOS == "android"
+
 func studioHandler(dataDir string) (http.Handler, func(), error) {
+	root, err := fs.Sub(bundle, "frontend/dist")
+	if err != nil {
+		return nil, nil, err
+	}
+	endpoint := strings.TrimSpace(os.Getenv("STUDIO_ACCOUNT_URL"))
+	if endpoint == "" {
+		endpoint = accountURL
+	}
+	var api http.Handler
+	var stop func()
+	if endpoint == "" {
+		api, stop, err = openStudio(dataDir, true, nil)
+	} else {
+		api, stop, err = accountbridge.New(accountbridge.Config{
+			Origin: endpoint, Directory: dataDir, Device: deviceName,
+			PublisherID: strings.TrimSpace(os.Getenv("STUDIO_PUBLISHER_ACCOUNT_ID")),
+			Mobile:      mobile, Commercial: !allowPreview, Open: openStudio,
+		})
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/api/", api)
+	mux.Handle("/", http.FileServerFS(root))
+	return mux, stop, nil
+}
+
+func openStudio(dataDir string, connected bool, access func(context.Context) bool) (http.Handler, func(), error) {
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		return nil, nil, err
 	}
 	repo, err := sqlite.Open(filepath.Join(dataDir, "studio.db"))
 	if err != nil {
-		return nil, nil, err
-	}
-	root, err := fs.Sub(bundle, "frontend/dist")
-	if err != nil {
-		repo.DB.Close()
 		return nil, nil, err
 	}
 	mux := http.NewServeMux()
@@ -44,31 +75,29 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	access, err := studioAccess(mux, repo.DB)
+	if access == nil {
+		access, err = studioAccess(mux, repo.DB)
+	} else {
+		err = mountCatalog(mux)
+	}
 	if err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	stop, err := publishing.Mount(mux, repo.DB, access)
+	stop, err := publishing.MountScoped(mux, repo.DB, access, connected)
 	if err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}
 	mux.Handle("/api/", http.NotFoundHandler())
-	mux.Handle("/", http.FileServerFS(root))
 	return mux, func() { stop(); repo.DB.Close() }, nil
 }
 
 // The private alpha is unlocked only before an operator configures licensing.
 // Store builds never expose the direct activation endpoints.
 func studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool, error) {
-	mobile := runtime.GOOS == "ios" || runtime.GOOS == "android"
 	configured := strings.TrimSpace(os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID")) != "" || strings.TrimSpace(os.Getenv("STUDIO_FREEMIUS_PRO_PLAN_IDS")) != ""
-	var offers string
-	if !allowPreview && !mobile {
-		offers = os.Getenv("STUDIO_FREEMIUS_PACKS")
-	}
-	if err := billing.MountCatalog(mux, offers); err != nil {
+	if err := mountCatalog(mux); err != nil {
 		return nil, err
 	}
 	if configured && !mobile {
@@ -83,4 +112,12 @@ func studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool, e
 		_ = json.NewEncoder(w).Encode(map[string]any{"tier": "free", "configured": false, "preview": allowPreview})
 	})
 	return func(context.Context) bool { return allowPreview }, nil
+}
+
+func mountCatalog(mux *http.ServeMux) error {
+	var offers string
+	if !allowPreview && !mobile {
+		offers = os.Getenv("STUDIO_FREEMIUS_PACKS")
+	}
+	return billing.MountCatalog(mux, offers)
 }

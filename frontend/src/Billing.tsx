@@ -3,6 +3,10 @@ import { BadgeCheck, X } from 'lucide-react'
 import { studioFetch, native, desktop, openCheckout, validCheckout } from './platform'
 import './billing.css'
 type Status = {
+  accountEnabled?: boolean
+  signedIn?: boolean
+  email?: string
+  device?: string
   checkout?: string
   tier: 'free' | 'pro'
   configured: boolean
@@ -14,35 +18,64 @@ type Status = {
   error?: string
 }
 const free: Status = { tier: 'free', configured: false }
+type Action = '' | 'activate' | 'deactivate' | 'request' | 'verify' | 'logout'
+type Save = () => Promise<void>
 export function useAccess() {
   const [status, set] = useState<Status>(free)
   const [pending, wait] = useState(false)
   const [reason, explain] = useState('')
   const running = useRef(false)
-  async function check(action: '' | 'activate' | 'deactivate' = '', key = '') {
+  async function check(action: Action = '', fields: Record<string, string> = {}, save?: Save) {
     if (running.current) return false
     running.current = true
     wait(true)
     try {
+      const account = action === 'request' || action === 'verify' || action === 'logout'
+      const switching = action === 'verify' || action === 'logout'
+      if (switching) {
+        try {
+          if (!save) throw Error()
+          await save()
+        } catch {
+          set((current) => ({
+            ...current,
+            error: 'Could not save this project. Resolve the save error before switching workspaces.',
+          }))
+          return false
+        }
+      }
       const result = await studioFetch(
-        '/api/billing' + (action ? '/' + action : ''),
+        account ? '/api/account/' + action : '/api/billing' + (action ? '/' + action : ''),
         action
           ? {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(action === 'activate' ? { key } : {}),
+              body: JSON.stringify(fields),
             }
           : { cache: 'no-store' },
       )
       const data = await result.json()
       if (!['pro', 'free'].includes(data?.tier) || typeof data?.configured !== 'boolean') {
-        set({ ...free, error: data?.error || 'Plan information is unavailable. Try again.' })
+        set((current) => ({
+          ...(action ? current : { ...current, tier: 'free' as const, preview: false }),
+          error: data?.error || 'Plan information is unavailable. Try again.',
+        }))
         return false
       }
+      if (switching && result.ok) {
+        if (data.error) window.alert(data.error)
+        location.reload()
+        return true
+      }
       set(data)
-      return result.ok && (data.tier === 'pro' || data.preview === true)
+      return result.ok
     } catch {
-      set({ ...free, error: 'Could not check your plan. Your designs are still available.' })
+      set((current) => ({
+        ...current,
+        tier: 'free',
+        preview: false,
+        error: 'Could not reach Studio. Check your connection and try again.',
+      }))
       return false
     } finally {
       running.current = false
@@ -71,21 +104,27 @@ export function useAccess() {
 }
 type Access = ReturnType<typeof useAccess>
 export function PlanButton({ access, open }: { access: Access; open: () => void }) {
+  const label = access.status.accountEnabled && !access.status.signedIn ? 'Sign in' : access.label
   return (
     <button
       className="plan-button"
       title="Studio plan"
-      aria-label={'Studio plan · ' + access.label}
+      aria-label={'Studio plan · ' + label}
       onClick={open}
     >
       <BadgeCheck />
-      <span>{access.label}</span>
+      <span>{label}</span>
     </button>
   )
 }
-export function PlanDialog({ access, close }: { access: Access; close: () => void }) {
+export function PlanDialog({ access, close, save }: { access: Access; close: () => void; save: Save }) {
   const { status: s, label, check, pending, reason } = access
   const [key, write] = useState('')
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [code, setCode] = useState('')
+  const [unlink, confirmUnlink] = useState(false)
+  const direct = (!native || desktop) && !/^(android|ios)$/i.test(s.device ?? '')
   const [checkoutError, fail] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -104,7 +143,7 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
       }}
     >
       <div className="section">
-        <h2>Studio plan</h2>
+        <h2>{s.accountEnabled ? 'Account and plan' : 'Studio plan'}</h2>
         <button disabled={pending} title="Close plan" onClick={close}>
           <X />
         </button>
@@ -116,6 +155,93 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
         {s.expiresAt && <span>Until {new Date(s.expiresAt).toLocaleDateString()}</span>}
       </div>
       {reason && <div>{reason}</div>}
+      {s.accountEnabled && (
+        <section className="studio-account" aria-label="Studio account">
+          {s.signedIn ? (
+            <>
+              <div className="account-identity">
+                <strong>{s.email}</strong>
+                <button className="lineBtn" disabled={pending} onClick={() => void check('logout', {}, save)}>
+                  Sign out on this device
+                </button>
+              </div>
+              <small>Signing out returns to your guest projects. Your subscription stays linked.</small>
+            </>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                if (pending) return
+                const address = email.trim()
+                if (sent) {
+                  await check('verify', { email: address, code }, save)
+                  setCode('')
+                } else if (await check('request', { email: address })) {
+                  setSent(true)
+                }
+              }}
+            >
+              {sent ? (
+                <>
+                  <small role="status">Check {email.trim()} for a code. It expires in 10 minutes.</small>
+                  <label className="field">
+                    8-digit code
+                    <input
+                      required
+                      autoFocus
+                      disabled={pending}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{8}"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                    />
+                  </label>
+                  <div className="account-actions">
+                    <button className="lineBtn gold" disabled={pending || code.length !== 8}>
+                      {pending ? 'Signing in…' : 'Sign in'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className="lineBtn"
+                      onClick={() => {
+                        setSent(false)
+                        setCode('')
+                      }}
+                    >
+                      Change email or resend
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label className="field">
+                    Account email
+                    <input
+                      required
+                      type="email"
+                      disabled={pending}
+                      autoComplete="email"
+                      maxLength={254}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </label>
+                  <button className="lineBtn gold" disabled={pending || !email.trim()}>
+                    {pending ? 'Sending…' : 'Send sign-in code'}
+                  </button>
+                </>
+              )}
+            </form>
+          )}
+          <small>
+            One subscription works on desktop, web and mobile. Projects stay on this device in
+            separate guest and account workspaces.
+          </small>
+        </section>
+      )}
+      {s.error && <p role="alert">{s.error}</p>}
       {s.preview && (
         <div>All tools are open for this private test. No payment or subscription is required.</div>
       )}
@@ -159,7 +285,7 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
         ¹ Single images on supported accounts with your approval. Keep the host running. ² Requires a
         compatible encoder.
       </small>
-      {s.configured && (!native || desktop) && (
+      {s.configured && direct && (!s.accountEnabled || s.signedIn) && (
         <>
           {!s.activated && !s.sandbox && s.checkout && validCheckout(s.checkout) && (
             <button
@@ -173,15 +299,40 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
           )}
           {checkoutError && <p role="alert">{checkoutError}</p>}
           {s.activated && !s.needsKey ? (
-            <button className="lineBtn" disabled={pending} onClick={() => void check('deactivate')}>
-              Deactivate this installation
-            </button>
+            s.accountEnabled && unlink ? (
+              <div className="account-unlink">
+                <strong>Unlink this licence from all devices?</strong>
+                <small>Pro access will end everywhere on this account. Billing will continue.</small>
+                <div className="account-actions">
+                  <button className="lineBtn" disabled={pending} onClick={() => confirmUnlink(false)}>
+                    Keep licence
+                  </button>
+                  <button
+                    className="lineBtn"
+                    disabled={pending}
+                    onClick={async () => {
+                      if (await check('deactivate')) confirmUnlink(false)
+                    }}
+                  >
+                    Confirm unlink
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="lineBtn"
+                disabled={pending}
+                onClick={() => s.accountEnabled ? confirmUnlink(true) : void check('deactivate')}
+              >
+                {s.accountEnabled ? 'Unlink licence on all devices' : 'Deactivate this installation'}
+              </button>
+            )
           ) : (
             <form
               onSubmit={(e) => {
                 e.preventDefault()
                 if (!pending && key.trim()) {
-                  void check('activate', key.trim())
+                  void check('activate', { key: key.trim() })
                   write('')
                 }
               }}
@@ -198,17 +349,18 @@ export function PlanDialog({ access, close }: { access: Access; close: () => voi
                 />
               </label>
               <small>
-                {s.sandbox ? 'Only use a test licence. ' : ''}Activation sends your key and installation ID
-                to Freemius. You may need the key again after a restart.
+                {s.sandbox ? 'Only use a test licence. ' : ''}
+                {s.accountEnabled
+                  ? 'Use the key purchased with your account email. Studio verifies it with Freemius for all your devices.'
+                  : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}
               </small>
               <button className="lineBtn gold" disabled={pending || !key.trim()}>
-                {pending ? 'Checking…' : 'Activate licence'}
+                {pending ? 'Checking…' : s.accountEnabled ? 'Link licence to account' : 'Activate licence'}
               </button>
             </form>
           )}
         </>
       )}
-      {s.error && <p role="alert">{s.error}</p>}
       {!s.preview && (
         <button className="lineBtn" disabled={pending} onClick={() => void check()}>
           Refresh plan

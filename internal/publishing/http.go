@@ -19,11 +19,20 @@ import (
 
 // Mount starts the durable queue. Stop it before closing the database.
 func Mount(mux *http.ServeMux, db *sql.DB, access func(context.Context) bool) (stop func(), err error) {
+	return MountScoped(mux, db, access, true)
+}
+
+// MountScoped only makes installation-wide channel credentials available to
+// the signed-in owner. Other profiles have independent manual queues.
+func MountScoped(mux *http.ServeMux, db *sql.DB, access func(context.Context) bool, connected bool) (stop func(), err error) {
 	s := store{db}
 	if err = s.init(); err != nil {
 		return nil, err
 	}
-	q := core.Queue{Store: s, Providers: configured(), CanAutomate: access, Now: time.Now}
+	q := core.Queue{Store: s, CanAutomate: access, Now: time.Now}
+	if connected {
+		q.Providers = configured()
+	}
 	register(mux, q)
 	return start(q, time.Second), nil
 }

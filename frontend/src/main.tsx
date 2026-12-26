@@ -1019,7 +1019,7 @@ function Studio() {
           </>
         )}
       </aside>
-      {modal === 'plan' && <PlanDialog access={access} close={() => show('')} />}
+      {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner
           allowAutomatic={access.enabled}

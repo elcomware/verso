@@ -12,7 +12,7 @@ async function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
   return Call.ByName('main.Bridge.' + method, ...args) as Promise<T>
 }
 
-export async function studioFetch(path: string, init: RequestInit = {}): Promise<Response> {
+async function rawStudioFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (!native) return fetch(path, init)
   if (init.signal?.aborted) throw init.signal.reason
   if (init.body != null && typeof init.body !== 'string') throw new Error('Expected a JSON request.')
@@ -28,6 +28,39 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
     Object.fromEntries(new Headers(init.headers).entries()),
   )
   return new Response([204, 205, 304].includes(status) ? null : body, { status, headers })
+}
+
+// Every view starts with the same workspace, even when projects, kits and
+// plan information load in parallel. Only a new document may adopt a new ID.
+const workspaceHeader = 'X-Studio-Workspace'
+let bootstrap: Promise<Response> | undefined
+let initialPlan = true
+let stale = false
+
+export async function studioFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (stale) throw Error('Workspace changed. Reload to continue.')
+  bootstrap ??= rawStudioFetch('/api/billing', { cache: 'no-store' })
+  const first = await bootstrap
+  if (!first.ok) throw Error('Could not open the workspace. Reload to try again.')
+  if (initialPlan && path === '/api/billing' && (!init.method || init.method === 'GET')) {
+    initialPlan = false
+    return first
+  }
+  const workspace = first.headers.get(workspaceHeader)
+  if (!workspace) return rawStudioFetch(path, init)
+  const headers = new Headers(init.headers)
+  headers.set(workspaceHeader, workspace)
+  const result = await rawStudioFetch(path, { ...init, headers })
+  if (result.status === 409 && !stale) {
+    const conflict = await result.clone().json().catch(() => null)
+    if (conflict?.workspaceChanged && !stale) {
+      // Never replay a mutation into another profile. The editor's
+      // beforeunload guard protects unsaved edits if a reload is cancelled.
+      stale = true
+      location.reload()
+    }
+  }
+  return result
 }
 
 type Handoff = 'saved' | 'shared' | 'cancelled'

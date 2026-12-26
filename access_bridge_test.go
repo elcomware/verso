@@ -1,0 +1,202 @@
+//go:build !commercial
+
+package main
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/elcomware/social-studio/internal/accountbridge"
+	"github.com/elcomware/social-studio/internal/accounts"
+)
+
+type testInbox chan string
+
+func (m testInbox) Send(_ context.Context, _, code string) error { m <- code; return nil }
+
+type testSubscriptions struct{}
+
+func (testSubscriptions) Scope() string { return "test" }
+func (testSubscriptions) Sandbox() bool { return true }
+func (testSubscriptions) Verify(_ context.Context, email, key string) (accounts.Grant, error) {
+	if email != "one@example.org" || key != "customer-key" {
+		return accounts.Grant{}, accounts.ErrIneligible
+	}
+	return accounts.Grant{ID: "linked", ExpiresAt: time.Now().Add(time.Hour)}, nil
+}
+func (testSubscriptions) Refresh(_ context.Context, email, id string) (accounts.Grant, error) {
+	if email != "one@example.org" || id != "linked" {
+		return accounts.Grant{}, errors.New("bad fixture")
+	}
+	return accounts.Grant{ID: id, ExpiresAt: time.Now().Add(time.Hour)}, nil
+}
+
+const generationHeader = "X-Studio-Workspace"
+
+type testDevice struct {
+	t          *testing.T
+	h          http.Handler
+	stop       func()
+	generation string
+}
+
+func (d *testDevice) call(method, path, body string, status int) string {
+	d.t.Helper()
+	req := httptest.NewRequest(method, "http://localhost/api/"+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if d.generation != "" {
+		req.Header.Set(generationHeader, d.generation)
+	}
+	w := httptest.NewRecorder()
+	d.h.ServeHTTP(w, req)
+	if w.Code != status {
+		d.t.Fatalf("%s %s got %d, want %d: %s", method, path, w.Code, status, w.Body)
+	}
+	if strings.Contains(w.Body.String(), "customer-key") || strings.Contains(w.Body.String(), `"token"`) {
+		d.t.Fatal("credential in browser response")
+	}
+	if status == 200 {
+		d.generation = w.Header().Get(generationHeader)
+		if d.generation == "" {
+			d.t.Fatal("missing workspace header")
+		}
+	}
+	return w.Body.String()
+}
+
+func (d *testDevice) login(email string, inbox testInbox) string {
+	d.t.Helper()
+	d.call("POST", "account/request", `{"email":"`+email+`"}`, 200)
+	code := <-inbox
+	return d.call("POST", "account/verify", `{"email":"`+email+`","code":"`+code+`"}`, 200)
+}
+
+func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	defer db.Close()
+	inbox := make(testInbox, 1)
+	api, err := accounts.New(db, inbox, testSubscriptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	authority := httptest.NewServer(api)
+	defer authority.Close()
+	t.Setenv("STUDIO_ACCOUNT_URL", authority.URL)
+	t.Setenv("STUDIO_FREEMIUS_PRODUCT_ID", "must-be-ignored")
+	t.Setenv("STUDIO_PUBLISHER_ACCOUNT_ID", "")
+	t.Setenv("STUDIO_MASTODON_URL", "https://social.example.org/")
+	t.Setenv("STUDIO_MASTODON_USER", "studio")
+	t.Setenv("STUDIO_MASTODON_TOKEN", "fixture")
+	root := t.TempDir()
+	start := func(dir string, store bool) *testDevice {
+		t.Helper()
+		var h http.Handler
+		var stop func()
+		var err error
+		if store {
+			h, stop, err = accountbridge.New(accountbridge.Config{Open: openStudio, Mobile: true, Device: "android", Origin: authority.URL, Directory: dir})
+		} else {
+			h, stop, err = studioHandler(dir)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(stop)
+		return &testDevice{t, h, stop, ""}
+	}
+	desktop := start(root, false)
+	desktop.call("GET", "kits", "", 409)
+	if !strings.Contains(desktop.call("GET", "billing", "", 200), `"signedIn":false`) {
+		t.Fatal("initial workspace")
+	}
+	guest := desktop.generation
+	if strings.Contains(desktop.call("GET", "channels", "", 200), "studio") {
+		t.Fatal("guest saw publisher")
+	}
+	var user struct {
+		AccountID string
+		Tier      string
+	}
+	logged := desktop.login("one@example.org", inbox)
+	if err = json.Unmarshal([]byte(logged), &user); err != nil || user.Tier != "free" || user.AccountID == "" {
+		t.Fatal("missing verified account")
+	}
+	if desktop.generation == guest {
+		t.Fatal("old generation still valid")
+	}
+	stale := *desktop
+	stale.generation = guest
+	stale.call("PUT", "kits", `{"brand":null,"packs":[]}`, 409)
+	stale.call("POST", "account/logout", "{}", 409)
+	desktop.call("POST", "billing/activate", `{"key":"wrong"}`, 422)
+	if !strings.Contains(desktop.call("POST", "billing/activate", `{"key":"customer-key"}`, 200), `"tier":"pro"`) {
+		t.Fatal("activation failed")
+	}
+	const brand = `{"brand":{"name":"Atelier","ink":"#113355","accent":"#124620","paper":"#ffffff","font":"Inter","logo":""},"packs":[]}`
+	desktop.call("PUT", "kits", brand, 200)
+	desktop.stop()
+	files, _ := filepath.Glob(filepath.Join(root, "accounts", "*", "device-session.json"))
+	if len(files) != 1 {
+		t.Fatal("private device session missing")
+	}
+	data, err := os.ReadFile(files[0])
+	if err != nil || strings.Contains(string(data), "customer-key") {
+		t.Fatal("unexpected session contents")
+	}
+	t.Setenv("STUDIO_PUBLISHER_ACCOUNT_ID", user.AccountID)
+	desktop = start(root, false)
+	if !strings.Contains(desktop.call("GET", "billing", "", 200), `"tier":"pro"`) {
+		t.Fatal("session did not survive restart")
+	}
+	if !strings.Contains(desktop.call("GET", "channels", "", 200), "studio") {
+		t.Fatal("owner channel missing")
+	}
+	phone := start(t.TempDir(), true)
+	phone.call("GET", "billing", "", 200)
+	if !strings.Contains(phone.login("one@example.org", inbox), `"tier":"pro"`) {
+		t.Fatal("shared subscription unavailable on phone")
+	}
+	phone.call("POST", "billing/activate", `{"key":"customer-key"}`, 403)
+	phone.call("POST", "billing/deactivate", "{}", 403)
+	if strings.Contains(phone.call("GET", "kits", "", 200), "Atelier") {
+		t.Fatal("local kits leaked across devices")
+	}
+	desktop.call("POST", "billing/deactivate", "{}", 200)
+	if !strings.Contains(phone.call("GET", "billing", "", 200), `"tier":"free"`) {
+		t.Fatal("phone kept revoked access")
+	}
+	desktop.call("POST", "account/logout", "{}", 200)
+	if _, err := os.Stat(files[0]); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("session still on disk")
+	}
+	desktop.login("two@example.org", inbox)
+	if strings.Contains(desktop.call("GET", "channels", "", 200), "studio") || strings.Contains(desktop.call("GET", "kits", "", 200), "Atelier") {
+		t.Fatal("another workspace saw owner's data")
+	}
+	desktop.call("POST", "account/logout", "{}", 200)
+	desktop.login("one@example.org", inbox)
+	if !strings.Contains(desktop.call("GET", "kits", "", 200), "Atelier") {
+		t.Fatal("owner's library missing")
+	}
+	if _, err = db.Exec("DELETE FROM sessions"); err != nil {
+		t.Fatal(err)
+	}
+	phone.call("GET", "billing", "", 409)
+	phone.generation = ""
+	if !strings.Contains(phone.call("GET", "billing", "", 200), `"signedIn":false`) {
+		t.Fatal("revoked session survived")
+	}
+}

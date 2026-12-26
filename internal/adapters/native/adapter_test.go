@@ -30,19 +30,20 @@ func TestDispatch(t *testing.T) {
 				if r.URL.RequestURI() != tc.route || r.Host != "localhost" || r.Method != tc.method {
 					t.Fatalf("unexpected request %v", r)
 				}
-				if r.Header.Get("Cookie") != "" || r.Header.Get("If-Match") != "5" {
+				if r.Header.Get("Cookie") != "" || r.Header.Get("If-Match") != "5" || r.Header.Get("X-Studio-Workspace") != "generation" {
 					t.Fatalf("unexpected request headers %v", r.Header)
 				}
 				if body, err := io.ReadAll(r.Body); err != nil || string(body) != tc.body {
 					t.Fatalf("bad body %q (%v)", body, err)
 				}
 				w.Header().Set("Content-Type", "application/json")
+				w.Header().Set("X-Studio-Workspace", "generation")
 				w.WriteHeader(http.StatusConflict)
 				io.WriteString(w, `{"error":"conflict"}`)
 			})
 			reply, err := Dispatch(context.Background(), handler, tc.method, tc.route, tc.body,
-				map[string]string{"cookie": "other", "if-match": "5"})
-			if err != nil || reply.Status != http.StatusConflict || reply.Body != `{"error":"conflict"}` || reply.Headers["Content-Type"] != "application/json" {
+				map[string]string{"cookie": "other", "if-match": "5", "x-studio-workspace": "generation"})
+			if err != nil || reply.Status != http.StatusConflict || reply.Body != `{"error":"conflict"}` || reply.Headers["Content-Type"] != "application/json" || reply.Headers["X-Studio-Workspace"] != "generation" {
 				t.Fatalf("unexpected reply %+v (%v)", reply, err)
 			}
 		})

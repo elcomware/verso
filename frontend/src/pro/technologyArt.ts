@@ -58,8 +58,10 @@ export function technologyArt(index: number) {
   c.strokeStyle = '#d8ecff60'
   c.lineWidth = 2
   c.stroke()
-  label(['Active users', 'New accounts', 'Sessions by device'][index], 213, 91, 38, '#e2ecff', 600)
-  label('SAMPLE   /   7 DAYS', 1040, 87, 30)
+  // The exported screen is one shared image in both languages.
+  label(['Active users · Utilisateurs actifs', 'New accounts · Nouveaux comptes',
+    'Sessions by device · Sessions par appareil'][index], 213, 91, 34, '#e2ecff', 600)
+  label('SAMPLE   /   EXEMPLE', 1050, 87, 28)
   line(
     [
       [145, 137],
@@ -77,7 +79,7 @@ export function technologyArt(index: number) {
       c.strokeStyle = colors[i]
       c.stroke()
       angle = end
-      label(['Desktop', 'Mobile', 'Tablet'][i], 830, 320 + 100 * i, 39, colors[i])
+      label(['Desktop · PC', 'Mobile', 'Tablet · Tablette'][i], 805, 320 + 100 * i, 36, colors[i])
       label(n + '%', 1190, 320 + 100 * i, 42, 'white', 600)
     })
     label('100%', 406, 423, 54, 'white', 600)
@@ -112,7 +114,7 @@ export function technologyArt(index: number) {
         c.fillStyle = accent
         c.fill()
       }
-      label(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], x - 32, 632, 31)
+      label(['Mon · Lun', 'Tue · Mar', 'Wed · Mer', 'Thu · Jeu', 'Fri · Ven', 'Sat · Sam', 'Sun · Dim'][i], x - 65, 632, 26)
     })
   }
   c.restore()

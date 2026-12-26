@@ -69,6 +69,7 @@ try {
     const logo = mark.getContext('2d')
     await fonts
     let total = 0,
+      decoded = 0,
       lowest = 21
     for(const textured of [false,true]) for (const format of ['portrait', 'story', 'square', 'landscape']) {
       const [w, h] = formats[format],
@@ -115,17 +116,27 @@ try {
           ]
           Object.assign(sample, tune(sample, format, { mask: 82,...(textured && studioSurface) }))
           const id = [families[style], locale, light, format, textured].join('/')
-          if (await paint(cv, sample, format, locale, 0.25)) issues.push('overflow ' + id)
+          // Six families × two compositions × two tones × four ratios × two languages.
+          // Inspect the decoded full-resolution PNGs alongside the other preview sheets.
+          const original = !textured && column < 8
+          const scale = original ? 1 : 0.25
+          if (await paint(cv, sample, format, locale, scale)) issues.push('overflow ' + id)
           const x = column * (tw + 8) + 4,
             y = row * (th + 28) + 4
-          ctx.drawImage(cv, x, y, tw, th)
+          if (original) {
+            const png = await createImageBitmap(await renderBlob(cv))
+            if (png.width !== w || png.height !== h) issues.push('dimensions ' + id)
+            ctx.drawImage(png, x, y, tw, th)
+            png.close()
+            decoded++
+          } else ctx.drawImage(cv, x, y, tw, th)
           ctx.fillStyle = '#171c21'
           ctx.fillText(
             families[style] + ' · ' + locale.toUpperCase() + ' · ' + (light ? 'light' : 'dark'),
             x,
             y + th + 16,
           )
-          await paint(cv, sample, format, locale, 0.25, 0, '', true)
+          await paint(cv, sample, format, locale, scale, 0, '', true)
           const metrics = measureCopy(cv, compose(sample, format, locale))
           if (metrics.length !== 2 || metrics.some((m) => m.ratio < m.goal)) issues.push('contrast ' + id)
           lowest = Math.min(lowest, ...metrics.map((m) => m.ratio))
@@ -276,12 +287,13 @@ try {
     Object.assign(photo, tune(photo, 'landscape', { overlay: 80, mask: 0 }))
     if ((await ratio('landscape')) < 4.5 || treatment(photo, 'story').overlay !== 0)
       issues.push('photo override')
-    return { total, lowest, issues, sheets }
+    return { total, decoded, lowest, issues, sheets }
   })
   for (const [format, data] of Object.entries(report.sheets))
     await writeFile(out + '/' + format + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
   console.log('Bilingual proofs', report.total, 'minimum contrast', report.lowest, report.issues)
   assert.equal(report.total, 576)
+  assert.equal(report.decoded, 192)
   await btn('Backgrounds').tap()
   await btn('Soft').tap()
   await btn('Petal').tap()

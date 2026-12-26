@@ -1,3 +1,4 @@
+import { packFrench } from './packFrench'
 import { technologyArt } from './technologyArt'
 import { includesPlan, type Plan } from '../plans'
 import { blankPage, createProject, formatInfo, type Page, type Project, type Format } from '../model'
@@ -336,24 +337,26 @@ const picture = (photo: string, h: number): Layer => ({
   w: 1,
   h,
 })
-function layout(input: Design, title: string, body: string, label: string, light: boolean) {
+function layout(
+  input: Design, title: string, body: string, label: string, light: boolean, french?: Entry,
+) {
   const { kit, format } = input
   const p = blankPage(kit)
-  const words = {
+  const words = (title: string, body: string) => ({
     ...p.en,
     title,
     body,
     label,
     caption: [title, body].filter(Boolean).join('\n\n'),
     alt: [title, body].filter(Boolean).join('. '),
-  }
+  })
   const layers: Layer[] = []
   const page: Page = {
     ...p,
     light,
     logo: kit.logo ? 'full' : 'none',
-    en: words,
-    fr: { ...words },
+    en: words(title, body),
+    fr: words(french?.label ?? title, french?.detail ?? body),
     layers,
   }
   const capacity = new Map<string, number>()
@@ -372,7 +375,7 @@ function layout(input: Design, title: string, body: string, label: string, light
       name: id,
       kind: 'text',
       en: str,
-      fr: str,
+      fr: opt.field ? page.fr[opt.field] : str,
       x,
       y,
       w,
@@ -383,38 +386,45 @@ function layout(input: Design, title: string, body: string, label: string, light
     })
     capacity.set(id, maxHeight)
   }
-  const mark = (ink: string) => {
+  const mark = (ink: string, width = 0.84) => {
     if (kit.logo) layers.push({ id: 'logo', kind: 'brand', name: 'Logo', x: 0.06, y: 0.035, w: 0.25 })
     else if (label)
-      text('Brand', label, 0.065, 0.05, 0.84, 28, 0.07, { field: 'label', tracking: 3, ink })
+      text('Brand', label, 0.065, 0.05, width, 28, 0.07, { field: 'label', tracking: 3, ink })
   }
   // Fit the same measured text used in exports. Never truncate user content.
   const finish = () => {
-    for (let pass = 0; pass < 20; pass++) {
-      const scene = compose(page, format, 'en')
-      let changed = false
-      for (const item of scene.items) {
-        const limit = capacity.get(item.l.id)
-        if (!limit || item.h <= scene.h * limit || !item.raw || item.size <= 14) continue
-        item.l.size = Math.max(14, Math.floor(item.size * 0.88))
-        changed = true
+    // Both copies share a single font size. Fit French after English so
+    // longer headings and step details cannot collide on first open.
+    for (const lang of french ? ['en', 'fr'] as const : ['en'] as const) {
+      for (let pass = 0; pass < 20; pass++) {
+        const scene = compose(page, format, lang)
+        let changed = false
+        for (const item of scene.items) {
+          const limit = capacity.get(item.l.id)
+          if (!limit || item.h <= scene.h * limit || !item.raw || item.size <= 14) continue
+          item.l.size = Math.max(14, Math.floor(item.size * 0.88))
+          changed = true
+        }
+        if (!changed) break
       }
-      if (!changed) break
     }
     return page
   }
   return { text, mark, layers, finish }
 }
-function slide(input: Design, index: number, entry: Entry) {
+function slide(input: Design, index: number, entry: Entry, french?: Entry) {
   const { kit, pack, rows } = input
   const isLast = index > 0 && index === rows.length
   const inset = index % 2 === 1 && !isLast
   const label = kit.name === neutral.name ? '' : kit.name.toUpperCase()
-  const { text, mark, layers, finish } = layout(input, entry.label, entry.detail, label, inset)
+  const { text, mark, layers, finish } = layout(input, entry.label, entry.detail, label, inset, french)
   const ink = inset ? kit.ink : isLast ? kit.paper : '#FFFFFF'
   if (!isLast) {
     const photo = index === 0 && input.picture ? input.picture : shot(pack, Math.max(0, index - 1))
-    if (inset) layers.push({ ...picture(photo, 0.4), x: 0.065, w: 0.87, y: 0.15 })
+    if (inset) layers.push({
+      ...picture(photo, 0.4), x: 0.065, w: 0.87, y: 0.15,
+      ...(photo === photos[4][1] && { cropY: 0.08 }),
+    })
     else
       layers.push(picture(photo, 1), {
         ...block('Shade', 0, 0, 1, 1, '#0D1016', 0.69),
@@ -426,11 +436,10 @@ function slide(input: Design, index: number, entry: Entry) {
   const x = 0.065,
     y = isLast ? 0.26 : inset ? 0.59 : entry.detail ? 0.43 : pack.sector === 'Technology' ? 0.66 : 0.595
   const stop = entry.detail ? (inset ? 0.755 : 0.68) : 0.88
-  const lastWord = entry.label.lastIndexOf(' ') + 1
-  const italic =
-    lastWord && kit.heading === 'LiberationSerif'
-      ? [{ from: lastWord, to: entry.label.length, italic: true }]
-      : []
+  const italic = (value: string) => {
+    const from = value.lastIndexOf(' ') + 1
+    return from && kit.heading === 'LiberationSerif' ? [{ from, to: value.length, italic: true }] : []
+  }
   text('Headline', entry.label, x, y, 0.87, index ? 114 : 165, stop - y, {
     field: 'title',
     face: kit.heading === 'LiberationSerif' ? 'CormorantGaramond' : (kit.heading ?? kit.font),
@@ -438,7 +447,7 @@ function slide(input: Design, index: number, entry: Entry) {
     bold: kit.heading !== 'LiberationSerif',
     leading: 0.95,
     tracking: -2,
-    runs: { en: italic, fr: italic },
+    runs: { en: italic(entry.label), fr: italic(french?.label ?? entry.label) },
   })
   if (entry.detail)
     text('Detail', entry.detail, x, stop + 0.012, 0.85, 42, 0.89 - stop, {
@@ -459,24 +468,35 @@ function slide(input: Design, index: number, entry: Entry) {
   return finish()
 }
 
-function graphic(input: Design) {
+function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
   const { kit, title, rows, format, pack, picture: cover, kind } = input,
     ink = kit.ink,
     paper = kit.paper
+  const summary = (items: Entry[]) =>
+    items.map((r) => [r.label, r.detail].filter(Boolean).join(' — ')).join('\n')
   const { mark, text, layers, finish } = layout(
     input,
     title,
-    rows.map((r) => [r.label, r.detail].filter(Boolean).join(' — ')).join('\n'),
+    summary(rows),
     kit.name === neutral.name ? '' : kit.name.toUpperCase(),
     true,
+    french && { label: french.title, detail: summary(french.rows) },
   )
   const tint = mix(paper, ink, 0.09)
   const banner = picture(cover || shot(pack, 0), 0.29)
   // Set the infographic heading on the mesh below the dashboard, clear of its labels.
   if (pack.sector === 'Technology' && (!cover || cover === shot(pack, 0))) banner.cropY = 1
-  layers.push(banner, block('Shade', 0, 0, 1, 0.29, '#0D1016', 0.59))
-  mark('#FFFFFF')
-  text('Headline', title, 0.06, 0.15, 0.88, 113, 0.125, {
+  // Panoramic crops cut off the speakers' faces. Give the sample portraits
+  // their own frame and keep the title entirely on the facing colour panel.
+  const portrait =
+    !!french && !cover && format === 'portrait' &&
+    (banner.photo === photos[4][1] || banner.photo === photos[0][1])
+  if (portrait) {
+    layers.push({ ...banner, x: 0.62, w: 0.38 }, block('Shade', 0, 0, 0.62, 0.29, pack.color))
+  } else layers.push(banner, block('Shade', 0, 0, 1, 0.29, '#0D1016', 0.59))
+  mark('#FFFFFF', portrait ? 0.50 : 0.84)
+  const headWidth = portrait ? 0.51 : 0.88
+  text('Headline', title, 0.06, portrait ? 0.115 : 0.15, headWidth, 113, portrait ? 0.15 : 0.125, {
     field: 'title',
     ink: '#FFFFFF',
     bold: false,
@@ -486,12 +506,15 @@ function graphic(input: Design) {
   const heading = (j: number, x: number, y: number, w: number, h: number, size = 38, center = false) => {
     const row = rows[j]
     const align = center ? 'center' : 'left'
-    text('Step-' + (j + 1), row.label, x, y, w, size, row.detail ? h * 0.43 : h, { ink, align })
+    text('Step-' + (j + 1), row.label, x, y, w, size, row.detail ? h * 0.43 : h, {
+      ink, align, fr: french?.rows[j].label ?? row.label,
+    })
     if (row.detail)
       text('Note-' + (j + 1), row.detail, x, y + h * 0.45, w, size * 0.8, h * 0.52, {
         ink,
         bold: false,
         align,
+        fr: french?.rows[j].detail ?? row.detail,
       })
   }
   if (kind === 'Workflow') {
@@ -588,11 +611,29 @@ function graphic(input: Design) {
   text('Footer', kit.name === neutral.name ? '' : kit.name.toUpperCase(), 0.06, 0.935, 0.55, 24, 0.045, {
     tracking: 2,
   })
-  text('Type', kind!.toUpperCase(), 0.69, 0.935, 0.25, 24, 0.045, { align: 'right', tracking: 2 })
+  text('Type', kind!.toUpperCase(), 0.69, 0.935, 0.25, 24, 0.045, {
+    align: 'right', tracking: 2, fr: french && kind === 'Steps' ? 'ÉTAPES' : kind!.toUpperCase(),
+  })
   return finish()
 }
+// Guided creation and pack previews share these layouts. Once a user
+// changes the brief, never pair their words with unrelated sample text.
+function frenchExample({ pack, kind, title, rows }: Design) {
+  const fr = packFrench[pack.name]
+  if (!fr || (kind && kind !== 'Steps')) return
+  if (kind === 'Steps') {
+    if (title !== pack.guide || rows.length !== pack.steps.length ||
+        rows.some((r, i) => r.label !== pack.steps[i].label || r.detail !== pack.steps[i].detail)) return
+    return { title: fr.guide, rows: fr.steps.map(([label, detail]) => ({ label, detail })) }
+  }
+  if (title !== pack.title || rows.length !== pack.copy.length ||
+      rows.some((r, i) => r.label !== pack.copy[i] || r.detail)) return
+  return { title: fr.title, rows: fr.copy.map((label) => ({ label, detail: '' })) }
+}
+
 export function materialize(input: Design, carousel: boolean): Project {
   const { title, format, rows } = input
+  const french = frenchExample(input)
   const slides =
     input.kind === 'Workflow'
       ? rows.map((r, i) => ({
@@ -601,8 +642,10 @@ export function materialize(input: Design, carousel: boolean): Project {
         }))
       : rows
   const pages = carousel
-    ? [{ label: title, detail: '' }, ...slides].map((row, j) => slide(input, j, row))
-    : [graphic(input)]
+    ? [{ label: title, detail: '' }, ...slides].map((row, j) =>
+        slide(input, j, row, french && (j ? french.rows[j - 1] : { label: french.title, detail: '' })),
+      )
+    : [graphic(input, french)]
   if (input.picture && input.credit) {
     for (const lang of ['en', 'fr'] as const) pages[0][lang].caption += '\n\n' + input.credit
   }
@@ -645,12 +688,14 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
   const post = asset === 'Square post'
   const title = pattern ? '' : post ? pack.title : pack.copy[0]
   const body = pattern ? '' : pack.copy[pack.copy.length - 1]
+  const fr = pattern ? undefined : packFrench[pack.name]
   const { layers, mark, text, finish } = layout(
     input,
     title,
     body,
     pattern ? '' : pack.brand.toUpperCase(),
     post,
+    fr && { label: post ? fr.title : fr.copy[0], detail: fr.copy.at(-1)! },
   )
   if (post) {
     const framed = [

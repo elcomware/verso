@@ -250,7 +250,7 @@ export const editions = [
     ),
     [
       frame(valley),
-      panel(0, 0, 1, 1, 0.36, '#0C180F'),
+      panel(0, 0, 1, 1, 0.45, '#0C180F'),
       text('label', 0.04, 0.55, 0.92, 26, center),
       text('title', 0.03, 0.605, 0.94, 164, { ...serif, ...center, italic: true }),
       rule(0.42, 0.8, 0.16),
@@ -371,8 +371,11 @@ function slots(page: Page, format: Format): Layer[] {
         size: cover ? 131 : Math.min(118, l.size ?? 118),
         tracking: -1,
       }
-    if (l.field === 'label') return { ...l, x, y: 0.13, w: w - 0.12, align: 'left', size: 34, tracking: 2 }
-    return { ...l, x, y: 0.765, w, align: 'left', size: cover ? 54 : 37 }
+    // Wide formats scale type by the height of the canvas. Compensate in
+    // these starter slots so details survive a feed-width preview.
+    if (l.field === 'label')
+      return { ...l, x, y: 0.13, w: w - 0.12, align: 'left', size: cover ? 83 : 43, tracking: 2 }
+    return { ...l, x, y: 0.765, w, align: 'left', size: cover ? 93 : 54 }
   })
 }
 export function reflow(page: Page, previous: Format, format: Format): Page {

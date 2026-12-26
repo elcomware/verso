@@ -52,6 +52,7 @@ type challenge struct {
 	remaining   int
 }
 type service struct {
+	annual   *registry
 	marks    [][]byte
 	owner    string
 	db       *sql.DB
@@ -70,10 +71,11 @@ type identity struct {
 	SessionExpiresAt time.Time `json:"sessionExpiresAt"`
 }
 type status struct {
-	Matrix   plans.Matrix `json:"matrix"`
-	Version  int64        `json:"policyVersion"`
-	Owner    bool         `json:"planOwner,omitempty"`
-	Checkout string       `json:"checkout,omitempty"`
+	Annual   map[string]plans.Listing `json:"annual,omitempty"`
+	Matrix   plans.Matrix             `json:"matrix"`
+	Version  int64                    `json:"policyVersion"`
+	Owner    bool                     `json:"planOwner,omitempty"`
+	Checkout string                   `json:"checkout,omitempty"`
 	identity
 	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
 	Tier         plans.Tier `json:"tier"`
@@ -243,6 +245,10 @@ func (s *service) plan(ctx context.Context, u identity, action, key string) (sta
 		return status{}, loadErr
 	}
 	st := status{identity: u, Tier: plans.Free, Version: version, Matrix: policy.Matrix, Owner: u.AccountID != "" && u.AccountID == s.owner}
+	if s.annual != nil {
+		st.Sandbox = true
+		st.Annual = s.annual.list(policy)
+	}
 	p := s.provider
 	if p == nil {
 		if action != "" {

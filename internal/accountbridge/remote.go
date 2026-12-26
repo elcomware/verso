@@ -43,22 +43,23 @@ type remote struct {
 }
 
 type result struct {
-	Matrix        plans.Matrix `json:"matrix"`
-	Version       int64        `json:"policyVersion"`
-	Owner         bool         `json:"planOwner"`
-	Token         string       `json:"token"`
-	AccountID     string       `json:"accountId"`
-	Email         string       `json:"email"`
-	CheckoutTier  plans.Tier   `json:"checkoutTier"`
-	Tier          plans.Tier   `json:"tier"`
-	Activated     bool         `json:"activated"`
-	Sandbox       bool         `json:"sandbox"`
-	Configured    bool         `json:"configured"`
-	Expires       *time.Time   `json:"expiresAt"`
-	SessionExpiry time.Time    `json:"sessionExpiresAt"`
-	Checkout      string       `json:"checkout"`
-	Sent          bool         `json:"sent"`
-	OK            bool         `json:"ok"`
+	Annual        map[string]plans.Listing `json:"annual"`
+	Matrix        plans.Matrix             `json:"matrix"`
+	Version       int64                    `json:"policyVersion"`
+	Owner         bool                     `json:"planOwner"`
+	Token         string                   `json:"token"`
+	AccountID     string                   `json:"accountId"`
+	Email         string                   `json:"email"`
+	CheckoutTier  plans.Tier               `json:"checkoutTier"`
+	Tier          plans.Tier               `json:"tier"`
+	Activated     bool                     `json:"activated"`
+	Sandbox       bool                     `json:"sandbox"`
+	Configured    bool                     `json:"configured"`
+	Expires       *time.Time               `json:"expiresAt"`
+	SessionExpiry time.Time                `json:"sessionExpiresAt"`
+	Checkout      string                   `json:"checkout"`
+	Sent          bool                     `json:"sent"`
+	OK            bool                     `json:"ok"`
 }
 
 func (v result) valid(now time.Time) bool {

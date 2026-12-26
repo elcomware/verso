@@ -166,6 +166,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err = accounts.WithAnnualSandbox(h, os.Getenv("STUDIO_ACCOUNTS_ANNUAL_SANDBOX"), sandbox); err != nil {
+		return err
+	}
 	srv := http.Server{Addr: *listen, Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

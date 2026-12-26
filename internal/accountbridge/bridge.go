@@ -156,6 +156,17 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 	if message != "" {
 		out["error"] = message
 	}
+	if !b.config.Mobile && !b.config.Commercial && v.Sandbox && s.valid() && v.AccountID == s.AccountID {
+		listings := map[string]plans.Listing{}
+		for key, l := range v.Annual {
+			if l.Valid(key) && l.Channel == b.config.Device && v.Matrix[v.Tier.Public()][key] != 1 && string(v.Tier.Public()) != key {
+				listings[key] = l
+			}
+		}
+		if len(listings) > 0 {
+			out["annual"] = listings
+		}
+	}
 	if !b.config.Mobile && b.config.Commercial && v.Configured && !v.Sandbox && v.CheckoutTier.Paid() && validCheckout.MatchString(v.Checkout) {
 		out["checkout"] = v.Checkout
 		out["checkoutTier"] = v.CheckoutTier.Public()

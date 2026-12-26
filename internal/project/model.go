@@ -27,6 +27,7 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	Artwork    *Artwork    `json:"artwork,omitempty"`
 	OwnTheme   bool        `json:"ownTheme,omitempty"`
 	Edition    string      `json:"edition,omitempty"`
 	Brand      *Brand      `json:"brand,omitempty"`
@@ -59,6 +60,8 @@ type Project struct {
 	Locale       string    `json:"locale"`
 	Format       string    `json:"format"`
 	Platform     string    `json:"platform,omitempty"`
+	Captions     *Captions `json:"captions,omitempty"`
+	CaptionsFr   *Captions `json:"captionsFr,omitempty"`
 	VideoProject bool      `json:"videoProject,omitempty"`
 	Pages        []Page    `json:"pages"`
 }
@@ -71,7 +74,7 @@ type Summary struct {
 
 func ValidID(id string) bool { return validID.MatchString(id) }
 func (p Project) Validate() error {
-	if !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
+	if !p.CaptionsFr.valid() || !p.Captions.valid() || !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
 		return ErrInvalid
 	}
 	// Older files store only the dimensions. This preference never authorises delivery.
@@ -88,7 +91,7 @@ func (p Project) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, v := range p.Pages {
-		if (v.Edition != "" && (!ValidID(v.Edition) || len(v.Edition) > 50)) || !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 12 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
+		if (v.Edition != "" && (!ValidID(v.Edition) || len(v.Edition) > 50)) || !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 18 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
 			return ErrInvalid
 		}
 		if v.Align != "left" && v.Align != "center" || v.Logo != "mark" && v.Logo != "full" && v.Logo != "none" {
@@ -98,6 +101,9 @@ func (p Project) Validate() error {
 			return ErrInvalid
 		}
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
+			return ErrInvalid
+		}
+		if v.Artwork != nil && (p.Schema != 2 || !v.Artwork.valid()) {
 			return ErrInvalid
 		}
 		if !validTiming(v.Timing, v.Duration) || (p.Schema == 1 && v.Timing != nil) {

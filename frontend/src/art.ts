@@ -1,4 +1,5 @@
 import { mix, type Brand } from './brand.ts'
+import type { Treatment } from './artwork.ts'
 // Material studies in the EW palette. Draw in vector space for every export,
 // including video, with the same point of focus across all aspect ratios.
 export const artNames = ['Alloy', 'Cadence', 'Relief', 'Atrium', 'Swell', 'Meridian']
@@ -316,7 +317,141 @@ function grain(c: Context, w: number, h: number) {
   }
 }
 
-const compositions = [alloy, cadence, relief, atrium, swell, meridian]
+// The second composition for each family uses fewer shapes, a broader tonal
+// range and one fine accent. Geometry lives in a 1000-unit square, leaving
+// enough bleed to crop or reflect around any of the four corners.
+function fold(c: Context, p: Palette, t: number) {
+  const { paper, metal, shadow, high, glint } = p
+  const crease = 590 + t * 12
+  plane(
+    c,
+    gradient(c, 560, 540, 990, 930, high, mix(paper, metal, 0.24), mix(paper, metal, 0.6)),
+    [-320, 1450],
+    [1410, -270],
+    [1490, 1450],
+  )
+  plane(
+    c,
+    gradient(c, 580, 830, 810, 490, mix(paper, shadow, 0.44), high, paper),
+    [-380, 1410],
+    [crease, 514],
+    [1350, 1300],
+  )
+  plane(
+    c,
+    gradient(c, 690, 720, 1260, 805, mix(paper, metal, 0.8), mix(paper, metal, 0.38), paper),
+    [crease, 514],
+    [1460, -319],
+    [1420, 1410],
+  )
+  line(c, glint + 'd0', 2, [-160, 1207], [crease, 514], [1440, 1433])
+  line(c, metal, 4, [-180, 1284], [crease, 572], [1430, 1485])
+}
+function reed(c: Context, p: Palette, t: number) {
+  const { metal, paper, glint } = p
+  c.translate(1120, 1130)
+  c.rotate(-0.02 * t)
+  for (let i = 0; i < 19; i++) {
+    const angle = 0.0875
+    c.rotate(angle)
+    const r = 880 - 16 * i + 65 * Math.cos(i * 0.34)
+    const shade = mix(paper, metal, 0.24 + (0.38 * i) / 19)
+    plane(c, gradient(c, -r, -r * angle, -r, 0, shade, paper), [0, 0], [-r, 0], [-r, -r * angle])
+    line(c, i === 8 ? metal : glint + 'a2', i === 8 ? 4 : 1, [0, 0], [-r, 0])
+  }
+}
+function halo(c: Context, p: Palette, t: number) {
+  const { metal, paper, glint } = p,
+    x = 868 + t * 12,
+    y = 775 - t * 8
+  const bloom = c.createRadialGradient(x, y, 0, x, y, 620)
+  bloom.addColorStop(0, mix(metal, paper, 0.28))
+  bloom.addColorStop(0.4, mix(metal, paper, 0.46))
+  bloom.addColorStop(1, paper + '00')
+  c.fillStyle = bloom
+  c.fillRect(x - 620, y - 620, 1240, 1240)
+  for (const [j, r] of [419, 333, 262].entries()) {
+    c.beginPath()
+    c.arc(x + j * 28, y + j * 35, r, 0, Math.PI * 2)
+    c.fillStyle = gradient(c, x - r, y - r, x + r, y + r, glint + '38', paper + '06', metal + '78')
+    c.fill()
+    stroke(c, j === 0 ? metal + 'ac' : glint + 'a8', j === 0 ? 2.3 : 1.5)
+  }
+}
+function arcade(c: Context, p: Palette, t: number) {
+  const { paper, metal, shadow, glint } = p
+  for (let j = 0; j < 5; j++) {
+    const x = 885 + j * 29 + t * 8,
+      y = 610 + j * 33,
+      r = 431 - j * 56
+    c.beginPath()
+    c.moveTo(x - r, 1520)
+    c.arc(x, y, r, Math.PI, 2 * Math.PI)
+    c.lineTo(x + r, 1520)
+    c.fillStyle = gradient(
+      c,
+      x - r,
+      y - 110,
+      x + r,
+      y + 320,
+      mix(paper, metal, 0.14 + j * 0.1),
+      mix(paper, shadow, 0.06 + j * 0.12),
+      paper,
+    )
+    c.fill()
+    stroke(c, j === 1 ? metal : glint + 'b5', j === 1 ? 4 : 2)
+  }
+}
+function petal(c: Context, p: Palette, t: number) {
+  const { metal, paper, glint } = p
+  c.translate(1020, 1085)
+  c.rotate(-0.3 + t * 0.015)
+  for (let j = 0; j < 7; j++) {
+    const l = 695 + 108 * Math.sin(j * 2.11)
+    c.rotate(0.32)
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.bezierCurveTo(-l * 0.28, 180, -l * 0.84, 152, -l, 0)
+    c.bezierCurveTo(-l * 0.58, -180, -l * 0.25, -188, 0, 0)
+    c.fillStyle = gradient(c, -l, 20, 0, 0, metal + '6f', mix(metal, paper, 0.23) + 'ad', paper + '03')
+    c.fill()
+    stroke(c, glint + '85', 1.5)
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.quadraticCurveTo(-l * 0.42, -55, -l, 0)
+    stroke(c, metal + '90', 1.5)
+  }
+}
+function survey(c: Context, p: Palette, t: number) {
+  const { metal } = p
+  for (let j = 0; j < 34; j++) {
+    const r = 156 + j * 18
+    c.beginPath()
+    for (let n = 0; n <= 140; n++) {
+      const a = (n * Math.PI) / 70
+      const delta = r * (1 + 0.095 * Math.cos(a * 4 + j * 0.051) + 0.045 * Math.sin(7 * a + 0.2 * t))
+      c.lineTo(1010 + delta * Math.cos(a) - j * 1.4, 885 + delta * Math.sin(a) + j * 2)
+    }
+    c.closePath()
+    stroke(c, metal + (j % 7 ? 'a5' : 'ef'), j % 7 ? 1.55 : 3.5)
+  }
+}
+const tints = ['#637C94', '#A68152', '#CE765F', '#A7725C', '#49816B', '#31747C']
+const compositions = [
+  alloy,
+  cadence,
+  relief,
+  atrium,
+  swell,
+  meridian,
+  undefined,
+  fold,
+  reed,
+  halo,
+  arcade,
+  petal,
+  survey,
+]
 
 function finish(c: Context, p: Palette, w: number, h: number) {
   // Leave the mark, headline, body and web address clean.
@@ -347,8 +482,17 @@ export function artwork(
   h: number,
   t = 0,
   brand?: Brand,
+  options?: Treatment,
 ): void {
-  const p = palette(light, accent, brand)
+  const tone =
+    options?.role === 'ink'
+      ? (brand?.ink ?? '#202226')
+      : options?.role === 'paper'
+        ? (brand?.paper ?? '#FAF9F6')
+        : accent.toLowerCase() === '#85878b' && style >= 7
+          ? (tints[style - 7] ?? accent)
+          : accent
+  const p = palette(light, tone, brand)
   const width = c.canvas.width,
     height = c.canvas.height
   const area = width * height
@@ -361,7 +505,9 @@ export function artwork(
     light,
     brand?.ink,
     brand?.paper,
-    ...(t === 0 ? [style, accent, zoom] : ['finish']),
+    ...(t === 0
+      ? [style, tone, zoom, options?.anchor, options?.intensity, options?.skew, options?.seed]
+      : ['finish']),
   ].join('/')
   if (cacheable && working?.key === key && t === 0) {
     c.drawImage(working.tile, 0, 0, w, h)
@@ -379,6 +525,12 @@ export function artwork(
     working = { key, tile }
   }
   c.save()
+  const flipX = options?.anchor.endsWith('left'),
+    flipY = options?.anchor.startsWith('top')
+  if (flipX || flipY) {
+    c.translate(flipX ? w : 0, flipY ? h : 0)
+    c.scale(flipX ? -1 : 1, flipY ? -1 : 1)
+  }
   const surface = c.createRadialGradient(w * 0.91, 0, 0, w * 0.9, h * 0.1, Math.max(w, h * 0.73))
   surface.addColorStop(0, p.mid)
   surface.addColorStop(0.64, p.paper)
@@ -390,12 +542,28 @@ export function artwork(
   const magnify = Math.min(1.6, Math.max(0.5, zoom / 100)) * (1 + t * 0.022)
   c.translate(w - unit * 24, h - unit * 21)
   c.scale(unit * magnify, unit * magnify)
+  if (options?.skew) c.transform(1, 0, Math.tan((options.skew * Math.PI) / 180), 1, 0, 0)
+  if (options?.seed) {
+    // Never depend on Math.random, wall time or output resolution.
+    let word = Math.imul(options.seed, 2654435761) >>> 0
+    const sample = () => {
+      word = (Math.imul(1664525, word) + 1013904223) >>> 0
+      return word / 4294967296 - 0.5
+    }
+    c.rotate(sample() * 0.49)
+    c.translate(sample() * 175, sample() * 140)
+  }
   c.translate(-976, -979)
   const compose = compositions[style] ?? alloy
   compose(c, p, t)
   c.restore()
   if (cacheable && t !== 0 && working) c.drawImage(working.tile, 0, 0, w, h)
   else finish(c, p, w, h)
+  if (options && options.intensity < 100) {
+    c.globalAlpha = 1 - options.intensity / 100
+    c.fillStyle = p.paper
+    c.fillRect(0, 0, w, h)
+  }
   c.restore()
   if (c !== target) target.drawImage(c.canvas, 0, 0, w, h)
 }

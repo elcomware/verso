@@ -69,7 +69,7 @@ type Props = {
   workspace?: string
   brand?: Brand | null
 }
-const names = { quick: 'Quick create', info: 'Infographics' }
+const names = { quick: 'Build from text', info: 'Choose a layout' }
 const options = { Steps: ListOrdered, Workflow: GitBranch, Data: ChartColumn, Compare: Columns2 }
 type Channel = Platform
 type Doc = 'Post' | Procedure
@@ -515,7 +515,7 @@ function Workspace({
   return (
     <section className="guided">
       <div className="sx g-title">
-        <h1>{names[mode]}</h1>
+        <h2>{names[mode]}</h2>
         {gap}
         <button className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
           <Maximize2 /> Preview
@@ -895,7 +895,7 @@ function Workspace({
                       close()
                     }}
                   >
-                    <b>{k === 'Post' ? 'Quick create' : k}</b>
+                    <b>{k === 'Post' ? 'Carousel' : k}</b>
                     {gap}
                     {drafts[k].title || 'Untitled'}
                     <ChevronRight />

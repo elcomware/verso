@@ -1,5 +1,7 @@
 import { mix } from './brand'
 import { artwork } from './art'
+import { treatment } from './artwork'
+import { protectCopy } from './artGuard'
 import { compose, drawScene } from './scene'
 import { type Format, type Page, type Locale, formats, accents } from './model'
 type Ctx = CanvasRenderingContext2D
@@ -48,32 +50,31 @@ function gradient(c: Ctx, x: number, y: number, u: number, v: number, ...colors:
   colors.forEach((col, i) => g.addColorStop(i / (colors.length - 1), col))
   return g
 }
-export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
+export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0, format?: Format) {
   if (p.style === 12) {
     c.fillStyle = p.fill ?? (p.light ? (p.brand?.paper ?? '#ffffff') : (p.brand?.ink ?? '#101820'))
     c.fillRect(0, 0, w, h)
     return
   }
-  if (p.style >= 6)
+  if (p.style >= 6) {
+    const options = treatment(p, format)
     return artwork(
       c,
       p.style - 6,
       p.light,
       p.brand?.accent ?? accents[p.accent],
-      p.zoom,
+      options.scale,
       w,
       h,
       t,
       p.brand,
+      options,
     )
+  }
   const light = p.light,
     a = p.brand?.accent ?? accents[p.accent],
     base = p.brand ? (light ? p.brand.paper : p.brand.ink) : light ? '#F9FAFB' : '#0E131D',
-    shade = p.brand
-      ? mix(base, light ? p.brand.ink : p.brand.paper, 0.11)
-      : light
-        ? '#DDE2EB'
-        : '#222D40',
+    shade = p.brand ? mix(base, light ? p.brand.ink : p.brand.paper, 0.11) : light ? '#DDE2EB' : '#222D40',
     rim = p.brand ? mix(base, light ? p.brand.ink : p.brand.paper, 0.25) : light ? '#C5CCD6' : '#38455B'
   const metal = p.brand
     ? gradient(
@@ -220,15 +221,7 @@ export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
     case 3:
       for (let i = 0; i < 40; i++) {
         c.beginPath()
-        c.ellipse(
-          w * 1.08,
-          h * 0.86,
-          w * (0.25 + i * 0.013),
-          w * (0.19 + i * 0.014),
-          -0.52,
-          0,
-          Math.PI * 2,
-        )
+        c.ellipse(w * 1.08, h * 0.86, w * (0.25 + i * 0.013), w * (0.19 + i * 0.014), -0.52, 0, Math.PI * 2)
         c.strokeStyle = i % 16 === 0 ? a : rim
         c.lineWidth = i % 16 === 0 ? 5 : 1.5
         c.stroke()
@@ -300,6 +293,7 @@ export async function paint(
   scale = 1,
   t = 0,
   omit = '',
+  backgroundProof = false,
 ) {
   const [width, height] = formats[format]
   const [logo, pic] = await Promise.all([
@@ -319,18 +313,22 @@ export async function paint(
   canvas.height = Math.round(height * scale)
   const c = canvas.getContext('2d')!
   c.scale(canvas.width / w, canvas.height / h)
-  if (!pic) pattern(c, p, w, h, t)
+  const options = treatment(p, format)
+  if (!pic) pattern(c, p, w, h, t, format)
   if (pic) {
     const ratio = Math.max(w / pic.width, h / pic.height) * (1 + t * 0.04),
       pw = pic.width * ratio,
       ph = pic.height * ratio
     c.drawImage(pic, (w - pw) / 2, (h - ph) / 2, pw, ph)
     c.fillStyle = p.brand ? (p.light ? p.brand.paper : p.brand.ink) : p.light ? '#f8fafc' : '#0f131b'
-    c.globalAlpha = p.shade / 100
+    c.globalAlpha = options.overlay / 100
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
   }
   const scene = compose(p, format, locale, t)
+  if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, scene, p, options.mask)
+  // Sample without the foreground glyphs, retaining the measured copy mask.
+  if (backgroundProof) scene.items = scene.items.filter((it) => it.l.kind !== 'text')
   await drawScene(c, scene, p, logo, load, omit)
   return scene.overflow
 }

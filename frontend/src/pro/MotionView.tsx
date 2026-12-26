@@ -1,3 +1,4 @@
+import { CaptionEditor } from './CaptionEditor'
 import { FormatPicker } from './PlatformPicker'
 import { pageLimit } from '../plans'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -112,6 +113,7 @@ function Slider({
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const { p, edit, notify, select } = x
+  const track = p.locale === 'fr' ? p.captionsFr : p.captions
   const [w, h] = formats[p.format],
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
@@ -327,7 +329,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, offset, m, engine])
+  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine])
   function toggle() {
     if (playing) {
       exactFrame(current.current)
@@ -852,7 +854,18 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             ))}
           </div>
           {tab === 'Text' ? (
-            <MotionText key={pg.id} page={pg} locale={p.locale} apply={updateScene} />
+            <>
+              <div className="cc-language">
+              <select aria-label="Video language" value={p.locale} onChange={e=>edit({locale:e.target.value as 'en'|'fr'})}>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+              </select>
+              <button aria-label="Timed captions" className="cc-entry" onClick={() => show('Timed captions')}>
+                <strong>CC</strong> Timed captions <span>{track?.cues.length || ''}</span>
+              </button>
+              </div>
+              <MotionText key={pg.id} page={pg} locale={p.locale} apply={updateScene} />
+            </>
           ) : tab === 'Motion' ? (
             <>
               <div className="pe-section">
@@ -1405,7 +1418,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
         </div>
       </div>
-      {dialog === 'Choose audio' ? (
+      {dialog === 'Timed captions' ? (
+        <CaptionEditor total={duration} width={w} height={h} track={track} language={p.locale}
+          close={() => show('')} save={captions => { edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />
+      ) : dialog === 'Choose audio' ? (
         <Popup title="Choose audio" close={() => show('')}>
           {audioActions}
           <small>Shoreline.wav is 32 seconds of generated ocean ambience.</small>

@@ -1,7 +1,9 @@
+import { validTrack, type Captions } from './captions.ts'
 import { type Timing, validTiming } from './timing.ts'
 import { neutral, withBrand, validBrand, validBackground, type Brand, type Background } from './brand.ts'
 import { validLayers, type Layer } from './layers.ts'
 import { artNames } from './art.ts'
+import { additionalNames, validArtwork, type Artwork } from './artwork.ts'
 export type Copy = {
   label: string
   title: string
@@ -15,6 +17,7 @@ export type Page = {
   ownTheme?: boolean
   brand?: Brand
   background?: Background
+  artwork?: Artwork
   fill?: string
   layers?: Layer[]
   id: string
@@ -49,6 +52,8 @@ export type Project = Summary & {
   format: Format
   platform?: Platform
   videoProject?: boolean
+  captions?: Captions
+  captionsFr?: Captions
 }
 export type Format = keyof typeof formats
 export const formats = {
@@ -69,6 +74,7 @@ export const families = [
   'Horizon',
   ...artNames,
   'Solid',
+  ...additionalNames,
 ]
 export const accents = { gold: '#D4A853', silver: '#C4CBD4', bronze: '#B88746' }
 export function id() {
@@ -219,6 +225,8 @@ export function importProject(text: string): Project {
     ![1, 2].includes(p.schema) ||
     typeof p.name !== 'string' ||
     !Object.hasOwn(formats, p.format) ||
+    (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
+    (p.captions !== undefined && !validTrack(p.captions)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
     (p.platform !== undefined && !platforms.includes(p.platform)) ||
     !['en', 'fr'].includes(p.locale) ||
@@ -236,6 +244,7 @@ export function importProject(text: string): Project {
       (pg.ownTheme !== undefined && typeof pg.ownTheme !== 'boolean') ||
       (pg.fill !== undefined && (typeof pg.fill !== 'string' || !/^#[a-f0-9]{6}$/i.test(pg.fill))) ||
       (pg.brand !== undefined && !validBrand(pg.brand)) ||
+      (pg.artwork !== undefined && (p.schema !== 2 || !validArtwork(pg.artwork))) ||
       (pg.background !== undefined && !validBackground(pg.background))
     )
       throw Error('Invalid embedded theme or background.')

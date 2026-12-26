@@ -38,7 +38,7 @@
 .ss .ss-creating .sh-bookmarks[aria-pressed=true] {color:var(--ink);background:#eaecea}
 .ss .ss-creating .sh-find svg {flex-shrink:0}
 .ss .ss-creating .guided .g-title {margin-bottom:16px}
-.ss .ss-creating .guided .g-title h1 {font:650 20px DM;letter-spacing:-.035em}
+.ss .ss-creating .guided .g-title h2 {font:650 20px DM;letter-spacing:-.035em}
 .ss .ss-creating .guided .g-title .sb {min-height:36px}
 .ss .ss-diagrams .s-tabs {flex-wrap:wrap;gap:5px 12px;border:0;margin:12px auto 24px}
 .ss .ss-diagrams .s-tabs button {
@@ -70,7 +70,7 @@
   .ss .ss-diagrams .create-category select {flex:1;min-width:0}
   .ss .ss-diagrams .s-cards {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
   .ss .ss-creating .g-title {display:flex;justify-content:flex-end}
-  .ss .ss-creating .g-title h1 {display:none}
+  .ss .ss-creating .g-title h2 {display:none}
 }
 @media(max-width:720px) {
   .ss .ss-creating .new-title h1 {font:700 23px DM;letter-spacing:-.04em}

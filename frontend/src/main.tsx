@@ -1,4 +1,5 @@
-import { Preview } from './Preview'
+import { PageLayouts } from './pro/PageLayouts'
+import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
 import { BrandPanel, PackPanel } from './Kits'
 import { PaintField } from './pro/PaintField'
 import { contrast, neutral, withBrand, type Brand } from './brand'
@@ -12,7 +13,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   Sun,
   Moon,
-  FilePlus2,
   PackageOpen,
   Trash2,
   ImagePlus,
@@ -28,7 +28,6 @@ import {
   createProject,
   importProject,
   templates,
-  families,
   formats,
   accents,
   type Project,
@@ -104,34 +103,6 @@ const types = [
   ['json', 'Editable project', 'JSON · all pages'],
 ]
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
-function Range({
-  label,
-  value,
-  min,
-  max,
-  fn,
-  unit = '',
-}: {
-  label: string
-  value: number
-  min: number
-  max: number
-  fn: (v: number) => void
-  unit?: string
-}) {
-  return (
-    <label className="range">
-      <span>
-        {label}
-        <b>
-          {value}
-          {unit}
-        </b>
-      </span>
-      <input type="range" min={min} max={max} value={value} onChange={(e) => fn(+e.target.value)} />
-    </label>
-  )
-}
 function Studio() {
   const [view, setView] = useState<View>(readView)
   const [pick, setPick] = useState<{
@@ -291,18 +262,20 @@ function Studio() {
         : 'This page now has its own theme.',
     )
   }
-  function loadTemplate(idx: number) {
-    change({
-      background: undefined,
-      fill: undefined,
-      layers: undefined,
-      edition: undefined,
-      ...(idx < 0
-        ? blankPage(kits.data.brand ?? neutral)
-        : (collection?.reflow(starters[idx].page, 'portrait', p.format) ?? starters[idx].page)),
-      id: pg.id,
-    })
+  function applyPage(next: Page) {
+    const pages = p.pages.map((page,n) => n === i ? {
+      ...next, id:pg.id, duration:pg.duration, timing:pg.timing,
+    } : page)
+    if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024) {
+      notify('This template would exceed the project size limit. Choose a smaller page.')
+      return
+    }
+    edit({pages})
     open(false)
+  }
+  function loadTemplate(idx: number) {
+    applyPage(idx < 0 ? blankPage(kits.data.brand ?? neutral)
+      : (collection?.reflow(starters[idx].page, 'portrait', p.format) ?? starters[idx].page))
   }
 
   useEffect(() => {
@@ -497,32 +470,8 @@ function Studio() {
         )
       case 'Templates':
         return (
-          <>
-            <button className="lineBtn" onClick={() => loadTemplate(-1)}>
-              <FilePlus2 />
-              Blank canvas
-            </button>
-            <div className="eyebrow">
-              Starter layouts <span>{starters.length}</span>
-            </div>
-            <div className="gallery">
-              {starters.map((t, j) => (
-                <button
-                  className={
-                    'tile ' +
-                    (!pg.picture && !pg.background && pg.style !== 12 && pg.style === t.page.style
-                      ? 'chosen'
-                      : '')
-                  }
-                  key={j}
-                  onClick={() => loadTemplate(j)}
-                >
-                  <Preview p={t.page} lang={lang} />
-                  <span>{t.name}</span>
-                </button>
-              ))}
-            </div>
-          </>
+          <PageLayouts page={i + 1} format={p.format} locale={lang} starters={starters}
+            useLayout={loadTemplate} apply={applyPage} />
         )
       case 'Backgrounds':
         return (
@@ -569,44 +518,16 @@ function Studio() {
               <PackageOpen />
               My background packs
             </button>
-            <div className="eyebrow">Pattern colours</div>
-            {colors()}
-            {pg.background && (
-              <>
-                <small>From your library · {pg.background.name}</small>
-                <Range
-                  label="Overlay"
-                  min={0}
-                  max={100}
-                  unit="%"
-                  value={pg.shade}
-                  fn={(shade) => change({ shade })}
-                />
-              </>
-            )}
-            <div className="gallery">
-              {[12, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5].map((j) => (
-                <button
-                  className={'tile ' + (!pg.picture && !pg.background && pg.style === j ? 'chosen' : '')}
-                  key={j}
-                  onClick={() =>
-                    change({ ...backdrop(pg), style: j, picture: '', background: undefined })
-                  }
-                >
-                  <Preview p={{ ...pg, style: j, picture: '', background: undefined }} blank />
-                  <span>{families[j]}</span>
-                </button>
-              ))}
-            </div>
-            <Range
-              label="Pattern scale"
-              min={50}
-              max={160}
-              value={pg.zoom}
-              fn={(zoom) => change({ zoom })}
-              unit="%"
+            {pg.background && <small>From your library · {pg.background.name}</small>}
+            <BackgroundStudio
+              key={pg.id}
+              page={pg}
+              locale={lang}
+              format={p.format}
+              change={change}
+              prepare={() => backdrop(pg)}
+              colours={colors()}
             />
-            <small>Changing the pattern removes any photo background.</small>
           </>
         )
       case 'Photo':
@@ -672,14 +593,7 @@ function Studio() {
             {pg.picture && (
               <>
                 <img className="photoPreview" src={pg.picture} alt="Page background" />
-                <Range
-                  label="Overlay"
-                  min={0}
-                  max={100}
-                  value={pg.shade}
-                  fn={(shade) => change({ shade })}
-                  unit="%"
-                />
+                <PhotoAdjustments page={pg} format={p.format} locale={lang} change={change} />
                 {colors()}
                 <button className="lineBtn" onClick={() => change({ picture: '' })}>
                   <Trash2 />

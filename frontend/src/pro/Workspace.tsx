@@ -519,7 +519,7 @@ export function Workspace(x: WorkProps) {
                 the editor.
               </p>
               <button className="sb dark" style={{ margin: '20px 0' }} onClick={() => go('quick')}>
-                Quick create
+                Create a carousel
               </button>
               <button className="sb" style={{ marginLeft: 10 }} onClick={() => online()}>
                 <Globe />
@@ -531,6 +531,11 @@ export function Workspace(x: WorkProps) {
                 'Offline photos and uploads · Open Media library, then On device.',
                 'Profile and plan · Use the profile at the bottom of the sidebar.',
                 'Workspace name and storage · Select the workspace name above Home.',
+                'New design · Choose a template, carousel, infographic, diagram or video.',
+                'Page templates · In Canvas, choose Templates to replace only the current page.',
+                'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
+                'Feather an image · Select the photo, choose Feather and drag from transparent to solid.',
+                'Video captions · Open Video, choose Text, then Timed captions.',
                 'Save project · Ctrl S',
                 'Undo · Ctrl Z',
                 'Redo · Ctrl Shift Z',

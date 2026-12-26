@@ -1,3 +1,4 @@
+import { drawCaptions } from '../captions'
 import type { Page, Project } from '../model'
 import { formats } from '../model'
 import { paint } from '../render'
@@ -245,6 +246,11 @@ export function renderer() {
       ctx.filter = 'none'
       ctx.globalAlpha = 1 - frame / m.dissolve
       ctx.drawImage(outgoing, 0, 0)
+    }
+    const track = p.locale==='fr' ? p.captionsFr : p.captions
+    if (track?.burn) {
+      const start = p.pages.slice(0,p.pages.indexOf(g)).reduce((t,page) => t + Math.round(page.duration * 30),0) / 30
+      drawCaptions(dst, track, start + frame)
     }
     return overflow
   }

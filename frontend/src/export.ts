@@ -1,3 +1,4 @@
+import { captionProblem, drawCaptions } from './captions'
 import { formats, type Project } from './model'
 import { paint, renderBlob } from './render'
 import { saveBlob } from './platform'
@@ -18,6 +19,12 @@ async function video(p: Project, progress: (t: string) => void) {
     )
   const [width, height] = formats[p.format],
     fps = 30
+  const captions = p.locale==='fr' ? p.captionsFr : p.captions
+  if (captions?.burn) {
+    const seconds = p.pages.reduce((n,g)=>n+Math.round(g.duration*fps),0)/fps
+    const error = captionProblem(captions.cues,seconds,width,height)
+    if(error) throw Error(error+' Check Text → Timed captions.')
+  }
   const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: fps }
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
     throw Error('H.264 encoding is unavailable at this size on your device.')
@@ -62,6 +69,7 @@ async function video(p: Project, progress: (t: string) => void) {
             : await paint(canvas, page, p.format, p.locale, 1, j / (fps * page.duration))
         )
           throw Error('Adjust the text on page ' + (i + 1))
+        if (!settings) drawCaptions(canvas,captions,frameIndex/fps)
         const vf = new VideoFrame(canvas, {
           timestamp: Math.round((frameIndex * 1e6) / fps),
           duration: Math.round(1e6 / fps),

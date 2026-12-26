@@ -1,0 +1,46 @@
+.pe-root.pm-root .pm-options .cc-entry {
+  display:flex; align-items:center; flex:none; margin:10px auto 2px; padding:8px 12px; gap:8px;
+  width:calc(100% - 30px); min-height:40px; text-align:left; color:inherit; border:1px solid var(--el);
+  font:600 13px DM; background:transparent; border-radius:7px;
+}
+.pe-root .cc-entry strong {font:700 11px DM; border:1.5px solid currentColor; padding:0 4px; border-radius:4px}
+.pe-root .cc-entry span {margin-left:auto}
+.ss dialog:has(.cc-form) {overflow:auto; padding:22px}
+.ss .cc-form {font:500 14px DM; min-width:0}
+.cc-tools,.cc-opt,.cc-form footer,.cc-opt label,.cc-row,.cc-empty {display:flex;align-items:center;gap:8px}
+.cc-form svg {width:16px;height:16px}
+.cc-tools,.cc-opt {flex-wrap:wrap}
+.cc-form .cc-tools .sb {padding-inline:10px;min-height:38px}
+.cc-tools button:nth-of-type(1) {margin-right:auto}
+.cc-opt {justify-content:space-between;margin:12px 0}
+.cc-form .cc-opt label {font-size:14px}
+.cc-form .cc-opt input {width:17px;height:17px;accent-color:#23272c}
+.cc-list {overflow:auto;max-height:min(43dvh,450px);overscroll-behavior:contain}
+.cc-row {padding:10px 0;display:grid;grid-template-columns:24px 91px 91px minmax(0,1fr) 38px;border-top:1px solid var(--line)}
+.cc-row label {display:grid;min-width:0;gap:4px;color:var(--sub);font:500 12px DM}
+.ss .cc-row :is(input,textarea) {border:1px solid var(--line);border-radius:6px;font:400 14px/1.3 DM;
+  min-width:0;width:100%;padding:7px 8px;color:var(--ink);resize:vertical}
+.cc-empty {flex-direction:column;text-align:center;padding:24px 10px}
+.cc-empty svg {width:32px;height:32px}
+.cc-form footer {justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
+.cc-form [role=alert] {color:#993f1a;background:#fef4ec;padding:7px 10px;margin:5px 0;border-radius:6px}
+.cc-info {color:var(--sub);font-size:13px;margin:14px 0}
+@media(max-width:590px){
+ .ss dialog:has(.cc-form) {padding:14px}
+ .cc-row {grid-template-columns:18px 1fr 1fr 34px}
+ .cc-row label:last-of-type {grid-area:2/1/3/-1}
+ .ss .cc-tools button {flex:1}
+ .ss .cc-tools button:first-of-type {flex-basis:100%}
+ .cc-form .sb {min-height:42px}
+ .cc-opt label {min-height:38px}
+ .cc-info {font-size:12px}
+}
+@media(max-height:490px){
+ .cc-list {max-height:60dvh}
+ .ss dialog:has(.cc-form) {padding:14px}
+}
+.pe-root.pm-root .cc-language {display:flex;gap:6px;align-items:center;flex:none;margin:10px 12px 0}
+.pe-root.pm-root .pm-options .cc-language select {width:38%;min-width:0;min-height:40px;padding:0 5px}
+.pe-root.pm-root .pm-options .cc-language .cc-entry {margin:0;flex:1;width:auto;gap:6px;font-size:12px;padding:6px;white-space:nowrap}
+@media(max-width:350px){.pm-root .cc-language strong {display:none}}
+.ss .cc-form footer {position:sticky;bottom:-1px;background:white;padding-bottom:4px}

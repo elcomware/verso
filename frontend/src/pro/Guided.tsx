@@ -36,11 +36,12 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { Dialog, Network } from './UI'
+import { Badge, suggestedFormat } from './PlatformPicker'
+import { Dialog } from './UI'
 import { photos } from '../editions'
 import { fonts } from '../render'
 import { neutral, type Brand, validBrand } from '../brand'
-import { formats, type Format, type Project } from '../model'
+import { formats, platforms, type Platform, type Format, type Project } from '../model'
 import { deliver } from '../export'
 import { Preview } from '../Preview'
 import {
@@ -74,8 +75,7 @@ type Props = {
 }
 const names = { quick: 'Quick create', info: 'Infographics', packs: 'Industry packs' }
 const options = { Steps: ListOrdered, Workflow: GitBranch, Data: ChartColumn, Compare: Columns2 }
-const networks = { Instagram: 'ig', LinkedIn: 'in', Facebook: 'fb', TikTok: 'tt' } as const
-type Channel = keyof typeof networks
+type Channel = Platform
 type Doc = 'Post' | Procedure
 type Draft = {
   title: string
@@ -85,6 +85,7 @@ type Draft = {
   credit?: string
   style: 'sample' | 'mine' | 'neutral'
   format: Format
+  channels?: Channel[]
 }
 const catalog = [editorial, ...packs]
 function example(k: Doc, collection: Collection = editorial): Draft {
@@ -118,7 +119,9 @@ function validDraft(k: Doc, v: Draft) {
     v.title.length <= 106 &&
     catalog.some((p) => p.name === v.collection) &&
     ['mine', 'sample', 'neutral'].includes(v.style) &&
-    ['portrait', 'story', 'square'].includes(v.format) &&
+    Object.hasOwn(formats, v.format) &&
+    (v.channels === undefined || (Array.isArray(v.channels) && v.channels.length > 0 &&
+      new Set(v.channels).size === v.channels.length && v.channels.every(n => platforms.includes(n)))) &&
     (v.credit === undefined || typeof v.credit === 'string') &&
     typeof v.custom === 'string' &&
     (!v.custom || v.custom.startsWith('data:image/jpeg;base64,')) &&
@@ -425,7 +428,7 @@ function Workspace({
     [paste, setPaste] = useState(''),
     [msg, message] = useState(''),
     [busy, working] = useState(false)
-  const [channels, choose] = useState<Channel[]>(['Instagram', 'LinkedIn'])
+  const [pending, choose] = useState<Channel[]>([])
   const [multi, carousel] = useState(false),
     [page, select] = useState(0),
     [entry, edit] = useState(-1)
@@ -434,6 +437,7 @@ function Workspace({
   const dialogError = (e: unknown) => message(e instanceof Error ? e.message : 'Please try again.')
   const draft = drafts[doc],
     { title, rows, format, custom, style } = draft
+  const channels: Channel[] = draft.channels ?? (info ? ['Other'] : ['Instagram', 'LinkedIn'])
   const pack = catalog.find((p) => p.name === draft.collection) ?? editorial
   const kit =
     style === 'mine' && brand && validBrand(brand)
@@ -456,8 +460,8 @@ function Workspace({
     [draft, brand, info, kind, fontReady],
   )
   const project = useMemo(
-    () => ({ ...materialize(design, usesDeck), platform: info ? undefined : channels[0] }),
-    [design, usesDeck, info, channels],
+    () => ({ ...materialize(design, usesDeck), platform: channels[0] }),
+    [design, usesDeck, channels[0]],
   )
   const pick = Math.min(page, project.pages.length - 1)
   const size = formats[format]
@@ -542,9 +546,9 @@ function Workspace({
     open({ ...result, platform: project.platform })
   }
   function changeChannels(net: Channel) {
-    if (channels.includes(net)) {
-      if (channels.length > 1) choose(channels.filter((n) => n !== net))
-    } else choose([...channels, net])
+    if (pending.includes(net)) {
+      if (pending.length > 1) choose(pending.filter(n => n !== net))
+    } else choose([net, ...pending])
   }
   function pasteLines(raw: string) {
     const values = lines(raw)
@@ -678,7 +682,7 @@ function Workspace({
     <Picker
       label="Design format"
       value={format}
-      values={['portrait', 'square', 'story']}
+      values={Object.keys(formats)}
       pick={(s) => patch({ format: s as Format })}
       icon={<FileImage />}
     />
@@ -971,33 +975,33 @@ function Workspace({
                 <ImagePlus />
               </button>
             </div>
-            {!info && (
-              <div className="g-label">
+            <div className="g-label">
                 Prepare for
                 <div className="sx g-channels">
                   {channels.map((net) => (
                     <button
                       className="sb"
-                      aria-pressed="true"
+                      aria-pressed={net === channels[0]}
                       key={net}
                       title={'Preview ' + net}
                       onClick={() => {
-                        choose([net, ...channels.filter((n) => n !== net)])
-                        patch({ format: net === 'TikTok' ? 'story' : 'portrait' })
+                        patch({
+                          channels: [net, ...channels.filter(n => n !== net)],
+                          format: suggestedFormat(net, format),
+                        })
                       }}
                     >
-                      <Network id={networks[net]} />
+                      <Badge name={net} />
                       {net}
-                      <Check />
+                      {net === channels[0] && <Check />}
                     </button>
                   ))}
-                  <button className="sb" onClick={() => launch('channels')}>
-                    <Plus /> {channels.length === 4 ? 'Edit channels' : 'Add channel'}
+                  <button className="sb" onClick={() => { choose(channels); launch('channels') }}>
+                    <Plus /> {channels.length === platforms.length ? 'Edit channels' : 'Add channel'}
                   </button>
                 </div>
-              </div>
-            )}
-            {!info && <hr />}
+            </div>
+            <hr />
             <div className="sx g-bottom">
               <small role="status">
                 {notice ||
@@ -1058,7 +1062,7 @@ function Workspace({
               </div>
             ) : (
               <div className="sx">
-                <Network id={networks[channels[0]]} />
+                <Badge name={channels[0]} />
                 <b>{channels[0]}</b>
                 {formatPicker}
                 {gap}
@@ -1149,26 +1153,27 @@ function Workspace({
             {modal === 'channels' && (
               <>
                 <small>
-                  Choose your preview destinations. Select a channel in the draft to switch formats.
+                  The last channel you add becomes your preview. Switch channels in the draft.
                   Schedule separately in Planner.
                 </small>
-                {(Object.keys(networks) as Channel[]).map((net) => (
+                {platforms.map(net => (
                   <button
                     className="srow"
                     key={net}
-                    disabled={channels.length === 1 && channels.includes(net)}
+                    aria-pressed={pending.includes(net)}
+                    disabled={pending.length === 1 && pending.includes(net)}
                     onClick={() => changeChannels(net)}
                   >
-                    <Network id={networks[net]} />
+                    <Badge name={net} />
                     {net}
                     {gap}
-                    {channels.includes(net) && <Check />}
+                    {pending.includes(net) && <Check />}
                   </button>
                 ))}
                 <button
                   className="sb dark"
                   onClick={() => {
-                    patch({ format: channels[0] === 'TikTok' ? 'story' : 'portrait' })
+                    patch({ channels: pending, format: suggestedFormat(pending[0], format) })
                     close()
                   }}
                 >

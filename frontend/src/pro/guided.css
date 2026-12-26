@@ -553,3 +553,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@media (min-width:1700px) {
+  .ss .guided {max-width:1360px;margin-inline:auto}
+}
+@media (min-width:1101px) and (max-height:960px) {
+  .ss .guided .g-bottom {
+    position:sticky;
+    bottom:0;
+    z-index:2;
+    padding-block:10px;
+    border-top:1px solid var(--line);
+    background:white;
+  }
+}

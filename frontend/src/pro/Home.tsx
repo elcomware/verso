@@ -15,7 +15,7 @@ import {
   GalleryHorizontalEnd,
   Hand,
   Image,
-  Instagram,
+  Ratio,
   Languages,
   Maximize2,
   Play,
@@ -27,11 +27,13 @@ import {
 import type { Nav } from './types'
 import { Art, gallery, covers, stock } from './Art'
 import { Network, Dialog } from './UI'
-import { type Summary, type Project, type Format, type Locale, formats, importProject } from '../model'
+import { type Summary, type Project, type Platform, type Format, type Locale, formats, importProject } from '../model'
 import { request } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
 import { buildDesign } from './catalog'
+import { platforms } from '../model'
+import { Badge, suggestedFormat, targetOf } from './PlatformPicker'
 import { Stock } from './Stock'
 import './home.css'
 
@@ -40,7 +42,7 @@ type Props = {
   go: Nav
   projects: Summary[]
   open: (p: Project) => void
-  start: (id: string, f?: Format, l?: Locale) => void
+  start: (id: string, f?: Format, l?: Locale, platform?: Platform) => void
   importFile: () => void
   workspace: string
   workspaceName: string
@@ -539,6 +541,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
   const [selected, show] = useState('coast'),
     [page, turn] = useState(0),
     [number, browse] = useState(0)
+  const [platform, destination] = useState<Platform>('Instagram')
   const [format, resize] = useState<Format>('portrait'),
     [locale, language] = useState<Locale>('en')
   const [modal, D] = useState(''),
@@ -584,7 +587,8 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
     shown = all.slice(index * 8, index * 8 + 8)
   const current = shown.find((c) => c.id === selected) || shown[0]
   const docs = useRecent(shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])))
-  const doc = current?.custom ? docs[current.id] : dynamic
+  const sourceDoc = current?.custom ? docs[current.id] : undefined
+  const doc = sourceDoc?.format === format ? sourceDoc : dynamic?.format === format ? dynamic : undefined
   const active = doc?.pages[Math.min(page, doc.pages.length - 1)]
   const count = current?.custom ? doc?.pages.length || 0 : current?.count || 0
   const clear = () => {
@@ -597,18 +601,26 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
   useEffect(() => {
     turn(0)
     set(undefined)
+    destination(current?.kind === 'Video' ? 'TikTok' : 'Instagram')
     resize(current?.kind === 'Video' ? 'story' : 'portrait')
   }, [current?.id])
   useEffect(() => {
     if (current?.custom && docs[current.id]) {
+      destination(targetOf(docs[current.id]))
       resize(docs[current.id].format)
       language(docs[current.id].locale)
     }
-  }, [current?.id, docs])
+  }, [current?.id, sourceDoc])
   useEffect(() => {
-    if (!current || current.custom) return
+    if (!current) return
     let live = true
-    void buildDesign(current.id, format, locale)
+    const preview = current.custom
+      ? sourceDoc && sourceDoc.format !== format && import('../editions').then(({reflow}) => ({
+          ...sourceDoc, format, pages: sourceDoc.pages.map(page => reflow(page, sourceDoc.format, format)),
+        }))
+      : buildDesign(current.id, format, locale)
+    if (!preview) return
+    void preview
       .then((p) => {
         if (live) set(p)
       })
@@ -618,21 +630,49 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
     return () => {
       live = false
     }
-  }, [current?.id, format, locale])
+  }, [current?.id, sourceDoc, format, locale])
   const use = () => {
     if (!current) return
     if (!current.custom) {
-      start(current.id, format, locale)
+      start(current.id, format, locale, platform)
       return
     }
     if (doc)
       try {
-        open({ ...copyDoc(doc), format, locale })
+        open({ ...copyDoc(doc), format, locale, platform })
       } catch {
         notify('Unable to duplicate this design.')
       }
   }
   const [w, h] = formats[format]
+  const targetPicker = (
+    <div className="sh-target">
+    <label className="sx">
+      <Badge name={platform} />
+      <select aria-label="Template platform" value={platform} onChange={e => {
+        const next = e.target.value as Platform
+        destination(next)
+        resize(suggestedFormat(next, format))
+      }}>
+        {platforms.map(name => <option key={name}>{name}</option>)}
+      </select>
+    </label>
+    <label className="sx">
+      <Ratio />
+      <select
+        aria-label="Choose size"
+        value={format}
+        onChange={(e) => resize(e.target.value as Format)}
+      >
+        {Object.entries(formats).map(([key, v]) => (
+          <option key={key} value={key}>
+            {v[2]}
+          </option>
+        ))}
+      </select>
+    </label>
+    </div>
+  )
   const replacePhoto = (url: string, credit: string) => {
     if (!doc || !active) return
     const photo = active.layers?.find((l) => l.kind === 'image')
@@ -647,6 +687,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
     }
     open({
       ...copyDoc(doc),
+      platform,
       format,
       locale,
       pages: doc.pages.map((p) => (p.id === active.id ? changed : p)),
@@ -875,7 +916,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
               {count ? count + ' editable page' + (count > 1 ? 's' : '') : 'Loading…'}
             </small>
             <button className="sh-sheet" aria-label="View full size" onClick={() => D('Preview')}>
-              <div style={{ aspectRatio: w / h, width: 'min(100%,' + (356 * w) / h + 'px)' }}>
+              <div style={{ aspectRatio: w / h, width: 'min(100%, calc(var(--proof-height,356px) * ' + w / h + '))' }}>
                 {proof()}
               </div>
             </button>
@@ -895,20 +936,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
                 </button>
               ))}
             </div>
-            <label className="sx">
-              <Instagram />
-              <select
-                aria-label="Choose size"
-                value={format}
-                onChange={(e) => resize(e.target.value as Format)}
-              >
-                {Object.entries(formats).map(([key, v]) => (
-                  <option key={key} value={key}>
-                    {key === 'portrait' ? 'Instagram portrait' : v[2]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {modal !== 'Preview' && targetPicker}
             <div className="sx sh-locale">
               <label className="sx">
                 <Languages />
@@ -979,6 +1007,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
       {modal === 'Preview' && current && (
         <Dialog title={current.name} close={() => D('')} width={740}>
           <div className="sh-expanded">{proof()}</div>
+          {targetPicker}
           <div className="sx">
             <button
               aria-label="Previous page"

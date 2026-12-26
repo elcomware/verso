@@ -170,7 +170,7 @@ try {
   await board.waitFor()
   await compare(1080, 1350)
   await button('More').tap()
-  await button('Resize design').tap()
+  await button('Platform and size').tap()
   await $('.format').filter({ hasText: '1200' }).tap()
   await page.locator('.platform-settings footer button').click()
   await save()

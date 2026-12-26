@@ -35,6 +35,7 @@ import {
   type Summary,
   type Page,
   type Copy as Text,
+  type Platform,
   type Format,
   type Locale,
 } from './model'
@@ -253,7 +254,10 @@ function Studio() {
     }
   }, [drawer, tool, target, p, collection])
   const selectTool = (t: Tool) => {
-    if (t === 'Resize') setTarget({ platform: targetOf(p), format: p.format })
+    if (t === 'Resize') {
+      tell('')
+      setTarget({ platform: targetOf(p), format: p.format })
+    }
     choose(t)
     open(true)
   }
@@ -733,9 +737,9 @@ function Studio() {
   }
   const openPro = (doc: Project) =>
     void switchTo(doc, ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
-  const startDesign = (id: string, format?: Format, locale?: Locale) =>
+  const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) =>
     void buildDesign(id, format, locale)
-      .then(openPro)
+      .then(doc => openPro({ ...doc, platform }))
       .catch((e) => notify(errMsg(e)))
   const windows = desktop ? (
     <WindowControls host={desktopWindow} save={save} busy={!!busy} warn={notify} />
@@ -866,7 +870,7 @@ function Studio() {
       {view === 'landing' ? (
         <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
       ) : view === 'canvas' ? (
-        <CanvasView {...common} sheetOpen={drawer && !pick} />
+        <CanvasView {...common} sheetOpen={drawer && !pick} sizing={drawer && tool === 'Resize'} />
       ) : view === 'motion' ? (
         <MotionView {...common} sheetOpen={drawer && !pick} />
       ) : (

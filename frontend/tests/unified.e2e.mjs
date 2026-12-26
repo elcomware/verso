@@ -93,8 +93,8 @@ try {
   await button('My background packs', await sheet('Backgrounds')).click()
   await dismiss(await sheet('Background packs'))
   await button('More', rail).click()
-  await button('Resize design', dialog('More tools')).click()
-  await dismiss(await sheet('Resize design'))
+  await button('Platform and size', dialog('More tools')).click()
+  await dismiss(await sheet('Platform and size'))
 
   await projectTitle.click()
   await button('Edit caption', dialog('Project options')).click()

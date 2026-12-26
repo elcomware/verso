@@ -41,7 +41,7 @@ import {
 import {
   type Project,
   type Summary,
-  type Format,
+  type Platform, type Format,
   type Locale,
   formats,
   id,
@@ -73,7 +73,7 @@ export type WorkProps = {
   kits: KitData
   workspace: string
   open: (p: Project) => void
-  start: (id: string, f?: Format, l?: Locale) => void
+  start: (id: string, f?: Format, l?: Locale, platform?: Platform) => void
   windows: ReactNode
   currentPlan: Plan
   previewPlan?: (name: Plan) => void

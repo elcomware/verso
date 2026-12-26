@@ -11,9 +11,9 @@
 }
 .platform-trigger > span:nth-child(2),
 .platform-trigger em {min-width:0;overflow:hidden;text-overflow:ellipsis}
-.platform-trigger em {font:400 12px Inter;color:var(--em)}
+.platform-trigger em {font:400 12px Inter;color:var(--em);border-left:1px solid currentColor;padding-left:8px;line-height:1}
 .platform-trigger>svg {flex:none;width:14px;height:14px}
-.pe-tools .platform-mark,.platform-settings .platform-mark {
+.pe-tools .platform-mark,.platform-settings .platform-mark,.ss .platform-mark {
   flex:none;
   display:inline-grid;
   place-items:center;
@@ -23,7 +23,7 @@
   color:#fff;
   font:700 13px/1 DM,sans-serif;
 }
-.pe-tools .platform-mark svg,.platform-settings .platform-mark svg {
+.pe-tools .platform-mark svg,.platform-settings .platform-mark svg,.ss .platform-mark svg {
   height:14px; width:14px; padding:0; background:none;
 }
 .pe-tools .platform-size {white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -91,3 +91,49 @@
 .pm-root.pe-root[data-layout="sheet"] :is(.pm-options,.pm-bin,.pm-timeline) {display:none!important}
 .pm-root.pe-root[data-layout="sheet"] .pe-work .pm-monitor {display:flex;min-width:0;flex:1}
 .pm-root.pe-root[data-layout="sheet"] .pm-screen {margin:12px}
+
+.ss .sh-target {
+  display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  gap:6px;
+}
+.ss .sh-target label.sx {
+  min-width:0;
+  padding-inline:7px;
+  background:white;
+  border:1px solid var(--line);
+  border-radius:6px;
+  gap:5px;
+}
+.ss .sh-target label select {
+  flex:1;
+  width:0;
+  min-width:0;
+  padding:0;
+  min-height:36px;
+  font-size:13px;
+  border:0;
+  color:inherit;
+  background:white;
+}
+.ss .sh-target label.sx > svg {width:15px;flex:none}
+.ss .sh-expanded + .sh-target {margin-bottom:12px}
+.ss .g-dialog:has(.srow .platform-mark) {gap:4px}
+.ss .g-dialog:has(.srow .platform-mark) > .sb.dark {
+  position:sticky;
+  bottom:0;
+  margin-top:12px;
+}
+.ss .g-channels button.sb[aria-pressed=true] {border-color:#778d85;background:#f2f7f5}
+@media(max-width:1100px) {
+  .ss .sh-expanded, .ss .sh-expanded canvas {height:clamp(100px,46dvh,520px)}
+  .ss .sh-target label select {min-height:42px;font-size:14px}
+}
+@media(max-width:450px) {
+  .ss .sh-target label.sx > svg {display:none}
+  .ss .sh-target label.sx {padding-inline:4px}
+  .ss .sh-target label select {font-size:13px}
+}
+@media(max-width:370px) {
+  .ss .sh-target label.sx > .platform-mark {display:none}
+}

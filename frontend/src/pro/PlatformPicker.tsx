@@ -25,6 +25,9 @@ const badges: Record<Platform, [string, string]> = {
   Pinterest: ['#bb1231','P'], Threads: ['#232326','@'], WhatsApp: ['#168658','W'],
   Bluesky: ['#1674da','B'], Mastodon: ['#554dd3','M'], Snapchat: ['#695214','S'], Other: ['#565c62',''],
 }
+export function suggestedFormat(name: Platform, current: Format) {
+  return preferred[name].includes(current) ? current : preferred[name][0]
+}
 export function targetOf(p: Project): Platform {
   if (p.platform && platforms.includes(p.platform)) return p.platform
   if (p.format === 'story' && ['film', 'running'].includes(p.pages[0]?.edition || '')) return 'TikTok'
@@ -43,7 +46,7 @@ function label(network: Platform, format: Format) {
   if (format === 'landscape' && network === 'YouTube') return 'Video'
   return formats[format][2]
 }
-function Badge({ name }: { name: Platform }) {
+export function Badge({ name }: { name: Platform }) {
   const [color, text] = badges[name]
   const Icon = name === 'Instagram' ? Instagram : name === 'TikTok' ? Music2 : name === 'YouTube' ? Youtube : Globe2
   return <span className="platform-mark" aria-hidden="true" style={{background: color}}>{text || <Icon />}</span>
@@ -87,7 +90,7 @@ export function PlatformSettings({ value, set, apply, pages }: {
           <Badge name={platform} />
           <select aria-label="Design platform" value={platform} onChange={e => {
             const next = e.target.value as Platform
-            set({ platform: next, format: preferred[next].includes(format) ? format : preferred[next][0] })
+            set({ platform: next, format: suggestedFormat(next, format) })
           }}>
             {platforms.map(name => <option value={name} key={name}>{name === 'Other' ? 'Other platform' : name}</option>)}
           </select>

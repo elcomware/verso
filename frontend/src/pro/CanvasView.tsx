@@ -905,7 +905,7 @@ function Inspector({
     </div>
   )
 }
-export function CanvasView(x: EditorProps & { sheetOpen?: boolean }) {
+export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean }) {
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
@@ -1371,7 +1371,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean }) {
             <div className="pe-board" style={{ width, height: width / ratio }}>
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
-                {a.overlay}
+                {!x.sizing && a.overlay}
               </div>
               {!docked && selectionTools}
             </div>
@@ -1526,7 +1526,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean }) {
               </button>
               {(
                 [
-                  ['Resize', 'Resize design'],
+                  ['Resize', 'Platform and size'],
                   ['Photo', 'Photo backgrounds'],
                   ['Packs', 'Background packs'],
                   ['Backgrounds', 'Background styles'],

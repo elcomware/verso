@@ -848,3 +848,32 @@
     width: 19px;
   }
 }
+
+/* Preserve the full cover at every desktop width, including ultrawide displays. */
+@media (min-width:1101px) {
+  .ss button.sh-fan {width:min(57%,460px)}
+  .ss .ss-body > :is(.sh-home,.sh-templates) {max-width:1600px;margin-inline:auto}
+  .ss .sh-details {
+    --proof-height:clamp(148px,calc(100dvh - 580px),356px);
+    position:sticky;
+    top:0;
+  }
+  .ss .sh-details button.sh-sheet {height:calc(var(--proof-height) + 30px)}
+}
+@media (min-width:1101px) and (max-height:820px) {
+  .ss.s-shell .ss-body:is(.ss-home,.ss-templates,.ss-quick,.ss-info) {padding:20px 26px}
+  .ss .sh-hero,.ss .sh-next {height:280px}
+  .ss .sh-hero .sh-blurb {top:24px}
+  .ss .sh-hero .sh-action {margin-top:23px}
+  .ss button.sh-fan {width:min(57%,363px)}
+  .ss .sh-next {padding-top:16px}
+  .ss button.sh-job {height:67px}
+  .ss .sh-next > .sx {margin-bottom:8px}
+  .ss .sh-quick {margin-top:16px}
+  .ss .sh-quick button {min-height:62px}
+  .ss .sh-pair, .ss .sh-recent {margin-top:20px}
+  .ss .sh-details {padding:12px 15px}
+  .ss .sh-details button.sh-sheet {margin-top:10px}
+  .ss .sh-details .sh-pages {margin:6px 0 8px}
+  .ss .sh-details .sh-locale {margin:7px 0 10px}
+}

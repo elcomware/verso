@@ -144,7 +144,7 @@ try {
   await page.getByTitle('Page 1', { exact: true }).click()
   await page.screenshot({ path: work + '/phone.png' })
   await click('More')
-  await click('Resize design')
+  await click('Platform and size')
   await $('.format').filter({ hasText: 'Story' }).click()
   await page.locator('.platform-settings footer button').click()
   await $('.pe-board canvas[height="1920"]').waitFor()

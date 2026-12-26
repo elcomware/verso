@@ -10,7 +10,7 @@ const titles: Record<Tool, string> = {
   Backgrounds: 'Backgrounds',
   Packs: 'Background packs',
   Caption: 'Caption & alt text',
-  Resize: 'Resize design',
+  Resize: 'Platform and size',
 }
 
 export function ToolDrawer({

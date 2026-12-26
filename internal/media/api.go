@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -105,14 +106,21 @@ func mount(mux *http.ServeMux, keys credentials, transport http.RoundTripper) {
 			case core.ErrExpired:
 				code = 410
 			}
-			write(w, code, map[string]string{"error": err.Error()})
+			body := map[string]any{"error": err.Error()}
+			if result, ok := v.(core.Result); ok {
+				body["sources"] = result.Sources
+			}
+			write(w, code, body)
 		})
 	}
 	mux.HandleFunc("GET /api/media/sources", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, map[string]any{"sources": catalog.Sources()})
 	})
 	handle("GET /api/media/search", func(ctx context.Context, r *http.Request) (any, error) {
-		query := r.URL.Query()
+		query, err := url.ParseQuery(r.URL.RawQuery)
+		if err != nil || len(query["source"]) > 1 || (query.Has("source") && query.Get("source") == "") {
+			return nil, core.ErrInvalid
+		}
 		value := func(k, def string) string {
 			if v := query.Get(k); v != "" {
 				return v

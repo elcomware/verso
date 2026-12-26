@@ -93,11 +93,21 @@ type Images interface {
 	Import(context.Context, Candidate) (string, int, int, error)
 }
 
+// SourceResult counts only unique, usable previews returned on this page.
+// A provider with zero matches differs from one that could not be searched.
+type SourceResult struct {
+	ID      string `json:"id"`
+	Count   int    `json:"count"`
+	Status  string `json:"status"`
+	Message string `json:"message,omitempty"`
+}
+
 type Result struct {
-	Items    []Item   `json:"items"`
-	Page     int      `json:"page"`
-	More     bool     `json:"more"`
-	Warnings []string `json:"warnings"`
+	Sources  []SourceResult `json:"sources"`
+	Items    []Item         `json:"items"`
+	Page     int            `json:"page"`
+	More     bool           `json:"more"`
+	Warnings []string       `json:"warnings"`
 }
 
 type References interface {
@@ -128,31 +138,67 @@ func (catalog Catalog) Sources() []Source {
 	return sources
 }
 
+// Resolve the entire selection before contacting any provider. A malformed
+// choice must never broaden the search or disclose the query to other sources.
+func (catalog Catalog) selectProviders(selection string) ([]Provider, error) {
+	if selection == "all" {
+		return catalog.Providers, nil
+	}
+	if selection == "" || strings.Count(selection, ",") >= len(catalog.Providers) {
+		return nil, ErrInvalid
+	}
+	available := make(map[string]Provider, len(catalog.Providers))
+	for _, p := range catalog.Providers {
+		available[p.Source().ID] = p
+	}
+	var selected []Provider
+	for id := range strings.SplitSeq(selection, ",") {
+		p, ok := available[id]
+		if !ok || id == "" || id == "all" {
+			return nil, ErrInvalid
+		}
+		selected = append(selected, p)
+		delete(available, id) // IDs must be unique.
+	}
+	return selected, nil
+}
+
 func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
-	out := Result{Items: []Item{}, Warnings: []string{}, Page: q.Page}
+	out := Result{Sources: []SourceResult{}, Items: []Item{}, Warnings: []string{}, Page: q.Page}
 	if !q.Valid() {
 		return out, ErrInvalid
 	}
-	var sources []Provider
-	compatible := false
-	for _, p := range catalog.Providers {
-		s := p.Source()
-		if q.Source != "all" && s.ID != q.Source {
-			continue
-		}
-		if q.License != "all" && !slices.Contains(s.Licenses, q.License) {
-			continue
-		}
-		compatible = true
-		if !s.Enabled {
-			if q.Source == s.ID {
-				return out, ErrSource
-			}
-			continue
-		}
-		sources = append(sources, p)
+	selected, err := catalog.selectProviders(q.Source)
+	if err != nil {
+		return out, err
 	}
-	if len(sources) == 0 {
+
+	type feed struct {
+		provider Provider
+		index    int
+		entries  []Candidate
+		more     bool
+		err      error
+	}
+	var feeds []feed
+	compatible := false
+	for i, p := range selected {
+		s := p.Source()
+		summary := SourceResult{ID: s.ID, Status: "unavailable"}
+		if q.License != "all" && !slices.Contains(s.Licenses, q.License) {
+			summary.Message = "This source does not offer the selected licence."
+		} else {
+			compatible = true
+			if !s.Enabled {
+				summary.Message = "This source is not enabled on this host."
+			} else {
+				summary.Status = "ok"
+				feeds = append(feeds, feed{provider: p, index: i})
+			}
+		}
+		out.Sources = append(out.Sources, summary)
+	}
+	if len(feeds) == 0 {
 		if compatible {
 			return out, ErrSource
 		}
@@ -160,37 +206,38 @@ func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
 	}
 	// Fixed per-source page lengths keep paging stable when a provider fails.
 	size := 10
-	if len(sources) > 1 {
+	if len(feeds) > 1 {
 		size = 4
 	}
-	type feed struct {
-		entries []Candidate
-		more    bool
-		err     error
-	}
-	feeds := make([]feed, len(sources))
 	var searches sync.WaitGroup
-	for i, p := range sources {
+	for i := range feeds {
+		f := &feeds[i]
 		searches.Go(func() {
 			deadline, cancel := context.WithTimeout(ctx, 7*time.Second)
 			defer cancel()
-			items, more, err := p.Search(deadline, q, size)
-			feeds[i] = feed{items, more, err}
+			query := q
+			query.Source = out.Sources[f.index].ID
+			if deadline.Err() != nil {
+				f.err = deadline.Err()
+				return
+			}
+			f.entries, f.more, f.err = f.provider.Search(deadline, query, size)
 		})
 	}
 	searches.Wait()
-	if ctx.Err() != nil {
-		return out, ErrOffline
-	}
 	var failures int
 	for i, f := range feeds {
-		if f.err != nil {
+		if f.err != nil || ctx.Err() != nil {
 			failures++
-			msg := " is temporarily unavailable."
+			summary := &out.Sources[f.index]
+			summary.Status = "error"
+			summary.Message = "Temporarily unavailable."
 			if errors.Is(f.err, ErrLimited) {
-				msg = " has reached its request limit. Try again later."
+				summary.Message = "Request limit reached. Try again later."
 			}
-			out.Warnings = append(out.Warnings, sources[i].Source().Name+msg)
+			// Transport errors can include keys and URLs. Expose only fixed text.
+			out.Warnings = append(out.Warnings, f.provider.Source().Name+" · "+summary.Message)
+			feeds[i].entries = nil
 		} else if f.more && q.Page < 20 {
 			out.More = true
 		}
@@ -201,41 +248,65 @@ func (catalog Catalog) Search(ctx context.Context, q Query) (Result, error) {
 		}
 		return out, ErrOffline
 	}
-	// Interleave providers so the first row is useful even with mixed results.
-	var pending []Candidate
+
+	// Take one eligible candidate per source per round, skipping duplicates
+	// and licence or shape mismatches before moving on to the next provider.
+	type preview struct {
+		candidate Candidate
+		index     int
+	}
+	var pending []preview
 	seen := make(map[string]bool)
-	for j := 0; j < size; j++ {
-		for i, f := range feeds {
-			if f.err != nil || j >= len(f.entries) {
-				continue
+	for range size {
+		before := len(pending)
+		for i := range feeds {
+			f := &feeds[i]
+			for len(f.entries) > 0 {
+				c := f.entries[0]
+				f.entries = f.entries[1:]
+				if !q.Matches(c) || seen[c.Original] {
+					continue
+				}
+				seen[c.Original] = true
+				c.Source = out.Sources[f.index].ID
+				c.Thumbnail, c.DataURL = "", ""
+				pending = append(pending, preview{c, f.index})
+				break
 			}
-			c := f.entries[j]
-			if !q.Matches(c) || seen[c.Original] {
-				continue
-			}
-			seen[c.Original] = true
-			c.Source = sources[i].Source().ID
-			pending = append(pending, c)
+		}
+		if len(pending) == before {
+			break
 		}
 	}
 	// Fetch only this page, never prefetch originals or future result pages.
 	var previews sync.WaitGroup
-	for i, c := range pending {
+	for i := range pending {
 		previews.Go(func() {
-			if thumb, err := catalog.Images.Preview(ctx, c); err == nil {
-				pending[i].Thumbnail = thumb
+			c := &pending[i].candidate
+			if thumb, err := catalog.Images.Preview(ctx, *c); err == nil {
+				c.Thumbnail = thumb
 			}
 		})
 	}
 	previews.Wait()
-	for _, c := range pending {
+	for _, p := range pending {
+		c := p.candidate
+		summary := &out.Sources[p.index]
 		if c.Thumbnail == "" {
+			summary.Message = "Some previews were unavailable."
 			continue
 		}
 		c.ID = catalog.References.Remember(c)
 		out.Items = append(out.Items, c.Item)
+		summary.Count++
 	}
 	if len(out.Items) < len(pending) {
+		for i, s := range out.Sources {
+			if s.Status == "ok" && s.Count == 0 && s.Message != "" {
+				out.Sources[i].Status = "error"
+				out.Sources[i].Message = "Previews could not be loaded."
+			}
+		}
 		out.Warnings = append(out.Warnings, "Some previews were unavailable. Try another page or source.")
 	}
 	return out, nil

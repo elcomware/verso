@@ -24,12 +24,7 @@ func (a Artwork) valid() bool {
 		return false
 	}
 	for size, setting := range a.Sizes {
-		switch size {
-		case "portrait", "square", "story", "wide", "landscape", "pin", "cover":
-		default:
-			return false
-		}
-		if !setting.valid() {
+		if !validFormat(size) || !setting.valid() {
 			return false
 		}
 	}

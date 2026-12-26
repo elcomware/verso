@@ -3,7 +3,7 @@ import { StepControl } from './StepControl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dice5, RefreshCcw, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { Preview } from '../Preview'
-import { families, formats, type Format, type Page, type Locale } from '../model'
+import { families, formatInfo, type Format, type Page, type Locale } from '../model'
 import { paint } from '../render'
 import { compose } from '../scene'
 import { measureCopy } from '../artGuard'
@@ -164,7 +164,7 @@ function Adjustments(props: Props) {
           checked={local}
           onChange={() => change(toggleSize(page, format))}
         />
-        Adjust only this size ({formats[format][2]})
+        Adjust only this size ({formatInfo(format)[2]})
       </label>
       {photo ? (
         <Slider name="Overlay" value={active.overlay} set={(overlay, g) => set({ overlay }, g)} />

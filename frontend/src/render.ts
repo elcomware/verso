@@ -4,7 +4,7 @@ import { artwork } from './art'
 import { treatment } from './artwork'
 import { protectCopy } from './artGuard'
 import { compose, drawScene } from './scene'
-import { type Format, type Page, type Locale, formats, accents } from './model'
+import { type Format, type Page, type Locale, formatInfo, accents } from './model'
 type Ctx = CanvasRenderingContext2D
 const images = new Map<string, Promise<HTMLImageElement>>()
 export function load(src: string) {
@@ -296,7 +296,7 @@ export async function paint(
   omit = '',
   backgroundProof = false,
 ) {
-  const [width, height] = formats[format]
+  const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
     p.logo === 'none'
       ? null

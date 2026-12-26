@@ -1,7 +1,7 @@
 import { legacyMark } from '../legacyMarks'
 import { drawCaptions } from '../captions'
 import type { Page, Project } from '../model'
-import { formats } from '../model'
+import { formatInfo } from '../model'
 import { paint } from '../render'
 import { compose, drawScene } from '../scene'
 import { localNamespace } from '../platform'
@@ -159,7 +159,7 @@ export function renderer() {
       v.currentTime = sought
       await wait
     }
-    const [w, h] = formats[p.format]
+    const [w, h] = formatInfo(p.format)
     dst.width = w * factor
     dst.height = h * factor
     const ctx = dst.getContext('2d')!,
@@ -181,7 +181,7 @@ export function renderer() {
       g,
       time,
       m,
-      Math.min(1, 1280 / Math.max(formats[p.format][0], formats[p.format][1])),
+      Math.min(1, 1280 / Math.max(formatInfo(p.format)[0], formatInfo(p.format)[1])),
     )
     return cover.toDataURL('image/jpeg', 0.84)
   }

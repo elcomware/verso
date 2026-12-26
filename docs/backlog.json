@@ -487,9 +487,9 @@
       "points": 3,
       "dependencies": "EW-015",
       "acceptance": "Store channel, placement, route, dimensions, safe zones, source and check date. An expired rule shows a warning and a custom size remains possible.",
-      "status": "Backlog",
-      "evidence": "Choose 12 named networks or Other independently of seven sizes in Templates, guided creation, canvas and motion. Confirm to apply to the design. Undo, reload, transfer, JSON and carousel manifest tested. Dated placement rules, expiry, route-specific safe areas and custom dimensions remain.",
-      "verification": "destinations.e2e.mjs, creation.e2e.mjs, studio.e2e.mjs, accounts.e2e.mjs and platform_test.go"
+      "status": "Done",
+      "evidence": "All 91 platform and preset pairs have a versioned manual or export guide. Monthly expiry warns without blocking custom sizes. Checked cancellation, safe margins, reload, video, ZIP and a decoded 900 × 1600 PNG. Studio margins are editorial guidance. Native preview checks remain with EW-073.",
+      "verification": "internal/project/formats_test.go, formats.test.mjs, custom-size.e2e.mjs, destinations.e2e.mjs, carousel.e2e.mjs, editorial.e2e.mjs, guided.e2e.mjs"
     },
     {
       "id": "EW-023",
@@ -2187,13 +2187,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 61,
+        "Backlog": 60,
         "Active": 0,
         "Review": 7,
         "Blocked": 9,
-        "Done": 58
+        "Done": 59
       },
-      "donePoints": 248
+      "donePoints": 251
     },
     "beforeLinux": {
       "sprints": 27,

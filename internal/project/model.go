@@ -52,18 +52,19 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
-	Schema       int       `json:"schema"`
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Revision     int64     `json:"revision"`
-	Updated      time.Time `json:"updated"`
-	Locale       string    `json:"locale"`
-	Format       string    `json:"format"`
-	Platform     string    `json:"platform,omitempty"`
-	Captions     *Captions `json:"captions,omitempty"`
-	CaptionsFr   *Captions `json:"captionsFr,omitempty"`
-	VideoProject bool      `json:"videoProject,omitempty"`
-	Pages        []Page    `json:"pages"`
+	Schema        int       `json:"schema"`
+	ID            string    `json:"id"`
+	Name          string    `json:"name"`
+	Revision      int64     `json:"revision"`
+	Updated       time.Time `json:"updated"`
+	Locale        string    `json:"locale"`
+	Format        string    `json:"format"`
+	Platform      string    `json:"platform,omitempty"`
+	PresetVersion *int      `json:"presetVersion,omitempty"`
+	Captions      *Captions `json:"captions,omitempty"`
+	CaptionsFr    *Captions `json:"captionsFr,omitempty"`
+	VideoProject  bool      `json:"videoProject,omitempty"`
+	Pages         []Page    `json:"pages"`
 }
 type Summary struct {
 	ID       string    `json:"id"`
@@ -84,9 +85,7 @@ func (p Project) Validate() error {
 	default:
 		return ErrInvalid
 	}
-	switch p.Format {
-	case "portrait", "square", "story", "wide", "landscape", "pin", "cover":
-	default:
+	if !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
 		return ErrInvalid
 	}
 	seen := map[string]bool{}

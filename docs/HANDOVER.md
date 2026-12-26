@@ -26,7 +26,7 @@ Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) be
 
 **Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
-Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 58 passed engineering acceptance, 61 remain in the backlog, seven require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 59 passed engineering acceptance, 60 remain in the backlog, seven require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 
 **Latest editor changes.** One New design route, shared photographic and editorial collections, 13 industry packs, eight editable graphic inserts, independent photo crop edges and a directional feather tool. Video has an explicit Text command, eight film choices and separate timed tracks for English and French. The six new background treatments keep the old saved style IDs valid.
 
@@ -42,7 +42,7 @@ Use the Openverse API directly through the Go media service. Surface per-source 
 
 The optional project platform is a design target. Never infer a publishing account from it. Preserve old files without this field. Keep draft changes outside the saved document until Apply and maintain the shared history across canvas and motion.
 
-Next continue the command audit and native acceptance work under EW-113, EW-115 and UX-11. Track the hardware and commercial gates separately. Follow up on EW-022 custom dimensions and dated platform rules, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
+Next continue the command audit and native acceptance work under EW-113, EW-115 and UX-11. Track the hardware and commercial gates separately. Follow up on EW-073 native platform previews, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
 
 ## Historical private alpha.4 checkpoint
 

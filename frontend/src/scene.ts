@@ -1,5 +1,6 @@
+import { layoutFormat } from './formats'
 import { readable, mix } from './brand'
-import { formats, accents, type Page, type Format, type Locale } from './model'
+import { formatInfo, accents, type Page, type Format, type Locale } from './model'
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from './layers'
 import { photoFrame, photoScale } from './geometry'
 type Ctx = CanvasRenderingContext2D
@@ -91,13 +92,13 @@ function typeset(item: Item, lang: Locale, banner: boolean) {
   item.h = item.rows.length * item.size * item.leading
 }
 export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
-  const [width, height] = formats[format],
+  const [width, height] = formatInfo(format),
     w = 1080,
     h = (height * w) / width,
     k = Math.min(1, h / 1000)
   const a = p.brand?.accent ?? accents[p.accent],
     fg = p.brand ? (p.light ? p.brand.ink : p.brand.paper) : p.light ? '#111722' : '#F9FBFF'
-  const banner = format === 'cover'
+  const banner = layoutFormat(format) === 'cover'
   const items = stack(p).map((l) => {
     const f = l.field
     const align = l.align ?? (f && f !== 'footer' ? p.align : 'left')

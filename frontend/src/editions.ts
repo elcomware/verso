@@ -1,3 +1,4 @@
+import { layoutFormat } from './formats'
 import clay from './photographs/clay.jpg?inline'
 import haven from './photographs/haven.jpg?inline'
 import dining from './photographs/catch.jpg?inline'
@@ -348,6 +349,7 @@ export const editions = [
 // Reflow the starter's untouched slots on resize. Preserve text, replacement
 // photographs, crop, colours and any geometry the designer has overridden.
 function slots(page: Page, format: Format): Layer[] {
+  format = layoutFormat(format)
   const layers = page.layers!
   const cover = format === 'cover'
   if (!cover && format !== 'landscape' && format !== 'wide') return layers

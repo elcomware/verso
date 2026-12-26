@@ -1,4 +1,4 @@
-import { formats, id, type Format, type Locale, type Page } from '../model.ts'
+import { formatInfo, id, type Format, type Locale, type Page } from '../model.ts'
 import { stack, type Layer } from '../layers.ts'
 import { contrast, mix, neutral } from '../brand.ts'
 
@@ -109,7 +109,7 @@ export function graphicLayers(
 ): Layer[] {
   const data = clean(name, values)
   if (!/^#[0-9a-f]{6}$/i.test(style.accent)) throw Error('Choose a six-digit accent colour.')
-  const [pw, ph] = formats[format]
+  const [pw, ph] = formatInfo(format)
   const width = 1080, height = width * ph / pw
   const [cw, ch] = ({
     'Progress bar': [900, 176],

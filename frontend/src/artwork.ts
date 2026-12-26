@@ -1,3 +1,4 @@
+import { validFormat } from './formats.ts'
 import type { Format, Page } from './model.ts'
 
 // Persisted IDs 0–11 and Solid (12) predate these second compositions.
@@ -195,9 +196,7 @@ export function validArtwork(a: Artwork) {
         typeof a.sizes === 'object' &&
         !Array.isArray(a.sizes) &&
         Object.entries(a.sizes).every(
-          ([format, t]) =>
-            ['portrait', 'square', 'story', 'wide', 'landscape', 'pin', 'cover'].includes(format) &&
-            valid(t),
+          ([format, t]) => validFormat(format) && !!t && valid(t),
         )))
   )
 }

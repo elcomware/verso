@@ -25,7 +25,7 @@ import {
   Settings2,
   Scan,
 } from 'lucide-react'
-import { type Page, type Locale, type Format, id, formats, accents } from './model'
+import { type Page, type Locale, type Format, id, formatInfo, accents } from './model'
 import { compose, type Item } from './scene'
 import { photo, fonts, load } from './render'
 import {
@@ -37,6 +37,8 @@ import { moveFolder } from './layerFolders'
 import { useLayerActions } from './layerActions'
 import { revise, update, stack, mark, inkAt, type Layer, type Emphasis } from './layers'
 import { Inline, type RangePair } from './Inline'
+import { guideInset } from './placement'
+import type { Platform } from './model'
 import './canvas.css'
 
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n))
@@ -53,6 +55,7 @@ type Args = {
   p: Page
   lang: Locale
   format: Format
+  platform: Platform
   change: (patch: Partial<Page>, record?: boolean, group?: symbol) => void
   cancelEdit: (group: symbol) => void
   closePanel: () => void
@@ -72,7 +75,7 @@ type Grab = {
 }
 type MarkKey = 'bold' | 'italic' | 'underline'
 
-export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, notify, inactive }: Args) {
+export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive }: Args) {
   const [, refresh] = useState(0)
   const [selection, pick] = useState(''),
     [typing, type] = useState(false),
@@ -94,7 +97,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   const item = scene.items.find((it) => it.l.id === selection),
     l = item?.l
   const z = scene.items.findIndex((it) => it.l.id === selection)
-  const [pixelWidth, pixelHeight] = formats[format]
+  const [pixelWidth, pixelHeight] = formatInfo(format)
   const selected = !!item && !inactive
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
   const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
@@ -502,7 +505,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
             })}
           </div>
         )}
-        {guides && <div className="safe-guide" />}
+        {guides && <div className="safe-guide" style={{inset:guideInset(platform,format)}} />}
         {snap[0] && <div className="snap vertical" />}
         {snap[1] && <div className="snap horizontal" />}
       </div>

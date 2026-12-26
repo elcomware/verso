@@ -14,7 +14,7 @@ import {
   Search,
 } from 'lucide-react'
 import { campaigns, campaignProject, campaignVideo } from './Campaigns'
-import { formats, type Format, type Locale, type Project } from '../model'
+import { formatInfo, type Format, type Locale, type Project } from '../model'
 import { mix } from '../brand'
 import { plans, type Plan } from '../plans'
 import { Preview } from '../Preview'
@@ -176,7 +176,7 @@ function PackDialog({
     () => (series ? campaignProject(item.name, format, locale, inverse) : packProject(item, asset)),
     [item, asset, series, format, locale, inverse],
   )
-  const [w, h] = formats[design.format],
+  const [w, h] = formatInfo(design.format),
     total = design.pages.length
   const allowed = canUse(item, currentPlan, rights.matrix)
   const coverEnabled =

@@ -45,7 +45,7 @@ import {
 } from 'lucide-react'
 import type { EditorProps } from './types'
 import { EditorHead, Popup, Rail, Tool, limit, type RailAction } from './CanvasView'
-import { clonePage, blankPage, id, formats, type Page } from '../model'
+import { clonePage, blankPage, id, formatInfo, type Page } from '../model'
 import { content, stack, update } from '../layers'
 import { photo } from '../render'
 import {
@@ -119,7 +119,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const rights=usePolicy()
   const { p, edit, notify, select } = x
   const track = p.locale === 'fr' ? p.captionsFr : p.captions
-  const [w, h] = formats[p.format],
+  const [w, h] = formatInfo(p.format),
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
   const [playing, play] = useState(false),

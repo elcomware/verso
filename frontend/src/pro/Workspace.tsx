@@ -699,7 +699,7 @@ function Projects({
     )
   const key = (p: Summary) => p.id + '-' + p.revision
   const rows: Summary[] = [
-    ...ordered.filter((p) => format === 'All formats' || dims[key(p)] === format),
+    ...ordered.filter((p) => format === 'All formats' || (format === 'custom' ? dims[key(p)]?.startsWith('custom-') : dims[key(p)] === format)),
     ...(demo && (format === 'All formats' || format === 'portrait')
       ? samples
           .filter(([id, name]) => match(name) && (!root || root.items.includes(id)))
@@ -851,6 +851,7 @@ function Projects({
               }}
             >
               <option>All formats</option>
+              <option value="custom">Custom sizes</option>
               {Object.entries(formats).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v[2]}

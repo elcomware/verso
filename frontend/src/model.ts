@@ -1,3 +1,5 @@
+import { validFormat, type Format } from './formats.ts'
+export { formats, formatInfo, type Format } from './formats.ts'
 import { validTrack, type Captions } from './captions.ts'
 import { type Timing, validTiming } from './timing.ts'
 import { neutral, withBrand, validBrand, validBackground, type Brand, type Background } from './brand.ts'
@@ -51,20 +53,11 @@ export type Project = Summary & {
   pages: Page[]
   format: Format
   platform?: Platform
+  presetVersion?: 1
   videoProject?: boolean
   captions?: Captions
   captionsFr?: Captions
 }
-export type Format = keyof typeof formats
-export const formats = {
-  portrait: [1080, 1350, 'Portrait', 'LinkedIn, Instagram'],
-  square: [1080, 1080, 'Square', 'Instagram, Facebook'],
-  story: [1080, 1920, 'Story', 'Reels, Shorts, TikTok'],
-  wide: [1200, 630, 'Link preview', 'Facebook, LinkedIn'],
-  landscape: [1920, 1080, 'Landscape', 'YouTube, X'],
-  pin: [1000, 1500, 'Pin', 'Pinterest'],
-  cover: [1584, 396, 'Cover', 'LinkedIn profile'],
-} as const
 export const families = [
   'Interlock',
   'Contour',
@@ -224,7 +217,8 @@ export function importProject(text: string): Project {
     !p ||
     ![1, 2].includes(p.schema) ||
     typeof p.name !== 'string' ||
-    !Object.hasOwn(formats, p.format) ||
+    !validFormat(p.format) ||
+    (p.presetVersion !== undefined && p.presetVersion !== 1) ||
     (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
     (p.captions !== undefined && !validTrack(p.captions)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||

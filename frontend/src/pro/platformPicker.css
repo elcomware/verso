@@ -137,3 +137,28 @@
 @media(max-width:370px) {
   .ss .sh-target label.sx > .platform-mark {display:none}
 }
+
+.platform-settings .size-mode {
+  display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:9px;background:#f1f2f1;
+}
+.tool-sheet .size-mode button {
+  color:#535b60;background:transparent;border:0;min-height:42px;font:600 14px DM,sans-serif;
+}
+.tool-sheet .size-mode button[aria-pressed=true] {
+  color:#17201e;background:white;box-shadow:0 1px 4px #1929211f;
+}
+.platform-settings .size-entry {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:end;gap:8px;
+}
+.tool-sheet .size-entry label {min-width:0;font-size:13px}
+.tool-sheet .size-entry button {min-height:44px;padding:0}
+.tool-sheet .size-entry input {
+  display:block;margin:5px 0 0;min-height:44px;width:100%;min-width:0;padding:6px 8px;background:white;
+  color:#18201e;border:1px solid #bdc6c3;font:500 16px Inter,sans-serif;font-variant-numeric:tabular-nums;
+}
+.tool-sheet .size-entry input[aria-invalid=true] {border-color:#a43925}
+.platform-settings .size-entry p {grid-column:1/-1}
+.platform-settings .placement-guide summary {cursor:pointer;font:600 14px/1.5 DM,sans-serif;padding:10px 0}
+.platform-settings .placement-guide p {margin-bottom:5px}
+.platform-settings [role=alert] {color:#853112;background:#fff5e7;border-radius:6px;padding:9px 10px}
+.tool-sheet .platform-settings footer button:disabled {opacity:.45;cursor:default}

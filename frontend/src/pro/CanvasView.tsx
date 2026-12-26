@@ -86,9 +86,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { type EditorProps } from './types'
+import { targetOf as guideTarget } from '../placement'
 import { useCanvas } from '../Canvas'
 import { type Layer, stack, update, revise } from '../layers'
-import { type Page, formats, clonePage, blankPage } from '../model'
+import { type Page, formatInfo, clonePage, blankPage } from '../model'
 import { paint } from '../render'
 import { Preview } from '../Preview'
 import { projectSaveMessage } from '../platform'
@@ -538,7 +539,7 @@ function Inspector({
 }) {
   const it = a.item,
     { w, h } = a.scene,
-    [pw, ph] = formats[x.p.format]
+    [pw, ph] = formatInfo(x.p.format)
   const pg = x.p.pages[x.i] || x.p.pages[0]
   if (!it)
     return (
@@ -853,7 +854,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
-  const [pw, ph] = formats[p.format],
+  const [pw, ph] = formatInfo(p.format),
     ratio = pw / ph
   const [docked, dock] = useState(innerWidth <= 1100)
   const [panel, setPanel] = useState(innerWidth > 1100 ? 'Layers' : ''),
@@ -884,6 +885,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     p: pg,
     lang: p.locale,
     format: p.format,
+    platform: guideTarget(p),
     change,
     cancelEdit: x.cancelEdit || x.undo,
     closePanel: () => {

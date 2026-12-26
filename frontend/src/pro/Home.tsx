@@ -27,7 +27,7 @@ import {
 import type { Nav } from './types'
 import { Art, gallery, covers, stock } from './Art'
 import { Network, Dialog } from './UI'
-import { type Summary, type Project, type Platform, type Format, type Locale, formats, importProject } from '../model'
+import { type Summary, type Project, type Platform, type Format, type Locale, formats, formatInfo, importProject } from '../model'
 import { request } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
@@ -356,7 +356,7 @@ export function Home({
                 {current?.pages.length || (sample ? 5 : '…')}{' '}
                 {current?.pages.length === 1 ? 'page' : 'pages'} <i />
                 {current
-                  ? formats[current.format][2] + ' ' + fmt(current).toLowerCase()
+                  ? formatInfo(current.format)[2] + ' ' + fmt(current).toLowerCase()
                   : sample
                     ? 'Instagram carousel'
                     : 'Design'}
@@ -647,7 +647,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
         notify('Unable to duplicate this design.')
       }
   }
-  const [w, h] = formats[format]
+  const [w, h] = formatInfo(format)
   const includeEditorial = !only && (tab === 0 || editorialOnly) && !category &&
     (genre === 'All formats' || genre === 'Image') && editorialMatches(term).length > 0
   const targetPicker = (

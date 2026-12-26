@@ -36,7 +36,7 @@ import { Dialog } from './UI'
 import { photos } from '../editions'
 import { fonts } from '../render'
 import { neutral, type Brand, validBrand } from '../brand'
-import { formats, platforms, type Platform, type Format, type Project } from '../model'
+import { formats, formatInfo, platforms, type Platform, type Format, type Project } from '../model'
 import { deliver } from '../export'
 import { Preview } from '../Preview'
 import {
@@ -246,7 +246,7 @@ function Workspace({
     [design, usesDeck, channels[0]],
   )
   const pick = Math.min(page, project.pages.length - 1)
-  const size = formats[format]
+  const size = formatInfo(format)
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
   const ready = canUse(pack, currentPlan,rights.matrix)
   const issue = !ready

@@ -1,7 +1,8 @@
+import { ruleFor, targetOf } from './placement'
 import { frameClock, layersAt } from './timing'
 import { prepareMarks } from './legacyMarks'
 import { captionProblem, drawCaptions } from './captions'
-import { formats, type Project } from './model'
+import { formatInfo, type Project } from './model'
 import { paint, renderBlob } from './render'
 import { saveBlob } from './platform'
 
@@ -19,7 +20,7 @@ async function video(p: Project, progress: (t: string) => void) {
     throw Error(
       'MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.',
     )
-  const [width, height] = formats[p.format]
+  const [width, height] = formatInfo(p.format)
   const clock = frameClock(p.pages)
   const rate = Math.max(...clock.cuts.map((cut) => cut.fps))
   const constant = clock.cuts.every((cut, i) =>
@@ -146,7 +147,8 @@ export async function deliver(
       })
     }
     files['manifest.json'] = strToU8(
-      JSON.stringify({ version: 1, locale: p.locale, platform: p.platform, format: p.format, pages }, null, 2),
+      JSON.stringify({ version: 1, locale: p.locale, platform: p.platform, format: p.format,
+        guide: ruleFor(targetOf(p), p.format, p.pages.length), pages }, null, 2),
     )
     blob = new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/zip' })
   } else if (kind === 'pdf') {

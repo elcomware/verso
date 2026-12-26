@@ -1,6 +1,6 @@
 import { technologyArt } from './technologyArt'
 import { includesPlan, type Plan } from '../plans'
-import { blankPage, createProject, formats, type Page, type Project, type Format } from '../model'
+import { blankPage, createProject, formatInfo, type Page, type Project, type Format } from '../model'
 import { neutral, mix, type Brand } from '../brand'
 import { photos } from '../editions'
 import type { Layer } from '../layers'
@@ -524,7 +524,7 @@ function graphic(input: Design) {
   } else {
     const height = 0.56 / rows.length,
       max = Math.max(...rows.map((r) => Number(r.detail) || 0), 1)
-    const ratio = formats[format][0] / formats[format][1]
+    const ratio = formatInfo(format)[0] / formatInfo(format)[1]
     if (kind === 'Steps' && rows.length > 1)
       layers.push(
         block(

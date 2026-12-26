@@ -1,3 +1,4 @@
+import { layoutFormat } from '../formats'
 import { neutral } from '../brand'
 import { photos } from '../editions'
 import type { Layer, Field } from '../layers'
@@ -252,6 +253,7 @@ export function editorialMatches(term: string) {
 }
 
 export function editorialPage(c: Campaign, format: Format, light: boolean): Page {
+  format = layoutFormat(format)
   const [ink, paper, accent] = c.palette
   const p: Page = {
     ...blankPage({ ...neutral, ink, paper, accent }),

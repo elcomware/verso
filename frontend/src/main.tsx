@@ -30,7 +30,7 @@ import {
   createProject,
   importProject,
   templates,
-  formats,
+  formatInfo,
   accents,
   type Project,
   type Summary,
@@ -51,6 +51,7 @@ import { Landing } from './pro/Landing'
 import { Workspace } from './pro/Workspace'
 import { MediaPicker } from './pro/Media'
 import { Stock } from './pro/Stock'
+import { presetVersion } from './placement'
 import { PlatformSettings, targetOf, type Target } from './pro/PlatformPicker'
 import { ToolDrawer } from './pro/ToolDrawer'
 import { CanvasView } from './pro/CanvasView'
@@ -171,7 +172,7 @@ function Studio() {
     pg = p.pages[i],
     lang = p.locale,
     copy = pg[lang],
-    fmt = formats[p.format]
+    fmt = formatInfo(p.format)
   const opened = useRef('')
   useEffect(() => {
     if (!ready || (view !== 'canvas' && view !== 'motion')) return
@@ -628,12 +629,13 @@ function Studio() {
       case 'Resize':
         return target && (
           <PlatformSettings
+            locale={lang}
             value={target}
             set={setTarget}
             pages={p.pages.length}
             apply={() => {
               if (target.format !== p.format || p.platform !== target.platform)
-                edit({ ...target, pages: candidate.pages })
+                edit({ ...target, presetVersion, pages: candidate.pages })
               open(false)
             }}
           />

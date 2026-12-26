@@ -4,7 +4,7 @@ import { logoRisks, visibleArtwork, contrastFix } from '../brandChecks'
 import { measureCopy } from '../artGuard'
 import { needsMark } from '../legacyMarks'
 import { update, type Layer } from '../layers'
-import { formats, type Format, type Locale, type Page } from '../model'
+import { formatInfo, type Format, type Locale, type Page } from '../model'
 import { load, paint } from '../render'
 import { compose } from '../scene'
 import './brandChecks.css'
@@ -44,7 +44,7 @@ async function check(page: Page, format: Format, locale: Locale) {
         layer: mark.l,
         message: fr ? 'Logo entièrement transparent.' : 'This logo is fully transparent.',
       })
-    for (const risk of logoRisks(scene, page.logo, formats[format][0], source)) {
+    for (const risk of logoRisks(scene, page.logo, formatInfo(format)[0], source)) {
       const { size, minimum, layer, edge, neighbour } = risk
       const px = Math.ceil(risk.clearance - 1e-6)
       const messages: string[] = []

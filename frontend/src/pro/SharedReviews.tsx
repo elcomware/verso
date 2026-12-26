@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Download, RefreshCw } from 'lucide-react'
+import { formatInfo, type Project } from '../model'
+import { saveBlob, studioFetch, workspaceProject } from '../platform'
+import { Preview } from '../Preview'
+import { paint } from '../render'
+import { usePolicy } from '../Policy'
+import { Dialog } from './UI'
+import type { EditorProps } from './types'
+import './sharedReviews.css'
+
+const api = '/api/account/reviews'
+type Item = {
+  id: string
+  owner: string
+  recipient: string
+  project: string
+  name: string
+  revision: number
+  expiresAt: string
+  pages: {id: string; number: number; download: boolean}[]
+}
+
+export function SharePages({x, back, close}: {x: EditorProps; back: () => void; close: () => void}) {
+  const doc = x.p
+  const permitted = usePolicy().enabled('export.jpg','Free')
+  const [recipient, setEmail] = useState('')
+  const [hours, setHours] = useState(24)
+  const [busy, wait] = useState(false)
+  const [error, fail] = useState('')
+  const [selected, set] = useState<Record<string,boolean>>({[doc.pages[0].id]:false})
+  const lock = useRef(false)
+  const count = Object.keys(selected).length
+  const t = (en: string, fr: string) => doc.locale === 'fr' ? fr : en
+
+  async function grant() {
+    if (lock.current || !count || count > 4 || !recipient.trim()) return
+    lock.current = true
+    wait(true)
+    fail('')
+    const changed = t('The draft changed. Sync again before sharing.', 'Le projet a changé. Synchronisez-le avant de le partager.')
+    try {
+      const path = workspaceProject(doc.id)
+      const [local, pair] = await Promise.all([studioFetch(path),studioFetch(path+'/revisions')])
+      if (!local.ok || !pair.ok) throw Error(changed)
+      const saved: Project = await local.json()
+      const {dirty,behind,cloud,local:revision} = await pair.json()
+      if (dirty || behind || revision !== x.lastRevision?.() || saved.revision !== revision ||
+          saved.id !== doc.id || saved.pages.some(p => p.edition === 'account-brand')) throw Error(changed)
+      // Render the persisted copy. Editor-only overlays and unselected pages
+      // never become part of the payload.
+      const pages = []
+      const [w,h] = formatInfo(saved.format)
+      for (const page of saved.pages) {
+        if (!Object.hasOwn(selected,page.id)) continue
+        const canvas = document.createElement('canvas')
+        await paint(canvas,page,saved.format,saved.locale,Math.min(1,640/Math.max(w,h)))
+        const preview = canvas.toDataURL('image/jpeg',0.84)
+        let original: string | undefined
+        if (permitted && selected[page.id]) {
+          await paint(canvas,page,saved.format,saved.locale)
+          original = canvas.toDataURL('image/jpeg',0.94)
+        }
+        pages.push({id: page.id,preview,original})
+      }
+      if (pages.length !== count || x.lastRevision?.() !== revision) throw Error(changed)
+      const body = JSON.stringify({project:doc.id,revision:cloud,recipient:recipient.trim(),hours,pages})
+      if (new Blob([body]).size > 12*1024*1024)
+        throw Error(t('Choose fewer downloads. This review exceeds 12 MiB.', 'Choisissez moins de téléchargements. Limite de 12 Mio.'))
+      const response = await studioFetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body})
+      if (response.status===409) throw Error(changed)
+      if (!response.ok) throw Error(t('Check the reviewer’s Studio email and your sharing permissions.', 'Vérifiez l’adresse du compte Studio et vos droits de partage.'))
+      close()
+      x.notify(t('Review shared','Aperçus partagés'))
+    } catch (e) {
+      fail(e instanceof Error && !(e instanceof TypeError) ? e.message : t('Check your connection and try again.', 'Vérifiez votre connexion et réessayez.'))
+    } finally {lock.current=false;wait(false)}
+  }
+
+  return <form className="ps-consent share-pages" onSubmit={e=>{e.preventDefault();void grant()}}>
+    <button disabled={busy} type="button" onClick={back}><ArrowLeft size={16}/>{t('Back to sync','Retour à la synchronisation')}</button>
+    <label>{t('Reviewer email','E-mail de la personne invitée')}
+      <input type="email" required autoComplete="off" value={recipient} disabled={busy} onChange={e=>setEmail(e.target.value)}/>
+    </label>
+    <label>{t('Access duration','Durée de l’accès')}
+      <select value={hours} disabled={busy} onChange={e=>setHours(Number(e.target.value))}>
+        <option value={1}>1 h</option><option value={24}>24 h</option><option value={168}>{t('7 days','7 jours')}</option>
+      </select>
+    </label>
+    <p>{t('Select up to four still previews. Downloads include a full-size JPEG. No layers or source files are shared.', 'Choisissez jusqu’à quatre aperçus fixes. Les téléchargements incluent un JPEG en pleine résolution. Les calques et fichiers sources restent privés.')}</p>
+    <fieldset disabled={busy}>
+      {doc.pages.map((p,i) => {
+        const included = Object.hasOwn(selected,p.id)
+        return <div key={p.id}>
+          <Preview p={p} format={doc.format} lang={doc.locale} scale={0.12}/>
+          <label><input type="checkbox" aria-label={t('Share page ','Partager la page ')+(i+1)}
+            checked={included} disabled={!included && count>=4} onChange={e=>{
+              const next = {...selected}
+              if (e.target.checked) next[p.id]=false
+              else delete next[p.id]
+              set(next)
+            }}/>Page {i+1}</label>
+          {permitted && included && <label><input type="checkbox" aria-label={t('Allow download ','Autoriser le téléchargement ')+(i+1)}
+            checked={selected[p.id]} onChange={e=>set({...selected,[p.id]:e.target.checked})}/>{t('Allow download','Autoriser le téléchargement')}</label>}
+        </div>
+      })}
+    </fieldset>
+    <p>{t('The reviewer needs a Studio account. Manage access in Projects → Shared with me. No email is sent.', 'Un compte Studio est requis. Gérez l’accès dans Projets → Partagés avec moi. Aucun e-mail ne sera envoyé.')}</p>
+    {error && <p role="alert">{error}</p>}
+    <button className="ps-allow" disabled={busy || !count || !recipient.trim()} type="submit">{busy?t('Sharing…','Partage…'):t('Grant access','Accorder l’accès')}</button>
+  </form>
+}
+
+export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
+  const [items, set] = useState<Item[]>([])
+  const [selected, choose] = useState('')
+  const [confirm, ask] = useState('')
+  const [index, page] = useState(0)
+  const [epoch, refresh] = useState(0)
+  const [error, fail] = useState('')
+  const [busy, wait] = useState(false)
+  const [image, show] = useState<{key:string;src:string}>()
+  const t = (en:string, french:string) => fr ? french : en
+  const unavailable = t('Access unavailable. Refresh the list or check your connection.', 'Accès indisponible. Actualisez la liste ou vérifiez votre connexion.')
+  const active = items.find(r => r.id===selected)
+  const current = active?.pages[index]
+  const base = active && current ? api+'/'+encodeURIComponent(active.id)+'/'+encodeURIComponent(current.id) : ''
+
+  useEffect(() => {
+    let live=true
+    let request = 0
+    async function update() {
+      const id=++request
+      try {
+        const r=await studioFetch(api,{cache:'no-store'})
+        if (!r.ok) throw Error()
+        const rows: Item[] = await r.json()
+        if (!live || id!==request) return
+        const open=rows.filter(r=>Date.parse(r.expiresAt)>Date.now())
+        set(open)
+        if (selected && !open.some(r=>r.id===selected)) {
+          choose('')
+          show(undefined)
+        }
+      } catch {
+        if (live && id===request) {
+          set([])
+          choose('')
+          show(undefined)
+          fail(unavailable)
+        }
+      }
+    }
+    void update()
+    const timer = setInterval(()=>{if (!document.hidden) void update()},20000)
+    function visible() {
+      if (document.hidden) {choose('');show(undefined)}
+      else void update()
+    }
+    document.addEventListener('visibilitychange',visible)
+    return () => {live=false;clearInterval(timer);document.removeEventListener('visibilitychange',visible)}
+  },[epoch,selected])
+  useEffect(() => {
+    if (!items.length) return
+    const until=Math.min(...items.map(r=>Date.parse(r.expiresAt)))
+    const timer=setTimeout(()=>{
+      set(old=>old.filter(r=>Date.parse(r.expiresAt)>Date.now()))
+      show(undefined)
+      refresh(k=>k+1)
+    },Math.max(0,until-Date.now()))
+    return ()=>clearTimeout(timer)
+  },[items])
+  useEffect(()=>{
+    if (!base) return
+    let live=true
+    async function load(){
+      const r=await studioFetch(base+'/preview',{cache:'no-store'})
+      if(!r.ok)throw Error()
+      const data=await r.json()
+      if(!data.image.startsWith('data:image/jpeg;base64,'))throw Error()
+      if(live)show({key:base,src:data.image})
+    }
+    load().catch(()=>{if(live) {show(undefined);fail(unavailable)}})
+    return ()=>{live=false}
+  },[base,epoch])
+
+  async function revoke(id:string) {
+    wait(true)
+    try {
+      const r=await studioFetch(api+'/'+encodeURIComponent(id),{method:'DELETE'})
+      if(!r.ok)throw Error()
+      set(old=>old.filter(r=>r.id!==id))
+      ask('')
+      refresh(k=>k+1)
+    } catch { fail(unavailable) }
+    finally {wait(false)}
+  }
+  async function download() {
+    if (!active || !current?.download || busy) return
+    wait(true)
+    try {
+      const r=await studioFetch(base+'/original',{cache:'no-store'})
+      if(!r.ok || Date.parse(active.expiresAt)<=Date.now()) throw Error()
+      const {image} = await r.json()
+      if(!image.startsWith('data:image/jpeg;base64,')) throw Error()
+      const data=Uint8Array.from(atob(image.split(',')[1]), c=>c.charCodeAt(0))
+      await saveBlob(new Blob([data],{type:'image/jpeg'}),'Review-page-'+current.number+'.jpg')
+    } catch {fail(unavailable)}
+    finally {wait(false)}
+  }
+  const reload=()=>{
+    fail('')
+    show(undefined)
+    refresh(k=>k+1)
+  }
+  const refreshButton=<button className="sb" disabled={busy} onClick={reload}><RefreshCw size={15}/>{t('Refresh reviews','Actualiser les partages')}</button>
+  return <section className="shared-reviews">
+    <div className="sx"><h2>{t('Private reviews','Partages privés')}</h2>{refreshButton}</div>
+    {error && !active && <p role="alert">{error}</p>}
+    {items.map(r=>{
+      const owner = r.owner===email
+      return <article key={r.id}>
+        <div><b>{r.name}</b>
+          <small>{owner?t('Shared with ','Partagé avec ')+r.recipient:t('From ','De ')+r.owner} · #{r.revision}</small>
+          <small>{t('Expires ','Expire le ')+new Date(r.expiresAt).toLocaleString(fr?'fr':'en-GB')}</small>
+        </div>
+        {owner ? confirm===r.id ? <>
+          <button disabled={busy} className="sb" onClick={()=>ask('')}>{t('Cancel','Annuler')}</button>
+          <button disabled={busy} className="sb dark" onClick={()=>revoke(r.id)}>{t('Confirm revocation','Confirmer le retrait')}</button>
+        </> : <button className="sb" onClick={()=>ask(r.id)}>{t('Revoke access','Retirer l’accès')}</button>
+        : <button className="sb" onClick={()=>{page(0);fail('');choose(r.id)}}>{t('Review ','Voir ')+r.name}</button>}
+      </article>
+    })}
+    {active && current && <Dialog title={active.name} close={()=>{choose('');show(undefined);fail('')}} width={595}>
+      <div className="shared-proof">
+        <div>{active.owner} · #{active.revision}</div>
+        <div className="sx">{active.pages.map((p,i)=>
+          <button key={p.id} className={'sb'+(index===i?' dark':'')} aria-pressed={index===i} onClick={()=>{fail('');page(i)}}>Page {p.number}</button>)}
+        </div>
+        {image?.key===base && <img src={image.src} alt={'Page '+current.number}/>}
+        {error && <p role="alert">{error}</p>}
+        <div className="sx">{refreshButton}
+          {current.download && <button className="sb" disabled={busy} onClick={download}><Download size={15}/>{t('Download page ','Télécharger la page ')+current.number}</button>}
+        </div>
+      </div>
+    </Dialog>}
+  </section>
+}

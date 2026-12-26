@@ -1,3 +1,4 @@
+import { SharedReviews } from './SharedReviews'
 import {usePolicy} from '../Policy'
 import './creation.css'
 import { FilmStarters } from './FilmStarters'
@@ -637,6 +638,7 @@ function Tabs({
   )
 }
 function Projects({
+  accountStatus,
   projects,
   workspace,
   go,
@@ -650,7 +652,7 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'go' | 'open' | 'start' | 'notify'> & {
+}: Pick<WorkProps, 'workspace' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus'> & {
   projects: Summary[]
   importFile: () => void
   stars: string[]
@@ -660,6 +662,7 @@ function Projects({
   settings: () => void
   trash: (id: string) => void
 }) {
+  const {fr} = usePolicy()
   const [folders, save] = useStored<Folder[]>(workspace + '.folders', initialFolders)
   const [tab, T] = useState('All projects'),
     [folder, F] = useState(''),
@@ -819,6 +822,8 @@ function Projects({
         value={tab}
         select={(t) => reset(t)}
       />
+      {tab === 'Shared with me' && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
+        <SharedReviews email={accountStatus.email} fr={fr}/>}
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>Open a shared design</h2>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Cloud, CloudCheck, CloudOff, RefreshCw } from 'lucide-react'
 import { studioFetch } from '../platform'
 import type { EditorProps } from './types'
+import { SharePages } from './SharedReviews'
 import { RevisionReview } from './RevisionReview'
 import type { AudioKind, AudioTransfer } from './sourceTransfer'
 import './projectSync.css'
@@ -13,6 +14,7 @@ interface Consent {
   bytes: number
 }
 export function ProjectSync({ x, close }: { x: EditorProps; close: () => void }) {
+  const [sharing, share] = useState(false)
   const [review, compare] = useState(false)
   const [data, set] = useState<Consent>()
   const [revoked, disable] = useState(false)
@@ -134,6 +136,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
   }
   const trackName = (kind: AudioKind) =>
     kind === 'voice' ? (fr ? 'Voix' : 'Voice') : fr ? 'Bande-son' : 'Soundtrack'
+  if (sharing) return <SharePages x={x} back={() => share(false)} close={close}/>
   if (review) return <RevisionReview x={x} close={close} back={() => compare(false)} />
   return (
     <section className="ps-consent" aria-label="Project storage">
@@ -231,6 +234,10 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                   {progress && <span role="status">{progress}</span>}
                 </details>
               )}
+              {data.state === 'synced' && !revoked && !x.p.pages.some(p => p.edition === 'account-brand') &&
+                <button disabled={saving} onClick={() => share(true)}>
+                  {fr ? 'Partager des pages' : 'Share selected pages'}
+                </button>}
               <button disabled={saving || revoked} onClick={() => compare(true)}>
                 {data.state === 'conflict'
                   ? fr ? 'Comparer les versions' : 'Compare versions'

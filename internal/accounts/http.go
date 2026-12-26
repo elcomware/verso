@@ -109,6 +109,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	projectRoute := r.URL.Path == "/v1/projects" || strings.HasPrefix(r.URL.Path, "/v1/projects/")
+	reviewRoute := r.URL.Path == "/v1/reviews" || strings.HasPrefix(r.URL.Path, "/v1/reviews/")
 	route := r.Method + " " + r.URL.Path
 	switch route {
 	case "POST /v1/auth/request":
@@ -133,7 +134,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:
-		if !projectRoute {
+		if !projectRoute && !reviewRoute {
 			fail(404, "Unknown account route.")
 			return
 		}
@@ -159,9 +160,13 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.policy(w, r, u, fail)
 		return
 	}
-	if projectRoute {
+	if projectRoute || reviewRoute {
 		if !s.projectSync {
 			fail(403, "Project storage is disabled on this account service.")
+			return
+		}
+		if reviewRoute {
+			s.reviews(w, r, u, hash, fail)
 			return
 		}
 		s.projects(w, r, u, fail)

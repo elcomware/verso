@@ -237,6 +237,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.workspaceAPI(w, r)
 		return
 	}
+	if path == reviewsPrefix || strings.HasPrefix(path, reviewsPrefix+"/") {
+		b.reviews(w, r)
+		return
+	}
 	if path == "/api/account/collection" {
 		b.collection(w, r)
 		return

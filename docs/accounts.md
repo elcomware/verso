@@ -31,6 +31,14 @@ Each comparison shows the signed-in owner, time and rendered pages on this devic
 
 Open **Version history** on a synced project to view older saved versions. **Restore this version** creates a new revision after confirmation. It restores the project document, including its review comments. It does not roll back external originals or a private scratchpad. This is a single-owner history, so it identifies the account, without attributing changes to individual devices or team members. Archive storage starts with the current head during upgrade. The private host retains prior documents until project deletion. Allow for the disk space of the full revisions, including embedded media.
 
+### Sharing selected pages privately
+
+On the private account pilot, both people need their own verified Studio accounts. The creator enables sync and saves the project, then opens **Project options → Sync project → Share selected pages**. Enter the existing reviewer's Studio email, choose up to four pages and set the expiry to one hour, one day or one week. The invitation appears inside Studio. This flow sends no email.
+
+**Projects → Shared with me** lists received invitations and lets the creator revoke access. Each preview is a flattened JPEG up to 640 pixels on its longest edge. The separate download choice starts off on each page. If enabled and the owner's current plan permits JPEG export, it allows a full-size rendered JPEG. Layers, project files and original recordings stay private. Private account-brand projects cannot be shared here.
+
+The service checks access on each request. Revocation, expiry, deletion and a new account revision end access. A visible tab checks the list every 20 seconds and clears the displayed preview when hidden. A recipient can still keep a screenshot or a previously saved file. Invitations grant no editing or scheduling rights.
+
 ### Video and audio originals
 
 After enabling document sync, reopen **Sync project → Video and audio files**. Upload the original videos or the soundtrack separately. Use **Restore** on the other device with the same synced project. This sends complete source files, including unused footage, metadata and sound. Obtain permission for those files first. Split cuts share a single upload. Restore skips local originals. The soundtrack and voice have separate slots. Gain, mute, placement, trims and fades travel with each recording. Confirm permission in Audio, then review the file and confirm sending the full recording separately in Sync project. Cancelling leaves it local. Older soundtracks restore without presuming recording rights.

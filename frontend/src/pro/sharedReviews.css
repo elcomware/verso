@@ -1,0 +1,19 @@
+.share-pages {max-height:72dvh;overflow:auto;overscroll-behavior:contain;padding:2px}
+.share-pages label {display:grid;gap:4px;min-width:0;font-size:13px}
+.share-pages input[type=email],.share-pages select {
+  min-width:0;box-sizing:border-box;width:100%;color:inherit;background:var(--ef);
+  border:1px solid var(--em);border-radius:6px;min-height:42px;padding:8px
+}
+.share-pages fieldset {border:0;margin:0;padding:0;min-width:0}
+.share-pages fieldset>div {display:grid;grid-template-columns:72px 1fr;gap:2px 10px;padding-block:6px;border-block-start:1px solid var(--em)}
+.share-pages fieldset label {display:flex;align-items:center;gap:6px;min-height:40px}
+.share-pages fieldset input {width:18px;height:18px;flex:none}
+.share-pages fieldset canvas {width:72px;height:78px;object-fit:contain;grid-row:1 / span 2}
+.shared-reviews article,.shared-reviews .sx,.shared-proof .sx {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.shared-reviews article {border-top:1px solid var(--line);padding:12px 0;margin-top:10px}
+.shared-reviews article > div {margin-right:auto}
+.shared-reviews article small {display:block;margin-top:5px}
+.shared-reviews article,.shared-reviews .sb,.shared-proof {overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.shared-proof {display:grid;gap:12px}
+.shared-proof img {width:100%;height:auto;max-height:50dvh;object-fit:contain}
+.shared-reviews .sb,.shared-proof .sb {min-height:42px;height:auto}

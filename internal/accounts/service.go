@@ -137,7 +137,7 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
  CREATE TABLE IF NOT EXISTS account_projects(
   account TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, revision INTEGER NOT NULL,
   document BLOB, PRIMARY KEY(account,id));
- CREATE TABLE IF NOT EXISTS grants(scope TEXT NOT NULL, account TEXT NOT NULL REFERENCES accounts(id), reference TEXT NOT NULL, PRIMARY KEY(scope,account), UNIQUE(scope,reference));` + sourceSchema + revisionSchema)
+ CREATE TABLE IF NOT EXISTS grants(scope TEXT NOT NULL, account TEXT NOT NULL REFERENCES accounts(id), reference TEXT NOT NULL, PRIMARY KEY(scope,account), UNIQUE(scope,reference));` + sourceSchema + revisionSchema + reviewSchema)
 	if err != nil {
 		return nil, err
 	}

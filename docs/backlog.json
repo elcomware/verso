@@ -974,8 +974,9 @@
       "points": 5,
       "dependencies": "EW-048, EW-053",
       "acceptance": "An expiring invite grants one project and selected previews. Revocation blocks further server access and original downloads remain separately controlled.",
-      "status": "Backlog",
-      "evidence": "No scoped, expiring project invite or separate original download policy."
+      "status": "Done",
+      "evidence": "Two signed-in accounts shared selected pages of one synced revision. The creator controls full-size JPEG downloads page by page. The service strips metadata, checks current export permission and ends access on revocation, expiry, deletion or replacement. Private brand projects are excluded.",
+      "verification": "Go account and bridge tests, native request integration and vet. private-reviews.e2e.mjs ran two local clients in Chromium at 1366 and 360 px. Checked withheld pages, 404 after revocation, a 640 px preview, a permitted 1080 × 1350 JPEG and simulated client expiry. No real email."
     },
     {
       "id": "EW-058",
@@ -2214,13 +2215,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 38,
+        "Backlog": 37,
         "Active": 0,
         "Review": 9,
         "Blocked": 9,
-        "Done": 79
+        "Done": 80
       },
-      "donePoints": 339
+      "donePoints": 344
     },
     "beforeLinux": {
       "sprints": 27,

@@ -1,6 +1,6 @@
 # Public edition sprint · 2026-12-26
 
-Turn the seven approved designs into a working Linux and web edition with editable projects, guided creation and reusable images.
+Deliver one adaptive editor with direct native Home, a web landing page, guided creation, reliable photo imports and four account plans.
 
 These checks extend the [135-story baseline](scrum-audit.md). Product review and engineering checks are separate. Test Android, Linux x64 and web privately.
 
@@ -14,13 +14,13 @@ These checks extend the [135-story baseline](scrum-audit.md). Product review and
 | UX-06 | Reusable brand kits | Review | Apply a logo, colours and type to selected pages. Check the result against 06-Brand-Kit and verify neutral defaults in blank projects. | Saved defaults now apply via Templates, Create, search and Text to carousel. Single-page and whole-design themes, transfer, neutral reset and preserved originals passed. Review selected subsets in Brand kits. |
 | UX-07 | Planner and reminders | Review | Compare 07-Planner, preview by channel, switch dates and filters, reschedule, cancel and confirm a manual handoff. Require approval before posting. | Planner, reminders, date changes, manual handoff and cancellation passed locally. The demo feed is labelled. No third-party delivery was attempted. |
 | UX-08 | Guided creation and packs | Done | Try 10 starters, 8 categories, Infographic and Carousel. Turn steps into editable procedures and workflows. Filter packs by industry and speciality. | All eight groups and twelve entry points worked. Saved all nine diagrams. Tested Education and Admissions filtering, workflow generation and a reordered four-step carousel with owner details. |
-| UX-09 | Stock image imports | Review | Choose one, several or all available APIs. See result counts, origin, licence and failures for each. Verify offline reuse and credits after restart. | Openverse-only live import preserved both captions on reload. Direct Commons and Art Institute were unavailable. Pexels and Pixabay need keys. Tested partial failures with fixtures. |
-| UX-10 | Shared subscription access | Blocked | Check Free, Starter and Pro pack access on desktop, web and mobile with one account. Confirm access after downgrade. | Guest isolation, project consent and same-account handoff passed in private fixtures. Live billing, Starter mapping, downgrade and physical restoration remain open. |
-| UX-11 | Linux and web acceptance | Review | Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences. | 23 browser suites and 196 layout cases passed across local runs. Checked the packaged Linux files and launched the extracted Wails desktop. Final visual comparison and hardware checks remain. |
+| UX-09 | Stock image imports | Review | Choose one, several or all available APIs. See result counts, origin, licence and failures for each. Verify offline reuse and credits after restart. | Live search and import passed separately for Openverse, Commons and Art Institute of Chicago. Offline reuse, failure states and credits passed in fixtures. Check phone networking and operator keys for Pexels and Pixabay. |
+| UX-10 | Shared subscription access | Blocked | Restore Free, Mini, Max and Ultimate template and feature access across desktop, web and mobile. Confirm downgrade, cancellation and recovery. | Private preview, account mapping, legacy Pro compatibility, plan gates and local handoff exercised. Live receipt verification, storefront purchase and physical restoration remain blocked. |
+| UX-11 | Linux and web acceptance | Review | Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences. | All 24 local browser suites and 196 layout cases passed. Opened Home on the extracted Linux desktop. Web index and all 16 package checksums verified. Visual approval and physical user tests remain. |
 
 ## Private Android, Linux and web follow-up
 
-See [alpha.8 startup evidence](alpha8-verification.md) and [alpha.7 feature tests](alpha7-verification.md). Alpha.7 installed on the itel P40 but failed on launch. M07 stays in review pending an on-device update, offline launch and project reopen.
+[Alpha.9 evidence](alpha9-verification.md). The owner reached image search after the alpha.8 startup correction and reported provider failures. Confirm the next update and offline project reopen on the phone. Keep commercial launch separate.
 
 | Ref | Task | Baseline stories | State | Acceptance or evidence |
 | --- | --- | --- | --- | --- |
@@ -31,6 +31,9 @@ See [alpha.8 startup evidence](alpha8-verification.md) and [alpha.7 feature test
 | M05 | Video tools | EW-031, EW-037, UX-05 | Done | Add a real clip, trim, preview, split, reopen and export. Verify narrow screens. |
 | M06 | Shared account projects | EW-051, EW-053, EW-087 | Done | Keep projects private by default. Sign in to multiple clients, sync by choice, handle offline edits and conflicts. |
 | M07 | Private test build | EW-076, EW-088, UX-11 | Review | Verify a signed in-place Android upgrade, private delivery, successful offline launch and reload on the physical phone. Retain the separate browser and Linux checks. |
+| M08 | Recover online image results | UX-09 | Done | Imported one real image from each unkeyed source. Added fallbacks, failed-source retry, provider controls and offline choices. Physical mobile networking stays in M07. |
+| M09 | Home and plan comparison | UX-01, UX-10 | Done | Open native Home directly and keep the web landing. Compare Free, Mini, Max and Ultimate. Test guest previews, pack gates and downgrade. Live purchases remain in UX-10. |
+| M10 | Phone and tablet layouts | EW-113, EW-115, UX-11 | Review | Verified phone tabs, tablet rail, orientation, filters, plan selection, preview, canvas and timeline on simulated touch screens. Check keyboard reach, rotation, editing and playback on devices. |
 
 ## Create New
 

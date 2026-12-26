@@ -1,6 +1,6 @@
 # Social Studio
 
-**Android 1.0.0-alpha.8 · Linux and web 1.0.0-alpha.7 · private test builds**
+**Android, Linux and web 1.0.0-alpha.9 · private test builds**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -8,7 +8,7 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 ## Try it locally
 
-This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. Use [alpha.8 for Android](docs/alpha8-verification.md). It corrects the failed alpha.7 phone launch. See [alpha.7 verification](docs/alpha7-verification.md) for Linux and browser results. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.9 verification](docs/alpha9-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
 
 From source, use Go 1.26.x, Node 22.18+ or 24 and npm.
 
@@ -31,7 +31,7 @@ To find a photograph, use **Find free images** on Home or **Free images** in the
 
 ## First design
 
-Start at the public landing page and choose **Start designing**. Home opens recent projects or clearly identified examples. **Templates** lets you inspect and favourite a design before opening an editable copy. Choose **New design** for Blank, nine editable diagrams, Infographic or Carousel. The Gantt and Kanban starters produce graphics. They have no task database, resource scheduling or live dependency engine.
+Desktop and mobile open Home directly. In a browser, choose **Start designing** on the landing page. Home opens recent projects or clearly identified examples. **Templates** lets you inspect and favourite a design before opening an editable copy. Choose **New design** for Blank, nine editable diagrams, Infographic or Carousel. The Gantt and Kanban starters produce graphics. They have no task database, resource scheduling or live dependency engine.
 
 Use **Infographics → Paste list** with one step per line and a vertical bar between the title and detail. Change the order, replace the cover and convert the result into a carousel. Open it in the editor to make a saved project. **Industry packs** groups designs by sector, speciality and proposed plan.
 
@@ -51,7 +51,7 @@ The [workspace and default colour scheme](docs/studio-identity.md) are neutral. 
 
 Transfer personal palettes, logos and type settings with **Brand → Export kit** and **Brand → Import kit**. A kit opens for preview. Apply or save it explicitly.
 
-The private preview includes the editor and automation controls without requiring payment. See [proposed pricing and seller setup](docs/monetization.md), [Freemius integration](docs/freemius-adapter.md), [competitive research](docs/competitive-research.md) and the [Scrum audit](docs/scrum-audit.md). See [account service setup](docs/accounts.md) and [client configuration](docs/account-host.md) to try the shared sign-in and subscription path. The ordinary private build opens offline without a service. The web editor runs locally for one user. Hosting and live billing require separate operator setup.
+**Plans** compares Free, Mini, Max and Ultimate. Unconfigured private guests can preview a tier for the session without paying. Commercial installations require verified access to use paid features. See [proposed pricing and seller setup](docs/monetization.md), [Freemius integration](docs/freemius-adapter.md), [competitive research](docs/competitive-research.md) and the [Scrum audit](docs/scrum-audit.md). See [account service setup](docs/accounts.md) and [client configuration](docs/account-host.md) to try the shared sign-in and subscription path. The ordinary private build opens offline without a service. The web editor runs locally for one user. Hosting and live billing require separate operator setup.
 
 ## Publishing
 

@@ -4,12 +4,15 @@ The adapter covers one directly distributed desktop or loopback web installation
 
 ## Host configuration
 
-Set these variables in the Go process environment before launch. Leave both ID settings unset to disable Freemius. Partial settings or invalid configuration return a startup error. Never ship a Freemius developer token, product secret or shared storage key in a binary or frontend bundle.
+Set these variables in the Go process environment before launch. Leave the product and all plan ID settings unset to disable Freemius. Partial settings or invalid configuration return a startup error. Never ship a Freemius developer token, product secret or shared storage key in a binary or frontend bundle.
 
 | Setting | Meaning |
 | --- | --- |
 | `STUDIO_FREEMIUS_PRODUCT_ID` | Positive numeric ID of the App product. |
-| `STUDIO_FREEMIUS_PRO_PLAN_IDS` | Comma-separated positive Pro **plan** IDs. Monthly and annual prices under the same plan need only one ID. |
+| `STUDIO_FREEMIUS_MINI_PLAN_IDS` | Comma-separated Mini plan IDs. |
+| `STUDIO_FREEMIUS_MAX_PLAN_IDS` | Comma-separated Max plan IDs. |
+| `STUDIO_FREEMIUS_ULTIMATE_PLAN_IDS` | Comma-separated Ultimate plan IDs. |
+| `STUDIO_FREEMIUS_PRO_PLAN_IDS` | Legacy IDs retain Ultimate access. Every paid ID must belong to exactly one list. |
 | `STUDIO_FREEMIUS_SANDBOX` | Defaults to `true`, accepting only environment 1. Explicit `false` accepts only production environment 0. |
 | `STUDIO_FREEMIUS_STORAGE_KEY` | Optional, exactly 32 random bytes in standard padded base64, unique to the installation and held outside its database. With no value the license key lives only in memory. |
 
@@ -19,9 +22,9 @@ The installation UID is 32 random hexadecimal characters persisted in SQLite alo
 
 ## Go and HTTP contract
 
-Studio mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With neither ID, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
+Studio mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With all IDs unset, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
 
-Call `billing.Mount(mux, db)` once with the local HTTP mux and SQLite connection. Alternatively, `billing.MountWithAccess(mux, db)` registers the same routes and returns a `func(context.Context) bool` plus an error. The function checks for a verified Pro entitlement in the configured environment. Disabled billing yields false. Any complimentary pilot access is a separate decision by the host.
+Call `billing.Mount(mux, db)` once with the local HTTP mux and SQLite connection. Alternatively, `billing.MountWithAccess(mux, db)` registers the same routes and returns a `func(context.Context) bool` plus an error. The function checks for a verified Ultimate or legacy Pro publishing entitlement in the configured environment. Disabled billing yields false. Any complimentary pilot access is a separate decision by the host.
 
 | Local route | Request and behavior |
 | --- | --- |
@@ -37,7 +40,7 @@ Example after restarting in memory-only mode with a previous installation bindin
 {"tier":"free","configured":true,"sandbox":true,"activated":true,"needsKey":true}
 ```
 
-- `tier` is `free` or `pro`. Only a verified Pro license yields `pro`. `activated` indicates a retained installation binding and can stay true when access has expired or verification fails.
+- `tier` is `free`, `mini`, `max`, `ultimate` or legacy `pro`. The interface shows legacy Pro as Ultimate. `activated` indicates a retained installation binding and can stay true when access has expired or verification fails.
 - `needsKey` asks for the original key via the activation route before validation or deactivation. An optional `expiresAt` gives the UTC expiry in RFC 3339. Lifetime licenses omit it.
 - GET returns HTTP 200 with the current tier and an optional safe `error`. Successful POSTs return the same status structure. Failed POSTs include `error` and use 400 for invalid input, 409 for an existing key conflict, 422 for an ineligible or rejected license, 500 for local storage failures or 503 for unavailable or disabled licensing.
 - Successful checks are cached in memory for at most five minutes, bounded by expiration. Failed checks fall back to Free and retry on demand after 30 seconds. Re-entering the same key triggers immediate verification. A failed deactivation retains the binding for retry. If the customer portal reports an already-removed seat, reconcile it with support before changing local state.
@@ -54,13 +57,13 @@ This adapter assumes a trusted local process. It does not authenticate customers
 
 ## Direct distribution switches
 
-Private builds in this repository use preview access without IDs. Setting both IDs enables the licence pilot and switches off complimentary access for direct installations. For testing, keep sandbox mode on, use a test data directory and launch checkout only from the dashboard's own sandbox link.
+Private builds in this repository use preview access without IDs. Setting the product and at least one paid plan ID enables the licence pilot and switches off complimentary access for direct installations. For testing, keep sandbox mode on, use a test data directory and launch checkout only from the dashboard's own sandbox link.
 
 For an approved direct release, add the Go build tag `commercial` alongside the normal production tags. Verify with `go test -tags server,commercial ./...`. A commercial binary with no subscription configuration has Free access. A commercial binary rejects sandbox licence configuration. Store distribution needs its own approval and receipt flow.
 
 | Optional production setting | Effect |
 | --- | --- |
-| `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` | A single positive plan ID in the Pro allowlist. Set only on a direct commercial host with production licensing. Displays **Review Pro prices** for an inactive installation. |
+| `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` | A single positive plan ID from the configured paid plans. Set only on a direct commercial host with production licensing. Displays the selected tier’s checkout link for an inactive installation. |
 | `STUDIO_FREEMIUS_PACKS` | JSON array with at most 50 entries. Each has a distinct `name` and positive numeric `product` and `plan` IDs for a separately configured one-time purchase. Omit it to hide all offers. |
 
 For example, a test fixture for the catalogue uses `[{"name":"Example collection","product":93,"plan":12}]`. These are dummy IDs. Use only owner-verified identifiers for a real sale. The Go host constructs each checkout URL itself. Only the Freemius checkout domain and a numeric product and plan path are accepted. No customer identifier, key or design accompanies this link. Direct browser navigation requires a deliberate click. Native desktop requests the system browser. A checkout return URL never unlocks access.

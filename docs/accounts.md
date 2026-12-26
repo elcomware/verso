@@ -1,6 +1,6 @@
 # One Studio account across devices
 
-Sign in with the billing email on each device. Link one eligible Freemius key from a desktop or direct web client. Other clients recover Pro at sign-in or on the next account refresh. Logging out revokes only that session. Unlinking affects every device but leaves the vendor subscription intact.
+Sign in with the billing email on each device. Link one eligible Freemius key from a desktop or direct web client. Other clients recover the verified tier at sign-in or on the next account refresh. Logging out revokes only that session. Unlinking affects every device but leaves the vendor subscription intact.
 
 The account host stores identity, plan data and projects you explicitly enable. Each Go client keeps a separate workspace per account. The browser preview serves a single workspace session per process. Keep it on loopback. Hosted multi-user browser sessions, store receipt validation and store distribution remain open.
 
@@ -47,17 +47,20 @@ The test outbox stores plaintext test codes. It requires sandbox mode, a private
 
 ## Link plans
 
-In the Freemius product's API & Keys settings obtain the product-scoped bearer token. Configure the host with all three values or omit all three for Free only.
+In the Freemius product's API & Keys settings obtain the product-scoped bearer token. Configure the host with the token, product ID and one or more paid plan IDs or omit them all for Free only.
 
 | Variable | Value |
 | --- | --- |
 | `STUDIO_ACCOUNTS_FREEMIUS_TOKEN` | Server-only product bearer token |
 | `STUDIO_FREEMIUS_PRODUCT_ID` | Positive product ID |
-| `STUDIO_FREEMIUS_PRO_PLAN_IDS` | Comma-separated allowed Pro plan IDs |
+| `STUDIO_FREEMIUS_MINI_PLAN_IDS` | Allowed Mini plan IDs |
+| `STUDIO_FREEMIUS_MAX_PLAN_IDS` | Allowed Max plan IDs |
+| `STUDIO_FREEMIUS_ULTIMATE_PLAN_IDS` | Allowed Ultimate plan IDs |
+| `STUDIO_FREEMIUS_PRO_PLAN_IDS` | Legacy Pro plan IDs mapped to Ultimate. Each plan ID must appear in one tier only. |
 | `STUDIO_FREEMIUS_SANDBOX` | Defaults to true. Set false for production only |
 | `STUDIO_FREEMIUS_CHECKOUT_PLAN_ID` | Optional allowed production plan for direct commercial checkout |
 
-The host uses [licence search](https://freemius.com/help/api/licenses/list/) to match the exact key. It compares the [owner record](https://freemius.com/help/api/users/retrieve/) with the verified email and checks product, plan, environment, cancellation and expiry. A null expiry represents lifetime access. The grant stores the licence ID only. Each subsequent check reads [licence status](https://freemius.com/help/api/licenses/retrieve/) and checks ownership again. This design grants access by account without consuming an installation per device. Use plans sold on that basis. A provider outage pauses Pro. A revoked link remains visible for unlinking or renewal.
+The host uses [licence search](https://freemius.com/help/api/licenses/list/) to match the exact key. It compares the [owner record](https://freemius.com/help/api/users/retrieve/) with the verified email and checks product, plan, environment, cancellation and expiry. A null expiry represents lifetime access. The grant stores the licence ID only. Each subsequent check reads [licence status](https://freemius.com/help/api/licenses/retrieve/) and checks ownership again. This design grants access by account without consuming an installation per device. Use plans sold on that basis. A provider outage pauses paid access. A revoked link remains visible for unlinking or renewal.
 
 ## Go client contract
 

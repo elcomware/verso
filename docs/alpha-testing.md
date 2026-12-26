@@ -1,20 +1,23 @@
-# Test Social Studio 1.0.0-alpha.8
+# Test Social Studio 1.0.0-alpha.9
 
 For desktop or web tests, use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
 
 ## Android phone test
 
-Open **Social-Studio-itel-P40-alpha.8.apk** from Downloads and tap **Update** over alpha.7. Keep the app and its data. With airplane mode enabled, open Studio and check for **Start designing** or your existing workspace. If you see SS-01, tap **Try again** and record the result. If the installer refuses the update, keep the original and record its exact message. This private build uses a development certificate. Guest projects stay on this device. Signed-in projects start local and can be synced by choice. Export an editable copy before removing the app or changing signing keys.
+Open **Social-Studio-itel-P40-alpha.9.apk** from Downloads and tap **Update** over alpha.8. Keep the app and its data. With airplane mode enabled, open Studio and check for **Home** or your existing workspace. If you see SS-01, tap **Try again** and record the result. If the installer refuses the update, keep the original and record its exact message. This private build uses a development certificate. Guest projects stay on this device. Signed-in projects start local and can be synced by choice. Export an editable copy before removing the app or changing signing keys.
 
-1. Choose **Start designing** → **Use template**. Tap the project title, choose **Edit caption**, make a change and close the panel. Tap the cloud save icon. Wait for **Saved locally**.
+1. Choose **Use template** from Home. Tap the project title, choose **Edit caption**, make a change and close the panel. Tap the cloud save icon. Wait for **Saved locally**.
 2. Close the app and reopen it offline. Confirm your caption is still there. Select a headline and tap the pencil. Check that the keyboard leaves the text and finish control reachable.
 3. Tap the download icon at the top right, then **Save PNG**. The Android share sheet should open. Save a copy to a private destination, inspect the image and try cancelling a second export. No public post is needed.
-4. With a connection, open **Free images** at the bottom. Select Openverse, run a search and try adding an image. Report the provider and any error separately from offline editing.
+4. With a connection, open **Free images** at the bottom. Search for beach. Try Openverse, Wikimedia Commons and the Art Institute of Chicago individually. Add one photo. Try **Retry failed sources** on a partial result. Report the provider and any error separately from offline editing.
 5. Record the phone model, Android and WebView versions, any unexpected change after rotation, and the first step that did not work. Keep private artwork and credentials out of screenshots.
 6. Open **Layers**, duplicate an object and paste a copy on another page. Make a folder and move it. Drag corner and side handles, crop a photo live, change **Backgrounds → Page colour** and confirm a page deletion can be undone.
 7. Open **Video**, import a short clip, move **Trim start**, adjust **Clip length**, press **Done** and play it. Try MP4 only if an encoder is available. Use the arrow at the top left to return to the canvas.
 
-See [Android startup results](alpha8-verification.md) and [the Linux and browser results](alpha7-verification.md). For a private same-account trial use [account setup](accounts.md). No external service was deployed.
+8. In Home choose **Plans** and preview Free. Inspect a Mini pack, open the plan comparison, then preview Mini and try the same pack. Repeat with Max and Ultimate. No card is needed.
+9. Rotate between portrait and landscape. Verify that you can still reach navigation, the text toolbar, preview, play and the close control. Check the same project on a tablet if available.
+
+See [alpha.9 results](alpha9-verification.md). For a private same-account trial use [account setup](accounts.md). No external service was deployed.
 
 ## Repeat the automated Linux checks
 
@@ -31,7 +34,7 @@ The runner creates disposable stores and uses local account and provider fixture
 
 ## Creator test
 
-1. Start with a fresh profile. Check the landing page, choose Start designing and confirm Home opens without creating a project. Try a blank canvas. Use **Insert** to add a text layer, then undo. Return to Projects and review a starter in French. Open it, replace its photo, adjust zoom and crop, then save and reopen. Check all 14 starters at portrait and cover sizes. Check both languages and verify the actual exported file.
+1. Start with a fresh profile. On the web choose Start designing. On desktop or mobile confirm Home opens directly without creating a project. Try a blank canvas. Use **Insert** to add a text layer, then undo. Return to Projects and review a starter in French. Open it, replace its photo, adjust zoom and crop, then save and reopen. Check all 14 starters at portrait and cover sizes. Check both languages and verify the actual exported file.
 2. Rename your workspace in Settings and change the profile picture under Account. Confirm the exported artwork is unchanged. In the canvas choose **Brand**. Enter your own brand name, optional logo, colours and font. Apply to the active page or whole project, then save the default. Restart offline. A new project should use the default. A previously saved one should retain its own appearance.
 3. Double-click a headline or select it and choose the pencil. Type two lines. Select one word and apply italic and an accent. Finish editing and save. Check that the other language is intact after reopening. Test an accented word and an emoji.
 4. In **Insert** add text, a rectangle, an ellipse, a line and a picture. Drag a layer, resize from the lower-right corner, nudge using arrows or Shift+arrows, rotate and adjust opacity. In **Layers**, select a covered layer, change its order, hide it and lock it. Confirm undo and redo.
@@ -49,5 +52,5 @@ The runner creates disposable stores and uses local account and provider fixture
 - Each template photograph was generated for the collection. Review the visuals, facts, times, caption and alt text before publishing. Changing a photo does not regenerate the alt text.
 
 - Check the [native guide](native.md) per platform. Record the commit, device, OS version, steps, output and any error with private data removed. The simulator and virtual desktop checks do not replace a physical-device test.
-- Use [Freemius sandbox instructions](monetization.md) only with an authorised test product. Verify five pages on Free, six on Pro and the complete six-page editable backup after deactivation. Check that expired automatic jobs cannot send. Verify [pack delivery](kits.md) independently.
+- Use [Freemius sandbox instructions](monetization.md) only with an authorised test product. Verify five pages on Free, six on Mini, motion export on Max, publishing permission on Ultimate and the complete six-page editable backup after deactivation. Check that expired automatic jobs cannot send. Verify [pack delivery](kits.md) independently.
 - A green build is evidence of compilation and the listed automated checks. Keep [Scrum acceptance](scrum-audit.md) separate from build status.

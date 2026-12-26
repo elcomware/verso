@@ -560,16 +560,124 @@
     gap: 5px;
   }
 }
-.ss .pk-offers details {border-block:1px solid var(--line);margin-bottom:18px;padding:0 4px}
-.ss .pk-offers summary {font:600 15px DM;cursor:pointer;padding-block:14px}
-.ss .pk-offers details button {
-  display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;text-align:left;
-  gap:10px;width:100%;padding:12px 0;overflow-wrap:anywhere;
+.ss .pk-offers details {
+  border-block: 1px solid var(--line);
+  margin-bottom: 18px;
+  padding: 0 4px;
 }
-.ss .pk-offers details button:hover {background:#f5f6f6}
-.ss .pk-terms {overflow-wrap:anywhere;font:400 15px/1.4 DM}
-.ss .pk-terms b {font-size:17px}
-.ss .pk-terms p,.ss .pk-offers details p {color:var(--sub);font:400 14px/1.4 DM;margin:6px 0 12px}
-.ss .pk-terms dl div {padding-block:9px;border-top:1px solid var(--line)}
-.ss .pk-terms dt {font-weight:600}
-.ss .pk-terms dd {margin:4px 0}
+.ss .pk-offers summary {
+  font: 600 15px DM;
+  cursor: pointer;
+  padding-block: 14px;
+}
+.ss .pk-offers details button {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.ss .pk-offers details button:hover {
+  background: #f5f6f6;
+}
+.ss .pk-terms {
+  overflow-wrap: anywhere;
+  font: 400 15px/1.4 DM;
+}
+.ss .pk-terms b {
+  font-size: 17px;
+}
+.ss .pk-terms p,
+.ss .pk-offers details p {
+  color: var(--sub);
+  font: 400 14px/1.4 DM;
+  margin: 6px 0 12px;
+}
+.ss .pk-terms dl div {
+  padding-block: 9px;
+  border-top: 1px solid var(--line);
+}
+.ss .pk-terms dt {
+  font-weight: 600;
+}
+.ss .pk-terms dd {
+  margin: 4px 0;
+}
+.ss .campaign-tabs,
+.ss .campaign-options > div:not(.pk-rights) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ss .campaign-tabs {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+.ss .campaign-tabs button {
+  flex: 1;
+  border-radius: 6px;
+  min-height: 38px;
+  font: 600 14px DM;
+  white-space: normal;
+}
+.ss .campaign-tabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper, #fff);
+}
+.ss .campaign-options {
+  display: grid;
+  gap: 12px;
+  font: 14px/1.45 Inter;
+  min-width: 0;
+}
+.ss .campaign-options > strong {
+  font: 700 23px/1.12 DM;
+}
+.ss .campaign-options p {
+  margin: 0;
+  font-size: 13px;
+}
+.ss .campaign-options :is(select, button:not(.sb)) {
+  min-height: 40px;
+  padding: 5px 9px;
+  background: var(--soft);
+  border-radius: 7px;
+  color: var(--ink);
+  font: 600 13px DM;
+  border: 1px solid var(--line);
+}
+.ss .campaign-options button[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.ss .campaign-thumbs button {
+  flex: 1;
+  min-width: 0;
+}
+.ss .campaign-thumbs canvas {
+  width: 100%;
+  height: 88px;
+  object-fit: contain;
+}
+.ss .campaign-options .pk-actions button {
+  font-size: 13px;
+  padding: 8px;
+}
+@media (max-width: 690px) {
+  .ss .campaign-options {
+    gap: 8px;
+  }
+  .ss .campaign-thumbs canvas {
+    height: 54px;
+  }
+  .ss .campaign-options :is(select, button:not(.sb)) {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}

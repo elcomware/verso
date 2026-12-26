@@ -11,7 +11,8 @@ import {
   LockKeyhole,
   Search,
 } from 'lucide-react'
-import { formats, type Project } from '../model'
+import { campaigns, campaignProject, campaignVideo } from './Campaigns'
+import { formats, type Format, type Locale, type Project } from '../model'
 import { mix } from '../brand'
 import { plans, type Plan } from '../plans'
 import { Preview } from '../Preview'
@@ -165,10 +166,35 @@ function PackDialog({
   const rights = usePolicy()
   const [asset, select] = useState(initial)
   const [index, page] = useState(0)
-  const design = useMemo(() => packProject(item, asset), [item, asset])
+  const [series, chooseSeries] = useState(false)
+  const [inverse, tone] = useState(false)
+  const [format, resize] = useState<Format>('portrait')
+  const [locale, language] = useState<Locale>('en')
+  const design = useMemo(
+    () => (series ? campaignProject(item.name, format, locale, inverse) : packProject(item, asset)),
+    [item, asset, series, format, locale, inverse],
+  )
   const [w, h] = formats[design.format],
     total = design.pages.length
   const allowed = canUse(item, currentPlan, rights.matrix)
+  const coverEnabled =
+    rights.enabled('tool.templates') && rights.enabled('background.' + design.pages[0].style)
+  const permitted =
+    allowed &&
+    rights.enabled('tool.templates') &&
+    total <= rights.pages &&
+    design.pages.every((p) => p.style === 12 || rights.enabled('background.' + p.style))
+  function begin(video: boolean, cover = false) {
+    if (cover ? !coverEnabled : !permitted) return
+    close()
+    if (cover) {
+      const first = design.pages[0]
+      open({
+        ...design,
+        pages: [{ ...first, layers: first.layers?.filter((l) => l.id !== 'Sequence') }],
+      })
+    } else open(video ? campaignVideo(design) : design)
+  }
   const active = shelf.installed.includes(item.name),
     saved = shelf.saved.includes(item.name)
   const [replaceDraft, confirm] = useState<string>()
@@ -191,7 +217,7 @@ function PackDialog({
     <Dialog title={item.name} width={875} close={close}>
       <div className="pk-detail">
         <div className="pk-display" style={proofStyle(item)}>
-          <Preview p={design.pages[index]} format={design.format} scale={0.52} />
+          <Preview p={design.pages[index]} format={design.format} lang={design.locale} scale={0.52} />
           {total > 1 && (
             <div className="pk-flip">
               <button
@@ -228,87 +254,198 @@ function PackDialog({
               {saved ? 'Saved' : 'Save'}
             </button>
           </div>
-          <div className="pk-contents" role="group" aria-label="Pack contents">
-            {packAssets.map((a) => (
+          {campaigns[item.name] && (
+            <div className="campaign-tabs">
               <button
-                key={a}
-                aria-pressed={asset === a}
+                aria-pressed={!series}
                 onClick={() => {
-                  confirm(undefined)
-                  select(a)
+                  chooseSeries(false)
                   page(0)
                 }}
               >
-                <Proof pack={item} asset={a} />
-                <span>{a}</span>
+                Pack contents
               </button>
-            ))}
-          </div>
-          <div className="pk-caption" aria-live="polite">
-            {w} × {h} px · {total > 1 ? total + ' pages · ' : ''}Opens in {place}
-          </div>
-          {replaceDraft && allowed ? (
-            <div className="pk-confirm">
-              <p role="alert">
-                Replace your edited draft “{replaceDraft}” in {place}? Saved projects will stay as they
-                are.
+              <button
+                aria-pressed={series}
+                onClick={() => {
+                  chooseSeries(true)
+                  confirm(undefined)
+                  page(0)
+                }}
+              >
+                Campaign series
+              </button>
+            </div>
+          )}
+          {series ? (
+            <div className="campaign-options">
+              <strong>{design.pages[0][locale].title}</strong>
+              <p>
+                {locale === 'fr'
+                  ? 'Couverture, infographie et invitation. Modifiez chaque élément dans le studio.'
+                  : 'Cover, infographic and invitation. Edit the words, shapes and backgrounds in Studio.'}
               </p>
+              <div>
+                <select
+                  aria-label="Series format"
+                  value={format}
+                  onChange={(e) => resize(e.target.value as Format)}
+                >
+                  <option value="portrait">4∶5 · Portrait</option>
+                  <option value="square">1∶1 · Square</option>
+                  <option value="story">9∶16 · Story</option>
+                  <option value="landscape">16∶9 · Landscape</option>
+                </select>
+                <button
+                  onClick={() => language(locale === 'en' ? 'fr' : 'en')}
+                  aria-label="Switch series language"
+                >
+                  {locale.toUpperCase()}
+                </button>
+                <button onClick={() => tone(!inverse)} aria-pressed={inverse}>
+                  Invert tone
+                </button>
+              </div>
+              <p>
+                {w} × {h} px · 3 {locale === 'fr' ? 'pages modifiables' : 'editable pages'} ·{' '}
+                {Math.ceil(new Blob([JSON.stringify(design)]).size / 1024)} KiB
+              </p>
+              <div className="campaign-thumbs">
+                {design.pages.map((p, i) => (
+                  <button
+                    key={p.id}
+                    aria-pressed={index === i}
+                    aria-label={'Preview page ' + (i + 1)}
+                    onClick={() => page(i)}
+                  >
+                    <Preview p={p} format={format} lang={locale} scale={0.16} />
+                  </button>
+                ))}
+              </div>
               <div className="pk-actions">
-                <button className="sb" onClick={() => confirm(undefined)}>
-                  Keep draft
-                </button>
-                <button className="sb dark" onClick={start}>
-                  Replace draft
-                </button>
+                {permitted ? (
+                  <>
+                    <button className="sb dark" onClick={() => begin(false)}>
+                      Use series
+                    </button>
+                    <button className="sb" onClick={() => begin(true)}>
+                      Edit as video · 14 s
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="sb dark"
+                    onClick={() => {
+                      close()
+                      plan()
+                    }}
+                  >
+                    View plan options
+                  </button>
+                )}
+                {coverEnabled && (
+                  <button className="sb" onClick={() => begin(false, true)}>
+                    Free cover
+                  </button>
+                )}
+              </div>
+              <div className="pk-rights">
+                <strong>
+                  {locale === 'fr'
+                    ? 'Création originale · Disponible hors ligne'
+                    : 'Studio original · Available offline'}
+                </strong>
+                {locale === 'fr'
+                  ? 'Exemple à personnaliser. Vérifiez les chiffres et les horaires. La diffusion commerciale reste à valider.'
+                  : 'Sample copy. Check figures and times. Commercial distribution awaits approval.'}
+                <span>{locale === 'fr' ? 'Aucun achat activé.' : 'No purchase enabled.'}</span>
               </div>
             </div>
           ) : (
-            <div className="pk-actions">
-              <button className="sb dark" onClick={start}>
-                {allowed ? 'Use ' + asset.toLowerCase() : 'View plan options'}
-                <ArrowRight />
-              </button>
-              {(allowed || active) && (
-                <button
-                  className="sb"
-                  onClick={() => {
-                    if (active || canUse(item, currentPlan, rights.matrix))
-                      shelf.toggle(item.name, 'install')
-                  }}
-                >
-                  {active ? <Check /> : <Download />}
-                  {active ? 'Remove pack' : 'Install pack'}
-                </button>
+            <>
+              <div className="pk-contents" role="group" aria-label="Pack contents">
+                {packAssets.map((a) => (
+                  <button
+                    key={a}
+                    aria-pressed={asset === a}
+                    onClick={() => {
+                      confirm(undefined)
+                      select(a)
+                      page(0)
+                    }}
+                  >
+                    <Proof pack={item} asset={a} />
+                    <span>{a}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="pk-caption" aria-live="polite">
+                {w} × {h} px · {total > 1 ? total + ' pages · ' : ''}Opens in {place}
+              </div>
+              {replaceDraft && allowed ? (
+                <div className="pk-confirm">
+                  <p role="alert">
+                    Replace your edited draft “{replaceDraft}” in {place}? Saved projects will stay as
+                    they are.
+                  </p>
+                  <div className="pk-actions">
+                    <button className="sb" onClick={() => confirm(undefined)}>
+                      Keep draft
+                    </button>
+                    <button className="sb dark" onClick={start}>
+                      Replace draft
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="pk-actions">
+                  <button className="sb dark" onClick={start}>
+                    {allowed ? 'Use ' + asset.toLowerCase() : 'View plan options'}
+                    <ArrowRight />
+                  </button>
+                  {(allowed || active) && (
+                    <button
+                      className="sb"
+                      onClick={() => {
+                        if (active || canUse(item, currentPlan, rights.matrix))
+                          shelf.toggle(item.name, 'install')
+                      }}
+                    >
+                      {active ? <Check /> : <Download />}
+                      {active ? 'Remove pack' : 'Install pack'}
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
+              {shelf.error && <span role="alert">{shelf.error}</span>}
+              <div className="pk-rights">
+                <strong>
+                  {allowed
+                    ? canUse(item, 'Free', rights.matrix)
+                      ? 'Free to use'
+                      : previewPlan
+                        ? 'Available in your ' + currentPlan + ' preview'
+                        : 'Included in your ' + currentPlan + ' plan'
+                    : rights.matrix
+                      ? 'Available plans · ' + rights.unlock('pack.' + item.name)
+                      : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
+                </strong>
+                {active
+                  ? allowed
+                    ? 'Installed on this device. Removing it keeps your designs.'
+                    : 'Installed here. Your current plan does not include this pack.'
+                  : allowed
+                    ? 'Install to pin this style in Carousel and Infographic on this device.'
+                    : 'You can still preview and save the pack.'}
+                <span>
+                  Built into Studio. No separate purchase.{' '}
+                  {item.sector === 'Technology'
+                    ? 'Original dashboard illustrations use sample data.'
+                    : 'Replace sample photos before publishing.'}
+                </span>
+              </div>
+            </>
           )}
-          {shelf.error && <span role="alert">{shelf.error}</span>}
-          <div className="pk-rights">
-            <strong>
-              {allowed
-                ? canUse(item, 'Free', rights.matrix)
-                  ? 'Free to use'
-                  : previewPlan
-                    ? 'Available in your ' + currentPlan + ' preview'
-                    : 'Included in your ' + currentPlan + ' plan'
-                : rights.matrix
-                  ? 'Available plans · ' + rights.unlock('pack.' + item.name)
-                  : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
-            </strong>
-            {active
-              ? allowed
-                ? 'Installed on this device. Removing it keeps your designs.'
-                : 'Installed here. Your current plan does not include this pack.'
-              : allowed
-                ? 'Install to pin this style in Carousel and Infographic on this device.'
-                : 'You can still preview and save the pack.'}
-            <span>
-              Built into Studio. No separate purchase.{' '}
-              {item.sector === 'Technology'
-                ? 'Original dashboard illustrations use sample data.'
-                : 'Replace sample photos before publishing.'}
-            </span>
-          </div>
         </div>
       </div>
     </Dialog>

@@ -137,3 +137,22 @@ Run `go test -race ./internal/accounts ./cmd/accounts` for simulated device sess
 In **Projects → Shared with me**, **Keep previews in memory** is off by default. Turning it on reuses up to four previews, with a total limit of 2 MiB for the encoded image strings. Full-size downloads never enter this cache. An oversized preview can be displayed without being retained. Every reuse requires confirmation of the named recipient, page, revision and live grant from the private account service.
 
 Refresh, access loss, expiry, opt-out, hiding the document and leaving the view clear cached images. Signing out reloads the view and tells other tabs on the same origin to clear their copies where cross-tab messaging is supported. A network error removes the local preview. Once access returns, refresh to fetch it again. The creator's project and saved review remain on the private server.
+
+### Personal workspace permissions
+
+The private pilot has one workspace per verified account. The host grants each new account the owner role. An operator with access to the private account directory can use the account service binary to change the existing account's role. For example, to give review access to that account's workspace, run the following command with the directory and the 32-character account ID set in the environment.
+
+```sh
+studio-accounts -data "$ACCOUNT_DIR" -workspace-account "$ACCOUNT_ID" -workspace-role reviewer
+```
+
+| Role | Available actions |
+| --- | --- |
+| owner | Edit and delete projects, approve deliveries, schedule and manage the queue |
+| editor | Edit projects, comment, schedule, reschedule and cancel deliveries |
+| reviewer | Read the local queue and comment on its saved proofs without loading the project |
+| revoked | Access account controls and sign out |
+
+The server checks the current workspace and action on each online resource request. The older project and delivery routes use the same action checks. The private sync pilot adds revision history, media transfer and sharing for eligible editors, plus received invitations for reviewers. A client invitation grants only its selected previews and explicitly allowed JPEGs. It never gives access to the owner's queue.
+
+Changing to reviewer clears invitations issued by the account. Revocation also removes received invitations. Restoring the role does not recreate them. A disconnected installation cannot learn about a remote change until it reconnects. The last local role permits offline draft work and checking local sync status, with cloud transfers and new scheduling disabled. When a session is rejected, only an already opened local draft can still be preserved before reauthentication. This command does not add members to another account, change plan pricing or grant a subscription.

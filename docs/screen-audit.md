@@ -123,3 +123,11 @@ Chromium viewport checks cannot establish physical Android behaviour, native win
 | Scrum evidence | The JSON board, generated Markdown report and zipped workbook XML passed validation. |
 
 The tests used a disposable data directory on the loopback host. No desktop or phone package was built for distribution. The native window bridge, mobile routes and hosted account network were exercised with local test doubles or an isolated service. Private results do not establish paid access, platform approval or real-world publishing.
+
+## Scheduling and role changes
+
+The private pilot checked local delivery times, rescheduling and cancellation against returned server receipts. The reviewer view renders a saved proof and comments without opening the editable project. Removing membership leaves the account controls available. Chromium tested layouts from 320 to 1600 px, including phone landscape. The role test changed the existing account's permissions on the local service. A shared team workspace and real phone validation remain separate.
+
+### Offline editor restart
+
+In a 360 px Chromium touch profile, the editor lost contact with the private account service. Saving kept the new background and held the previously approved job. Project options showed **Saved locally · Sync pending** before and after restarting the installation with the account service still stopped. Upload, sync and scheduling controls remained hidden. The other installation then changed the same project. Keep both preserved the separate local copy, the edited JPEG matched after reopening, and only a fresh approval could release the new proof. This runs in `offline-review` with local services.

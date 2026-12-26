@@ -851,8 +851,9 @@
       "points": 5,
       "dependencies": "EW-047",
       "acceptance": "Check membership, resource actions and workspace ID on every server request. Reject cross-workspace IDs and hide unavailable actions.",
-      "status": "Backlog",
-      "evidence": "The local server has no workspace membership checks or cross-workspace isolation tests."
+      "status": "Done",
+      "evidence": "The private personal workspace checks owner, editor, reviewer and revoked actions on versioned routes and legacy aliases. Mismatched workspace IDs are refused. Reviewers can discuss a saved proof without editor access. A host operator can change roles without restarting. Multi-member teams remain separate.",
+      "verification": "Membership migration and operator command tests, server race, commercial, vet and pure Go suites. Browser coverage includes workspace-actions, accounts, private-reviews and offline-review. After restoring local sync-status reads, the editor retained a disconnected draft and required fresh review after reconnection. Rechecked the affected Go packages with race detection."
     },
     {
       "id": "EW-049",
@@ -1356,9 +1357,9 @@
       "points": 3,
       "dependencies": "EW-061, EW-077",
       "acceptance": "Show local time and delivery status per account. An authorised editor can reschedule or cancel one job and verify server confirmation. Reviewers cannot.",
-      "status": "Backlog",
-      "evidence": "Tested per-account schedules, local dates, time conversion, reschedule, cancel, manual handoff and stale receipt handling with local services. Shared reviewer permissions and device checks remain.",
-      "verification": "planner.e2e.mjs"
+      "status": "Review",
+      "evidence": "A 360 px editor changed one scheduled time and cancelled one delivery with server receipts. A reviewer commented on page 2 without loading the project and could not modify the queue. Revocation left account controls available. Physical phone checks remain.",
+      "verification": "workspace-actions and planner passed on private loopback installations. Checked 320, 360, 768, 800 and 1600 px layouts. No external post."
     },
     {
       "id": "EW-086",
@@ -2218,13 +2219,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 34,
+        "Backlog": 32,
         "Active": 0,
-        "Review": 12,
+        "Review": 13,
         "Blocked": 9,
-        "Done": 80
+        "Done": 81
       },
-      "donePoints": 344
+      "donePoints": 349
     },
     "beforeLinux": {
       "sprints": 27,

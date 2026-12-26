@@ -1,0 +1,89 @@
+.studio-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr));
+  gap: 12px;
+  color: #232427;
+  text-align: left;
+}
+.studio-plans.is-compact {grid-template-columns: repeat(2,minmax(0,1fr))}
+.studio-plans > article {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #dedfdd;
+  border-radius: 10px;
+  padding: 17px;
+  background: white;
+  min-width: 0;
+}
+.studio-plans > article[data-active="true"] {
+  background: #f5f8f5;
+  border-color: #53745f;
+}
+.studio-plans article > header {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+  border:0;
+  background:none;
+  padding:0;
+  height:auto;
+  position:static;
+}
+.studio-plans article > header h3 {
+  margin:0;
+  color:#17191b;
+  font: 650 18px/1.25 DM, sans-serif;
+  letter-spacing:-.03em;
+}
+.studio-plans article > header b {
+  font:600 11px/1.4 Inter,sans-serif;
+  background:#e0efe5;
+  color:#205639;
+  padding:3px 7px;
+  margin-left:auto;
+  border-radius:4px;
+}
+.studio-plans > article > p {
+  font: 500 13px/1.4 DM,sans-serif;
+  margin: 5px 0 13px;
+  color: #63676a;
+}
+.studio-plans article ul {
+  margin: 0 0 4px;
+  list-style: none;
+  padding: 12px 0 0;
+  border-top:1px solid #e6e7e5;
+  flex:1;
+}
+.studio-plans article li {
+  display:flex;
+  align-items:flex-start;
+  gap:7px;
+  font: 400 13px/1.45 Inter,sans-serif;
+  margin:0 0 8px;
+}
+.studio-plans li svg {flex:none;margin-top:2px;color:#35634a}
+.studio-plans article button {
+  border:1px solid #cbcecb;
+  border-radius:6px;
+  padding:9px 13px;
+  width:100%;
+  background:#fff;
+  color:#202124;
+  font: 600 13px/1.4 Inter,sans-serif;
+  justify-content:flex-start;
+  min-height:40px;
+  text-align:left;
+}
+.studio-plans article button:hover:enabled {background:#f1f2f1}
+.studio-plans article button[aria-pressed="true"] {background:#284735;color:white;border-color:#284735;opacity:1}
+dialog.billing.dialog[open] {width:min(660px,94vw);max-width:94vw;}
+.ss .ss-header .show-plans {background:#f3f4f2;color:#1e2a23;border:1px solid #e3e6e2;border-radius:6px;padding:7px 12px;font:600 13px DM,sans-serif;min-height:35px;white-space:nowrap}
+.ss .ss-header .show-plans:hover {background:#e7eae7}
+.ss .ss-header > b {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+@media (max-width:600px) {
+  .studio-plans.is-compact {grid-template-columns:1fr}
+  .studio-plans article {padding:14px}
+  dialog.billing.dialog[open] {padding:14px;gap:12px}
+}

@@ -139,7 +139,7 @@ export default function FindTool({
   tool('Projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
   tool('Home', House, 'home', 'workspace dashboard studio')
   tool('Settings', Settings2, 'settings', 'workspace preferences profile appearance rename')
-  tool('Account', UserRound, account, 'sign in billing licence subscription plan pro')
+  tool('Account', UserRound, account, 'sign in billing licence subscription plan mini max ultimate')
   tool('Trash', Trash2, 'trash', 'delete restore')
   tool('Help & support', CircleHelp, 'help', 'shortcuts tips help')
   const favourites = new Set(stars)

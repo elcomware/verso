@@ -25,7 +25,7 @@ export type EditorProps = {
   notify: (msg: string) => void
   onlineImage: (fn: (url: string) => void) => void
   media: (fn: (url: string) => void, tab?: 'Saved') => void
-  pro: boolean
+  currentPlan: import('../plans').Plan
 }
 export type View =
   | 'create'

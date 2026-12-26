@@ -362,7 +362,12 @@
   color: #206248;
   border-color: #daf0e7;
 }
-.ss .g-level.Starter {
+.ss .g-level.Ultimate {
+  background: #272a30;
+  color: white;
+  border-color: #272a30;
+}
+.ss .g-level.Mini {
   background: #eaf2fd;
   color: #265397;
   border-color: #e1e9f8;

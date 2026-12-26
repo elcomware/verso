@@ -479,3 +479,53 @@
     font-size: 11px;
   }
 }
+.ss .sk-recovery {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 16px;
+  padding:10px 12px;
+  margin:4px 0 12px;
+  border:1px solid #e3d8be;
+  border-radius:7px;
+  background:#fffbf3;
+  color:#634820;
+  font:13px/1.4 Inter,sans-serif;
+}
+.ss .sk-recovery summary {cursor:pointer;font-weight:600}
+.ss .sk-recovery details div {margin-top:6px}
+.ss .sk-recovery button {margin-left:auto;min-height:36px}
+.ss .sk-included {padding:12px 0 0}
+.ss .sk-included h3 {font:600 17px/1.4 DM,sans-serif}
+.ss .sk-included small {color:#646667}
+.ss .sk-included strong {line-height:1.3;white-space:normal}
+@container sk (max-width:665px) {
+  .ss .stock-picker .sk-heading {margin:4px 0 12px;gap:4px 10px}
+  .ss .stock-picker .sk-heading h3 {display:none}
+  .ss .stock-picker .sk-heading small {font-size:12px}
+  .ss .stock-picker .sk-local {height:35px}
+  .ss .stock-picker .sk-field {grid-area:1 / 1;min-height:44px}
+  .ss .stock-picker fieldset>.sb {grid-area:1 / 2;min-height:44px}
+  .ss .stock-picker fieldset {grid-template-columns:minmax(0,1fr) auto}
+  .ss .stock-picker .sk-field input[type="search"] {height:44px;font-size:16px}
+  .ss .stock-picker fieldset .sk-options {grid-row:2}
+  .ss .stock-picker .sk-options select {height:40px;min-width:0;font-size:13px}
+  .ss .stock-picker .sk-toggle {
+    display:flex;align-items:center;min-height:38px;gap:8px;
+    width:100%;font:600 13px DM;grid-column:1/-1;grid-row:3;
+  }
+  .ss .stock-picker .sk-toggle b {margin-left:auto;color:#324734;text-decoration:underline}
+  .ss .stock-picker .sk-sources[data-collapsed="true"] {display:none}
+  .ss .stock-picker .sk-sources .sk-source {min-height:48px}
+  .ss .stock-picker .sk-grid {max-height:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+  .ss .sk-body[data-detail="false"] .sk-inspect,
+  .ss .sk-body[data-detail="true"] .sk-grid {display:none}
+  .ss .stock-picker .sk-inspect {gap:8px;padding:12px}
+  .ss .stock-picker .sk-inspect img {height:min(26dvh,220px)}
+  .ss .stock-picker .sk-inspect button.sb {width:100%;min-height:46px}
+  .ss .stock-picker .sk-inspect .sk-back {min-height:35px}
+  .ss .stock-picker .sk-meta {margin:9px 0}
+  .ss .stock-picker .sk-meta small {font-size:11px}
+  .ss .stock-picker .sk-grid button {min-width:0}
+  .ss .stock-picker .sk-recovery {font-size:12px;gap:4px}
+}

@@ -1,3 +1,4 @@
+import { includesPlan, type Plan } from '../plans'
 import { blankPage, createProject, formats, type Page, type Project, type Format } from '../model'
 import { neutral, mix, type Brand } from '../brand'
 import { photos } from '../editions'
@@ -10,7 +11,7 @@ export type Collection = {
   name: string
   sector: string
   topic: string
-  plan: 'Free' | 'Starter' | 'Pro'
+  plan: Plan
   brand: string
   color: string
   images: number[]
@@ -60,7 +61,7 @@ export const packs = [
     'Hotel essentials',
     'Hospitality',
     'Hotels & resorts',
-    'Starter',
+    'Mini',
     'Île Hotels',
     '#153f33',
     [1, 6, 2],
@@ -91,7 +92,7 @@ export const packs = [
     'Campus life',
     'Education',
     'Admissions',
-    'Pro',
+    'Max',
     'Westfield',
     '#183452',
     [4, 7, 6],
@@ -117,7 +118,7 @@ export const packs = [
     'The ritual',
     'Wellness',
     'Skin care',
-    'Pro',
+    'Max',
     'Neroli',
     '#89512b',
     [3, 0, 6],
@@ -130,7 +131,7 @@ export const packs = [
     'Inside the studio',
     'Arts',
     'Makers & workshops',
-    'Starter',
+    'Mini',
     'Workshop',
     '#623731',
     [0, 5, 7],
@@ -156,7 +157,7 @@ export const packs = [
     'Learning together',
     'Education',
     'Teacher development',
-    'Starter',
+    'Mini',
     'Teaching Lab',
     '#203f58',
     [4, 0, 7],
@@ -169,7 +170,7 @@ export const packs = [
     'Open house',
     'Real estate',
     'Property tours',
-    'Pro',
+    'Ultimate',
     'Habitat',
     '#533524',
     [7, 1, 5],
@@ -220,8 +221,8 @@ export function sampleBrand(item: Collection): Brand {
 export function shot(pack: Collection, index: number) {
   return photos[pack.images[index % pack.images.length]][1]
 }
-export function canUse(pack: Collection, pro: boolean) {
-  return pack.plan === 'Free' || pro
+export function canUse(pack: Collection, current: Plan) {
+  return includesPlan(current, pack.plan)
 }
 
 export type Design = {

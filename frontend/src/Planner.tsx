@@ -923,7 +923,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                 )}
                 {connected.length > 0 && !allowAutomatic && (
                   <p className="ep-note">
-                    Automatic publishing requires Pro. You can queue this post and share it manually.
+                    Automatic publishing requires Ultimate. You can queue this post and share it manually.
                   </p>
                 )}
                 {connected.length > 0 && allowAutomatic && (

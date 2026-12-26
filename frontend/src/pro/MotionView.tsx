@@ -1,3 +1,4 @@
+import { pageLimit } from '../plans'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpFromLine,
@@ -58,6 +59,7 @@ import './motion.css'
 import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
 import './motionAudio.css'
+import './responsiveEditor.css'
 
 const timer = (t: number) =>
   String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
@@ -120,11 +122,21 @@ export function MotionView(x: EditorProps) {
     [zoom, Z] = useState(1)
   function open(label: string) {
     setTab(label)
-    if (window.matchMedia('(max-width:810px)').matches) {
+    if (window.matchMedia('(max-width:810px), (max-width:1100px) and (max-height:530px)').matches) {
       expand(false)
       showOptions(true)
     }
   }
+  const [timelineTools, showTimelineTools] = useState(false)
+  const timeline = useRef<HTMLDivElement>(null)
+  // Scroll when the active clip changes rather than fighting a manual pan.
+  useEffect(() => {
+    if (innerWidth <= 1100)
+      timeline.current?.querySelector('.pm-clip[aria-pressed="true"]')?.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      })
+  }, [i, zoom, full])
   const m = retrieve(p.id, pg) || defaults
   const [missing, setMissing] = useState('')
   const [revision, reloaded] = useState(0)
@@ -142,6 +154,18 @@ export function MotionView(x: EditorProps) {
   const muted = sound?.muted ?? false,
     gain = sound?.gain ?? 0.7
   const clock = useRef<(() => number) | undefined>(undefined)
+  // Physical WebViews can lack container units. Observe the real monitor
+  // bounds so the preview fits after rotating or collapsing the timeline.
+  const screen = useRef<HTMLDivElement>(null)
+  const [previewWidth, setPreviewWidth] = useState(0)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setPreviewWidth(Math.min(width * 0.94, (height * w) / h))
+    })
+    observer.observe(screen.current!)
+    return () => observer.disconnect()
+  }, [w, h])
   const canvas = useRef<HTMLCanvasElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     audioInput = useRef<HTMLInputElement>(null)
@@ -289,8 +313,12 @@ export function MotionView(x: EditorProps) {
     return () => window.removeEventListener('keydown', press)
   })
   function insert(g: Page, option: Motion = defaults) {
-    if (p.pages.length >= (x.pro ? 20 : 5))
-      return notify(x.pro ? 'Each design supports 20 scenes.' : 'Free designs support five pages.')
+    if (p.pages.length >= pageLimit(x.currentPlan))
+      return notify(
+        x.currentPlan !== 'Free'
+          ? 'Each design supports 20 scenes.'
+          : 'Free designs support five pages.',
+      )
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, { ...g, timing: option })
     edit({ pages })
@@ -299,7 +327,7 @@ export function MotionView(x: EditorProps) {
     T(starts[i] + pg.duration)
   }
   function split() {
-    if (p.pages.length >= (x.pro ? 20 : 5)) return notify('Scene limit reached.')
+    if (p.pages.length >= pageLimit(x.currentPlan)) return notify('Scene limit reached.')
     const span = m.source ? Math.round(offset * 10) / 10 : Math.round(offset)
     if (span < 1 || span > pg.duration - 1 + 1e-6)
       return notify('Move the playhead at least one second inside the clip.')
@@ -417,7 +445,7 @@ export function MotionView(x: EditorProps) {
     insert({ ...blankPage(pg.brand), picture: url, shade: 0 })
   }
   const browseImages = (online: boolean) => {
-    if (p.pages.length >= (x.pro ? 20 : 5)) return notify('Scene limit reached.')
+    if (p.pages.length >= pageLimit(x.currentPlan)) return notify('Scene limit reached.')
     play(false)
     if (online) x.onlineImage(newImageScene)
     else x.media(newImageScene)
@@ -495,7 +523,10 @@ export function MotionView(x: EditorProps) {
         type="file"
         accept="video/mp4,video/webm,image/png,image/jpeg,image/webp,audio/*"
         onChange={(e) => {
-          if (e.target.files?.[0]) void source(e.target.files[0])
+          if (e.target.files?.[0]) {
+            if (dialog === 'Project media') show('')
+            void source(e.target.files[0])
+          }
           e.target.value = ''
         }}
       />
@@ -516,9 +547,14 @@ export function MotionView(x: EditorProps) {
           active={tab === 'Audio' ? 'Audio' : tab === 'Motion' ? 'Effects' : ''}
           help={() => show('Help & shortcuts')}
         />
-        <div className="pm-bin">
+        <div className={'pm-bin' + (dialog === 'Project media' ? ' pm-library-open' : '')}>
           <div className="pe-row">
-            <b>Media</b>
+            {dialog === 'Project media' && (
+              <Tool title="Close project media" icon={ChevronLeft} run={() => show('')}>
+                Done
+              </Tool>
+            )}
+            {dialog !== 'Project media' && <b>Media</b>}
             <span />
             <Tool title="Import" icon={Upload} kind="black" run={() => fileInput.current?.click()}>
               Import
@@ -531,6 +567,7 @@ export function MotionView(x: EditorProps) {
                 active={bin === n}
                 key={n}
                 run={() => {
+                  if (n === 'Stock' || n === 'Saved') show('')
                   if (n === 'Stock') return browseImages(true)
                   if (n === 'Saved') {
                     play(false)
@@ -558,7 +595,14 @@ export function MotionView(x: EditorProps) {
               ? p.pages.map(
                   (g, n) =>
                     (describe(g, n) + ' ' + title(g)).toLowerCase().includes(search.toLowerCase()) && (
-                      <button key={g.id} aria-pressed={n === i} onClick={() => seek(starts[n])}>
+                      <button
+                        key={g.id}
+                        aria-pressed={n === i}
+                        onClick={() => {
+                          seek(starts[n])
+                          show('')
+                        }}
+                      >
                         <div style={{ backgroundImage: pic(g) ? 'url(' + pic(g) + ')' : undefined }}>
                           <small>▷ {timer(g.duration)}</small>
                         </div>
@@ -577,7 +621,10 @@ export function MotionView(x: EditorProps) {
                       onClick={() =>
                         void fetch('/studio/' + name + '.jpg')
                           .then((r) => r.blob())
-                          .then((b) => source(new File([b], name + '.jpg', { type: 'image/jpeg' })))
+                          .then((b) => {
+                            show('')
+                            return source(new File([b], name + '.jpg', { type: 'image/jpeg' }))
+                          })
                           .catch(() => notify('Cannot load image.'))
                       }
                     >
@@ -625,8 +672,8 @@ export function MotionView(x: EditorProps) {
               Original video missing · Relink video
             </button>
           )}
-          <div className="pm-screen" onClick={() => panelOpen && showOptions(false)}>
-            <div style={{ aspectRatio: w / h, width: 'min(94cqw,' + (100 * w) / h + 'cqh)' }}>
+          <div className="pm-screen" ref={screen} onClick={() => panelOpen && showOptions(false)}>
+            <div style={{ aspectRatio: w / h, width: previewWidth }}>
               <canvas ref={canvas} aria-label="Video preview" />
               {safe && <div />}
             </div>
@@ -890,13 +937,13 @@ export function MotionView(x: EditorProps) {
         </div>
       </div>
       <div className="pm-timeline">
-        <div className="pm-controls">
+        <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
             <Tool
               title="Split clip"
               icon={Scissors}
               run={split}
-              disabled={p.pages.length >= (x.pro ? 20 : 5)}
+              disabled={p.pages.length >= pageLimit(x.currentPlan)}
             />
             <Tool title="Duplicate clip" icon={CopyPlus} run={() => insert(clonePage(pg), m)} />
             <Tool title="Delete clip" icon={Trash2} run={remove} disabled={p.pages.length === 1} />
@@ -938,6 +985,13 @@ export function MotionView(x: EditorProps) {
             <Tool title="Zoom in" icon={Plus} run={() => Z(Math.min(5, zoom + 0.25))} />
             <Tool title="Focus timeline" icon={Fullscreen} run={() => expand(!full)} />
           </div>
+          <Tool
+            title="Timeline controls"
+            kind="pm-adjust"
+            icon={Ellipsis}
+            active={timelineTools}
+            run={() => showTimelineTools(!timelineTools)}
+          />
         </div>
         <div className="pm-tracks">
           <div className="pm-names">
@@ -955,8 +1009,11 @@ export function MotionView(x: EditorProps) {
               Audio
             </span>
           </div>
-          <div className="pm-scroll">
-            <div className="pm-rows" style={{ width: zoom * 100 + '%' }}>
+          <div className="pm-scroll" ref={timeline}>
+            <div
+              className="pm-rows"
+              style={{ width: zoom * 100 + '%', '--scene-count': p.pages.length } as React.CSSProperties}
+            >
               <div
                 className="pm-ruler"
                 onPointerDown={(e) => {
@@ -1066,7 +1123,8 @@ export function MotionView(x: EditorProps) {
           )}
         </Popup>
       ) : (
-        dialog && (
+        dialog &&
+        dialog !== 'Project media' && (
           <Popup title={dialog} close={() => show('')}>
             {dialog === 'Help & shortcuts' ? (
               <>
@@ -1084,6 +1142,17 @@ export function MotionView(x: EditorProps) {
               </>
             ) : (
               <>
+                <button
+                  className="pm-open-library"
+                  onClick={() => {
+                    play(false)
+                    expand(false)
+                    showOptions(false)
+                    show('Project media')
+                  }}
+                >
+                  <Film /> Project media
+                </button>
                 <button
                   className="pe-mobile-action"
                   onClick={() => {

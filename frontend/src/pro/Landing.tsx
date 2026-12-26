@@ -1,3 +1,4 @@
+import { PlanList } from '../PlanList'
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,
@@ -275,11 +276,8 @@ export function Landing({
         <Dialog title={about} close={() => show('')}>
           {about === 'Pricing' ? (
             <>
-              <p>
-                Start free with editable templates, local photographs and image exports. This test build
-                includes a preview of Pro tools. No purchase is required.
-              </p>
-              <p>Starter and Pro pricing will be available when subscriptions open.</p>
+              <p>Start with Free and keep your projects when you change plans.</p>
+              <PlanList compact />
               <button className="sb dark" onClick={account}>
                 View account and access
               </button>

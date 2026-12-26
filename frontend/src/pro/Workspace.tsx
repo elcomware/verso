@@ -1,7 +1,7 @@
+import { PlanList } from '../PlanList'
+import { benefits, type Plan } from '../plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
-  ArrowUpRight,
-  Check,
   ChevronDown,
   ChevronLeft,
   CreditCard,
@@ -35,6 +35,7 @@ import {
   SwatchBook,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react'
 import {
   type Project,
@@ -62,6 +63,7 @@ import FindTool from './FindTool'
 import { Media } from './Media'
 import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
+import './homeResponsive.css'
 export type WorkProps = {
   view: View
   go: Nav
@@ -71,7 +73,8 @@ export type WorkProps = {
   open: (p: Project) => void
   start: (id: string, f?: Format, l?: Locale) => void
   windows: ReactNode
-  pro: boolean
+  currentPlan: Plan
+  previewPlan?: (name: Plan) => void
   account: () => void
   schedule: () => void
   notify: (s: string) => void
@@ -103,6 +106,19 @@ const navs = [
   ['settings', 'Settings', Settings2],
   ['help', 'Help & support', CircleHelp],
 ] as const
+const shortcuts = [
+  ['home', 'Home', House],
+  ['projects', 'Projects', FolderClosed],
+  ['create', 'New design', Plus],
+  ['templates', 'Templates', LayoutTemplate],
+  ['planner', 'Planner', CalendarDays],
+  ['media', 'Media', Images],
+  ['brand', 'Brand kits', SwatchBook],
+  ['settings', 'Settings', Settings2],
+] as const
+const overlaySidebar = window.matchMedia(
+  '(max-width: 950px), (max-width: 1180px) and (pointer: coarse)',
+)
 function useStored<T>(key: string, def: T) {
   const [value, set] = useState<T>(() => {
     try {
@@ -120,7 +136,11 @@ function useStored<T>(key: string, def: T) {
   return [value, write] as const
 }
 export function Workspace(x: WorkProps) {
-  const { p, kits, view, go, workspace, open, windows, notify, start, pro } = x
+  const { p, kits, view, go, workspace, open, windows, notify, start, currentPlan } = x
+  const [overlay, setOverlay] = useState(overlaySidebar.matches)
+  const portable = overlay && !desktop
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const closeMenu = useRef<HTMLButtonElement>(null)
   const [drawer, D] = useState(false),
     [collapsed, C] = useState(false),
     [dialog, S] = useState(''),
@@ -156,6 +176,20 @@ export function Workspace(x: WorkProps) {
   )
   const file = useRef<HTMLInputElement>(null)
   const projects = list.filter((e) => !trash.includes(e.id))
+  useEffect(() => {
+    function resize() {
+      D(false)
+      setOverlay(overlaySidebar.matches)
+    }
+    overlaySidebar.addEventListener('change', resize)
+    return () => overlaySidebar.removeEventListener('change', resize)
+  }, [])
+  useEffect(() => {
+    if (!drawer) return
+    closeMenu.current?.focus({ preventScroll: true })
+    const previous = menuButton.current
+    return () => previous?.focus({ preventScroll: true })
+  }, [drawer])
   useEffect(() => {
     let live = true
     request<Summary[]>('')
@@ -227,10 +261,15 @@ export function Workspace(x: WorkProps) {
 
   const favouriteProjects = projects.filter((v) => stars.includes(v.id))
   const sidebar = (
-    <aside className="ss-side" aria-label="Studio navigation">
+    <aside className="ss-side" aria-label="Studio navigation" id="studio-navigation">
       <button className="slogo" title="Home" onClick={() => visit('home')}>
         <Mark />
       </button>
+      {drawer && (
+        <button ref={closeMenu} type="button" className="ws-dismiss" aria-label="Close menu" onClick={() => D(false)}>
+          <X />
+        </button>
+      )}
       <div className="studio-menu">
         <button
           className="steam"
@@ -272,7 +311,7 @@ export function Workspace(x: WorkProps) {
         <b>{picture}</b>
         <span>
           <strong>{profile}</strong>
-          <small>{x.accountStatus.preview ? 'Alpha preview' : pro ? 'Pro plan' : 'Free plan'}</small>
+          <small>{currentPlan} {x.previewPlan ? 'preview' : 'plan'}</small>
         </span>
         <ChevronRight size={16} />
       </button>
@@ -281,22 +320,31 @@ export function Workspace(x: WorkProps) {
   const header = (
     <div className="ss-header">
       <button
+        ref={menuButton}
         className="iconbtn"
         title="Toggle sidebar"
-        onClick={() => (innerWidth <= 950 ? D(!drawer) : C(!collapsed))}
+        aria-expanded={overlay ? drawer : !collapsed}
+        aria-controls="studio-navigation"
+        onClick={() => (overlay ? D(!drawer) : C(!collapsed))}
       >
-        {innerWidth <= 950 ? <Menu size={18} /> : <PanelLeft size={18} />}
+        {overlay ? <Menu size={18} /> : <PanelLeft size={18} />}
       </button>
-      <i />
-      <button onClick={() => visit('home')} className="ws-crumb">
-        {teamName}
-      </button>
-      <ChevronRight size={14} />
-      <b>{title}</b>
-      {view === 'brand' && (
+      {portable ? (
+        view === 'home' ? <Mark size={26} /> : <b>{title}</b>
+      ) : (
         <>
+          <i />
+          <button onClick={() => visit('home')} className="ws-crumb">
+            {teamName}
+          </button>
           <ChevronRight size={14} />
-          <b>{kits.data.brand?.name || 'Maison Ora'}</b>
+          <b>{title}</b>
+          {view === 'brand' && (
+            <>
+              <ChevronRight size={14} />
+              <b>{kits.data.brand?.name || 'Maison Ora'}</b>
+            </>
+          )}
         </>
       )}
       <span className="spacer" />
@@ -310,9 +358,14 @@ export function Workspace(x: WorkProps) {
         <span>Find tools and designs</span>
         <small>Ctrl K</small>
       </button>
-      <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
-        <Bell size={19} />
+      <button className="show-plans" type="button" onClick={x.account} aria-label="View plans">
+        Plans
       </button>
+      {!portable && (
+        <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
+          <Bell size={19} />
+        </button>
+      )}
       {windows}
     </div>
   )
@@ -327,10 +380,10 @@ export function Workspace(x: WorkProps) {
     importFile: () => file.current?.click(),
   }
   return (
-    <div className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (collapsed ? 's-collapse' : '')}>
+    <div className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
-      <div style={{ minWidth: 0 }}>
+      <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}
         <div className={'ss-body ss-' + view}>
           <input
@@ -357,7 +410,7 @@ export function Workspace(x: WorkProps) {
               mode={view as 'quick' | 'info' | 'packs'}
               onMode={go}
               open={open}
-              pro={pro}
+              currentPlan={currentPlan}
               plan={x.account}
               media={x.media}
               templates={() => go('templates')}
@@ -451,6 +504,25 @@ export function Workspace(x: WorkProps) {
           )}
         </div>
       </div>
+      {portable && (
+        <nav className="ws-dock" aria-label="Workspace shortcuts" inert={drawer}>
+          {shortcuts.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              className={'ws-to-' + id}
+              aria-current={view === id ? 'page' : undefined}
+              aria-label={id === 'planner' ? 'Open planner' : label}
+              onClick={() => {
+                if (id === view) document.querySelector('.ss-body')?.scrollTo(0, 0)
+                else visit(id)
+              }}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       {dialog && (
         <FindTool
           close={() => S('')}
@@ -1019,29 +1091,6 @@ function Projects({
   )
 }
 
-const plans = [
-  [
-    'Free',
-    'For the occasional post',
-    'Essential design tools',
-    'Starter photos and backgrounds',
-    'Image and carousel exports',
-  ],
-  [
-    'Starter',
-    'For regular content creation',
-    'Everything in Free',
-    'Industry template collections',
-    'Reusable brand presets',
-  ],
-  [
-    'Pro',
-    'For multi-brand campaigns',
-    'Everything in Starter',
-    'Full template and background library',
-    'Motion exports and auto-publishing',
-  ],
-]
 function Settings({
   x,
   initialTab = 'Workspace',
@@ -1071,7 +1120,7 @@ function Settings({
     [image, I] = useState(''),
     [busy, B] = useState(false)
   const status = x.accountStatus
-  const access = status.preview ? 'Alpha preview' : x.pro ? 'Pro' : 'Free'
+  const access = x.currentPlan + (x.previewPlan ? ' preview' : ' plan')
   const accountLabel = status.signedIn ? 'Manage account' : 'Sign in'
   useEffect(() => T(initialTab), [initialTab])
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
@@ -1230,55 +1279,19 @@ function Settings({
             <aside style={{ minHeight: 0 }}>
               <h2>{access}</h2>
               <p>
-                {status.preview
-                  ? 'All tools are available for testing without a subscription. Starter packs are included in this preview.'
-                  : x.pro
-                    ? 'Your Pro access includes Starter packs, motion exports and scheduled publishing.'
-                    : 'Your Free access includes image exports and carousels with up to five pages.'}
+                {x.previewPlan
+                  ? 'Try each plan for this session, without a purchase. You can switch back at any time.'
+                  : benefits[x.currentPlan].features.join(' · ')}
               </p>
-              <button className="sb" onClick={status.accountEnabled ? () => T('Workspace') : x.account}>
-                {status.accountEnabled ? <Settings2 /> : <CreditCard />}
-                {status.accountEnabled ? 'Workspace settings' : 'Plan details'}
+              <button className="sb" onClick={x.account}>
+                <CreditCard /> Plan details
               </button>
             </aside>
           </div>
           <div className="sx ws-title">
             <h2>Compare plans</h2>
-            <span className="spacer" />
-            <small>Starter packs are included with Pro.</small>
           </div>
-          <div className="ws-plans">
-            {plans.map(([name, subtitle, ...features], i) => {
-              const current = !status.preview && i === (x.pro ? 2 : 0)
-              return (
-                <div key={name} className={current ? 'active' : ''}>
-                  <div className="sx">
-                    <h3>{name}</h3>
-                    <span className="spacer" />
-                    {current && <b>Current plan</b>}
-                  </div>
-                  <small>{subtitle}</small>
-                  {features.map((f) => (
-                    <div key={f} className="sx">
-                      <Check size={16} />
-                      {f}
-                    </div>
-                  ))}
-                  <button
-                    className="sb"
-                    onClick={() => {
-                      if (i === 0) x.go('templates')
-                      else if (i === 1) x.go('packs')
-                      else x.account()
-                    }}
-                  >
-                    {i === 0 ? 'Browse templates' : i === 1 ? 'Browse packs' : 'View access'}
-                    <ArrowUpRight size={14} />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
+          <PlanList current={x.currentPlan} preview={x.previewPlan} />
         </>
       )}
       {tab === 'Preferences' && (

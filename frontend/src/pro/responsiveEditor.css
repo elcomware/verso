@@ -1,0 +1,1071 @@
+/* The editor keeps the same document, selection and history across rotations.
+   Keep chrome outside the artwork when a finger is the pointing device. */
+.pe-root .pe-format-short,
+.pe-root.pm-root .pm-controls button.pm-adjust {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .pe-root {
+    height: 100vh;
+    height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pe-root.pe-root .pe-head {
+    padding: 0 9px;
+    height: 54px;
+    min-height: 48px;
+    gap: 3px;
+  }
+  .pe-root.pe-root .pe-head .pe-title {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+    padding: 0 5px;
+    min-height: 40px;
+  }
+  .pe-root.pe-root .pe-head button.pe-btn {
+    min-width: 39px;
+    height: 39px;
+  }
+  .pe-root.pe-root .pe-head button[title='Projects'] {
+    display: inline-flex;
+  }
+  .pe-root.pe-root .pe-head .pe-drag {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-tools {
+    height: 46px;
+    padding: 0 10px;
+    gap: 3px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .pe-root .pe-tools .pe-format {
+    min-height: 40px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .pe-root .pe-tools .pe-format b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pe-root.pe-root .pe-tools .pe-btn {
+    height: 38px;
+    min-width: 38px;
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .pe-root.pe-root .pe-centre {
+    background: #e8ebed;
+  }
+  .pe-root .pe-stage {
+    overscroll-behavior: contain;
+  }
+  .pe-root .pe-board {
+    transform: none;
+    box-shadow: 0 4px 14px #20232918;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools {
+    position: static;
+    transform: none;
+    margin: 0;
+    flex: none;
+    border-radius: 0;
+    box-shadow: 0 -3px 12px #18253309;
+    background: var(--ep);
+    border-top: 1px solid var(--el);
+    justify-content: center;
+    padding: 4px 8px;
+    gap: 3px;
+    width: 100%;
+    max-width: none;
+    height: 54px;
+    z-index: 4;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools button.pe-btn,
+  .pe-root.pe-root .pe-centre > .pe-text-tools :is(.pe-format, .pe-color) {
+    height: 39px;
+    width: 39px;
+    border-radius: 7px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools.pe-image-tools button.pe-btn {
+    width: auto;
+    min-width: 40px;
+    padding: 0 12px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools > select,
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-num input {
+    background: var(--ef);
+    height: 37px;
+    font: 600 14px DM;
+    border-radius: 7px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools > select {
+    width: 184px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-num {
+    width: 47px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-num input {
+    width: 100%;
+    padding: 0 2px;
+  }
+  .pe-root .pe-pages .pe-thumbs {
+    scroll-snap-type: x proximity;
+    scroll-padding: 10px;
+    scrollbar-width: thin;
+  }
+  .pe-root.pe-root .pe-pages button.pe-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 8px;
+  }
+  .pe-root .pe-tile {
+    scroll-snap-align: start;
+  }
+  .pe-root.pe-root .pe-pages:not(.mini) {
+    height: 82px;
+  }
+  .pe-root.pe-root .pe-pages .pe-tile {
+    height: 58px;
+    width: 48px;
+  }
+  .pe-root.pe-root .pe-layers,
+  .pe-root.pe-root .pe-inspect {
+    width: min(336px, 94vw);
+    overscroll-behavior: contain;
+  }
+  .pe-root.pe-root :is(.pe-inspect, .pe-layers) .pe-heading {
+    height: 50px;
+    background: var(--ep);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .pe-root.pe-root :is(.pe-layers, .pe-inspect) .pe-heading .pe-btn {
+    height: 40px;
+    width: 40px;
+  }
+  .pe-root.pe-root .pe-layer > button,
+  .pe-root.pe-root .pe-summary {
+    min-height: 40px;
+  }
+  .pe-root.pe-root .pe-work button.pe-dismiss {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: #15223344;
+    border-radius: 0;
+  }
+  .pe-root.pe-root .pe-rail {
+    z-index: 21;
+  }
+  .pe-root.pe-root .pe-work :is(.pe-inspect, .pe-layers) {
+    z-index: 22;
+  }
+  .pe-root.pe-root .pe-rail button.pe-btn[title] {
+    border-radius: 8px;
+  }
+  .pe-root.pe-root.pe-focus .pe-work :is(.pe-rail, .pe-pages) {
+    display: none;
+  }
+  .pe-root.pe-root .pe-popup > div > button {
+    min-height: 44px;
+  }
+  .pe-root.pe-root .pe-popup > div {
+    padding: 16px;
+    gap: 8px;
+  }
+  .pe-root.pe-root .pe-popup > div > .pe-row:first-child {
+    position: sticky;
+    top: 0;
+    background: var(--ep);
+    z-index: 2;
+  }
+  .pe-root.pe-root .pe-popup {
+    overscroll-behavior: contain;
+  }
+  .pe-root.pm-root .pm-screen {
+    margin: 6px 8px 12px;
+  }
+  .pe-root.pm-root .pm-options .pm-slider input {
+    height: 28px;
+  }
+  .pe-root.pm-root .pm-options .pm-tabs .pe-btn {
+    height: 43px;
+    font: 600 13px DM;
+  }
+  .pe-root.pm-root .pm-options .pm-tabs {
+    justify-content: space-between;
+  }
+  .pe-root.pm-root .pm-options .pe-section > button {
+    min-height: 42px;
+  }
+  .pe-root.pm-root .pm-controls {
+    height: 52px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .pe-root.pm-root .pm-controls button.pe-btn {
+    height: 38px;
+    min-width: 36px;
+    padding: 0;
+  }
+  .pe-root.pm-root .pm-controls button.pe-btn.black {
+    width: 40px;
+    height: 40px;
+  }
+  .pe-root.pm-root .pm-controls input {
+    height: 28px;
+    width: 60px;
+  }
+  .pe-root.pm-root .pm-controls code {
+    font-size: 12px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row {
+    gap: 2px;
+  }
+  .pe-root.pm-root.pm-full .pm-timeline {
+    height: 54px;
+  }
+  .pe-root.pm-root .pm-tracks {
+    gap: 0;
+  }
+  .pe-root.pm-root .pm-rows {
+    min-width: calc(var(--scene-count) * 92px);
+  }
+  .pe-root.pm-root .pm-names {
+    width: 108px;
+    padding: 0 12px;
+  }
+  .pe-root.pm-root .pm-scroll {
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  .pe-root.pm-root .pm-line button {
+    gap: 4px;
+    padding: 5px 6px;
+  }
+  .pe-root.pm-root .pm-title svg {
+    width: 14px;
+  }
+  .pe-root.pm-root .pm-line .pm-clip {
+    position: relative;
+  }
+  .pe-root.pm-root .pm-options .pe-row small {
+    font-size: 12px;
+  }
+  .pe-root.pm-root .pm-options .pe-row .pm-options-close {
+    min-height: 38px;
+  }
+  .pe-root.pm-root .pm-monitor .pe-tools .pm-import-mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #35373d;
+    padding: 0 11px;
+    min-height: 38px;
+    font: 600 13px DM;
+  }
+  .pe-root.pm-root .pm-monitor .pe-tools [title='Fit preview'] {
+    display: none;
+  }
+  .pe-root.pm-root .pm-bin {
+    display: none;
+  }
+}
+
+/* A dedicated side rail on tablets frees the entire lower edge for pages
+   or tracks. Opening an inspector leaves the rail available. */
+@media (min-width: 681px) and (max-width: 1100px) {
+  .pe-root.pe-root .pe-work {
+    flex-direction: row;
+  }
+  .pe-root.pe-root .pe-rail {
+    --rail: 94px;
+    width: var(--rail);
+    height: auto;
+    padding: 8px 5px;
+    order: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .pe-root.pe-root .pe-rail button.pe-btn[title] {
+    width: 100%;
+    min-width: 0;
+    height: clamp(45px, 6.2dvh, 64px);
+    gap: 4px;
+    padding: 0 2px;
+    font: 500 11.5px Inter;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .pe-root.pe-root .pe-rail .pe-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .pe-root.pe-root .pe-rail [title='Help & shortcuts']::after {
+    content: 'Help';
+  }
+  .pe-root.pe-root .pe-work .pe-rail [title='Video editor'] {
+    color: #155c4b;
+    background: #e3f3ee;
+  }
+  .pe-root.pe-root .pe-work .pe-layers {
+    left: 94px;
+    bottom: 0;
+  }
+  .pe-root.pe-root .pe-work .pe-inspect {
+    bottom: 0;
+  }
+  .pe-root.pe-root .pe-work .pe-dismiss {
+    left: 94px;
+  }
+  .pe-root.pe-root .pe-head button.pe-btn b {
+    display: inline;
+  }
+  .pe-root.pe-root
+    .pe-head
+    button.pe-btn:is([title='Projects'], [title='Back to canvas'], [title='Preview'], [title='Export']) {
+    width: auto;
+    padding: 0 11px;
+  }
+  .pe-root.pe-root .pe-head .pe-title b {
+    font-size: 14px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-sep {
+    display: none;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools {
+    gap: 1px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools > select {
+    flex: 0 1 170px;
+    min-width: 72px;
+  }
+  .pe-root.pm-root .pm-timeline {
+    height: clamp(202px, 28dvh, 270px);
+  }
+  .pe-root.pm-root .pe-work .pm-monitor {
+    min-width: 0;
+  }
+  .pe-root.pm-root .pm-options {
+    width: 286px;
+  }
+  .pe-root.pm-root .pm-options .pm-tabs {
+    gap: 8px;
+    padding: 0 14px;
+  }
+}
+@media (min-width: 681px) and (max-width: 810px) {
+  .pe-root.pm-root .pm-options {
+    width: 100%;
+  }
+  .pe-root.pm-root .pe-work {
+    display: grid;
+    grid-template-columns: 94px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .pe-root.pm-root .pe-rail {
+    grid-row: 1/3;
+  }
+  .pe-root.pm-root.pm-sheet-open .pm-options {
+    width: calc(100% - 94px);
+    left: auto;
+    right: 0;
+    max-height: min(60%, 390px);
+  }
+}
+
+/* Portrait phones. Keep all eight creation tools visible and move the
+   editable text controls above the page filmstrip, clear of resize grips. */
+@media (max-width: 680px) {
+  .pe-root.pe-root .pe-head {
+    gap: 1px;
+    padding: 0 7px;
+    height: 51px;
+  }
+  .pe-root.pe-root .pe-head .pe-title {
+    gap: 2px;
+  }
+  .pe-root.pe-root .pe-head button.pe-btn,
+  .pe-root.pe-root .pe-head button.pe-btn:is(.outline, .black) {
+    width: 38px;
+    min-width: 36px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+  .pe-root.pe-root .pe-head button.black svg.lucide-chevron-down {
+    display: none;
+  }
+  .pe-root.pe-root .pe-head .pe-title b {
+    font-size: 13px;
+  }
+  .pe-root.pe-root .pe-head .pe-btn[title='Project sync settings'] {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-tools {
+    padding: 0 8px;
+    gap: 1px;
+    height: 43px;
+  }
+  .pe-root.pe-root .pe-work .pe-tools button[title='Show layers'] {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-tools .pe-btn {
+    width: 36px;
+    min-width: 0;
+    padding: 0;
+  }
+  .pe-root.pe-root .pe-work .pe-tools button[title='Fit canvas'] {
+    width: 47px;
+  }
+  .pe-root.pe-root .pe-work .pe-tools button[title='Fit canvas'] svg {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-tools .pe-format {
+    gap: 5px;
+  }
+  .pe-root .pe-work .pe-tools .pe-format b {
+    display: none;
+  }
+  .pe-root .pe-work .pe-tools .pe-format-short {
+    display: block;
+    font: 600 13px DM;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: 39px 39px;
+    justify-items: center;
+    height: 89px;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-sep {
+    display: none;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools > select {
+    width: 100%;
+    max-width: none;
+    grid-column: span 5;
+    padding-left: 10px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools.writing > select {
+    grid-column: span 4;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools.writing [title='Cancel edits'] {
+    grid-column: 8;
+    grid-row: 1;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-num,
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) button.pe-btn {
+    width: 100%;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-format {
+    max-width: 100%;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools .pe-frame-colour {
+    height: 32px;
+    width: 32px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools :is([title='Edit on canvas'], [title='Finish editing']) {
+    height: 36px;
+  }
+  .pe-root.pe-root .pe-pages:not(.mini) {
+    height: 66px;
+  }
+  .pe-root.pe-root .pe-pages {
+    padding: 0 6px;
+    gap: 2px;
+  }
+  .pe-root.pe-root .pe-pages .pe-thumbs {
+    gap: 10px;
+    scrollbar-width: thin;
+  }
+  .pe-root.pe-root .pe-pages .pe-tile {
+    width: 39px;
+    height: 46px;
+  }
+  .pe-root.pe-root .pe-pages button.pe-btn {
+    width: 36px;
+    height: 38px;
+  }
+  .pe-root.pe-root .pe-pages button:first-child > small {
+    font-size: 12px;
+  }
+  .pe-root.pe-root .pe-pages > button:first-child {
+    flex-direction: column;
+    gap: 3px;
+    min-width: 40px;
+  }
+  .pe-root.pe-root .pe-pages > button:first-child b {
+    display: block;
+    font: 600 12px DM;
+  }
+  .pe-root.pe-root .pe-pages > button:first-child svg {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-rail {
+    background: var(--ea);
+    border-top: 1px solid var(--el);
+    border-right: 0;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 1fr);
+    height: 106px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .pe-root.pe-root:not(.pm-root)
+    .pe-rail
+    :is([title='Templates'], [title='Brand'], [title='Help & shortcuts'], span) {
+    display: none;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail button.pe-btn[title] {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    gap: 4px;
+    padding: 0;
+    font: 500 11.5px/1.1 Inter;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-rail .pe-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-rail .pe-btn:not([aria-pressed='true'], [title='Video editor']) {
+    color: #464c54;
+  }
+  .pe-root.pe-root .pe-work .pe-rail button[title='Video editor'] {
+    background: #dff1ea;
+    color: #125648;
+  }
+  .pe-root.pe-root .pe-work :is(.pe-layers, .pe-inspect) {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 106px;
+    width: 100%;
+    border: 0;
+    max-height: min(80%, 565px);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -7px 24px #11192b1f;
+  }
+  .pe-root.pe-root .pe-work .pe-layers .pe-tree {
+    max-height: clamp(145px, 32dvh, 295px);
+  }
+  .pe-root.pe-root .pe-work .pe-layers .pe-kit {
+    padding: 10px 15px;
+    gap: 8px;
+  }
+  .pe-root.pe-root .pe-work .pe-layers .pe-kit > small {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-layers .pe-lang {
+    height: 46px;
+  }
+  .pe-root.pe-root .pe-popup .pe-mobile-action {
+    display: inline-flex;
+  }
+  .pe-root.pe-root .pe-work .pe-dismiss {
+    bottom: 106px;
+  }
+  .pe-root.pe-root.pe-writing .pe-work :is(.pe-pages, .pe-rail) {
+    display: none;
+  }
+  .pe-root.pm-root .pm-timeline {
+    height: clamp(188px, 27dvh, 238px);
+  }
+  .pe-root.pm-root .pm-controls {
+    height: 51px;
+    padding: 0 7px;
+    gap: 1px;
+    overflow: visible;
+    position: relative;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(2) {
+    position: static;
+    border: 0;
+    padding: 0;
+  }
+  .pe-root.pm-root .pm-controls code {
+    padding-left: 4px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(2) code small {
+    display: none;
+  }
+  .pe-root.pm-root .pm-controls button.pm-adjust {
+    display: flex;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(3) {
+    display: none;
+  }
+  .pe-root.pm-root .pm-controls.pm-adjusting .pe-row:nth-child(3) {
+    display: flex;
+    position: absolute;
+    bottom: 100%;
+    right: 7px;
+    z-index: 22;
+    background: #2a2c31;
+    border: 1px solid #484b55;
+    box-shadow: 0 4px 18px #0004;
+    border-radius: 12px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn {
+    min-width: 35px;
+  }
+  .pe-root.pm-root .pm-options .pe-section .pm-slider {
+    gap: 5px 12px;
+  }
+  .pe-root.pm-root .pm-options .pe-section .pm-slider span {
+    width: auto;
+  }
+  .pe-root.pm-root .pm-options .pm-tabs {
+    gap: 8px;
+  }
+  .pe-root.pm-root .pe-rail {
+    height: 59px;
+  }
+  .pe-root.pm-root .pm-scroll {
+    padding: 0 18px 10px;
+  }
+  .pe-root.pm-root .pm-rows {
+    grid-template-rows: 18% 20% 31% 22%;
+  }
+}
+@media (max-width: 390px) {
+  .pe-root.pm-root .pm-controls {
+    padding: 0 4px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row {
+    gap: 0;
+  }
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn {
+    min-width: 33px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(2) code {
+    font-size: 10px;
+  }
+}
+@media (max-width: 350px) {
+  .pe-root.pe-root .pe-head button.pe-btn {
+    width: 34px;
+    min-width: 34px;
+  }
+  .pe-root.pe-root .pe-work .pe-tools button.pe-btn {
+    width: 31px;
+  }
+  .pe-root.pe-root .pe-work .pe-tools .pe-format {
+    gap: 2px;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail button.pe-btn[title] {
+    font-size: 10.5px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn {
+    min-width: 29px;
+  }
+  .pe-root.pm-root .pm-controls button.pe-btn.black {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (min-width: 681px) and (max-width: 810px) {
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail {
+    height: auto;
+  }
+}
+@media (max-width: 680px) and (max-height: 680px) {
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail {
+    height: 90px;
+  }
+  .pe-root.pe-root .pe-work :is(.pe-layers, .pe-inspect, .pe-dismiss) {
+    bottom: 90px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) {
+    grid-template-rows: 34px 34px;
+    height: 78px;
+  }
+  .pe-root.pe-root
+    .pe-centre
+    > .pe-text-tools:not(.pe-image-tools)
+    :is(button.pe-btn, .pe-format, .pe-color, select, .pe-num input) {
+    height: 33px;
+  }
+  .pe-root.pe-root .pe-pages:not(.mini) {
+    height: 58px;
+  }
+  .pe-root.pe-root .pe-pages .pe-tile {
+    height: 40px;
+    width: 34px;
+  }
+  .pe-root.pe-root .pe-pages .pe-thumbs {
+    padding: 5px;
+  }
+}
+@media (max-width: 680px) and (max-height: 530px) {
+  .pe-root.pe-root .pe-work .pe-tools {
+    height: 39px;
+  }
+  .pe-root.pe-root.pe-writing .pe-work :is(.pe-tools, .pe-rail, .pe-pages) {
+    display: none;
+  }
+  .pe-root.pe-root.pe-writing .pe-work :is(.pe-layers, .pe-inspect, .pe-dismiss) {
+    bottom: 0;
+  }
+}
+
+/* A sideways phone has enough width for a separate tray but very little
+   height. Put controls beside the composition, keeping the art uncovered. */
+@media (min-width: 560px) and (max-width: 1100px) and (max-height: 530px) {
+  .pe-root.pe-root .pe-head {
+    height: 46px;
+    min-height: 46px;
+  }
+  .pe-root.pe-root .pe-work {
+    flex-direction: row;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail {
+    display: flex;
+    flex-direction: column;
+    order: 0;
+    height: auto;
+    width: 86px;
+    gap: 2px;
+    padding: 3px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail button.pe-btn[title] {
+    height: 48px;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-layers {
+    left: 86px;
+    top: 0;
+    bottom: 0;
+    border-radius: 0;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-inspect {
+    left: auto;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 0;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-dismiss {
+    left: 86px;
+    bottom: 0;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work :is(.pe-layers, .pe-inspect) {
+    max-height: none;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-centre {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 34vw, 316px);
+    grid-template-rows: 42px 1fr auto;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-centre .pe-tools {
+    grid-column: 1/-1;
+    height: 42px;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-centre .pe-stage {
+    grid-row: 2/4;
+    grid-column: 1;
+    min-width: 0;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-centre > .pe-text-tools {
+    grid-column: 2;
+    grid-row: 2;
+    height: auto;
+    overflow: auto;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, 37px);
+    gap: 1px;
+    justify-items: center;
+    align-content: safe center;
+    padding: 4px 6px;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > select {
+    grid-column: 1/-1;
+    min-width: 0;
+    width: 100%;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Decrease size'] {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > .pe-num {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Increase size'] {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Cancel edits'] {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > .pe-format {
+    grid-column: 4;
+    grid-row: 3;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Bold'] {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Italic'] {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) > button[title='Underline'] {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  .pe-root.pe-root
+    .pe-centre
+    > .pe-text-tools:not(.pe-image-tools)
+    > :is(.pe-color, [title='More typography settings'], .black) {
+    grid-row: 4;
+  }
+  .pe-root.pe-root .pe-centre .pe-text-tools.pe-image-tools {
+    flex-wrap: wrap;
+  }
+  .pe-root.pe-root .pe-centre .pe-pages {
+    grid-column: 2;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: auto;
+    gap: 0;
+    padding: 3px 6px;
+  }
+  .pe-root.pe-root .pe-centre .pe-pages .pe-thumbs {
+    grid-row: 1;
+    grid-column: 1/-1;
+    padding: 5px;
+    gap: 10px;
+  }
+  .pe-root.pe-root .pe-centre .pe-pages .pe-tile {
+    height: 37px;
+    width: 32px;
+  }
+  .pe-root.pe-root .pe-centre .pe-pages button.pe-btn {
+    height: 35px;
+  }
+  .pe-root.pe-root.pe-focus .pe-work :is(.pe-pages, .pe-rail) {
+    display: none;
+  }
+  .pe-root.pe-root .pe-work .pe-alert {
+    position: absolute;
+    bottom: 0;
+    left: 86px;
+    max-width: 40vw;
+  }
+  .pe-root.pm-root:not(.pm-full) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 48vw, 480px);
+    grid-template-rows: 46px minmax(0, 1fr) 41px 51px;
+  }
+  .pe-root.pm-root:not(.pm-full) .pe-head {
+    grid-column: 1/-1;
+  }
+  .pe-root.pm-root:not(.pm-full) .pe-work {
+    display: contents;
+  }
+  .pe-root.pm-root:not(.pm-full) .pm-monitor {
+    grid-column: 1;
+    grid-row: 2/5;
+  }
+  .pe-root.pm-root:not(.pm-full) .pm-timeline {
+    grid-column: 2;
+    grid-row: 2;
+    height: auto;
+    min-height: 0;
+  }
+  .pe-root.pm-root:not(.pm-full) .pe-rail {
+    grid-column: 2;
+    grid-row: 4;
+    flex-direction: row;
+    width: 100%;
+    height: auto;
+    padding: 2px;
+    justify-content: space-between;
+    gap: 0;
+    z-index: 2;
+  }
+  .pe-root.pm-root .pe-rail button.pe-btn[title] {
+    height: 45px;
+    font-size: 11px;
+    gap: 3px;
+    width: auto;
+    padding: 0 5px;
+  }
+  .pe-root.pm-root .pe-rail :is([title='Brand'], [title='Split'], [title='Help & shortcuts'], span) {
+    display: none;
+  }
+  .pe-root.pm-root .pe-popup .pe-mobile-action {
+    display: inline-flex;
+  }
+  .pe-root.pm-root .pm-options {
+    grid-row: 3;
+    grid-column: 2;
+    width: 100%;
+    position: static;
+    max-height: none;
+  }
+  .pe-root.pm-root:not(.pm-sheet-open) .pm-options > :not(.pm-tabs) {
+    display: none;
+  }
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-options {
+    position: static;
+    grid-row: 2/5;
+    max-height: none;
+    width: 100%;
+    background: var(--ep);
+    z-index: 21;
+    overflow: auto;
+    border-radius: 0;
+  }
+  .pe-root.pm-root.pm-sheet-open .pm-options button.pm-options-close {
+    display: inline-flex;
+  }
+  .pe-root.pm-root .pm-monitor .pe-tools [title='Safe area'] {
+    font-size: 0;
+    gap: 0;
+  }
+  .pe-root.pm-root .pm-monitor .pe-tools .pe-format b {
+    display: none;
+  }
+  .pe-root.pm-root .pm-monitor .pe-format .pe-format-short {
+    display: block;
+  }
+  .pe-root.pm-root .pm-monitor .pe-tools .pe-format {
+    overflow: hidden;
+  }
+  .pe-root.pm-root .pm-names {
+    display: none;
+  }
+  .pe-root.pm-root .pm-controls {
+    padding: 0 5px;
+    height: 46px;
+    gap: 0;
+    position: relative;
+    overflow: visible;
+  }
+  .pe-root.pm-root .pm-controls .pe-row {
+    gap: 0;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(2) {
+    order: -1;
+    position: static;
+    border: 0;
+    padding: 0;
+  }
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn {
+    min-width: 30px;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(2) code {
+    font-size: 10px;
+  }
+  .pe-root.pm-root .pm-controls code small {
+    display: none;
+  }
+  .pe-root.pm-root .pm-controls .pe-row:nth-child(3) {
+    display: none;
+  }
+  .pe-root.pm-root .pm-controls button.pm-adjust {
+    display: flex;
+  }
+  .pe-root.pm-root .pm-controls.pm-adjusting .pe-row:nth-child(3) {
+    display: flex;
+    position: absolute;
+    bottom: auto;
+    top: 100%;
+    right: 7px;
+    z-index: 22;
+    background: #2a2c31;
+    border: 1px solid #484b55;
+    box-shadow: 0 4px 18px #0004;
+    border-radius: 12px;
+    padding: 6px;
+    gap: 4px;
+  }
+}
+
+.pe-root.pm-root .pe-popup button.pm-open-library {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .pe-root.pm-root .pe-popup button.pm-open-library {
+    display: flex;
+  }
+  .pe-root.pm-root .pm-bin.pm-library-open {
+    display: flex;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(390px, 100%);
+    z-index: 30;
+    padding: 12px 16px;
+    background: var(--ep);
+    box-shadow: 5px 0 30px #0004;
+  }
+  .pm-root .pm-bin.pm-library-open > .pe-row:first-child {
+    position: sticky;
+    top: -12px;
+    z-index: 1;
+    padding: 7px 0;
+    background: var(--ep);
+  }
+  .pm-root .pm-bin.pm-library-open .pm-tabs {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .pm-root .pm-bin.pm-library-open .pm-assets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pm-root .pm-bin.pm-library-open .pm-assets button {
+    min-width: 0;
+  }
+  .pe-root.pe-root.pe-focus .pe-work .pe-rail,
+  .pe-root.pm-root.pm-full .pe-work .pe-rail {
+    display: none;
+  }
+}
+@media (min-width: 681px) and (max-width: 810px) {
+  .pe-root.pm-root.pm-full .pe-work {
+    display: flex;
+  }
+}
+@media (min-width: 560px) and (max-width: 1100px) and (max-height: 530px) {
+  .pe-root.pm-root .pm-bin.pm-library-open {
+    inset: 46px auto 0 0;
+  }
+  .pe-root.pm-root.pm-full .pm-controls.pm-adjusting .pe-row:nth-child(3) {
+    top: auto;
+    bottom: 100%;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail {
+    background:
+      linear-gradient(var(--ea) 60%, transparent) top/100% 16px local no-repeat,
+      linear-gradient(transparent, var(--ea) 40%) bottom/100% 16px local no-repeat,
+      linear-gradient(#27334a1c, transparent) top/100% 12px no-repeat,
+      linear-gradient(transparent, #27334a1c) bottom/100% 12px no-repeat,
+      var(--ea);
+  }
+}

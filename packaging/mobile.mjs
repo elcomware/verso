@@ -15,8 +15,8 @@ for (const file of ['Info.plist', 'Info.dev.plist']) {
 }
 const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
-change(gradle, 'versionCode = 1', 'versionCode = 8')
-change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.8"')
+change(gradle, 'versionCode = 1', 'versionCode = 9')
+change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.9"')
 // Wails 3.2.0's fat package normally builds arm64 and x86_64 only.
 // A 64-bit SoC may run a 32-bit Android userspace. Include ARMv7 as well.
 const androidTask = 'build/android/Taskfile.yml'

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
 import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from './platform'
 import './billing.css'
+import { isTier, planName, type Plan, type Tier } from './plans'
+import { PlanList } from './PlanList'
 type Status = {
   accountEnabled?: boolean
   server?: string
@@ -10,7 +12,8 @@ type Status = {
   email?: string
   device?: string
   checkout?: string
-  tier: 'free' | 'pro'
+  tier: Tier
+  checkoutTier?: Tier
   configured: boolean
   activated?: boolean
   sandbox?: boolean
@@ -24,6 +27,7 @@ type Action = '' | 'activate' | 'deactivate' | 'request' | 'verify' | 'logout'
 type Save = () => Promise<void>
 export function useAccess() {
   const [status, set] = useState<Status>(free)
+  const [trial, setTrial] = useState<Plan>('Ultimate')
   const [pending, wait] = useState(false)
   const [reason, explain] = useState('')
   const running = useRef(false)
@@ -57,7 +61,7 @@ export function useAccess() {
           : { cache: 'no-store' },
       )
       const data = await result.json()
-      if (!['pro', 'free'].includes(data?.tier) || typeof data?.configured !== 'boolean') {
+      if (!isTier(data?.tier) || typeof data?.configured !== 'boolean') {
         set((current) => ({
           ...(action ? current : { ...current, tier: 'free' as const, preview: false }),
           error: data?.error || 'Plan information is unavailable. Try again.',
@@ -102,11 +106,15 @@ export function useAccess() {
       document.removeEventListener('visibilitychange', visible)
     }
   }, [])
-  const enabled =
-    status.preview === true ||
-    (status.tier === 'pro' && (!status.expiresAt || Date.parse(status.expiresAt) > Date.now()))
-  const label = status.preview ? 'Alpha preview' : enabled ? 'Pro' : 'Free'
-  return { enabled, status, check, pending, label, reason, explain }
+  // Only an unconfigured private preview can simulate another plan.
+  const preview = status.preview && !status.configured && !status.signedIn ? setTrial : undefined
+  const current: Plan = preview
+    ? trial
+    : status.expiresAt && !(Date.parse(status.expiresAt) > Date.now())
+      ? 'Free'
+      : planName(status.tier)
+  const label = preview ? current + ' preview' : current
+  return { current, preview, status, check, pending, label, reason, explain }
 }
 type Access = ReturnType<typeof useAccess>
 export function PlanButton({ access, open }: { access: Access; open: () => void }) {
@@ -202,6 +210,12 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         {s.expiresAt && <span>Until {new Date(s.expiresAt).toLocaleDateString()}</span>}
       </div>
       {reason && <div>{reason}</div>}
+      {access.preview && (
+        <>
+          <small>Try a plan for this session. No payment is taken. Existing designs stay editable.</small>
+          <PlanList compact current={access.current} preview={access.preview} />
+        </>
+      )}
       {s.editableServer && !s.signedIn && (
         <section className="studio-account server-settings" aria-label="Account server">
           <div className="account-identity">
@@ -359,49 +373,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         </section>
       )}
       {s.error && <p role="alert">{s.error}</p>}
-      {s.preview && (
-        <div>All tools are open for this private test. No payment or subscription is required.</div>
-      )}
-      <table>
-        <thead>
-          <tr>
-            <th>Included</th>
-            <th>Free</th>
-            <th>Pro</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th>Tools & built-in backgrounds</th>
-            <td>All</td>
-            <td>All</td>
-          </tr>
-          <tr>
-            <th>Carousel length</th>
-            <td>Up to 5</td>
-            <td>Up to 20</td>
-          </tr>
-          <tr>
-            <th>Image & project exports</th>
-            <td>Yes</td>
-            <td>Yes</td>
-          </tr>
-          <tr>
-            <th>Publishing</th>
-            <td>Manual</td>
-            <td>Auto¹</td>
-          </tr>
-          <tr>
-            <th>Motion MP4</th>
-            <td>—</td>
-            <td>H.264²</td>
-          </tr>
-        </tbody>
-      </table>
-      <small>
-        ¹ Single images on supported accounts with your approval. Keep the host running. ² Requires a
-        compatible encoder.
-      </small>
+      {!access.preview && <PlanList compact current={access.current} />}
+      <small>Automatic posting requires a supported connection, approval and a running host. You can always export an editable backup.</small>
       {s.configured && direct && (!s.accountEnabled || s.signedIn) && (
         <>
           {!s.activated && !s.sandbox && s.checkout && validCheckout(s.checkout) && (
@@ -411,7 +384,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 void openCheckout(s.checkout!).catch(() => fail('Could not open your browser.'))
               }
             >
-              Review Pro prices on Freemius ↗
+              Review {s.checkoutTier ? planName(s.checkoutTier) : 'subscription'} pricing on Freemius ↗
             </button>
           )}
           {checkoutError && <p role="alert">{checkoutError}</p>}
@@ -419,7 +392,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             s.accountEnabled && unlink ? (
               <div className="account-unlink">
                 <strong>Unlink this licence from all devices?</strong>
-                <small>Pro access will end everywhere on this account. Billing will continue.</small>
+                <small>Paid access will end everywhere on this account. Billing will continue.</small>
                 <div className="account-actions">
                   <button className="lineBtn" disabled={pending} onClick={() => confirmUnlink(false)}>
                     Keep licence

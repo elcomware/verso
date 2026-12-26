@@ -1,3 +1,4 @@
+import { pageLimit, plans, type Plan } from '../plans'
 import { pickedCredit } from './mediaStore'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
@@ -64,7 +65,7 @@ type Props = {
   mode: Mode
   onMode: (mode: Mode) => void
   open: (p: Project) => void
-  pro: boolean
+  currentPlan: Plan
   plan: () => void
   media: (fn: (url: string) => void) => void
   templates: () => void
@@ -200,14 +201,14 @@ function Collections({
   saved,
   toggle,
   open,
-  pro,
+  currentPlan,
   plan,
   onlySaved,
 }: {
   saved: string[]
   toggle: (pack: Collection) => void
   open: (p: Collection, m: 'info' | 'quick') => void
-  pro: boolean
+  currentPlan: Plan
   plan: () => void
   onlySaved: boolean
 }) {
@@ -257,7 +258,7 @@ function Collections({
           label="Plan"
           icon={<Layers3 />}
           value={tier}
-          values={['All plans', 'Free', 'Starter', 'Pro']}
+          values={['All plans', ...plans]}
           pick={(v) => {
             choose(v)
             change(0)
@@ -351,7 +352,7 @@ function Collections({
               <b>{item.guide}</b>
               <small>Infographic · {count(item.steps.length, 'step')}</small>
             </div>
-            {canUse(item, pro) ? (
+            {canUse(item, currentPlan) ? (
               <>
                 <small>Opening a design replaces the current guided draft of that type.</small>
                 <div className="sx">
@@ -366,9 +367,7 @@ function Collections({
             ) : (
               <>
                 <p>
-                  {item.plan === 'Starter'
-                    ? 'Starter packs are currently included with Pro.'
-                    : 'This collection requires Pro.'}{' '}
+                  Included with {item.plan}{item.plan === 'Ultimate' ? '' : ' and higher plans'}.{' '}
                   Preview all collections and use any Free pack.
                 </p>
                 <button
@@ -402,7 +401,7 @@ function Workspace({
   onMode,
   open,
   media,
-  pro,
+  currentPlan,
   plan,
   templates,
 }: Props) {
@@ -460,9 +459,9 @@ function Workspace({
   const pick = Math.min(page, project.pages.length - 1)
   const size = formats[format]
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
-  const ready = canUse(pack, pro)
+  const ready = canUse(pack, currentPlan)
   const issue = !ready
-    ? 'This style requires Pro.'
+    ? 'This style requires ' + pack.plan + '.'
     : !title.trim()
       ? 'Add a title.'
       : rows.some((r) => !r.label.trim())
@@ -529,6 +528,10 @@ function Workspace({
       return
     }
     const result = deck === usesDeck ? project : materialize(design, deck)
+    if (result.pages.length > pageLimit(currentPlan)) {
+      plan()
+      return
+    }
     if (new Blob([JSON.stringify(result)]).size > 16 * 1024 * 1024) {
       message('The project is larger than 16 MiB. Try a smaller photo or logo.')
       return
@@ -594,6 +597,11 @@ function Workspace({
   }
   const exportNow = async (kind: string) => {
     if (issue || busy) return
+    if (project.pages.length > pageLimit(currentPlan) && ['pdf', 'zip'].includes(kind)) {
+      close()
+      plan()
+      return
+    }
     working(true)
     try {
       const result = await deliver(project, pick, kind, message)
@@ -679,7 +687,7 @@ function Workspace({
       values={catalog.map((p) => p.name)}
       pick={(s) => {
         const p = catalog.find((x) => x.name === s)!
-        if (!canUse(p, pro)) plan()
+        if (!canUse(p, currentPlan)) plan()
         else patch({ collection: s, custom: '', credit: '' })
       }}
       icon={<img src={cover} alt="" />}
@@ -730,6 +738,9 @@ function Workspace({
           </>
         ) : (
           <>
+            <button className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
+              <Maximize2 /> Preview
+            </button>
             <button className="sb" onClick={() => launch('drafts')}>
               <FolderOpen />
               My drafts
@@ -752,7 +763,7 @@ function Workspace({
           onlySaved={showSaved}
           saved={saved}
           toggle={save}
-          pro={pro}
+          currentPlan={currentPlan}
           plan={plan}
           open={(item, m) => {
             replace(m === 'quick' ? 'Post' : 'Steps', example(m === 'quick' ? 'Post' : 'Steps', item))

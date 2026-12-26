@@ -14,6 +14,8 @@ import {
 import { desktop, studioFetch } from '../platform'
 import { Dialog } from './UI'
 import { stock } from './Art'
+import { included } from './mediaStore'
+import { jpegSource } from './catalog'
 import './stock.css'
 
 type Source = { id: string; name: string; website: string; enabled: boolean; licenses: string[] }
@@ -159,6 +161,8 @@ export function Stock({
   const [chosen, setChosen] = useState<string[] | null>(() =>
     !initialSource || initialSource === 'all' ? null : initialSource.split(','),
   )
+  const [collapsed, collapse] = useState(false)
+  const [detail, inspect] = useState(false)
   const [failures, setFailures] = useState<SourceResult[]>([])
   const [license, setLicense] = useState('all')
   const [orientation, setOrientation] = useState('any')
@@ -186,6 +190,7 @@ export function Stock({
   const canSearch = active.length > 0 && !loading
   function selectSources(next: string[] | null) {
     setChosen(next)
+    collapse(false)
     if (next !== null && !available.some((s) => next.includes(s.id) && s.licenses.includes(license)))
       setLicense('all')
     reset()
@@ -237,6 +242,7 @@ export function Stock({
     }
   }, [load])
   function reset() {
+    inspect(false)
     setFailures([])
     setError('')
     setCopied(false)
@@ -247,27 +253,57 @@ export function Stock({
     controller.current?.abort()
     close()
   }
-  async function find(text: string, page = 1) {
+  const failed = (result?.sources ?? failures).filter((s) => s.status === 'error')
+  const failedIds = failed.map((s) => s.id)
+  const noPreviews = failed.length > 0 && !result?.items.length
+  async function find(text: string, page = 1, retry = false) {
     const q = text.trim()
     if (!q || busy || !canSearch) return
     const abort = new AbortController()
     controller.current = abort
     setQuery(q)
     setError('')
-    setFailures([])
-    setResult(undefined)
-    setSelected(undefined)
+    inspect(false)
+    if (!retry) {
+      setFailures([])
+      setResult(undefined)
+      setSelected(undefined)
+      setCopied(false)
+    }
     setBusy('search')
-    setCopied(false)
-    const params = new URLSearchParams({ q, page: String(page), source, license, orientation })
+    // Keep page sizes aligned with the original multi-source search.
+    const subset = retry && page === 1 && failedIds.length > 0 && failedIds.length < active.length
+    const params = new URLSearchParams({
+      q, page: String(page), source: subset ? failedIds.join(',') : source, license, orientation,
+    })
     try {
       const data = await request<Results>('search?' + params.toString(), { signal: abort.signal })
       if (abort.signal.aborted) return
-      setResult(data)
-      setSelected(data.items[0])
-      if (top.current) top.current.scrollTop = 0
+      collapse(true)
+      if (retry && result) {
+        const keep = result.items
+        const urls = new Set(keep.map((i) => i.sourceUrl))
+        const additions = data.items.filter((i) => !urls.has(i.sourceUrl))
+        const items = [...keep, ...additions]
+        const sources = (result.sources ?? []).map((previous) => {
+          const row = data.sources?.find((r) => r.id === previous.id)
+          const count = items.filter((item) => item.source === previous.id).length
+          return count ? { ...previous, count, status: 'ok' as const, message: '' } : row ?? previous
+        })
+        setResult({ ...result, items, sources, warnings: [], more: result.more || data.more })
+        setSelected(selected ?? items[0])
+      } else {
+        setResult(data)
+        setSelected(data.items[0])
+        if (top.current) top.current.scrollTop = 0
+      }
     } catch (e) {
       if (!abort.signal.aborted) {
+        if (retry && result?.items.length) {
+          setError('No additional previews loaded. You can still use the images below.')
+          return
+        }
+        collapse(false)
         setError((e as Error).message)
         setFailures(
           e instanceof MediaError && e.sources?.length
@@ -303,6 +339,18 @@ export function Stock({
       if (!abort.signal.aborted) setBusy('')
     }
   }
+  async function useIncluded(src: string, name: string) {
+    if (busy) return
+    setBusy('import')
+    try {
+      await onPick(await jpegSource(src), '', name)
+      if (!inline) close()
+    } catch {
+      setError('Could not add this photo. Choose a different image.')
+    } finally {
+      setBusy('')
+    }
+  }
   async function copy() {
     if (!selected) return
     try {
@@ -329,15 +377,16 @@ export function Stock({
     </button>
   )
 
-  const notes = Array.from(
-    new Set([
-      ...(result?.warnings || []),
-      ...sources.flatMap((s) => {
-        const note = sourceSummary(s).note
-        return note ? [note.includes(s.name) ? note : s.name + ' · ' + note] : []
-      }),
-    ]),
-  )
+  const notes = failed.length
+    ? failed.map((row) => provider(row.id) + ' · ' + (row.message || 'Unavailable'))
+    : result?.sources?.length ? [] : Array.from(new Set(result?.warnings ?? []))
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const score = (photo: (typeof included)[number]) => terms.filter((term) =>
+    [photo.name, photo.category, photo.tags].join(' ').toLowerCase().includes(term),
+  ).length
+  const suggestions = noPreviews
+    ? [...included].sort((a, b) => score(b) - score(a)).slice(0, 3)
+    : []
   const readyLabel = loading
     ? 'Getting image sources…'
     : !available.length
@@ -363,7 +412,17 @@ export function Stock({
         }}
       >
         <fieldset disabled={!!busy}>
-          <div className="sk-sources" role="group" aria-label="Image sources">
+          <button
+            className="sk-toggle"
+            type="button"
+            aria-expanded={!collapsed}
+            onClick={() => collapse(!collapsed)}
+          >
+            <Globe size={16} />
+            <span>{enabled.length === 1 ? enabled[0].name : 'Sources (' + enabled.length + ')'}</span>
+            <b>{collapsed ? 'Change' : 'Hide'}</b>
+          </button>
+          <div className="sk-sources" data-collapsed={collapsed} role="group" aria-label="Image sources">
             {sources.length > 0 && (
               <label className="sk-source sk-all">
                 <input
@@ -480,16 +539,42 @@ export function Stock({
           )}
         </div>
       )}
-      {notes.length ? (
-        <div className="sk-alert" role="status">
-          {notes.join(' ')}
+      {notes.length > 0 && (
+        <div className="sk-recovery" role="status">
+          {notes.length === 1 ? (
+            <span>{notes[0]}</span>
+          ) : (
+            <details>
+              <summary>{notes.length} sources couldn’t load images</summary>
+              {notes.map((note) => <div key={note}>{note}</div>)}
+            </details>
+          )}
+          <button type="button" className="sb small" disabled={!!busy || !canSearch}
+            onClick={() => find(query, result?.page || 1, true)}>
+            {busy === 'search' ? 'Retrying…' : 'Retry failed sources'}
+          </button>
         </div>
-      ) : null}
-      {busy === 'search' ? (
+      )}
+      {noPreviews && (
+        <section className="sk-included" aria-label="Photos included on this device">
+          <h3>Included on this device</h3>
+          <small>Choose a built-in photo to keep working offline.</small>
+          <div className="sk-ideas">
+            {suggestions.map((photo) => (
+              <button key={photo.id} disabled={!!busy} type="button"
+                aria-label={(saveOnly ? 'Save ' : 'Use ') + photo.name}
+                onClick={() => useIncluded(photo.src, photo.name)}>
+                <img src={photo.src} alt="" /><strong>{photo.name}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {busy === 'search' && !result?.items.length ? (
         <div role="status" className="sk-working">
           Searching {active.map((s) => s.name).join(', ')}…
         </div>
-      ) : !result ? (
+      ) : !result ? noPreviews ? null : (
         <div className="sk-start">
           <h3>Popular searches</h3>
           <div className="sk-ideas">
@@ -503,7 +588,7 @@ export function Stock({
         </div>
       ) : (
         <>
-          <div className="sk-body">
+          <div className="sk-body" data-detail={detail}>
             {result.items.length ? (
               <div ref={top} className="sk-grid">
                 {result.items.map((item) => (
@@ -514,6 +599,7 @@ export function Stock({
                     disabled={!!busy}
                     onClick={() => {
                       setSelected(item)
+                      inspect(true)
                       requestAnimationFrame(() => {
                         const box = inspector.current
                         if (box && (box.parentElement?.offsetWidth ?? 0) <= 665) {
@@ -540,7 +626,7 @@ export function Stock({
                   </button>
                 ))}
               </div>
-            ) : (
+            ) : noPreviews ? null : (
               <p role="status">
                 No usable matches. Try another subject, a different source or fewer filters.
               </p>
@@ -556,10 +642,13 @@ export function Stock({
                 <button
                   className="sk-back"
                   onClick={() => {
+                    inspect(false)
                     const current =
                       top.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-                    current?.scrollIntoView({ block: 'center' })
-                    current?.focus({ preventScroll: true })
+                    requestAnimationFrame(() => {
+                      current?.scrollIntoView({ block: 'center' })
+                      current?.focus({ preventScroll: true })
+                    })
                   }}
                 >
                   <ChevronLeft size={15} /> Back to results

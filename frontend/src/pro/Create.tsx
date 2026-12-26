@@ -338,6 +338,12 @@ export function Create({
         <div className="spacer" />
         <input value={q} onChange={(e) => Q(e.target.value)} placeholder="Search diagram types" />
       </div>
+      <label className="create-category">
+        Category
+        <select value={cat} onChange={(e) => C(Number(e.target.value))}>
+          {cats.map((name, i) => <option value={i} key={name}>{name}</option>)}
+        </select>
+      </label>
       <div className="s-tabs">
         {cats.map((s, i) => (
           <button className={cat === i ? 'sel' : ''} key={s} onClick={() => C(i)}>

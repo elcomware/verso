@@ -1,5 +1,6 @@
 // Run against a local social-studio-server with a fresh -data directory.
 // Only the stock API is simulated. The UI, image decoding and project storage are real.
+import { saveLocal } from './save-local.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -88,8 +89,8 @@ const shot = async (name) => {
   await page.screenshot({ path: out + '/' + name + '.png' })
 }
 async function saveAndRead(count) {
-  await click('Save project')
-  const saved = await page.waitForFunction(async (n) => {
+  await saveLocal(page, false)
+  const stored = await page.evaluate(async (n) => {
     const projects = await (await fetch('/api/projects')).json()
     const row = projects.find((p) => p.name === 'Photo post')
     if (!row) return false
@@ -102,7 +103,7 @@ async function saveAndRead(count) {
       fr: first.fr.caption,
     }
   }, count)
-  const stored = await saved.jsonValue()
+  assert.ok(stored, "Expected saved project with " + count + " layers")
   assert.equal(stored.images, count)
   return stored
 }
@@ -137,6 +138,12 @@ try {
   ])
   assert.equal(await results.getByText('Example photographer · CC0').count(), 4)
   await shot('01-sources')
+  await results.nth(1).click()
+  await click('Retry failed sources')
+  await page.getByRole('button', {name: 'Retry failed sources'}).waitFor()
+  assert.equal(queries.at(-1).source, 'wikimedia')
+  assert.equal(await results.count(), 4)
+  assert.equal(await page.getByLabel('Photo credit').inputValue(), items[1].attribution)
   await box('Wikimedia Commons').uncheck()
   await page.getByLabel('Orientation').selectOption('landscape')
   await page.getByLabel('Licence', { exact: true }).selectOption('public')
@@ -158,6 +165,7 @@ try {
   await click('Search')
   await picker.getByRole('alert').waitFor()
   assert.equal(await picker.getByText('Search failed').count(), 3)
+  assert.equal(await picker.getByLabel('Photos included on this device').locator('button').count(), 3)
   await click('Browse on device')
   await page.locator('.ml-thumb').first().waitFor()
   assert.equal(await page.getByRole('dialog').count(), 1)
@@ -175,7 +183,7 @@ try {
   assert.equal(await query.inputValue(), 'coast')
   assert.equal(await picker.getByRole('checkbox', { checked: true }).count(), 1)
   assert.ok(await box('Openverse').isChecked())
-  assert.equal(queries.length, 3)
+  assert.equal(queries.length, 4)
   await click('Search')
   await results.first().waitFor()
   assert.equal(queries.at(-1).source, 'openverse')

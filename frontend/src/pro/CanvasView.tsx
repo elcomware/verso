@@ -1,3 +1,4 @@
+import { pageLimit } from '../plans'
 import { ProjectSync } from './ProjectSync'
 import { Cloud } from 'lucide-react'
 import { PaintField } from './PaintField'
@@ -87,6 +88,7 @@ import { projectSaveMessage } from '../platform'
 import './editors.css'
 import { LayerCommands, LayerFolderEditor } from './LayerPanel'
 import { layerTitle } from '../layerFolders'
+import './responsiveEditor.css'
 
 export const limit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 export function Tool({
@@ -202,6 +204,7 @@ export function FormatPicker({ p, edit }: { p: EditorProps['p']; edit: EditorPro
               ? 'TikTok'
               : desc}
         </b>
+        <strong className="pe-format-short">{desc}</strong>
         <ChevronDown />
         <select
           aria-label="Canvas format"
@@ -498,7 +501,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
   const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
   return (
     <div
-      className="pe-text-tools"
+      className={'pe-text-tools' + (a.editing ? ' writing' : '')}
       aria-label="Format selected words"
       role="toolbar"
       style={{
@@ -948,11 +951,13 @@ export function CanvasView(x: EditorProps) {
     pg = p.pages[i]
   const [pw, ph] = formats[p.format],
     ratio = pw / ph
+  const [docked, dock] = useState(innerWidth <= 1100)
   const [panel, setPanel] = useState(innerWidth > 1100 ? 'Layers' : ''),
     [inspect, setInspect] = useState(innerWidth > 1100)
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1101px)')
     const sync = () => {
+      dock(!wide.matches)
       setPanel(wide.matches ? 'Layers' : '')
       setInspect(wide.matches)
     }
@@ -1046,11 +1051,16 @@ export function CanvasView(x: EditorProps) {
   }, [pg, p.format, p.locale, a.editing, a.selection])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
-      resize(Math.max(80, Math.min(r.contentRect.width - 32, (r.contentRect.height - 56) * ratio))),
+      resize(
+        Math.max(
+          80,
+          Math.min(r.contentRect.width - 32, (r.contentRect.height - (docked ? 22 : 56)) * ratio),
+        ),
+      ),
     )
     ob.observe(stage.current!)
     return () => ob.disconnect()
-  }, [ratio])
+  }, [ratio, docked])
   const close = () => show('')
   const movePage = (from: number, to: number) => {
     if (from === to || to < 0 || to >= p.pages.length) return
@@ -1060,8 +1070,12 @@ export function CanvasView(x: EditorProps) {
     select(to)
   }
   const append = (copy = false) => {
-    if (p.pages.length >= (x.pro ? 20 : 5))
-      return notify(x.pro ? 'Each design supports up to 20 pages.' : 'Free designs support five pages.')
+    if (p.pages.length >= pageLimit(x.currentPlan))
+      return notify(
+        x.currentPlan !== 'Free'
+          ? 'Each design supports up to 20 pages.'
+          : 'Free designs support five pages.',
+      )
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, copy ? clonePage(pg) : blankPage(pg.brand))
     edit({ pages })
@@ -1078,6 +1092,7 @@ export function CanvasView(x: EditorProps) {
     if (innerWidth <= 1100) setInspect(false)
   }
   const details = () => {
+    F(false)
     setInspect(true)
     if (innerWidth <= 1100) setPanel('')
   }
@@ -1138,11 +1153,67 @@ export function CanvasView(x: EditorProps) {
         <small>{n + 1}</small>
       </button>
     ))
+  // Keep touch controls out of the artwork and anchored when zooming.
+  const selectionTools = (
+    <>
+      <TextTools a={a} more={() => show('Text settings')} />
+      {item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
+        <div
+          className="pe-text-tools pe-image-tools"
+          role="toolbar"
+          aria-label="Image actions"
+          style={{
+            top:
+              item.y * a.scale > 67
+                ? item.y * a.scale - 64
+                : Math.min(a.scene.h * a.scale - 48, (item.y + item.h) * a.scale + 12),
+          }}
+        >
+          <Tool title="Crop on canvas" icon={Crop} run={a.beginCrop}>
+            Crop
+          </Tool>
+          <Tool title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
+            Duplicate
+          </Tool>
+          <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
+        </div>
+      )}
+      {docked && item && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
+        <div className="pe-text-tools pe-image-tools" role="toolbar" aria-label="Object actions">
+          <Tool title="Object settings" icon={Settings2} run={details}>
+            {typeNames[item.l.kind]}
+          </Tool>
+          <Tool title="Duplicate selected object" icon={CopyPlus} run={a.duplicate}>
+            Duplicate
+          </Tool>
+          <Tool title="Delete selected object" icon={Trash2} run={a.remove} disabled={item.l.locked} />
+        </div>
+      )}
+    </>
+  )
+  const thumbnails = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (docked)
+      thumbnails.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({
+        inline: 'nearest',
+        block: 'nearest',
+      })
+  }, [docked, i, collapsed, focus])
   return (
-    <div className={'pe-root ' + (focus ? 'pe-focus' : '')}>
+    <div className={'pe-root' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}>
       <EditorHead x={x} preview={() => show('Preview')} />
       <div className="pe-work">
         <Rail items={rail} active={active} help={() => show('Help & shortcuts')} />
+        {docked && !focus && (panel || inspect) && (
+          <button
+            className="pe-dismiss"
+            aria-label="Dismiss panel"
+            onClick={() => {
+              setInspect(false)
+              setPanel('')
+            }}
+          />
+        )}
         {panel && (
           <div className="pe-layers">
             <div className="pe-heading">
@@ -1335,30 +1406,10 @@ export function CanvasView(x: EditorProps) {
                 <canvas ref={cv} />
                 {a.overlay}
               </div>
-              <TextTools a={a} more={() => show('Text settings')} />
-              {item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
-                <div
-                  className="pe-text-tools pe-image-tools"
-                  role="toolbar"
-                  aria-label="Image actions"
-                  style={{
-                    top:
-                      item.y * a.scale > 67
-                        ? item.y * a.scale - 64
-                        : Math.min(a.scene.h * a.scale - 48, (item.y + item.h) * a.scale + 12),
-                  }}
-                >
-                  <Tool title="Crop on canvas" icon={Crop} run={a.beginCrop}>
-                    Crop
-                  </Tool>
-                  <Tool title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
-                    Duplicate
-                  </Tool>
-                  <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
-                </div>
-              )}
+              {!docked && selectionTools}
             </div>
           </div>
+          {docked && selectionTools}
           {bad && (
             <button className="pe-alert" onClick={details}>
               Text extends beyond this page. Adjust the text box.
@@ -1373,7 +1424,7 @@ export function CanvasView(x: EditorProps) {
               </small>
             </button>
             {!collapsed && (
-              <div className="pe-thumbs">
+              <div className="pe-thumbs" ref={thumbnails}>
                 {grid()}
                 <button className="pe-tile empty" title="Add page" onClick={() => append()}>
                   <Plus />

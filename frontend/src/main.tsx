@@ -2,6 +2,7 @@ import { Preview } from './Preview'
 import { BrandPanel, PackPanel } from './Kits'
 import { PaintField } from './pro/PaintField'
 import { contrast, neutral, withBrand, type Brand } from './brand'
+import { includesPlan } from './plans'
 import { useAccess, PlanDialog } from './Billing'
 import { revise, stack } from './layers'
 import WindowControls from './WindowControls'
@@ -46,6 +47,7 @@ import { request, useProjects } from './project'
 import Planner, { useDueReminders } from './Planner'
 import './style.css'
 import './pro/pro.css'
+import './pro/adaptive.css'
 import { Landing } from './pro/Landing'
 import { Workspace } from './pro/Workspace'
 import { MediaPicker } from './pro/Media'
@@ -175,7 +177,8 @@ function Studio() {
     show('plan')
   }
   const restricted = (format: string) =>
-    !access.enabled && (format === 'mp4' || (p.pages.length > 5 && ['zip', 'pdf'].includes(format)))
+    (format === 'mp4' && !includesPlan(access.current, 'Max')) ||
+    (access.current === 'Free' && p.pages.length > 5 && ['zip', 'pdf'].includes(format))
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
@@ -857,7 +860,7 @@ function Studio() {
     notify,
     media,
     onlineImage: (choose) => setPick({ online: true, choose }),
-    pro: access.enabled,
+    currentPlan: access.current,
     motion: () => go('motion'),
     canvas: () => go('canvas'),
   }
@@ -884,6 +887,7 @@ function Studio() {
           view={view}
           start={startDesign}
           accountStatus={access.status}
+          previewPlan={access.preview}
           stockSearch={(query, source) => setPick({ online: true, query, source })}
         />
       )}
@@ -920,7 +924,7 @@ function Studio() {
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner
-          allowAutomatic={access.enabled}
+          allowAutomatic={includesPlan(access.current, 'Ultimate')}
           close={() => show('')}
           name={p.name}
           caption={copy.caption}
@@ -956,8 +960,8 @@ function Studio() {
                     if (restricted(t))
                       return plan(
                         t === 'mp4'
-                          ? 'Motion export requires Pro. You can export still images for free.'
-                          : 'Pro exports longer carousels. Single images and editable backups remain available.',
+                          ? 'Motion export requires Max or Ultimate. You can export still images for free.'
+                          : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
                       )
                     kind(t)
                     warn('')
@@ -965,7 +969,7 @@ function Studio() {
                 >
                   {title}
                   <small>
-                    {restricted(t) ? 'Pro · ' : ''}
+                    {restricted(t) ? (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
                     {detail}
                   </small>
                 </button>

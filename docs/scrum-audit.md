@@ -2,10 +2,11 @@
 
 ## Private source checkpoint after alpha.10
 
-**72 of 135 stories complete · 310 of 575 points.** The [board](backlog.json) records 46 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**73 of 135 stories complete · 313 of 575 points.** The [board](backlog.json) records 45 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-055 | A synthetic full quota refused the upload. Upload and download resumed at the missing piece after interruptions. A revoked session stopped further uploads without losing the next local edit. The private SQLite backup reopened independently and all 129 parts of the complete original matched after source damage and deletion. |
 | EW-054 | The private account pilot compares rendered pages, signed-in author and save times. Keep both creates a local-only copy. Explicit replacement archives the old account document. Restore appends a revision and a changed choice is rejected. Project deletion clears history. |
 | EW-016 | Documented focus, copy zones, unsuitable uses and editable references for all six families. The twelve Soft and Detailed references expose 131 independent vector components, three masks, pointer and keyboard placement and per-format settings. Editing is at component level. |
 | EW-036 | A synthetic rotated phone MP4 produced an upright 540 × 960 cover and a 270 × 480 proxy. Changing the trim rebuilt the preview. All 60 H.264 export frames read from the original. Verified full quality fallback and bilingual errors for unsupported input. |

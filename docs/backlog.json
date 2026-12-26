@@ -944,9 +944,9 @@
       "points": 3,
       "dependencies": "EW-051, EW-054",
       "acceptance": "Interrupt a sync, exhaust storage and revoke access. Verify clear errors, no new uploads after revocation and successful private backup restore.",
-      "status": "Backlog",
-      "evidence": "The independent browser store rolled back a simulated quota failure, preserved the previous save and restored the unsaved version from a portable backup. Interrupted multi-client sync, revocation during upload and recovery in one private trial remain outstanding.",
-      "verification": "frontend/tests/browser-drafts.e2e.mjs and portable-offline.e2e.mjs"
+      "status": "Done",
+      "evidence": "A synthetic full quota refused the upload. Upload and download resumed at the missing piece after interruptions. A revoked session stopped further uploads without losing the next local edit. The private SQLite backup reopened independently and all 129 parts of the complete original matched after source damage and deletion.",
+      "verification": "TestProjectSyncAndroidLinuxWeb, TestResumeAndDeduplicateOriginals, accounts.e2e.mjs with STUDIO_TEST_SOURCES=1, portable and portable-offline. Local HTTP, native adapter, SQLite and isolated browser profiles. Includes a quota reservation fixture, lost acknowledgement and clean-profile restore. No public service or physical hardware."
     },
     {
       "id": "EW-056",
@@ -2207,13 +2207,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 46,
+        "Backlog": 45,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 72
+        "Done": 73
       },
-      "donePoints": 310
+      "donePoints": 313
     },
     "beforeLinux": {
       "sprints": 27,

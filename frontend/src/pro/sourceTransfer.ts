@@ -17,6 +17,11 @@ async function checksum(file: Blob) {
   const hash = await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer())
   return Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('')
 }
+export class SourceFailure extends Error {
+  constructor(readonly status: number) {
+    super(status === 413 ? 'Account storage is full.' : 'Sync access ended.')
+  }
+}
 async function transfer(
   path: string,
   index: number,
@@ -28,6 +33,7 @@ async function transfer(
       ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
       : { cache: 'no-store' },
   )
+  if ([401, 403, 413].includes(result.status)) throw new SourceFailure(result.status)
   if (index === -1 && result.status === 404) return
   if (!result.ok)
     throw Error(

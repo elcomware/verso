@@ -72,7 +72,11 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 		t.Fatal(err)
 	}
 	var offline, lostACK atomic.Bool
+	var attempts atomic.Int64
 	authority := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "PUT" {
+			attempts.Add(1)
+		}
 		if offline.Load() {
 			w.WriteHeader(503)
 			return
@@ -147,8 +151,17 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	sum := sha256.Sum256(append(a[:], b[:]...))
 	piece := projectsync.Piece{Metadata: projectsync.Metadata{MIME: "video/webm", Hash: hex.EncodeToString(sum[:]), Size: len(first) + len(last)}, Data: first}
 	phone.call("PUT", "project-sources/post/video-unknown/0", wire(t, piece), 404)
+	// Exercise the real quota calculation without allocating a gigabyte.
+	if _, err = db.Exec(`INSERT INTO source_pieces SELECT account,id,'reserved',0,'{"size":1073741824}',X'11',X'' FROM account_projects WHERE id='post'`); err != nil {
+		t.Fatal(err)
+	}
+	phone.call("PUT", path+"0", wire(t, piece), 413)
+	phone.call("GET", path+"-1", "", 404)
+	if _, err = db.Exec("DELETE FROM source_pieces WHERE slot='reserved'"); err != nil {
+		t.Fatal(err)
+	}
 	lostACK.Store(true)
-	phone.call("PUT", path+"0", wire(t, piece), 500)
+	phone.call("PUT", path+"0", wire(t, piece), 503)
 	if decodeSync[projectsync.Piece](t, phone.call("GET", path+"-1", "", 200)).Next != 1 {
 		t.Fatal("lost acknowledged offset")
 	}
@@ -266,6 +279,14 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	draft := load(other)
 	draft.Name = "Revoked"
 	save(other, draft, "pending")
+	before := attempts.Load()
+	other.call("PUT", path+"0", wire(t, piece), 403)
+	retry := load(other)
+	retry.Name = "Still private"
+	save(other, retry, "local")
+	if attempts.Load() != before || load(other).Name != retry.Name {
+		t.Fatal("revoked session attempted another upload or discarded an offline edit")
+	}
 	other.call("GET", "billing", "", 409)
 	if err = db.QueryRow("SELECT revision FROM account_projects p JOIN accounts a ON a.id=p.account WHERE a.email='other@example.org' AND p.id='post'").Scan(&replayRev); err != nil || replayRev != 1 {
 		t.Fatalf("revoked session changed cloud document: %v / %v", replayRev, err)

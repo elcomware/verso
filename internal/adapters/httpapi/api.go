@@ -18,6 +18,12 @@ func reply(w http.ResponseWriter, value any, e error) {
 	if e != nil {
 		code := http.StatusInternalServerError
 		switch {
+		case errors.Is(e, projectsync.ErrAccess):
+			code = http.StatusForbidden
+		case errors.Is(e, projectsync.ErrQuota):
+			code = http.StatusRequestEntityTooLarge
+		case errors.Is(e, projectsync.ErrTransfer):
+			code = http.StatusServiceUnavailable
 		case errors.Is(e, project.ErrMissing):
 			code = 404
 		case errors.Is(e, project.ErrInvalid):

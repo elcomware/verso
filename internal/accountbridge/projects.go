@@ -25,6 +25,18 @@ type projectClient struct {
 
 func (c projectClient) ProjectSyncEnabled() bool { return c.enabled.Load() }
 
+// The account host sets X-Studio-Account only after authenticating the
+// session and accepting project sync. A policy refusal on a single project
+// (for example a page limit) must not disable the whole workspace.
+func (c projectClient) revoked(resp *http.Response) bool {
+	if resp.StatusCode == http.StatusUnauthorized ||
+		resp.StatusCode == http.StatusForbidden && resp.Header.Get("X-Studio-Account") == "" {
+		c.enabled.Store(false)
+		return true
+	}
+	return false
+}
+
 var unavailable = errors.New("account projects unavailable")
 
 func (c projectClient) request(ctx context.Context, method, id string, expected int64, doc *project.Project, dst any) error {
@@ -68,6 +80,9 @@ func (c projectClient) fetchProject(ctx context.Context, method, id string, expe
 		return unavailable
 	}
 	defer resp.Body.Close()
+	if c.revoked(resp) {
+		return projectsync.ErrAccess
+	}
 	if resp.Header.Get("X-Studio-Account") != c.AccountID {
 		return unavailable
 	}

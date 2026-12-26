@@ -311,7 +311,40 @@ async function testProjectHandoff(desktop, phone) {
   await openConsent(phone)
   await button(panel, 'Enable sync').click()
   await phone.getByText('Saved and synced', { exact: true }).waitFor()
-  if (media) await move(phone, 'Upload')
+  if (media) {
+    const { DatabaseSync } = await import('node:sqlite')
+    const db = new DatabaseSync(join(home, 'central', 'accounts.db'))
+    try {
+      // Reserve the test quota in metadata without writing a gigabyte of data.
+      const reserved = db.prepare(`INSERT INTO source_pieces SELECT account,id,'reserved',0,
+        '{"size":1073741824}',X'11',X'' FROM account_projects WHERE id=?`).run(local.id)
+      assert.equal(reserved.changes, 1)
+      await openConsent(phone)
+      await panel.locator('.source-tools summary').click()
+      await button(panel,'Upload video').click()
+      await panel.getByText(/Account storage is full/).waitFor()
+      assert.equal(db.prepare("SELECT count(*) AS n FROM source_pieces WHERE slot<>'reserved'").get().n,0)
+    } finally {
+      db.exec("DELETE FROM source_pieces WHERE slot='reserved'")
+      db.close()
+    }
+    const pattern = '**/api/project-sources/*/video-*/*'
+    const uploads = []
+    await phone.route(pattern, async (intercept) => {
+      const index = Number(new URL(intercept.request().url()).pathname.split('/').at(-1))
+      uploads.push(index)
+      if (index === 1 && uploads.length === 3) return intercept.fulfill({status:503})
+      return intercept.continue()
+    })
+    await button(panel,'Upload video').click()
+    await panel.getByText(/Upload interrupted/).waitFor()
+    await button(panel,'Close sync settings').click()
+    await move(phone, 'Upload')
+    await phone.unroute(pattern)
+    assert.deepEqual(uploads.slice(0,5),[-1,0,1,-1,1])
+    assert.equal(uploads.filter(n => n === 0).length,1)
+    console.log('Full storage refused the upload. Interrupted upload resumed at the second piece.')
+  }
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sync now').click()])
   await desktop.locator('.ss-projects').waitFor()
   const recipient = (await snapshot(desktop, 'projects')).find((row) => row.id === local.id)

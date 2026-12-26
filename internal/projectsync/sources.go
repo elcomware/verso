@@ -2,10 +2,17 @@ package projectsync
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"strings"
 
 	"github.com/elcomware/social-studio/internal/project"
+)
+
+var (
+	ErrQuota    = errors.New("account storage is full")
+	ErrAccess   = errors.New("sync access has ended")
+	ErrTransfer = errors.New("source transfer interrupted")
 )
 
 const Chunk = 256 << 10

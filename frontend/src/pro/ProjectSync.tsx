@@ -14,6 +14,7 @@ interface Consent {
 export function ProjectSync({ x, close }: { x: EditorProps; close: () => void }) {
   const [review, compare] = useState(false)
   const [data, set] = useState<Consent>()
+  const [revoked, disable] = useState(false)
   const [progress, report] = useState('')
   const videos = new Set(x.p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : [])))
     .size
@@ -40,7 +41,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
     }
   }, [x.p.id, x.signedIn])
   async function originals(kind: 'audio' | 'video', upload: boolean) {
-    if (!data?.enabled || data.state !== 'synced' || sending.current) return
+    if (revoked || !data?.enabled || data.state !== 'synced' || sending.current) return
     sending.current = true
     busy(true)
     fail('')
@@ -63,10 +64,23 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
       )
     } catch (e) {
       report('')
+      if (e instanceof Error && 'status' in e && [401, 403, 413].includes(Number(e.status))) {
+        const full = e.status === 413
+        if (!full) disable(true)
+        fail(full
+          ? fr ? 'Stockage du compte plein. Libérez de l’espace puis réessayez. Vos originaux restent ici.'
+               : 'Account storage is full. Free space and retry. Your originals are safe here.'
+          : fr ? 'Accès à la synchronisation interrompu. Les transferts sont arrêtés. Vérifiez votre compte avant de vous reconnecter.'
+               : 'Sync access ended. Transfers have stopped. Check your account before signing in again.')
+        return
+      }
       const interrupted =
         e instanceof TypeError || (e instanceof Error && e.message.startsWith('Transfer interrupted'))
       fail(
-        interrupted && !upload
+        interrupted && upload
+          ? fr ? 'Envoi interrompu. Reconnectez-vous puis choisissez Envoyer pour reprendre.'
+               : 'Upload interrupted. Reconnect and choose Upload to resume.'
+          : interrupted && !upload
           ? fr
             ? 'Téléchargement interrompu. Reconnectez-vous puis choisissez Restaurer pour reprendre.'
             : 'Download interrupted. Reconnect and choose Restore to resume.'
@@ -153,7 +167,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 Edits sync with your account. Pausing keeps the account copy and stops updates on this
                 device.
               </p>
-              {data.state === 'synced' && (
+              {data.state === 'synced' && !revoked && (
                 <details className="source-tools">
                   <summary>{fr ? 'Fichiers vidéo et audio' : 'Video and audio files'}</summary>
                   <p>
@@ -191,7 +205,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                   {progress && <span role="status">{progress}</span>}
                 </details>
               )}
-              <button disabled={saving} onClick={() => compare(true)}>
+              <button disabled={saving || revoked} onClick={() => compare(true)}>
                 {data.state === 'conflict'
                   ? fr ? 'Comparer les versions' : 'Compare versions'
                   : fr ? 'Historique des versions' : 'Version history'}
@@ -201,7 +215,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                   <RefreshCw /> Retry sync
                 </button>
               )}
-              <button disabled={saving} onClick={() => toggle(false)}>
+              <button disabled={saving || revoked} onClick={() => toggle(false)}>
                 <CloudOff /> Pause on this device
               </button>
             </>

@@ -121,6 +121,10 @@ func TestResumeAndDeduplicateOriginals(t *testing.T) {
 			t.Fatal("changed content")
 		}
 	}
+	// Create a private SQLite snapshot, exercise damage and deletion on the
+	// source, then reopen the backup independently through the account service.
+	backup := filepath.Join(t.TempDir(), "private.db")
+	exec("VACUUM INTO ?", backup)
 	exec("UPDATE source_blocks SET payload=x'01' WHERE account='a' AND length(payload)=3")
 	call("a", "two", full, nil, 503)
 	exec("UPDATE account_projects SET document=NULL WHERE account='a' AND id='two'")
@@ -128,4 +132,21 @@ func TestResumeAndDeduplicateOriginals(t *testing.T) {
 	if call("b", "one", -1, nil, 200).Next != 1 {
 		t.Fatal("unrelated account changed")
 	}
+	path = backup
+	s = start()
+	blocks(128)
+	var result string
+	if err := s.db.QueryRow("PRAGMA integrity_check").Scan(&result); err != nil || result != "ok" {
+		t.Fatalf("backup integrity %s %v", result, err)
+	}
+	for i := 0; i <= full; i++ {
+		if !bytes.Equal(call("a", "two", i, nil, 200).Data, data(i)) {
+			t.Fatalf("backup piece %d", i)
+		}
+	}
+	call("a", "one", 0, nil, 404)
+	if call("b", "one", -1, nil, 200).Next != 1 {
+		t.Fatal("backup lost the interrupted transfer")
+	}
+
 }

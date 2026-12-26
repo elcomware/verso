@@ -1192,7 +1192,7 @@
       "dependencies": "EW-003, EW-010, EW-049, EW-065",
       "acceptance": "Check launch, memory, offline recovery, playback and native sharing on Android and iOS devices. Compare browser behaviour on the same hardware.",
       "status": "Blocked",
-      "evidence": "Build wiring and a narrow browser preview leave physical Android and iOS trials outstanding. Requires physical Android and iOS devices."
+      "evidence": "Android alpha.6 built on Wails 3.2.0. Verified APK signing, permissions, 16 KiB alignment and both Android libraries. Three phone-size browser passes covered touch, save, reload and simulated PNG handoff. Physical Android and iOS launch, recovery, performance, playback and native sharing remain open. See docs/alpha-testing.md."
     },
     {
       "id": "EW-077",
@@ -1348,7 +1348,7 @@
       "dependencies": "EW-079, EW-087",
       "acceptance": "Use GitHub Actions to test Android and iOS upgrades. Verify signatures, privacy declarations and recovery. Record store review separately.",
       "status": "Backlog",
-      "evidence": "The build workflow lacks signed mobile upgrade, privacy and recovery evidence."
+      "evidence": "Android alpha.6 uses a development signature verified with apksigner. Persistent release keys, signed Android and iOS upgrades, privacy and recovery checks remain open."
     },
     {
       "id": "EW-089",

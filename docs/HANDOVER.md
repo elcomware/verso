@@ -9,6 +9,10 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Never inject a company logo or URL into someone else’s work. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
+## Android alpha.6
+
+The private [Android checkpoint](https://github.com/elcomware/social-studio/tree/5067e09b25694034b6aec42c4ce0b412bd35e836) uses Wails 3.2.0. Follow [the phone test](alpha-testing.md#android-phone-test) and [build instructions](native.md#android-test-apk). Keep EW-076 open until physical-device checks are recorded. The APK given to the tester was signed locally. CI produces a separate file with its own development certificate. Do not mix these builds for an upgrade test.
+
 ## Current Linux checkpoint
 
 [Application 48461d5](https://github.com/elcomware/social-studio/tree/48461d5f1ff1c8da7940758671bcb876453902d4) is packaged in the Linux x64 ZIP. See [the test record](alpha6-verification.md), [public edition sprint](pro-sprint.md) and [setup](alpha-testing.md). The previous build is documented in [alpha.5](alpha5-verification.md).
@@ -17,7 +21,7 @@ Keep one editor. The approved artwork defines the light canvas and dark motion t
 
 Use the Openverse API directly through the Go media service. Surface per-source selection, original collections and failures. See [online media](online-media.md) for supported combinations. Billing tests use private local fixtures. Do not claim live checkout, shared team storage or live delivery based on these tests.
 
-Next review EW-113, EW-115 and EW-118 against the approved designs. Preserve the neutral application. Verify physical device codecs, additional provider imports, billing plans and selected-page branding. Keep running all 18 suites in packaging/acceptance.sh with separate profiles and updating the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
+Next review EW-113, EW-115 and EW-118 against the approved designs. Preserve the neutral application. Verify physical device codecs, additional provider imports, billing plans and selected-page branding. Keep running all 19 suites in packaging/acceptance.sh with separate profiles and updating the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
 
 ## Historical private alpha.4 checkpoint
 

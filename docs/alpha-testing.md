@@ -2,6 +2,22 @@
 
 Use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
 
+## Android phone test
+
+Open **Social-Studio-1.0.0-alpha.6-Android.apk** from Downloads and tap **Install**. This private build uses a development certificate. Projects stay on this device. Export an editable copy before removing the app or changing signing keys.
+
+1. Choose **Start designing** → **Use template**. Tap the project title, choose **Edit caption**, make a change and close the panel. Tap the cloud save icon. Wait for **Saved locally**.
+2. Close the app and reopen it offline. Confirm your caption is still there. Select a headline and tap the pencil. Check that the keyboard leaves the text and finish control reachable.
+3. Tap the download icon at the top right, then **Save PNG**. The Android share sheet should open. Save a copy to a private destination, inspect the image and try cancelling a second export. No public post is needed.
+4. With a connection, open **Free images** at the bottom. Select Openverse, run a search and try adding an image. Report the provider and any error separately from offline editing.
+5. Record the phone model, Android and WebView versions, any unexpected change after rotation, and the first step that did not work. Keep private artwork and credentials out of screenshots.
+
+### Verification on 26 December 2026
+
+The local package is 26,483,760 bytes. Its SHA-256 is `7099024877356ddf790e2441b27b7882ab9c436d40b77ac489317ad6655f1c2d`. The private CI draft has its own signature and digest. Both native libraries in the local APK report Wails 3.2.0. The ARM64 and x86-64 libraries passed 16 KiB alignment checks. The merged manifest requests Internet and network state access and declares an app-specific receiver permission. Backup and cleartext traffic are disabled.
+
+At 320 × 640, 360 × 800 and 412 × 915, a Chromium touch simulation opened the free image picker, edited a caption, saved it through the Go service, reloaded it and exported a 1080 × 1350 PNG. The test collected seven chunks through a simulated Wails connection. Repeat the core save and export check with `bash packaging/acceptance.sh android` after building the server below. Installation, keyboard behaviour, offline restart, playback and the actual Android share sheet still require a phone.
+
 ## Repeat the automated Linux checks
 
 Build the frontend, then use the following commands from the repository root with Go 1.26, Chrome, FFmpeg and curl on the path.

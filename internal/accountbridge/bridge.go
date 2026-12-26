@@ -233,6 +233,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
 		return
 	}
+	if path == workspacePrefix || strings.HasPrefix(path, workspacePrefix+"/") {
+		b.workspaceAPI(w, r)
+		return
+	}
 	if path == "/api/account/collection" {
 		b.collection(w, r)
 		return

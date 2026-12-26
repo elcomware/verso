@@ -2,10 +2,11 @@
 
 ## Private source checkpoint after alpha.10
 
-**76 of 135 stories complete · 326 of 575 points.** The [board](backlog.json) records 41 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**77 of 135 stories complete · 331 of 575 points.** The [board](backlog.json) records 40 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-047 | Versioned project, revision, asset and job routes reuse the installed Go services. The editor opens version history against the authenticated workspace. Each request checks the workspace generation, account identity and availability. Only personal workspaces are enrolled. Team permissions remain in EW-048. |
 | EW-077 | Opened a due local request and used touch and keyboard to review ordered pages and captioned MP4 playback. EN/FR preview changes left the stored project unmodified. Changed source revisions held the job and removed the preview. Landscape controls stayed visible. |
 | EW-066 | Private dispatch checks the account, permission evidence, approval, consent, media, plan, scheduling and retry rules before upload and again before writing. Missing or expired host evidence leaves automatic publishing unavailable. A definite refusal can create a manual handoff without retrying an uncertain delivery. |
 | EW-058 | A named local decision binds the saved project and page revision to one output, caption, alt text, audience, account, destination and schedule. Withdrawal or an edit holds pending deliveries. Existing attempts keep their outcomes. Reviewer names are local declarations, without authenticated invitations. |

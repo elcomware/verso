@@ -70,6 +70,14 @@ export function projectSyncState() {
   return lastSync
 }
 
+// Bound by the original sign-in result and the generation header. Never
+// derive a workspace ID from an imported project or its editable name.
+let personalWorkspace = ''
+export function workspaceProject(id: string) {
+  if (!personalWorkspace) throw Error('Reopen your signed-in workspace.')
+  return '/api/v1/workspaces/' + personalWorkspace + '/projects/' + encodeURIComponent(id)
+}
+
 async function openWorkspace() {
   const first = await rawStudioFetch('/api/billing', { cache: 'no-store' })
   if (!first.ok) throw Error('Could not open the workspace. Reload to try again.')
@@ -82,14 +90,15 @@ async function openWorkspace() {
       plan.signedIn === true &&
       typeof plan.accountId === 'string' &&
       /^[a-f0-9]{32}$/.test(plan.accountId)
-    )
+    ) {
+      personalWorkspace = plan.accountId
       scope =
         'account.' +
         plan.accountId +
         (first.headers.get('X-Studio-Server')
           ? '@' + encodeURIComponent(first.headers.get('X-Studio-Server')!)
           : '')
-    else if (plan.signedIn === false && !plan.accountId) scope = 'device'
+    } else if (plan.signedIn === false && !plan.accountId) scope = 'device'
     else throw Error('Could not identify the workspace. Reload to try again.')
   } else if (
     !first.headers.has(workspaceHeader) &&

@@ -64,3 +64,20 @@ The Go client calls the authenticated account service. `GET /v1/projects` lists 
 ## Verification
 
 Run `go test -race -tags server . ./internal/accountbridge ./internal/publishing` and `go test -tags server,commercial . ./internal/accountbridge`. The integration suite uses a real local account service with in-memory SQLite, a fake inbox and a test subscription provider. No external mail, payments or social sends occur.
+
+## Versioned workspace contract for signed-in installations
+
+The browser host and native request bridge share a private JSON API. Read the installation generation with `GET /api/billing` and retain its `X-Studio-Workspace` response header for requests. `GET /api/v1/workspaces` returns the authenticated personal workspace ID, role and available resources. It checks the account service on each request, including after revocation. Resource requests use `/api/v1/workspaces/{id}` followed by one of these paths.
+
+| Path | Operations |
+| --- | --- |
+| `/projects` and `/projects/{project}` | GET summaries or a saved document. PUT a project using its current revision. DELETE with If-Match. |
+| `/projects/{project}/sync` | GET status or POST a consent change with its local revision. |
+| `/projects/{project}/revisions` and `/projects/{project}/revisions/{number}` | GET comparison metadata or an archived account version. POST a pinned decision to `/projects/{project}/resolve`. |
+| `/projects/{project}/assets/{slot}/{part}` | GET original metadata at -1. GET or PUT a numbered piece after consent. |
+| `/jobs` and `/jobs/due` | GET local queue entries or the due count. POST a delivery to the collection. |
+| `/jobs/{job}` | DELETE to cancel. GET the media subresource. POST an eligible approve, withdraw, confirm, reconcile, replace or handoff action. |
+
+The adapter reuses the project, media, history and publishing services with their existing limits. The ID in a request never opens another profile. A client must discard stale work after a workspace change. Keep offline saves on the local project route. Queue contents remain installation-specific. The pilot currently enrols the account owner only. Team membership administration, remote job hosting and shared editing are separate work.
+
+Run `go test -tags server -race -run 'TestSignedWorkspaceContract|TestWorkspaceAllowedActions' . ./internal/accountbridge`. The same operations run over net/http and the Wails request adapter in desktop and mobile configurations. These are simulated clients.

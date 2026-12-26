@@ -837,8 +837,9 @@
       "points": 5,
       "dependencies": "EW-003, EW-006",
       "acceptance": "Version project, revision, asset and job endpoints with net/http. Reuse the Go ports. Desktop, browser and mobile pass the same API contract tests.",
-      "status": "Backlog",
-      "evidence": "Local HTTP and native adapters call Go services. Add versioned team resources and shared contract tests across targets."
+      "status": "Done",
+      "evidence": "Versioned project, revision, asset and job routes reuse the installed Go services. The editor opens version history against the authenticated workspace. Each request checks the workspace generation, account identity and availability. Only personal workspaces are enrolled. Team permissions remain in EW-048.",
+      "verification": "TestSignedWorkspaceContract passed the same save, opt-in, revision, audio piece, manual job, cancellation, wrong-account and revoked-session cases over HTTP and the simulated Wails desktop/mobile adapters. TestWorkspaceAllowedActions, owner-channel regression, Go race and vet, Chromium private account suite with media. No physical devices or shared queue hosting."
     },
     {
       "id": "EW-048",
@@ -2211,13 +2212,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 41,
+        "Backlog": 40,
         "Active": 0,
         "Review": 9,
         "Blocked": 9,
-        "Done": 76
+        "Done": 77
       },
-      "donePoints": 326
+      "donePoints": 331
     },
     "beforeLinux": {
       "sprints": 27,

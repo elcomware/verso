@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Preview } from '../Preview'
 import type { Project } from '../model'
-import { studioFetch } from '../platform'
+import { studioFetch, workspaceProject } from '../platform'
 import type { EditorProps } from './types'
 
 type Version = { revision: number; updated: string; author: string }
@@ -40,7 +40,7 @@ export function RevisionReview({x, back, close}: {x: EditorProps; back: () => vo
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
   const sending = useRef(false)
-  const base = '/api/project-sync/' + x.p.id
+  const base = workspaceProject(x.p.id)
   const fr = x.p.locale === 'fr'
   const label = (en: string, french: string) => fr ? french : en
   const date = (iso: string) => new Date(iso).toLocaleString(fr ? 'fr' : 'en-GB')
@@ -50,7 +50,7 @@ export function RevisionReview({x, back, close}: {x: EditorProps; back: () => vo
     let live = true
     async function load() {
       const [here, there] = await Promise.all([
-        studioFetch('/api/projects/' + x.p.id), studioFetch(base + '/versions')
+        studioFetch(base), studioFetch(base + '/revisions')
       ])
       if (!here.ok || !there.ok) throw Error(unavailable)
       const local: Project = await here.json()
@@ -68,7 +68,7 @@ export function RevisionReview({x, back, close}: {x: EditorProps; back: () => vo
     if (!n) return
     let live = true
     async function load() {
-      const response = await studioFetch(base + '/versions/' + n)
+      const response = await studioFetch(base + '/revisions/' + n)
       if (!response.ok) throw Error()
       const doc: Project = await response.json()
       if (live) render(doc)

@@ -100,6 +100,8 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	t.Setenv("STUDIO_MASTODON_URL", "https://social.example.org/")
 	t.Setenv("STUDIO_MASTODON_USER", "studio")
 	t.Setenv("STUDIO_MASTODON_TOKEN", "fixture")
+	grants := filepath.Join(t.TempDir(), "grants.json")
+	t.Setenv("STUDIO_PUBLISH_GRANTS_FILE", grants)
 	root := t.TempDir()
 	start := func(dir string, store bool) *testDevice {
 		t.Helper()
@@ -161,7 +163,14 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	if !strings.Contains(desktop.call("GET", "billing", "", 200), `"tier":"pro"`) {
 		t.Fatal("session did not survive restart")
 	}
-	if !strings.Contains(desktop.call("GET", "channels", "", 200), "studio") {
+	if strings.Contains(desktop.call("GET", "channels", "", 200), "@studio@social.example.org") {
+		t.Fatal("publisher ID alone enabled automatic posting")
+	}
+	const proof = `[{"Channel":"mastodon","Account":"@studio@social.example.org","Subject":"123","Role":"profile","Permissions":["read:accounts","write:media","write:statuses"],"Approved":true,"ExpiresAt":"2099-01-01T00:00:00Z","MediaTypes":["image/jpeg"],"MaxBytes":2000000,"MaxPixels":16000000}]`
+	if err := os.WriteFile(grants, []byte(proof), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(desktop.call("GET", "channels", "", 200), "@studio@social.example.org") {
 		t.Fatal("owner channel missing")
 	}
 	phone := start(t.TempDir(), true)

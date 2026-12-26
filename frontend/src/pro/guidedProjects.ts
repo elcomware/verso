@@ -137,7 +137,12 @@ export const packs = [
     '#623731',
     [0, 5, 7],
     'Shaped by hand.',
-    ['Start with a ball of clay', 'Feel the wheel turn', 'Shape your own vessel', 'Join our next session'],
+    [
+      'Start with a ball of clay',
+      'Feel the wheel turn',
+      'Shape your own vessel',
+      'Join our next session',
+    ],
     'Your first workshop',
     'Book a seat | Choose a suitable date.~Dress for making | Bring comfortable clothes.~Learn the basics | Our team will demonstrate each step.~Collect your work | We will contact you after firing.',
   ),
@@ -202,7 +207,12 @@ export const packs = [
     '#854528',
     [6, 1, 2],
     'Beyond the ridge.',
-    ['Walk the valley at first light', 'Pause for a picnic', 'Follow the river home', 'Join the next walk'],
+    [
+      'Walk the valley at first light',
+      'Pause for a picnic',
+      'Follow the river home',
+      'Join the next walk',
+    ],
     'Plan a guided walk',
     'Explore the routes | Compare terrain, distance and walking time.~Select a departure | Check the meeting point and return time.~Introduce yourself | Tell your guide about your group.~Pack for the day | Check the forecast and your guide’s kit list.',
   ),
@@ -282,8 +292,9 @@ export function shot(pack: Collection, index: number) {
   const image = pack.images[index % pack.images.length]
   return pack.sector === 'Technology' ? technologyArt(image) : photos[image][1]
 }
-export function canUse(pack: Collection, current: Plan,matrix?:import('../plans').Matrix) {
-  if(matrix && packs.some(p=>p.name===pack.name))return matrix[current.toLowerCase()]?.['pack.'+pack.name]===1
+export function canUse(pack: Collection, current: Plan, matrix?: import('../plans').Matrix) {
+  if (matrix && packs.some((p) => p.name === pack.name))
+    return matrix[current.toLowerCase()]?.['pack.' + pack.name] === 1
   return includesPlan(current, pack.plan)
 }
 
@@ -297,7 +308,15 @@ export type Design = {
   format: Format
   kind?: Procedure
 }
-const block = (id: string, x: number, y: number, w: number, h: number, ink: string, opacity = 1): Layer => ({
+const block = (
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ink: string,
+  opacity = 1,
+): Layer => ({
   id,
   kind: 'box',
   x,
@@ -329,7 +348,14 @@ function layout(input: Design, title: string, body: string, label: string, light
     alt: [title, body].filter(Boolean).join('. '),
   }
   const layers: Layer[] = []
-  const page: Page = { ...p, light, logo: kit.logo ? 'full' : 'none', en: words, fr: { ...words }, layers }
+  const page: Page = {
+    ...p,
+    light,
+    logo: kit.logo ? 'full' : 'none',
+    en: words,
+    fr: { ...words },
+    layers,
+  }
   const capacity = new Map<string, number>()
   const text = (
     id: string,
@@ -359,7 +385,8 @@ function layout(input: Design, title: string, body: string, label: string, light
   }
   const mark = (ink: string) => {
     if (kit.logo) layers.push({ id: 'logo', kind: 'brand', name: 'Logo', x: 0.06, y: 0.035, w: 0.25 })
-    else if (label) text('Brand', label, 0.065, 0.05, 0.84, 28, 0.07, { field: 'label', tracking: 3, ink })
+    else if (label)
+      text('Brand', label, 0.065, 0.05, 0.84, 28, 0.07, { field: 'label', tracking: 3, ink })
   }
   // Fit the same measured text used in exports. Never truncate user content.
   const finish = () => {
@@ -388,7 +415,12 @@ function slide(input: Design, index: number, entry: Entry) {
   if (!isLast) {
     const photo = index === 0 && input.picture ? input.picture : shot(pack, Math.max(0, index - 1))
     if (inset) layers.push({ ...picture(photo, 0.4), x: 0.065, w: 0.87, y: 0.15 })
-    else layers.push(picture(photo, 1), block('Shade', 0, 0, 1, 1, '#100F0B', 0.32))
+    else
+      layers.push(picture(photo, 1), {
+        ...block('Shade', 0, 0, 1, 1, '#0D1016', 0.69),
+        name: 'Photo shading',
+        photoShade: true,
+      })
   }
   mark(ink)
   const x = 0.065,
@@ -409,7 +441,11 @@ function slide(input: Design, index: number, entry: Entry) {
     runs: { en: italic, fr: italic },
   })
   if (entry.detail)
-    text('Detail', entry.detail, x, stop + 0.012, 0.85, 42, 0.89 - stop, { field: 'body', ink, bold: false })
+    text('Detail', entry.detail, x, stop + 0.012, 0.85, 42, 0.89 - stop, {
+      field: 'body',
+      ink,
+      bold: false,
+    })
   text(
     'Page-number',
     String(index + 1).padStart(2, '0') + '   /   ' + String(rows.length + 1).padStart(2, '0'),
@@ -438,7 +474,7 @@ function graphic(input: Design) {
   const banner = picture(cover || shot(pack, 0), 0.29)
   // Set the infographic heading on the mesh below the dashboard, clear of its labels.
   if (pack.sector === 'Technology' && (!cover || cover === shot(pack, 0))) banner.cropY = 1
-  layers.push(banner, block('Shade', 0, 0, 1, 0.29, '#11140F', 0.4))
+  layers.push(banner, block('Shade', 0, 0, 1, 0.29, '#0D1016', 0.59))
   mark('#FFFFFF')
   text('Headline', title, 0.06, 0.15, 0.88, 113, 0.125, {
     field: 'title',
@@ -559,7 +595,10 @@ export function materialize(input: Design, carousel: boolean): Project {
   const { title, format, rows } = input
   const slides =
     input.kind === 'Workflow'
-      ? rows.map((r, i) => ({ ...r, label: i === 0 ? r.label : (i === 1 ? 'Yes — ' : 'No — ') + r.label }))
+      ? rows.map((r, i) => ({
+          ...r,
+          label: i === 0 ? r.label : (i === 1 ? 'Yes — ' : 'No — ') + r.label,
+        }))
       : rows
   const pages = carousel
     ? [{ label: title, detail: '' }, ...slides].map((row, j) => slide(input, j, row))
@@ -676,10 +715,114 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
     const height = pattern ? 0.5 : 0.35
     const tone = (f: number) => mix(ink, paper, f)
     const motifs: Layer[] = []
-    if (motif === 'signal') {
+    // Both frames have a drawing area close to 8:5. Work in these local
+    // coordinates so the artwork also fits a text-free background.
+    const cut = (
+      id: string,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      light: number,
+      angle = 0,
+      oval = false,
+    ) =>
+      motifs.push({
+        ...block(id, x / 1000, top + (y * height) / 625, w / 1000, (h * height) / 625, tone(light)),
+        angle,
+        kind: oval ? 'ellipse' : 'box',
+      })
+    if (pack.name === 'Campus life') {
+      // The left and right sheets fan away from the gutter.
+      for (const side of [-1, 1]) {
+        const edge = side === -1 ? 'Left' : 'Right'
+        for (let i = 0; i < 6; i++) {
+          const size = 397 - i * 37
+          const angle = ((12 + 7 * i) * Math.PI) / 180
+          const x = 500 + side * ((Math.cos(angle) * size) / 2 + 9)
+          const y = 335 - (Math.sin(angle) * size) / 2
+          cut(
+            edge + '-sheet-' + i,
+            x - size / 2,
+            y - 140,
+            size,
+            280,
+            0.22 + i * 0.128,
+            -side * (12 + 7 * i),
+          )
+        }
+      }
+      cut('Binding', 493, 336, 14, 160, 0.14)
+      cut('Bookmark', 561, 263, 35, 220, 0.36)
+    } else if (pack.name === 'Learning together') {
+      // Two overlapping speech forms, with individually selectable lines.
+      cut('Question', 68, 24, 560, 364, 0.9, 0, true)
+      cut('Question-tail', 165, 296, 124, 110, 0.9, -20)
+      for (let i = 0; i < 3; i++)
+        cut('Question-line-' + i, 184, 138 + 49 * i, i === 2 ? 179 : 289, 15, 0.17)
+      cut('Answer-edge', 354, 211, 588, 388, 0, 0, true)
+      cut('Answer', 371, 229, 554, 352, 0.47, 0, true)
+      cut('Answer-tail', 731, 473, 108, 94, 0.47, 22)
+      for (let i = 0; i < 3; i++) cut('Pause-' + i, 521 + i * 100, 373, 51, 51, 0.95, 0, true)
+    } else if (pack.name === 'Field to table') {
+      // Porcelain rim, hand-set cutlery and a citrus garnish.
+      for (const [i, d] of [560, 527, 504, 414, 389].entries())
+        cut('Porcelain-' + i, 500 - d / 2, 312 - d / 2, d, d, [0.82, 0.25, 0.96, 0.71, 0.86][i], 0, true)
+      cut('Fork', 134, 212, 24, 327, 0.85)
+      cut('Shoulder', 103, 201, 86, 78, 0.85, 0, true)
+      for (let i = 0; i < 4; i++) cut('Tine-' + i, 105 + i * 23, 94, 13, 144, 0.85)
+      cut('Handle', 851, 273, 27, 266, 0.85)
+      cut('Blade', 817, 85, 61, 253, 0.85, 0, true)
+      cut('Spine', 847, 88, 31, 241, 0.85)
+      cut('Rind', 371, 194, 250, 250, 0.31, 0, true)
+      cut('Pith', 383, 206, 226, 226, 0.73, 0, true)
+      for (let i = 0; i < 5; i++) cut('Slice-' + i, 392, 315, 208, 8, 0.97, i * 36)
+      cut('Leaf', 538, 138, 130, 67, 0.12, -37, true)
+    } else if (pack.name === 'Summit series') {
+      // Concentric sound waves behind a suspended microphone.
+      for (const [i, d] of [578, 547, 489, 473, 417, 400].entries())
+        cut('Wave-' + i, 500 - d / 2, 300 - d / 2, d, d, i % 2 ? 0 : 0.17 + i * 0.052, 0, true)
+      cut('Mount', 346, 186, 308, 308, 0.65, 0, true)
+      cut('Mount-opening', 368, 165, 264, 303, 0, 0, true)
+      cut('Stand', 488, 484, 24, 100, 0.85)
+      cut('Base', 373, 570, 254, 22, 0.85)
+      cut('Capsule-top', 400, 78, 200, 200, 0.93, 0, true)
+      cut('Capsule-bottom', 400, 219, 200, 200, 0.93, 0, true)
+      cut('Capsule', 400, 178, 200, 145, 0.93)
+      for (let i = 0; i < 5; i++) cut('Vent-' + i, 394, 176 + 32 * i, 108, 12, 0.1)
+    } else if (pack.name === 'Design practice') {
+      // A measured floor plan with two rooms and a return stair.
+      for (let i = 0; i < 6; i++) cut('Axis-' + i, 106 + 156 * i, 0, 10, 618, 0.16)
+      for (let i = 0; i < 4; i++) cut('Datum-' + i, 53, 69 + 156 * i, 899, 2, 0.24)
+      cut('Outer-wall', 106, 65, 788, 475, 0.93)
+      cut('Interior', 128, 87, 744, 431, 0.08)
+      cut('North-window', 192, 71, 243, 9, 0.35)
+      cut('South-window', 161, 524, 155, 9, 0.35)
+      cut('Entry', 463, 514, 119, 30, 0)
+      cut('Partition', 569, 84, 18, 190, 0.93)
+      cut('Return', 569, 384, 18, 143, 0.93)
+      cut('Landing', 584, 269, 293, 16, 0.93)
+      for (let i = 0; i < 8; i++) cut('Stair-' + i, 594 + 34 * i, 103, 19, 144, 0.17 + i * 0.081)
+      cut('Island', 195, 142, 291, 93, 0.4)
+      cut('Table', 265, 299, 156, 156, 0.74, 0, true)
+      for (let i = 0; i < 4; i++) {
+        const theta = (i * Math.PI) / 2
+        cut(
+          'Seat-' + i,
+          302 + 109 * Math.sin(theta),
+          360 - 109 * Math.cos(theta),
+          82,
+          34,
+          0.39,
+          (i % 2) * 90,
+          true,
+        )
+      }
+    } else if (motif === 'signal') {
       // A movable spectrum with a quieter mirrored reflection.
       for (let i = 0; i < 18; i++) {
-        const h = (height * [12, 18, 28, 22, 46, 56, 34, 28, 42, 54, 68, 42, 35, 23, 32, 27, 15, 9][i]) / 100
+        const h =
+          (height * [12, 18, 28, 22, 46, 56, 34, 28, 42, 54, 68, 42, 35, 23, 32, 27, 15, 9][i]) / 100
         const x = 0.06 + 0.0495 * i,
           y = top + height * 0.7
         const color = mix('#83edf0', '#9999f6', i / 17)

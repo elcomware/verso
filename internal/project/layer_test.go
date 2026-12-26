@@ -198,3 +198,25 @@ func TestFolderAndTextBackground(t *testing.T) {
 		}
 	}
 }
+
+func TestPhotoShading(t *testing.T) {
+	doc := designFixture(t)
+	layer := Layer{ID: "shade", Kind: "box", PhotoShade: true}
+	doc.Pages[0].Layers = append(doc.Pages[0].Layers, layer)
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if err = json.Unmarshal(b, &restored); err != nil || !reflect.DeepEqual(doc, restored) {
+		t.Fatal("shading did not survive", err)
+	}
+	layers := restored.Pages[0].Layers
+	layers[len(layers)-1].Kind = "text"
+	if restored.Validate() == nil {
+		t.Fatal("accepted photo shading on text")
+	}
+}

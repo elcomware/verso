@@ -12,6 +12,7 @@ export type Layer = Emphasis & {
   folderId?: string
   folderName?: string
   textBackground?: string
+  photoShade?: boolean
   field?: Field
   en?: string
   fr?: string
@@ -158,6 +159,7 @@ export function validLayers(p: Page) {
     )
       return false
     ids.add(l.id)
+    if (l.photoShade !== undefined && (l.kind !== 'box' || typeof l.photoShade !== 'boolean')) return false
     if (
       l.textBackground !== undefined &&
       (l.kind !== 'text' || typeof l.textBackground !== 'string' || !okInk(l.textBackground))

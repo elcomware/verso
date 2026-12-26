@@ -276,6 +276,18 @@ export async function drawScene(
           left += run.width
         }
       })
+    } else if (l.kind === 'box' && l.photoShade) {
+      // Leave the subject visible between the masthead and lower caption.
+      // Opacity, colour and placement remain normal editable layer controls.
+      const gradient = c.createLinearGradient(0, 0, 0, h)
+      gradient.addColorStop(0, item.ink)
+      gradient.addColorStop(0.115, item.ink + 'ed')
+      gradient.addColorStop(0.285, item.ink + '29')
+      gradient.addColorStop(0.435, item.ink + 'ad')
+      gradient.addColorStop(0.59, item.ink + 'da')
+      gradient.addColorStop(1, item.ink)
+      c.fillStyle = gradient
+      c.fillRect(0, 0, w, h)
     } else if (l.id === 'wash' && l.kind === 'box') {
       const gradient = c.createLinearGradient(0, h, 0, h * 0.46)
       gradient.addColorStop(0, item.ink)

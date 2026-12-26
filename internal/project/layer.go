@@ -45,6 +45,7 @@ type Layer struct {
 	Feather        *PhotoFeather `json:"feather,omitempty"`
 	FolderID       string        `json:"folderId,omitempty"`
 	FolderName     string        `json:"folderName,omitempty"`
+	PhotoShade     bool          `json:"photoShade,omitempty"`
 	TextBackground string        `json:"textBackground,omitempty"`
 	CropX          *float64      `json:"cropX,omitempty"`
 	CropY          *float64      `json:"cropY,omitempty"`
@@ -92,6 +93,9 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		seen[l.ID] = true
+		if l.PhotoShade && l.Kind != "box" {
+			return false
+		}
 		if l.TextBackground != "" && (l.Kind != "text" || !hexInk.MatchString(l.TextBackground)) {
 			return false
 		}

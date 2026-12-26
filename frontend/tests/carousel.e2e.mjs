@@ -34,7 +34,7 @@ try {
       ? r.continue()
       : r.abort(),
   )
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await $('.proof-art canvas[width="1080"]').waitFor()
   assert.deepEqual(await api(), [])
   assert.equal(await page.getByText('Recent projects').count(), 0)

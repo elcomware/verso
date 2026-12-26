@@ -39,7 +39,7 @@ try {
       return route.fulfill({ contentType: 'text/javascript', body: mock })
     await route.fulfill({ path: 'dist' + (path === '/' ? '/index.html' : path) })
   })
-  await page.goto('https://wails.localhost/?host=desktop')
+  await page.goto('https://wails.localhost/?host=desktop#advanced')
   await page.getByRole('button', { name: 'Announcement', exact: true }).click()
   await page.getByRole('button', { name: 'Use template', exact: true }).click()
   const button = (title) => page.getByTitle(title, { exact: true })
@@ -78,7 +78,7 @@ try {
     'guard-false',
     'close',
   ])
-  await page.goto('https://wails.localhost/')
+  await page.goto('https://wails.localhost/#advanced')
   await page.locator('.top').waitFor()
   assert.equal(await page.locator('.win-controls').count(), 0)
   assert.deepEqual(errors, [])

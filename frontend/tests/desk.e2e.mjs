@@ -14,7 +14,7 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const api = async (path) => (await page.request.get(url + '/api/projects' + path)).json()
   assert.deepEqual(await api(''), [])
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await $('.proof-art canvas[width="1080"]').waitFor()
   await page.waitForFunction(
     () => document.querySelectorAll('.desk-grid canvas[width="281"]').length === 14,

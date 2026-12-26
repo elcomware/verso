@@ -62,7 +62,7 @@ async function open(url, width = 1360) {
     const path = new URL(req.url()).pathname
     if (path.startsWith('/api/')) requests.push([path, req.headers()[header]])
   })
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await plan(page)
   await page.getByLabel('Account email').waitFor()
   assert.deepEqual(requests[0], ['/api/billing', undefined])
@@ -169,7 +169,7 @@ try {
   // Another tab on this installation stays pinned to the preceding generation.
   const stale = await browser.newPage()
   stale.setDefaultTimeout(12000)
-  await stale.goto(first)
+  await stale.goto(first + '/#advanced')
   await plan(stale)
   await stale.getByText(address, { exact: true }).waitFor()
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
@@ -204,7 +204,7 @@ try {
   await stopped
   const reopened = await launch(studio, 'second', origin)
   const restored = await browser.newPage()
-  await restored.goto(reopened)
+  await restored.goto(reopened + '/#advanced')
   await restored.getByTitle('Saved locally · Ctrl+S').waitFor()
   assert.deepEqual(await snapshot(restored, 'kits'), previous)
   console.log('EW-119 opt-in device transfer, service restart, second-user and guest isolation passed.')

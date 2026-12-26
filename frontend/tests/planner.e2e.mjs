@@ -21,7 +21,7 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(9000)
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   const click = (name, root = page) => root.getByRole('button', { name, exact: true }).click()
   await click('Announcement')
   await click('Use template')

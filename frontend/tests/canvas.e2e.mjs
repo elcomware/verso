@@ -30,7 +30,7 @@ try {
     await page.keyboard.press('Control+s')
     await saved.waitFor({ state: 'attached' })
   }
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await page.getByRole('button', { name: 'Announcement', exact: true }).click()
   await page.getByRole('button', { name: 'Use template', exact: true }).click()
   const canvas = $('canvas[aria-label][width="1080"]')

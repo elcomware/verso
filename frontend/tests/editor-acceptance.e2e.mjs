@@ -59,7 +59,7 @@ try {
   await page.route('**/api/billing', (route) =>
     route.fulfill({ json: { tier: 'pro', configured: true, sandbox: true, activated: true } }),
   )
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await page.getByRole('button', { name: 'Announcement', exact: true }).click()
   await page.getByRole('button', { name: 'Use template', exact: true }).click()
   await saved.waitFor({ state: 'attached' })

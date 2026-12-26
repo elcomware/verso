@@ -15,7 +15,7 @@ trap 'cleanup; rm -rf "$base"' EXIT
 export STUDIO_PORT="${STUDIO_PORT:-7891}"
 results="${STUDIO_RESULTS:-$PWD/frontend/test-results}"
 if [[ $# == 0 ]]; then
-  set -- desk carousel access studio editor-acceptance pack-acceptance planner canvas kits window layouts accounts
+  set -- public guided desk carousel access studio editor-acceptance pack-acceptance planner canvas kits window layouts accounts
 fi
 for suite in "$@"; do
   echo "Checking $suite"

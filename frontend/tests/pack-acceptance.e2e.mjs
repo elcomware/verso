@@ -56,7 +56,7 @@ try {
   }
   const getPacks = async () => (await api('kits')).packs
   assert.deepEqual(await api('projects'), [])
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await click('Announcement')
   await click('Use template')
   await saved.waitFor()

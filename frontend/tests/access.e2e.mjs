@@ -28,7 +28,7 @@ try {
       json: { tier: enabled ? 'pro' : 'free', configured: true, sandbox: true, activated: enabled },
     })
   })
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await page.getByRole('button', { name: 'Announcement', exact: true }).click()
   await page.getByRole('button', { name: 'Use template', exact: true }).click()
   await tool('Saved locally · Ctrl+S').waitFor()

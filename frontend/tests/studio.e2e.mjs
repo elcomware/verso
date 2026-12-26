@@ -33,7 +33,7 @@ try {
     await page.keyboard.press('Control+s')
     await page.getByTitle('Saved locally · Ctrl+S').waitFor({ state: 'attached' })
   }
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await page.getByRole('button', { name: 'Announcement', exact: true }).click()
   await page.getByRole('button', { name: 'Use template', exact: true }).click()
   await $('canvas[aria-label][width="1080"]').waitFor()

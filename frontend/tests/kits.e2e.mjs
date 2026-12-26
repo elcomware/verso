@@ -21,7 +21,7 @@ try {
     await saved.waitFor()
   }
   assert.deepEqual(await api('projects'), [])
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   await page.getByRole('button', { name: 'Announcement', exact: true }).click()
   await page.getByRole('button', { name: 'Use template', exact: true }).click()
   await saved.waitFor()

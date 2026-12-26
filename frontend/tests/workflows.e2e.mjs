@@ -53,7 +53,7 @@ try {
       ? r.continue()
       : r.abort(),
   )
-  await page.goto(url)
+  await page.goto(url + '/#advanced')
   if (process.env.STUDIO_EXAMPLE) {
     await page.getByLabel('Import project').setInputFiles(process.env.STUDIO_EXAMPLE)
     await tool('Saved locally · Ctrl+S').waitFor()

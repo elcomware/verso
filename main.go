@@ -131,8 +131,8 @@ func studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool, e
 
 func mountCatalog(mux *http.ServeMux) error {
 	var offers string
-	if !allowPreview && !mobile {
+	if !allowPreview && !mobile && os.Getenv("STUDIO_FREEMIUS_SANDBOX") == "false" {
 		offers = os.Getenv("STUDIO_FREEMIUS_PACKS")
 	}
-	return billing.MountCatalog(mux, offers)
+	return billing.MountCatalog(mux, offers, deviceName)
 }

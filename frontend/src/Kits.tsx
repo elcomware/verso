@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { Check, Download, ImagePlus, Palette, Plus, Trash2, Upload } from 'lucide-react'
-import { studioFetch, saveBlob, desktop, native, openCheckout, validCheckout } from './platform'
+import { studioFetch, saveBlob } from './platform'
 import { photo } from './render'
 import { id, type Page } from './model'
 import {
@@ -352,25 +352,6 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       explain(message(e))
     }
   }
-  type Offer = { url: string; name: string }
-  const [catalog, list] = useState<Offer[]>([])
-  useEffect(() => {
-    if (native && !desktop) return
-    void studioFetch('/api/pack-catalog')
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data))
-          list(data.filter((v) => typeof v.name === 'string' && validCheckout(v.url)))
-      })
-      .catch(() => {})
-  }, [])
-  async function view(url: string) {
-    try {
-      await openCheckout(url)
-    } catch {
-      notify('Could not open checkout in your browser.')
-    }
-  }
   async function install(files: File[], json = false, replace?: Pack) {
     if (!files.length || locked) return
     explain('')
@@ -550,20 +531,6 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
             </button>
           </div>
         </section>
-      )}
-      {catalog.length > 0 && (
-        <>
-          <div className="eyebrow">Available packs</div>
-          <small>
-            Review price and payment on Freemius. Extract the purchased ZIP and import its JSON file
-            here.
-          </small>
-          {catalog.map((o) => (
-            <button key={o.name} className="lineBtn" onClick={() => void view(o.url)}>
-              View {o.name} ↗
-            </button>
-          ))}
-        </>
       )}
       {packs.map((pack) => (
         <div key={pack.id} className="pack">

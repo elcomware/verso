@@ -16,6 +16,7 @@ import { plans, type Plan } from '../plans'
 import { Preview } from '../Preview'
 import { Dialog } from './UI'
 import { canUse, packs, packAssets, packProject, type PackAsset, type Collection } from './guidedProjects'
+import { PackOffers } from './PackOffers'
 import './packStore.css'
 
 // The photos, artwork recipes and layouts ship inside the app. Store only references
@@ -279,7 +280,7 @@ function PackDialog({
                 ? 'Installed on this device. Removing it keeps your designs.'
                 : 'Installed here. Your current plan does not include this pack.'
               : allowed
-                ? 'Install to pin this style in Quick create and Infographics on this device.'
+                ? 'Install to pin this style in Carousel and Infographic on this device.'
                 : 'You can still preview and save the pack.'}
             <span>Built into Studio. No separate purchase. Replace sample photos before publishing.</span>
           </div>
@@ -342,6 +343,7 @@ export function PackStore(props: Props) {
           ))}
         </div>
       </div>
+      {section === 'All packs' && !filtered && <PackOffers />}
       <div className="pk-filters">
         <label className="pk-search">
           <Search />

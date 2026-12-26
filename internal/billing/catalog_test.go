@@ -8,19 +8,40 @@ import (
 )
 
 func TestPackCatalog(t *testing.T) {
-	for _, raw := range []string{`[{"name":"Set","product":0,"plan":2}]`, `[{"name":"Set","product":1,"plan":2,"url":"https://example.org"}]`, `[] []`} {
-		if MountCatalog(http.NewServeMux(), raw) == nil {
-			t.Fatal("invalid catalog accepted")
+	const full = `[{"name":"Set","version":"1","product":42,"plan":6,"price":"USD 25","contents":"Eight posters","uses":"Designs","ownership":"Single licence","refund":"Example terms","delivery":"Example fulfilment","channels":["Web","linux"]}]`
+	if allowCheckout {
+		for _, raw := range []string{`[{"name":"Set","product":0,"plan":2}]`, `[{"name":"Set","product":1,"plan":2,"url":"https://example.org"}]`, `[] []`, `[{"name":"A","product":42,"plan":6},{"name":"B","product":42,"plan":6}]`} {
+			if MountCatalog(http.NewServeMux(), raw, "Web") == nil {
+				t.Fatal("invalid catalog accepted")
+			}
 		}
 	}
-	mux := http.NewServeMux()
-	if err := MountCatalog(mux, `[{"name":"Set","product":42,"plan":6}]`); err != nil {
-		t.Fatal(err)
-	}
-	w := httptest.NewRecorder()
-	mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/pack-catalog", nil))
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "https://checkout.freemius.com/product/42/plan/6/") {
-		t.Fatal(w.Body.String())
+	for _, p := range []struct {
+		raw, channel string
+		visible      bool
+	}{
+		{full, "Web", true}, {full, "linux", true}, {full, "darwin", false}, {full, "android", false}, {full, "ios", false},
+		{strings.ReplaceAll(full, "Web", "android"), "android", false},
+		{strings.ReplaceAll(full, "Example terms", " "), "Web", false},
+		{`[{"name":"Old","product":42,"plan":6}]`, "Web", false},
+	} {
+		mux := http.NewServeMux()
+		if err := MountCatalog(mux, p.raw, p.channel); err != nil {
+			t.Fatal(err)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/pack-catalog", nil))
+		body := strings.TrimSpace(w.Body.String())
+		if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatal(w.Code)
+		}
+		if !allowCheckout || !p.visible {
+			if body != "[]" {
+				t.Fatal(p.channel, body)
+			}
+		} else if !strings.Contains(body, "https://checkout.freemius.com/product/42/plan/6/") || !strings.Contains(body, "USD 25") || strings.Contains(body, "channels") {
+			t.Fatal(body)
+		}
 	}
 }
 

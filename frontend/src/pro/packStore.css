@@ -560,3 +560,16 @@
     gap: 5px;
   }
 }
+.ss .pk-offers details {border-block:1px solid var(--line);margin-bottom:18px;padding:0 4px}
+.ss .pk-offers summary {font:600 15px DM;cursor:pointer;padding-block:14px}
+.ss .pk-offers details button {
+  display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;text-align:left;
+  gap:10px;width:100%;padding:12px 0;overflow-wrap:anywhere;
+}
+.ss .pk-offers details button:hover {background:#f5f6f6}
+.ss .pk-terms {overflow-wrap:anywhere;font:400 15px/1.4 DM}
+.ss .pk-terms b {font-size:17px}
+.ss .pk-terms p,.ss .pk-offers details p {color:var(--sub);font:400 14px/1.4 DM;margin:6px 0 12px}
+.ss .pk-terms dl div {padding-block:9px;border-top:1px solid var(--line)}
+.ss .pk-terms dt {font-weight:600}
+.ss .pk-terms dd {margin:4px 0}

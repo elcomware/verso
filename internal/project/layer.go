@@ -21,29 +21,32 @@ type Span struct {
 	Emphasis
 }
 type Layer struct {
-	CropX    *float64 `json:"cropX,omitempty"`
-	CropY    *float64 `json:"cropY,omitempty"`
-	Zoom     *float64 `json:"zoom,omitempty"`
-	ID       string   `json:"id"`
-	Kind     string   `json:"kind"`
-	Name     string   `json:"name,omitempty"`
-	Field    string   `json:"field,omitempty"`
-	EN       string   `json:"en,omitempty"`
-	FR       string   `json:"fr,omitempty"`
-	Photo    string   `json:"photo,omitempty"`
-	X        *float64 `json:"x,omitempty"`
-	Y        *float64 `json:"y,omitempty"`
-	W        *float64 `json:"w,omitempty"`
-	H        *float64 `json:"h,omitempty"`
-	Angle    float64  `json:"angle,omitempty"`
-	Opacity  *float64 `json:"opacity,omitempty"`
-	Size     *float64 `json:"size,omitempty"`
-	Leading  *float64 `json:"leading,omitempty"`
-	Tracking *float64 `json:"tracking,omitempty"`
-	Face     string   `json:"face,omitempty"`
-	Align    string   `json:"align,omitempty"`
-	Locked   bool     `json:"locked,omitempty"`
-	Hidden   bool     `json:"hidden,omitempty"`
+	FolderID       string   `json:"folderId,omitempty"`
+	FolderName     string   `json:"folderName,omitempty"`
+	TextBackground string   `json:"textBackground,omitempty"`
+	CropX          *float64 `json:"cropX,omitempty"`
+	CropY          *float64 `json:"cropY,omitempty"`
+	Zoom           *float64 `json:"zoom,omitempty"`
+	ID             string   `json:"id"`
+	Kind           string   `json:"kind"`
+	Name           string   `json:"name,omitempty"`
+	Field          string   `json:"field,omitempty"`
+	EN             string   `json:"en,omitempty"`
+	FR             string   `json:"fr,omitempty"`
+	Photo          string   `json:"photo,omitempty"`
+	X              *float64 `json:"x,omitempty"`
+	Y              *float64 `json:"y,omitempty"`
+	W              *float64 `json:"w,omitempty"`
+	H              *float64 `json:"h,omitempty"`
+	Angle          float64  `json:"angle,omitempty"`
+	Opacity        *float64 `json:"opacity,omitempty"`
+	Size           *float64 `json:"size,omitempty"`
+	Leading        *float64 `json:"leading,omitempty"`
+	Tracking       *float64 `json:"tracking,omitempty"`
+	Face           string   `json:"face,omitempty"`
+	Align          string   `json:"align,omitempty"`
+	Locked         bool     `json:"locked,omitempty"`
+	Hidden         bool     `json:"hidden,omitempty"`
 	Emphasis
 	Runs map[string][]Span `json:"runs,omitempty"`
 }
@@ -58,6 +61,7 @@ func (p Page) validLayers() bool {
 	if len(p.Layers) > 64 {
 		return false
 	}
+	folders := map[string]string{}
 	seen := map[string]bool{}
 	fields := map[string]bool{}
 	for _, l := range p.Layers {
@@ -65,6 +69,18 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		seen[l.ID] = true
+		if l.TextBackground != "" && (l.Kind != "text" || !hexInk.MatchString(l.TextBackground)) {
+			return false
+		}
+		if l.FolderID != "" || l.FolderName != "" {
+			if !ValidID(l.FolderID) || strings.TrimSpace(l.FolderName) == "" || len(utf16.Encode([]rune(l.FolderName))) > 60 {
+				return false
+			}
+			if name, exists := folders[l.FolderID]; exists && name != l.FolderName {
+				return false
+			}
+			folders[l.FolderID] = l.FolderName
+		}
 		switch l.Kind {
 		case "text", "box", "ellipse", "line", "image", "brand":
 		default:

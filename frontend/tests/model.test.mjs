@@ -27,6 +27,7 @@ test('unsafe or incompatible project data fails before entering the editor', () 
     { duration: 0 },
     { duration: 9000 },
     { style: 99 },
+    { fill: 'red' },
     { logo: 'old' },
     { picture: 'https://example.org' },
     { x: -4 },

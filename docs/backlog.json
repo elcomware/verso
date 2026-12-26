@@ -337,7 +337,7 @@
       "points": 5,
       "dependencies": "EW-009",
       "acceptance": "Move, rotate, align, distribute, lock and group objects. Keyboard nudging and numeric position fields agree after undo and redo.",
-      "status": "Backlog",
+      "status": "Active",
       "evidence": "The page-level copy offset cannot demonstrate independent transforms, grouping or numeric and keyboard parity."
     },
     {
@@ -678,7 +678,7 @@
       "points": 5,
       "dependencies": "EW-032, EW-036",
       "acceptance": "Trim, split, crop and reorder clips. Set overlay timing, transition and cover frame. On reopening, every cut remains in place.",
-      "status": "Backlog",
+      "status": "Active",
       "evidence": "No persisted trim, split, overlay and cover-frame controls for source clips."
     },
     {
@@ -860,7 +860,7 @@
       "points": 3,
       "dependencies": "EW-046, EW-048",
       "acceptance": "Create local-only and shared campaigns. Explain which assets will upload, estimate bytes and allow a user to cancel before transmission.",
-      "status": "Backlog",
+      "status": "Active",
       "evidence": "No explicit opt-in sync with upload inventory, size estimate and cancellation."
     },
     {
@@ -1987,7 +1987,7 @@
       "evidence": "No pack sales channel has approval. Keep payments disabled until separately authorised."
     }
   ],
-  "edition": "1.0.0-alpha.6",
+  "edition": "1.0.0-alpha.7",
   "sprintWeeks": 2,
   "targets": [
     "Linux",
@@ -2159,8 +2159,8 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 85,
-        "Active": 0,
+        "Backlog": 82,
+        "Active": 3,
         "Review": 4,
         "Blocked": 9,
         "Done": 37
@@ -2349,5 +2349,60 @@
         "Done": 5
       }
     }
+  },
+  "deviceSprint": {
+    "scope": "Private alpha.7",
+    "baseline": "Continue the public edition reviews and baseline stories. Count only verified acceptance criteria.",
+    "work": [
+      {
+        "id": "M01",
+        "title": "Layer editing and folders",
+        "stories": "EW-011, EW-093",
+        "status": "Backlog",
+        "check": "Duplicate, copy and paste between pages. Group, rename, move together, ungroup and undo."
+      },
+      {
+        "id": "M02",
+        "title": "Frame geometry and crop",
+        "stories": "EW-011, EW-012",
+        "status": "Backlog",
+        "check": "Drag eight handles on rotated text and photos. Crop interactively. Check alignment and export."
+      },
+      {
+        "id": "M03",
+        "title": "Page, type and layer paint",
+        "stories": "EW-017, EW-113",
+        "status": "Backlog",
+        "check": "Find Backgrounds, use hex colours and apply to text, frame, shape, page or all pages."
+      },
+      {
+        "id": "M04",
+        "title": "Navigation and pages",
+        "stories": "EW-113, EW-115",
+        "status": "Backlog",
+        "check": "Check back controls and phone actions. Delete from the page strip, confirm, undo, protect last page."
+      },
+      {
+        "id": "M05",
+        "title": "Video tools",
+        "stories": "EW-031, EW-037, UX-05",
+        "status": "Backlog",
+        "check": "Add a real clip, trim, preview, split, reopen and export. Verify narrow screens."
+      },
+      {
+        "id": "M06",
+        "title": "Shared account projects",
+        "stories": "EW-051, EW-053, EW-087",
+        "status": "Backlog",
+        "check": "Keep projects private by default. Sign in to multiple clients, sync by choice, handle offline edits and conflicts."
+      },
+      {
+        "id": "M07",
+        "title": "Private test build",
+        "stories": "EW-076, EW-088, UX-11",
+        "status": "Backlog",
+        "check": "Verify signed upgrade, direct Android delivery, browser and Linux package checks. Record physical tests separately."
+      }
+    ]
   }
 }

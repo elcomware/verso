@@ -14,6 +14,7 @@ export type Page = {
   ownTheme?: boolean
   brand?: Brand
   background?: Background
+  fill?: string
   layers?: Layer[]
   id: string
   style: number
@@ -207,6 +208,7 @@ export function importProject(text: string): Project {
     ids.add(pg.id)
     if (
       (pg.ownTheme !== undefined && typeof pg.ownTheme !== 'boolean') ||
+      (pg.fill !== undefined && (typeof pg.fill !== 'string' || !/^#[a-f0-9]{6}$/i.test(pg.fill))) ||
       (pg.brand !== undefined && !validBrand(pg.brand)) ||
       (pg.background !== undefined && !validBackground(pg.background))
     )

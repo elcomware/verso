@@ -9,7 +9,7 @@ trap 'rm -rf "$report"' EXIT
 "$tools/zipalign" -c -P 16 4 "$apk"
 "$tools/aapt" dump badging "$apk" >"$report/manifest"
 grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:|launchable-activity:|uses-permission:)' "$report/manifest"
-grep -Fq "package: name='com.elcomware.socialstudio' versionCode='6' versionName='1.0.0-alpha.6'" "$report/manifest"
+grep -Fq "package: name='com.elcomware.socialstudio' versionCode='7' versionName='1.0.0-alpha.7'" "$report/manifest"
 grep -q "^application-label:'Social Studio'" "$report/manifest"
 grep -q "^launchable-activity: name='com.wails.app.MainActivity'" "$report/manifest"
 if grep -q '^application-debuggable' "$report/manifest"; then

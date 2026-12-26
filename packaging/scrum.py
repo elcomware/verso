@@ -69,10 +69,15 @@ def sprint_report():
     lines = [
         f"# Public edition sprint · {pro['date']}", '', pro['goal'], '',
         'These checks extend the [135-story baseline](scrum-audit.md). '
-        'Product review and engineering checks are separate. Linux x64 is the test package for this sprint.', '',
+        'Product review and engineering checks are separate. Test Android, Linux x64 and web privately.', '',
         row(['Story', 'Deliverable', 'State', 'Acceptance criteria', 'Evidence and remaining checks']),
         row(['---'] * len(fields)),
         *(row([s[k] for k in fields]) for s in ux), '',
+        '## Private Android, Linux and web follow-up', '',
+        data['deviceSprint']['baseline'], '',
+        row(['Ref','Task','Baseline stories','State','Acceptance or evidence']),
+        row(['---'] * 5),
+        *(row([s[k] for k in ['id','title','stories','status','check']]) for s in data['deviceSprint']['work']), '',
         '## Create New', '',
         row(['Group', 'Options']), row(['---', '---']),
         row(['10 starters', ', '.join(create['starters'])]),
@@ -121,7 +126,7 @@ def sync(name, raw):
             for col, v in zip('EFGHIJKLM', row):
                 put(f'{col}{n}', v)
     if name == 'sheet2':
-        put('B5',data['edition']+'  /  Linux testing. See docs/backlog.json for story evidence and remaining work. Release decisions stay on separate sheets.')
+        put('B5',data['edition']+'  /  Android, Linux and web testing. See docs/backlog.json for story evidence and remaining work. Release decisions stay on separate sheets.')
         keys = [value(f'B{n}') for n in range(8,143)]
         assert set(keys) == set(index)
         for n, key in enumerate(keys,8):

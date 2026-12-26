@@ -6,6 +6,9 @@ export type Layer = Emphasis & {
   id: string
   kind: 'text' | 'box' | 'ellipse' | 'line' | 'image' | 'brand'
   name?: string
+  folderId?: string
+  folderName?: string
+  textBackground?: string
   field?: Field
   en?: string
   fr?: string
@@ -128,6 +131,7 @@ export function revise(p: Page, l: Layer, lang: Locale, value: string): Partial<
 export function validLayers(p: Page) {
   if (p.layers === undefined) return true
   if (!Array.isArray(p.layers) || !p.layers.length || p.layers.length > 64) return false
+  const folders = new Map<string, string>()
   const ids = new Set<string>(),
     seen = new Set<string>()
   const okInk = (v?: string) => v === undefined || /^#[0-9a-f]{6}$/i.test(v)
@@ -145,6 +149,23 @@ export function validLayers(p: Page) {
     )
       return false
     ids.add(l.id)
+    if (
+      l.textBackground !== undefined &&
+      (l.kind !== 'text' || typeof l.textBackground !== 'string' || !okInk(l.textBackground))
+    )
+      return false
+    if (l.folderId !== undefined || l.folderName !== undefined) {
+      if (
+        typeof l.folderId !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(l.folderId) ||
+        typeof l.folderName !== 'string' ||
+        l.folderName.trim() === '' ||
+        l.folderName.length > 60 ||
+        (folders.has(l.folderId) && folders.get(l.folderId) !== l.folderName)
+      )
+        return false
+      folders.set(l.folderId, l.folderName)
+    }
     if (l.field && (!fields.includes(l.field) || seen.has(l.field) || l.kind !== 'text')) return false
     if (l.field) seen.add(l.field)
     if (

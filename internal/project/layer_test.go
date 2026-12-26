@@ -163,3 +163,38 @@ func TestLayerWireTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestFolderAndTextBackground(t *testing.T) {
+	doc := designFixture(t)
+	layers := doc.Pages[0].Layers
+	for i := range layers[:2] {
+		layers[i].FolderID, layers[i].FolderName = "masthead", "En-tête"
+	}
+	layers[1].TextBackground = "#0c2A32"
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if err := json.Unmarshal(b, &restored); err != nil || !reflect.DeepEqual(doc, restored) {
+		t.Fatalf("folder or colour lost during round trip: %v", err)
+	}
+	for _, invalid := range []Layer{
+		{ID: "other", Kind: "text", FolderID: "masthead", FolderName: "Different"},
+		{ID: "other", Kind: "box", FolderID: "bad id", FolderName: "Title"},
+		{ID: "other", Kind: "text", FolderName: "Orphan"},
+		{ID: "other", Kind: "text", FolderID: "no-name"},
+		{ID: "other", Kind: "text", FolderID: "blank", FolderName: "   "},
+		{ID: "other", Kind: "text", FolderID: "long", FolderName: strings.Repeat("😀", 31)},
+		{ID: "other", Kind: "text", TextBackground: "red"},
+		{ID: "other", Kind: "box", TextBackground: "#abcdef"},
+	} {
+		doc.Pages[0].Layers = append(layers, invalid)
+		if doc.Validate() == nil {
+			t.Fatalf("accepted invalid layer %+v", invalid)
+		}
+	}
+}

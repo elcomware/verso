@@ -2,7 +2,7 @@
 
 Turn the seven approved designs into a working Linux and web edition with editable projects, guided creation and reusable images.
 
-These checks extend the [135-story baseline](scrum-audit.md). Product review and engineering checks are separate. Linux x64 is the test package for this sprint.
+These checks extend the [135-story baseline](scrum-audit.md). Product review and engineering checks are separate. Test Android, Linux x64 and web privately.
 
 | Story | Deliverable | State | Acceptance criteria | Evidence and remaining checks |
 | --- | --- | --- | --- | --- |
@@ -17,6 +17,20 @@ These checks extend the [135-story baseline](scrum-audit.md). Product review and
 | UX-09 | Stock image imports | Review | Choose one, several or all available APIs. See result counts, origin, licence and failures for each. Verify offline reuse and credits after restart. | Openverse-only live import preserved both captions on reload. Direct Commons and Art Institute were unavailable. Pexels and Pixabay need keys. Tested partial failures with fixtures. |
 | UX-10 | Shared subscription access | Blocked | Check Free, Starter and Pro pack access on desktop, web and mobile with one account. Confirm access after downgrade. | Guest and two account profiles passed isolation and restart checks across two web clients. Live billing, Starter mapping and physical device restoration remain open. |
 | UX-11 | Linux and web acceptance | Review | Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences. | 18 browser suites, 196 layout cases and all 16 ZIP checksums passed. Extracted Linux desktop saved, exported a PNG and closed normally. Final visual approval and physical device checks remain. |
+
+## Private Android, Linux and web follow-up
+
+Continue the public edition reviews and baseline stories. Count only verified acceptance criteria.
+
+| Ref | Task | Baseline stories | State | Acceptance or evidence |
+| --- | --- | --- | --- | --- |
+| M01 | Layer editing and folders | EW-011, EW-093 | Backlog | Duplicate, copy and paste between pages. Group, rename, move together, ungroup and undo. |
+| M02 | Frame geometry and crop | EW-011, EW-012 | Backlog | Drag eight handles on rotated text and photos. Crop interactively. Check alignment and export. |
+| M03 | Page, type and layer paint | EW-017, EW-113 | Backlog | Find Backgrounds, use hex colours and apply to text, frame, shape, page or all pages. |
+| M04 | Navigation and pages | EW-113, EW-115 | Backlog | Check back controls and phone actions. Delete from the page strip, confirm, undo, protect last page. |
+| M05 | Video tools | EW-031, EW-037, UX-05 | Backlog | Add a real clip, trim, preview, split, reopen and export. Verify narrow screens. |
+| M06 | Shared account projects | EW-051, EW-053, EW-087 | Backlog | Keep projects private by default. Sign in to multiple clients, sync by choice, handle offline edits and conflicts. |
+| M07 | Private test build | EW-076, EW-088, UX-11 | Backlog | Verify signed upgrade, direct Android delivery, browser and Linux package checks. Record physical tests separately. |
 
 ## Create New
 

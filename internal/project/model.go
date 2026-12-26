@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.6"
+const Version = "1.0.0-alpha.7"
 const MaxBytes = 16 << 20
 
 var (
@@ -30,6 +30,7 @@ type Page struct {
 	OwnTheme   bool        `json:"ownTheme,omitempty"`
 	Edition    string      `json:"edition,omitempty"`
 	Brand      *Brand      `json:"brand,omitempty"`
+	Fill       string      `json:"fill,omitempty"`
 	Background *Background `json:"background,omitempty"`
 	Layers     []Layer     `json:"layers,omitempty"`
 	ID         string      `json:"id"`
@@ -89,7 +90,10 @@ func (p Project) Validate() error {
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
 			return ErrInvalid
 		}
-		if p.Schema == 1 && (v.Brand != nil || v.Background != nil || len(v.Layers) > 0 || v.Style > 5) {
+		if v.Fill != "" && !hexInk.MatchString(v.Fill) {
+			return ErrInvalid
+		}
+		if p.Schema == 1 && (v.Fill != "" || v.Brand != nil || v.Background != nil || len(v.Layers) > 0 || v.Style > 5) {
 			return ErrInvalid
 		}
 		if !v.validLayers() || v.Brand != nil && !v.Brand.valid() || v.Background != nil && !v.Background.valid() {

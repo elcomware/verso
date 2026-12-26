@@ -13,7 +13,7 @@ finish(){
 trap finish EXIT
 trap 'exit 0' INT TERM
 export STUDIO_ACCOUNT_URL=http://127.0.0.1:7892
-env -i PATH="$PATH" HOME="$HOME" STUDIO_ACCOUNTS_DEV_OUTBOX="$base/outbox" STUDIO_FREEMIUS_SANDBOX=true ./social-studio-accounts -data "$base/service" &
+env -i PATH="$PATH" HOME="$HOME" STUDIO_ACCOUNTS_DEV_OUTBOX="$base/outbox" STUDIO_FREEMIUS_SANDBOX=true ./social-studio-accounts -project-sync -data "$base/service" &
 pids+=($!)
 sleep 0.5
 kill -0 "${pids[0]}" || exit 1

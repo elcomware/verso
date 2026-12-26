@@ -93,6 +93,7 @@ export type WorkProps = {
     editableServer?: boolean
     accountEnabled?: boolean
     signedIn?: boolean
+    projectSync?: boolean
     email?: string
     preview?: boolean
   }
@@ -1288,8 +1289,8 @@ function Settings({
               </span>
             </div>
             <p>
-              {status.signedIn
-                ? 'Projects sync only when you enable Sync project under the design title. Media files and preferences stay local.'
+              {status.signedIn && status.projectSync
+                ? 'Projects sync only when you enable Sync project under the design title. Original media transfers are separate.'
                 : native
                   ? 'Projects and media stay on this device.'
                   : 'Projects stay on this server. Your media library and preferences stay in this browser.'}{' '}
@@ -1321,10 +1322,12 @@ function Settings({
               <h2>Sign-in</h2>
               <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
                 {status.signedIn
-                  ? 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project. Use Manage account to refresh or sign out.'
+                  ? status.projectSync
+                    ? 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project.'
+                    : 'Sign in with your purchase email to restore your plan on another device. Transfer projects separately.'
                   : status.accountEnabled
                     ? 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.'
-                    : 'This installation uses a local profile. Connect your account server to continue a design on another device.'}
+                    : 'This installation uses a local profile. You can work without signing in.'}
               </p>
               {(status.accountEnabled || status.editableServer) && (
                 <button className="sb" onClick={x.account}>

@@ -1,6 +1,7 @@
 import type { Project } from '../model'
 export type EditorProps = {
   signedIn?: boolean
+  projectSync?: boolean
   accountEmail?: string
   accountSettings?: () => void
   inVideo?: boolean

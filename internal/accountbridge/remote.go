@@ -43,6 +43,9 @@ type remote struct {
 }
 
 type result struct {
+	DeviceLimit   int                      `json:"deviceLimit"`
+	DevicesUsed   int                      `json:"devicesUsed"`
+	ProjectSync   bool                     `json:"projectSync"`
 	Packs         map[string]time.Time     `json:"packs"`
 	AnnualMode    bool                     `json:"annualMode"`
 	Annual        map[string]plans.Listing `json:"annual"`
@@ -99,7 +102,7 @@ func (r remote) call(ctx context.Context, path, token string, fields map[string]
 	}
 	defer response.Body.Close()
 	switch response.StatusCode {
-	case 400, 401, 403, 409, 422, 429:
+	case 400, 401, 403, 409, 422, 423, 429:
 		return empty, response.StatusCode
 	case 200, 201, 202:
 	default:

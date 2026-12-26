@@ -142,6 +142,7 @@ func TestPolicyValidation(t *testing.T) {
 
 func TestProjectQuotaAfterDowngrade(t *testing.T) {
 	f := setup(t)
+	f.s.projectSync = true
 	u := f.login("alice@example.org", "test")
 	save := func(id string, pages, revision, want int) {
 		t.Helper()

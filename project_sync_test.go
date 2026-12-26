@@ -68,6 +68,9 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err = accounts.ConfigureAccess(host, 3, true); err != nil {
+		t.Fatal(err)
+	}
 	var offline, lostACK atomic.Bool
 	authority := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if offline.Load() {

@@ -7,6 +7,9 @@ import { usePolicy } from './Policy'
 import { PlanList } from './PlanList'
 import { PlanAdmin } from './PlanAdmin'
 type Status = {
+  deviceLimit?: number
+  devicesUsed?: number
+  projectSync?: boolean
   packs?: Record<string, string>
   annualMode?: boolean
   redeem?: string[]
@@ -198,6 +201,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState('')
+  const [release, confirmRelease] = useState(false)
   const [unlink, confirmUnlink] = useState(false)
   const direct = (!native || desktop) && !/^(android|ios)$/i.test(s.device ?? '')
   const [checkoutError, fail] = useState('')
@@ -205,6 +209,26 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const [busy, setBusy] = useState(false)
   const [message, inform] = useState('')
   const [origin, setOrigin] = useState('')
+  async function releaseDevices() {
+    if (busy || pending || !release) return
+    setBusy(true)
+    inform('')
+    try {
+      const response = await studioFetch('/api/account/logout-others', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+      if (!response.ok || !(await response.json()).ok) throw Error()
+      confirmRelease(false)
+      inform(fr ? 'Autres appareils déconnectés.' : 'Other devices signed out.')
+      await check()
+    } catch {
+      inform(fr ? 'Déconnexion non confirmée. Réessayez.' : 'Could not confirm sign-out. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
   async function connect(target?: string) {
     if (busy || pending) return
     setBusy(true)
@@ -307,8 +331,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               }}
             >
               <small>
-                Use the same trusted Social Studio server on your phone and computer. Your email and
-                selected projects will go to that server.
+                Use a trusted Social Studio account server. It verifies your email and checks your plan.
               </small>
               <label className="field">
                 Server address
@@ -345,27 +368,71 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   Sign out on this device
                 </button>
               </div>
-              <div className="server-settings">
+              {s.deviceLimit && (
                 <div className="account-identity">
                   <strong>
-                    <Cloud size={16} /> Project sync
+                    {fr ? 'Appareils connectés' : 'Signed-in devices'} · {s.devicesUsed} /{' '}
+                    {s.deviceLimit}
                   </strong>
-                  <button className="lineBtn" disabled={busy || pending} onClick={() => void connect()}>
-                    <RefreshCw size={15} />
-                    {busy ? 'Syncing…' : 'Sync now'}
-                  </button>
+                  {(s.devicesUsed ?? 0) > 1 && !release && (
+                    <button
+                      className="lineBtn"
+                      disabled={busy || pending}
+                      onClick={() => confirmRelease(true)}
+                    >
+                      {fr ? 'Déconnecter les autres appareils' : 'Sign out other devices'}
+                    </button>
+                  )}
                 </div>
-                {s.server && <small>{s.server}</small>}
-                <small>
-                  {projectSyncState() === 'pending'
-                    ? 'Changes are waiting for a connection. '
-                    : projectSyncState() === 'conflict'
-                      ? 'Two versions are waiting. '
-                      : ''}
-                  Sync now opens Projects and keeps both versions if another device edited the same
-                  design.
-                </small>
-              </div>
+              )}
+              {release && (
+                <div className="account-unlink">
+                  <small>
+                    {fr
+                      ? 'Les autres appareils devront se reconnecter. Leurs fichiers locaux resteront sur place.'
+                      : 'Other devices will need to sign in again. Their local projects will stay on those devices.'}
+                  </small>
+                  <div className="account-actions">
+                    <button className="lineBtn" disabled={busy} onClick={() => confirmRelease(false)}>
+                      {fr ? 'Annuler' : 'Cancel'}
+                    </button>
+                    <button
+                      className="lineBtn"
+                      disabled={busy || pending}
+                      onClick={() => void releaseDevices()}
+                    >
+                      {fr ? 'Confirmer la déconnexion' : 'Confirm sign-out'}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {s.projectSync && (
+                <div className="server-settings">
+                  <div className="account-identity">
+                    <strong>
+                      <Cloud size={16} /> Project sync
+                    </strong>
+                    <button
+                      className="lineBtn"
+                      disabled={busy || pending}
+                      onClick={() => void connect()}
+                    >
+                      <RefreshCw size={15} />
+                      {busy ? 'Syncing…' : 'Sync now'}
+                    </button>
+                  </div>
+                  {s.server && <small>{s.server}</small>}
+                  <small>
+                    {projectSyncState() === 'pending'
+                      ? 'Changes are waiting for a connection. '
+                      : projectSyncState() === 'conflict'
+                        ? 'Two versions are waiting. '
+                        : ''}
+                    Sync now opens Projects and keeps both versions if another device edited the same
+                    design.
+                  </small>
+                </div>
+              )}
             </>
           ) : (
             <form
@@ -416,6 +483,11 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 </>
               ) : (
                 <>
+                  <small>
+                    {fr
+                      ? 'Utilisez l’adresse de facturation pour retrouver vos achats. Le premier code validé crée votre compte.'
+                      : 'Use your purchase email to restore your plan. Your first verified code creates your account.'}
+                  </small>
                   <label className="field">
                     Account email
                     <input
@@ -436,8 +508,16 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             </form>
           )}
           <small>
-            Your plan and projects you choose to sync follow your account. Guest projects stay on this
-            device and reappear when you sign out.
+            {s.projectSync
+              ? fr
+                ? 'Seuls les projets sélectionnés sont synchronisés.'
+                : 'Only projects you select can sync with this account.'
+              : fr
+                ? 'Votre abonnement suit votre compte. Le service de licences ne reçoit ni vos projets ni vos fichiers multimédias.'
+                : 'Your plan follows your account. Projects and media stay outside the licensing service.'}{' '}
+            {fr
+              ? 'Vos projets invités réapparaissent à la déconnexion.'
+              : 'Guest projects reappear when you sign out.'}
           </small>
         </section>
       )}

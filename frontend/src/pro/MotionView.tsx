@@ -1463,7 +1463,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                   the zoom scale at a keyframe.
                 </p>
                 <p>
-                  The project saves trim points, speed, animation, colour settings and poster frames. Use Sync project to transfer originals, or relink them on another device. MP4 includes visual effects and the selected local
+                  The project saves trim points, speed, animation, colour settings and poster frames. Relink original files when you move to another device. MP4 includes visual effects and the selected local
                   soundtrack. In Audio, choose Include clip sound to mix the original recording. Use comma
                   and period to step through frames. In Video, use Crop to set the cover.
                 </p>

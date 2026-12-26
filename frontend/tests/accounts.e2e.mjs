@@ -107,7 +107,9 @@ async function launch(bin, name, origin, ownerID = '', reuse = '') {
         STUDIO_ACCOUNTS_OFFER_DRAFTS: ownerID ? join(root, 'docs/freemius-drafts.json') : '',
         STUDIO_ACCOUNTS_PRIVATE_ARCHIVE: process.env.STUDIO_TEST_PRIVATE_ARCHIVE || '',
       }
-  const listener = origin ? ['-port', port] : ['-listen', host]
+  const listener = origin
+    ? ['-port', port]
+    : ['-listen', host, ...(name === 'central' ? ['-project-sync'] : [])]
   const server = spawn(bin, ['-data', join(home, name), ...listener], {
     env: { ...clean, ...env },
     stdio: 'inherit',
@@ -597,6 +599,54 @@ async function privateCollection(page, id, accounts, origin) {
   )
 }
 
+async function testDevices(accounts, studio) {
+  const host = await launch(accounts, 'licensing')
+  const phone = await open(await launch(studio, 'phone', host), 320)
+  const owner = await signIn(phone)
+  assert.equal(await button(phone, 'Sync now').count(), 0)
+  const web = await open(await launch(studio, 'web', host))
+  const laptop = await open(await launch(studio, 'laptop', host))
+  assert.equal(await signIn(web), owner)
+  assert.equal(await signIn(laptop), owner)
+  await button(phone, 'Refresh plan').click()
+  await phone.getByText('Signed-in devices · 3 / 3').waitFor()
+  const fourth = await open(await launch(studio, 'replacement', host))
+  const previous = new Set(await readdir(outbox))
+  await fourth.getByLabel('Account email').fill(address)
+  await button(fourth, 'Send sign-in code').click()
+  const input = fourth.getByLabel('8-digit code')
+  await input.waitFor()
+  const [fresh] = (await readdir(outbox)).filter((name) => !previous.has(name) && name.endsWith('.json'))
+  await input.fill(JSON.parse(await readFile(join(outbox, fresh), 'utf8')).code)
+  await button(fourth.locator('.billing'), 'Sign in').click()
+  await fourth.getByText(/All device slots are in use/).waitFor()
+  await button(phone, 'Sign out other devices').click()
+  await button(phone, 'Cancel').click()
+  await phone.getByText('Signed-in devices · 3 / 3').waitFor()
+  await button(phone, 'Sign out other devices').click()
+  await button(phone, 'Confirm sign-out').click()
+  await phone.getByText('Signed-in devices · 1 / 3').waitFor()
+  for (const client of [web, laptop]) {
+    await client.reload()
+    await plan(client)
+    await client.getByLabel('Account email').waitFor()
+  }
+  await button(fourth, 'Change email or resend').click()
+  assert.equal(await signIn(fourth), owner)
+  await fourth.getByTitle('Close plan').click()
+  await route(fourth, 'create')
+  await button(fourth, 'Blank design').click()
+  await button(fourth, 'Save project').click()
+  await fourth.getByText('Saved locally', { exact: true }).waitFor()
+  await fourth.getByTitle('Project options').click()
+  await button(fourth, 'Rename').waitFor()
+  assert.equal(await button(fourth, 'Sync project').count(), 0)
+  assert.equal((await snapshot(phone, 'projects')).length, 0)
+  console.log(
+    'Three installation slots, fourth sign-in refused, cancellation, confirmed release, replacement and local-only projects passed.',
+  )
+}
+
 let browser
 try {
   const accounts = build('accounts', './cmd/accounts')
@@ -668,6 +718,7 @@ try {
   await testPolicy(desktop, origin, accounts, account)
   if (process.env.STUDIO_TEST_PRIVATE_ARCHIVE)
     await privateCollection(desktop, account, accounts, origin)
+  await testDevices(accounts, studio)
   assert.deepEqual(errors, [])
   console.log(
     'Two local clients, one account, profile isolation, separate sign-out and stale-tab recovery passed.',

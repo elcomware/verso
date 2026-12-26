@@ -37,6 +37,7 @@ type Provider interface {
 
 var (
 	ErrIneligible = errors.New("no active subscription matching this account")
+	errSlots      = errors.New("device limit reached")
 	errSession    = errors.New("sign in again")
 	errCode       = errors.New("code is invalid or expired")
 	errLimit      = errors.New("request limit reached")
@@ -52,16 +53,18 @@ type challenge struct {
 	remaining   int
 }
 type service struct {
-	annual   *registry
-	drafts   map[string]plans.DraftIDs
-	marks    [][]byte
-	owner    string
-	db       *sql.DB
-	sender   Sender
-	provider Provider
-	now      func() time.Time
-	mu       sync.Mutex
-	codes    map[string]challenge
+	deviceLimit int
+	projectSync bool
+	annual      *registry
+	drafts      map[string]plans.DraftIDs
+	marks       [][]byte
+	owner       string
+	db          *sql.DB
+	sender      Sender
+	provider    Provider
+	now         func() time.Time
+	mu          sync.Mutex
+	codes       map[string]challenge
 	// An installation-independent ceiling supplements per-email limits.
 	rateWindow time.Time
 	requests   int
@@ -72,13 +75,16 @@ type identity struct {
 	SessionExpiresAt time.Time `json:"sessionExpiresAt"`
 }
 type status struct {
-	AnnualMode bool                     `json:"annualMode,omitempty"`
-	Packs      map[string]time.Time     `json:"packs,omitempty"`
-	Annual     map[string]plans.Listing `json:"annual,omitempty"`
-	Matrix     plans.Matrix             `json:"matrix"`
-	Version    int64                    `json:"policyVersion"`
-	Owner      bool                     `json:"planOwner,omitempty"`
-	Checkout   string                   `json:"checkout,omitempty"`
+	DeviceLimit int                      `json:"deviceLimit"`
+	DevicesUsed int                      `json:"devicesUsed"`
+	ProjectSync bool                     `json:"projectSync"`
+	AnnualMode  bool                     `json:"annualMode,omitempty"`
+	Packs       map[string]time.Time     `json:"packs,omitempty"`
+	Annual      map[string]plans.Listing `json:"annual,omitempty"`
+	Matrix      plans.Matrix             `json:"matrix"`
+	Version     int64                    `json:"policyVersion"`
+	Owner       bool                     `json:"planOwner,omitempty"`
+	Checkout    string                   `json:"checkout,omitempty"`
 	identity
 	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
 	Tier         plans.Tier `json:"tier"`
@@ -88,6 +94,19 @@ type status struct {
 	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
 	Token        string     `json:"token,omitempty"`
 	Error        string     `json:"error,omitempty"`
+}
+
+const DefaultDevices = 3
+
+// ConfigureAccess runs before serving. A slot is one active installation
+// session. A platform name is a display label, never a unique identifier.
+func ConfigureAccess(h http.Handler, devices int, projectSync bool) error {
+	s, ok := h.(*service)
+	if !ok || devices < 1 || devices > 1000 {
+		return errors.New("choose between 1 and 1000 devices per account")
+	}
+	s.deviceLimit, s.projectSync = devices, projectSync
+	return nil
 }
 
 // New creates tables in an operator-owned SQLite database. A nil provider
@@ -112,6 +131,7 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL);
  CREATE TABLE IF NOT EXISTS private_pack_grants(account TEXT PRIMARY KEY REFERENCES accounts(id), until INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(digest BLOB PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), device TEXT NOT NULL, until INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account,until);
  CREATE INDEX IF NOT EXISTS session_lifetime ON sessions(until);
  CREATE TABLE IF NOT EXISTS account_projects(
   account TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -126,7 +146,7 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
 	if err := initPolicy(db, owner); err != nil {
 		return nil, err
 	}
-	s := &service{marks: marks, owner: owner, db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
+	s := &service{deviceLimit: DefaultDevices, marks: marks, owner: owner, db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
 	return s, nil
 }
 
@@ -209,6 +229,15 @@ func (s *service) login(ctx context.Context, email, code, device string) (status
 	if _, err = tx.ExecContext(ctx, "DELETE FROM sessions WHERE until<=?", now.Unix()); err != nil {
 		return status{}, err
 	}
+	// The earlier writes hold SQLite's writer lock until commit, so simultaneous
+	// sign-ins cannot claim the same final slot.
+	var used int
+	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM sessions WHERE account=?", u.AccountID).Scan(&used); err != nil {
+		return status{}, err
+	}
+	if used >= s.deviceLimit {
+		return status{}, errSlots
+	}
 	token := randomHex(32)
 	hash := sha256.Sum256([]byte(token))
 	if _, err = tx.ExecContext(ctx, "INSERT INTO sessions(digest,account,device,until) VALUES(?,?,?,?)", hash[:], u.AccountID, device, u.SessionExpiresAt.Unix()); err != nil {
@@ -219,6 +248,7 @@ func (s *service) login(ctx context.Context, email, code, device string) (status
 	}
 	st, err := s.plan(ctx, u, "", "")
 	if err != nil && !errors.Is(err, errProvider) {
+		_, _ = s.db.ExecContext(context.WithoutCancel(ctx), "DELETE FROM sessions WHERE digest=?", hash[:])
 		return status{}, err
 	}
 	if err != nil {
@@ -254,6 +284,11 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 		return status{}, loadErr
 	}
 	st := status{identity: u, Tier: plans.Free, Version: version, Matrix: policy.Matrix, Owner: u.AccountID != "" && u.AccountID == s.owner}
+	st.ProjectSync = s.projectSync
+	st.DeviceLimit = s.deviceLimit
+	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sessions WHERE account=? AND until>?", u.AccountID, s.now().Unix()).Scan(&st.DevicesUsed); err != nil {
+		return status{}, err
+	}
 	if s.annual != nil {
 		st.Sandbox = true
 		st.AnnualMode = true

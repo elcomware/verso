@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/elcomware/social-studio/internal/project"
@@ -19,12 +20,15 @@ import (
 type projectClient struct {
 	remote
 	session
+	enabled *atomic.Bool
 }
+
+func (c projectClient) ProjectSyncEnabled() bool { return c.enabled.Load() }
 
 var unavailable = errors.New("account projects unavailable")
 
 func (c projectClient) request(ctx context.Context, method, id string, expected int64, doc *project.Project, dst any) error {
-	if !c.Expiry.After(time.Now()) {
+	if !c.enabled.Load() || !c.Expiry.After(time.Now()) {
 		return unavailable
 	}
 	path := c.origin + "/v1/projects"

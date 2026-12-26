@@ -9,6 +9,10 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Never inject a company logo or URL into someone else’s work. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
+## Current account scope
+
+Keep projects local to the installed client or private web preview. [Sign-in and licensing](accounts.md) default to three concurrent installation sessions per personal account. The account host denies project and media transfer unless explicitly started with `-project-sync` for the isolated pilot. Hosted collaboration, cloud project storage and public distribution are deferred. Keep the Freemius quota and session limits distinct.
+
 ## Next phase · annual plans and the private Elcomware pack
 
 Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) before implementing. M27 is in engineering review. The old one-time offer and price comparisons are historical. The existing M24 checkout blocker and M25 device review remain open.

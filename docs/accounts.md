@@ -1,10 +1,20 @@
 # One Studio account across devices
 
-Sign in with the billing email on each device. Link an eligible plan key from desktop or direct web. The private [annual pilot](freemius-adapter.md) also verifies a separate key for each purchased pack. Other clients recover the verified tier at sign-in or on the next account refresh. Logging out revokes only that session. Unlinking affects every device but leaves the vendor subscription intact.
+Free editing on an installed device needs no email. For a personal subscription, use the same billing email on each installation. The first successful code verification creates the Studio account. Sign in again on each new installation using its own code. Link a verified annual key once from an eligible desktop or web client. Other signed-in installations restore the verified plan and independent annual packs at sign-in or refresh. The [annual pilot](freemius-adapter.md) still requires paid sandbox validation.
 
-The account host stores identity, plan data and projects you explicitly enable. Each Go client keeps a separate workspace per account. The browser preview serves a single workspace session per process. Keep it on loopback. Hosted multi-user browser sessions, store receipt validation and store distribution remain open.
+## One person, three signed-in installations
 
-## Continue a project on another device
+The Go account service defaults to three concurrent installation sessions per verified account. This applies to all signed-in accounts. The host operator can change it with `-devices`. Each separate installation profile or private web preview process uses one slot. Reopening an installed client reuses its saved session. Multiple tabs in the same preview share one session. This is a Studio account limit. It does not configure Freemius activation quotas, identify physical hardware, or license multiple people.
+
+Account shows the number of occupied slots. A fourth sign-in consumes the verification code and returns a device limit message. Sign out on an existing device or use **Sign out other devices** from a remaining signed-in device and confirm. Request a fresh code on the replacement device. Server revocation invalidates the old sessions. Disconnected installations learn of the change at their next check. Local files remain in each installation's account profile. If sign-out cannot reach the service, the slot remains occupied until remote release or expiry. Lowering a limit blocks new sign-ins until usage drops below the new limit. Existing sessions expire after 30 days.
+
+## Licence service and project storage
+
+The default account host handles identity, device sessions, policy, purchases and authorised private resources. It refuses all project and original media routes. Signing in does not transfer a design. The client keeps separate guest and account workspaces on the installation. For manual transfers, export an editable project and provide the original media separately. The browser preview stores projects in the Go host's local data directory and media in the browser. Keep it on loopback. A hosted multi-user web service requires independent browser sessions and storage isolation.
+
+## Optional private project transfer tests
+
+The account host requires the explicit `-project-sync` flag for this section. Individual projects still require consent. Use a disposable local host for these tests. Disabling the flag preserves existing test data and stops access through the project routes.
 
 The private alpha has no deployed account service. For a test on one Linux machine, run `./try-shared-account --desktop` from the extracted package or follow the instructions below. Separate physical devices require the same reachable HTTPS account host and email delivery. A phone cannot use the computer's loopback address.
 
@@ -47,6 +57,8 @@ printf 'Private test directory %s\n' "$demo"
 STUDIO_ACCOUNTS_DEV_OUTBOX="$demo/outbox" go run ./cmd/accounts -data "$demo/db"
 ```
 
+The command above starts the licensing service. To test the optional transfer feature, append `-project-sync` before starting the test host.
+
 In another shell, after the normal frontend build, run a preview with its own data directory.
 
 ```sh
@@ -84,7 +96,7 @@ The host uses [licence search](https://freemius.com/help/api/licenses/list/) to 
 
 ## Go client contract
 
-All POSTs require JSON objects of at most 4096 bytes. Send a bearer session on the last four routes. All successful responses return 200.
+All POSTs require JSON objects of at most 4096 bytes. Send a bearer session on all routes below except the two sign-in routes. All successful responses return 200.
 
 | Route | Input | Result |
 | --- | --- | --- |
@@ -92,10 +104,11 @@ All POSTs require JSON objects of at most 4096 bytes. Send a bearer session on t
 | POST /v1/auth/verify | email, code, device | account status and one-time token delivery |
 | GET /v1/me | — | refreshed account status |
 | POST /v1/logout | empty object | ok |
-| POST /v1/activate | key | account status |
+| POST /v1/logout-others | empty object | ok |
+| POST /v1/activate | key and annual offer identifier in the annual pilot | account status |
 | POST /v1/deactivate | empty object | account status |
 
-Status includes `accountId`, `email`, `sessionExpiresAt`, `tier`, `configured`, `sandbox`, `activated` and optional `expiresAt`, `checkout` or `error`. Only the verified tier controls access. Responses use 400 for malformed input, 401 for failed proof or expired sessions, 409 for conflicting links, 422 for ineligible purchases, 429 for throttling and 503 for unavailable dependencies.
+Status includes `devicesUsed`, `deviceLimit`, `projectSync`, `accountId`, `email`, `sessionExpiresAt`, `tier`, `configured`, `sandbox`, `activated` and optional `expiresAt`, `checkout` or `error`. Only the verified tier controls access. Responses use 400 for malformed input, 401 for failed proof or expired sessions, 409 for conflicting links, 422 for ineligible purchases, 423 for a full device allowance, 429 for throttling and 503 for unavailable dependencies.
 
 Codes are single-use, expire after ten minutes and allow five attempts. Outstanding codes have a 45-second resend delay. The host limits issuance to 100 per minute. Pending code digests and limits are in memory, so run one instance. Restarting invalidates pending codes. Persistent data includes the normalized email, account ID, session digests, device labels, session expiries and licence links. Sessions expire after 30 days. Expired session rows are removed on later sign-ins.
 

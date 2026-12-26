@@ -759,6 +759,7 @@ function Studio() {
   }
   const common: EditorProps = {
     signedIn: access.status.signedIn,
+    projectSync: access.status.projectSync,
     accountEmail: access.status.email,
     accountSettings: () => plan(),
     inVideo: view === 'motion',

@@ -123,6 +123,8 @@ func main() {
 	}
 }
 func run() error {
+	devices := flag.Int("devices", accounts.DefaultDevices, "concurrent signed-in installations per account")
+	projectSync := flag.Bool("project-sync", false, "enable the private opt-in project and original media pilot")
 	listen := flag.String("listen", "127.0.0.1:7892", "loopback IP and port")
 	data := flag.String("data", "", "private account database directory")
 	flag.Parse()
@@ -164,6 +166,9 @@ func run() error {
 	}
 	h, err := accounts.NewWithArchive(db, sender, provider, os.Getenv("STUDIO_ACCOUNTS_PLAN_OWNER_ID"), os.Getenv("STUDIO_ACCOUNTS_PRIVATE_ARCHIVE"))
 	if err != nil {
+		return err
+	}
+	if err = accounts.ConfigureAccess(h, *devices, *projectSync); err != nil {
 		return err
 	}
 	if err = accounts.WithOfferDrafts(h, os.Getenv("STUDIO_ACCOUNTS_OFFER_DRAFTS"), sandbox); err != nil {

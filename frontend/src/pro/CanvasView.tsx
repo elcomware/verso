@@ -261,7 +261,7 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
             <b>{x.dueCount} due</b>
           </Tool>
         )}
-        {x.signedIn && (
+        {x.signedIn && x.projectSync && (
           <Tool title="Project sync settings" icon={Cloud} run={() => open('Sync project')}>
             <b>Sync</b>
           </Tool>
@@ -328,9 +328,11 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
                 />
                 <button type="submit">Rename</button>
               </form>
-              <Tool title="Sync project" icon={Cloud} run={() => open('Sync project')}>
-                Sync project
-              </Tool>
+              {x.projectSync && (
+                <Tool title="Sync project" icon={Cloud} run={() => open('Sync project')}>
+                  Sync project
+                </Tool>
+              )}
               <Tool
                 title="Schedule post"
                 icon={CalendarClock}

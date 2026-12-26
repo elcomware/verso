@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -28,7 +29,9 @@ type Config struct {
 }
 
 type workspace struct {
-	lease editorLease
+	retrySync bool
+	transfers *atomic.Bool
+	lease     editorLease
 	session
 	generation string
 	api        http.Handler
@@ -85,9 +88,10 @@ func (b *bridge) switchTo(s session) error {
 	}
 	connected := s.AccountID != "" && s.AccountID == b.config.PublisherID
 	canPost := b.decisions(s, connected)
+	transfers := new(atomic.Bool)
 	var cloud projectsync.Remote
 	if s.Token != "" {
-		cloud = projectClient{b.remote, s}
+		cloud = projectClient{b.remote, s, transfers}
 	}
 	api, stop, err := b.config.Open(path, connected, canPost, cloud)
 	if err != nil {
@@ -105,7 +109,7 @@ func (b *bridge) switchTo(s session) error {
 		}
 		b.active.stop()
 	}
-	b.active = &workspace{session: s, generation: rand.Text(), api: api, stop: stop}
+	b.active = &workspace{transfers: transfers, session: s, generation: rand.Text(), api: api, stop: stop}
 	return nil
 }
 
@@ -122,6 +126,7 @@ func fail(w http.ResponseWriter, status int) {
 		403: "This action is unavailable on this device.",
 		409: "Check the current account and subscription link.",
 		422: "Check your key, plan and billing email.",
+		423: "All device slots are in use. Sign out on another device and request a new code.",
 		429: "Please wait before trying again.",
 		500: "Could not open your private workspace.",
 		503: "Account service unavailable. Try again shortly.",
@@ -136,6 +141,17 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		"accountEnabled": true, "signedIn": s.Token != "", "accountId": s.AccountID,
 		"email": s.Email, "device": b.config.Device, "tier": "free",
 		"sandbox": v.Sandbox, "configured": v.Configured, "activated": v.Activated, "needsKey": false,
+	}
+	if b.active.transfers != nil {
+		b.active.retrySync = s.valid() && message != "" && v.DeviceLimit == 0
+		b.active.transfers.Store(v.ProjectSync && s.valid() && s.AccountID == v.AccountID)
+	}
+	out["projectSync"] = v.ProjectSync
+	if v.DeviceLimit > 0 && v.DeviceLimit <= 1000 {
+		out["deviceLimit"] = v.DeviceLimit
+		if s.Token != "" {
+			out["devicesUsed"] = v.DevicesUsed
+		}
 	}
 	if v.Matrix != nil {
 		out["matrix"] = v.Matrix
@@ -229,13 +245,23 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Session expired. Reload to continue."})
 			return
 		}
+		// A workspace may have started offline. Check service capabilities
+		// without sending project data before replaying previously opted-in edits.
+		if active.retrySync && !active.transfers.Load() && path == "/api/projects" && r.Method == "GET" {
+			v, code := b.remote.status(r.Context(), active.session, "me", nil)
+			active.transfers.Store(code == 200 && v.ProjectSync)
+		}
+		if active.Token != "" && (strings.HasPrefix(path, "/api/project-sync") || strings.HasPrefix(path, "/api/project-sources/")) && !active.transfers.Load() {
+			fail(w, 403)
+			return
+		}
 		active.api.ServeHTTP(w, r)
 		return
 	}
 	if bootstrap {
 		if active.Token == "" {
 			free, _ := b.remote.call(r.Context(), "free", "", nil)
-			b.report(w, result{Matrix: free.Matrix, Version: free.Version}, "")
+			b.report(w, result{Matrix: free.Matrix, Version: free.Version, ProjectSync: free.ProjectSync, DeviceLimit: free.DeviceLimit}, "")
 			return
 		}
 		v, code := b.remote.status(r.Context(), active.session, "me", nil)
@@ -332,6 +358,21 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		b.report(w, v, "")
+	case "/api/account/logout-others":
+		if len(fields) != 0 || !s.valid() {
+			fail(w, 400)
+			return
+		}
+		v, status := b.remote.call(ctx, "logout-others", s.Token, fields)
+		if status != 200 {
+			fail(w, status)
+			return
+		}
+		if !v.OK {
+			fail(w, 503)
+			return
+		}
+		reply(w, 200, map[string]bool{"ok": true})
 	case "/api/account/logout":
 		if len(fields) != 0 {
 			fail(w, 400)

@@ -76,6 +76,8 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case err == nil:
 			_ = json.NewEncoder(w).Encode(v)
+		case errors.Is(err, errSlots):
+			fail(423, "All device slots are in use. Sign out on another device and request a new code.")
 		case errors.Is(err, errLimit):
 			fail(429, "Please wait before requesting another code.")
 		case errors.Is(err, errCode):
@@ -123,9 +125,9 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "GET /v1/free":
 		p, v, err := s.snapshot(ctx, 0)
-		reply(map[string]any{"matrix": p.Matrix, "policyVersion": v, "tier": "free"}, err)
+		reply(map[string]any{"matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
 		return
-	case "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/deactivate":
+	case "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:
 		if !projectRoute {
 			fail(404, "Unknown account route.")
@@ -154,6 +156,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if projectRoute {
+		if !s.projectSync {
+			fail(403, "Project storage is disabled on this account service.")
+			return
+		}
 		s.projects(w, r, u, fail)
 		return
 	}
@@ -174,6 +180,12 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		if _, ok := fields(w, r); !ok {
 			invalid()
+			return
+		}
+		if route == "POST /v1/logout-others" {
+			_, err = s.db.ExecContext(ctx, `DELETE FROM sessions WHERE account=? AND digest<>?
+ AND EXISTS (SELECT 1 FROM sessions WHERE account=? AND digest=? AND until>?)`, u.AccountID, hash, u.AccountID, hash, s.now().Unix())
+			reply(map[string]bool{"ok": true}, err)
 			return
 		}
 		if route == "POST /v1/deactivate" {

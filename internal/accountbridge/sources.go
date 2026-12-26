@@ -15,7 +15,7 @@ import (
 
 func (c projectClient) Source(ctx context.Context, id, slot string, index int, revision int64, in *projectsync.Piece) (projectsync.Piece, error) {
 	var out projectsync.Piece
-	if !c.session.valid() || !project.ValidID(id) || !projectsync.ValidSlot(slot) {
+	if !c.enabled.Load() || !c.session.valid() || !project.ValidID(id) || !projectsync.ValidSlot(slot) {
 		return out, unavailable
 	}
 	path := c.origin + "/v1/projects/" + id + "/sources/" + slot + "/" + strconv.Itoa(index)

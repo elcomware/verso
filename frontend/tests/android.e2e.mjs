@@ -337,6 +337,8 @@ try {
   outcome = 'shared'
   await consent.tap()
   await share.tap()
+  // A prior export may still have a visible toast. Wait for this handoff to finish.
+  await panel.waitFor({ state: 'hidden' })
   await page.getByText('Share requested', { exact: true }).waitFor()
   assert.equal(transfers.length, before + 3)
   assert.match(transfers.at(-1).filename, /\.mp4$/i)

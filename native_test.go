@@ -3,7 +3,11 @@
 package main
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -74,6 +78,45 @@ func TestWailsBridge(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(dir, "caption.txt"))
 	if err != nil || string(b) != "abc" {
 		t.Fatalf("exported %q (%v)", b, err)
+	}
+	for _, name := range []string{"BeginVideo", "AppendVideo", "CommitFrame", "FinishVideo", "AbortVideo"} {
+		method := bindings.Get(&application.CallOptions{MethodName: reflect.TypeFor[Bridge]().PkgPath() + ".Bridge." + name})
+		if (method != nil) == phone {
+			t.Fatalf("unexpected video binding on this platform: %s", name)
+		}
+	}
+	if phone {
+		return
+	}
+	picker := bridge.output.Choose
+	bridge.output.Choose = func(string) (string, error) { return "", nil }
+	if call("BeginVideo", "trial.mp4", 128, 128, 1, 24) != false {
+		t.Fatal("cancelled picker")
+	}
+	bridge.output.Choose = picker
+	if os.Getenv("STUDIO_FFMPEG_TEST") == "1" {
+		var frame bytes.Buffer
+		if err := png.Encode(&frame, image.NewGray(image.Rect(0, 0, 128, 128))); err != nil {
+			t.Fatal(err)
+		}
+		for _, cancel := range []bool{true, false} {
+			if call("BeginVideo", "trial.mp4", 128, 128, 1, 24) != true {
+				t.Fatal("failed to start desktop encoder")
+			}
+			call("AppendVideo", 0, 0, base64.StdEncoding.EncodeToString(frame.Bytes()))
+			call("CommitFrame", 0)
+			if _, err := os.Stat(filepath.Join(dir, "trial.mp4")); !os.IsNotExist(err) {
+				t.Fatal("premature video commit")
+			}
+			if cancel {
+				call("AbortVideo")
+			} else {
+				call("FinishVideo")
+			}
+		}
+		if output, err := os.ReadFile(filepath.Join(dir, "trial.mp4")); err != nil || len(output) < 8 || string(output[4:8]) != "ftyp" {
+			t.Fatal("missing desktop MP4", err)
+		}
 	}
 }
 

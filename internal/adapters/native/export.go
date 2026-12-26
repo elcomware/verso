@@ -21,6 +21,7 @@ type Exporter struct {
 	Share             Notify
 	mu                sync.Mutex
 	temp              *os.File
+	video             *videoJob
 	target            string
 	expected, written int64
 }
@@ -32,35 +33,44 @@ var formats = map[string]string{
 	".mp4": "video/mp4", ".srt": "application/x-subrip", ".vtt": "text/vtt", ".gif": "image/gif",
 }
 
-func (e *Exporter) Begin(name string, size int64) (bool, error) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.temp != nil {
-		return false, errors.New("another export is running")
-	}
-	if !filepath.IsLocal(name) || len(name) > 240 || strings.ContainsAny(name, "/\\:\x00\n\r") || formats[strings.ToLower(filepath.Ext(name))] == "" {
-		return false, errors.New("invalid export filename or format")
-	}
-	if size <= 0 || size > 2<<30 {
-		return false, errors.New("export must be non-empty and no larger than 2 GiB")
+// The desktop encoder and chunked exports share the same picker rules.
+func (e *Exporter) destination(name string) (string, error) {
+	if e.Choose == nil || !filepath.IsLocal(name) || len(name) > 240 || strings.ContainsAny(name, "/\\:\x00\n\r") || formats[strings.ToLower(filepath.Ext(name))] == "" {
+		return "", errors.New("invalid export filename or format")
 	}
 	target, err := e.Choose(name)
 	if errors.Is(err, context.Canceled) {
-		return false, nil
+		return "", nil
 	}
 	if err != nil || target == "" {
-		return false, err
+		return "", err
 	}
 	if ext := filepath.Ext(target); ext == "" {
 		target += filepath.Ext(name)
 		// The picker did not confirm overwriting this new, suffixed path.
 		if _, err := os.Lstat(target); err == nil {
-			return false, fmt.Errorf("choose the existing %s file to replace it", filepath.Ext(name))
+			return "", fmt.Errorf("choose the existing %s file to replace it", filepath.Ext(name))
 		} else if !os.IsNotExist(err) {
-			return false, err
+			return "", err
 		}
 	} else if !strings.EqualFold(ext, filepath.Ext(name)) {
-		return false, fmt.Errorf("keep the %s extension", filepath.Ext(name))
+		return "", fmt.Errorf("keep the %s extension", filepath.Ext(name))
+	}
+	return target, nil
+}
+
+func (e *Exporter) Begin(name string, size int64) (bool, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.temp != nil || e.video != nil {
+		return false, errors.New("another export is running")
+	}
+	if size <= 0 || size > 2<<30 {
+		return false, errors.New("export must be non-empty and no larger than 2 GiB")
+	}
+	target, err := e.destination(name)
+	if err != nil || target == "" {
+		return false, err
 	}
 	f, err := os.CreateTemp(filepath.Dir(target), ".studio-*")
 	if err != nil {
@@ -119,6 +129,7 @@ func (e *Exporter) Finish() (string, error) {
 }
 
 func (e *Exporter) Abort() {
+	e.AbortVideo()
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.temp != nil {

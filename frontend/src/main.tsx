@@ -169,6 +169,7 @@ function EditorStudio({ access, can }: {
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
     [note, tell] = useState('')
+  const videoExport = useRef<AbortController | null>(null)
   const exportPanel = useRef<HTMLDialogElement>(null)
   React.useLayoutEffect(() => {
     const dialog = exportPanel.current
@@ -382,10 +383,12 @@ function EditorStudio({ access, can }: {
     if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
     warn('')
     loading('Preparing…')
+    const controller = mode === 'mp4' && desktop ? new AbortController() : null
+    videoExport.current = controller
     try {
       const out = mode === 'ewstudio'
         ? await (await import('./portable')).downloadBackup(p)
-        : await deliver(p, i, mode, loading)
+        : await deliver(p, i, mode, loading, controller?.signal)
       if (out !== 'cancelled') {
         show('')
         notify(out === 'shared'
@@ -395,8 +398,11 @@ function EditorStudio({ access, can }: {
         warn(lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.')
       }
     } catch (e) {
-      warn(errMsg(e))
+      warn(controller?.signal.aborted
+        ? lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.'
+        : errMsg(e))
     } finally {
+      videoExport.current = null
       loading('')
     }
   }
@@ -983,6 +989,11 @@ function EditorStudio({ access, can }: {
               : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
           </small>}
           {error && <p role="alert">{error}</p>}
+          {busy && videoExport.current && (
+            <button className="lineBtn" type="button" onClick={() => videoExport.current?.abort()}>
+              {lang === 'fr' ? 'Annuler l’export vidéo' : 'Cancel video export'}
+            </button>
+          )}
           <button className="gold lineBtn" disabled={!!busy} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
             {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}

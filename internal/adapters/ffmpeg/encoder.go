@@ -1,5 +1,5 @@
 // Package ffmpeg is an optional desktop adapter for an existing local binary.
-// It is not registered with Wails, HTTP or any mobile host.
+// Only the desktop Wails bridge supplies a destination and frames.
 package ffmpeg
 
 import (

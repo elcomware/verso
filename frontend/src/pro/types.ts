@@ -1,5 +1,6 @@
 import type { Project } from '../model'
 export type EditorProps = {
+  reloadProject?: (doc: Project) => void
   lastRevision?: () => number
   browserStorage?: () => void
   signedIn?: boolean

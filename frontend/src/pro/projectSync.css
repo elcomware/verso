@@ -55,3 +55,22 @@
 }
 .ps-consent .source-tools b {margin-right:auto}
 .ps-consent .source-tools span {display:block;font-variant-numeric:tabular-nums}
+.ps-history {
+  min-width: 0;
+  max-height: min(72dvh, 680px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: 2px;
+  gap: 10px;
+}
+.ps-history label {display:grid;gap:4px;font-size:12px;min-width:0}
+.ps-history select {
+  width:100%;min-width:0;min-height:38px;background:var(--ef);
+  color:inherit;border:1px solid var(--em);padding:6px;border-radius:7px
+}
+.ps-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ps-compare figure {margin:0;display:grid;gap:6px;align-content:start;overflow-wrap:anywhere}
+.ps-proof {display:grid;place-items:center;background:var(--ef);height:clamp(100px,22dvh,164px);border-radius:8px;overflow:hidden}
+.ps-proof canvas {width:100%;height:clamp(100px,22dvh,164px);object-fit:contain}
+.ps-compare figcaption {display:grid;gap:4px;font-size:12px}
+.ps-compare time {font-variant-numeric:tabular-nums}

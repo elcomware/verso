@@ -21,9 +21,15 @@ The private alpha has no deployed account service. For a test on one Linux machi
 1. In **Settings → Account**, use **Connect account server** if your operator supplied a private server. Sign in with the same email on both installations. Each needs its own code.
 2. Open a project in the signed-in profile. Tap its title and choose **Sync project**. Check the account, estimated size and contents. Closing the dialog keeps a local project local. Choose **Enable sync** to upload this project and its future saved changes.
 3. On the second device choose **Settings → Account → Manage account → Sync now**. Open the design in **Projects**. Save a change and repeat **Sync now** on the first device.
-4. If a save is pending, reconnect and use **Retry sync**. If two devices edited the same revision, choose **Sync now** to preserve both versions and review them. **Pause on this device** leaves the stored account copy in place.
+4. If a save is pending, reconnect and use **Retry sync**. If two devices edited the same revision, open **Sync project → Compare versions** before using the account-wide **Sync now** action. The latter still keeps both drafts automatically. **Pause on this device** leaves the stored account copy in place.
 
 The 16 MiB project document can include pages, English and French text, layer positions, embedded images, colours, logos, clip timing and posters. Originals are optional and separate. Private notes, brand kits, publishing queues and credentials remain local.
+
+### Comparing versions in a personal workspace
+
+Each comparison shows the signed-in owner, time and rendered pages on this device and in the account. Choose a page to check the composition. **Keep both** opens the account version and creates a separate local project with its own copy of the available originals. This requires the same space, transfer permissions and original files as a portable backup. The new copy stays local until separately enabled. **Replace account version** needs confirmation and keeps the previous version in history. A new edit on either side invalidates the comparison.
+
+Open **Version history** on a synced project to view older saved versions. **Restore this version** creates a new revision after confirmation. It restores the project document, including its review comments. It does not roll back external originals or a private scratchpad. This is a single-owner history, so it identifies the account, without attributing changes to individual devices or team members. Archive storage starts with the current head during upgrade. The private host retains prior documents until project deletion. Allow for the disk space of the full revisions, including embedded media.
 
 ### Video and audio originals
 

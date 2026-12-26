@@ -59,7 +59,7 @@ export function projectSaveMessage(id = lastProject) {
     case 'synced':
       return 'Saved and synced'
     case 'conflict':
-      return 'Saved locally · Sync from Account to keep both versions'
+      return 'Saved locally · Open Sync project to compare versions'
     case 'pending':
       return 'Saved locally · Sync pending'
     default:

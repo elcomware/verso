@@ -28,6 +28,10 @@ func (c projectClient) ProjectSyncEnabled() bool { return c.enabled.Load() }
 var unavailable = errors.New("account projects unavailable")
 
 func (c projectClient) request(ctx context.Context, method, id string, expected int64, doc *project.Project, dst any) error {
+	return c.fetchProject(ctx, method, id, expected, doc, dst, "")
+}
+
+func (c projectClient) fetchProject(ctx context.Context, method, id string, expected int64, doc *project.Project, dst any, suffix string) error {
 	if !c.enabled.Load() || !c.Expiry.After(time.Now()) {
 		return unavailable
 	}
@@ -36,7 +40,7 @@ func (c projectClient) request(ctx context.Context, method, id string, expected 
 		if !project.ValidID(id) {
 			return project.ErrInvalid
 		}
-		path += "/" + id
+		path += "/" + id + suffix
 	}
 	var body io.Reader
 	if doc != nil {
@@ -66,6 +70,9 @@ func (c projectClient) request(ctx context.Context, method, id string, expected 
 	defer resp.Body.Close()
 	if resp.Header.Get("X-Studio-Account") != c.AccountID {
 		return unavailable
+	}
+	if resp.StatusCode == 404 {
+		return project.ErrMissing
 	}
 	if resp.StatusCode == 409 {
 		return project.ErrConflict
@@ -105,4 +112,15 @@ func (c projectClient) Commit(ctx context.Context, id string, rev int64, doc *pr
 	}
 	err := c.request(ctx, method, id, rev, doc, &v)
 	return v, err
+}
+
+func (c projectClient) Versions(ctx context.Context, id string) ([]projectsync.Version, error) {
+	var entries []projectsync.Version
+	err := c.fetchProject(ctx, "GET", id, 0, nil, &entries, "/versions")
+	return entries, err
+}
+func (c projectClient) Version(ctx context.Context, id string, revision int64) (project.Project, error) {
+	var doc project.Project
+	err := c.fetchProject(ctx, "GET", id, 0, nil, &doc, "/versions/"+strconv.FormatInt(revision, 10))
+	return doc, err
 }

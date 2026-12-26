@@ -756,6 +756,11 @@ function Studio() {
   }
   const common: EditorProps = {
     lastRevision,
+    reloadProject: doc => {
+      replace(doc)
+      select(0)
+      open(false)
+    },
     browserStorage: !native && workspace === 'social-studio.device' && !access.status.accountEnabled &&
       !access.status.configured && !access.status.matrix && !access.status.signedIn
       ? () => show('browser-drafts') : undefined,

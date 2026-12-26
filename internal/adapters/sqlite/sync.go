@@ -52,6 +52,18 @@ func (s Store) Acknowledge(ctx context.Context, id string, before projectsync.St
 // A conflict copy, its consent marker, the incoming version and the new base
 // must commit together, including on interruption or another process's edit.
 func (s Store) Apply(ctx context.Context, rev projectsync.Revision, before projectsync.State, incoming *project.Project, keepBoth bool) (string, error) {
+	return s.apply(ctx, rev, before, incoming, keepBoth, "")
+}
+
+// Preserve an offline draft under the ID reserved for its copied local media.
+// This new project is not opted in. A separate user action is required to sync it.
+func (s Store) Branch(ctx context.Context, rev projectsync.Revision, before projectsync.State, incoming *project.Project, id string) (string, error) {
+	if !project.ValidID(id) || id == rev.ID {
+		return "", project.ErrInvalid
+	}
+	return s.apply(ctx, rev, before, incoming, true, id)
+}
+func (s Store) apply(ctx context.Context, rev projectsync.Revision, before projectsync.State, incoming *project.Project, keepBoth bool, branch string) (string, error) {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
@@ -67,7 +79,10 @@ func (s Store) Apply(ctx context.Context, rev projectsync.Revision, before proje
 		if err = json.Unmarshal(data, &draft); err != nil {
 			return "", err
 		}
-		draft.ID, draft.Revision, draft.Updated = rand.Text(), 1, time.Now().UTC()
+		draft.ID, draft.Revision, draft.Updated = branch, 1, time.Now().UTC()
+		if branch == "" {
+			draft.ID = rand.Text()
+		}
 		const suffix = " (conflict copy)"
 		for len(draft.Name)+len(suffix) > 400 {
 			_, width := utf8.DecodeLastRuneInString(draft.Name)
@@ -80,7 +95,7 @@ func (s Store) Apply(ctx context.Context, rev projectsync.Revision, before proje
 		if err = put(ctx, tx, draft, 0); err != nil {
 			return "", err
 		}
-		if _, err = tx.ExecContext(ctx, "INSERT INTO project_sync VALUES(?,0,0,1)", draft.ID); err != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO project_sync VALUES(?,0,0,?)", draft.ID, branch == ""); err != nil {
 			return "", err
 		}
 		copyID = draft.ID

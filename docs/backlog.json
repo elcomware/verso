@@ -930,9 +930,9 @@
       "points": 5,
       "dependencies": "EW-053",
       "acceptance": "Show author, preview and timestamp for two conflicting drafts. Allow keep-both, restore or explicit replacement and preserve revision history.",
-      "status": "Backlog",
-      "evidence": "Two browser tabs compared first-page previews and the saved timestamp after a stale revision. Keeping both offline created an independently editable copy and preserved the newer draft. This covers guest drafts only. Author identity, revision history, restoration and explicit replacement in the account sync pilot are outstanding.",
-      "verification": "frontend/tests/browser-drafts.e2e.mjs"
+      "status": "Done",
+      "evidence": "The private account pilot compares rendered pages, signed-in author and save times. Keep both creates a local-only copy. Explicit replacement archives the old account document. Restore appends a revision and a changed choice is rejected. Project deletion clears history.",
+      "verification": "TestProjectVersionChoices and TestProjectSyncAndroidLinuxWeb under Go race, plus accounts.e2e.mjs with separate phone-sized and desktop Chromium profiles. Verified stale choices, cross-account isolation, replacement, branch, restore, re-sync, deletion and private original transfer. No public host or physical devices."
     },
     {
       "id": "EW-055",
@@ -2207,13 +2207,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 47,
+        "Backlog": 46,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 71
+        "Done": 72
       },
-      "donePoints": 305
+      "donePoints": 310
     },
     "beforeLinux": {
       "sprints": 27,

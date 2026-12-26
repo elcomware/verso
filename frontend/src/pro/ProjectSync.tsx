@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Cloud, CloudCheck, CloudOff, RefreshCw } from 'lucide-react'
 import { studioFetch } from '../platform'
 import type { EditorProps } from './types'
+import { RevisionReview } from './RevisionReview'
 import './projectSync.css'
 
 interface Consent {
@@ -11,6 +12,7 @@ interface Consent {
   bytes: number
 }
 export function ProjectSync({ x, close }: { x: EditorProps; close: () => void }) {
+  const [review, compare] = useState(false)
   const [data, set] = useState<Consent>()
   const [progress, report] = useState('')
   const videos = new Set(x.p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : [])))
@@ -108,6 +110,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
       sending.current = false
     }
   }
+  if (review) return <RevisionReview x={x} close={close} back={() => compare(false)} />
   return (
     <section className="ps-consent" aria-label="Project storage">
       <div className="ps-name">
@@ -188,7 +191,11 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                   {progress && <span role="status">{progress}</span>}
                 </details>
               )}
-              {data.state === 'conflict' && <p>Choose Sync now in Account to keep both versions.</p>}
+              <button disabled={saving} onClick={() => compare(true)}>
+                {data.state === 'conflict'
+                  ? fr ? 'Comparer les versions' : 'Compare versions'
+                  : fr ? 'Historique des versions' : 'Version history'}
+              </button>
               {data.state === 'pending' && (
                 <button disabled={saving} onClick={() => toggle(true)}>
                   <RefreshCw /> Retry sync
@@ -206,7 +213,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
               </p>
               <p>
                 Video and audio originals stay local until you reopen Sync project and choose Upload.
-                Private notes stay here.
+                Review comments sync with the project. Private notes stay here.
               </p>
               <button className="ps-allow" disabled={saving} onClick={() => toggle(true)}>
                 <CloudCheck />

@@ -381,13 +381,23 @@ try {
   await settings.goto(reader.url + '/#settings')
   await click(settings.locator('.ws-settings'), 'Account')
   await click(settings.locator('.ws-settings'), 'Manage account')
+  // The cross-tab notification first clears the preview cache. The next
+  // request sees a stale workspace and reloads the signed-out guest profile.
+  const guest = reader.page.waitForResponse(async r => r.url().endsWith('/api/billing') &&
+    r.ok() && (await r.json().catch(() => null))?.signedIn === false)
   const [logout]=await Promise.all([
     settings.waitForResponse(r=>r.url().endsWith('/api/account/logout')),
     click(settings,'Sign out on this device'),
   ])
   assert.equal(logout.status(),200)
   await preview.waitFor({state:'detached'})
-  assert.equal(await memory.isChecked(),false)
+  await guest
+  await reader.page.locator('.shared-reviews').waitFor({state:'detached'})
+  await reader.page.locator('.ws-stage').first().waitFor()
+  assert.equal(await memory.count(), 0)
+  assert.equal(await button(reader.page, 'Review '+title).count(), 0)
+  assert.equal(await reader.page.getByText(title, {exact:true}).count(), 0)
+  assert.equal(await preview.count(), 0)
   assert.equal((await owner.api(reviews)).length,1)
   await shared(owner)
   await click(owner.page,'Revoke access')

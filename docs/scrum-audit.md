@@ -2,10 +2,12 @@
 
 ## Private source checkpoint after alpha.10
 
-**81 of 135 stories complete · 349 of 575 points.** The [board](backlog.json) records 32 backlog, 13 review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**81 of 135 stories complete · 349 of 575 points.** The [board](backlog.json) records 28 backlog, 17 review, 9 blocked and 0 active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-084, EW-086 | Simulated phone handoff passed with PNG, JPEG and a previously rendered MP4. Only an explicit manual decision confirms posting. Physical sharing is pending. |
+| EW-003, EW-100, EW-113, EW-115 | [Linux keyboard and export verification](native.md) covers real GTK window actions, bilingual save, two restarts, preview bounds, cancellation, focus and PNG output on a virtual display. |
 | EW-048 | The private personal workspace checks owner, editor, reviewer and revoked actions on versioned routes and legacy aliases. Mismatched workspace IDs are refused. Reviewers can discuss a saved proof without editor access. A host operator can change roles without restarting. Multi-member teams remain separate. |
 | EW-085 | A 360 px editor changed one scheduled time and cancelled one delivery with server receipts. A reviewer commented on page 2 without loading the project and could not modify the queue. Revocation left account controls available. Physical phone checks remain. |
 | EW-082 | The camera picker and gallery save originals inside the local profile. A fresh working image omits location metadata and the source name. Tested orientation, denied access, quota rollback, focal point and reload in a touch browser. Physical camera and low-storage validation remain. |

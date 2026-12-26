@@ -24,19 +24,21 @@ Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) be
 
 ## SS3 recovery · 26 December 2026
 
+[Mobile source 0dcbd3e7](https://github.com/elcomware/social-studio/commit/0dcbd3e703676dbc4b3209b84819d43309ae0c00) passed the Wails phone simulation and native adapter tests. The async share API confirms a request only. Native Linux results and the reusable isolated display runner are in [native.md](native.md). Keep the remaining physical and cross-platform checks open.
+
 SS3 verified private main at `2222eb33`. The newer SS2 checkout contained 53 staged files plus a separate, uncommitted mobile handoff. The earlier checkout at `e9e7da0` is obsolete. Resume from GitHub, where the [workspace checks](https://github.com/elcomware/social-studio/commit/73aeaec10caa76f543f1acd8d01af8ca198a1fb1) and [editor changes](https://github.com/elcomware/social-studio/commit/39cc6f55a2f4a7a0fe0c3f0c09a7bff32579c0ab) are now verified. Preserve existing private files when applying changes. The local recovery copy lacks some of the original private documents.
 
 EW-048 passed in the personal workspace pilot. An operator assigns one role per verified personal account. EW-085 remains in review for physical phone verification. The role test covers owner, editor, reviewer and revoked controls at 360 px, then reviewer layouts from 320 to 1600 px. A disconnected editor also survived a real service and installation restart. Local drafts showed pending status with uploads and scheduling unavailable. After reconnecting, both versions were retained and the old approval was refused.
 
 The annual channel test crashed in the unfinished permission change when a test workspace had no transfer flag. An isolated reproduction without the guard failed at the original nil pointer, then the guarded version passed. Node 24.24.0, offline npm ci, 71 frontend unit tests, the production editor build, go mod verify, Go 1.26.10 server race tests and the affected private Chromium checks passed. Billing and checkout used local fixtures only.
 
-Continue the separate EW-084 and EW-086 mobile sharing work and the EW-100, EW-113, EW-115 and UX-11 keyboard workflow. Keep the full acceptance runner and physical tests distinct.
+Continue physical sharing checks and the EW-100, EW-113, EW-115 and UX-11 keyboard workflow. Keep the full acceptance runner and physical tests distinct.
 
 ## Current private checkpoint
 
 **Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
-Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 81 passed engineering acceptance, 32 remain in the backlog, 13 require review and nine are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 81 passed engineering acceptance, 28 remain in the backlog, 17 require review and 9 are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 
 **Desktop video measurement.** The [Linux probe](desktop-encoder.md) runs against a locally installed FFmpeg using synthetic content. EW-034 integration and codec distribution review remain open.
 

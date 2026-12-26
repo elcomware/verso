@@ -86,3 +86,41 @@ On Linux the workflow starts the packaged app with a temporary data directory un
 The workflow in `.github/workflows/alpha.yml` checks source pushes to main. Version tags, manual runs and commits marked `[alpha]` also request the native matrix. Marked main commits in the private repository upload packages to an unpublished GitHub release draft tied to that commit. Download only packages from successful jobs for the desired revision. A source checkout or a generated project does not prove a device build passed. Check the corresponding job and complete the device smoke test before distributing it.
 
 See the Wails [Android build guide](https://github.com/wailsapp/wails/blob/v3.2.0/v3/ANDROID.md) and [iOS build guide](https://github.com/wailsapp/wails/blob/v3.2.0/v3/IOS.md) for the underlying tooling.
+
+## Private Linux keyboard, window and export checks
+
+Use a disposable Xvfb display with Xfwm4 and the normal 100% display scale. The test sends scripted pointer and keyboard events to that display. It opens a local quick-start project in a fresh profile. Keep any custom account host unset. The runner needs Python 3 with Pillow, Xvfb, xauth, xprop, xdotool, ImageMagick's import command, Xfwm4 and a D-Bus session, plus the Linux libraries above.
+
+```bash
+npm --prefix frontend run build
+unset STUDIO_ACCOUNT_URL
+bash packaging/native.sh linux
+work=$(mktemp -d)
+mkdir -m 700 "$work/home"
+HOME="$work/home" XDG_RUNTIME_DIR="$work" XDG_CONFIG_HOME="$work/config" \
+  XDG_CACHE_HOME="$work/cache" XDG_DATA_HOME="$work/data" STUDIO_TEST_X11=isolated \
+  xvfb-run -a -s "-screen 0 1760x1130x24" dbus-run-session -- bash -ec '
+    xfwm4 --compositor=off &
+    wm=$!
+    trap "kill $wm 2>/dev/null || true" EXIT
+    python3 packaging/linux-journey.py bin/social-studio "$1"
+  ' bash "$work/proofs"
+printf 'Inspect native screenshots and PNG exports in %s\n' "$work/proofs"
+```
+
+The [Linux journey](../packaging/linux-journey.py) checks native window events, two independent headlines, project revisions, close and restart, keyboard focus after cancelling the GTK picker and both exported PNGs. The default post, title bar and dialog geometry are reference fixtures. The test samples the artboard edges at 820 × 530 and compares the canvas, preview and title area with the decoded 1080 × 1350 exports. If the design changes, inspect the saved images before revising coordinates or thresholds. The elapsed milliseconds include X11 event delivery and SQLite polling. Use separate checks for physical touch, the full onboarding flow, screen readers, other OS window managers and the final extracted release build.
+
+### 26 December 2026 verification
+
+The Linux x64 production build at `39cc6f55` ran on an isolated Xvfb display with Xfwm4, GTK 4 and WebKitGTK 6. The title bar drag moved the window by 51 × 34 pixels. Maximise reached 1760 × 1130, restore returned to 1380 × 900, and the window minimised and reactivated. Further checks used 1600 × 1000 and 820 × 530. All three processes closed normally.
+
+The first save created revision 1. Independent edits to “Meet the team” and “Notre collectif” survived two restarts. The final revision was 4 with French selected. One run observed English and French saves 964 ms and 724 ms after the commit shortcut. Cancelling the native save picker kept the export dialog open. Escape returned focus to Export and Enter opened it again.
+
+| Check | English | French |
+| --- | ---: | ---: |
+| PNG, 1080 × 1350 | 695,966 bytes | 697,535 bytes |
+| Compact canvas bounds | 339 × 424 | 339 × 424 |
+| Largest mean channel difference against canvas, out of 255 | 3.52 | 4.29 |
+| Largest mean channel difference against preview, out of 255 | 1.91 | 1.94 |
+
+The measurements include scaling and selection overlays. They are local regression checks for EW-003, EW-100, EW-113, EW-115 and UX-11. The distribution hold remains in place.

@@ -229,9 +229,9 @@
       "points": 5,
       "dependencies": "EW-001",
       "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets.",
-      "status": "Backlog",
-      "evidence": "All six targets built in alpha.3. On 26 December 2026 the pure-Go Wails 3.2.0 editor opened on Linux x64 Xvfb, resized from 1380 × 900 to 820 × 530, saved revision 1 to SQLite and closed through the title bar. This isolated run required a test-only WebKit sandbox exception. EN/FR warnings and key handling passed with a simulated window port. Verify native window-manager gestures and controls per desktop and a current six-target build.",
-      "verification": "frontend/tests/window.e2e.mjs, packaging/smoke.py and docs/screen-audit.md"
+      "status": "Review",
+      "evidence": "Linux Wails 3.2.0 on a disposable X11 display under Xfwm4 passed native drag, minimise, reactivate, maximise, restore and keyboard close at 39cc6f55. Earlier six-target builds do not establish Windows or macOS interaction parity. Check current builds on those desktops.",
+      "verification": "packaging/linux-journey.py and docs/native.md"
     },
     {
       "id": "EW-004",
@@ -1344,8 +1344,9 @@
       "points": 5,
       "dependencies": "EW-076, EW-083",
       "acceptance": "Create a JPEG or PNG locally and open the native share sheet. Distinguish cancelled, handed off and manually confirmed publication states.",
-      "status": "Backlog",
-      "evidence": "A share path is wired. Check real share sheets and separate cancellation, handoff and manual confirmation."
+      "status": "Review",
+      "evidence": "Android Wails bridge simulation used local PNG and JPEG sharing, denied access, cancellation, an unchanged queue after the share request and a separate manual confirmation. The native adapter checks file type and byte limits. Physical Android and iOS sheets still need verification.",
+      "verification": "frontend/tests/android.e2e.mjs and internal/adapters/native/adapter_test.go"
     },
     {
       "id": "EW-085",
@@ -1371,8 +1372,9 @@
       "points": 5,
       "dependencies": "EW-063, EW-076, EW-084",
       "acceptance": "Share a previously rendered MP4 offline. Test native encoding or approved worker rendering for edits. Queue or defer gracefully on unsupported devices.",
-      "status": "Backlog",
-      "evidence": "No offline MP4 sharing or documented device encoder and worker fallback tests."
+      "status": "Review",
+      "evidence": "A local Chromium H.264 derivative and a previously rendered MP4 both passed in the simulated phone. With VideoEncoder disabled, the original file remained shareable offline byte for byte with fresh consent. The UI explains that current edits are excluded and that original metadata will be shared. Actual device encoders, playback and sharing remain open.",
+      "verification": "frontend/tests/android.e2e.mjs and frontend/src/pro/RenderedVideo.tsx"
     },
     {
       "id": "EW-087",
@@ -1564,9 +1566,9 @@
       "points": 3,
       "dependencies": "EW-096, EW-098, EW-099",
       "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
-      "status": "Backlog",
-      "evidence": "Linux x64 Wails under Xvfb accepted a direct text edit and Ctrl+S at 820 × 530, saved revision 2, exited, reopened the same project and exported a verified 1080 × 1350 PNG through the GTK file picker. Chromium checked keyboard focus, pending format selection, emulated touch, cancellation, retry and other formats. See the WebKit test-host exception in screen-audit.md. Physical phone, input latency and cross-target bounds comparisons remain open.",
-      "verification": "frontend/tests/export-queue.e2e.mjs, studio.e2e.mjs, window.e2e.mjs and docs/screen-audit.md"
+      "status": "Review",
+      "evidence": "The native Linux GTK run saved independent English and French titles, reopened twice and compared the compact canvas and preview with decoded 1080 × 1350 exports. Observed 964 ms and 724 ms for shortcut through observed SQLite save. Chromium touch coverage includes phone editing and sharing simulation. Complete physical phone and baseline comparisons remain open.",
+      "verification": "packaging/linux-journey.py, docs/native.md and frontend/tests/android.e2e.mjs"
     },
     {
       "id": "EW-101",
@@ -1740,8 +1742,8 @@
       "dependencies": "EW-095, EW-111",
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
-      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review.",
-      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs"
+      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55.",
+      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs See packaging/linux-journey.py and docs/native.md."
     },
     {
       "id": "EW-114",
@@ -1768,8 +1770,8 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
-      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open.",
-      "verification": "alpha7-verification.md and alpha6-verification.md"
+      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55.",
+      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md."
     },
     {
       "id": "EW-116",
@@ -2219,9 +2221,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 32,
+        "Backlog": 28,
         "Active": 0,
-        "Review": 13,
+        "Review": 17,
         "Blocked": 9,
         "Done": 81
       },
@@ -2395,7 +2397,7 @@
         "title": "Linux and web acceptance",
         "status": "Review",
         "acceptance": "Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences.",
-        "evidence": "Reviewed all seven 1600 × 1000 screens and small layouts. The extracted Linux app opened Home and its local server served the expected editor. 28 browser suites and 196 artwork cases passed. See alpha10-verification.md for visual differences. Owner approval and physical testing remain.",
+        "evidence": "Reviewed all seven 1600 × 1000 screens and small layouts. The extracted Linux app opened Home and its local server served the expected editor. 28 browser suites and 196 artwork cases passed. See alpha10-verification.md for visual differences. Owner approval and physical testing remain. Linux GTK keyboard, window controls, cancellation, bilingual save and reopen, preview and export passed at 39cc6f55 on a virtual display. See native.md. Final extracted package check remains on hold.",
         "verification": "alpha10-verification.md, public.e2e.mjs, responsive.e2e.mjs, destinations.e2e.mjs and Linux launch"
       }
     ],
@@ -2643,7 +2645,7 @@
         "title": "Screen and purchase journey review",
         "stories": "UX-11, EW-105, EW-108, EW-109, EW-110, EW-135",
         "status": "Active",
-        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. At 320 px the French account test switched languages without losing the email, reloaded the preference, handled a simulated device limit, cleared the rejected code and returned to the email form. Local-only accounts omit project sync allowances. Full screen localisation, native and provider acceptance remain open. The local review inbox and touch approval checks covered bilingual pages, MP4 captions, saved frame comments and fresh confirmation after simulated disconnection. Phone widths and landscape were browser tests."
+        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. At 320 px the French account test switched languages without losing the email, reloaded the preference, handled a simulated device limit, cleared the rejected code and returned to the email form. Local-only accounts omit project sync allowances. Full screen localisation, native and provider acceptance remain open. The local review inbox and touch approval checks covered bilingual pages, MP4 captions, saved frame comments and fresh confirmation after simulated disconnection. Phone widths and landscape were browser tests. The 360 px role and offline checks verified editor and reviewer access. The native Linux keyboard and GTK export checks passed for EN and FR. The Wails phone simulation tested separate sharing requests and manual confirmation."
       }
     ]
   }

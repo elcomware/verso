@@ -64,8 +64,8 @@
 }
 
 .pm-root.pm-root .pm-mixer .pm-action-pair button[aria-pressed='true'] {
-  background: #e3f3ee;
-  color: #155c4b;
+  background: var(--pm-green);
+  color: var(--pm-mint);
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .pm-root.pm-root .pm-mixer .pm-action-pair button {
@@ -88,5 +88,5 @@
   flex: none;
   width: 20px;
   height: 20px;
-  accent-color: #155c4b;
+  accent-color: var(--pm-mint);
 }

@@ -49,9 +49,47 @@ const check = async (selectors) => {
     )
   }
 }
+// The editor switches surfaces without changing the artwork or the user's
+// workspace theme. Check rendered colour pairs after each responsive reflow.
+const checkMotionPalette = async () => {
+  const failures = await page.evaluate(() => {
+    const luminance = (rgb) => {
+      const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((n) => {
+        const c = Number(n) / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const failures = []
+    for (const selector of [
+      '.pe-head', '.pm-controls', '.pm-scroll', '.pm-bin', '.pm-options',
+      '.pm-ruler small', '.pm-title', '.pm-clip', '.pm-sound',
+      '.pm-tabs button', '.pm-text textarea', '.pm-text .copy-scope', '.pm-options-close',
+      '.pm-bin input[type=search]',
+    ]) {
+      for (const node of document.querySelectorAll(selector)) {
+        if (!node.getClientRects().length) continue
+        let parent = node
+        while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') {
+          parent = parent.parentElement
+        }
+        const bg = parent ? luminance(getComputedStyle(parent).backgroundColor) : 1
+        const fg = luminance(getComputedStyle(node).color)
+        if (bg > 0.15 || (fg + 0.05) / (bg + 0.05) < 4.5) failures.push(selector)
+        if (node.hasAttribute('placeholder')) {
+          const placeholder = luminance(getComputedStyle(node, '::placeholder').color)
+          if ((placeholder + 0.05) / (bg + 0.05) < 4.5) failures.push(selector + '::placeholder')
+        }
+      }
+    }
+    return failures
+  })
+  assert.deepEqual(failures, [], 'Expected dark video controls and readable text')
+}
 try {
   await page.goto(url + '/#motion')
   await el('.pm-screen canvas').waitFor()
+  await checkMotionPalette()
   await tap('Duplicate clip')
   await el('.pm-bin input[type=search]').fill('no matching clip')
   await tap('No matches · Clear search')
@@ -121,6 +159,7 @@ try {
       assert.equal(await el('.pm-library-open').count(), 0)
       assert.ok(await el('.pm-root').isVisible())
     }
+    await checkMotionPalette()
     await screenshot('editor-' + width)
     await check([
       '.pm-root',
@@ -140,6 +179,7 @@ try {
     await tap('Safe area')
     await tap('Text settings')
     await label('Scene text').fill('A field guide ' + width)
+    await checkMotionPalette()
     await screenshot('text-' + width)
     await el('.pm-type-tools').scrollIntoViewIfNeeded()
     await check(['.pm-options', '.pm-type-tools', '.pm-screen canvas'])
@@ -147,6 +187,14 @@ try {
     await tap('Video settings')
     if (await el('.pm-options-close').isVisible()) await tap('Done')
   }
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await tap('Back to canvas')
+  await el('.pe-board canvas').first().waitFor()
+  await el('.pe-root:not(.pm-root)').waitFor()
+  assert.equal(await el('.pe-root').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)')
+  await tap('Video editor')
+  await el('.pm-title').first().waitFor()
+  await checkMotionPalette()
   assert.deepEqual(errors, [])
   console.log(
     'Video editor passed: eight layouts, scene selection, text editing, undo, styles, fit and focus.',

@@ -1,3 +1,58 @@
+/* Scope the video surface to the three editor regions. Shared dialogs and
+   the Canvas remain on their own palette, including after a mode switch. */
+.pe-root.pm-root > :is(.pe-head, .pe-work, .pm-timeline) {
+  --ei: #f5f6f7;
+  --ep: #202124;
+  --el: #404248;
+  --em: #c0c3cc;
+  --ef: #323439;
+  --ea: #1d1e21;
+  --pm-accent: #ff9566;
+  --pm-mint: #8ae0cf;
+  --pm-green: #25473f;
+  color-scheme: dark;
+  color: var(--ei);
+  background: var(--ep);
+}
+.pm-root .pe-product img {
+  filter: invert(1) grayscale(1);
+}
+.pe-root.pm-root .pe-head .pe-mode {
+  background: #141518;
+}
+.pe-root.pm-root .pe-head .pe-mode button {
+  color: var(--em);
+}
+.pe-root.pm-root .pe-head .pe-mode button[aria-pressed='false']:hover {
+  background: var(--ef);
+}
+.pe-root.pm-root .pe-head .pe-mode button[aria-pressed='true'] {
+  color: var(--ei);
+  background: #42454c;
+}
+.pe-root.pm-root :is(.pe-head, .pe-work, .pm-timeline) :is(button, input, select, textarea, .pm-ruler):focus-visible {
+  outline: 2px solid #96c7ff;
+  outline-offset: -2px;
+}
+.pe-root.pm-root .pm-options .value-step button {
+  background: var(--ef);
+  color: var(--ei);
+}
+.pe-root.pm-root .pm-options .value-step button:hover:enabled {
+  background: var(--el);
+}
+.pe-root.pm-root .pm-options .pm-curve path:first-child {
+  stroke: #868991;
+}
+.pe-root.pm-root .pm-options .pm-curve path + path {
+  stroke: var(--pm-accent);
+}
+.pe-root.pm-root .pm-options .pm-curve circle {
+  fill: var(--ei);
+}
+.pe-root.pm-root .pm-sound svg:nth-child(2) path {
+  stroke: var(--pm-mint);
+}
 .pm-root .pe-work {
   flex: 1;
 }
@@ -59,7 +114,7 @@
 }
 .pm-root.pm-root .pm-tabs .pe-btn[aria-pressed='true'] {
   color: var(--ei);
-  border-bottom: 2px solid #196959;
+  border-bottom: 2px solid var(--ei);
   background: none;
   font-weight: 700;
 }
@@ -74,6 +129,10 @@
   border: 0;
   background: none;
   flex: 1;
+}
+.pm-root .pe-work :is(input, textarea)::placeholder {
+  color: var(--em);
+  opacity: 1;
 }
 .pm-root .pm-assets {
   display: grid;
@@ -98,7 +157,7 @@
   background-color: #44484f;
 }
 .pm-root .pm-assets button[aria-pressed='true'] > div {
-  outline: 2px solid #186859;
+  outline: 2px solid var(--pm-accent);
   outline-offset: 2px;
 }
 .pm-root .pm-assets span {
@@ -129,8 +188,8 @@
   text-overflow: ellipsis;
 }
 .pm-root .pm-audio svg:first-child {
-  background: #e2f2ed;
-  color: #186859;
+  background: var(--pm-green);
+  color: var(--pm-mint);
   padding: 8px;
   width: 36px;
   height: 36px;
@@ -139,7 +198,7 @@
 .pm-root .pm-monitor {
   flex: 1;
   min-width: 0;
-  background: #23262b;
+  background: #141518;
   display: flex;
   flex-direction: column;
 }
@@ -219,12 +278,12 @@
   grid-column: 1/-1;
 }
 .pm-root .pm-options .pm-brand button[aria-pressed='true'] {
-  background: #ecf7f3;
-  color: #155b4d;
-  border-color: #207361;
+  background: var(--pm-green);
+  color: var(--pm-mint);
+  border-color: var(--pm-mint);
 }
 .pm-root .pm-options .pm-brand button:hover:enabled {
-  border-color: #207361;
+  border-color: var(--pm-mint);
 }
 .pm-root .pm-brand small {
   color: var(--em);
@@ -324,7 +383,7 @@
   gap: 11px;
 }
 .pm-root .pm-scroll {
-  background: #f4f5f7;
+  background: #191a1d;
   overflow-x: auto;
   flex: 1;
   padding: 0 24px 13px;
@@ -345,27 +404,23 @@
   overflow: hidden;
   white-space: nowrap;
   padding: 6px 10px;
-  background: #eeeaf9;
-  color: #4a3e72;
-  border-left: 3px solid #9682b9;
+  background: #403858;
+  color: #f4f1ff;
+  border-left: 3px solid #bda9ff;
   font-size: 12px;
   font-weight: 700;
 }
 .pm-root.pm-root .pm-line .pm-clip {
-  background-color: #e3ebf7;
-  border: 2px solid #d4e0f0;
+  background-color: #383f4b;
+  border: 2px solid #2b3038;
   color: var(--ei);
   align-items: center;
-  color: #28476e;
 }
 .pm-root.pm-root .pm-line .pm-clip[aria-pressed='true'] {
-  border-color: #366ba3;
+  border-color: var(--pm-accent);
 }
 .pm-root.pm-root .pm-sound {
-  background: #dff3ee;
   border: 0;
-  color: #155d50;
-  position: relative;
 }
 .pm-root .pm-sound svg:nth-child(2) {
   flex: 1;
@@ -375,7 +430,7 @@
 .pm-root .pm-head {
   position: absolute;
   pointer-events: none;
-  background: #d44c29;
+  background: #ff7749;
   height: 98%;
   top: 2%;
   width: 2px;
@@ -384,7 +439,7 @@
   content: '';
   position: absolute;
   left: -6px;
-  background: #d44c29;
+  background: #ff7749;
   width: 14px;
   height: 16px;
   clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
@@ -394,7 +449,7 @@
   cursor: crosshair;
   touch-action: none;
   user-select: none;
-  background: linear-gradient(90deg,#adb4bf 1px,transparent 1px) left bottom repeat-x;
+  background: linear-gradient(90deg,#81848b 1px,transparent 1px) left bottom repeat-x;
 }
 .pm-root .pm-ruler small {
   position: absolute;
@@ -487,13 +542,13 @@
 }
 
 .pm-root.pm-root button.pm-sound {
-  background: #dff3ee;
+  background: #1e4c44;
   justify-content: start;
   position: relative;
-  color: #155d50;
+  color: #ccfbef;
 }
 .pm-root.pm-root button.pm-sound:hover {
-  background: #d1eee5;
+  background: #25594e;
 }
 .pm-root.pm-root .pe-head .win-controls {
   color: var(--ei);
@@ -516,7 +571,7 @@
   outline-offset: 2px;
 }
 .pe-root.pm-root small {
-  color: #60636a;
+  color: var(--em);
 }
 .pe-root.pm-root .pm-assets small {
   color: white;
@@ -551,8 +606,8 @@
     display: flex;
     gap: 6px;
     padding: 8px 11px;
-    background: #f4f5f7;
-    border: 1px solid #dee0e4;
+    background: var(--ef);
+    border: 1px solid var(--el);
     font-weight: 600;
     font-size: 12px;
     min-height: 34px;
@@ -617,7 +672,7 @@
   }
   .pm-root.pm-root:not(.pm-sheet-open) .pm-options .pm-tabs .pe-btn {
     border-bottom: 0;
-    color: #464b51;
+    color: var(--em);
   }
   .pm-root.pm-sheet-open:not(.pm-full) .pm-options {
     position: absolute;
@@ -626,7 +681,7 @@
     bottom: 0;
     max-height: min(74%, 370px);
     box-shadow: 0 -6px 22px #14151870;
-    background: #ffffff;
+    background: var(--ep);
     border-radius: 12px 12px 0 0;
     z-index: 20;
     overflow: auto;
@@ -635,7 +690,7 @@
   .pm-root.pm-sheet-open .pm-options > .pe-row {
     position: sticky;
     top: 0;
-    background: #ffffff;
+    background: var(--ep);
     z-index: 1;
     padding: 7px 12px;
   }
@@ -650,9 +705,9 @@
   .pm-root.pm-root.pm-sheet-open .pm-options button.pm-options-close {
     display: inline-flex;
     order: 6;
-    background: #f4f5f7;
+    background: var(--ef);
     padding: 7px 14px;
-    color: #181a1e;
+    color: var(--ei);
     font-weight: 600;
     font-size: 12px;
   }

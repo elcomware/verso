@@ -1,4 +1,3 @@
-/* Share Canvas' editor palette. Only the actual monitor remains dark. */
 .pe-root.pm-root .pm-monitor .pe-tools {
   background: var(--ep);
   border-bottom: 1px solid var(--el);
@@ -15,8 +14,8 @@
 }
 .pe-root.pm-root .pm-monitor .pe-tools button[aria-pressed='true'],
 .pe-root.pm-root .pm-type-tools button[aria-pressed='true'] {
-  background: #e4f3ee;
-  color: #115646;
+  background: var(--pm-green);
+  color: var(--pm-mint);
 }
 .pe-root.pm-root .pm-monitor .pm-fit {
   border: 0;
@@ -24,9 +23,21 @@
   padding: 0 4px;
   width: 66px;
 }
+.pe-root.pm-root .pm-text button.copy-scope {
+  background: var(--pm-green);
+  border-color: var(--pm-green);
+  color: var(--pm-mint);
+}
+.pe-root.pm-root .pm-text button.copy-scope[data-local='true'],
 .pe-root.pm-root .pm-monitor > button.outline {
-  background: #fff6e7;
-  color: #7f460c;
+  background: #50341e;
+  color: #ffce99;
+  border-color: #885b34;
+}
+.pe-root.pm-root .pm-text button.copy-scope:hover:enabled {
+  border-color: currentColor;
+}
+.pe-root.pm-root .pm-monitor > button.outline {
   margin: 8px 12px 0;
 }
 .pm-root .pm-screen {
@@ -82,7 +93,7 @@
   min-width: 0;
   color: var(--ei);
   font: 14px/1.45 DM;
-  border: 1px solid #c3c9d0;
+  border: 1px solid #656872;
   border-radius: 6px;
   padding: 9px;
 }
@@ -151,13 +162,13 @@
   text-overflow: ellipsis;
 }
 .pe-root.pm-root .pm-line button.pm-title[aria-pressed='true'] {
-  background: #e4ddf6;
+  background: #564971;
 }
 .pe-root.pm-root .pm-line button.pm-clip[aria-pressed='true'] {
-  background: #d7e6fa;
+  background: #434a55;
 }
 .pe-root.pm-root .pm-line button:hover {
-  filter: brightness(0.96);
+  filter: brightness(1.1);
 }
 .pe-root.pm-root .pm-line button:focus-visible {
   outline: 2px solid var(--ei);
@@ -171,10 +182,6 @@
 .pe-root.pm-root .pm-line button.pm-title svg {
   vertical-align: middle;
   margin-right: 6px;
-}
-.pe-root.pm-root .pm-controls input[type='range'],
-.pe-root.pm-root .pm-options input[type='range'] {
-  accent-color: #1a6656;
 }
 .pm-root .pm-ruler small:first-child {
   transform: translateX(8px);

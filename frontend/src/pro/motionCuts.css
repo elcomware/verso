@@ -35,11 +35,11 @@
   padding-inline: 12px;
 }
 .pm-root.pm-root .pm-source-sound button[aria-pressed='true'] {
-  background: #e3f3ee;
-  color: #155c4b;
+  background: var(--pm-green);
+  color: var(--pm-mint);
 }
 .pm-root .pm-source-sound small[role='alert'] {
-  color: #a33f20;
+  color: #ffb094;
 }
 .pm-root .pm-options .pm-cuts {
   gap: 12px;
@@ -162,10 +162,6 @@
     top: 0;
     background: var(--ep);
   }
-}
-.pm-root .pm-ruler:focus-visible {
-  outline: 2px solid #a33f20;
-  outline-offset: -2px;
 }
 .pm-root .pm-cuts .pm-choice {
   display: grid;

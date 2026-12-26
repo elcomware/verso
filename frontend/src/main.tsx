@@ -4,7 +4,7 @@ import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
 import { BrandPanel, PackPanel } from './Kits'
 import { PaintField } from './pro/PaintField'
 import { contrast, neutral, withBrand, type Brand } from './brand'
-import { includesPlan } from './plans'
+import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from './Billing'
 import { revise, stack } from './layers'
 import WindowControls from './WindowControls'
@@ -152,9 +152,8 @@ function Studio() {
     access.explain(reason)
     show('plan')
   }
-  const restricted = (format: string) =>
-    (format === 'mp4' && !includesPlan(access.current, 'Max')) ||
-    (access.current === 'Free' && p.pages.length > 5 && ['zip', 'pdf'].includes(format))
+  const rights=policy(access.current,access.status.matrix)
+  const restricted = (format:string)=>!rights.exportable(format,p.pages.length)
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
@@ -228,6 +227,7 @@ function Studio() {
     }
   }, [drawer, tool, target, p, collection])
   const selectTool = (t: Tool) => {
+    if(t==='Templates'&&!rights.enabled('tool.templates'))return plan('Template gallery · '+rights.unlock('tool.templates'))
     if (t === 'Resize') {
       tell('')
       setTarget({ platform: targetOf(p), format: p.format })
@@ -236,6 +236,7 @@ function Studio() {
     open(true)
   }
   async function switchTo(doc: Project, next?: View) {
+    if(!doc.revision && doc.pages.length>rights.pages && rights.matrix) return plan('Page limit · '+rights.pages)
     try {
       await save()
       replace(doc)
@@ -655,7 +656,7 @@ function Studio() {
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) =>
-    void buildDesign(id, format, locale)
+    !rights.enabled('tool.templates') ? plan('Template gallery · '+rights.unlock('tool.templates')) : void buildDesign(id, format, locale)
       .then(doc => openPro({ ...doc, platform }))
       .catch((e) => notify(errMsg(e)))
   const windows = desktop ? (
@@ -783,7 +784,7 @@ function Studio() {
   }
   if (!ready) return <div className="boot">Opening Social Studio…</div>
   return (
-    <>
+    <PolicyContext.Provider value={rights}>
       {view === 'landing' ? (
         <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
       ) : view === 'canvas' ? (
@@ -820,7 +821,9 @@ function Studio() {
           {panel()}
         </ToolDrawer>
       )}
-      {pick?.online ? (
+      {pick?.online && !rights.enabled('assets.online') ? (
+        <MediaPicker tab="Saved" workspace={workspace} choose={(url,credit)=>{void useImage(url,credit);setPick(null)}} close={()=>setPick(null)} />
+      ) : pick?.online ? (
         <Stock
           initialSource={pick.source}
           initialQuery={pick.query}
@@ -842,7 +845,7 @@ function Studio() {
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner
-          allowAutomatic={includesPlan(access.current, 'Ultimate')}
+          allowAutomatic={rights.enabled('publish.now','Ultimate') || rights.enabled('publish.automatic','Ultimate')}
           close={() => show('')}
           name={p.name}
           editorialNote={editorialNotice(pg, p.locale)}
@@ -878,7 +881,7 @@ function Studio() {
                   onClick={() => {
                     if (restricted(t))
                       return plan(
-                        t === 'mp4'
+                        rights.matrix ? 'Available plans · '+rights.exportPlans(t,p.pages.length)+'. Editable backups remain available.' : t === 'mp4'
                           ? 'Motion export requires Max or Ultimate. You can export still images for free.'
                           : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
                       )
@@ -888,7 +891,7 @@ function Studio() {
                 >
                   {title}
                   <small>
-                    {restricted(t) ? (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
+                    {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
                     {detail}
                   </small>
                 </button>
@@ -907,7 +910,7 @@ function Studio() {
           {note}
         </div>
       )}
-    </>
+    </PolicyContext.Provider>
   )
 }
 createRoot(document.querySelector('#root')!).render(<Studio />)

@@ -1,10 +1,11 @@
+import {usePolicy} from '../Policy'
 import { TypeWarning, GlyphHelp } from './TypeWarning'
 import { fontNames as fonts } from '../glyphs'
 import { VisualObjects } from './VisualObjects'
 import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
 import { PhotoControls, FeatherAction } from './PhotoControls'
-import { pageLimit } from '../plans'
+
 import { ProjectSync } from './ProjectSync'
 import { Cloud } from 'lucide-react'
 import { PaintField } from './PaintField'
@@ -845,6 +846,7 @@ function Inspector({
   )
 }
 export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: boolean }) {
+  const rights=usePolicy()
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
@@ -967,9 +969,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     select(to)
   }
   const append = (copy = false) => {
-    if (p.pages.length >= pageLimit(x.currentPlan))
+    if (p.pages.length >= rights.pages)
       return notify(
-        x.currentPlan !== 'Free'
+        rights.matrix ? 'Page limit · '+rights.pages : x.currentPlan !== 'Free'
           ? 'Each design supports up to 20 pages.'
           : 'Free designs support five pages.',
       )
@@ -1147,7 +1149,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 <Tool title="Browse backgrounds" icon={Images} run={() => openTool('Backgrounds')}>
                   Browse backgrounds
                 </Tool>
-                <VisualObjects page={pg} format={p.format} lang={p.locale} insert={(added) => {
+                {rights.enabled('tool.graphics') ? <VisualObjects page={pg} format={p.format} lang={p.locale} insert={(added) => {
                   const layers = [...stack(pg), ...added]
                   if (!added.length || layers.length > 64) return notify('Free up layers before inserting this graphic.')
                   change({ layers })
@@ -1157,7 +1159,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   a.select(added[added.length - 1].id)
                   setPanel(docked ? '' : 'Layers')
                   if (docked) setInspect(false)
-                }} />
+                }} /> : <small>Insert graphics · {rights.unlock('tool.graphics')}</small>}
               </div>
             ) : (
               <>

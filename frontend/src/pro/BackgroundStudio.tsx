@@ -1,3 +1,4 @@
+import { usePolicy } from '../Policy'
 import { StepControl } from './StepControl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dice5, RefreshCcw, SlidersHorizontal, TriangleAlert } from 'lucide-react'
@@ -86,18 +87,18 @@ function Slider({
     <div className="bg-adjust">
       <span>{name}</span>
       <StepControl name={name} value={value} min={min} max={max} change={set}>
-      <input
-        type="range"
-        aria-label={name}
-        min={min}
-        max={max}
-        step="1"
-        value={value}
-        onPointerDown={() => (gesture.current = Symbol())}
-        onPointerUp={() => (gesture.current = undefined)}
-        onPointerCancel={() => (gesture.current = undefined)}
-        onChange={(e) => set(+e.target.value, gesture.current)}
-      />
+        <input
+          type="range"
+          aria-label={name}
+          min={min}
+          max={max}
+          step="1"
+          value={value}
+          onPointerDown={() => (gesture.current = Symbol())}
+          onPointerUp={() => (gesture.current = undefined)}
+          onPointerCancel={() => (gesture.current = undefined)}
+          onChange={(e) => set(+e.target.value, gesture.current)}
+        />
       </StepControl>
       <output>
         {Math.round(value)}
@@ -109,12 +110,16 @@ function Slider({
 
 function Adjustments(props: Props) {
   const { page, change, format } = props
+  const rights = usePolicy()
   const active = treatment(page, format)
   const local = !!page.artwork?.sizes?.[format]
   const photo = !!(page.picture || page.background)
-  const set = (patch: Partial<Treatment>, group?: symbol) => change(tune(page, format, patch), true, group)
+  const set = (patch: Partial<Treatment>, group?: symbol) =>
+    change(tune(page, format, patch), true, group)
   const index = family(page.style)
   const study = (page.style >= 13 ? studies : detailedStudies)[index]
+  if (!rights.enabled('control.background'))
+    return <small>Adjustments · {rights.unlock('control.background')}</small>
   const right = active.anchor.endsWith('right')
   const top = active.anchor.startsWith('top')
   return (
@@ -146,8 +151,16 @@ function Adjustments(props: Props) {
           </p>
         </details>
       )}
-      <label className="bg-local">
-        <input type="checkbox" checked={local} onChange={() => change(toggleSize(page, format))} />
+      <label
+        className="bg-local"
+        title={rights.enabled('control.size') ? undefined : rights.unlock('control.size')}
+      >
+        <input
+          type="checkbox"
+          disabled={!rights.enabled('control.size')}
+          checked={local}
+          onChange={() => change(toggleSize(page, format))}
+        />
         Adjust only this size ({formats[format][2]})
       </label>
       {photo ? (
@@ -199,15 +212,26 @@ function Adjustments(props: Props) {
             unit="°"
             set={(skew, g) => set({ skew }, g)}
           />
-          <Slider name="Intensity" value={active.intensity} set={(intensity, g) => set({ intensity }, g)} />
+          <Slider
+            name="Intensity"
+            value={active.intensity}
+            set={(intensity, g) => set({ intensity }, g)}
+          />
         </>
       )}
       <Slider name="Text mask" value={active.mask} set={(mask, g) => set({ mask }, g)} />
       {!photo && (
         <div className="bg-seed">
           <span>Seed</span>
-          <StepControl name="Seed" value={active.seed} min={0} max={9999} change={seed=>set({seed})}>
-            <input aria-label="Seed"
+          <StepControl
+            name="Seed"
+            value={active.seed}
+            min={0}
+            max={9999}
+            change={(seed) => set({ seed })}
+          >
+            <input
+              aria-label="Seed"
               type="number"
               min="0"
               max="9999"
@@ -248,6 +272,7 @@ export function BackgroundStudio({
   ...props
 }: Props & { colours: ReactNode; prepare: () => Partial<Page> }) {
   const { page, change, format } = props
+  const rights = usePolicy()
   const photo = !!(page.picture || page.background)
   const [tab, group] = useState(!photo && page.style >= 6 && page.style <= 11 ? 1 : 0)
   const options = treatment(page, format)
@@ -287,6 +312,12 @@ export function BackgroundStudio({
           return (
             <button
               key={style}
+              disabled={style !== 12 && !rights.enabled('background.' + style)}
+              title={
+                style !== 12 && !rights.enabled('background.' + style)
+                  ? rights.unlock('background.' + style)
+                  : undefined
+              }
               aria-pressed={selected}
               className={'tile' + (selected ? ' chosen' : '')}
               onClick={() => pick(style)}
@@ -311,7 +342,7 @@ export function BackgroundStudio({
       <div ref={controls} className="bg-controls">
         {colours}
         {!photo && family(page.style) >= 0 && <Adjustments {...props} />}
-        {!photo && page.style < 6 && (
+        {!photo && page.style < 6 && rights.enabled('control.background') && (
           <Slider
             name="Pattern scale"
             min={50}

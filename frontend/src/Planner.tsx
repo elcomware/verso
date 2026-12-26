@@ -1,3 +1,4 @@
+import { usePolicy } from './Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -109,8 +110,17 @@ async function prepare(image: PlannerProps['image']): Promise<Preview> {
   return { url, bytes, width: thumbnail.naturalWidth, height: thumbnail.naturalHeight }
 }
 
-export default function Planner({ editorialNote, allowAutomatic, close, name, caption, alt, image }: PlannerProps) {
+export default function Planner({
+  editorialNote,
+  allowAutomatic,
+  close,
+  name,
+  caption,
+  alt,
+  image,
+}: PlannerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const rights = usePolicy()
   const snapshot = useRef(image)
   const [preview, setPreview] = useState<Preview>()
   const [previewError, setPreviewError] = useState('')
@@ -188,8 +198,11 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
 
   const selected = channels.filter((channel) => selection.includes(channel.id))
   const connected = selected.filter((channel) => channel.connected && channel.account)
+  const permitsAuto = (id: string) =>
+    allowAutomatic &&
+    rights.enabled(variants[id]?.when || later ? 'publish.automatic' : 'publish.now', 'Ultimate')
   const automatic = connected.filter(
-    (channel) => allowAutomatic && approvals[channel.id] === channel.account,
+    (channel) => permitsAuto(channel.id) && approvals[channel.id] === channel.account,
   )
   const manual = selected.length - automatic.length
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -276,6 +289,20 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
         media: variant?.image ?? preview,
       }
     })
+    for (const { channel, date, auto } of submissions) {
+      if (
+        !rights.enabled('network.' + channel.id) ||
+        (!auto && !rights.enabled('publish.manual')) ||
+        (date && date > now && !rights.enabled('publish.schedule')) ||
+        (approvals[channel.id] && !auto)
+      ) {
+        setNotice({
+          error: true,
+          text: 'Check plan access for ' + channel.name + ' and the chosen delivery time.',
+        })
+        return
+      }
+    }
     if (!name.trim()) {
       setNotice({ error: true, text: 'Name your project before adding a post.' })
       return
@@ -543,6 +570,12 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
                 const channel = channels.find((entry) => entry.id === item.channel)?.name || item.channel
                 const cancellable = item.status === 'manual' || item.status === 'queued'
                 const canMove =
+                  rights.enabled('publish.schedule') &&
+                  rights.enabled('network.' + item.channel) &&
+                  rights.enabled(
+                    item.auto ? 'publish.automatic' : 'publish.manual',
+                    item.auto ? 'Ultimate' : 'Free',
+                  ) &&
                   !item.replacedBy &&
                   (cancellable || item.status === 'failed') &&
                   (!item.auto ||
@@ -745,7 +778,11 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
                 </div>
                 <div className="ep-detail">
                   <h3>{name}</h3>
-                  {editorialNote && <p className="ep-error" role="note">{editorialNote}</p>}
+                  {editorialNote && (
+                    <p className="ep-error" role="note">
+                      {editorialNote}
+                    </p>
+                  )}
                   {preview && (
                     <p className="ep-note">
                       JPEG · {preview.width} × {preview.height} px
@@ -791,6 +828,7 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
                           key={channel.id}
                           type="button"
                           aria-pressed={checked}
+                          disabled={!rights.enabled('network.' + channel.id)}
                           onClick={() => toggle(channel)}
                           title={channel.connected ? channel.account : 'Manual handoff'}
                         >
@@ -844,7 +882,7 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !rights.enabled('publish.schedule')}
                       aria-pressed={later}
                       onClick={() => {
                         setLater(true)
@@ -964,8 +1002,11 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
                 )}
                 {connected.length > 0 && !allowAutomatic && (
                   <p className="ep-note">
-                    Automatic publishing requires Ultimate. You can queue this post and share it
-                    manually.
+                    Automatic publishing requires{' '}
+                    {rights.matrix
+                      ? rights.unlock(later ? 'publish.automatic' : 'publish.now')
+                      : 'Ultimate'}
+                    . Check your plan for other options.
                   </p>
                 )}
                 {connected.length > 0 && allowAutomatic && (
@@ -975,6 +1016,7 @@ export default function Planner({ editorialNote, allowAutomatic, close, name, ca
                       <label key={channel.id}>
                         <input
                           type="checkbox"
+                          disabled={!permitsAuto(channel.id)}
                           checked={approvals[channel.id] === channel.account}
                           onChange={(event) =>
                             setApprovals({

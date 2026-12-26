@@ -1,7 +1,8 @@
+import {usePolicy} from '../Policy'
 import { StepControl } from './StepControl'
 import { CaptionEditor } from './CaptionEditor'
 import { FormatPicker } from './PlatformPicker'
-import { pageLimit } from '../plans'
+
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpFromLine,
@@ -115,6 +116,7 @@ function Slider({
   )
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
+  const rights=usePolicy()
   const { p, edit, notify, select } = x
   const track = p.locale === 'fr' ? p.captionsFr : p.captions
   const [w, h] = formats[p.format],
@@ -132,6 +134,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     [zoom, Z] = useState(1),
     [scale, setScale] = useState(1)
   function open(label: string) {
+    if(label==='Audio'&&!rights.enabled('video.audio'))return notify('Audio · '+rights.unlock('video.audio'))
     play(false)
     showTimelineTools(false)
     setTab(label)
@@ -376,9 +379,9 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     return () => window.removeEventListener('keydown', press)
   })
   function insert(g: Page, option: Motion = defaults) {
-    if (p.pages.length >= pageLimit(x.currentPlan))
+    if (p.pages.length >= rights.pages)
       return notify(
-        x.currentPlan !== 'Free' ? 'Each design supports 20 scenes.' : 'Free designs support five pages.',
+        rights.matrix ? 'Scene limit · '+rights.pages : x.currentPlan !== 'Free' ? 'Each design supports 20 scenes.' : 'Free designs support five pages.',
       )
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, { ...g, timing: option })
@@ -388,7 +391,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     T(starts[i] + pg.duration)
   }
   function split() {
-    if (p.pages.length >= pageLimit(x.currentPlan)) return notify('Scene limit reached.')
+    if (p.pages.length >= rights.pages) return notify('Scene limit reached.')
     const span = m.source ? Math.round(offset * 10) / 10 : Math.round(offset)
     if (span < 1 || span > pg.duration - 1 + 1e-6)
       return notify('Move the playhead at least one second inside the clip.')
@@ -411,6 +414,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     play(false)
     try {
       if (file.type.startsWith('audio/')) {
+        if(!rights.enabled('video.audio'))return notify('Audio · '+rights.unlock('video.audio'))
         play(false)
         await choose(file)
         open('Audio')
@@ -472,9 +476,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const audio = () => {
     play(false)
     open('Audio')
-    if (!sound) show('Choose audio')
+    if (!sound && rights.enabled('video.audio')) show('Choose audio')
   }
   const addSurf = () => {
+    if(!rights.enabled('video.audio'))return notify('Audio · '+rights.unlock('video.audio'))
     play(false)
     show('')
     open('Audio')
@@ -540,7 +545,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     insert({ ...blankPage(pg.brand), picture: url, shade: 0 })
   }
   const browseImages = (online: boolean) => {
-    if (p.pages.length >= pageLimit(x.currentPlan)) return notify('Scene limit reached.')
+    if (p.pages.length >= rights.pages) return notify('Scene limit reached.')
     play(false)
     if (online) x.onlineImage(newImageScene)
     else x.media(newImageScene)
@@ -863,7 +868,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                 <option value="en">English</option>
                 <option value="fr">Français</option>
               </select>
-              <button aria-label="Timed captions" className="cc-entry" onClick={() => show('Timed captions')}>
+              <button disabled={!rights.enabled('video.captions')} title={rights.enabled('video.captions')?undefined:rights.unlock('video.captions')} aria-label="Timed captions"  className="cc-entry" onClick={() => show('Timed captions')}>
                 <strong>CC</strong> Timed captions <span>{track?.cues.length || ''}</span>
               </button>
               </div>
@@ -1234,7 +1239,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               title="Split clip"
               icon={Scissors}
               run={split}
-              disabled={p.pages.length >= pageLimit(x.currentPlan)}
+              disabled={p.pages.length >= rights.pages}
             >
               <span>Split</span>
             </Tool>
@@ -1421,7 +1426,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
         </div>
       </div>
-      {dialog === 'Timed captions' ? (
+      {dialog === 'Timed captions' && rights.enabled('video.captions') ? (
         <CaptionEditor total={duration} width={w} height={h} track={track} language={p.locale}
           close={() => show('')} save={captions => { edit(p.locale==='fr'?{ captionsFr:captions }:{ captions }); show('') }} />
       ) : dialog === 'Choose audio' ? (

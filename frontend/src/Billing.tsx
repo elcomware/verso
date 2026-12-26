@@ -4,7 +4,11 @@ import { studioFetch, projectSyncState, native, desktop, openCheckout, validChec
 import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
 import { PlanList } from './PlanList'
+import { PlanAdmin } from './PlanAdmin'
 type Status = {
+  matrix?: import('./plans').Matrix
+  policyVersion?: number
+  planOwner?: boolean
   accountEnabled?: boolean
   server?: string
   editableServer?: boolean
@@ -106,6 +110,16 @@ export function useAccess() {
       document.removeEventListener('visibilitychange', visible)
     }
   }, [])
+  useEffect(() => {
+    if (!status.expiresAt || status.tier === 'free') return
+    const remaining = Date.parse(status.expiresAt) - Date.now()
+    if (remaining > 2_147_000_000 || !Number.isFinite(remaining)) return
+    const timer = window.setTimeout(
+      () => set((prev) => (prev === status ? { ...prev, tier: 'free' } : prev)),
+      Math.max(0, remaining),
+    )
+    return () => clearTimeout(timer)
+  }, [status])
   // Only an unconfigured private preview can simulate another plan.
   const preview = status.preview && !status.configured && !status.signedIn ? setTrial : undefined
   const current: Plan = preview
@@ -133,6 +147,7 @@ export function PlanButton({ access, open }: { access: Access; open: () => void 
 }
 export function PlanDialog({ access, close, save }: { access: Access; close: () => void; save: Save }) {
   const { status: s, label, check, pending, reason } = access
+  const [admin, manage] = useState(false)
   const [key, write] = useState('')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
@@ -209,10 +224,18 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         {s.configured && s.sandbox && <b>Sandbox</b>}
         {s.expiresAt && <span>Until {new Date(s.expiresAt).toLocaleDateString()}</span>}
       </div>
+      {s.planOwner && (
+        <button className="lineBtn" onClick={() => manage(true)}>
+          Manage plan settings
+        </button>
+      )}
+      {admin && s.planOwner && <PlanAdmin close={() => manage(false)} refresh={() => check()} />}
       {reason && <div>{reason}</div>}
       {access.preview && (
         <>
-          <small>Try a plan for this session. No payment is taken. Existing designs stay editable.</small>
+          <small>
+            Try a plan for this session. No payment is taken. Existing designs stay editable.
+          </small>
           <PlanList compact current={access.current} preview={access.preview} />
         </>
       )}
@@ -374,7 +397,10 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       )}
       {s.error && <p role="alert">{s.error}</p>}
       {!access.preview && <PlanList compact current={access.current} />}
-      <small>Automatic posting requires a supported connection, approval and a running host. You can always export an editable backup.</small>
+      <small>
+        Automatic posting requires a supported connection, approval and a running host. You can always
+        export an editable backup.
+      </small>
       {s.configured && direct && (!s.accountEnabled || s.signedIn) && (
         <>
           {!s.activated && !s.sandbox && s.checkout && validCheckout(s.checkout) && (

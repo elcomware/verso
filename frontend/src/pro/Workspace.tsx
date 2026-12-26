@@ -1,3 +1,4 @@
+import {usePolicy} from '../Policy'
 import './creation.css'
 import { FilmStarters } from './FilmStarters'
 import { PlanList } from '../PlanList'
@@ -148,6 +149,7 @@ function useStored<T>(key: string, def: T) {
   return [value, write] as const
 }
 export function Workspace(x: WorkProps) {
+  const rights=usePolicy()
   const { p, kits, view, go, workspace, open, windows, notify, start, currentPlan } = x
   const look = useWorkspaceLook(workspace)
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
@@ -437,11 +439,11 @@ export function Workspace(x: WorkProps) {
               </nav>
             </header>
           )}
-          {galleryOpen && <Templates {...common} />}
+          {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>Template gallery · {rights.unlock('tool.templates')}</p>)}
           {view === 'videos' && <FilmStarters open={x.newVideo} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && (
-            <Agenda allowAutomatic={x.currentPlan === 'Ultimate'} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
+            <Agenda allowAutomatic={rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}
@@ -1169,6 +1171,7 @@ function Settings({
     [draft, N] = useState(''),
     [image, I] = useState(''),
     [busy, B] = useState(false)
+  const currentRights=usePolicy()
   const status = x.accountStatus
   const access = x.currentPlan + (x.previewPlan ? ' preview' : ' plan')
   const accountLabel = status.signedIn ? 'Manage account' : 'Sign in'
@@ -1334,7 +1337,7 @@ function Settings({
               <p>
                 {x.previewPlan
                   ? 'Try each plan for this session, without a purchase. You can switch back at any time.'
-                  : benefits[x.currentPlan].features.join(' · ')}
+                  : currentRights.rules ? currentRights.pages+' pages per design · '+currentRights.rules.projects+' synced projects · '+currentRights.rules.queue+' pending deliveries' : benefits[x.currentPlan].features.join(' · ')}
               </p>
               <button className="sb" onClick={x.account}>
                 <CreditCard /> Plan details

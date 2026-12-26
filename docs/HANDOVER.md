@@ -11,9 +11,9 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 
 ## Next phase · annual plans and the private Elcomware pack
 
-Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) before implementing. These are planned changes. The old one-time offer and price comparisons are historical. The existing M24 checkout blocker and M25 device review remain open.
+Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) before implementing. M27 is in engineering review. The old one-time offer and price comparisons are historical. The existing M24 checkout blocker and M25 device review remain open.
 
-1. Begin M27 with a tested path from the owner's plan settings to an editor control and a server-side posting decision. Extend the same policy to every plan gate. Compare `frontend/src/plans.ts` with `internal/plans`, `internal/accounts/freemius.go` and `internal/billing/catalog.go`.
+1. Read [owner settings](plan-policy.md) before modifying plan capabilities. M27 now uses the account host for the matrix, annual mappings and revision history. All 40 local browser suites, 34 frontend unit tests, server race tests, commercial tests and vet passed across the implementation checkpoints. The account suite covers a policy change and rollback at five widths. No real purchase, provider delivery or physical device was used. Prices and plan contents still require review.
 2. Complete the creative work in M28 and the optional private pack in M29. Keep one Social Studio product. Audit bundled assets before extracting private branding and protect existing project rendering.
 3. Implement M30–M31 using fixtures first. The [Freemius adapter](freemius-adapter.md) describes today's limited pilot. Keep private builds free from live checkout. Complete cross-device media and screen checks in M32–M33, then continue through all remaining baseline stories and outstanding review gates.
 4. Record evidence one task at a time in `docs/backlog.json`. Regenerate with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`. Preserve the distribution hold and local verification below.
@@ -38,7 +38,7 @@ Use the Openverse API directly through the Go media service. Surface per-source 
 
 The optional project platform is a design target. Never infer a publishing account from it. Preserve old files without this field. Keep draft changes outside the saved document until Apply and maintain the shared history across canvas and motion.
 
-Next continue the command audit and native acceptance work under EW-113, EW-115 and UX-11. Track the hardware and commercial gates separately. Follow up on EW-022 custom dimensions and dated platform rules, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all 28 suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
+Next continue the command audit and native acceptance work under EW-113, EW-115 and UX-11. Track the hardware and commercial gates separately. Follow up on EW-022 custom dimensions and dated platform rules, EW-085 reviewer permissions and UX-10 provider entitlements. Keep deployment and checkout private and disabled until explicitly authorised. Run all 40 suites in packaging/acceptance.sh with separate profiles and update the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
 
 ## Historical private alpha.4 checkpoint
 

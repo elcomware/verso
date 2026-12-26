@@ -1,3 +1,4 @@
+import {usePolicy} from '../Policy'
 import { useMemo, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import type { Format, Locale, Page } from '../model'
@@ -15,12 +16,13 @@ export function EditorialLayouts({
   term: string
   apply: (page: Page) => void
 }) {
+  const rights=usePolicy()
   const [light, setLight] = useState(true)
   const cards = useMemo(
     () => editorialMatches(term).map((c) => ({ c, p: editorialPage(c, format, light) })),
     [term, format, light],
   )
-  if (!cards.length) return null
+  if (!cards.length||!rights.enabled('collection.editorial')||!rights.enabled('tool.templates')) return null
   const fr = locale === 'fr'
   return (
     <section className="editorial-set" aria-label={fr ? 'Campagnes' : 'Editorial layouts'}>

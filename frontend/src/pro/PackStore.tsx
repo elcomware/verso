@@ -1,3 +1,4 @@
+import { usePolicy } from '../Policy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -15,7 +16,14 @@ import { mix } from '../brand'
 import { plans, type Plan } from '../plans'
 import { Preview } from '../Preview'
 import { Dialog } from './UI'
-import { canUse, packs, packAssets, packProject, type PackAsset, type Collection } from './guidedProjects'
+import {
+  canUse,
+  packs,
+  packAssets,
+  packProject,
+  type PackAsset,
+  type Collection,
+} from './guidedProjects'
 import { PackOffers } from './PackOffers'
 import './packStore.css'
 
@@ -154,18 +162,19 @@ function PackDialog({
   initial: PackAsset
   close: () => void
 }) {
+  const rights = usePolicy()
   const [asset, select] = useState(initial)
   const [index, page] = useState(0)
   const design = useMemo(() => packProject(item, asset), [item, asset])
   const [w, h] = formats[design.format],
     total = design.pages.length
-  const allowed = canUse(item, currentPlan)
+  const allowed = canUse(item, currentPlan, rights.matrix)
   const active = shelf.installed.includes(item.name),
     saved = shelf.saved.includes(item.name)
   const [replaceDraft, confirm] = useState<string>()
   const target = asset === 'Carousel' ? 'quick' : asset === 'Infographic' ? 'info' : undefined
   function start() {
-    if (!canUse(item, currentPlan)) {
+    if (!canUse(item, currentPlan, rights.matrix)) {
       close()
       plan()
       return
@@ -185,7 +194,11 @@ function PackDialog({
           <Preview p={design.pages[index]} format={design.format} scale={0.52} />
           {total > 1 && (
             <div className="pk-flip">
-              <button aria-label="Previous preview" disabled={index === 0} onClick={() => page(index - 1)}>
+              <button
+                aria-label="Previous preview"
+                disabled={index === 0}
+                onClick={() => page(index - 1)}
+              >
                 <ChevronLeft />
               </button>
               <span aria-live="polite">
@@ -237,7 +250,8 @@ function PackDialog({
           {replaceDraft && allowed ? (
             <div className="pk-confirm">
               <p role="alert">
-                Replace your edited draft “{replaceDraft}” in {place}? Saved projects will stay as they are.
+                Replace your edited draft “{replaceDraft}” in {place}? Saved projects will stay as they
+                are.
               </p>
               <div className="pk-actions">
                 <button className="sb" onClick={() => confirm(undefined)}>
@@ -258,7 +272,8 @@ function PackDialog({
                 <button
                   className="sb"
                   onClick={() => {
-                    if (active || canUse(item, currentPlan)) shelf.toggle(item.name, 'install')
+                    if (active || canUse(item, currentPlan, rights.matrix))
+                      shelf.toggle(item.name, 'install')
                   }}
                 >
                   {active ? <Check /> : <Download />}
@@ -271,12 +286,14 @@ function PackDialog({
           <div className="pk-rights">
             <strong>
               {allowed
-                ? item.plan === 'Free'
+                ? canUse(item, 'Free', rights.matrix)
                   ? 'Free to use'
                   : previewPlan
                     ? 'Available in your ' + currentPlan + ' preview'
                     : 'Included in your ' + currentPlan + ' plan'
-                : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
+                : rights.matrix
+                  ? 'Available plans · ' + rights.unlock('pack.' + item.name)
+                  : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
             </strong>
             {active
               ? allowed
@@ -298,6 +315,7 @@ function PackDialog({
   )
 }
 export function PackStore(props: Props) {
+  const rights = usePolicy()
   const { shelf, currentPlan } = props
   const [section, go] = useState<(typeof shelves)[number]>('All packs')
   const [tier, plan] = useState('All plans')
@@ -310,7 +328,8 @@ export function PackStore(props: Props) {
   const results = packs.filter(
     (p) =>
       (!selected || selected.includes(p.name)) &&
-      (tier === 'All plans' || p.plan === tier) &&
+      (tier === 'All plans' ||
+        (rights.matrix ? canUse(p, tier as Plan, rights.matrix) : p.plan === tier)) &&
       (sector === 'All industries' || p.sector === sector) &&
       [p.name, industryName(p.sector), p.topic, p.title, p.brand, p.guide, ...p.copy]
         .join(' ')
@@ -319,7 +338,10 @@ export function PackStore(props: Props) {
   )
   if (sort === 'A to Z') results.sort((a, b) => a.name.localeCompare(b.name))
   if (sort === 'Included first')
-    results.sort((a, b) => Number(canUse(b, currentPlan)) - Number(canUse(a, currentPlan)))
+    results.sort(
+      (a, b) =>
+        Number(canUse(b, currentPlan, rights.matrix)) - Number(canUse(a, currentPlan, rights.matrix)),
+    )
   const filtered = tier !== 'All plans' || sector !== 'All industries' || !!query
   function clear() {
     search('')
@@ -363,7 +385,12 @@ export function PackStore(props: Props) {
             onChange={(e) => search(e.target.value)}
           />
         </label>
-        <Filter label="Industry" value={sector} options={['All industries', ...industries]} pick={industry} />
+        <Filter
+          label="Industry"
+          value={sector}
+          options={['All industries', ...industries]}
+          pick={industry}
+        />
         <Filter label="Plan" value={tier} options={['All plans', ...plans]} pick={plan} />
         <Filter
           label="Sort packs"
@@ -387,7 +414,7 @@ export function PackStore(props: Props) {
       </div>
       <div className="pk-grid">
         {results.map((p) => {
-          const allowed = canUse(p, currentPlan)
+          const allowed = canUse(p, currentPlan, rights.matrix)
           const installed = shelf.installed.includes(p.name)
           const saved = shelf.saved.includes(p.name)
           return (
@@ -398,7 +425,7 @@ export function PackStore(props: Props) {
                   <b>{p.name}</b>
                   <span className={'pk-tier ' + p.plan}>
                     {!allowed && <LockKeyhole />}
-                    {p.plan}
+                    {rights.matrix ? rights.unlock('pack.' + p.name) : p.plan}
                   </span>
                 </span>
                 <small>

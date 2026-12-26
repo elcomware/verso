@@ -1,8 +1,12 @@
 package accounts
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"github.com/elcomware/social-studio/internal/project"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -102,4 +106,41 @@ func TestPolicyValidation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestProjectQuotaAfterDowngrade(t *testing.T) {
+	f := setup(t)
+	u := f.login("alice@example.org", "test")
+	save := func(id string, pages, revision, want int) {
+		t.Helper()
+		doc := project.Project{ID: id, Schema: 2, Name: "Quota", Locale: "fr", Format: "portrait"}
+		for i := range pages {
+			doc.Pages = append(doc.Pages, project.Page{ID: fmt.Sprintf("p%d", i), Duration: 5, Zoom: 100, Size: 82, Align: "left", Logo: "none", Accent: "silver"})
+		}
+		raw, _ := json.Marshal(doc)
+		req := httptest.NewRequest("PUT", "/v1/projects/"+id, bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("If-Match", strconv.Itoa(revision))
+		req.Header.Set("Authorization", "Bearer "+u.Token)
+		w := httptest.NewRecorder()
+		f.s.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("got %v, want %v: %s", w.Code, want, w.Body.String())
+		}
+	}
+	save("one", 6, 0, 403)
+	f.call("activate", u.Token, `{"key":"test-purchase"}`, 200)
+	save("one", 7, 0, 200)
+	f.call("deactivate", u.Token, "{}", 200)
+	save("one", 7, 1, 200)
+	save("one", 8, 2, 403)
+	save("one", 6, 2, 200)
+	p := plans.Default()
+	p.Matrix[plans.Free]["projects"] = 1
+	raw, _ := json.Marshal(p)
+	if _, err := f.s.db.Exec("INSERT INTO plan_revisions VALUES(2,'fixture','',0,'[]',?)", raw); err != nil {
+		t.Fatal(err)
+	}
+	save("two", 1, 0, 403)
+	save("one", 5, 3, 200)
 }

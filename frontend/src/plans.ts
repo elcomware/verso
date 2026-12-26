@@ -16,7 +16,9 @@ export function planName(tier: unknown): Plan {
 }
 export const includesPlan = (current: Plan, minimum: Plan) =>
   plans.indexOf(current) >= plans.indexOf(minimum)
-export const pageLimit = (current: Plan) => (current === 'Free' ? 5 : 20)
+export type Matrix = Record<string, Record<string, number>>
+export const pageLimit = (current: Plan, matrix?: Matrix) =>
+  matrix?.[current.toLowerCase()]?.pages ?? (current === 'Free' ? 5 : 20)
 export const benefits: Record<Plan, { purpose: string; features: string[] }> = {
   Free: {
     purpose: 'Create everyday posts',

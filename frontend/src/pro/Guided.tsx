@@ -1,4 +1,5 @@
-import { pageLimit, type Plan } from '../plans'
+import {usePolicy} from '../Policy'
+import { type Plan } from '../plans'
 import { pickedCredit } from './mediaStore'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
@@ -193,6 +194,7 @@ function Workspace({
   plan,
   templates,
 }: Props) {
+  const rights=usePolicy()
   const info = mode === 'info',
     key = workspace ? 'social-studio-guided-v1-' + workspace : undefined
   const [kind, type] = useState<Procedure>('Steps')
@@ -246,9 +248,9 @@ function Workspace({
   const pick = Math.min(page, project.pages.length - 1)
   const size = formats[format]
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
-  const ready = canUse(pack, currentPlan)
+  const ready = canUse(pack, currentPlan,rights.matrix)
   const issue = !ready
-    ? 'This style requires ' + pack.plan + '.'
+    ? 'This style requires ' + (rights.matrix?rights.unlock('pack.'+pack.name):pack.plan) + '.'
     : !title.trim()
       ? 'Add a title.'
       : rows.some((r) => !r.label.trim())
@@ -313,7 +315,7 @@ function Workspace({
       return
     }
     const result = deck === usesDeck ? project : materialize(design, deck)
-    if (result.pages.length > pageLimit(currentPlan)) {
+    if (result.pages.length > rights.pages) {
       plan()
       return
     }
@@ -368,7 +370,7 @@ function Workspace({
   }
   const exportNow = async (kind: string) => {
     if (issue || busy) return
-    if (project.pages.length > pageLimit(currentPlan) && ['pdf', 'zip'].includes(kind)) {
+    if (!rights.exportable(kind,project.pages.length)) {
       close()
       plan()
       return
@@ -474,11 +476,11 @@ function Workspace({
       value={pack.name}
       values={catalog.map((p) => p.name)}
       pinned={shelf.installed.filter((name) =>
-        catalog.some((p) => p.name === name && canUse(p, currentPlan)),
+        catalog.some((p) => p.name === name && canUse(p, currentPlan,rights.matrix)),
       )}
       pick={(s) => {
         const p = catalog.find((x) => x.name === s)!
-        if (!canUse(p, currentPlan)) plan()
+        if (!canUse(p, currentPlan,rights.matrix)) plan()
         else patch({ collection: s, custom: '', credit: '' })
       }}
       icon={<img src={cover} alt="" />}

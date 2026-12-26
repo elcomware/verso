@@ -282,7 +282,8 @@ export function shot(pack: Collection, index: number) {
   const image = pack.images[index % pack.images.length]
   return pack.sector === 'Technology' ? technologyArt(image) : photos[image][1]
 }
-export function canUse(pack: Collection, current: Plan) {
+export function canUse(pack: Collection, current: Plan,matrix?:import('../plans').Matrix) {
+  if(matrix && packs.some(p=>p.name===pack.name))return matrix[current.toLowerCase()]?.['pack.'+pack.name]===1
   return includesPlan(current, pack.plan)
 }
 

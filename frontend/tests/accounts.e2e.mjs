@@ -90,17 +90,21 @@ function build(name, ...args) {
   return bin
 }
 
-async function launch(bin, name, origin) {
+async function launch(bin, name, origin, ownerID = '', reuse = '') {
   const socket = createServer()
   socket.listen(0, '127.0.0.1')
   await once(socket, 'listening')
-  const port = String(socket.address().port)
+  const port = reuse || String(socket.address().port)
   await new Promise((resolve) => socket.close(resolve))
   const host = '127.0.0.1:' + port
   const url = 'http://' + host
   const env = origin
     ? { STUDIO_ACCOUNT_URL: origin }
-    : { STUDIO_FREEMIUS_SANDBOX: 'true', STUDIO_ACCOUNTS_DEV_OUTBOX: outbox }
+    : {
+        STUDIO_FREEMIUS_SANDBOX: 'true',
+        STUDIO_ACCOUNTS_DEV_OUTBOX: outbox,
+        STUDIO_ACCOUNTS_PLAN_OWNER_ID: ownerID,
+      }
   const listener = origin ? ['-port', port] : ['-listen', host]
   const server = spawn(bin, ['-data', join(home, name), ...listener], {
     env: { ...clean, ...env },
@@ -279,6 +283,116 @@ async function testProjectHandoff(desktop, phone) {
   console.log('Consent cancellation, opt-in, mobile to desktop edits and return sync passed.')
 }
 
+async function testPolicy(page, host, accounts, ownerID) {
+  if (process.env.STUDIO_RESULTS) await mkdir(process.env.STUDIO_RESULTS, { recursive: true })
+  const central = children[0]
+  const end = once(central, 'exit')
+  central.kill('SIGINT')
+  await end
+  await launch(accounts, 'central', undefined, ownerID, new URL(host).port)
+  await page.reload()
+  await plan(page)
+  const manage = () => button(page, 'Manage plan settings').click()
+  await manage()
+  const admin = page.locator('.policy-admin')
+  const click = (name) => button(admin, name).click()
+  const setting = (name) => admin.getByLabel('Free · ' + name, { exact: true })
+  await setting('Size overrides').waitFor()
+  for (const width of [320, 390, 768, 1360, 1920]) {
+    await page.setViewportSize({ width, height: width < 500 ? 640 : 850 })
+    if (width === 320) await click('FR')
+    for (const tab of await admin.locator('nav button').all()) {
+      await tab.click()
+      assert.ok(
+        await admin.evaluate((d) =>
+          [d, d.querySelector('section')].every((n) => n.scrollWidth <= n.clientWidth + 1),
+        ),
+        'admin overflow at ' + width,
+      )
+    }
+    await admin.locator('nav button').first().click()
+    assert.equal(
+      await admin
+        .locator('nav button[aria-pressed=true]')
+        .evaluate(async (b) => {
+          await Promise.all(b.getAnimations().map(animation=>animation.finished))
+          return getComputedStyle(b).backgroundColor
+        }),
+      'rgb(32, 34, 38)',
+    )
+    if (process.env.STUDIO_RESULTS)
+      await page.screenshot({ path: join(process.env.STUDIO_RESULTS, 'policy-' + width + '.png') })
+    if (width === 320) await click('EN')
+  }
+  await setting('Size overrides').uncheck()
+  await click('Publishing')
+  await setting('LinkedIn').uncheck()
+  await click('Limits')
+  await setting('Pages per design').fill('4')
+  await click('Review changes')
+  await admin.getByRole('alert').waitFor()
+  await setting('Pages per design').fill('6')
+  await click('Packs')
+  await setting('Campus life').check()
+  await click('Annual offers')
+  await click('Add mapping')
+  for (const [label, value] of [
+    ['Product ID', '40'],
+    ['Plan ID', '41'],
+    ['Price ID', '42'],
+    ['Annual total in minor units', '1200'],
+    ['Currency', 'USD'],
+  ]) {
+    await admin.getByLabel(label, { exact: true }).fill(value)
+  }
+  await click('Review changes')
+  await admin.getByText(/Free · LinkedIn · On → Off/).waitFor()
+  assert.equal((await snapshot(page, 'account/policy')).version, 1)
+  const publish = async (version) => {
+    assert.ok(await button(admin, 'Publish changes').isDisabled())
+    await admin.getByRole('checkbox').check()
+    await click('Publish changes')
+    await admin.getByText('Published version ' + version, { exact: true }).waitFor()
+    await click('Close settings')
+    await page.getByTitle('Close plan').click()
+  }
+  await publish(2)
+  const base = new URL('/api/', page.url())
+  const job = async () => {
+    const identity = await page.request.get(new URL('billing', base).href)
+    const { matrix, checkout, offers } = await identity.json()
+    assert.ok(!checkout && !offers)
+    const image = await page.evaluate(() => document.createElement('canvas').toDataURL())
+    const res = await page.request.post(new URL('deliveries', base).href, {
+      headers: { [header]: identity.headers()[header] },
+      data: { id: 'fixture', channel: 'linkedin', project: 'Policy test', image, auto: false },
+    })
+    return [res.status(), matrix.free['pack.Campus life']]
+  }
+  assert.deepEqual(await job(), [403, 1])
+  await route(page, 'canvas')
+  await button(page, 'Backgrounds').click()
+  await button(page, 'Soft').click()
+  await button(page, 'Fold').click()
+  const local = page.locator('.bg-local input')
+  await local.waitFor()
+  assert.ok(await local.isDisabled())
+  await page.keyboard.press('Escape')
+  await plan(page)
+  await manage()
+  await click('History')
+  await click('Restore v1')
+  await publish(3)
+  assert.deepEqual(await job(), [200, 0])
+  await route(page, 'canvas')
+  await button(page, 'Backgrounds').click()
+  await local.waitFor()
+  assert.ok(await local.isEnabled())
+  console.log(
+    'M27 owner policy from review to editor, queue refusal, manual handoff and rollback passed.',
+  )
+}
+
 let browser
 try {
   const accounts = build('accounts', './cmd/accounts')
@@ -347,6 +461,7 @@ try {
   await restored.locator('.ws-settings').waitFor()
   assert.deepEqual(await snapshot(restored, 'kits'), previous)
   console.log('EW-119 opt-in device transfer, service restart, second-user and guest isolation passed.')
+  await testPolicy(desktop, origin, accounts, account)
   assert.deepEqual(errors, [])
   console.log(
     'Two local clients, one account, profile isolation, separate sign-out and stale-tab recovery passed.',

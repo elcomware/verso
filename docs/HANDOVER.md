@@ -24,6 +24,10 @@ Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) be
 
 ## SS3 recovery · 26 December 2026
 
+**Latest engineering tests.** [Kit versions](kits.md) are local to each profile. The new brand-manager role approves kit snapshots without acquiring scheduling or posting rights. [Video editor contrast](https://github.com/elcomware/social-studio/commit/5a00e8fdf76f4bf0f1aba9dd088b413a6c1bdcd4) passed eight layouts. The [Linux video test](../packaging/linux-video.py) verified 450 frames twice, timed caption boundaries and cleanup on cancellation. [Measurements](performance.md) flag slow startup, high memory use, editing and dragging. Investigate desktop frame transfer cost separately.
+
+All 69 named acceptance suites have a passing run across the SS3 changes, including reruns after correcting clip, layout, sharing and stale-tab tests. These were separate runs on evolving private source. No single final release run or physical phone result is implied. On the integrated frontend, 71 Node tests, the production build, Go module verification, server vet and race tests, commercial server and pure-Go desktop tests passed. No real billing, account linkage or posting occurred.
+
 [59968c41](https://github.com/elcomware/social-studio/commit/59968c41be3803f67f5533b8cee88a13680a077c) passed scheduled approval and receipt tests for LinkedIn organisations and Facebook Pages using in-memory responses. Keep every route disabled. [76f1c503](https://github.com/elcomware/social-studio/commit/76f1c503fe657347f8a7c88cc77fc4bba88b18c7) includes the photo and industry fixes. Keep EW-020 and EW-125 open for native comparison. Continue local approved kit history and the desktop encoder fallback.
 
 [Mobile source 0dcbd3e7](https://github.com/elcomware/social-studio/commit/0dcbd3e703676dbc4b3209b84819d43309ae0c00) passed the Wails phone simulation and native adapter tests. The async share API confirms a request only. Native Linux results and the reusable isolated display runner are in [native.md](native.md). Keep the remaining physical and cross-platform checks open.
@@ -40,9 +44,9 @@ Continue physical sharing checks and the EW-100, EW-113, EW-115 and UX-11 keyboa
 
 **Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
-Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 82 passed engineering acceptance, 25 remain in the backlog, 19 require review and 9 are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 83 passed engineering acceptance, 21 remain in the backlog, 22 require review and 9 are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 
-**Desktop video measurement.** The [Linux probe](desktop-encoder.md) runs against a locally installed FFmpeg using synthetic content. EW-034 integration and codec distribution review remain open.
+**Desktop video.** The [Linux fallback](desktop-encoder.md) needs a separately installed encoder and supports only silent, constant-rate projects. Keep performance, cross-platform installation and distribution rights in review.
 
 **Guest browser recovery.** From Project options → Offline drafts, select Save and open offline copy while connected. Bookmark the opened page. The browser saves an independent copy on this profile. Anyone sharing the profile can reopen it. Use the portable backup action to bring edits back through Projects. Reconnection never merges the two versions. Account profiles and installed apps keep their existing storage. See the [browser recovery checks](screen-audit.md#browser-drafts) for limitations.
 

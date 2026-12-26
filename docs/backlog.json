@@ -660,9 +660,9 @@
       "points": 5,
       "dependencies": "EW-005, EW-031",
       "acceptance": "Install the matching FFmpeg pack per desktop. Encode 450 frames as a 15-second vertical MP4. Stills remain usable with the encoder absent.",
-      "status": "Backlog",
-      "evidence": "Isolated Linux x64 adapter used the host encoder to write 450 portrait frames at 1080 × 1920 and 30 fps. Decoded exactly 15 seconds. Desktop pack installation, Wails integration and cross-platform fallback are pending.",
-      "verification": "internal/adapters/ffmpeg/probe_linux_test.go TestDesktopRestart and docs/desktop-encoder.md"
+      "status": "Review",
+      "evidence": "The Wails desktop editor now uses a local FFmpeg executable for silent, fixed-rate projects when WebCodecs cannot encode H.264. No codec is bundled. Optional encoder installation and distribution approval are open.",
+      "verification": "The Linux Xvfb GTK run produced two 15 s 1080 × 1920 30 fps videos with 450 ordered frame timestamps each. The desktop-video simulation covered missing encoders. Other systems and required distribution decisions remain open."
     },
     {
       "id": "EW-035",
@@ -674,9 +674,9 @@
       "points": 5,
       "dependencies": "EW-032, EW-034",
       "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems.",
-      "status": "Backlog",
-      "evidence": "Linux x64 synthetic job cancelled after 225 writes. Prior target survived, temporary output was removed and the retry passed all 450 markers and timestamps. Reference colours passed around both loop boundaries and at the endpoints. A second system and full editor integration remain pending.",
-      "verification": "internal/adapters/ffmpeg/probe_linux_test.go TestDesktopRestart and docs/desktop-encoder.md"
+      "status": "Review",
+      "evidence": "GTK picker cancellation, mid-render abort, cleanup, saved-project preservation and successful retry passed on Linux. A second desktop OS and broader colour and transition checks remain open.",
+      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md."
     },
     {
       "id": "EW-036",
@@ -758,8 +758,9 @@
       "points": 5,
       "dependencies": "EW-030, EW-035, EW-038, EW-039",
       "acceptance": "Record start time, RAM, edit latency, PNG, PDF and video timings by device. Compare against budgets and retest regressions.",
-      "status": "Backlog",
-      "evidence": "No device-by-device measurements against the agreed performance budgets."
+      "status": "Review",
+      "evidence": "Browser measurements and a laptop retest are recorded in docs/performance.md. Start, memory, editing and drag budgets are missed on this shared host. Physical device targets and optimisation remain open.",
+      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback."
     },
     {
       "id": "EW-042",
@@ -1004,8 +1005,9 @@
       "points": 3,
       "dependencies": "EW-029, EW-054",
       "acceptance": "Only brand managers publish new kit versions. Existing projects retain old versions, preview differences and can revert a migration.",
-      "status": "Backlog",
-      "evidence": "No role-controlled kit releases or reversible migrations."
+      "status": "Done",
+      "evidence": "EW-059 passes within the personal workspace. Only brand managers approve immutable local kit versions. Draft and project defaults are unchanged. A signed-in editor can compare fields and previews, apply one page and undo or reapply an earlier version. Approval does not grant posting rights.",
+      "verification": "Go race tests covered immutable snapshots, workspace upgrade, revocation and action enforcement. The 360 px workspace-actions test approved two versions and checked a page change, undo, restart and prior version. Brand locks and guest defaults passed in brand-guards and kits."
     },
     {
       "id": "EW-060",
@@ -2225,13 +2227,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 25,
+        "Backlog": 21,
         "Active": 0,
-        "Review": 19,
+        "Review": 22,
         "Blocked": 9,
-        "Done": 82
+        "Done": 83
       },
-      "donePoints": 352
+      "donePoints": 355
     },
     "beforeLinux": {
       "sprints": 27,

@@ -1,0 +1,15 @@
+/build/
+/bin/
+/.task/
+*.syso
+/frontend/node_modules/
+/frontend/dist/
+/frontend/playwright-report/
+/frontend/test-results/
+*.db*
+*.log
+.env*
+.DS_Store
+*.keystore
+*.p12
+*.mobileprovision

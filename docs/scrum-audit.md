@@ -1,6 +1,6 @@
 # Social Studio Scrum audit
 
-**26 December 2026 · 1.0.0-alpha.1 baseline and subsequent work**
+**26 December 2026 · 1.0.0-alpha.3 in development**
 
 **The original plan is unfinished.** At [3ae5347](https://github.com/elcomware/social-studio/tree/3ae5347), 44 stories had partial implementations. The brand inventory was ready for review. No story or sprint had documented team acceptance. The editor can produce real files, but none of the six release targets has passed its full alpha checklist.
 
@@ -8,10 +8,13 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Foundation audit · EW-001–090 | 18 | 90 | 382 | 45 | 44 | 1 | 0 | 0 |
 | Subsequent editor work · EW-091–100 | 2 | 10 | 42 | 1 | 8 | 1 | 0 | 0 |
-| Commercial milestone · EW-101–110 | 2 | 10 | 44 | 6 | 3 | 1 | 0 | 0 |
-| **Revised plan** | **22** | **110** | **468** | **52** | **55** | **3** | **0** | **0** |
+| Commercial milestone · EW-101–110 | 2 | 10 | 44 | 5 | 4 | 1 | 0 | 0 |
+| Public edition · EW-111–135 | 5 | 25 | 107 | 11 | 14 | 0 | 0 | 0 |
+| **Revised plan** | **27** | **135** | **575** | **62** | **70** | **3** | **0** | **0** |
 
-These are two-week sprint estimates. **Active** includes partial work found across the repository. **Review** means evidence is ready for a decision. **Done** requires all stated checks and team confirmation. The completion percentage measures signed-off stories. It cannot estimate how much engineering time remains.
+The previous 22 sprints retain their 110 stories and 468 points. Before this revision, 52 were in backlog, 55 active and three in review. EW-106 moved to Active for shared account work. S21–25 add 107 points. At two weeks each the full plan spans 54 forecast weeks. Reforecast from accepted work.
+
+**Active** includes partial work found across the repository. **Review** means evidence is ready for a decision. **Done** requires all stated checks and team confirmation. The completion percentage measures signed-off stories. It cannot estimate how much engineering time remains.
 
 ## Evidence and gaps at 3ae5347
 
@@ -38,9 +41,9 @@ Existing S03 and S04 checks still cover grouping, snapping, brand limits and the
 The editor and foundation estimates remain at 20 sprints, 100 stories and 424 points. Two additional sprints cover the [proposed Free and Pro plans](monetization.md). Pro pricing of $9 monthly or $90 yearly awaits approval. Team sales remain outside this milestone.
 
 - **S19 · EW-101–105 · 21 points.** Review the offer and payout route. The [Go billing adapter](../internal/billing) supports activation per installation. The alpha now implements editor limits and server-side automatic posting checks. Mock tests passed. Keep pilot access open until configured. Test sandbox purchases, device transfer, page limits, MP4, expiry and scheduled delivery using simulated social accounts. Preserve existing work after a downgrade.
-- **S20 · EW-106–110 · 23 points.** Link a verified purchase to one account, reconcile Freemius events and restore Apple and Google purchases. Check that a creator can move between all six targets without a second charge. Record each store decision separately.
+- **S20 · EW-106–110 · 23 points.** EW-106 now covers email-code sign-in through the shared Go service. Link one verified Freemius purchase to one creator. Reject duplicate claims, expired codes and reused codes. Test restored Pro access on Linux, Windows, macOS, web, Android and iOS without a second charge. Switch users and sign out. Check offline recovery, renewal, cancellation through the paid term and refunds. Test Apple and Google restores separately. Record each store decision. Keep project sync opt-in.
 
-**No paid launch has been approved.** Freemius sandbox checkout, payouts, shared identity and store purchases remain unverified. A local activation cannot establish cross-device access. Keep live payments off during pilot testing.
+**No paid launch has been approved.** Freemius sandbox checkout, payouts, cross-device access on all six targets and store purchases remain unverified. A local activation cannot establish cross-device access. Keep live payments off during pilot testing.
 
 ## How to close the next review
 
@@ -48,14 +51,16 @@ The editor and foundation estimates remain at 20 sprints, 100 stories and 424 po
 2. In the [workbook](Elcomware-Social-Studio-Backlog.xlsx), change **Backlog** statuses as tests pass. Record the build, device, evidence and reviewer in **Alpha** and **Desktop** using the [native test guide](native.md). Record each sprint decision in **Reviews**.
 3. Keep [publishing](publishing.md) simulations separate from live access. Only an authorised trial with a matching account, receipt and named reviewer can verify a live route.
 
-## Additional public-edition work for refinement
+## Public edition delivery
 
-These items supplement the 110 estimated stories. They have no assigned points or delivery dates yet. The product specification's page 20 records the request. The table below updates the implementation evidence.
+[Specification page 20](Elcomware-Social-Studio-Specification.pdf#page=20) and the workbook now include all five sprints. The new stories build on S02A–B for direct editing and S20 for account access. The two Studiora references informed preview and selection behaviour. Social Studio centres on a post. A creator picks a starter, edits a copy, previews the result and exports or schedules it. Keep settings outside that path.
 
-| Review item | Evidence in the private alpha | Acceptance still open |
+| Sprint | Current evidence | Acceptance still open |
 | --- | --- | --- |
-| Neutral onboarding | Six editable starters, solid blank canvas and four workspace palettes. A fresh file has no automatic URL, logo or watermark. | Verify keyboard and touch across hosts, including first launch, reset and contrast. |
-| Personal defaults | Name, logo, ink, paper, accent and one typeface per default. Overrides on individual layers. SQLite and portable project snapshots. | Confirm account isolation and cross-device defaults. Check brand accessibility with actual creators. |
-| Reusable templates | Projects can be copied to independent editable documents. Two earlier branded exports matched the Chromium references. | Verify variants across seven formats and protected layouts. |
-| Independent packs | Import, remove, snapshot, export and reimport local collections. Four sample backgrounds verified. | Establish version and update policy, creators’ distribution rights and recovery from failed transfers. |
-| Paid packs | Optional operator-defined direct checkout catalogue. Local tests intercept navigation. | Confirm paid delivery and restoration in Freemius sandbox, verify receipts and store rules, then get release approval. |
+| S21 · EW-111–115 · 21 points | Project desk, recent drafts, live previews and focused editor in development. | Preview one post at the correct ratio. Open a matching editable copy or blank canvas. Keep file actions in the header, selection tools beside the work and detailed properties in one inspector. Remove repeated or inactive controls. Test keyboard, touch, save failure and safe return. |
+| S22 · EW-116–120 · 21 points | Neutral blank canvas, four workspace palettes, local SQLite defaults, portable snapshots, object overrides and two earlier branded Chromium comparisons. | Export as a guest without imposed colours, watermark, logo or link. Start with neutral controls. Set the studio logo and wordmark. Save a personal name, logo, ink, paper, accent and heading and body fonts. Preview light and dark palettes. Confirm reset, contrast and identical exports after a workspace switch. Check account isolation and opt-in transfer. Reapply a kit to older projects only by request. |
+| S23 · EW-121–125 · 21 points | Photographic starters are in development. | Verify source and distribution rights. Review six distinct compositions with real subjects and credible English and French copy, captions and alt text. Replace a photo and adjust focus, crop and contrast. Compare 84 proofs across seven sizes and both languages, separate from S04. Test an image, carousel and motion frame on a phone. |
+| S24 · EW-126–130 · 21 points | Projects can be copied. Four sample backgrounds, local pack imports, removals, snapshots and transfers have been exercised. See the [library guide](kits.md). | Protect the reusable master when changing a copy or a size variant. Keep packs independent of brand kits. Verify versioned updates, redistribution permissions, offline reopening and recovery after damaged or interrupted transfers. |
+| S25 · EW-131–135 · 23 points | An optional operator catalogue exists. Local tests intercept checkout navigation. | Keep built-ins free. Show pack contents, terms and price. Verify a separate account receipt per pack, deliver it and restore on a second device. Retain purchases after Pro ends. Refund only the affected pack. Preserve drafts. Record separate store and direct sales decisions. |
+
+**Next review.** Run the S21 journey with a photographic starter and a blank design. Compare the saved project and first export. Repeat under two accounts and as a guest. Demonstrate verified Pro restoration on independent clients before closing S20. Only approve pack distribution after checking rights and paid delivery. None of these estimates authorises a live charge or publication.

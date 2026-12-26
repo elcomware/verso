@@ -153,6 +153,41 @@
       "goal": "Restore one Pro plan across devices",
       "demo": "Restore a verified purchase on a second device without a new charge. Replay a refund and confirm Free access on every signed-in client.",
       "gate": "Verify unique ownership and provider events. Record Apple and Google sandbox receipts, store policies, recovery tests and release decisions."
+    },
+    {
+      "id": "S21",
+      "phase": "Workspace",
+      "goal": "Move from a project desk to a focused edit",
+      "demo": "Preview a social post, open a copy, edit it, return to the desk and resume the draft. Repeat from a blank canvas.",
+      "gate": "Check each visible command, keyboard path and touch action. Keep content visible and unsaved work safe when switching views."
+    },
+    {
+      "id": "S22",
+      "phase": "Identity",
+      "goal": "Make the creator’s brand the default",
+      "demo": "Create a neutral post offline. Save a personal kit, switch workspace colours and reopen a bilingual Elcomware file.",
+      "gate": "Check contrast and output fidelity. Test reset, sign-out, isolation, cross-device settings and explicit application to earlier work."
+    },
+    {
+      "id": "S23",
+      "phase": "Templates",
+      "goal": "Prepare photographic posts for real use",
+      "demo": "Select a photo story, replace its subject, edit the offer and export an image, a carousel and a short motion version.",
+      "gate": "Review rights and realistic copy. Compare previews with bilingual exports across seven sizes. Check subjects and text on a phone."
+    },
+    {
+      "id": "S24",
+      "phase": "Library",
+      "goal": "Reuse templates and independent packs",
+      "demo": "Save a reusable master, edit a copy and transfer a pack. Update or remove it and reopen both documents without a network.",
+      "gate": "Check locked layouts, independent versions, backups and rollback after a failed import. Compare both exports with the originals."
+    },
+    {
+      "id": "S25",
+      "phase": "Add-ons",
+      "goal": "Sell and restore individual packs",
+      "demo": "Buy one sandbox pack on Free. Restore it on another device, change Pro status and refund the pack. Check a second account.",
+      "gate": "Verify receipts, ownership, refund handling, store decisions and redacted evidence per target. Keep unapproved sales disabled."
     }
   ],
   "stories": [
@@ -1525,14 +1560,14 @@
       "id": "EW-106",
       "sprint": "S20",
       "epic": "Accounts",
-      "title": "Link purchases to a Studio account",
+      "title": "Use one Studio account for Pro",
       "owner": "Go engineer",
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-048, EW-105",
-      "acceptance": "Bind a verified purchase to one account. Sign in on a second device without another charge. Reject duplicate claims and clear access on sign-out.",
-      "status": "Backlog",
-      "evidence": "An installation is local. Shared identity and account-level purchase records are outstanding."
+      "acceptance": "Sign in by email code. Reject reused or expired codes. Link one verified purchase to one account. Restore Pro on a second device and clear access on sign-out.",
+      "status": "Active",
+      "evidence": "Shared Go sessions and Freemius purchase linking are in development. Verify with independent clients, a second account and the provider sandbox."
     },
     {
       "id": "EW-107",
@@ -1582,12 +1617,337 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-087, EW-107, EW-108, EW-109",
-      "acceptance": "Check a single purchase on all six targets. Test offline recovery, account switching and expiry. Record build, receipt reference and approval per channel.",
+      "acceptance": "Sign in on Linux, Windows, macOS, web, Android and iOS. Confirm one charge. Test offline recovery, account changes and expiry. Record each build, receipt and decision.",
       "status": "Backlog",
       "evidence": "No shared subscription or store purchase has been verified. Record redacted evidence before a paid release."
+    },
+    {
+      "id": "EW-111",
+      "sprint": "S21",
+      "epic": "Navigation",
+      "title": "Start from a single project desk",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-092",
+      "acceptance": "Open a recent draft, blank design or editable starter from one desk. Keep billing and preferences outside creation. Hide empty recents on first use.",
+      "status": "Active",
+      "evidence": "The desk and recent projects are in development. Test first use and return visits."
+    },
+    {
+      "id": "EW-112",
+      "sprint": "S21",
+      "epic": "Starters",
+      "title": "Preview the exact post before editing",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-111",
+      "acceptance": "Change starter and preview its real layers and aspect ratio. Open an editable copy that matches the preview. Preserve the last project when browsing.",
+      "status": "Active",
+      "evidence": "Live previews are in development. Compare the selected starter with its first export."
+    },
+    {
+      "id": "EW-113",
+      "sprint": "S21",
+      "epic": "Commands",
+      "title": "Give each editor command one home",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-095, EW-111",
+      "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
+      "status": "Active",
+      "evidence": "The focused layout is in development. Audit tool names and duplicate controls with creators."
+    },
+    {
+      "id": "EW-114",
+      "sprint": "S21",
+      "epic": "Navigation",
+      "title": "Return to the desk without losing edits",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-007, EW-111",
+      "acceptance": "Return while saving. On failure keep the draft open and offer retry. On success resume the right project, page and revision. Cancel navigation without losing focus.",
+      "status": "Active",
+      "evidence": "Save and project navigation paths exist. Test failed saves and concurrent changes."
+    },
+    {
+      "id": "EW-115",
+      "sprint": "S21",
+      "epic": "Usability",
+      "title": "Check the whole creation path",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-100, EW-112, EW-113, EW-114",
+      "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
+      "status": "Backlog",
+      "evidence": "Capture task results on all targets and resolve confusing labels before acceptance."
+    },
+    {
+      "id": "EW-116",
+      "sprint": "S22",
+      "epic": "Onboarding",
+      "title": "Export a neutral post as a guest",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-111",
+      "acceptance": "Start offline without signing in. Export a blank or edited post with no imposed logo, tagline, URL, watermark or company colours. Keep example kits optional.",
+      "status": "Active",
+      "evidence": "Neutral starters and a blank canvas exist. Check the first export on every target."
+    },
+    {
+      "id": "EW-117",
+      "sprint": "S22",
+      "epic": "Brand kit",
+      "title": "Set a personal visual identity",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-116",
+      "acceptance": "Set your logo, wordmark, ink, paper, accent and heading and body fonts. Preview light and dark palettes, flag poor contrast and restore neutral defaults.",
+      "status": "Active",
+      "evidence": "Local defaults support one font. Two font roles and complete preview checks remain."
+    },
+    {
+      "id": "EW-118",
+      "sprint": "S22",
+      "epic": "Appearance",
+      "title": "Separate workspace and design themes",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-116",
+      "acceptance": "Start with a neutral UI. Set a studio logo, wordmark and colours. Reset and relaunch offline. Check focus and contrast. Compare exported pixels before and after.",
+      "status": "Active",
+      "evidence": "Four workspace palettes exist. Contrast and export comparisons remain open."
+    },
+    {
+      "id": "EW-119",
+      "sprint": "S22",
+      "epic": "Preferences",
+      "title": "Keep defaults private per creator",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-048, EW-106, EW-117",
+      "acceptance": "Save a kit across restarts. With consent, restore it on a second device. Switch users and return to guest mode without exposing a prior kit, logo or recent list.",
+      "status": "Backlog",
+      "evidence": "The SQLite library is local to the installation. Account isolation and transfer need proof."
+    },
+    {
+      "id": "EW-120",
+      "sprint": "S22",
+      "epic": "Migration",
+      "title": "Protect earlier work from kit changes",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-093, EW-117",
+      "acceptance": "Compare both languages of an older project. Preserve its logo, layers, type and colours. Apply a kit only on request to one page or all pages. Retain overrides and undo.",
+      "status": "Active",
+      "evidence": "Two branded references matched in Chromium. Verify page scope, rollback and portable files."
+    },
+    {
+      "id": "EW-121",
+      "sprint": "S23",
+      "epic": "Photography",
+      "title": "Clear a varied photo collection",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-044",
+      "acceptance": "Cover people, places, food, services, products and events. Record origin, permitted edits, distribution and release evidence per asset. Exclude uncleared private files.",
+      "status": "Backlog",
+      "evidence": "Collect rights records for the chosen photographic set before public distribution."
+    },
+    {
+      "id": "EW-122",
+      "sprint": "S23",
+      "epic": "Art direction",
+      "title": "Compose distinct photographic layouts",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-029, EW-112, EW-121",
+      "acceptance": "Create six editable social briefs spanning full-bleed, split, framed, editorial, product and portrait layouts. Vary crops, alignment and contrast. Keep subjects visible.",
+      "status": "Active",
+      "evidence": "Photographic starters are in development. Review composition and visual range at feed size."
+    },
+    {
+      "id": "EW-123",
+      "sprint": "S23",
+      "epic": "Backgrounds",
+      "title": "Replace a photo and protect its subject",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-014, EW-018, EW-122",
+      "acceptance": "Replace the background without moving copy. Adjust focus, crop and overlay. Undo, reopen offline and compare preview and export in portrait and wide formats.",
+      "status": "Active",
+      "evidence": "Images and overlays are available. Check replaceable starter photos and crop fidelity."
+    },
+    {
+      "id": "EW-124",
+      "sprint": "S23",
+      "epic": "Copy",
+      "title": "Prepare publishable campaign copy",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-026, EW-122",
+      "acceptance": "Write credible English and French examples with a headline, details, call to action, caption and alt text. Flag sample dates and offers for confirmation before posting.",
+      "status": "Backlog",
+      "evidence": "Review each example in both languages. Remove filler and unsupported claims."
+    },
+    {
+      "id": "EW-125",
+      "sprint": "S23",
+      "epic": "Proofs",
+      "title": "Review a complete photographic campaign",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-040, EW-115, EW-123, EW-124",
+      "acceptance": "Test six briefs in seven sizes and two languages. Review 84 proofs on a phone. Check a still, ordered carousel and video frame for clipping and legibility.",
+      "status": "Backlog",
+      "evidence": "Record 84 photo proofs separately from the 192 background proofs in S04."
+    },
+    {
+      "id": "EW-126",
+      "sprint": "S24",
+      "epic": "Templates",
+      "title": "Save a reusable personal master",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-093, EW-120",
+      "acceptance": "Name, preview, duplicate and export a local template. Edit a copy and reopen the original offline. Verify independent IDs, revisions, layers and editable text.",
+      "status": "Active",
+      "evidence": "Independent project copies and JSON transfer exist. Test the reusable master lifecycle."
+    },
+    {
+      "id": "EW-127",
+      "sprint": "S24",
+      "epic": "Variants",
+      "title": "Protect layouts and edit variants",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-021, EW-126",
+      "acceptance": "Create variants in seven formats. Lock selected master elements, edit permitted fields and reset an override. Save an unlocked personal copy without mutating the master.",
+      "status": "Backlog",
+      "evidence": "Protected personal templates and format-specific override tests remain open."
+    },
+    {
+      "id": "EW-128",
+      "sprint": "S24",
+      "epic": "Collections",
+      "title": "Build a personal background pack",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-013, EW-117",
+      "acceptance": "Name, preview, install, export, remove and reimport a collection independently of a kit. Keep source colours, verify permitted sharing and leave built-ins free.",
+      "status": "Active",
+      "evidence": "Local packs support image and JSON transfers. Verify creator rights and recovery."
+    },
+    {
+      "id": "EW-129",
+      "sprint": "S24",
+      "epic": "Versioning",
+      "title": "Pin the artwork used in each design",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-128",
+      "acceptance": "Give packs stable IDs and versions. Preview an update before applying it. Keep the embedded artwork after removal, upgrade or transfer and offer rollback.",
+      "status": "Active",
+      "evidence": "Pages store snapshots. Pack version rules and rollback remain open."
+    },
+    {
+      "id": "EW-130",
+      "sprint": "S24",
+      "epic": "Recovery",
+      "title": "Recover from a failed pack transfer",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-127, EW-129",
+      "acceptance": "Interrupt a transfer. Test damaged images, duplicate IDs, unsupported versions and size limits. Restore the prior library and confirm every saved project still exports.",
+      "status": "Backlog",
+      "evidence": "Input checks exist. Rehearse interrupted upgrades and full restoration."
+    },
+    {
+      "id": "EW-131",
+      "sprint": "S25",
+      "epic": "Catalogue",
+      "title": "Preview optional purchases clearly",
+      "owner": "Product owner",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-101, EW-128",
+      "acceptance": "Show pack contents, allowed uses, price, ownership and refund terms. Separate built-ins, Pro features and individual purchases. Hide sales on unapproved channels.",
+      "status": "Active",
+      "evidence": "The direct catalogue supports operator links. Local navigation tests prove no transaction."
+    },
+    {
+      "id": "EW-132",
+      "sprint": "S25",
+      "epic": "Ownership",
+      "title": "Grant a pack only on verified payment",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-107, EW-129, EW-131",
+      "acceptance": "Verify a Freemius sandbox receipt for the account, product and pack version. Reject duplicate claims. A local pack ID or Pro plan alone cannot establish ownership.",
+      "status": "Backlog",
+      "evidence": "No paid pack receipt or account ownership has been verified."
+    },
+    {
+      "id": "EW-133",
+      "sprint": "S25",
+      "epic": "Delivery",
+      "title": "Restore a purchased pack on any device",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-119, EW-132",
+      "acceptance": "Install a verified package. Retry an interrupted download and restore on a second device without repurchase. Retain the pack after Pro ends. Deny a different account.",
+      "status": "Backlog",
+      "evidence": "Entitled downloads and purchase history need a hosted service."
+    },
+    {
+      "id": "EW-134",
+      "sprint": "S25",
+      "epic": "Refunds",
+      "title": "Reconcile pack refunds independently",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-132, EW-133",
+      "acceptance": "Replay a refund twice. Withdraw new use and restore rights for that pack only. Preserve existing work, unrelated packs and the Pro term. Explain recovery to the creator.",
+      "status": "Backlog",
+      "evidence": "Confirm the reuse terms before sales. Test delayed events and history recovery."
+    },
+    {
+      "id": "EW-135",
+      "sprint": "S25",
+      "epic": "Launch",
+      "title": "Approve each pack sales channel",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-110, EW-125, EW-130, EW-134",
+      "acceptance": "Check receipt, restore and refund on all six targets. Test native store products or keep sales off. Record asset rights, redacted evidence and a decision per channel.",
+      "status": "Backlog",
+      "evidence": "No pack sales channel has approval. Keep payments disabled until separately authorised."
     }
   ],
-  "edition": "1.0.0-alpha.1",
+  "edition": "1.0.0-alpha.3",
   "sprintWeeks": 2,
   "targets": [
     "Linux",
@@ -1671,7 +2031,7 @@
   "audit": {
     "date": "2026-12-26",
     "foundationCommit": "3ae5347",
-    "basis": "EW-001 through EW-090 use the foundation snapshot. EW-091 through EW-100 record the subsequent editor work in progress. Reaudit the original scope against the next tested build. EW-101 through EW-110 add direct licensing and account-based purchase restoration. The local pilot has no verified provider checkout.",
+    "basis": "EW-001 through EW-090 use the foundation snapshot. EW-091 through EW-100 record the subsequent editor work in progress. Reaudit the original scope against the next tested build. EW-101 through EW-110 add direct licensing and account-based purchase restoration. The local pilot has no verified provider checkout. EW-106 enters Active for account integration in alpha.3. EW-111 through EW-135 add the public edition and individual packs. The pre-public snapshot preserves the previous estimate and statuses.",
     "statuses": {
       "Backlog": "No evidence for the core deliverable yet.",
       "Active": "Partial implementation or follow-up work underway. This is not a staffing count.",
@@ -1711,6 +2071,30 @@
       "stories": 10,
       "points": 44,
       "byStatus": {
+        "Backlog": 5,
+        "Active": 4,
+        "Review": 1,
+        "Blocked": 0,
+        "Done": 0
+      }
+    },
+    "beforePublic": {
+      "sprints": 22,
+      "stories": 110,
+      "points": 468,
+      "byStatus": {
+        "Backlog": 52,
+        "Active": 55,
+        "Review": 3,
+        "Blocked": 0,
+        "Done": 0
+      }
+    },
+    "beforeCommercial": {
+      "sprints": 2,
+      "stories": 10,
+      "points": 44,
+      "byStatus": {
         "Backlog": 6,
         "Active": 3,
         "Review": 1,
@@ -1718,13 +2102,25 @@
         "Done": 0
       }
     },
-    "current": {
-      "sprints": 22,
-      "stories": 110,
-      "points": 468,
+    "publicEdition": {
+      "sprints": 5,
+      "stories": 25,
+      "points": 107,
       "byStatus": {
-        "Backlog": 52,
-        "Active": 55,
+        "Backlog": 11,
+        "Active": 14,
+        "Review": 0,
+        "Blocked": 0,
+        "Done": 0
+      }
+    },
+    "current": {
+      "sprints": 27,
+      "stories": 135,
+      "points": 575,
+      "byStatus": {
+        "Backlog": 62,
+        "Active": 70,
         "Review": 3,
         "Blocked": 0,
         "Done": 0

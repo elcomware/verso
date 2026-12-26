@@ -173,7 +173,7 @@ function useSaved(workspace: string, notify: Props['notify']) {
   }
   return { saved, toggle }
 }
-const film = (p?: Project) => !!p?.pages.some((g) => ['film', 'running'].includes(g.edition || ''))
+const film = (p?: Project) => !!p?.videoProject || !!p?.pages.some((g) => ['film', 'running'].includes(g.edition || ''))
 function copyDoc(doc: Project) {
   return importProject(JSON.stringify(doc))
 }
@@ -533,7 +533,7 @@ const library: Card[] = gallery.map(([id, name, category, count]) => ({
 }))
 const available = [...new Set(library.map((c) => c.category))]
 const tabs = ['All templates', 'My templates', 'Brand templates']
-export function Templates({ videoOnly, projects = [], open, start, workspace, notify }: Props & { videoOnly?: boolean }) {
+export function Templates({ projects = [], open, start, workspace, notify }: Props) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -566,7 +566,6 @@ export function Templates({ videoOnly, projects = [], open, start, workspace, no
         : library
   const all = source.filter(
     (c) =>
-      (!videoOnly || c.kind === 'Video') &&
       (genre === 'All formats' || c.kind === genre) &&
       (!category || c.category === category) &&
       (
@@ -730,13 +729,10 @@ export function Templates({ videoOnly, projects = [], open, start, workspace, no
                 }}
               />
             </label>
-            {!videoOnly && (
               <select aria-label="Template collection" value={tab}
                 onChange={e => { clear(); star(false); select(+e.target.value) }}>
                 {tabs.map((name,n) => <option key={name} value={n}>{name}</option>)}
               </select>
-            )}
-            {!videoOnly && (
             <select
               aria-label="Filter by format"
               value={genre}
@@ -754,7 +750,6 @@ export function Templates({ videoOnly, projects = [], open, start, workspace, no
                 <option key={k}>{k}</option>
               ))}
             </select>
-            )}
             <button className="sb sh-bookmarks" title="Saved templates" aria-label="Saved" aria-pressed={only}
               onClick={() => { clear(); star(!only) }}>
               <Bookmark fill={only ? 'currentColor' : 'none'} />

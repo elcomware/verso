@@ -51,15 +51,16 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
-	Schema   int       `json:"schema"`
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Revision int64     `json:"revision"`
-	Updated  time.Time `json:"updated"`
-	Locale   string    `json:"locale"`
-	Format   string    `json:"format"`
-	Platform string    `json:"platform,omitempty"`
-	Pages    []Page    `json:"pages"`
+	Schema       int       `json:"schema"`
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	Revision     int64     `json:"revision"`
+	Updated      time.Time `json:"updated"`
+	Locale       string    `json:"locale"`
+	Format       string    `json:"format"`
+	Platform     string    `json:"platform,omitempty"`
+	VideoProject bool      `json:"videoProject,omitempty"`
+	Pages        []Page    `json:"pages"`
 }
 type Summary struct {
 	ID       string    `json:"id"`

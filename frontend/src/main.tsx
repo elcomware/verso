@@ -738,7 +738,7 @@ function Studio() {
     selectTool(t)
   }
   const openPro = (doc: Project) =>
-    void switchTo(doc, ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
+    void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) =>
     void buildDesign(id, format, locale)
       .then(doc => openPro({ ...doc, platform }))
@@ -886,7 +886,7 @@ function Studio() {
           go={go}
           importFile={importFile}
           open={openPro}
-          newVideo={doc => { void switchTo(doc, 'motion') }}
+          newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
           start={startDesign}
           accountStatus={access.status}

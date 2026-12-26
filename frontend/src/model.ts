@@ -48,6 +48,7 @@ export type Project = Summary & {
   pages: Page[]
   format: Format
   platform?: Platform
+  videoProject?: boolean
 }
 export type Format = keyof typeof formats
 export const formats = {
@@ -218,6 +219,7 @@ export function importProject(text: string): Project {
     ![1, 2].includes(p.schema) ||
     typeof p.name !== 'string' ||
     !Object.hasOwn(formats, p.format) ||
+    (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
     (p.platform !== undefined && !platforms.includes(p.platform)) ||
     !['en', 'fr'].includes(p.locale) ||
     !Array.isArray(p.pages) ||

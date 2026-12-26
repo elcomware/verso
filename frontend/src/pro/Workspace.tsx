@@ -1,4 +1,5 @@
 import './creation.css'
+import { FilmStarters } from './FilmStarters'
 import { PlanList } from '../PlanList'
 import { benefits, type Plan } from '../plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
@@ -235,7 +236,7 @@ export function Workspace(x: WorkProps) {
   // Old template links and the New design command open the same gallery.
   const section = view === 'templates' ? 'create' : view
   const creating = creationModes.some(([v]) => v === section)
-  const galleryOpen = section === 'create' || section === 'videos'
+  const galleryOpen = section === 'create'
   const activeView = creating ? 'create' : view
   const title = navs.find(([v]) => v === activeView)?.[1]
   const visit = (v: View, tab = 'Workspace') => {
@@ -436,7 +437,8 @@ export function Workspace(x: WorkProps) {
               </nav>
             </header>
           )}
-          {galleryOpen && <Templates key={section} {...common} videoOnly={view === 'videos'} />}
+          {galleryOpen && <Templates {...common} />}
+          {view === 'videos' && <FilmStarters open={x.newVideo} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && (
             <Agenda allowAutomatic={x.currentPlan === 'Ultimate'} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />

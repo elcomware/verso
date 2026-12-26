@@ -986,8 +986,9 @@
       "points": 5,
       "dependencies": "EW-056, EW-057",
       "acceptance": "Record approver, revision, destination and outputs. Changing art, copy, audience or destination invalidates approval and holds pending jobs.",
-      "status": "Backlog",
-      "evidence": "Local jobs snapshot content and require explicit consent. Bind named approval to a team revision and invalidate it on relevant changes."
+      "status": "Done",
+      "evidence": "A named local decision binds the saved project and page revision to one output, caption, alt text, audience, account, destination and schedule. Withdrawal or an edit holds pending deliveries. Existing attempts keep their outcomes. Reviewer names are local declarations, without authenticated invitations.",
+      "verification": "approval_test.go, delivery-approval.e2e.mjs and planner.e2e.mjs with SQLite, manual destinations, 360 px review, stale approval, withdrawal, restart, altered output and dispatch-boundary tests. Server race, vet, TypeScript and Node passed."
     },
     {
       "id": "EW-059",
@@ -1096,8 +1097,9 @@
       "points": 3,
       "dependencies": "EW-060, EW-062",
       "acceptance": "Check the account, granted rights, media limits, approval, consent and retry policy for each route at dispatch. Offer manual handoff if unsupported.",
-      "status": "Backlog",
-      "evidence": "Configuration and account checks exist. At dispatch validate granted roles, consent, approval, media rules and retry eligibility."
+      "status": "Done",
+      "evidence": "Private dispatch checks the account, permission evidence, approval, consent, media, plan, scheduling and retry rules before upload and again before writing. Missing or expired host evidence leaves automatic publishing unavailable. A definite refusal can create a manual handoff without retrying an uncertain delivery.",
+      "verification": "eligibility_test.go with synthetic providers and host grants. Five automatic identity routes, seven manual destinations, rights loss during upload, changed identity, limits, retry and handoff. Go race and vet, planner.e2e.mjs in Chromium. No real accounts or public posts."
     },
     {
       "id": "EW-067",
@@ -2208,13 +2210,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 44,
+        "Backlog": 42,
         "Active": 0,
         "Review": 9,
         "Blocked": 9,
-        "Done": 73
+        "Done": 75
       },
-      "donePoints": 313
+      "donePoints": 321
     },
     "beforeLinux": {
       "sprints": 27,

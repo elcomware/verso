@@ -12,12 +12,19 @@ Keep the app or Go server that accepted the job running, awake and online. Closi
 
 Each installation has its own SQLite queue. [Project sync](account-host.md) does not synchronise deliveries. In shared-account mode only the configured publisher profile can use automatic channels. Access to the local API permits posting as a configured account. Protect access to the machine and database. The database holds the approved media, text, authorisation time, display account, schedule, status and receipt. Cancelled items retain their snapshot. Account secrets are supplied separately.
 
+## Request a local review
+
+Select **Require named approval before delivery** when preparing the post. Choose its audience, then use **Prepare for review**. Each destination needs its own approval. Check the saved output, text, account and audience before confirming. A typed reviewer name records a local decision. It does not authenticate an external reviewer or grant publishing rights.
+
+An edit to the project holds outstanding requests for the old revision, including approved posts that have not been sent. Withdraw approval to hold an item manually. Prepare a new request to use revised artwork or a different destination. If a provider attempt has already started, inspect the receipt or uncertain status before creating another delivery.
+
 ## Configure automatic accounts
 
 All connectors are optional. The default is manual handoff. Supply these environment variables to the **Go process** via a private launch configuration or service secret manager. Keep them out of the repository, frontend, packaged application, command history and logs. Restart the process after changing credentials.
 
 | Variable | Value |
 | --- | --- |
+| `STUDIO_PUBLISH_GRANTS_FILE` | Absolute path to the private, operator-reviewed permissions file described below. With no file, every destination stays manual. |
 | `STUDIO_MASTODON_URL` | HTTPS origin of your instance, such as `https://social.example.org` |
 | `STUDIO_MASTODON_USER` | Local username on that instance, such as `studio` |
 | `STUDIO_MASTODON_TOKEN` | User access token for account verification, media uploads and posting. Request `read:accounts`, `write:media` and `write:statuses`. |
@@ -30,7 +37,27 @@ All connectors are optional. The default is manual handoff. Supply these environ
 | `STUDIO_FACEBOOK_PAGE_TOKEN` | The Page access token issued for that Page through the operator's approved Meta app. |
 | `STUDIO_FACEBOOK_VERSION` | Optional supported Graph API version. Defaults to `v27.0`. |
 
-The channels endpoint reports configuration. The worker verifies the Mastodon username or Bluesky handle with the provider at delivery time. For LinkedIn, the Images API checks the token against the requested owner and the Posts API checks the selected author. A missing credential or account mismatch prevents delivery. Disable an account by cancelling pending jobs, revoking its credential, removing its environment configuration and restarting. Recheck the queue before changing operators or restoring a backup. Restoring an older database can restore authorisations for posts that have already gone out.
+The channels endpoint marks a destination connected only with a configured adapter and a current grant. The worker verifies the Mastodon username and ID or the Bluesky handle and DID before uploading. For LinkedIn, the Images API checks the token against the requested owner and the Posts API checks the selected author. A missing credential or account mismatch prevents delivery. Disable an account by cancelling pending jobs, revoking its credential, removing its environment configuration and restarting. Recheck the queue before changing operators or restoring a backup. Restoring an older database can restore authorisations for posts that have already gone out.
+
+### Private dispatch checks
+
+Keep credentials and grants unset during development. The [access checklist](publishing-readiness.md) records the external work still needed for a pilot. Local tests inject synthetic permission records and simulated providers. No account or live route has been approved by these checks.
+
+The Go host reads an operator-maintained JSON array at admission, dispatch and immediately before the final provider write. This is a record of individually reviewed rights. It cannot discover provider changes by itself. After a revocation, remove the record immediately and cancel its pending jobs. Keep the file outside projects and bundles, restrict write access to the trusted operator and replace the file atomically. Missing, unreadable, oversized (over 64 KiB), expired or ambiguous evidence disables automatic delivery. Do not include credentials.
+
+Each record requires `channel`, `account`, `subject`, `role`, `permissions` (an array), `approved` (boolean), `expiresAt` (RFC 3339), `mediaTypes` (permitted JPEG or PNG MIME strings), `maxBytes` and `maxPixels`. Record the earlier of owner and provider expiry. Use positive media caps verified for that account. Studio also enforces its own limits and the adapter limits. Only set `approved` after checking the app, provider permissions and owner approval. The Bluesky operations and LinkedIn image ownership entry below record reviewed capabilities. They are internal labels, separate from OAuth scope requests.
+
+| Route | Account and immutable subject | Role | Required permissions |
+| --- | --- | --- | --- |
+| `mastodon` | Full @user@host and local account ID | `profile` | `read:accounts`, `write:media`, `write:statuses` |
+| `bluesky` | @handle and profile DID | `profile` | `com.atproto.repo.uploadBlob`, `com.atproto.repo.createRecord` |
+| `linkedin` personal | Person URN in both fields | `member` | `w_member_social` |
+| `linkedin` company | Organisation URN in both fields | `administrator` | `w_organization_social`, `image-owner` |
+| `facebook` | Page followed by a space and numeric ID, then the numeric ID alone as a string | `CREATE_CONTENT` | `pages_manage_posts`, `pages_read_engagement`, `pages_show_list` |
+
+Automatic jobs bind the immutable subject at consent. An older job without that binding needs fresh authorisation. Before sending, the worker checks the saved creative, due window, active claim, consent, optional named approval, plan, grant, media, prior attempts and account cooldown. A permissive grant cannot enable an unsupported route.
+
+After a definite refusal for plan, media or grant eligibility, **Prepare manual handoff** creates a new manual item with the frozen image, caption and alt text. The original remains failed and links to its replacement. This action sends nothing and requires manual publishing rights. Named reviews bind the delivery mode and require a new review. Uncertain writes, previous attempts and active cooldowns cannot use this shortcut.
 
 ### LinkedIn pilot
 

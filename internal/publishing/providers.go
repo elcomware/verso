@@ -122,9 +122,9 @@ func failure(step string, response providerStatus, final bool) core.Outcome {
 }
 
 func (p mastodon) Publish(ctx context.Context, s core.Snapshot, kind string, data []byte) core.Outcome {
-	var viewer struct{ Username string }
+	var viewer struct{ ID, Username string }
 	response, ok := p.call(ctx, http.MethodGet, "/api/v1/accounts/verify_credentials", "", p.secret, "", nil, &viewer)
-	if !ok || !strings.EqualFold("@"+viewer.Username+"@"+strings.TrimPrefix(p.base, "https://"), s.Account) {
+	if !ok || (s.Subject != "" && s.Subject != viewer.ID) || !strings.EqualFold("@"+viewer.Username+"@"+strings.TrimPrefix(p.base, "https://"), s.Account) {
 		return failure("Account check", response, false)
 	}
 	var body bytes.Buffer
@@ -180,7 +180,7 @@ func (p bluesky) Publish(ctx context.Context, s core.Snapshot, kind string, data
 	login, _ := json.Marshal(map[string]string{"identifier": strings.TrimPrefix(p.account, "@"), "password": p.secret})
 	var session struct{ DID, Handle, AccessJWT string }
 	response, ok := p.call(ctx, http.MethodPost, xrpc+"server.createSession", "application/json", "", "", login, &session)
-	if !ok || !strings.EqualFold("@"+session.Handle, s.Account) || !strings.HasPrefix(session.DID, "did:") || session.AccessJWT == "" {
+	if !ok || (s.Subject != "" && s.Subject != session.DID) || !strings.EqualFold("@"+session.Handle, s.Account) || !strings.HasPrefix(session.DID, "did:") || session.AccessJWT == "" {
 		return failure("Account check", response, false)
 	}
 	var upload struct{ Blob map[string]any }

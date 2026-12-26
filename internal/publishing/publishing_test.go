@@ -131,7 +131,7 @@ func TestRestartAndCancellation(t *testing.T) {
 	db := database(t, path)
 	p := &fake{account: "@brand@host"}
 	now := when.Add(-time.Hour)
-	q := core.Queue{Store: store{db}, Providers: map[string]core.Publisher{"mastodon": p}, Now: func() time.Time { return now }}
+	q := core.Queue{Grants: fixtureGrant, Store: store{db}, Providers: map[string]core.Publisher{"mastodon": p}, Now: func() time.Time { return now }}
 	v := core.Snapshot{ID: "one", Channel: "mastodon", Project: "Greeting", Auto: true, ScheduledAt: when, Image: photo(t, "png")}
 	if _, err := q.Schedule(ctx, v); !errors.Is(err, core.ErrConsent) {
 		t.Fatal(err)
@@ -236,7 +236,7 @@ func TestProviders(t *testing.T) {
 				switch r.URL.Path {
 				case "/api/v1/accounts/verify_credentials":
 					auth(secret)
-					write(`{"username":"studio"}`)
+					write(`{"id":"52","username":"studio"}`)
 				case "/api/v2/media":
 					auth(secret)
 					f, h, err := r.FormFile("file")
@@ -304,7 +304,7 @@ func TestProviders(t *testing.T) {
 				p = bluesky{endpoint{remote.URL, "@studio.test", secret, remote.Client()}}
 			}
 			mux := http.NewServeMux()
-			q := core.Queue{Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{tc.channel: p}, Now: time.Now}
+			q := core.Queue{Grants: fixtureGrant, Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{tc.channel: p}, Now: time.Now}
 			register(mux, q)
 			ch := api(t, mux, "GET", "/api/channels", nil, 200)
 			if !strings.Contains(ch, p.Account()) || strings.Contains(ch, secret) {
@@ -386,7 +386,7 @@ func TestRevokedAccessBeforeDispatch(t *testing.T) {
 	ctx := t.Context()
 	enabled := false
 	p := &fake{account: "@studio"}
-	q := core.Queue{Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{"mastodon": p}, Now: time.Now, CanAutomate: func(context.Context) bool { return enabled }}
+	q := core.Queue{Grants: fixtureGrant, Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{"mastodon": p}, Now: time.Now, CanAutomate: func(context.Context) bool { return enabled }}
 	v := core.Snapshot{ScheduledAt: time.Now().Add(-time.Second), ID: "sample", Channel: "mastodon", Project: "Pilot", Account: p.account, Auto: true, Image: photo(t, "png")}
 	mux := http.NewServeMux()
 	register(mux, q)

@@ -21,9 +21,11 @@ import { channelFor, type PostCaptions } from './postCopy'
 import { WritingCount } from './pro/PostCopy'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
+import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'
 import './planner.css'
 
 type PlannerProps = {
+  saveSource: () => Promise<ApprovalSource>
   editorialNote?: string
   channelCaptions?: PostCaptions
   locale?: Locale
@@ -37,6 +39,8 @@ type PlannerProps = {
 
 type Channel = { id: string; name: string; connected: boolean; account: string }
 type Delivery = {
+  approval?: Approval
+  alt: string
   id: string
   channel: string
   project: string
@@ -49,7 +53,16 @@ type Delivery = {
   confirmedAt?: string
   replacedBy?: string
   status:
-    'confirmed' | 'queued' | 'sending' | 'published' | 'failed' | 'unknown' | 'cancelled' | 'manual'
+    | 'awaiting'
+    | 'held'
+    | 'confirmed'
+    | 'queued'
+    | 'sending'
+    | 'published'
+    | 'failed'
+    | 'unknown'
+    | 'cancelled'
+    | 'manual'
   receipt: string
   error: string
   caption: string
@@ -61,6 +74,8 @@ type Variant = { copy: string; alt?: string; when: string; image?: Preview }
 type Message = { text: string; error?: boolean }
 
 const statuses = {
+  awaiting: 'Needs approval',
+  held: 'On hold',
   confirmed: 'Posted manually',
   queued: 'Queued',
   sending: 'Sending',
@@ -115,6 +130,7 @@ async function prepare(image: PlannerProps['image']): Promise<Preview> {
 }
 
 export default function Planner({
+  saveSource,
   editorialNote,
   channelCaptions,
   locale,
@@ -137,6 +153,9 @@ export default function Planner({
   const [showQueue, setShowQueue] = useState(false)
   const [selection, setSelection] = useState<string[]>([])
   const [approvals, setApprovals] = useState<Record<string, string>>({})
+  const [needsApproval, askApproval] = useState(false)
+  const [audience, setAudience] = useState<Audience>('public')
+  const fr = locale === 'fr'
   const [copy, setCopy] = useState(caption)
   const [description, setDescription] = useState(alt)
   const [later, setLater] = useState(false)
@@ -339,6 +358,19 @@ export default function Planner({
     }
     setBusy(true)
     setNotice(undefined)
+    let review
+    if (needsApproval) {
+      try {
+        const source = await saveSource()
+        if (!source.revision)
+          throw Error(fr ? 'Enregistrez le projet avant validation.' : 'Save this project before review.')
+        review = { ...source, audience: automatic.length ? 'public' : audience }
+      } catch (error) {
+        setBusy(false)
+        setNotice({ error: true, text: describe(error) })
+        return
+      }
+    }
     const failures: string[] = []
     const failedIds: string[] = []
     // Keep the JPEG in only one in-flight request at a time on phones.
@@ -346,6 +378,7 @@ export default function Planner({
       if (!date) continue
       try {
         const job = {
+          review,
           id: newId(),
           project: name,
           channel: channel.id,
@@ -384,7 +417,11 @@ export default function Planner({
     setShowQueue(true)
     setConfirm('')
     setNotice({
-      text: 'Added to the queue · ' + counts + (manual ? '. Download manual posts below.' : '.'),
+      text: needsApproval
+        ? fr
+          ? 'En attente de validation locale. Examinez chaque envoi ci-dessous.'
+          : 'Waiting for local approval. Review each delivery below.'
+        : 'Added to the queue · ' + counts + (manual ? '. Download manual posts below.' : '.'),
     })
   }
 
@@ -474,7 +511,15 @@ export default function Planner({
   }
 
   const scheduled = later || selected.some((c) => variants[c.id]?.when)
-  const buttonText = scheduled ? 'Schedule post' : automatic.length ? 'Publish now' : 'Add to queue'
+  const buttonText = needsApproval
+    ? fr
+      ? 'Préparer la validation'
+      : 'Prepare for review'
+    : scheduled
+      ? 'Schedule post'
+      : automatic.length
+        ? 'Publish now'
+        : 'Add to queue'
 
   return createPortal(
     <dialog
@@ -581,8 +626,10 @@ export default function Planner({
               .sort((a, b) => Number(b.status === 'manual') - Number(a.status === 'manual'))
               .map((item) => {
                 const channel = channels.find((entry) => entry.id === item.channel)?.name || item.channel
-                const cancellable = item.status === 'manual' || item.status === 'queued'
+                const waiting = item.status === 'awaiting' || item.status === 'held'
+                const cancellable = waiting || item.status === 'manual' || item.status === 'queued'
                 const canMove =
+                  !item.approval &&
                   rights.enabled('publish.schedule') &&
                   rights.enabled('network.' + item.channel) &&
                   rights.enabled(
@@ -611,7 +658,11 @@ export default function Planner({
                       <span className={'ep-status ep-' + item.status}>
                         {item.status === 'queued' && item.auto === false
                           ? 'Manual · scheduled'
-                          : statuses[item.status] || item.status}
+                          : fr && waiting
+                            ? item.status === 'held'
+                              ? 'Suspendu'
+                              : 'À approuver'
+                            : statuses[item.status] || item.status}
                       </span>
                     </div>
                     <div className="ep-meta">
@@ -644,6 +695,17 @@ export default function Planner({
                     )}
                     {item.replacedBy && <p className="ep-note">Replaced by a new delivery</p>}
                     {item.error && <p className="ep-error">{item.error}</p>}
+                    {item.approval && (
+                      <DeliveryApproval
+                        key={item.approval.fingerprint}
+                        item={item}
+                        refresh={() => {
+                          setNotice(undefined)
+                          void loadQueue()
+                        }}
+                        fr={fr}
+                      />
+                    )}
                     <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />
                     {canMove && change?.id === item.id && (
                       <div className="ep-reschedule">
@@ -718,16 +780,18 @@ export default function Planner({
                               {item.status === 'failed' ? 'Retry delivery' : 'Reschedule'}
                             </button>
                           )}
-                          <button
-                            type="button"
-                            className="ep-plain"
-                            disabled={busy}
-                            onClick={() => download(item, true)}
-                          >
-                            <Download size={14} />
-                            Image
-                          </button>
-                          {item.caption && (
+                          {!waiting && (
+                            <button
+                              type="button"
+                              className="ep-plain"
+                              disabled={busy}
+                              onClick={() => download(item, true)}
+                            >
+                              <Download size={14} />
+                              Image
+                            </button>
+                          )}
+                          {!waiting && item.caption && (
                             <button
                               type="button"
                               className="ep-plain"
@@ -1049,7 +1113,7 @@ export default function Planner({
                       <label key={channel.id}>
                         <input
                           type="checkbox"
-                          disabled={!permitsAuto(channel.id)}
+                          disabled={!permitsAuto(channel.id) || (needsApproval && audience === 'limited')}
                           checked={approvals[channel.id] === channel.account}
                           onChange={(event) =>
                             setApprovals({
@@ -1059,26 +1123,71 @@ export default function Planner({
                           }
                         />
                         <span>
-                          Publish this post publicly on {channel.name} as{' '}
-                          <strong>{channel.account}</strong>
+                          Publish this post publicly on {channel.name} as <strong>{channel.account}</strong>
                         </span>
                       </label>
                     ))}
                     <p className="ep-note">
-                      Keep this app or its server running at delivery time. Unchecked accounts get a
-                      manual handoff.
+                      Keep this app or its server running at delivery time. Unchecked accounts get a manual
+                      handoff.
                     </p>
+                  </fieldset>
+                )}
+                {selected.length > 0 && (
+                  <fieldset className="ep-approval" disabled={busy}>
+                    <legend>{fr ? 'Validation locale' : 'Local review'}</legend>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={needsApproval}
+                        onChange={(e) => {
+                          askApproval(e.target.checked)
+                          clearApproval()
+                        }}
+                      />
+                      {fr
+                        ? 'Exiger une approbation nominative avant tout envoi'
+                        : 'Require named approval before delivery'}
+                    </label>
+                    {needsApproval && (
+                      <>
+                        <label>
+                          {fr ? 'Public visé' : 'Audience'}
+                          <select
+                            value={automatic.length ? 'public' : audience}
+                            disabled={!!automatic.length}
+                            onChange={(e) => {
+                              setAudience(e.target.value as Audience)
+                              clearApproval()
+                            }}
+                          >
+                            <option value="public">Public</option>
+                            <option value="limited">
+                              {fr ? 'Restreint · manuel' : 'Limited · manual only'}
+                            </option>
+                          </select>
+                        </label>
+                        <p className="ep-note">
+                          {fr
+                            ? 'Chaque envoi attend une validation sur cet appareil. Toute modification enregistrée du projet suspend les envois en attente.'
+                            : 'Review each saved output on this device. Saving project changes puts pending deliveries on hold.'}
+                        </p>
+                        {audience === 'limited' && !automatic.length && (
+                          <p className="ep-note">
+                            {fr
+                              ? 'Sélectionnez ce public sur le réseau lors de la publication.'
+                              : 'Choose this audience on the network when posting manually.'}
+                          </p>
+                        )}
+                      </>
+                    )}
                   </fieldset>
                 )}
               </section>
             </div>
             <footer className="ep-footer">
               <span>{counts || 'Select at least one destination'}</span>
-              <button
-                type="submit"
-                className="ep-primary"
-                disabled={busy || !selected.length || !preview}
-              >
+              <button type="submit" className="ep-primary" disabled={busy || !selected.length || !preview}>
                 {busy ? (
                   <LoaderCircle className="ep-spin" size={16} />
                 ) : scheduled ? (

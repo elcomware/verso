@@ -1,6 +1,7 @@
 // Only the local publishing service can acknowledge a saved job or status.
 // Never treat an empty or unrelated response as proof of a change.
 type ExpectedJob = {
+  review?: unknown
   id: string
   channel: string
   account?: string
@@ -14,7 +15,9 @@ export function checkQueueReceipt(result: unknown, expected: ExpectedJob | 'conf
     if (typeof expected === 'string') {
       if (job.status === expected) return
     } else if (
-      (job.status === 'queued' || (!expected.auto && job.status === 'manual')) &&
+      (expected.review
+        ? job.status === 'awaiting'
+        : job.status === 'queued' || (!expected.auto && job.status === 'manual')) &&
       job.id === expected.id &&
       job.channel === expected.channel &&
       job.account === (expected.account || '') &&

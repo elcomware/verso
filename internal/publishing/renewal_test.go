@@ -15,7 +15,7 @@ func TestRenewalNeedsFreshApproval(t *testing.T) {
 	now := time.Date(2026, 12, 26, 8, 0, 0, 0, time.UTC)
 	provider := &fake{account: "@fixture"}
 	active := true
-	queue := core.Queue{Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{"mastodon": provider}, Now: func() time.Time { return now }, CanAutomate: func(context.Context) bool { return active }}
+	queue := core.Queue{Grants: fixtureGrant, Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{"mastodon": provider}, Now: func() time.Time { return now }, CanAutomate: func(context.Context) bool { return active }}
 	approved := core.Snapshot{ID: "scheduled", Project: "Story", Image: photo(t, "jpeg"), Auto: true, Account: provider.Account(), Channel: "mastodon", ScheduledAt: now.Add(time.Minute)}
 	if _, err := queue.Schedule(ctx, approved); err != nil {
 		t.Fatal(err)
@@ -51,7 +51,7 @@ func TestPolicyRecheckedAtDispatch(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	provider := &fake{account: "@fixture"}
 	rules := plans.Default().Matrix[plans.Ultimate]
-	q := core.Queue{Store: store{database(t, ":memory:")}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"mastodon": provider},
+	q := core.Queue{Grants: fixtureGrant, Store: store{database(t, ":memory:")}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"mastodon": provider},
 		Allowance: func(ctx context.Context, ch string, auto, later bool) int {
 			if rules.Allow(ch, auto, later) {
 				return 1

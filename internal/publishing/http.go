@@ -46,6 +46,7 @@ func MountPolicy(mux *http.ServeMux, db *sql.DB, access func(context.Context) bo
 	}
 	if connected {
 		q.Providers = configured()
+		q.Grants = hostGrant
 	}
 	register(mux, q)
 	return start(q, time.Second), nil
@@ -85,7 +86,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 	if err != nil {
 		code := 400
 		switch err {
-		case core.ErrAccess:
+		case core.ErrAccess, core.ErrGrant:
 			code = http.StatusForbidden
 		case core.ErrMissing:
 			code = 404
@@ -93,7 +94,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 			code = http.StatusTooManyRequests
 		case core.ErrConflict, core.ErrPending:
 			code = 409
-		case core.ErrReview, core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
+		case core.ErrApproval, core.ErrMedia, core.ErrReview, core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
 		default:
 			code = 500
 			err = errors.New("could not access the delivery queue")
@@ -123,6 +124,15 @@ func register(mux *http.ServeMux, q core.Queue) {
 	mux.HandleFunc("DELETE /api/deliveries/{id}", func(w http.ResponseWriter, r *http.Request) {
 		err := q.Store.Cancel(r.Context(), r.PathValue("id"))
 		reply(w, map[string]string{"status": core.Cancelled}, err)
+	})
+	mux.HandleFunc("POST /api/deliveries/{id}/handoff", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ ID string }
+		if !jsonBody(w, r, 1024, &body) {
+			reply(w, nil, core.ErrInvalid)
+			return
+		}
+		item, err := q.Handoff(r.Context(), r.PathValue("id"), body.ID)
+		reply(w, item, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/confirm", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ Posted bool }
@@ -158,8 +168,30 @@ func register(mux *http.ServeMux, q core.Queue) {
 		item, err := q.Replace(r.Context(), r.PathValue("id"), core.Snapshot{ID: body.ID, ScheduledAt: body.ScheduledAt, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Account: body.Account, Auto: body.Auto})
 		reply(w, item, err)
 	})
+	mux.HandleFunc("POST /api/deliveries/{id}/approve", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Approver, Fingerprint string
+			Reviewed              bool
+		}
+		if !jsonBody(w, r, 2048, &body) {
+			reply(w, nil, core.ErrApproval)
+			return
+		}
+		status, err := q.Approve(r.Context(), r.PathValue("id"), body.Fingerprint, body.Approver, body.Reviewed)
+		reply(w, map[string]string{"status": status}, err)
+	})
+	mux.HandleFunc("POST /api/deliveries/{id}/withdraw", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Fingerprint string }
+		if !jsonBody(w, r, 1024, &body) {
+			reply(w, nil, core.ErrApproval)
+			return
+		}
+		status, err := q.Withdraw(r.Context(), r.PathValue("id"), body.Fingerprint)
+		reply(w, map[string]string{"status": status}, err)
+	})
 	mux.HandleFunc("POST /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
+			Review                                                                               *core.ApprovalSource
 			ID, Channel, Project, ScheduledAt, Caption, Alt, Image, Account, TimeZone, LocalTime string
 			Auto                                                                                 bool
 		}
@@ -167,7 +199,7 @@ func register(mux *http.ServeMux, q core.Queue) {
 			reply(w, nil, core.ErrInvalid)
 			return
 		}
-		v := core.Snapshot{ID: body.ID, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
+		v := core.Snapshot{Review: body.Review, ID: body.ID, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
 		if body.ScheduledAt != "" {
 			t, err := time.Parse(time.RFC3339, body.ScheduledAt)
 			if err != nil || t.IsZero() {

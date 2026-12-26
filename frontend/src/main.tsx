@@ -866,6 +866,10 @@ function Studio() {
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner
+          saveSource={async () => {
+            await save()
+            return { projectId: p.id, pageId: pg.id, revision: lastRevision() }
+          }}
           allowAutomatic={rights.enabled('publish.now','Ultimate') || rights.enabled('publish.automatic','Ultimate')}
           close={() => show('')}
           name={p.name}

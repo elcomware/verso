@@ -65,7 +65,7 @@ func TestThrottleHoldsOnlyAffectedAccountAndNeverReplays(t *testing.T) {
 		return nil, nil
 	})}
 	p := facebookPage{endpoint{"https://local.test", "Page 420", "dummy", client}, "420"}
-	q := core.Queue{Store: store{db}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"facebook": p}}
+	q := core.Queue{Grants: fixtureGrant, Store: store{db}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"facebook": p}}
 	v := core.Snapshot{Project: "Launch", Auto: true, Channel: "facebook", Account: p.Account(), Image: photo(t, "png")}
 	for _, id := range []string{"a", "b", "c", "d"} {
 		v.ID = id
@@ -143,7 +143,7 @@ func TestTimeoutRequiresProviderReviewBeforeHandoff(t *testing.T) {
 	client := &http.Client{Transport: linkedInTransport(func(r *http.Request) (*http.Response, error) {
 		switch r.URL.Path {
 		case "/api/v1/accounts/verify_credentials":
-			return fixtureResponse(200, `{"username":"studio"}`, ""), nil
+			return fixtureResponse(200, `{"id":"52","username":"studio"}`, ""), nil
 		case "/api/v2/media":
 			return fixtureResponse(200, `{"id":"17","url":"https://local.test/17"}`, ""), nil
 		case "/api/v1/statuses":
@@ -169,7 +169,7 @@ func TestTimeoutRequiresProviderReviewBeforeHandoff(t *testing.T) {
 		return nil, nil
 	})}
 	p := mastodon{endpoint{"https://local.test", "@studio@local.test", "dummy", client}}
-	q := core.Queue{Store: store{db}, Providers: map[string]core.Publisher{"mastodon": p}, Now: func() time.Time { return now }}
+	q := core.Queue{Grants: fixtureGrant, Store: store{db}, Providers: map[string]core.Publisher{"mastodon": p}, Now: func() time.Time { return now }}
 	v := core.Snapshot{Project: "Launch", Caption: "Hello", Alt: "Sample", Channel: "mastodon", Auto: true, Account: p.Account(), ID: "first", Image: photo(t, "jpeg")}
 	if _, err := q.Schedule(ctx, v); err != nil {
 		t.Fatal(err)
@@ -320,7 +320,7 @@ func TestStaleAttemptAndDuplicateReceiptStayHeld(t *testing.T) {
 	now := time.Date(2026, 12, 26, 11, 0, 0, 0, time.UTC)
 	db := database(t, ":memory:")
 	s := store{db}
-	q := core.Queue{Store: s, Providers: map[string]core.Publisher{"facebook": &fake{account: "Page 420"}}, Now: func() time.Time { return now }}
+	q := core.Queue{Grants: fixtureGrant, Store: s, Providers: map[string]core.Publisher{"facebook": &fake{account: "Page 420"}}, Now: func() time.Time { return now }}
 	v := core.Snapshot{Channel: "facebook", Account: "Page 420", Auto: true, Image: photo(t, "png"), Project: "Post"}
 	for _, id := range []string{"original", "reused", "crashed"} {
 		v.ID = id

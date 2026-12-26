@@ -30,6 +30,7 @@ import {
 import { id as newId, type Summary } from '../model'
 import { saveBlob, studioFetch } from '../platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from '../plannerReceipt'
+import { DeliveryApproval, type Approval } from '../DeliveryApproval'
 import { PlannerReview } from '../PlannerReview'
 import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
@@ -51,7 +52,10 @@ type Job = {
   scheduledAt: string
   caption: string
   alt: string
+  approval?: Approval
   status:
+    | 'awaiting'
+    | 'held'
     | 'queued'
     | 'sending'
     | 'manual'
@@ -92,6 +96,8 @@ const names: Record<string, string> = {
   whatsapp: 'WhatsApp',
 }
 const states = {
+  awaiting: 'Needs approval',
+  held: 'On hold',
   queued: 'Scheduled',
   sending: 'Sending',
   manual: 'Ready to post',
@@ -298,7 +304,7 @@ function JobImage({ row, page = 0 }: { row: Job; page?: number }) {
     return () => observer.disconnect()
   }, [row.id, row.example])
   useEffect(() => {
-    if (!ready || row.example) return
+    if (!ready || row.example || row.status === 'held') return
     let active = true
     read<{ image: string }>(endpoint(row) + '/media')
       .then((v) => {
@@ -312,7 +318,8 @@ function JobImage({ row, page = 0 }: { row: Job; page?: number }) {
     return () => {
       active = false
     }
-  }, [row.id, row.example, ready])
+  }, [row.id, row.example, ready, row.status])
+  if (row.status === 'held') return <span aria-label="On hold"><Clock3 size={16} /></span>
   if (row.example) return <Art id={row.example === 'coast' ? covers[page] || 'coast' : row.example} />
   return (
     <div ref={el} className="ag-picture">
@@ -489,17 +496,19 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
   const moveable =
     !!active &&
     !active.example &&
+    !active.approval &&
     !active.replacedBy &&
     ['queued', 'manual', 'failed'].includes(active.status) &&
     (!active.auto ||
       (allowAutomatic &&
         channels.some((c) => c.connected && c.id === active.channel && c.account === active.account)))
   const cancellable =
-    !!active && !active.example && !active.replacedBy && ['queued', 'manual'].includes(active.status)
+    !!active && !active.example && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
   useEffect(() => {
     if (!dialog || busy) return
     if (
       !active ||
+      (dialog === 'preview' && active.status === 'held') ||
       (dialog === 'time' && !moveable) ||
       (dialog === 'cancel' && !cancellable) ||
       (dialog === 'confirm' && active.status !== 'manual')
@@ -533,7 +542,9 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
         ? 'Tomorrow'
         : when(d, { weekday: 'long' })
   const matching = projects.filter((p) => p.name === active?.project)
-  const editId = active?.example || (matching.length === 1 ? matching[0].id : '')
+  const editId = active?.approval
+    ? projects.find(p => p.id === active.approval?.projectId)?.id
+    : active?.example || (matching.length === 1 ? matching[0].id : '')
   const select = (row: Job, view: 'preview' | 'actions' | '' = '') => {
     setSelected(row.id)
     setClosed(false)
@@ -549,6 +560,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
   const act = async (action: 'cancel' | 'confirm' | 'time' | 'caption' | 'image') => {
     if (busy || !active || active.example) return
     if (
+      (['image', 'caption'].includes(action) && ['held', 'awaiting'].includes(active.status)) ||
       (action === 'cancel' && !cancellable) ||
       (action === 'time' && !moveable) ||
       (action === 'confirm' && active.status !== 'manual')
@@ -689,7 +701,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                 className="ag-pick"
                 aria-pressed={active?.id === r.id && !closed}
                 onClick={() => {
-                  select(r, (agenda.current?.clientWidth ?? 0) <= 865 ? 'preview' : '')
+                  select(r, r.status === 'held' ? 'actions' : (agenda.current?.clientWidth ?? 0) <= 865 ? 'preview' : '')
                 }}
               >
                 <time dateTime={r.scheduledAt} title={zone}>
@@ -736,7 +748,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
         </small>
       </span>
       {active.example ? (
-        <button className="sb small" onClick={() => open(editId)}>
+        <button className="sb small" onClick={() => open(active.example!)}>
           <Pencil size={15} /> Edit post
         </button>
       ) : (
@@ -968,7 +980,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
             </button>
           </div>
         </div>
-        {active && !closed && (
+        {active && !closed && active.status !== 'held' && (
           <div className="ag-preview">
             <div className="ag-preview-head">
               <strong>Post preview</strong>
@@ -1038,7 +1050,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
           }}
           width={dialog === 'preview' ? 615 : 535}
         >
-          {dialog === 'preview' ? (
+          {dialog === 'preview' && active.status !== 'held' ? (
             <div className="ag-large">
               <Post key={active.id} row={active} workspace={workspace} />
               {previewActions}
@@ -1084,6 +1096,10 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                       }}
                     />
                   )}
+                  {active.approval && (
+                    <DeliveryApproval key={active.approval.fingerprint} item={active}
+                      refresh={() => setRefresh(n => n + 1)} />
+                  )}
                   {active.receipt && <p>Receipt · {active.receipt}</p>}
                   {active.verifiedAt && (
                     <p>Verified by provider · {new Date(active.verifiedAt).toLocaleString()}</p>
@@ -1093,6 +1109,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                   )}
                   {active.replacedBy && <p>This post was moved to a new delivery.</p>}
                   {active.auto &&
+                    !active.approval &&
                     !moveable &&
                     !active.replacedBy &&
                     ['queued', 'failed'].includes(active.status) && (
@@ -1102,13 +1119,15 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                           : 'Automatic rescheduling requires Ultimate.'}
                       </p>
                     )}
-                  {editId && !active.example && (
+                  {editId && !active.example && !active.approval && (
                     <p>Editing the original leaves this scheduled copy unchanged.</p>
                   )}
                   <div className="ag-actions">
-                    <button className="sb" onClick={() => setDialog('preview')}>
-                      Preview
-                    </button>
+                    {active.status !== 'held' && (
+                      <button className="sb" onClick={() => setDialog('preview')}>
+                        Preview
+                      </button>
+                    )}
                     {editId && (
                       <button className="sb" onClick={() => open(editId)}>
                         <Pencil size={14} />
@@ -1117,7 +1136,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                     )}
                     {!active.example && (
                       <>
-                        {!['cancelled', 'sending', 'unknown'].includes(active.status) && (
+                        {!['cancelled', 'sending', 'unknown', 'held', 'awaiting'].includes(active.status) && (
                           <>
                             <button className="sb" disabled={busy} onClick={() => act('image')}>
                               <Download size={15} />
@@ -1203,7 +1222,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                             (active.auto && !approved)))
                       }
                       className="sb dark"
-                      onClick={() => act(dialog)}
+                      onClick={() => dialog !== "preview" && act(dialog)}
                     >
                       {dialog === 'time'
                         ? 'Save time'

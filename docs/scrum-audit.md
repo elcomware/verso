@@ -2,10 +2,12 @@
 
 ## Private source checkpoint after alpha.10
 
-**73 of 135 stories complete · 313 of 575 points.** The [board](backlog.json) records 44 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**75 of 135 stories complete · 321 of 575 points.** The [board](backlog.json) records 42 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-066 | Private dispatch checks the account, permission evidence, approval, consent, media, plan, scheduling and retry rules before upload and again before writing. Missing or expired host evidence leaves automatic publishing unavailable. A definite refusal can create a manual handoff without retrying an uncertain delivery. |
+| EW-058 | A named local decision binds the saved project and page revision to one output, caption, alt text, audience, account, destination and schedule. Withdrawal or an edit holds pending deliveries. Existing attempts keep their outcomes. Reviewer names are local declarations, without authenticated invitations. |
 | EW-055 | A synthetic full quota refused the upload. Upload and download resumed at the missing piece after interruptions. A revoked session stopped further uploads without losing the next local edit. The private SQLite backup reopened independently and all 129 parts of the complete original matched after source damage and deletion. |
 | EW-054 | The private account pilot compares rendered pages, signed-in author and save times. Keep both creates a local-only copy. Explicit replacement archives the old account document. Restore appends a revision and a changed choice is rejected. Project deletion clears history. |
 | EW-016 | Documented focus, copy zones, unsuitable uses and editable references for all six families. The twelve Soft and Detailed references expose 131 independent vector components, three masks, pointer and keyboard placement and per-format settings. Editing is at component level. |

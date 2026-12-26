@@ -432,6 +432,35 @@ try {
   assert.equal(mutations[1].body.account, '')
   assert.equal(mutations[2].body.auto, true)
   assert.equal(mutations[2].body.account, channels[1].account)
+  // A blocked preflight offers the exact manual copy. The action must never
+  // publish, silently downgrade a named approval or trust an unrelated receipt.
+  assert.equal(await dialog.getByRole('button', { name: 'Prepare manual handoff' }).count(), 0)
+  let requests = 0
+  mixed.push({
+    ...facebook, id: 'blocked', auto: true, project: 'No grant', status: 'failed',
+    error: 'Permission expired', manualFallback: true, account: 'Page 420',
+  })
+  await page.route('**/api/deliveries/blocked/handoff', async (route) => {
+    const req = route.request()
+    assert.equal(req.method(), 'POST')
+    assert.deepEqual(Object.keys(req.postDataJSON()), ['id'])
+    const { id } = req.postDataJSON()
+    if (++requests === 1) return route.fulfill({ json: { id, status: 'published' } })
+    mixed.at(-1).replacedBy = id
+    const manual = { ...facebook, project: 'New manual copy', id, account: '', auto: false, status: 'manual' }
+    mixed.push(manual)
+    await route.fulfill({ json: manual })
+  })
+  await page.setViewportSize({ width: 360, height: 780 })
+  await click('Refresh', dialog)
+  await click('Prepare manual handoff', dialog)
+  await dialog.getByText(/Handoff unconfirmed/).waitFor()
+  await click('Refresh', dialog)
+  await click('Prepare manual handoff', dialog)
+  await dialog.getByText('New manual copy').waitFor()
+  assert.equal(await dialog.getByRole('button', { name: 'Prepare manual handoff' }).count(), 0)
+  assert.equal(requests, 2)
+  assert.equal(mutations.length, 3)
   assert.deepEqual(errors, [])
   console.log(
     'Lomé schedule, touch layouts, account filters, receipts, stale updates and manual queue actions passed',

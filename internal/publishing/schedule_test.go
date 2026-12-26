@@ -74,7 +74,7 @@ func TestUnattendedPublishing(t *testing.T) {
 		var body string
 		switch r.URL.Path {
 		case "/api/v1/accounts/verify_credentials":
-			body = `{"username":"studio"}`
+			body = `{"id":"52","username":"studio"}`
 		case "/api/v2/media":
 			body = `{"id":"5","url":"https://local.test/media"}`
 		case "/api/v1/statuses":
@@ -119,7 +119,7 @@ func TestUnattendedPublishing(t *testing.T) {
 		"bluesky":  bluesky{endpoint{"https://local.test", "@studio.test", "dummy", client}},
 		"facebook": facebookPage{endpoint{"https://local.test", "Page 420", "dummy", client}, "420"},
 	}
-	q := core.Queue{Store: store{db}, Now: func() time.Time { return now }, Providers: providers}
+	q := core.Queue{Grants: fixtureGrant, Store: store{db}, Now: func() time.Time { return now }, Providers: providers}
 	all := func() map[string]core.Delivery {
 		items, err := q.Store.List(ctx)
 		if err != nil {
@@ -260,7 +260,7 @@ func TestWithdrawnAutomationDuringRestart(t *testing.T) {
 	now := time.Now()
 	path := filepath.Join(t.TempDir(), "restart.db")
 	db := database(t, path)
-	q := core.Queue{Store: store{db}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"mastodon": p}}
+	q := core.Queue{Grants: fixtureGrant, Store: store{db}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"mastodon": p}}
 	v := core.Snapshot{Channel: "mastodon", Project: "Post", Account: p.Account(), Auto: true, Image: photo(t, "png"), ID: "revoked"}
 	if _, err := q.Schedule(t.Context(), v); err != nil {
 		t.Fatal(err)

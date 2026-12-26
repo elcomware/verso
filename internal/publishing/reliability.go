@@ -98,11 +98,11 @@ func (s store) record(ctx context.Context, id string, out core.Outcome, now time
 	// Compare-and-set also prevents late verification overwriting a successful
 	// result. A receipt cannot establish success for a second job.
 	var channel, account string
-	err = tx.QueryRowContext(ctx, `UPDATE deliveries SET status=?,receipt=?,error=?,updated=?
+	err = tx.QueryRowContext(ctx, `UPDATE deliveries SET status=?,receipt=?,error=?,updated=?,blocked_by=?
       WHERE id=? AND status=? AND (?='' OR NOT EXISTS(
         SELECT 1 FROM deliveries d WHERE d.channel=deliveries.channel
         AND d.account=deliveries.account AND d.receipt=? AND d.status='published'))
-      RETURNING channel,account`, out.Status, out.Receipt, out.Error, now.UnixMilli(), id, previous, out.Receipt, out.Receipt).Scan(&channel, &account)
+      RETURNING channel,account`, out.Status, out.Receipt, out.Error, now.UnixMilli(), out.BlockedBy, id, previous, out.Receipt, out.Receipt).Scan(&channel, &account)
 	// A reused receipt is itself an uncertain outcome. Do not leave it in
 	// flight until the stale-claim timer, and never attach the reused ID.
 	reused := errors.Is(err, sql.ErrNoRows) && out.Receipt != ""

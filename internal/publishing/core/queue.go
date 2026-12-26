@@ -44,8 +44,11 @@ var (
 // Snapshot is immutable once scheduled. An edit requires cancelling the old
 // delivery and explicitly approving a replacement with a new ID.
 type Snapshot struct {
-	Later                bool `json:"-"`
-	QueueLimit           int  `json:"-"`
+	Subject              string          `json:"-"`
+	Review               *ApprovalSource `json:"review,omitempty"`
+	Approved             bool            `json:"-"`
+	Later                bool            `json:"-"`
+	QueueLimit           int             `json:"-"`
 	ID, Channel, Project string
 	ScheduledAt          time.Time
 	TimeZone, LocalTime  string
@@ -56,24 +59,26 @@ type Snapshot struct {
 	Account              string
 }
 type Delivery struct {
-	ID          string     `json:"id"`
-	Channel     string     `json:"channel"`
-	Project     string     `json:"project"`
-	ScheduledAt time.Time  `json:"scheduledAt"`
-	TimeZone    string     `json:"timeZone"`
-	LocalTime   string     `json:"localTime"`
-	RetryAt     *time.Time `json:"retryAt,omitempty"`
-	CheckedAt   *time.Time `json:"checkedAt,omitempty"`
-	VerifiedAt  *time.Time `json:"verifiedAt,omitempty"`
-	ConfirmedAt *time.Time `json:"confirmedAt,omitempty"`
-	ReplacedBy  string     `json:"replacedBy,omitempty"`
-	Status      string     `json:"status"`
-	Receipt     string     `json:"receipt"`
-	Error       string     `json:"error"`
-	Caption     string     `json:"caption"`
-	Alt         string     `json:"alt"`
-	Auto        bool       `json:"auto"`
-	Account     string     `json:"account"`
+	ManualFallback bool       `json:"manualFallback,omitempty"`
+	Approval       *Approval  `json:"approval,omitempty"`
+	ID             string     `json:"id"`
+	Channel        string     `json:"channel"`
+	Project        string     `json:"project"`
+	ScheduledAt    time.Time  `json:"scheduledAt"`
+	TimeZone       string     `json:"timeZone"`
+	LocalTime      string     `json:"localTime"`
+	RetryAt        *time.Time `json:"retryAt,omitempty"`
+	CheckedAt      *time.Time `json:"checkedAt,omitempty"`
+	VerifiedAt     *time.Time `json:"verifiedAt,omitempty"`
+	ConfirmedAt    *time.Time `json:"confirmedAt,omitempty"`
+	ReplacedBy     string     `json:"replacedBy,omitempty"`
+	Status         string     `json:"status"`
+	Receipt        string     `json:"receipt"`
+	Error          string     `json:"error"`
+	Caption        string     `json:"caption"`
+	Alt            string     `json:"alt"`
+	Auto           bool       `json:"auto"`
+	Account        string     `json:"account"`
 }
 type Channel struct {
 	ID        string `json:"id"`
@@ -83,6 +88,9 @@ type Channel struct {
 }
 
 type Store interface {
+	ForHandoff(context.Context, string, time.Time) (Snapshot, error)
+	CheckClaim(context.Context, Snapshot, time.Time) error
+	Decide(context.Context, string, string, string, time.Time) (string, error)
 	Schedule(context.Context, Snapshot, time.Time) error
 	List(context.Context) ([]Delivery, error)
 	Due(context.Context) (int, error)
@@ -99,6 +107,7 @@ type Store interface {
 }
 
 type Outcome struct {
+	BlockedBy              string
 	Status, Receipt, Error string
 	Cooldown               *Cooldown
 }
@@ -131,6 +140,7 @@ type Publisher interface {
 }
 
 type Queue struct {
+	Grants GrantSource
 	// A zero allowance denies admission. The store enforces capacity atomically.
 	Allowance   func(context.Context, string, bool, bool) int
 	CanAutomate func(context.Context) bool
@@ -139,18 +149,24 @@ type Queue struct {
 	Now         func() time.Time
 }
 
-func (q Queue) Channels() []Channel {
-	channels := []Channel{
+func destinations() []Channel {
+	return []Channel{
 		{ID: "mastodon", Name: "Mastodon"}, {ID: "bluesky", Name: "Bluesky"},
 		{ID: "linkedin", Name: "LinkedIn"}, {ID: "instagram", Name: "Instagram"},
 		{ID: "facebook", Name: "Facebook"}, {ID: "tiktok", Name: "TikTok"},
 		{ID: "youtube", Name: "YouTube"}, {ID: "pinterest", Name: "Pinterest"},
 		{ID: "x", Name: "X"}, {ID: "threads", Name: "Threads"}, {ID: "whatsapp", Name: "WhatsApp Status"},
 	}
+}
+
+func (q Queue) Channels() []Channel {
+	channels := destinations()
 	for i, ch := range channels {
 		if p := q.Providers[ch.ID]; p != nil {
-			channels[i].Account = p.Account()
-			channels[i].Connected = p.Account() != ""
+			if _, ok := q.grant(ch.ID, p.Account(), q.Now().UTC()); ok {
+				channels[i].Account = p.Account()
+				channels[i].Connected = true
+			}
 		}
 	}
 	return channels
@@ -180,11 +196,14 @@ func imageData(raw string) (string, []byte, error) {
 }
 
 func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
+	if s.Review != nil && !s.Review.valid(s.Auto) {
+		return Delivery{}, ErrApproval
+	}
 	if !validID.MatchString(s.ID) || strings.TrimSpace(s.Project) == "" || len(s.Project) > 400 || len(s.Caption) > 32000 || len(s.Alt) > 8000 {
 		return Delivery{}, ErrInvalid
 	}
 	known := false
-	for _, ch := range q.Channels() {
+	for _, ch := range destinations() {
 		if s.Channel == ch.ID {
 			known = true
 			break
@@ -234,12 +253,22 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 		return Delivery{}, ErrTime
 	}
 	s.LocalTime = wall
-	_, buf, err := imageData(s.Image)
+	kind, buf, err := imageData(s.Image)
 	if err != nil {
 		return Delivery{}, err
 	}
 	if s.Auto && s.Channel == "bluesky" && len(buf) > 2_000_000 {
 		return Delivery{}, ErrSize
+	}
+	if s.Auto {
+		grant, ok := q.grant(s.Channel, s.Account, now)
+		if !ok || !s.ScheduledAt.Before(grant.ExpiresAt) {
+			return Delivery{}, ErrGrant
+		}
+		s.Subject = grant.Subject
+		if !grant.fits(kind, buf, s.Alt) {
+			return Delivery{}, ErrMedia
+		}
 	}
 	// Canonicalise ignored base64 line breaks so the same bytes from
 	// wrapped and unwrapped exports share a revision.
@@ -250,7 +279,9 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 		return Delivery{}, err
 	}
 	status := Queued
-	if !s.Auto && !s.ScheduledAt.After(now) {
+	if s.Review != nil {
+		status = Awaiting
+	} else if !s.Auto && !s.ScheduledAt.After(now) {
 		status = Manual
 	}
 	return Delivery{ID: s.ID, Channel: s.Channel, Project: s.Project, ScheduledAt: s.ScheduledAt, TimeZone: s.TimeZone, LocalTime: s.LocalTime, Status: status, Caption: s.Caption, Alt: s.Alt, Auto: s.Auto, Account: s.Account}, nil
@@ -284,23 +315,7 @@ func (q Queue) Dispatch(ctx context.Context, channel string) error {
 	if err != nil {
 		return err
 	}
-	result := Outcome{Status: Failed, Error: "Account unavailable or changed. Review and schedule again."}
-	p := q.Providers[s.Channel]
-	if s.Auto && (q.CanAutomate != nil && !q.CanAutomate(ctx) || q.Allowance != nil && q.Allowance(ctx, s.Channel, true, s.Later) < 1) {
-		result.Error = ErrAccess.Error()
-	} else if s.Auto && s.Account != "" && p != nil && s.Account == p.Account() {
-		kind, data, err := imageData(s.Image)
-		if err != nil {
-			result.Error = "Stored image cannot be read."
-		} else {
-			send, cancel := context.WithTimeout(ctx, 55*time.Second)
-			s.RecordAttempt = func(ctx context.Context, author, media string) error {
-				return q.Store.RecordAttempt(ctx, s.ID, Attempt{At: q.Now().UTC(), Author: author, Media: media})
-			}
-			result = p.Publish(send, s, kind, data)
-			cancel()
-		}
-	}
+	result := q.publishClaim(ctx, channel, s)
 	if result.Status == Published && result.Receipt == "" {
 		result = Outcome{Status: Unknown, Error: "Provider did not confirm delivery. Check the account before rescheduling."}
 	}

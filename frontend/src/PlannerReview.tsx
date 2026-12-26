@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { SearchCheck } from 'lucide-react'
 import { studioFetch } from './platform'
+import { id as newId } from './model'
+import { usePolicy } from './Policy'
 import { retryTime } from './plannerReceipt'
 import './plannerReview.css'
 
@@ -14,6 +16,8 @@ type Delivery = {
   retryAt?: string
   replacedBy?: string
   auto?: boolean
+  approval?: unknown
+  manualFallback?: boolean
 }
 
 type Props = {
@@ -186,10 +190,61 @@ function ReceiptCheck({
   )
 }
 
+function ManualHandoff({ item, onRefresh }: Pick<Props, 'item' | 'onRefresh'>) {
+  const { fr, enabled } = usePolicy()
+  const pending = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (!enabled('publish.manual') || !enabled('network.' + item.channel)) return null
+  const prepare = async () => {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    setFailed(false)
+    const id = newId()
+    try {
+      const response = await studioFetch('/api/deliveries/' + encodeURIComponent(item.id) + '/handoff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      const job = response.ok && (await response.json())
+      if (!job || job.id !== id || job.channel !== item.channel || job.auto !== false ||
+          job.status !== 'manual' || job.account !== '') throw Error()
+      onRefresh(false)
+    } catch {
+      setFailed(true)
+      pending.current = false
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="pr-check">
+      <span>
+        {fr
+          ? 'Créez une copie manuelle avec la même image et les mêmes textes. Vous la publierez vous-même.'
+          : 'Keep the same image and text in a manual queue item. You decide when to post it yourself.'}
+      </span>
+      <button type="button" disabled={busy} onClick={prepare}>
+        {fr ? 'Préparer la publication manuelle' : 'Prepare manual handoff'}
+      </button>
+      {failed && (
+        <span role="status" className="pr-help">
+          {fr
+            ? 'Préparation non confirmée. Actualisez la file avant de réessayer.'
+            : 'Handoff unconfirmed. Refresh the queue before trying again.'}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function PlannerReview({ item, channels, onRefresh }: Props) {
   const [open, setOpen] = useState(false)
   const held = retryTime(item) > Date.now()
   const unknown = item.status === 'unknown'
+  if (item.manualFallback && item.status === 'failed' && item.auto && !item.approval && !held && !item.replacedBy)
+    return <ManualHandoff key={item.id} item={item} onRefresh={onRefresh} />
   if (!unknown && !item.checkedAt && !held) return null
   const field = providerField(item)
   const connected = channels.some((c) => c.id === item.channel && c.connected && c.account === item.account)

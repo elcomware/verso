@@ -886,8 +886,9 @@
       "points": 5,
       "dependencies": "EW-050, EW-051",
       "acceptance": "Resume a paused large upload using checked chunks, deduplicate within the workspace and verify integrity before marking the asset available.",
-      "status": "Backlog",
-      "evidence": "TestProjectSyncAndroidLinuxWeb covers opt-in, dropped acknowledgements, piece retries, integrity and deletion. Split cuts share a source. Cross-project deduplication and longer upload stress tests pending."
+      "status": "Done",
+      "evidence": "Private local account host passed a 32 MiB plus tail upload, database restart at piece 64, resume and verified reassembly. Two projects reused an original without a second full upload. Identical chunks deduplicate per account. Tests checked migration, damaged bytes, incomplete reads, other-account isolation and deletion of the last reference. No remote deployment or device sign-off.",
+      "verification": "TestResumeAndDeduplicateOriginals, TestProjectSyncAndroidLinuxWeb, accounts.e2e.mjs with STUDIO_TEST_SOURCES=1"
     },
     {
       "id": "EW-053",
@@ -2183,13 +2184,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 66,
+        "Backlog": 65,
         "Active": 0,
         "Review": 5,
         "Blocked": 9,
-        "Done": 55
+        "Done": 56
       },
-      "donePoints": 235
+      "donePoints": 240
     },
     "beforeLinux": {
       "sprints": 27,

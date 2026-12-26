@@ -119,6 +119,9 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
 	if err != nil {
 		return nil, err
 	}
+	if err := migrateSources(db); err != nil {
+		return nil, err
+	}
 	if err := initPolicy(db, owner); err != nil {
 		return nil, err
 	}

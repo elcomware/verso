@@ -67,6 +67,7 @@ async function send(
     const saved = await transfer(path, i, { ...meta, data: btoa(text) })
     if (!saved || saved.hash !== hash || saved.next <= i)
       throw Error('Upload interrupted. Retry to resume.')
+    i = saved.next - 1
     progress(Math.round((saved.next / count) * 100) + '%')
   }
 }

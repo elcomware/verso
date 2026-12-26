@@ -1,6 +1,6 @@
 # Social Studio
 
-**1.0.0-alpha.5 · private test build**
+**1.0.0-alpha.6 · private test build**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -23,6 +23,12 @@ go run -tags server .
 
 The Go binary embeds the built editor. Rebuild it after changes. Follow the [build guide](docs/native.md) for Windows, macOS, Linux, Android and iOS. Native testing is tracked separately for each OS. No public server, signed release or app-store distribution has been configured.
 
+## One studio
+
+The canvas and motion timeline share a project, header, undo history, image sources and export tools. Older `#advanced` bookmarks and the desktop post shortcut open the current canvas. Tools stay beside the design. Workspace settings control local preferences. Account settings show the profile and plan. A shared design opens as an independent copy.
+
+To find a photograph, use **Find free images** on Home or **Free images** in the editor. Clear **All available sources** and check **Openverse** for a single-service search. See the [Linux test record](docs/alpha6-verification.md) for live results and known gaps.
+
 ## First design
 
 Start at the public landing page and choose **Start designing**. Home opens recent projects or clearly identified examples. **Templates** lets you inspect and favourite a design before opening an editable copy. Choose **New design** for Blank, nine editable diagrams, Infographic or Carousel. The Gantt and Kanban starters produce graphics. They have no task database, resource scheduling or live dependency engine.
@@ -30,7 +36,7 @@ Start at the public landing page and choose **Start designing**. Home opens rece
 Use **Infographics → Paste list** with one step per line and a vertical bar between the title and detail. Change the order, replace the cover and convert the result into a carousel. Open it in the editor to make a saved project. **Industry packs** groups designs by sector, speciality and proposed plan.
 
 1. Choose **Blank** or an editable starter. Open **Brand** to customise your colours, type and optional logo. Choose **Apply theme** for the open design or **Save as default** for future projects. Double-click a headline to type and select a word to format it. Change the language to edit the second version. Copy is independent across languages.
-2. Use **Insert** for objects and **Layers** to select covered content. Select a photograph to replace it or adjust its zoom and crop. Find photo backgrounds, patterns and imported packs under **Backgrounds**. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
+2. Use **Insert** for objects and **Layers** to select covered content. Select a photograph to replace it or adjust its zoom and crop. Find photo backgrounds, patterns and imported packs under **Insert → Browse backgrounds**. Check the warning for overlapping content. Save with Ctrl+S or Cmd+S. Reopen from Projects.
 3. Duplicate a page to make a carousel. Set each scene's duration, reorder and preview. Page count is limited to 20 and the whole editable document to 16 MiB including images.
 4. Export the current page as PNG, JPEG or WebP. Export all pages as a raster PDF, a ZIP of PNGs, JPEGs, copy and a manifest, editable JSON or H.264 MP4 with optional audio. Soundtracks are stored on this device and are excluded from editable JSON. Video depends on local WebCodecs support. Start with a short project.
 5. Review caption and alt text for the selected page before scheduling. Editing a headline does not rewrite your caption. A schedule freezes the image and copy at approval time. Use the queue to check or cancel a delivery.

@@ -4,11 +4,19 @@ Use the bundled image library or local files offline. Online image search sends 
 
 Review the source page before publishing. A licence label comes from catalogue metadata and cannot establish the rights of a model, property owner or trademark holder. Keep the attribution with the design. Include the author, source, licence link and description of changes with published adaptations where required. A search match is not rights clearance.
 
+## Choose the service
+
+From **Home** choose **Find free images**. In either editor choose **Free images** on the tool rail. In **Media library** use **Find free images** to save a copy for later. In the workspace, Ctrl+K or ⌘K can prefill a service and query, such as `Openverse beach`. Search starts only after you submit.
+
+Clear **All available sources** to pick one provider. Tick more boxes for a combined search. Each provider shows its own result count or reason it could not be searched. An unavailable provider does not remove previews from another service. Review the credit and source link before using a photo. The library saves a local copy. Using an image in a project adds its credit to the English and French captions.
+
+An Openverse result can originate on Flickr, Wikimedia Commons, WordPress Photo Directory or StockSnap. For instance, **Flickr via Openverse** means the app used the Openverse API to find a photo hosted by Flickr. Selecting **Wikimedia Commons** queries the Commons API directly. The same photo found twice can be returned once.
+
 ## Sources
 
 | Source | Access | Scope |
 | --- | --- | --- |
-| [Openverse](https://api.openverse.org/v1/) | Anonymous trial quota or operator-supplied bearer token | Flickr and Wikimedia records marked CC0, public domain or CC BY. Sensitive results disabled. |
+| [Openverse image API](https://api.openverse.org/v1/images/) | Anonymous trial quota or operator-supplied bearer token | Flickr, Wikimedia, WordPress Photo Directory and StockSnap records marked CC0, public domain or CC BY. Sensitive results disabled. |
 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | No key | Bitmap files with usable licence metadata, an attribution for CC BY and no declared restrictions. |
 | [Art Institute of Chicago](https://api.artic.edu/docs/) | No key | Public-domain works with image identifiers and dimensions. |
 | [Pexels](https://www.pexels.com/api/documentation/) | Optional operator API key | Use as part of a design under the [Pexels licence](https://www.pexels.com/license/). Never resell or redistribute standalone images. |
@@ -31,7 +39,7 @@ Pixabay is off by default. Review the [API documentation](https://pixabay.com/ap
 ## Contract
 
 - `GET /api/media/sources` returns a sources list with id, name, website, enabled state and accepted licence classes. It omits credentials.
-- `GET /api/media/search?q=coast&source=all&license=all&orientation=any&page=1` returns items, page, more and warnings. The only required parameter is q, up to 100 characters. Sources are all, openverse, wikimedia, artic, pexels and pixabay. Licences are all, public, by and stock. The stock filter includes enabled Pexels and Pixabay sources, each with its own terms. Orientation is any, portrait, landscape or square. Page numbers run from 1 to 20.
+- `GET /api/media/search?q=coast&source=all&license=all&orientation=any&page=1` returns items, page, more, warnings and sources. Each selected provider reports an id, status, usable result count and optional message. The only required parameter is q, up to 100 characters. Use all, one ID or a comma-separated set, for example `source=openverse,artic`. Available IDs are openverse, wikimedia, artic, pexels and pixabay. Licences are all, public, by and stock. The stock filter includes enabled Pexels and Pixabay sources, each with its own terms. Orientation is any, portrait, landscape or square. Page numbers run from 1 to 20.
 - Each result carries id, source, sourceUrl, title, author, license, licenseUrl, attribution, width, height and a JPEG thumbnail data URL. Source filtering can leave a page empty while more results exist. Failures on one source leave other sources available with a warning.
 - `POST /api/media/import` takes `application/json` with `{"id":"<result-id>"}`. The response adds dataUrl and reports actual output dimensions. IDs expire after 20 minutes, 192 newer selections or a workspace change. Search again after expiry.
 - Search fetches up to four records per source or ten from a single source. No subsequent pages are requested automatically. Image responses must decode as JPEG or PNG. Import accepts at most 12 MiB and 16 megapixels, scales down to a maximum edge of 1920 pixels, removes metadata and flattens transparency over white. Preview limits are 2 MiB and three megapixels. Redirects are rejected. Network operations have deadlines. Unavailable or unsupported media is skipped.
@@ -41,3 +49,7 @@ Pixabay is off by default. Review the [API documentation](https://pixabay.com/ap
 Run `go test -race ./internal/media/...` for offline provider fixtures, filtering, native transfer, attribution, isolation, media bounds and error handling. Use `STUDIO_TEST_IMAGE_SOURCE=openverse go test -count=1 -run TestOnlineImage -v ./internal/media` for one explicit live search and import. That check uses real provider quota. It neither stores a library item nor publishes a post.
 
 Pixabay verification used simulated responses for query filters, attribution, selected JPEG import, cache reuse, expiration, concurrent requests and quota handling. A live Pixabay check still requires an authorised key. Set `STUDIO_TEST_IMAGE_SOURCE=pixabay` in the same command for a single manual trial.
+
+### Linux alpha.6 live check
+
+On 26 December 2026, an Openverse-only browser search for beach returned three usable Flickr previews and a partial-preview warning. Import saved a 1024 × 768 CC BY 2.0 photograph. Both captions retained its credit after reopening. Direct Commons and Art Institute searches were unavailable from the test host. The UI and provider fixtures cover partial failure, no results and offline use. Pexels and Pixabay require operator credentials for live testing.

@@ -1,5 +1,7 @@
 # Social Studio Scrum audit
 
+**Alpha.6 update**  The audit below records alpha.4. See [the current board](backlog.json) and [alpha.6 review](alpha6-verification.md) for subsequent changes. EW-113, EW-115 and EW-118 are in review. The approved editor supersedes the earlier switchable appearance controls.
+
 **26 December 2026 · 1.0.0-alpha.4 · Linux testing**
 
 Engineering has verified **38 of 135 stories** (160 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.

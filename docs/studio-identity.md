@@ -16,7 +16,7 @@ The horizontal signatures have outlined letters to render without installed font
 | Canvas surround | #EAEAE8 |
 | Controls on dark surfaces | #F4F3EF |
 
-Use Inter for controls. Use high-contrast ink for small copy. Graphite, forest, plum and classic are optional workspace settings. Changing the workspace must leave exports untouched.
+Use Inter for controls. Use high-contrast ink for small copy. The approved light canvas and dark timeline have a common header and tool rail. A profile picture or workspace name personalises the workspace. Design colours belong to the project or brand kit.
 
 ## Asset boundaries
 

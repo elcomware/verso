@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.5
+# Continuation guide · 1.0.0-alpha.6
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -11,11 +11,13 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 
 ## Current Linux checkpoint
 
-[Application e02aaf4](https://github.com/elcomware/social-studio/tree/e02aaf4fee891bacb85e24c6b146c6ae6c021b1e) is the code packaged for Linux x64. Start with [alpha.5 verification](alpha5-verification.md), [public sprint](pro-sprint.md) and [online images](online-media.md). The original audit covers 135 stories. The eleven new items have their own Pro sprint worksheet and evidence. Edit docs/backlog.json, run `python3 packaging/scrum.py`, then run it with `--check`.
+[Application 48461d5](https://github.com/elcomware/social-studio/tree/48461d5f1ff1c8da7940758671bcb876453902d4) is packaged in the Linux x64 ZIP. See [the test record](alpha6-verification.md), [public edition sprint](pro-sprint.md) and [setup](alpha-testing.md). The previous build is documented in [alpha.5](alpha5-verification.md).
 
-The public website starts at / and the shared workspace uses hash navigation, including #home, #templates, #create, #info, #packs, #media and #planner. #advanced preserves the earlier editor and its regression coverage. Keep these routes working with the native desktop URL and mobile bridge. Test new journeys through the public entry point. A finished visual comparison still requires product review.
+Keep one editor. The approved artwork defines the light canvas and dark motion timeline. Both share EditorHead, project state and history. Keep project-level settings in the inspector or ToolDrawer. The retired #advanced link maps to #canvas. The quick-start desktop route enters the same canvas. Brand colours apply to artwork. Workspace and profile edit separate settings, with one editor for every user.
 
-Continue with the action-by-action review, selected-page branding, audio and video coverage on native WebKit, credit retention across stock providers and the separate Starter entitlement. Test shared membership against an authorised billing sandbox before treating trial features as paid. The local proof covers two browser clients and has no public deployment or live social delivery.
+Use the Openverse API directly through the Go media service. Surface per-source selection, original collections and failures. See [online media](online-media.md) for supported combinations. Billing tests use private local fixtures. Do not claim live checkout, shared team storage or live delivery based on these tests.
+
+Next review EW-113, EW-115 and EW-118 against the approved designs. Preserve the neutral application. Verify physical device codecs, additional provider imports, billing plans and selected-page branding. Keep running all 18 suites in packaging/acceptance.sh with separate profiles and updating the [Scrum workbook](Elcomware-Social-Studio-Backlog.xlsx) from backlog.json.
 
 ## Historical private alpha.4 checkpoint
 

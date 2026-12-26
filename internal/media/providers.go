@@ -150,8 +150,25 @@ func licensed(c *core.Candidate, code, version string) bool {
 
 var uuid = regexp.MustCompile("^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$")
 
+// Openverse indexes several catalogues. Pair each landing page with its
+// own approved image host and keep the Openverse thumbnail endpoint.
+func openverseOrigin(original, page string) bool {
+	switch {
+	case trusted(original, "live.staticflickr.com"):
+		return trusted(page, "www.flickr.com", "flickr.com")
+	case trusted(original, "upload.wikimedia.org"):
+		return trusted(page, "commons.wikimedia.org")
+	case trusted(original, "cdn.stocksnap.io"):
+		return trusted(page, "stocksnap.io") && strings.HasPrefix(page, "https://stocksnap.io/photo/")
+	case trusted(original, "pd.w.org"):
+		return trusted(page, "wordpress.org") && strings.HasPrefix(page, "https://wordpress.org/photos/photo/")
+	default:
+		return false
+	}
+}
+
 func openverse(ctx context.Context, p provider, q core.Query, size int) ([]core.Candidate, bool, error) {
-	args := url.Values{"q": {q.Text}, "page": {strconv.Itoa(q.Page)}, "page_size": {strconv.Itoa(size)}, "license": {map[string]string{"all": "cc0,pdm,by", "public": "cc0,pdm", "by": "by"}[q.License]}, "mature": {"false"}, "source": {"flickr,wikimedia"}}
+	args := url.Values{"q": {q.Text}, "page": {strconv.Itoa(q.Page)}, "page_size": {strconv.Itoa(size)}, "license": {map[string]string{"all": "cc0,pdm,by", "public": "cc0,pdm", "by": "by"}[q.License]}, "mature": {"false"}, "source": {"flickr,wikimedia,wordpress,stocksnap"}}
 	if aspect := map[string]string{"landscape": "wide", "portrait": "tall", "square": "square"}[q.Orientation]; aspect != "" {
 		args.Set("aspect_ratio", aspect)
 	}
@@ -174,7 +191,7 @@ func openverse(ctx context.Context, p provider, q core.Query, size int) ([]core.
 	}
 	var entries []core.Candidate
 	for _, v := range resp.Results {
-		if v.Mature || !uuid.MatchString(v.ID) || !trusted(v.URL, "live.staticflickr.com", "upload.wikimedia.org") || !trusted(v.Page, "www.flickr.com", "flickr.com", "commons.wikimedia.org") {
+		if v.Mature || !uuid.MatchString(v.ID) || !openverseOrigin(v.URL, v.Page) {
 			continue
 		}
 		c := core.Candidate{

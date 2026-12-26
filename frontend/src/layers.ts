@@ -16,6 +16,10 @@ export type Layer = Emphasis & {
   en?: string
   fr?: string
   photo?: string
+  photoFit?: 'fit' | 'fill'
+  mask?: 'ellipse' | 'round' | 'diamond'
+  flipX?: boolean
+  flipY?: boolean
   trim?: PhotoTrim
   feather?: PhotoFeather
   cropX?: number
@@ -179,6 +183,12 @@ export function validLayers(p: Page) {
         : l.photo !== undefined
     )
       return false
+    if (
+      (l.kind !== 'image' && [l.photoFit, l.mask, l.flipX, l.flipY].some((v) => v !== undefined)) ||
+      (l.photoFit !== undefined && !['fit', 'fill'].includes(l.photoFit)) ||
+      (l.mask !== undefined && !['ellipse', 'round', 'diamond'].includes(l.mask)) ||
+      [l.flipX, l.flipY].some((v) => v !== undefined && typeof v !== 'boolean')
+    ) return false
     const { trim, feather } = l
     const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1
     if (trim !== undefined && (

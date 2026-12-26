@@ -1,7 +1,7 @@
 import { readable, mix } from './brand'
 import { formats, accents, type Page, type Format, type Locale } from './model'
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from './layers'
-import { photoFrame } from './geometry'
+import { photoFrame, photoScale } from './geometry'
 type Ctx = CanvasRenderingContext2D
 type Part = Emphasis & { value: string; width: number }
 type Row = { parts: Part[]; width: number }
@@ -288,13 +288,44 @@ let scratch: HTMLCanvasElement
 function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   const { l, w, h } = it
   const frame = photoFrame(it)
-  const scale = Math.max(frame.width / img.width, frame.height / img.height)
-    * (l.zoom ?? 1) * (1 + motion * 0.035)
-  const sx = (img.width - frame.width / scale) * (l.cropX ?? 0.5) + frame.x / scale
-  const sy = (img.height - frame.height / scale) * (l.cropY ?? 0.5) + frame.y / scale
+  const scale = photoScale(it, img) * (1 + motion * 0.035)
+  // Trim is in screen-facing image axes. Flipping mirrors the source while
+  // keeping the crop window, clipping path and feather handles stationary.
+  const left = l.flipX ? frame.width - w - frame.x : frame.x
+  const top = l.flipY ? frame.height - h - frame.y : frame.y
+  const sx = (img.width - frame.width / scale) * (l.cropX ?? 0.5) + left / scale
+  const sy = (img.height - frame.height / scale) * (l.cropY ?? 0.5) + top / scale
+  function draw(target: Ctx) {
+    target.save()
+    if (l.mask) {
+      target.beginPath()
+      if (l.mask === 'ellipse') target.ellipse(w/2, h/2, w/2, h/2, 0, 0, Math.PI * 2)
+      else if (l.mask === 'round') {
+        const r = Math.min(w, h) * 0.14
+        target.moveTo(r, 0)
+        target.arcTo(w, 0, w, h, r)
+        target.arcTo(w, h, 0, h, r)
+        target.arcTo(0, h, 0, 0, r)
+        target.arcTo(0, 0, w, 0, r)
+      } else {
+        target.moveTo(w/2, 0)
+        target.lineTo(w, h/2)
+        target.lineTo(w/2, h)
+        target.lineTo(0, h/2)
+      }
+      target.closePath()
+      target.clip()
+    }
+    if (l.flipX || l.flipY) {
+      target.translate(l.flipX ? w : 0, l.flipY ? h : 0)
+      target.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1)
+    }
+    target.drawImage(img, sx, sy, w / scale, h / scale, 0, 0, w, h)
+    target.restore()
+  }
   const f = l.feather
   if (!f?.strength) {
-    c.drawImage(img, sx, sy, w / scale, h / scale, 0, 0, w, h)
+    draw(c)
     return
   }
   // Align scratch pixels with the destination, even for fractional frames.
@@ -314,7 +345,7 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   mask.clearRect(0, 0, pw, ph)
   mask.save()
   mask.setTransform(a, b, skew, d, e - x, ty - y)
-  mask.drawImage(img, sx, sy, w / scale, h / scale, 0, 0, w, h)
+  draw(mask)
   const fade = mask.createLinearGradient(
     f.x * frame.width - frame.x, f.y * frame.height - frame.y,
     f.toX * frame.width - frame.x, f.toY * frame.height - frame.y,

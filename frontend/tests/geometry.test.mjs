@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  grips, cursorFor, dragSize, panCrop, cropSides, dragTrim, photoFrame, photoPoint, resetCrop, trimSide, nudgeFeather,
+  grips, cursorFor, dragSize, panCrop, cropSides, dragTrim, photoFrame, photoPoint, resetCrop, trimSide, nudgeFeather, photoScale, resetPhoto,
 } from '../src/geometry.ts'
 import { validLayers } from '../src/layers.ts'
 
@@ -124,7 +124,9 @@ test('photo fields reject invalid data, empty crops and zero-length fades', () =
   const feather = { x: 0, y: 0.2, toX: 0.6, toY: 0.4, strength: 0.66 }
   const good = (props) => validLayers({ layers: [{ ...image, trim, feather, ...props }] })
   assert.ok(good({}))
+  assert.ok(good({ photoFit: 'fit', mask: 'round', flipX: true, flipY: false }))
   for (const props of [
+    { photoFit: 'invalid' }, { mask: 'external-path' }, { flipX: 1 }, { flipY: 'false' },
     { trim: { ...trim, top: -0.1 } }, { trim: { ...trim, right: 0.8 } },
     { feather: { ...feather, strength: 1.1 } }, { feather: { ...feather, toY: Infinity } },
     { feather: { ...feather, toX: 0, toY: 0.2 } }, { kind: 'box', photo: undefined },
@@ -132,4 +134,29 @@ test('photo fields reject invalid data, empty crops and zero-length fades', () =
   const clipped = trimSide(make('image'), 'left', 1, width, height)
   assert.ok(clipped.w >= 0.01)
   assert.ok(good(clipped))
+})
+
+
+test('fit and fill choose the true image scale and pan follows mirrored axes', () => {
+  const it = make('image')
+  const source = {width: 600, height: 600}
+  near(photoScale(it, source), 0.5)
+  near(panCrop(it, source, 0, 35).cropY, 0.25)
+  it.l.flipY = true
+  near(panCrop(it, source, 0, 35).cropY, 0.75)
+  it.l.photoFit = 'fit'
+  near(photoScale(it, source), 160 / 600)
+  near(panCrop(it, source, 35, 0).cropX, 0.75)
+  it.l.flipX = true
+  near(panCrop(it, source, 35, 0).cropX, 0.25)
+  it.l.zoom = 4
+  assert.ok(photoScale(it, source) > 1)
+  it.l.mask = 'diamond'
+  it.l.photo = 'original'
+  const restored = { ...it.l, ...resetPhoto(it, width, height) }
+  assert.equal(restored.photo, 'original')
+  assert.equal(restored.mask, undefined)
+  assert.equal(restored.flipX, undefined)
+  assert.equal(restored.photoFit, undefined)
+  near(photoScale({ ...it, l: restored }, source), 0.5)
 })

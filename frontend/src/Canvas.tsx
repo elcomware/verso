@@ -508,6 +508,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       </div>
       {cropping && item && l && (
         <PhotoBar
+          pixelWidth={pixelWidth}
           host={frame.current?.closest('.pe-centre')}
           item={item}
           feathering={feathering}
@@ -910,6 +911,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     selection,
     item,
     scene,
+    pixelWidth,
     cropping,
     beginCrop,
     feathering,

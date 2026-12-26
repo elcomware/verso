@@ -37,6 +37,10 @@ type PhotoFeather struct {
 }
 
 type Layer struct {
+	PhotoFit       string        `json:"photoFit,omitempty"`
+	Mask           string        `json:"mask,omitempty"`
+	FlipX          bool          `json:"flipX,omitempty"`
+	FlipY          bool          `json:"flipY,omitempty"`
 	Trim           *PhotoTrim    `json:"trim,omitempty"`
 	Feather        *PhotoFeather `json:"feather,omitempty"`
 	FolderID       string        `json:"folderId,omitempty"`
@@ -129,6 +133,11 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		if l.Face != "" && l.Face != "Inter" && l.Face != "Montserrat" && l.Face != "LiberationSerif" && l.Face != "DM" && l.Face != "Display" && l.Face != "Narrow" && l.Face != "CormorantGaramond" {
+			return false
+		}
+		if l.Kind != "image" && (l.PhotoFit != "" || l.Mask != "" || l.FlipX || l.FlipY) ||
+			(l.PhotoFit != "" && l.PhotoFit != "fit" && l.PhotoFit != "fill") ||
+			(l.Mask != "" && l.Mask != "ellipse" && l.Mask != "round" && l.Mask != "diamond") {
 			return false
 		}
 		if t := l.Trim; t != nil && (l.Kind != "image" || !fraction(t.Left) || !fraction(t.Right) || !fraction(t.Top) || !fraction(t.Bottom) || t.Left+t.Right > .98 || t.Top+t.Bottom > .98) {

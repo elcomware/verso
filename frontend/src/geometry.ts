@@ -109,12 +109,12 @@ export function sizeFromGrip(
 export function panCrop(it: Item, image: { width: number; height: number }, dx: number, dy: number) {
   const local = rotate(dx, dy, -(it.l.angle ?? 0))
   const { width, height } = photoFrame(it)
-  const ratio = Math.max(width / image.width, height / image.height) * (it.l.zoom ?? 1)
+  const ratio = photoScale(it, image)
   const focus = (v: number | undefined, d: number, extra: number) =>
-    clamp((v ?? 0.5) - (extra > 0.001 ? d / extra : 0), 0, 1)
+    clamp((v ?? 0.5) - (Math.abs(extra) > 0.001 ? d / extra : 0), 0, 1)
   return {
-    cropX: focus(it.l.cropX, local.x, image.width * ratio - width),
-    cropY: focus(it.l.cropY, local.y, image.height * ratio - height),
+    cropX: focus(it.l.cropX, it.l.flipX ? -local.x : local.x, image.width * ratio - width),
+    cropY: focus(it.l.cropY, it.l.flipY ? -local.y : local.y, image.height * ratio - height),
   }
 }
 
@@ -198,4 +198,20 @@ export function nudgeFeather(it: Item, dx: number, dy: number) {
   const toX = clamp(f.toX + local.x / frame.width, t.left, 1 - t.right)
   const toY = clamp(f.toY + local.y / frame.height, t.top, 1 - t.bottom)
   return f.x === toX && f.y === toY ? f : { ...f, toX, toY }
+}
+
+
+// The same scale drives preview, export, panning and effective-resolution checks.
+// Fit can leave space inside the box. An overflow of either sign is pannable.
+export function photoScale(it: Item, source: { width: number; height: number }) {
+  const { width, height } = photoFrame(it)
+  const choose = it.l.photoFit === 'fit' ? Math.min : Math.max
+  return choose(width / source.width, height / source.height) * (it.l.zoom ?? 1)
+}
+
+export function resetPhoto(it: Item, w: number, h: number): Partial<Layer> {
+  return {
+    ...resetCrop(it, w, h),
+    photoFit: undefined, mask: undefined, flipX: undefined, flipY: undefined, feather: undefined,
+  }
 }

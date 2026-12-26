@@ -10,6 +10,7 @@ func TestPhotoTrimAndFeather(t *testing.T) {
 	doc := designFixture(t)
 	photo := Layer{
 		ID: "portrait", Kind: "image", Photo: "data:image/jpeg;base64,AAAA",
+		PhotoFit: "fit", Mask: "round", FlipX: true, FlipY: true,
 		Trim:    &PhotoTrim{Top: .12, Right: .25, Bottom: .07, Left: .18},
 		Feather: &PhotoFeather{X: 0, Y: .15, ToX: .9, ToY: .7, Strength: .6},
 	}
@@ -29,6 +30,9 @@ func TestPhotoTrimAndFeather(t *testing.T) {
 		t.Fatalf("photo round trip: %v", err)
 	}
 	for name, change := range map[string]func(*Layer){
+		"unknown mask":     func(l *Layer) { l.Mask = "unsupported" },
+		"unknown fit":      func(l *Layer) { l.PhotoFit = "stretch" },
+		"shape flip":       func(l *Layer) { *l = Layer{ID: "shape", Kind: "box", FlipX: true} },
 		"collapsed width":  func(l *Layer) { l.Trim = &PhotoTrim{Left: .45, Right: .55} },
 		"collapsed height": func(l *Layer) { l.Trim = &PhotoTrim{Bottom: .5, Top: .49} },
 		"negative trim":    func(l *Layer) { l.Trim = &PhotoTrim{Bottom: -.1} },

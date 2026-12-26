@@ -120,3 +120,101 @@
     font-size: 12px;
   }
 }
+.photo-controls > .photo-sizing {
+  grid-template-columns: 1fr 1fr 36px 36px;
+  gap: 2px;
+  margin: 8px 0;
+  background: var(--ef);
+  border-radius: 7px;
+  padding: 3px;
+}
+.pe-root .photo-sizing button {
+  font: 600 13px DM;
+  padding: 0 3px;
+  height: 33px;
+  gap: 4px;
+}
+.pe-root.pe-root .photo-sizing button[aria-pressed=true] {
+  background: var(--ep);
+  box-shadow: 0 1px 3px #18252f26;
+}
+.pe-root .photo-sizing button[title^=Flip][aria-pressed=true] {color: #136955}
+.photo-mask,
+.pe-root .photo-focus > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 13px DM;
+  color: var(--em);
+  gap: 12px;
+}
+.pe-root .photo-mask select { flex: 1 }
+.photo-controls > details {border-bottom: 1px solid var(--el); padding-bottom: 5px}
+.photo-controls > button {margin-top: 5px}
+.photo-focus p {font: 12px/1.5 Inter; color: var(--em); margin: 4px 0 8px}
+.pe-root.pe-root .photo-focus button[title="Set focal point"] {
+  display: block;
+  cursor: crosshair;
+  width: fit-content;
+  margin: 0 auto;
+  max-width: 100%;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  padding: 0;
+}
+.photo-focus button img {
+  display: block;
+  max-width: 100%;
+  max-height: 168px;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+.photo-focus i {
+  position: absolute;
+  pointer-events: none;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #0009, inset 0 0 0 1px #0008;
+}
+.photo-focus i::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px #0007;
+}
+.photo-focus output {font-size: 12px; font-variant-numeric: tabular-nums}
+.photo-controls .photo-quality,
+.crop-controls .photo-quality {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font: 500 12px/1.4 DM;
+  color: #854210;
+  background: #fff0d7;
+}
+.photo-controls .photo-quality {margin-top: 7px}
+@media (max-width:1100px) {
+  .photo-controls summary {min-height: 40px}
+  .pe-root .photo-sizing button {height: 39px}
+}
+
+.pe-root .pe-centre > .crop-controls .photo-quality {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  height: 18px;
+}
+@media (max-width:700px), (max-height:520px) {
+  .pe-root .pe-centre > .crop-controls .photo-quality {flex-basis: 100%}
+}

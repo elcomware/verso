@@ -161,12 +161,16 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "GET /v1/me":
 		reply(s.plan(ctx, u, "", ""))
 	case "POST /v1/activate":
-		v, ok := fields(w, r, "key")
+		names := []string{"key"}
+		if s.annual != nil {
+			names = append(names, "offer")
+		}
+		v, ok := fields(w, r, names...)
 		if !ok || v["key"] == "" || len(v["key"]) > 1024 {
 			invalid()
 			return
 		}
-		reply(s.plan(ctx, u, "activate", v["key"]))
+		reply(s.resolve(ctx, u, "activate", v["offer"], v["key"]))
 	default:
 		if _, ok := fields(w, r); !ok {
 			invalid()

@@ -19,6 +19,8 @@ import (
 // Freemius uses a product-scoped API token stored only on the account host.
 // Retain the immutable licence reference after proof, never a customer key.
 type freemius struct {
+	annual                        *plans.Offer
+	now                           func() time.Time
 	product, token, env, checkout string
 	plans                         map[string]plans.Tier
 	checkoutTier                  plans.Tier
@@ -93,6 +95,7 @@ func (f *freemius) get(ctx context.Context, route string, params url.Values, v a
 }
 
 type license struct {
+	Pricing     json.Number     `json:"pricing_id"`
 	ID          json.Number     `json:"id"`
 	Product     json.Number     `json:"plugin_id"`
 	Plan        json.Number     `json:"plan_id"`
@@ -103,7 +106,7 @@ type license struct {
 	Key         string          `json:"secret_key"`
 }
 
-const fieldsLicense = "id,plugin_id,plan_id,user_id,environment,is_cancelled,expiration"
+const fieldsLicense = "pricing_id,id,plugin_id,plan_id,user_id,environment,is_cancelled,expiration"
 
 func (f *freemius) Verify(ctx context.Context, email, key string) (Grant, error) {
 	var found struct {
@@ -136,7 +139,8 @@ func (f *freemius) Refresh(ctx context.Context, email, id string) (Grant, error)
 }
 
 func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, error) {
-	if !positive(l.ID.String()) || !positive(l.Owner.String()) || l.Product.String() != f.product || !f.plans[l.Plan.String()].Paid() || l.Environment.String() != f.env || l.Cancelled == nil || *l.Cancelled {
+	_, mapped := f.plans[l.Plan.String()]
+	if !mapped || !positive(l.ID.String()) || !positive(l.Owner.String()) || l.Product.String() != f.product || (f.annual == nil && !f.plans[l.Plan.String()].Paid()) || l.Environment.String() != f.env || l.Cancelled == nil || *l.Cancelled {
 		return Grant{}, ErrIneligible
 	}
 	g := Grant{ID: l.ID.String(), Tier: f.plans[l.Plan.String()]}
@@ -145,10 +149,7 @@ func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, e
 		if json.Unmarshal(l.Expiration, &val) != nil {
 			return Grant{}, ErrIneligible
 		}
-		end, err := time.Parse(time.DateTime, val)
-		if err != nil {
-			end, err = time.Parse(time.RFC3339, val)
-		}
+		end, err := providerTime(val)
 		if err != nil || end.IsZero() {
 			return Grant{}, ErrIneligible
 		}
@@ -164,6 +165,11 @@ func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, e
 	}
 	if owner.ID != l.Owner || canonical(owner.Email) != email {
 		return Grant{}, ErrIneligible
+	}
+	if f.annual != nil {
+		if err := f.paid(ctx, l, g.ExpiresAt); err != nil {
+			return Grant{}, err
+		}
 	}
 	return g, nil
 }

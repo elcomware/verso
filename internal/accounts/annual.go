@@ -19,8 +19,9 @@ type approval struct {
 	Context string `json:"context"`
 }
 type registry struct {
-	Products map[string]string   `json:"products"`
-	Offers   map[string]approval `json:"offers"`
+	transport http.RoundTripper
+	Products  map[string]string   `json:"products"`
+	Offers    map[string]approval `json:"offers"`
 }
 
 var invalidAnnual = errors.New("invalid private annual sandbox configuration")
@@ -77,6 +78,9 @@ func WithAnnualSandbox(h http.Handler, path string, sandbox bool) error {
 	}
 	if p.Validate() != nil {
 		return invalidAnnual
+	}
+	if _, err := s.db.Exec(annualSchema); err != nil {
+		return err
 	}
 	s.annual = &r
 	return nil

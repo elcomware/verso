@@ -16,27 +16,39 @@ type Props = {
   compact?: boolean
 }
 export function PlanList({ current, preview, compact = false }: Props) {
-  const { base: matrix } = usePolicy()
+  const { base: matrix, fr } = usePolicy()
   return (
-    <section className={'studio-plans' + (compact ? ' is-compact' : '')} aria-label="Plan comparison">
+    <section
+      className={'studio-plans' + (compact ? ' is-compact' : '')}
+      aria-label={fr ? 'Comparer les offres' : 'Plan comparison'}
+    >
       {plans.map((name) => {
         const Icon = symbols[name]
         const row = matrix?.[name.toLowerCase()]
         const features = row
           ? [
-              row.pages + ' pages per design',
-              Object.keys(row).filter((k) => k.startsWith('pack.') && row[k]).length + ' industry packs',
+              row.pages + (fr ? ' pages par création' : ' pages per design'),
+              Object.keys(row).filter((k) => k.startsWith('pack.') && row[k]).length +
+                (fr ? ' packs sectoriels' : ' industry packs'),
               Object.keys(row)
                 .filter((k) => k.startsWith('export.') && k !== 'export.pages' && row[k])
                 .map((k) => k.slice(7).toUpperCase())
                 .join(', '),
               row['publish.automatic']
-                ? 'Scheduled posts'
+                ? fr
+                  ? 'Publications programmées'
+                  : 'Scheduled posts'
                 : row['publish.now']
-                  ? 'Post now'
+                  ? fr
+                    ? 'Publier maintenant'
+                    : 'Post now'
                   : row['publish.manual']
-                    ? 'Manual handoff'
-                    : 'Export only',
+                    ? fr
+                      ? 'Partage manuel'
+                      : 'Manual handoff'
+                    : fr
+                      ? 'Export uniquement'
+                      : 'Export only',
             ]
           : benefits[name].features
         const active = name === current
@@ -45,7 +57,11 @@ export function PlanList({ current, preview, compact = false }: Props) {
             <header>
               <Icon size={17} aria-hidden />
               <h3>{name}</h3>
-              {active && <b>{preview ? 'Previewing' : 'Current plan'}</b>}
+              {active && (
+                <b>
+                  {preview ? (fr ? 'Aperçu' : 'Previewing') : fr ? 'Offre actuelle' : 'Current plan'}
+                </b>
+              )}
             </header>
             {!row && <p>{benefits[name].purpose}</p>}
             <ul>

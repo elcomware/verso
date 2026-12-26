@@ -259,7 +259,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       }}
     >
       <div className="section">
-        <h2>{s.accountEnabled ? 'Account and plan' : 'Studio plan'}</h2>
+        <h2>{s.accountEnabled ? (fr ? 'Compte et abonnement' : 'Account and plan') : 'Studio plan'}</h2>
         <button disabled={pending || busy} title="Close plan" onClick={close}>
           <X />
         </button>
@@ -532,7 +532,11 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 </label>
               )}
               <label className="field">
-                {s.needsKey ? 'Re-enter the original licence key' : 'Freemius licence key'}
+                {s.needsKey
+                  ? 'Re-enter the original licence key'
+                  : fr
+                    ? 'Clé de licence Freemius'
+                    : 'Freemius licence key'}
                 <input
                   required
                   type="password"
@@ -543,9 +547,11 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 />
               </label>
               <small>
-                {s.sandbox ? 'Only use a test licence. ' : ''}
+                {s.sandbox ? (fr ? 'Utilisez une clé de test. ' : 'Only use a test licence. ') : ''}
                 {s.accountEnabled
-                  ? 'Use the key purchased with your account email. Studio verifies it with Freemius for all your devices.'
+                  ? fr
+                    ? 'Utilisez la clé associée à votre adresse de facturation. Studio la vérifie pour tous vos appareils.'
+                    : 'Use the key purchased with your account email. Studio verifies it with Freemius for all your devices.'
                   : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}
               </small>
               {s.annualMode && (
@@ -562,7 +568,9 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 {pending
                   ? 'Checking…'
                   : s.accountEnabled
-                    ? 'Link licence to account'
+                    ? fr
+                      ? 'Associer la licence au compte'
+                      : 'Link licence to account'
                     : 'Activate licence'}
               </button>
             </form>
@@ -571,7 +579,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       )}
       {!s.preview && (
         <button className="lineBtn" disabled={pending} onClick={() => void check()}>
-          Refresh plan
+          {fr ? 'Actualiser l’offre' : 'Refresh plan'}
         </button>
       )}
     </dialog>

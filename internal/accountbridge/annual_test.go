@@ -11,7 +11,7 @@ import (
 
 func TestAnnualChannels(t *testing.T) {
 	s := session{AccountID: strings.Repeat("a", 32), Email: "a@test.example", Token: "abc", Expiry: time.Now().Add(time.Hour)}
-	l := plans.Listing{Offer: plans.Offer{Product: 12, Plan: 14, Price: 20, Currency: "USD", AnnualMinor: 3500}, Contents: "Examples", Uses: "Edit", Refund: "Test", Channel: "Web"}
+	l := plans.Listing{Offer: plans.Offer{Product: 12, Plan: 14, Price: 20, Currency: "USD", AnnualMinor: 3500}, ContentsFR: "Exemple", UsesFR: "Modification", RefundFR: "Test uniquement", Contents: "Examples", Uses: "Edit", Refund: "Test", Channel: "Web"}
 	l.URL = l.Base() + "sandbox=" + strings.Repeat("a", 32) + "&s_ctx_ts=123"
 	for _, test := range []struct {
 		device                            string

@@ -17,7 +17,7 @@ func sandboxFixture(t *testing.T) (*fixture, plans.Policy) {
 	for i, key := range []string{"mini", "max", "ultimate", "pack.Product pulse", "pack.The ritual"} {
 		o := plans.Offer{Product: 22, Plan: int64(7 + i), Price: int64(15 + i), AnnualMinor: 3500, Currency: "USD"}
 		p.Offers[key] = o
-		r.Offers[key] = approval{Listing: plans.Listing{Offer: o, Contents: "Example", Uses: "Personal", Refund: "Test refund", Channel: "Web"}, Sandbox: strings.Repeat("a", 32), Context: "123"}
+		r.Offers[key] = approval{Listing: plans.Listing{Offer: o, ContentsFR: "Exemple", UsesFR: "Modification", RefundFR: "Test uniquement", Contents: "Example", Uses: "Personal", Refund: "Test refund", Channel: "Web"}, Sandbox: strings.Repeat("a", 32), Context: "123"}
 	}
 	b, _ := json.Marshal(r)
 	path := t.TempDir() + "/terms"

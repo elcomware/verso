@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 
@@ -6,6 +7,8 @@ const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWS
 const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true })
 page.setDefaultTimeout(6000)
 const clicks = []
+const out = process.env.STUDIO_RESULTS || 'test-results/pack-offers'
+await mkdir(out, { recursive: true })
 try {
   await page.goto(app + '/#packs')
   await page.locator('.pack-store').waitFor()
@@ -21,6 +24,9 @@ try {
     uses: 'Use in posts',
     contents: 'Ten illustrations',
     refund: 'Example refund terms',
+    contentsFr: 'Dix illustrations',
+    usesFr: 'Publications sur les réseaux sociaux',
+    refundFr: 'Conditions de test',
     url:
       'https://checkout.freemius.com/product/12/plan/' +
       plan +
@@ -71,6 +77,7 @@ try {
     await button.tap()
     const terms = page.locator('dialog[open] .pk-terms')
     await terms.waitFor()
+    if (id === 11 || id === 14) await page.screenshot({ path: out + '/' + id + '.png' })
     const copy = await terms.innerText()
     for (const text of [
       '35.00',
@@ -105,6 +112,43 @@ try {
       11 + i,
     )
   }
+  const widths = [
+    [320, 640],
+    [390, 844],
+    [806, 360],
+    [768, 1024],
+    [1280, 720],
+    [1920, 1080],
+  ]
+  const keyboardReview = async (fr) => {
+    const review = page
+      .locator('dialog.billing')
+      .getByRole('button', { name: fr ? /Mini .*an$/ : /Mini .*year$/ })
+    for (const [width, height] of widths) {
+      await page.setViewportSize({ width, height })
+      await review.focus()
+      await page.keyboard.press('Enter')
+      const dialog = page.getByRole('dialog', { name: 'Mini', exact: true })
+      await dialog.waitFor()
+      await dialog.getByText(fr ? '12 mois' : '12 months', { exact: true }).waitFor()
+      assert.ok(
+        await dialog.evaluate(
+          (e) =>
+            e.scrollWidth <= e.clientWidth + 1 &&
+            e.getBoundingClientRect().width <= innerWidth + 1 &&
+            e.getBoundingClientRect().height <= innerHeight + 1,
+        ),
+      )
+      await dialog.getByText(fr ? 'Dix illustrations' : 'Ten illustrations', { exact: true }).waitFor()
+      await page.keyboard.press('Tab')
+      assert.ok(await dialog.evaluate((e) => e.contains(document.activeElement)))
+      await page.screenshot({ path: out + '/' + (fr ? 'fr' : 'en') + '-' + width + '.png' })
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached' })
+      assert.ok(await review.evaluate((e) => e === document.activeElement), 'Return focus ' + width)
+    }
+  }
+  await keyboardReview(false)
   let request
   await page.route('**/api/billing/activate', (route) => {
     request = route.request().postDataJSON()
@@ -136,6 +180,14 @@ try {
   await page.goto(app + '/?license_id=100&plan_id=13#packs')
   await page.getByText('Annual licence', { exact: true }).waitFor()
   await page.getByText('Annual licence', { exact: true }).waitFor({ state: 'detached' })
+  await page.goto(app + '/?fr=1#canvas')
+  await page.locator('.pe-lang select').selectOption('fr')
+  await page.evaluate(() => (location.hash = 'settings'))
+  await settings.getByRole('button', { name: 'Account', exact: true }).click()
+  await settings.getByRole('button', { name: 'Manage account' }).click()
+  await page.getByLabel('Offre annuelle').waitFor()
+  await keyboardReview(true)
+  assert.equal(clicks.length, 4)
   device = 'android'
   await page.goto(app + '/?mobile=1#packs')
   await page.locator('.pack-store').waitFor()

@@ -887,7 +887,7 @@
       "dependencies": "EW-050, EW-051",
       "acceptance": "Resume a paused large upload using checked chunks, deduplicate within the workspace and verify integrity before marking the asset available.",
       "status": "Backlog",
-      "evidence": "No resumable upload, integrity or workspace deduplication workflow."
+      "evidence": "TestProjectSyncAndroidLinuxWeb covers opt-in, dropped acknowledgements, piece retries, integrity and deletion. Split cuts share a source. Cross-project deduplication and longer upload stress tests pending."
     },
     {
       "id": "EW-053",
@@ -1626,7 +1626,7 @@
       "dependencies": "EW-106",
       "acceptance": "Verify webhook signatures. Replay duplicate and delayed events. Reconcile renewals, paid-through cancellations and refunds against provider records.",
       "status": "Backlog",
-      "evidence": "A hosted webhook endpoint and reconciliation tests are pending."
+      "evidence": "The annual sandbox host verifies authority records on refresh. TestAnnualLifecycle covers renewal, paid time after cancellation, duplicate refunds and revocation. Signed notification handling and real sandbox replay remain pending."
     },
     {
       "id": "EW-108",
@@ -1969,7 +1969,7 @@
       "dependencies": "EW-107, EW-129, EW-131",
       "acceptance": "Verify a Freemius sandbox receipt for the account, product and pack version. Reject duplicate claims. A local pack ID or Pro plan alone cannot establish ownership.",
       "status": "Backlog",
-      "evidence": "No sandbox receipt has been verified. Wait for a configured test product and customer. Never treat a plan, browser return or imported JSON as proof of purchase."
+      "evidence": "Synthetic provider tests cover ownership, product, plan, pricing, annual term, payment and account-bound reference replay. No dashboard sandbox receipt or package version has been verified."
     },
     {
       "id": "EW-133",
@@ -1982,7 +1982,7 @@
       "dependencies": "EW-119, EW-132",
       "acceptance": "Install a verified package. Retry an interrupted download and restore on a second device without repurchase. Retain the pack after Pro ends. Deny a different account.",
       "status": "Backlog",
-      "evidence": "Plan styles can be installed on one device. Verified paid downloads, second-device recovery and interrupted download tests remain open."
+      "evidence": "Annual sandbox fixtures restore a separately linked pack on a second session and retain it after plan expiry. Verified downloadable package installation and interruption recovery remain pending."
     },
     {
       "id": "EW-134",
@@ -1995,7 +1995,7 @@
       "dependencies": "EW-132, EW-133",
       "acceptance": "Replay a refund twice. Withdraw new use and restore rights for that pack only. Preserve existing work, unrelated packs and the Pro term. Explain recovery to the creator.",
       "status": "Backlog",
-      "evidence": "Purchase-specific refund replay, retention and independent restoration still require a verified purchase ledger."
+      "evidence": "TestAnnualLifecycle processes repeated synthetic refunds before the payment row, with the unrelated plan still available. Real provider reconciliation, version retention and customer recovery messaging remain open."
     },
     {
       "id": "EW-135",
@@ -2606,8 +2606,8 @@
         "id": "M33",
         "title": "Screen and purchase journey review",
         "stories": "UX-11, EW-105, EW-108, EW-109, EW-110, EW-135",
-        "status": "Backlog",
-        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results."
+        "status": "Active",
+        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. Full screen localisation, native and provider acceptance remain open."
       }
     ]
   }

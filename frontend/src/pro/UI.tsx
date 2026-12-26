@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Instagram, X } from 'lucide-react'
 export function Mark({ size = 31 }: { size?: number }) {
   return (
@@ -45,7 +45,7 @@ export function Dialog({
   width?: number
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const x = ref.current!
     x.showModal()
     return () => x.close()
@@ -63,7 +63,10 @@ export function Dialog({
               close()
           }
         }}
-        onCancel={close}
+        onCancel={(event) => {
+          event.stopPropagation()
+          close()
+        }}
       >
         <div className="slabel">Social Studio</div>
         <div className="sdhead">

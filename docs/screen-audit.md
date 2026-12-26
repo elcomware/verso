@@ -4,6 +4,12 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Annual purchase and restoration follow-up
+
+The private fixture opens all three paid plan reviews and an individual pack. It inspects the requested destinations locally without leaving Studio. The six keyboard profiles are 320 × 640, 390 × 844, 806 × 360, 768 × 1024, 1280 × 720 and 1920 × 1080. English and French review copy now includes operator-supplied usage, inventory and refund terms. Those fields are mandatory in both languages.
+
+Escape previously dismissed both the terms and the underlying account. The terms dialog now handles its own dismissal and returns focus to the plan. A separate scroll area keeps the total and checkout action visible when landscape height is limited. Pack and plan terms share the same layout. The fixture covers masked key submission, clearing the key, restoration of an individual pack on Free and timed withdrawal. It also rejects an altered destination and checks that mobile hides the action. Physical touch, assistive technology, real checkout and a complete translation review are pending.
+
 ## Interaction decisions
 
 One workspace owns the current design. Start a project in **New design**, choose a destination independently, then use Canvas for composition or Video for timing. Both editors share project history and file actions. A label needs a separate affordance when touching it could change modes or open a file.

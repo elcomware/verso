@@ -570,7 +570,7 @@
   cursor: pointer;
   padding-block: 14px;
 }
-.ss .pk-offers details button {
+.ss .pk-offers details > button {
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   align-items: center;
@@ -580,15 +580,49 @@
   padding: 12px 0;
   overflow-wrap: anywhere;
 }
-.ss .pk-offers details button:hover {
+.ss .pk-offers details > button:hover {
   background: #f5f6f6;
 }
 .ss .pk-terms {
   overflow-wrap: anywhere;
   font: 400 15px/1.4 DM;
 }
-.ss .pk-terms b {
-  font-size: 17px;
+.ss .pk-terms .pk-rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding-bottom: 6px;
+}
+.ss .pk-rate strong {
+  font: 650 22px/1.25 Inter, sans-serif;
+  letter-spacing: -.6px;
+}
+.ss .pk-rate span {
+  font-size: 14px;
+  color: var(--sub);
+}
+.ss .pk-rate small {
+  background: #f8eed6;
+  color: #704910;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.ss .pk-terms .sb.dark {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+.ss .pk-terms dl {
+  display:grid;
+  grid-template-columns: fit-content(40%) minmax(0,1fr);
+  gap: 8px 14px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+  font-size:14px;
 }
 .ss .pk-terms p,
 .ss .pk-offers details p {
@@ -596,15 +630,15 @@
   font: 400 14px/1.4 DM;
   margin: 6px 0 12px;
 }
-.ss .pk-terms dl div {
-  padding-block: 9px;
-  border-top: 1px solid var(--line);
-}
 .ss .pk-terms dt {
   font-weight: 600;
 }
 .ss .pk-terms dd {
-  margin: 4px 0;
+  margin: 0;
+}
+@media(max-width:400px) {
+  .ss .pk-terms dl {grid-template-columns:1fr;gap:2px}
+  .ss .pk-terms dd + dt {margin-top:5px}
 }
 .ss .campaign-tabs,
 .ss .campaign-options > div:not(.pk-rights) {
@@ -681,3 +715,25 @@
     font-size: 12px;
   }
 }
+.ss dialog[open]:has(.pk-terms) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ss dialog[open]:has(.pk-terms) > .sdhead {flex:none}
+.ss dialog[open] .pk-terms {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.ss .pk-terms .pk-disclosures {
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding-inline:2px;
+  margin-bottom:8px;
+}
+.ss .pk-disclosures:focus-visible {
+  outline:2px solid #386651;
+  outline-offset:-2px;
+}
+.ss .pk-terms .sb.dark {flex:none}

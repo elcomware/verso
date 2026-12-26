@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { ArrowUpRight, ShoppingBag } from 'lucide-react'
 import { desktop, native, validSandboxCheckout, openCheckout } from '../platform'
@@ -14,6 +15,9 @@ export type Annual = {
   uses: string
   contents: string
   refund: string
+  contentsFr: string
+  usesFr: string
+  refundFr: string
 }
 
 function listed(o?: Annual): o is Annual {
@@ -22,7 +26,7 @@ function listed(o?: Annual): o is Annual {
     (native && !desktop) ||
     ![o.product, o.plan, o.price, o.annualMinor].every((v) => Number.isSafeInteger(v) && v > 0) ||
     !['USD', 'GBP', 'EUR'].includes(o.currency) ||
-    ![o.uses, o.contents, o.refund].every(
+    ![o.uses, o.contents, o.refund, o.usesFr, o.contentsFr, o.refundFr].every(
       (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 600,
     )
   )
@@ -58,6 +62,8 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
   return (
     <>
       <button
+        aria-haspopup="dialog"
+        aria-label={name + ' · ' + total + (fr ? ' / an' : ' / year')}
         type="button"
         onClick={() => {
           failed(false)
@@ -75,55 +81,68 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
         </span>
         <ArrowUpRight size={15} />
       </button>
-      {selected === snapshot && (
-        <Dialog title={name} close={() => select('')} width={500}>
-          <div className="pk-terms" lang={fr ? 'fr' : 'en'}>
-            <b>
-              {total} · {fr ? '12 mois · Test sans débit' : '12 months · Sandbox only'}
-            </b>
-            <p>
-              {fr
-                ? 'Renouvellement automatique chaque année au même tarif sauf résiliation avant le renouvellement. Vérifiez les taxes et le total sur Freemius.'
-                : 'Renews automatically each year at this price unless cancelled before renewal. Confirm tax and total on Freemius.'}
-            </p>
-            {pack && (
-              <p>
-                {fr
-                  ? 'Ce pack se renouvelle indépendamment de votre abonnement Studio.'
-                  : 'This pack renews separately from your Studio plan.'}
-              </p>
-            )}
-            <dl>
-              <dt>{fr ? 'Contenu' : 'Included'}</dt>
-              <dd>{item.contents}</dd>
-              <dt>{fr ? 'Droits d’utilisation' : 'Usage rights'}</dt>
-              <dd>{item.uses}</dd>
-              <dt>{fr ? 'Remboursements' : 'Refunds'}</dt>
-              <dd>{item.refund}</dd>
-            </dl>
-            <p>
-              {fr
-                ? 'Utilisez votre adresse Studio. Saisissez la clé reçue par e-mail dans votre compte. Seule la vérification de la licence active vos droits.'
-                : 'Use your Studio email. Enter the emailed key in your account. Access starts after licence verification.'}
-            </p>
-            {error && (
-              <p role="alert">
-                {fr ? 'Ouverture impossible. Réessayez.' : 'Checkout could not open. Please try again.'}
-              </p>
-            )}
-            <button
-              type="button"
-              className="sb dark"
-              onClick={() => {
-                failed(false)
-                void openCheckout(item.url).catch(() => failed(true))
-              }}
-            >
-              {fr ? 'Tester avec Freemius' : 'Test on Freemius'} <ArrowUpRight />
-            </button>
-          </div>
-        </Dialog>
-      )}
+      {selected === snapshot &&
+        createPortal(
+          <Dialog title={name} close={() => select('')} width={500}>
+            <div className="pk-terms" lang={fr ? 'fr' : 'en'}>
+              <div className="pk-rate">
+                <strong>{total}</strong>
+                <span>{fr ? '12 mois' : '12 months'}</span>
+                <small>{fr ? 'Test sans débit' : 'Sandbox only'}</small>
+              </div>
+              <div
+                className="pk-disclosures"
+                tabIndex={0}
+                role="region"
+                aria-label={fr ? 'Conditions annuelles' : 'Annual terms'}
+              >
+                <p>
+                  {fr
+                    ? 'Renouvellement automatique chaque année au même tarif sauf résiliation avant le renouvellement. Vérifiez les taxes et le total sur Freemius.'
+                    : 'Renews automatically each year at this price unless cancelled before renewal. Confirm tax and total on Freemius.'}
+                </p>
+                {pack && (
+                  <p>
+                    {fr
+                      ? 'Ce pack se renouvelle indépendamment de votre abonnement Studio.'
+                      : 'This pack renews separately from your Studio plan.'}
+                  </p>
+                )}
+                <dl>
+                  <dt>{fr ? 'Contenu' : 'Included'}</dt>
+                  <dd>{fr ? item.contentsFr : item.contents}</dd>
+                  <dt>{fr ? 'Droits d’utilisation' : 'Usage rights'}</dt>
+                  <dd>{fr ? item.usesFr : item.uses}</dd>
+                  <dt>{fr ? 'Remboursements' : 'Refunds'}</dt>
+                  <dd>{fr ? item.refundFr : item.refund}</dd>
+                </dl>
+                <p className="pk-delivery">
+                  {fr
+                    ? 'Utilisez votre adresse Studio. Saisissez la clé reçue par e-mail dans votre compte. Seule la vérification de la licence active vos droits.'
+                    : 'Use your Studio email. Enter the emailed key in your account. Access starts after licence verification.'}
+                </p>
+              </div>
+              {error && (
+                <p role="alert">
+                  {fr
+                    ? 'Ouverture impossible. Réessayez.'
+                    : 'Checkout could not open. Please try again.'}
+                </p>
+              )}
+              <button
+                type="button"
+                className="sb dark"
+                onClick={() => {
+                  failed(false)
+                  void openCheckout(item.url).catch(() => failed(true))
+                }}
+              >
+                {fr ? 'Tester avec Freemius' : 'Test on Freemius'} <ArrowUpRight />
+              </button>
+            </div>
+          </Dialog>,
+          document.body,
+        )}
     </>
   )
 }

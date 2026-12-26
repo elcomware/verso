@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/elcomware/social-studio/internal/plans"
+
 	_ "modernc.org/sqlite"
 )
 
@@ -302,5 +304,50 @@ func TestGoGateWithoutLicense(t *testing.T) {
 	verify, err := MountWithAccess(http.NewServeMux(), db)
 	if err != nil || verify(t.Context()) {
 		t.Fatal("missing license should not grant Pro")
+	}
+}
+
+func TestVerifiedPlanChangesOnOneInstallation(t *testing.T) {
+	db, p := setup(t)
+	t.Setenv("STUDIO_FREEMIUS_PRO_PLAN_IDS", "")
+	t.Setenv("STUDIO_FREEMIUS_MINI_PLAN_IDS", "51,52")
+	t.Setenv("STUDIO_FREEMIUS_MAX_PLAN_IDS", "53")
+	t.Setenv("STUDIO_FREEMIUS_ULTIMATE_PLAN_IDS", "54")
+	h, s := newHandler(t, db, p)
+	now := time.Now()
+	s.now = func() time.Time { return now }
+	if v := call(t, h, "/activate", activateBody, 200); v.Tier != plans.Mini || !v.Activated {
+		t.Fatal("expected verified Mini activation")
+	}
+	for _, tc := range []struct {
+		id   string
+		want plans.Tier
+	}{
+		{"53", plans.Max}, {"54", plans.Ultimate}, {"51", plans.Mini}, {"60", plans.Free},
+	} {
+		now = now.Add(6 * time.Minute)
+		p.license = strings.Replace(valid, "52", tc.id, 1)
+		if got := call(t, h, "", "", 200).Tier; got != tc.want || p.activations != 1 {
+			t.Fatalf("verified plan %s yielded %s, want %s, activations %d", tc.id, got, tc.want, p.activations)
+		}
+	}
+}
+
+func TestCheckoutOnlyForSelectedTier(t *testing.T) {
+	db, p := setup(t)
+	t.Setenv("STUDIO_FREEMIUS_MAX_PLAN_IDS", "53")
+	t.Setenv("STUDIO_FREEMIUS_ULTIMATE_PLAN_IDS", "54")
+	t.Setenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID", "53")
+	t.Setenv("STUDIO_FREEMIUS_SANDBOX", "false")
+	if !allowCheckout {
+		if _, _, err := settings(); err == nil {
+			t.Fatal("test build advertised checkout")
+		}
+		return
+	}
+	h, _ := newHandler(t, db, p)
+	v := call(t, h, "", "", 200)
+	if v.Tier != plans.Free || v.CheckoutTier != plans.Max || v.Checkout != "https://checkout.freemius.com/product/23/plan/53/" {
+		t.Fatal("checkout must be for the configured offer without changing plan")
 	}
 }

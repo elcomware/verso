@@ -35,7 +35,7 @@ func TestCheckoutOnlyForDirectProductionPlan(t *testing.T) {
 	}
 	t.Setenv("STUDIO_FREEMIUS_SANDBOX", "false")
 	config, _, err := settings()
-	if allowCheckout && (err != nil || config.checkout != "https://checkout.freemius.com/product/12/plan/4/") {
+	if allowCheckout && (err != nil || config.checkout != "https://checkout.freemius.com/product/12/plan/4/" || config.checkoutTier != "ultimate") {
 		t.Fatal(config.checkout, err)
 	}
 	if !allowCheckout && err == nil {

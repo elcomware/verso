@@ -12,17 +12,20 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/plans"
 )
 
 type status struct {
-	Checkout   string     `json:"checkout,omitempty"`
-	Tier       string     `json:"tier"`
-	Configured bool       `json:"configured"`
-	Sandbox    bool       `json:"sandbox"`
-	Activated  bool       `json:"activated"`
-	NeedsKey   bool       `json:"needsKey"`
-	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
-	Error      string     `json:"error,omitempty"`
+	Checkout     string     `json:"checkout,omitempty"`
+	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
+	Tier         plans.Tier `json:"tier"`
+	Configured   bool       `json:"configured"`
+	Sandbox      bool       `json:"sandbox"`
+	Activated    bool       `json:"activated"`
+	NeedsKey     bool       `json:"needsKey"`
+	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
+	Error        string     `json:"error,omitempty"`
 }
 
 type service struct {
@@ -33,6 +36,7 @@ type service struct {
 	now      func() time.Time
 	recheck  time.Time
 	expiry   time.Time
+	tier     plans.Tier
 	checkErr error
 }
 
@@ -53,7 +57,7 @@ func MountWithAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.refresh(ctx)
-		return s.status().Tier == "pro"
+		return s.status().Tier.CanPublish()
 	}, nil
 }
 
@@ -80,15 +84,15 @@ func register(mux *http.ServeMux, db *sql.DB, transport http.RoundTripper) (*ser
 // All state transitions, including the network round trip, share the service
 // lock. No SQLite transaction is held during a call to the provider.
 func (s *service) status() status {
-	v := status{Checkout: s.api.checkout, Tier: "free", Configured: s.api.product > 0, Sandbox: s.api.sandbox,
+	v := status{Checkout: s.api.checkout, CheckoutTier: s.api.checkoutTier, Tier: plans.Free, Configured: s.api.product > 0, Sandbox: s.api.sandbox,
 		Activated: s.c.Install > 0, NeedsKey: s.c.Install > 0 && s.c.Key == ""}
 	if s.checkErr != nil {
 		v.Error = s.checkErr.Error()
 	}
 	now := s.now()
-	if s.c.Key != "" && s.checkErr == nil && now.Before(s.recheck) &&
+	if s.tier.Paid() && s.c.Key != "" && s.checkErr == nil && now.Before(s.recheck) &&
 		(s.expiry.IsZero() || now.Before(s.expiry)) {
-		v.Tier = "pro"
+		v.Tier = s.tier
 		if !s.expiry.IsZero() {
 			end := s.expiry.UTC()
 			v.ExpiresAt = &end
@@ -101,7 +105,7 @@ func (s *service) refresh(ctx context.Context) {
 	if s.c.Key == "" || s.now().Before(s.recheck) {
 		return
 	}
-	s.expiry, s.checkErr = s.api.validate(ctx, s.c, s.now())
+	s.tier, s.expiry, s.checkErr = s.api.validate(ctx, s.c, s.now())
 	s.recheck = s.now().Add(5 * time.Minute)
 	if s.checkErr != nil {
 		s.recheck = s.now().Add(30 * time.Second)
@@ -158,7 +162,7 @@ func (s *service) deactivate(ctx context.Context) error {
 	if err := s.api.deactivate(ctx, s.c); err != nil {
 		return err
 	}
-	s.recheck, s.expiry, s.checkErr = time.Time{}, time.Time{}, nil
+	s.recheck, s.expiry, s.checkErr, s.tier = time.Time{}, time.Time{}, nil, plans.Free
 	if err := s.store.save(credentials{UID: s.c.UID}); err != nil {
 		return err
 	}

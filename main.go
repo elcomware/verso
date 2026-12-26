@@ -53,7 +53,7 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 	switch {
 	case endpoint != "":
 		api, stop, err = accountbridge.New(config)
-	case allowPreview && os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") == "" && os.Getenv("STUDIO_FREEMIUS_PRO_PLAN_IDS") == "" && config.PublisherID == "":
+	case allowPreview && !billing.Configured() && config.PublisherID == "":
 		api, stop, err = accountbridge.Configurable(config)
 	default:
 		api, stop, err = openStudio(dataDir, true, nil, nil)
@@ -111,7 +111,7 @@ func openStudio(dataDir string, connected bool, access func(context.Context) boo
 // The private alpha is unlocked only before an operator configures licensing.
 // Store builds never expose the direct activation endpoints.
 func studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool, error) {
-	configured := strings.TrimSpace(os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID")) != "" || strings.TrimSpace(os.Getenv("STUDIO_FREEMIUS_PRO_PLAN_IDS")) != ""
+	configured := billing.Configured()
 	if err := mountCatalog(mux); err != nil {
 		return nil, err
 	}

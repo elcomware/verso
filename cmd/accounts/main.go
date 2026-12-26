@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/elcomware/social-studio/internal/accounts"
+	"github.com/elcomware/social-studio/internal/plans"
 	_ "modernc.org/sqlite"
 )
 
@@ -148,7 +149,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	provider, err := accounts.NewFreemius(os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID"), os.Getenv("STUDIO_FREEMIUS_PRO_PLAN_IDS"), os.Getenv("STUDIO_ACCOUNTS_FREEMIUS_TOKEN"), os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID"), sandbox)
+	provider, err := accounts.NewFreemiusPlans(os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID"), plans.FreemiusIDs(os.Getenv), os.Getenv("STUDIO_ACCOUNTS_FREEMIUS_TOKEN"), os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID"), sandbox)
 	if err != nil {
 		return err
 	}

@@ -28,7 +28,7 @@ const (
 )
 
 var (
-	ErrAccess   = errors.New("automatic publishing requires verified Pro access. Choose manual handoff or check your plan")
+	ErrAccess   = errors.New("automatic publishing requires verified Ultimate access. Choose manual handoff or check your plan")
 	ErrMissing  = errors.New("delivery not found")
 	ErrConflict = errors.New("this delivery already exists or has changed. Refresh the queue")
 	ErrInvalid  = errors.New("provide a unique ID, channel, project and valid PNG or JPEG")

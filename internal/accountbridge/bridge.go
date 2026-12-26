@@ -88,7 +88,7 @@ func (b *bridge) switchTo(s session) error {
 			return false
 		}
 		v, status := b.remote.status(ctx, s, "me", nil)
-		return status == 200 && v.entitled(time.Now())
+		return status == 200 && v.entitled(time.Now()) && v.Tier.CanPublish()
 	}
 	var cloud projectsync.Remote
 	if s.Token != "" {
@@ -139,7 +139,7 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		"sandbox": v.Sandbox, "configured": v.Configured, "activated": v.Activated, "needsKey": false,
 	}
 	if v.entitled(time.Now()) {
-		out["tier"] = "pro"
+		out["tier"] = v.Tier
 	}
 	if v.Expires != nil {
 		out["expiresAt"] = v.Expires
@@ -150,8 +150,9 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 	if message != "" {
 		out["error"] = message
 	}
-	if !b.config.Mobile && b.config.Commercial && v.Configured && validCheckout.MatchString(v.Checkout) {
+	if !b.config.Mobile && b.config.Commercial && v.Configured && !v.Sandbox && v.CheckoutTier.Paid() && validCheckout.MatchString(v.Checkout) {
 		out["checkout"] = v.Checkout
+		out["checkoutTier"] = v.CheckoutTier.Public()
 	}
 	w.Header().Set(workspaceHeader, b.active.generation)
 	reply(w, 200, out)
@@ -212,7 +213,7 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			b.report(w, result{}, "Sign in again to open your account workspace.")
 		default:
-			b.report(w, result{}, "Could not check your subscription. Pro features are paused.")
+			b.report(w, result{}, "Could not check your subscription. Paid features are paused.")
 		}
 		return
 	}

@@ -3,7 +3,6 @@ package accountbridge
 import (
 	"context"
 	"encoding/json"
-	"github.com/elcomware/social-studio/internal/projectsync"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,6 +12,9 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
 func TestOrigins(t *testing.T) {
@@ -99,6 +101,14 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 		case 5:
 			past := time.Now().Add(-time.Minute)
 			v.Expires = &past
+		case 7:
+			v.Tier = plans.Mini
+		case 8:
+			v.Tier = plans.Max
+		case 9:
+			v.Tier = plans.Ultimate
+		case 10:
+			v.Tier = "unrecognised"
 		case 6:
 			w.Header().Set("Location", "/v1/untrusted")
 			w.WriteHeader(307)
@@ -132,7 +142,20 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 	if !canPost(t.Context()) {
 		t.Fatal("owner has no Pro access")
 	}
-	for _, mode := range []int32{1, 2, 3, 5, 6} {
+	for _, tc := range []struct {
+		mode    int32
+		tier    plans.Tier
+		publish bool
+	}{{7, plans.Mini, false}, {8, plans.Max, false}, {9, plans.Ultimate, true}, {7, plans.Mini, false}} {
+		state.Store(tc.mode)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "/api/billing", nil))
+		var view result
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &view) != nil || view.Tier != tc.tier || canPost(t.Context()) != tc.publish {
+			t.Fatalf("wrong entitlement or publishing gate for %s", tc.tier)
+		}
+	}
+	for _, mode := range []int32{1, 2, 3, 5, 6, 10} {
 		state.Store(mode)
 		if canPost(t.Context()) {
 			t.Errorf("used stale or invalid Pro access, mode %d", mode)
@@ -201,15 +224,17 @@ func TestCheckoutVisibility(t *testing.T) {
 	for _, tc := range []struct {
 		mobile, commercial bool
 		raw                string
+		tier               plans.Tier
 		want               bool
 	}{
-		{true, true, checkout, false}, {false, false, checkout, false},
-		{false, true, "https://example.org", false}, {false, true, checkout, true},
+		{true, true, checkout, plans.Max, false}, {false, false, checkout, plans.Max, false},
+		{false, true, "https://example.org", plans.Max, false}, {false, true, checkout, plans.Max, true},
+		{false, true, checkout, "", false}, {false, true, checkout, "invalid", false},
 	} {
 		b := bridge{config: Config{Mobile: tc.mobile, Commercial: tc.commercial}, active: &workspace{}}
 		w := httptest.NewRecorder()
-		b.report(w, result{Checkout: tc.raw, Configured: true}, "")
-		if strings.Contains(w.Body.String(), `"checkout"`) != tc.want {
+		b.report(w, result{Checkout: tc.raw, CheckoutTier: tc.tier, Configured: true}, "")
+		if strings.Contains(w.Body.String(), `"checkout"`) != tc.want || strings.Contains(w.Body.String(), `"checkoutTier":"max"`) != tc.want {
 			t.Errorf("checkout visibility failed %+v", tc)
 		}
 	}

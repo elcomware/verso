@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/elcomware/social-studio/internal/plans"
+
 	_ "modernc.org/sqlite"
 )
 
@@ -222,7 +224,55 @@ func TestCheckout(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.s.provider = p
-	if f.login("alice@example.org", "Desktop").Checkout != "https://checkout.freemius.com/product/22/plan/7/" {
+	if s := f.login("alice@example.org", "Desktop"); s.Checkout != "https://checkout.freemius.com/product/22/plan/7/" || s.CheckoutTier != plans.Ultimate {
 		t.Fatal("checkout missing")
+	}
+}
+
+// Each device independently reads the current grant. A provider-side plan
+// change must not consume a second seat or leave stale access on another host.
+func TestVerifiedTierAcrossDevices(t *testing.T) {
+	f := setup(t)
+	ids := plans.IDs{Mini: "6, 7", Max: "8", Ultimate: "9", LegacyPro: "10"}
+	p, err := NewFreemiusPlans("22", ids, "test-token", "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.(*freemius).client.Transport = f
+	f.s.provider = p
+	d := f.login("alice@example.org", "Desktop")
+	f.call("activate", d.Token, `{"key":"test-purchase","tier":"ultimate"}`, 400)
+	if v := f.call("activate", d.Token, `{"key":"test-purchase"}`, 200); v.Tier != plans.Mini || v.Checkout != "" || v.CheckoutTier != "" {
+		t.Fatalf("unexpected initial grant: %s", v.Tier)
+	}
+	phone := f.login("alice@example.org", "Android")
+	web := f.login("alice@example.org", "Web")
+	for _, tc := range []struct {
+		id   int
+		tier plans.Tier
+	}{
+		{6, plans.Mini}, {8, plans.Max}, {9, plans.Ultimate}, {10, plans.LegacyPro},
+		{7, plans.Mini}, {11, plans.Free},
+	} {
+		f.license["plan_id"] = tc.id
+		for _, client := range []status{d, phone, web} {
+			v := f.call("me", client.Token, "", 200)
+			if v.Tier != tc.tier || !v.Activated || v.AccountID != d.AccountID {
+				t.Fatalf("plan %d resolved to %s, want %s", tc.id, v.Tier, tc.tier)
+			}
+		}
+	}
+}
+
+func TestCheckoutTierMatchesConfiguredPlan(t *testing.T) {
+	f := setup(t)
+	p, err := NewFreemiusPlans("22", plans.IDs{Mini: "5", Max: "7", Ultimate: "9"}, "test-token", "7", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.s.provider = p
+	v := f.login("alice@example.org", "Web")
+	if v.CheckoutTier != plans.Max || v.Checkout != "https://checkout.freemius.com/product/22/plan/7/" || v.Tier != plans.Free {
+		t.Fatal("a Max checkout must be labelled without authorizing the tier")
 	}
 }

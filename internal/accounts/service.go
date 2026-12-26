@@ -16,12 +16,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/plans"
 )
 
 type Sender interface {
 	Send(ctx context.Context, email, code string) error
 }
 type Grant struct {
+	Tier      plans.Tier
 	ID        string
 	ExpiresAt time.Time
 }
@@ -67,13 +70,14 @@ type identity struct {
 type status struct {
 	Checkout string `json:"checkout,omitempty"`
 	identity
-	Tier       string     `json:"tier"`
-	Configured bool       `json:"configured"`
-	Sandbox    bool       `json:"sandbox"`
-	Activated  bool       `json:"activated"`
-	ExpiresAt  *time.Time `json:"expiresAt,omitempty"`
-	Token      string     `json:"token,omitempty"`
-	Error      string     `json:"error,omitempty"`
+	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
+	Tier         plans.Tier `json:"tier"`
+	Configured   bool       `json:"configured"`
+	Sandbox      bool       `json:"sandbox"`
+	Activated    bool       `json:"activated"`
+	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
+	Token        string     `json:"token,omitempty"`
+	Error        string     `json:"error,omitempty"`
 }
 
 // New creates tables in an operator-owned SQLite database. A nil provider
@@ -189,7 +193,7 @@ func (s *service) login(ctx context.Context, email, code, device string) (status
 		return status{}, err
 	}
 	if err != nil {
-		st.Tier = "free"
+		st.Tier = plans.Free
 		st.Error = "Subscription check unavailable. Refresh your plan."
 	}
 	st.Token = token
@@ -213,7 +217,7 @@ func (s *service) authenticate(ctx context.Context, bearer string) (identity, []
 }
 
 func (s *service) plan(ctx context.Context, u identity, action, key string) (status, error) {
-	st := status{identity: u, Tier: "free"}
+	st := status{identity: u, Tier: plans.Free}
 	p := s.provider
 	if p == nil {
 		if action != "" {
@@ -223,8 +227,8 @@ func (s *service) plan(ctx context.Context, u identity, action, key string) (sta
 	}
 	st.Configured = true
 	st.Sandbox = p.Sandbox()
-	if c, ok := p.(interface{ Checkout() string }); ok && !st.Sandbox {
-		st.Checkout = c.Checkout()
+	if c, ok := p.(interface{ Checkout() (string, plans.Tier) }); ok && !st.Sandbox {
+		st.Checkout, st.CheckoutTier = c.Checkout()
 	}
 	if action == "deactivate" {
 		_, err := s.db.ExecContext(ctx, "DELETE FROM grants WHERE scope=? AND account=?", p.Scope(), u.AccountID)
@@ -252,7 +256,7 @@ func (s *service) plan(ctx context.Context, u identity, action, key string) (sta
 	if err != nil && !errors.Is(err, ErrIneligible) {
 		return st, errProvider
 	}
-	if err != nil || g.ID == "" || !g.ExpiresAt.IsZero() && !s.now().Before(g.ExpiresAt) {
+	if err != nil || !g.Tier.Paid() || g.ID == "" || !g.ExpiresAt.IsZero() && !s.now().Before(g.ExpiresAt) {
 		if action == "activate" {
 			return st, ErrIneligible
 		}
@@ -276,7 +280,7 @@ func (s *service) plan(ctx context.Context, u identity, action, key string) (sta
 		return st, errConflict
 	}
 	st.Activated = true
-	st.Tier = "pro"
+	st.Tier = g.Tier
 	if !g.ExpiresAt.IsZero() {
 		end := g.ExpiresAt.UTC()
 		st.ExpiresAt = &end

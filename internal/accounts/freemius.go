@@ -12,13 +12,16 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/plans"
 )
 
 // Freemius uses a product-scoped API token stored only on the account host.
 // Retain the immutable licence reference after proof, never a customer key.
 type freemius struct {
 	product, token, env, checkout string
-	plans                         map[string]bool
+	plans                         map[string]plans.Tier
+	checkoutTier                  plans.Tier
 	client                        *http.Client
 }
 
@@ -27,31 +30,33 @@ func positive(s string) bool {
 	return err == nil && n > 0 && strconv.FormatInt(n, 10) == s
 }
 
-func NewFreemius(product, plans, token, checkoutPlan string, sandbox bool) (Provider, error) {
-	if product == "" && plans == "" && token == "" && checkoutPlan == "" {
+func NewFreemius(product, legacyPlans, token, checkoutPlan string, sandbox bool) (Provider, error) {
+	return NewFreemiusPlans(product, plans.IDs{LegacyPro: legacyPlans}, token, checkoutPlan, sandbox)
+}
+
+func NewFreemiusPlans(product string, ids plans.IDs, token, checkoutPlan string, sandbox bool) (Provider, error) {
+	if product == "" && ids == (plans.IDs{}) && token == "" && checkoutPlan == "" {
 		return nil, nil
 	}
-	bad := errors.New("configure a numeric Freemius product, Pro plans and account-host API token together")
+	bad := errors.New("configure a numeric Freemius product, paid plans and account-host API token together")
 	if !positive(product) || strings.TrimSpace(token) == "" || strings.ContainsAny(token, "\r\n") {
 		return nil, bad
 	}
-	f := &freemius{product: product, plans: map[string]bool{}, token: token, env: "0", client: &http.Client{
+	mapping, err := ids.Mapping()
+	if err != nil {
+		return nil, err
+	}
+	f := &freemius{product: product, plans: mapping, token: token, env: "0", client: &http.Client{
 		Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}
 	if sandbox {
 		f.env = "1"
 	}
-	for p := range strings.SplitSeq(plans, ",") {
-		p = strings.TrimSpace(p)
-		if !positive(p) {
-			return nil, bad
-		}
-		f.plans[p] = true
-	}
 	if checkoutPlan != "" {
-		if sandbox || !f.plans[checkoutPlan] {
+		if sandbox || !f.plans[checkoutPlan].Paid() {
 			return nil, errors.New("checkout requires an allowed production plan")
 		}
+		f.checkoutTier = f.plans[checkoutPlan].Public()
 		f.checkout = "https://checkout.freemius.com/product/" + product + "/plan/" + checkoutPlan + "/"
 	}
 	return f, nil
@@ -131,10 +136,10 @@ func (f *freemius) Refresh(ctx context.Context, email, id string) (Grant, error)
 }
 
 func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, error) {
-	if !positive(l.ID.String()) || !positive(l.Owner.String()) || l.Product.String() != f.product || !f.plans[l.Plan.String()] || l.Environment.String() != f.env || l.Cancelled == nil || *l.Cancelled {
+	if !positive(l.ID.String()) || !positive(l.Owner.String()) || l.Product.String() != f.product || !f.plans[l.Plan.String()].Paid() || l.Environment.String() != f.env || l.Cancelled == nil || *l.Cancelled {
 		return Grant{}, ErrIneligible
 	}
-	g := Grant{ID: l.ID.String()}
+	g := Grant{ID: l.ID.String(), Tier: f.plans[l.Plan.String()]}
 	if string(l.Expiration) != "null" {
 		var val string
 		if json.Unmarshal(l.Expiration, &val) != nil {
@@ -162,4 +167,4 @@ func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, e
 	}
 	return g, nil
 }
-func (f *freemius) Checkout() string { return f.checkout }
+func (f *freemius) Checkout() (string, plans.Tier) { return f.checkout, f.checkoutTier }

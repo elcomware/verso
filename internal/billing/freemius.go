@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/plans"
 )
 
 // No product secret, developer token or user identity is needed by these
@@ -17,17 +19,18 @@ import (
 var (
 	errUnavailable = errors.New("Could not verify the license. Check your connection and try again.")
 	errRejected    = errors.New("Freemius could not confirm this license for this installation.")
-	errIneligible  = errors.New("This license does not grant Pro in this environment.")
+	errIneligible  = errors.New("This license does not grant a paid plan in this environment.")
 	errStorage     = errors.New("Could not update local license storage.")
 	errDifferent   = errors.New("Re-enter the original key and deactivate it before switching licenses.")
 )
 
 type freemius struct {
-	checkout string
-	client   *http.Client
-	product  int64
-	plans    map[int64]bool
-	sandbox  bool
+	checkout     string
+	client       *http.Client
+	product      int64
+	plans        map[string]plans.Tier
+	checkoutTier plans.Tier
+	sandbox      bool
 }
 
 // The only values retained from activation are the install binding and
@@ -101,13 +104,13 @@ func (f freemius) activate(ctx context.Context, c credentials) (int64, error) {
 	if id(result.Product) != f.product || id(result.Install) == 0 {
 		return 0, errUnavailable
 	}
-	if !f.plans[id(result.Plan)] {
+	if !f.plans[result.Plan.String()].Paid() {
 		return id(result.Install), errIneligible
 	}
 	return id(result.Install), nil
 }
 
-func (f freemius) validate(ctx context.Context, c credentials, now time.Time) (time.Time, error) {
+func (f freemius) validate(ctx context.Context, c credentials, now time.Time) (plans.Tier, time.Time, error) {
 	query := url.Values{
 		"uid": {c.UID}, "license_key": {c.Key},
 		"fields": {"plugin_id,plan_id,expiration,is_cancelled,environment"},
@@ -121,28 +124,28 @@ func (f freemius) validate(ctx context.Context, c credentials, now time.Time) (t
 		Environment json.Number     `json:"environment"`
 	}
 	if err := f.request(ctx, path, nil, &result); err != nil {
-		return time.Time{}, err
+		return plans.Free, time.Time{}, err
 	}
-	if id(result.Product) != f.product || !f.plans[id(result.Plan)] ||
+	if id(result.Product) != f.product || !f.plans[result.Plan.String()].Paid() ||
 		result.Cancelled == nil || *result.Cancelled ||
 		(f.sandbox && result.Environment != "1") || (!f.sandbox && result.Environment != "0") {
-		return time.Time{}, errIneligible
+		return plans.Free, time.Time{}, errIneligible
 	}
 	if string(result.Expires) == "null" {
-		return time.Time{}, nil
+		return f.plans[result.Plan.String()], time.Time{}, nil
 	}
 	var value string
 	if json.Unmarshal(result.Expires, &value) != nil {
-		return time.Time{}, errIneligible
+		return plans.Free, time.Time{}, errIneligible
 	}
 	end, err := time.Parse(time.DateTime, value)
 	if err != nil {
 		end, err = time.Parse(time.RFC3339, value)
 	}
 	if err != nil || !end.After(now) {
-		return time.Time{}, errIneligible
+		return plans.Free, time.Time{}, errIneligible
 	}
-	return end, nil
+	return f.plans[result.Plan.String()], end, nil
 }
 
 func (f freemius) deactivate(ctx context.Context, c credentials) error {

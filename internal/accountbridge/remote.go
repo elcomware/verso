@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/plans"
 )
 
 var validID = regexp.MustCompile("^[a-f0-9]{32}$")
@@ -44,7 +46,8 @@ type result struct {
 	Token         string     `json:"token"`
 	AccountID     string     `json:"accountId"`
 	Email         string     `json:"email"`
-	Tier          string     `json:"tier"`
+	CheckoutTier  plans.Tier `json:"checkoutTier"`
+	Tier          plans.Tier `json:"tier"`
 	Activated     bool       `json:"activated"`
 	Sandbox       bool       `json:"sandbox"`
 	Configured    bool       `json:"configured"`
@@ -56,11 +59,11 @@ type result struct {
 }
 
 func (v result) valid(now time.Time) bool {
-	return validID.MatchString(v.AccountID) && strings.TrimSpace(v.Email) != "" && len(v.Email) <= 320 && v.SessionExpiry.After(now) && (v.Tier == "free" || v.Tier == "pro")
+	return validID.MatchString(v.AccountID) && strings.TrimSpace(v.Email) != "" && len(v.Email) <= 320 && v.SessionExpiry.After(now) && (v.Tier == plans.Free || v.Tier.Paid())
 }
 
 func (v result) entitled(now time.Time) bool {
-	return v.valid(now) && v.Configured && v.Activated && v.Tier == "pro" && (v.Expires == nil || v.Expires.After(now))
+	return v.valid(now) && v.Configured && v.Activated && v.Tier.Paid() && (v.Expires == nil || v.Expires.After(now))
 }
 
 func (r remote) call(ctx context.Context, path, token string, fields map[string]string) (result, int) {

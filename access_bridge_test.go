@@ -31,13 +31,13 @@ func (testSubscriptions) Verify(_ context.Context, email, key string) (accounts.
 	if email != "one@example.org" || key != "customer-key" {
 		return accounts.Grant{}, accounts.ErrIneligible
 	}
-	return accounts.Grant{ID: "linked", ExpiresAt: time.Now().Add(time.Hour)}, nil
+	return accounts.Grant{Tier: "pro", ID: "linked", ExpiresAt: time.Now().Add(time.Hour)}, nil
 }
 func (testSubscriptions) Refresh(_ context.Context, email, id string) (accounts.Grant, error) {
 	if email != "one@example.org" || id != "linked" {
 		return accounts.Grant{}, errors.New("bad fixture")
 	}
-	return accounts.Grant{ID: id, ExpiresAt: time.Now().Add(time.Hour)}, nil
+	return accounts.Grant{Tier: "pro", ID: id, ExpiresAt: time.Now().Add(time.Hour)}, nil
 }
 
 const generationHeader = "X-Studio-Workspace"

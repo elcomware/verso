@@ -13,6 +13,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/elcomware/social-studio/internal/plans"
 )
 
 // Each product and environment has a separate persistent installation.
@@ -24,9 +26,17 @@ type store struct {
 	fingerprint []byte
 }
 
+// Configured prevents incomplete operator configuration from enabling the
+// unlocked private preview instead of reporting a configuration error.
+func Configured() bool {
+	return os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") != "" ||
+		plans.FreemiusIDs(os.Getenv) != (plans.IDs{}) ||
+		os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID") != ""
+}
+
 func settings() (freemius, store, error) {
 	get := func(name string) string { return strings.TrimSpace(os.Getenv("STUDIO_FREEMIUS_" + name)) }
-	f := freemius{sandbox: true, plans: map[int64]bool{}}
+	f := freemius{sandbox: true}
 	var s store
 	switch get("SANDBOX") {
 	case "", "true":
@@ -35,7 +45,7 @@ func settings() (freemius, store, error) {
 	default:
 		return f, s, fmt.Errorf("STUDIO_FREEMIUS_SANDBOX must be true or false")
 	}
-	if get("PRODUCT_ID") == "" && get("PRO_PLAN_IDS") == "" {
+	if !Configured() {
 		return f, s, nil
 	}
 	product, err := strconv.ParseInt(get("PRODUCT_ID"), 10, 64)
@@ -43,19 +53,17 @@ func settings() (freemius, store, error) {
 		return f, s, fmt.Errorf("set STUDIO_FREEMIUS_PRODUCT_ID to a positive product ID")
 	}
 	f.product = product
-	for _, value := range strings.Split(get("PRO_PLAN_IDS"), ",") {
-		plan, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
-		if err != nil || plan < 1 {
-			return f, s, fmt.Errorf("set STUDIO_FREEMIUS_PRO_PLAN_IDS to comma-separated positive plan IDs")
-		}
-		f.plans[plan] = true
+	f.plans, err = plans.FreemiusIDs(os.Getenv).Mapping()
+	if err != nil {
+		return f, s, err
 	}
 	if value := get("CHECKOUT_PLAN_ID"); value != "" {
 		id, err := strconv.ParseInt(value, 10, 64)
-		if err != nil || !f.plans[id] || f.sandbox || !allowCheckout {
+		if err != nil || !f.plans[value].Paid() || f.sandbox || !allowCheckout {
 			return f, s, fmt.Errorf("checkout requires an allowed production plan on a direct commercial build")
 		}
 		f.checkout = checkoutURL(f.product, id)
+		f.checkoutTier = f.plans[value].Public()
 	}
 	s.scope = fmt.Sprintf("freemius:%d:%t", product, f.sandbox)
 	if raw := get("STORAGE_KEY"); raw != "" {

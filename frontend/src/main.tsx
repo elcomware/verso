@@ -5,7 +5,7 @@ import { contrast, neutral, withBrand, type Brand } from './brand'
 import { useAccess, PlanDialog } from './Billing'
 import { revise, stack } from './layers'
 import WindowControls from './WindowControls'
-import { desktop, desktopWindow } from './platform'
+import { desktop, desktopWindow, native } from './platform'
 import { createRoot } from 'react-dom/client'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -74,12 +74,17 @@ const routes: View[] = [
   'motion',
   'create',
 ]
+// Installed apps open in the workspace, even when an old bookmark or
+// the WebView's history points to the public website.
+function hostView(view: View): View {
+  return native && view === 'landing' ? 'home' : view
+}
 function readView(): View {
   const key = location.hash.slice(1)
   // Earlier bookmarks and native quick-start now land in the same canvas.
   if (key === 'advanced') return 'canvas'
-  if (routes.includes(key as View)) return key as View
-  return new URLSearchParams(location.search).get('start') === 'post' ? 'canvas' : 'landing'
+  if (routes.includes(key as View)) return hostView(key as View)
+  return new URLSearchParams(location.search).get('start') === 'post' ? 'canvas' : hostView('landing')
 }
 
 const previews = templates.map((_, i) => makePage(i))
@@ -130,7 +135,8 @@ function Studio() {
     query?: string
     source?: string
   } | null>(null)
-  function go(v: View) {
+  function go(target: View) {
+    const v = hostView(target)
     if (location.hash !== '#' + v) location.hash = v
     setView(v)
     open(false)
@@ -140,8 +146,8 @@ function Studio() {
   useEffect(() => {
     const f = () => {
       const next = readView()
-      if (next === 'canvas' && location.hash !== '#canvas') {
-        history.replaceState(history.state, '', '#canvas')
+      if ((next === 'canvas' || (native && next === 'home')) && location.hash !== '#' + next) {
+        history.replaceState(history.state, '', '#' + next)
       }
       setView(next)
       open(false)

@@ -7,10 +7,20 @@ import { mkdir } from 'node:fs/promises'
 const work = process.env.STUDIO_RESULTS || 'test-results'
 await mkdir(work, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+const queue = [
+  {
+    id: 'one',
+    auto: true,
+    status: 'queued',
+    project: 'December',
+    channel: 'instagram',
+    scheduledAt: '2099-12-01T10:00:00Z',
+  },
+]
 const mock = `
 let large = false
 window.calls = []
-window.queue=[{id:'one',auto:true,status:'queued'}]
+window.queue=${JSON.stringify(queue)}
 window.queueWrites=0
 export const Events = {On:(name,cb)=>{ window.onSystemClose=cb;return ()=>{} }}
 export const Window = {
@@ -64,9 +74,7 @@ try {
   await page.getByText('Keep open', { exact: true }).click()
   assert.equal(await button('Project options').innerText(), 'December')
   assert.equal(await page.evaluate(() => window.queueWrites), 0)
-  assert.deepEqual(await page.evaluate(() => window.queue), [
-    { id: 'one', auto: true, status: 'queued' },
-  ])
+  assert.deepEqual(await page.evaluate(() => window.queue), queue)
   assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
   await page.evaluate(() => window.onSystemClose())
   await page.getByText('Close anyway', { exact: true }).click()
@@ -84,9 +92,26 @@ try {
   await page.goto('https://wails.localhost/#advanced')
   await page.locator('.pe-head').waitFor()
   assert.equal(await page.locator('.win-controls').count(), 0)
+  await page.setViewportSize({ width: 1380, height: 900 })
+  await page.goto('https://wails.localhost/?host=desktop')
+  await page.locator('.sh-home').waitFor()
+  assert.equal(new URL(page.url()).hash, '#home')
+  assert.equal(await page.locator('.launch').count(), 0)
+  assert.equal(await page.locator('.win-controls').count(), 1)
+  assert.equal(await page.evaluate(() => window.calls.includes('saved')), false)
+  await page.evaluate(() => {
+    location.hash = 'landing'
+  })
+  await page.waitForFunction(() => location.hash === '#home')
+  assert.equal(await page.locator('.launch').count(), 0)
+  await page.getByRole('button', { name: 'Templates', exact: true }).first().click()
+  await page.locator('.sh-templates').waitFor()
+  await page.goBack()
+  await page.locator('.sh-home').waitFor()
+  assert.equal(await page.locator('.launch').count(), 0)
   assert.deepEqual(errors, [])
   console.log(
-    'Custom title bar, save-before-close, native close request, queue warning and mobile exclusion passed with a mock host.',
+    'Direct Home, native history, custom title bar, save-before-close, native close request, queue warning and mobile exclusion passed with a mock host.',
   )
 } finally {
   await browser.close()

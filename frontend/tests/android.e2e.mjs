@@ -114,8 +114,14 @@ try {
   assert.ok(assets.has('/index.html'))
   assert.ok([...assets].some((path) => path.endsWith('.js')))
   assert.ok([...assets].some((path) => path.endsWith('.css')))
-  await tap('Start designing')
   await page.locator('.sh-home').waitFor()
+  assert.equal(new URL(page.url()).hash, '#home')
+  assert.equal(await page.locator('.launch, .win-controls').count(), 0)
+  await page.evaluate(() => {
+    location.hash = 'landing'
+  })
+  await page.waitForURL('**/#home')
+  assert.equal(await page.locator('.launch').count(), 0)
   assert.equal(await page.evaluate(() => window.studioRuntimeReady), true)
   await tap('Use template')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
@@ -133,9 +139,16 @@ try {
   assert.equal(png.subarray(1, 4).toString(), 'PNG')
   assert.equal(png.readUInt32BE(16), 1080)
   assert.equal(png.readUInt32BE(20), 1350)
+  // Recreating the activity starts at the app root, with the saved work
+  // still available directly from Home.
+  await page.goto('about:blank')
+  await page.goto('https://wails.localhost/')
+  await page.locator('.sh-home').waitFor()
+  await tap('Open design')
+  await page.locator('.pe-title').getByText('Coastal Forms').waitFor()
   assert.deepEqual(errors, [])
   console.log(
-    'Android index, Wails JS, phone touch, Go save/reload and simulated Android share passed.',
+    'Android index, Wails JS, direct Home, phone touch, Go save/reload and simulated Android share passed.',
     count,
     'bytes in',
     chunks.length,

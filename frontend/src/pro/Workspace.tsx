@@ -1,79 +1,446 @@
-import {useState,useEffect,useRef,type ReactNode} from 'react'
-import {ArrowUpRight,Check,ChevronDown,ChevronLeft,CreditCard,FolderPlus,Globe,LayoutGrid,List,LogOut,Monitor,Pencil,Smartphone,UserRound,Bell,Bookmark,CalendarDays,ChevronRight,ChevronsUpDown,CircleHelp,Ellipsis,FolderClosed,House,Images,LayoutTemplate,Menu,PanelLeft,Plus,Search,Settings2,SwatchBook,Trash2,Upload} from 'lucide-react'
-import {type Project,type Summary,type Format,type Locale,formats,id} from '../model'
-import type {KitData} from '../Kits'
-import {request} from '../project'
-import {photo} from '../render'
-import {native,desktop,studioFetch} from '../platform'
-import {Art,stock,gallery} from './Art'
-import {Mark,Dialog} from './UI'
-import {Preview} from '../Preview'
-import {Agenda} from './Agenda'
-import {Home,Templates} from './Home'
-import {Guided} from './Guided'
-import {BrandView} from './BrandView'
-import {Create} from './Create'
-import {Media} from './Media'
-import type {View,Nav} from './types'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  CreditCard,
+  FolderPlus,
+  Globe,
+  LayoutGrid,
+  List,
+  LogOut,
+  Monitor,
+  Pencil,
+  Smartphone,
+  UserRound,
+  Bell,
+  Bookmark,
+  CalendarDays,
+  ChevronRight,
+  ChevronsUpDown,
+  CircleHelp,
+  Ellipsis,
+  FolderClosed,
+  House,
+  Images,
+  LayoutTemplate,
+  Menu,
+  PanelLeft,
+  Plus,
+  Search,
+  Settings2,
+  SwatchBook,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import { type Project, type Summary, type Format, type Locale, formats, id } from '../model'
+import type { KitData } from '../Kits'
+import { request } from '../project'
+import { photo } from '../render'
+import { native, desktop, studioFetch } from '../platform'
+import { Art, stock, gallery } from './Art'
+import { Mark, Dialog } from './UI'
+import { Preview } from '../Preview'
+import { Agenda } from './Agenda'
+import { Home, Templates } from './Home'
+import { Guided } from './Guided'
+import { BrandView } from './BrandView'
+import { Create } from './Create'
+import { Media } from './Media'
+import type { View, Nav } from './types'
 import './workspace.css'
-export type WorkProps={view:View,go:Nav,p:Project,kits:KitData,workspace:string,open:(p:Project)=>void,start:(id:string,f?:Format,l?:Locale)=>void,windows:ReactNode,pro:boolean,account:()=>void,schedule:()=>void,notify:(s:string)=>void,advanced:(s?:string)=>void,media:(cb?:(url:string)=>void)=>void,importFile:(file:File)=>void,stockSearch:()=>void}
-const navs=[['home','Home',House],['projects','Projects',FolderClosed],['templates','Templates',LayoutTemplate],['brand','Brand kits',SwatchBook],['media','Media library',Images],['planner','Planner',CalendarDays],['trash','Trash',Trash2],['settings','Settings',Settings2],['help','Help & support',CircleHelp]] as const
-const names:Partial<Record<View,string>>={create:'Create new',quick:'Quick create',info:'Infographics',packs:'Industry packs'}
-function useStored<T>(key:string,def:T){
- const [value,set]=useState<T>(()=>{try{return JSON.parse(localStorage.getItem(key)??'null')??def}catch{return def}})
- function write(v:T){set(v);try{localStorage.setItem(key,JSON.stringify(v))}catch{}}
- return [value,write] as const
+export type WorkProps = {
+  view: View
+  go: Nav
+  p: Project
+  kits: KitData
+  workspace: string
+  open: (p: Project) => void
+  start: (id: string, f?: Format, l?: Locale) => void
+  windows: ReactNode
+  pro: boolean
+  account: () => void
+  schedule: () => void
+  notify: (s: string) => void
+  advanced: (s?: string) => void
+  media: (cb?: (url: string) => void) => void
+  importFile: (file: File) => void
+  stockSearch: () => void
 }
-export function Workspace(x:WorkProps){
- const {p,kits,view,go,workspace,open,windows,notify,start,pro}=x
- const [drawer,D]=useState(false),[collapsed,C]=useState(false),[dialog,S]=useState(''),[query,Q]=useState(''),[list,L]=useState<Summary[]>([])
- const [trash,bin]=useStored<string[]>(workspace+'.trash',[]),[stars,fav]=useStored<string[]>(workspace+'.stars',[]),[username,U]=useStored(workspace+'.profile',''),[team,W]=useStored(workspace+'.team','')
- const [avatar,A]=useStored(workspace+'.avatar','')
- const [prefs,P]=useStored<Preferences>(workspace+'.preferences',{layout:'grid',sort:'Last edited',zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',language:'en-GB',samples:true,confirm:true})
- const teamName=team.trim()||'Your workspace',profile=username.trim()||'Your profile'
- const initials=username.trim().split(/ +/).map(s=>s[0]).join('').slice(0,2).toUpperCase()
- const picture=avatar?<img className="ws-avatar" src={avatar} alt=""/>:initials||<UserRound size={18}/>
- const file=useRef<HTMLInputElement>(null)
- const projects=list.filter(e=>!trash.includes(e.id))
- useEffect(()=>{let live=true;request<Summary[]>('').then(rows=>{if(live)L(rows??[])}).catch(e=>notify(e.message));return()=>{live=false}},[view])
- useEffect(()=>{D(false);S('');Q('');document.querySelector('.ss-body')?.scrollTo(0,0)},[view])
- useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();S('Search studio')}if(e.key==='Escape')D(false)};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[])
- const title=navs.find(([v])=>v===view)?.[1]||names[view]
- const visit=(v:View)=>{D(false);S('');go(v)}
- function show(id:string){if(gallery.some(g=>g[0]===id))start(id);else request<Project>('/'+id).then(open).catch(e=>notify(e.message))}
- const navItem=([v,n,I]:typeof navs[number])=><button key={v} className={'snav '+(v===view?'on':'')} onClick={()=>visit(v)}><I size={18}/>{n}</button>
+const navs = [
+  ['home', 'Home', House],
+  ['projects', 'Projects', FolderClosed],
+  ['templates', 'Templates', LayoutTemplate],
+  ['brand', 'Brand kits', SwatchBook],
+  ['media', 'Media library', Images],
+  ['planner', 'Planner', CalendarDays],
+  ['trash', 'Trash', Trash2],
+  ['settings', 'Settings', Settings2],
+  ['help', 'Help & support', CircleHelp],
+] as const
+const names: Partial<Record<View, string>> = {
+  create: 'Create new',
+  quick: 'Quick create',
+  info: 'Infographics',
+  packs: 'Industry packs',
+}
+function useStored<T>(key: string, def: T) {
+  const [value, set] = useState<T>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? 'null') ?? def
+    } catch {
+      return def
+    }
+  })
+  function write(v: T) {
+    set(v)
+    try {
+      localStorage.setItem(key, JSON.stringify(v))
+    } catch {}
+  }
+  return [value, write] as const
+}
+export function Workspace(x: WorkProps) {
+  const { p, kits, view, go, workspace, open, windows, notify, start, pro } = x
+  const [drawer, D] = useState(false),
+    [collapsed, C] = useState(false),
+    [dialog, S] = useState(''),
+    [query, Q] = useState(''),
+    [list, L] = useState<Summary[]>([])
+  const [trash, bin] = useStored<string[]>(workspace + '.trash', []),
+    [stars, fav] = useStored<string[]>(workspace + '.stars', []),
+    [username, U] = useStored(workspace + '.profile', ''),
+    [team, W] = useStored(workspace + '.team', '')
+  const [avatar, A] = useStored(workspace + '.avatar', '')
+  const [prefs, P] = useStored<Preferences>(workspace + '.preferences', {
+    layout: 'grid',
+    sort: 'Last edited',
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    language: 'en-GB',
+    samples: true,
+    confirm: true,
+  })
+  const teamName = team.trim() || 'My studio',
+    profile = username.trim() || 'Your profile'
+  const initials = username
+    .trim()
+    .split(/ +/)
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+  const picture = avatar ? (
+    <img className="ws-avatar" src={avatar} alt="" />
+  ) : (
+    initials || <UserRound size={18} />
+  )
+  const file = useRef<HTMLInputElement>(null)
+  const projects = list.filter((e) => !trash.includes(e.id))
+  useEffect(() => {
+    let live = true
+    request<Summary[]>('')
+      .then((rows) => {
+        if (live) L(rows ?? [])
+      })
+      .catch((e) => notify(e.message))
+    return () => {
+      live = false
+    }
+  }, [view])
+  useEffect(() => {
+    D(false)
+    S('')
+    Q('')
+    document.querySelector('.ss-body')?.scrollTo(0, 0)
+  }, [view])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        S('Search studio')
+      }
+      if (e.key === 'Escape') D(false)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+  const title = navs.find(([v]) => v === view)?.[1] || names[view]
+  const visit = (v: View) => {
+    D(false)
+    S('')
+    go(v)
+  }
+  function show(id: string) {
+    if (gallery.some((g) => g[0] === id)) start(id)
+    else
+      request<Project>('/' + id)
+        .then(open)
+        .catch((e) => notify(e.message))
+  }
+  const navItem = ([v, n, I]: (typeof navs)[number]) => (
+    <button key={v} className={'snav ' + (v === view ? 'on' : '')} onClick={() => visit(v)}>
+      <I size={18} />
+      {n}
+    </button>
+  )
 
- const sidebar=<aside className="ss-side"><button className="slogo" onClick={()=>visit('landing')}><Mark/></button>
- <button className="steam" onClick={()=>S('Workspace')}><b>{teamName.slice(0,1)}</b><span><strong>{teamName}</strong><small>Team workspace</small></span><ChevronsUpDown size={16}/></button>
- {navs.slice(0,6).map(navItem)}
- <div className="slabel sx">Favourites<span className="spacer"/><button className="iconbtn" title="Choose favourite" onClick={()=>S('Search studio')}><Plus size={16}/></button></div>
- {stars.map(id=>{let entry=projects.find(v=>v.id===id);return entry?<button className="snav" key={id} onClick={()=>show(id)}><Bookmark size={15}/>{entry.name}</button>:null})}
- {prefs.samples&&stars.length===0&&[['Maison Ora','hero','coast'],['Atelier Forma','chair','forma'],['Field Notes','valley','field']].map(([n,pic,id])=><button key={id} className="snav s-fav" onClick={()=>show(id)}><img src={stock[pic]} alt=""/>{n}</button>)}
- <span className="spacer"/>{navs.slice(6).map(navItem)}
- <button className="sprofile" onClick={x.account}><b>{picture}</b><span><strong>{profile}</strong>{pro&&<em>PRO</em>}<small>Personal account</small></span><Ellipsis size={18}/></button></aside>
- const header=<div className="ss-header"><button className="iconbtn" title="Toggle sidebar" onClick={()=>innerWidth<=950?D(!drawer):C(!collapsed)}>{innerWidth<=950?<Menu size={18}/>:<PanelLeft size={18}/>}</button><i/><button onClick={()=>visit('home')}>Workspace</button><ChevronRight size={14}/><b>{title}</b>{view==='brand'&&<><ChevronRight size={14}/><b>{kits.data.brand?.name||'Maison Ora'}</b></>}<span className="spacer"/><button className="ssearch" onClick={()=>S('Search studio')}><Search size={16}/><span>Search studio</span><small>Ctrl K</small></button><button className="iconbtn" aria-label="Notifications" onClick={()=>visit('planner')}><Bell size={19}/></button>{windows}</div>
- const toggle=(id:string)=>fav(stars.includes(id)?stars.filter(v=>v!==id):[...stars,id])
- const filtered=projects.filter(v=>v.name.toLowerCase().includes(query.toLowerCase()))
- const search=<input autoFocus type="search" placeholder="Search projects and templates" style={{width:'100%',margin:'18px 0'}} value={query} onChange={e=>Q(e.target.value)}/>
- const common={...x,projects,username:username.trim(),importFile:()=>file.current?.click()}
- return <div className={'ss s-shell '+(drawer?'s-drawer ':'')+(collapsed?'s-collapse':'')}>
- {drawer&&<button className="s-backdrop" aria-label="Close sidebar" onClick={()=>D(false)}/>}
- {sidebar}<div style={{minWidth:0}}>{header}<div className={'ss-body ss-'+view}>
- <input type="file" hidden ref={file} accept=".json,.jpg,.jpeg,.png,.webp" onChange={e=>{if(e.target.files?.[0])x.importFile(e.target.files[0]);e.target.value=''}}/>
- {view==='home'&&<Home {...common}/>}
- {view==='templates'&&<Templates {...common}/>}
- {view==='create'&&<Create go={go} open={open}/>}
- {view==='planner'&&<Agenda schedule={x.schedule} open={show} projects={projects} workspace={workspace}/>}
- {view==='brand'&&<BrandView {...x} advanced={()=>x.advanced('Brand')}/>}
- {view==='media'&&<Media {...x}/>}
- {['quick','info','packs'].includes(view)&&<Guided mode={view as 'quick'|'info'|'packs'} onMode={go} open={open} pro={pro} plan={x.account} media={x.media} templates={()=>go('templates')} workspace={workspace} brand={kits.data.brand}/>}
- {view==='projects'&&<Projects {...common} stars={stars} toggle={toggle} prefs={prefs} team={teamName} settings={()=>visit('settings')} trash={v=>bin([...trash,v])}/>}
-{view==='trash'&&<><h1>Trash</h1><p style={{margin:'24px 0'}}>Projects hidden from your library stay on this device until you restore them.</p>{list.filter(v=>trash.includes(v.id)).map(v=><div className="srow" key={v.id}><b>{v.name}</b><span className="spacer"/><button className="sb" onClick={()=>bin(trash.filter(id=>id!==v.id))}>Restore</button></div>)}{!trash.length&&<small>Trash is empty</small>}</>}
-{view==='settings'&&<Settings x={x} prefs={prefs} onPrefs={P} username={username} team={team} picture={picture} avatar={avatar} saveProfile={(name,pic)=>{U(name);A(pic)}} saveTeam={W}/>}
-{view==='help'&&<><h1>Help & support</h1><h2 style={{margin:'32px 0 12px'}}>Start with your content</h2><p>Paste a headline and one idea per line. Choose a style, check your pages and then open the editor.</p><button className="sb dark" style={{margin:'20px 0'}} onClick={()=>go('quick')}>Quick create</button>{['Search studio · Ctrl K','Save project · Ctrl S','Undo · Ctrl Z','Redo · Ctrl Shift Z','Edit text · Double-click the text on the canvas','Export · Open a design and choose Export','Online images · Review the source and credit before publishing','Scheduling · Keep the app open for automatic posting'].map(t=><div className="srow" key={t}>{t}</div>)}</>}
-</div></div>
-{dialog&&<Dialog title={dialog} close={()=>S('')}>{dialog==='Workspace'?<><p>Rename this workspace on your device.</p><input aria-label="Workspace name" placeholder="Your workspace" value={team} onChange={e=>W(e.target.value)} maxLength={26}/><button className="sb dark" onClick={()=>S('')}>Done</button></>:<>{search}{filtered.map(v=><div className="srow" key={v.id}><button onClick={()=>show(v.id)}>{v.name}</button><span className="spacer"/><button aria-label="Favourite" onClick={()=>toggle(v.id)}><Bookmark size={17} fill={stars.includes(v.id)?'currentColor':'none'}/></button></div>)}{gallery.filter(g=>g[1].toLowerCase().includes(query.toLowerCase())).map(g=><div className="srow" key={g[0]}><button onClick={()=>show(g[0])}>{g[1]}</button><span className="spacer"/><small>Template</small></div>)}</>}</Dialog>}
-</div>
+  const sidebar = (
+    <aside className="ss-side">
+      <button className="slogo" onClick={() => visit('landing')}>
+        <Mark />
+      </button>
+      <button className="steam" onClick={() => S('Workspace')}>
+        <b>{teamName.slice(0, 1)}</b>
+        <span>
+          <strong>{teamName}</strong>
+          <small>Team workspace</small>
+        </span>
+        <ChevronsUpDown size={16} />
+      </button>
+      {navs.slice(0, 6).map(navItem)}
+      <div className="slabel sx">
+        Favourites
+        <span className="spacer" />
+        <button className="iconbtn" title="Choose favourite" onClick={() => S('Search studio')}>
+          <Plus size={16} />
+        </button>
+      </div>
+      {stars.map((id) => {
+        let entry = projects.find((v) => v.id === id)
+        return entry ? (
+          <button className="snav" key={id} onClick={() => show(id)}>
+            <Bookmark size={15} />
+            {entry.name}
+          </button>
+        ) : null
+      })}
+      {prefs.samples &&
+        stars.length === 0 &&
+        [
+          ['Maison Ora', 'hero', 'coast'],
+          ['Atelier Forma', 'chair', 'forma'],
+          ['Field Notes', 'valley', 'field'],
+        ].map(([n, pic, id]) => (
+          <button key={id} className="snav s-fav" onClick={() => show(id)}>
+            <img src={stock[pic]} alt="" />
+            {n}
+          </button>
+        ))}
+      <span className="spacer" />
+      {navs.slice(6).map(navItem)}
+      <button className="sprofile" onClick={x.account}>
+        <b>{picture}</b>
+        <span>
+          <strong>{profile}</strong>
+          {pro && <em>PRO</em>}
+          <small>Personal account</small>
+        </span>
+        <Ellipsis size={18} />
+      </button>
+    </aside>
+  )
+  const header = (
+    <div className="ss-header">
+      <button
+        className="iconbtn"
+        title="Toggle sidebar"
+        onClick={() => (innerWidth <= 950 ? D(!drawer) : C(!collapsed))}
+      >
+        {innerWidth <= 950 ? <Menu size={18} /> : <PanelLeft size={18} />}
+      </button>
+      <i />
+      <button onClick={() => visit('home')}>Workspace</button>
+      <ChevronRight size={14} />
+      <b>{title}</b>
+      {view === 'brand' && (
+        <>
+          <ChevronRight size={14} />
+          <b>{kits.data.brand?.name || 'Maison Ora'}</b>
+        </>
+      )}
+      <span className="spacer" />
+      <button className="ssearch" onClick={() => S('Search studio')}>
+        <Search size={16} />
+        <span>Search studio</span>
+        <small>Ctrl K</small>
+      </button>
+      <button className="iconbtn" aria-label="Notifications" onClick={() => visit('planner')}>
+        <Bell size={19} />
+      </button>
+      {windows}
+    </div>
+  )
+  const toggle = (id: string) => fav(stars.includes(id) ? stars.filter((v) => v !== id) : [...stars, id])
+  const filtered = projects.filter((v) => v.name.toLowerCase().includes(query.toLowerCase()))
+  const search = (
+    <input
+      autoFocus
+      type="search"
+      placeholder="Search projects and templates"
+      style={{ width: '100%', margin: '18px 0' }}
+      value={query}
+      onChange={(e) => Q(e.target.value)}
+    />
+  )
+  const common = { ...x, projects, username: username.trim(), importFile: () => file.current?.click() }
+  return (
+    <div className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (collapsed ? 's-collapse' : '')}>
+      {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
+      {sidebar}
+      <div style={{ minWidth: 0 }}>
+        {header}
+        <div className={'ss-body ss-' + view}>
+          <input
+            type="file"
+            hidden
+            ref={file}
+            accept=".json,.jpg,.jpeg,.png,.webp"
+            onChange={(e) => {
+              if (e.target.files?.[0]) x.importFile(e.target.files[0])
+              e.target.value = ''
+            }}
+          />
+          {view === 'home' && <Home {...common} />}
+          {view === 'templates' && <Templates {...common} />}
+          {view === 'create' && <Create go={go} open={open} />}
+          {view === 'planner' && (
+            <Agenda schedule={x.schedule} open={show} projects={projects} workspace={workspace} />
+          )}
+          {view === 'brand' && <BrandView {...x} advanced={() => x.advanced('Brand')} />}
+          {view === 'media' && <Media {...x} />}
+          {['quick', 'info', 'packs'].includes(view) && (
+            <Guided
+              mode={view as 'quick' | 'info' | 'packs'}
+              onMode={go}
+              open={open}
+              pro={pro}
+              plan={x.account}
+              media={x.media}
+              templates={() => go('templates')}
+              workspace={workspace}
+              brand={kits.data.brand}
+            />
+          )}
+          {view === 'projects' && (
+            <Projects
+              {...common}
+              stars={stars}
+              toggle={toggle}
+              prefs={prefs}
+              team={teamName}
+              settings={() => visit('settings')}
+              trash={(v) => bin([...trash, v])}
+            />
+          )}
+          {view === 'trash' && (
+            <>
+              <h1>Trash</h1>
+              <p style={{ margin: '24px 0' }}>
+                Projects hidden from your library stay on this device until you restore them.
+              </p>
+              {list
+                .filter((v) => trash.includes(v.id))
+                .map((v) => (
+                  <div className="srow" key={v.id}>
+                    <b>{v.name}</b>
+                    <span className="spacer" />
+                    <button className="sb" onClick={() => bin(trash.filter((id) => id !== v.id))}>
+                      Restore
+                    </button>
+                  </div>
+                ))}
+              {!trash.length && <small>Trash is empty</small>}
+            </>
+          )}
+          {view === 'settings' && (
+            <Settings
+              x={x}
+              prefs={prefs}
+              onPrefs={P}
+              username={username}
+              team={team}
+              picture={picture}
+              avatar={avatar}
+              saveProfile={(name, pic) => {
+                U(name)
+                A(pic)
+              }}
+              saveTeam={W}
+            />
+          )}
+          {view === 'help' && (
+            <>
+              <h1>Help & support</h1>
+              <h2 style={{ margin: '32px 0 12px' }}>Start with your content</h2>
+              <p>
+                Paste a headline and one idea per line. Choose a style, check your pages and then open
+                the editor.
+              </p>
+              <button className="sb dark" style={{ margin: '20px 0' }} onClick={() => go('quick')}>
+                Quick create
+              </button>
+              {[
+                'Search studio · Ctrl K',
+                'Save project · Ctrl S',
+                'Undo · Ctrl Z',
+                'Redo · Ctrl Shift Z',
+                'Edit text · Double-click the text on the canvas',
+                'Export · Open a design and choose Export',
+                'Online images · Review the source and credit before publishing',
+                'Scheduling · Keep the app open for automatic posting',
+              ].map((t) => (
+                <div className="srow" key={t}>
+                  {t}
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+      {dialog && (
+        <Dialog title={dialog} close={() => S('')}>
+          {dialog === 'Workspace' ? (
+            <>
+              <p>Rename this workspace on your device.</p>
+              <input
+                aria-label="Workspace name"
+                placeholder="Your workspace"
+                value={team}
+                onChange={(e) => W(e.target.value)}
+                maxLength={26}
+              />
+              <button className="sb dark" onClick={() => S('')}>
+                Done
+              </button>
+            </>
+          ) : (
+            <>
+              {search}
+              {filtered.map((v) => (
+                <div className="srow" key={v.id}>
+                  <button onClick={() => show(v.id)}>{v.name}</button>
+                  <span className="spacer" />
+                  <button aria-label="Favourite" onClick={() => toggle(v.id)}>
+                    <Bookmark size={17} fill={stars.includes(v.id) ? 'currentColor' : 'none'} />
+                  </button>
+                </div>
+              ))}
+              {gallery
+                .filter((g) => g[1].toLowerCase().includes(query.toLowerCase()))
+                .map((g) => (
+                  <div className="srow" key={g[0]}>
+                    <button onClick={() => show(g[0])}>{g[1]}</button>
+                    <span className="spacer" />
+                    <small>Template</small>
+                  </div>
+                ))}
+            </>
+          )}
+        </Dialog>
+      )}
+    </div>
+  )
 }
 
 type Preferences = {
@@ -98,7 +465,15 @@ const initialFolders = ['Maison Ora', 'Atelier Forma', 'Field Notes', 'Aural Stu
   items: samples.filter((s) => s[2] === name).map((s) => s[0]),
 }))
 const sorts = ['Last edited', 'Oldest first', 'Name A–Z', 'Name Z–A']
-function Tabs({ tabs, value, select }: { tabs: string[]; value: string; select: (tab: string) => void }) {
+function Tabs({
+  tabs,
+  value,
+  select,
+}: {
+  tabs: string[]
+  value: string
+  select: (tab: string) => void
+}) {
   return (
     <div className="s-tabs">
       {tabs.map((tab) => (
@@ -154,12 +529,15 @@ function Projects({
   const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
   const visible = folders.filter(
     (f) =>
-      match(f.name) && (demo || !f.id.startsWith('example') || projects.some((p) => f.items.includes(p.id))),
+      match(f.name) &&
+      (demo || !f.id.startsWith('example') || projects.some((p) => f.items.includes(p.id))),
   )
   const ordered = projects
     .filter(
       (p) =>
-        match(p.name) && (!root || root.items.includes(p.id)) && (tab !== 'Favourites' || stars.includes(p.id)),
+        match(p.name) &&
+        (!root || root.items.includes(p.id)) &&
+        (tab !== 'Favourites' || stars.includes(p.id)),
     )
     .sort((a, b) =>
       sort === sorts[2]
@@ -476,7 +854,12 @@ function Projects({
                 {num * 5 + 1}–{num * 5 + current.length} of {rows.length} designs
               </small>
               <span className="spacer" />
-              <button className="sb" aria-label="Previous page" disabled={!num} onClick={() => P(num - 1)}>
+              <button
+                className="sb"
+                aria-label="Previous page"
+                disabled={!num}
+                onClick={() => P(num - 1)}
+              >
                 <ChevronLeft size={16} />
               </button>
               {Array.from({ length: count }, (_, i) => i)
@@ -681,7 +1064,7 @@ function Settings({
   }
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
-  const teamName = team.trim() || 'Your workspace'
+  const teamName = team.trim() || 'My studio'
   const workspace = (
     <>
       <h2>Default workspace</h2>
@@ -785,7 +1168,11 @@ function Settings({
                   </strong>
                   <small>This device</small>
                 </span>
-                <button className="iconbtn" aria-label="Device details" onClick={() => M('Device details')}>
+                <button
+                  className="iconbtn"
+                  aria-label="Device details"
+                  onClick={() => M('Device details')}
+                >
                   <Ellipsis size={18} />
                 </button>
               </div>
@@ -938,7 +1325,8 @@ function Settings({
           {modal === 'Compare features' ? (
             <>
               <p>
-                Starter collections are included with Pro during testing. Starter is not sold separately yet.
+                Starter collections are included with Pro during testing. Starter is not sold separately
+                yet.
               </p>
               {plans.map(([name, subtitle, ...features]) => (
                 <div key={name}>
@@ -962,8 +1350,8 @@ function Settings({
                 {status.email || 'This profile'} · {x.pro ? 'Pro' : 'Free'}
               </p>
               <p>
-                Only this device is shown here. To switch accounts or manage this device’s access, open the
-                account panel.
+                Only this device is shown here. To switch accounts or manage this device’s access, open
+                the account panel.
               </p>
               <button
                 className="sb dark"
@@ -989,7 +1377,11 @@ function Settings({
               {modal === 'Edit profile' && (
                 <div className="sx ws-identity">
                   <b>
-                    {image ? <img className="ws-avatar" src={image} alt="Profile preview" /> : <UserRound />}
+                    {image ? (
+                      <img className="ws-avatar" src={image} alt="Profile preview" />
+                    ) : (
+                      <UserRound />
+                    )}
                   </b>
                   <input
                     type="file"
@@ -1025,7 +1417,7 @@ function Settings({
                 <input
                   autoFocus
                   value={draft}
-                  placeholder={modal === 'Edit profile' ? 'Your profile' : 'Your workspace'}
+                  placeholder={modal === 'Edit profile' ? 'Your profile' : 'My studio'}
                   maxLength={modal === 'Edit profile' ? 28 : 26}
                   onChange={(e) => N(e.target.value)}
                 />

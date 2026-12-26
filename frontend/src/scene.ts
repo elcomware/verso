@@ -98,7 +98,8 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const size = Math.max(
       f === 'title' ? 8 : legacy && (f === 'label' || f === 'body') ? 15 : 14,
       // Typeset explicit poster slots against their portrait reference height.
-      nominal * (p.edition && f && h >= 900 ? Math.min(1, h / 1350) : f === 'title' && banner ? 0.36 : k),
+      nominal *
+        (p.edition && f && h >= 900 ? Math.min(1, h / 1350) : f === 'title' && banner ? 0.36 : k),
     )
     const leading =
       l.leading ?? (f === 'title' ? 1.09 : f === 'body' ? 1.37 : legacy && f === 'label' ? 1.3 : 1.22)
@@ -263,7 +264,13 @@ export async function drawScene(
           left += run.width
         }
       })
-    } else if(l.id==='wash' && l.kind==='box'){const gradient=c.createLinearGradient(0,h,0,h*.46);gradient.addColorStop(0,item.ink);gradient.addColorStop(1,item.ink+'00');c.fillStyle=gradient;c.fillRect(0,0,w,h)} else c.fillRect(0, 0, w, h)
+    } else if (l.id === 'wash' && l.kind === 'box') {
+      const gradient = c.createLinearGradient(0, h, 0, h * 0.46)
+      gradient.addColorStop(0, item.ink)
+      gradient.addColorStop(1, item.ink + '00')
+      c.fillStyle = gradient
+      c.fillRect(0, 0, w, h)
+    } else c.fillRect(0, 0, w, h)
     c.restore()
   }
 }

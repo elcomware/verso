@@ -16,7 +16,14 @@ function load(src: string) {
   return img
 }
 export const fonts = Promise.all([
-  ...["400 40px CormorantGaramond","italic 400 40px CormorantGaramond","400 40px Display","700 40px DM","400 40px DM","700 40px Narrow"].map(f=>document.fonts.load(f)),
+  ...[
+    '400 40px CormorantGaramond',
+    'italic 400 40px CormorantGaramond',
+    '400 40px Display',
+    '700 40px DM',
+    '400 40px DM',
+    '700 40px Narrow',
+  ].map((f) => document.fonts.load(f)),
   document.fonts.load('400 40px LiberationSerif'),
   document.fonts.load('700 40px Montserrat'),
   document.fonts.load('400 40px Montserrat'),
@@ -48,11 +55,25 @@ export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
     return
   }
   if (p.style >= 6)
-    return artwork(c, p.style - 6, p.light, p.brand?.accent ?? accents[p.accent], p.zoom, w, h, t, p.brand)
+    return artwork(
+      c,
+      p.style - 6,
+      p.light,
+      p.brand?.accent ?? accents[p.accent],
+      p.zoom,
+      w,
+      h,
+      t,
+      p.brand,
+    )
   const light = p.light,
     a = p.brand?.accent ?? accents[p.accent],
     base = p.brand ? (light ? p.brand.paper : p.brand.ink) : light ? '#F9FAFB' : '#0E131D',
-    shade = p.brand ? mix(base, light ? p.brand.ink : p.brand.paper, 0.11) : light ? '#DDE2EB' : '#222D40',
+    shade = p.brand
+      ? mix(base, light ? p.brand.ink : p.brand.paper, 0.11)
+      : light
+        ? '#DDE2EB'
+        : '#222D40',
     rim = p.brand ? mix(base, light ? p.brand.ink : p.brand.paper, 0.25) : light ? '#C5CCD6' : '#38455B'
   const metal = p.brand
     ? gradient(
@@ -199,7 +220,15 @@ export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
     case 3:
       for (let i = 0; i < 40; i++) {
         c.beginPath()
-        c.ellipse(w * 1.08, h * 0.86, w * (0.25 + i * 0.013), w * (0.19 + i * 0.014), -0.52, 0, Math.PI * 2)
+        c.ellipse(
+          w * 1.08,
+          h * 0.86,
+          w * (0.25 + i * 0.013),
+          w * (0.19 + i * 0.014),
+          -0.52,
+          0,
+          Math.PI * 2,
+        )
         c.strokeStyle = i % 16 === 0 ? a : rim
         c.lineWidth = i % 16 === 0 ? 5 : 1.5
         c.stroke()

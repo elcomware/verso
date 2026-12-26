@@ -31,14 +31,12 @@ export type Layer = Emphasis & {
 export const fields: Field[] = ['label', 'title', 'body', 'footer']
 const original: Layer[] = [
   { id: 'brand', kind: 'brand', name: 'Logo' },
-  ...fields.map(
-    (field, i): Layer => ({
-      id: field,
-      kind: 'text',
-      field,
-      name: ['Eyebrow', 'Headline', 'Supporting text', 'Footer'][i],
-    }),
-  ),
+  ...fields.map((field, i): Layer => ({
+    id: field,
+    kind: 'text',
+    field,
+    name: ['Eyebrow', 'Headline', 'Supporting text', 'Footer'][i],
+  })),
 ]
 export function stack(p: Page) {
   return p.layers?.length ? p.layers : original
@@ -111,7 +109,10 @@ export function revise(p: Page, l: Layer, lang: Locale, value: string): Partial<
   let start = 0,
     end = 0
   while (start < before.length && before[start] === value[start]) start++
-  while (end < Math.min(before.length, value.length) - start && before.at(-1 - end) === value.at(-1 - end))
+  while (
+    end < Math.min(before.length, value.length) - start &&
+    before.at(-1 - end) === value.at(-1 - end)
+  )
     end++
   const ch = expand(before.length, l.runs?.[lang])
   const inherit = ch[Math.max(0, start - 1)] ?? {}
@@ -131,7 +132,8 @@ export function validLayers(p: Page) {
     seen = new Set<string>()
   const okInk = (v?: string) => v === undefined || /^#[0-9a-f]{6}$/i.test(v)
   const validFlags = (l: Emphasis) =>
-    okInk(l.ink) && [l.bold, l.italic, l.underline].every((v) => v === undefined || typeof v === 'boolean')
+    okInk(l.ink) &&
+    [l.bold, l.italic, l.underline].every((v) => v === undefined || typeof v === 'boolean')
   for (const l of p.layers) {
     if (
       !l ||
@@ -153,7 +155,16 @@ export function validLayers(p: Page) {
       return false
     if (
       (l.align && !['left', 'center', 'right'].includes(l.align)) ||
-      (l.face && !['Inter', 'Montserrat', 'LiberationSerif','DM','Display','Narrow','CormorantGaramond'].includes(l.face))
+      (l.face &&
+        ![
+          'Inter',
+          'Montserrat',
+          'LiberationSerif',
+          'DM',
+          'Display',
+          'Narrow',
+          'CormorantGaramond',
+        ].includes(l.face))
     )
       return false
     if (l.name !== undefined && (typeof l.name !== 'string' || l.name.length > 60)) return false

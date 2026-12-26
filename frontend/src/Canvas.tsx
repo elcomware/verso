@@ -116,7 +116,8 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     if (!l || l.locked || !item) return
     const a = editing ? range : [0, 0]
     const next = mark(l, lang, item.raw.length, a[0], a[1], props)
-    if ((next.runs?.[lang]?.length ?? 0) > 256) return notify('This text has reached its formatting limit.')
+    if ((next.runs?.[lang]?.length ?? 0) > 256)
+      return notify('This text has reached its formatting limit.')
     patch(next)
   }
   function active(key: MarkKey) {
@@ -230,7 +231,9 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
           x: ax,
           y: ay,
           w: clamp((it.w + dx) / w, 0.035, 1 - ax),
-          ...(it.l.kind === 'text' || it.l.kind === 'brand' ? {} : { h: clamp((it.h + dy) / h, 0.002, 1 - ay) }),
+          ...(it.l.kind === 'text' || it.l.kind === 'brand'
+            ? {}
+            : { h: clamp((it.h + dy) / h, 0.002, 1 - ay) }),
         }
       : position(it, it.x + dx, it.y + dy, !e.altKey)
     change(update(p, it.l, patch), !d.dragged)
@@ -244,7 +247,14 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]') || inactive || e.defaultPrevented || e.altKey || !item || !l)
+      if (
+        document.querySelector('dialog[open]') ||
+        inactive ||
+        e.defaultPrevented ||
+        e.altKey ||
+        !item ||
+        !l
+      )
         return
       const el = e.target as HTMLElement
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
@@ -262,7 +272,9 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       else if (e.key.startsWith('Arrow')) {
         const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
         const y = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
-        patch(position(item, item.x + (step * x * w) / pixelWidth, item.y + (step * y * h) / pixelHeight))
+        patch(
+          position(item, item.x + (step * x * w) / pixelWidth, item.y + (step * y * h) / pixelHeight),
+        )
       } else return
       e.preventDefault()
     }
@@ -345,7 +357,11 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                       e.preventDefault()
                       patch({
-                        w: clamp(it.w / w + (e.key === 'ArrowRight' ? 0.01 : -0.01), 0.035, 1 - it.x / w),
+                        w: clamp(
+                          it.w / w + (e.key === 'ArrowRight' ? 0.01 : -0.01),
+                          0.035,
+                          1 - it.x / w,
+                        ),
                       })
                     }
                   }}
@@ -392,7 +408,8 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   const layerList = (
     <div className="layer-list">
       <small>
-        Top to bottom · {scene.items.filter((it) => it.l.kind !== 'brand' || p.logo !== 'none').length} layers
+        Top to bottom · {scene.items.filter((it) => it.l.kind !== 'brand' || p.logo !== 'none').length}{' '}
+        layers
       </small>
       {scene.items
         .slice()
@@ -437,7 +454,14 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
         })}
     </div>
   )
-  function num(label: string, value: number, min: number, max: number, fn: (n: number) => void, step = 1) {
+  function num(
+    label: string,
+    value: number,
+    min: number,
+    max: number,
+    fn: (n: number) => void,
+    step = 1,
+  ) {
     return (
       <label className="num" key={label}>
         <span>{label}</span>
@@ -501,7 +525,9 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
         style={{
           left: Math.min(Math.max(6, item.x * scale), w * scale - 282),
           top:
-            item.y * scale >= 58 ? item.y * scale - 52 : Math.min((item.y + item.h) * scale + 8, h * scale - 48),
+            item.y * scale >= 58
+              ? item.y * scale - 52
+              : Math.min((item.y + item.h) * scale + 8, h * scale - 48),
         }}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -568,7 +594,11 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                 <button title="Lower layer" disabled={!z} onClick={() => reorder(-1)}>
                   <ArrowDown />
                 </button>
-                <button title="Raise layer" disabled={z === scene.items.length - 1} onClick={() => reorder(1)}>
+                <button
+                  title="Raise layer"
+                  disabled={z === scene.items.length - 1}
+                  onClick={() => reorder(1)}
+                >
                   <ArrowUp />
                 </button>
               </>
@@ -708,8 +738,12 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                 Height<output>{Math.round((item.h / h) * pixelHeight)} · Auto</output>
               </label>
             ) : (
-              num('Height', (item.h / h) * pixelHeight, Math.ceil(0.001 * pixelHeight), pixelHeight, (n) =>
-                patch({ h: clamp(n / pixelHeight, 0.001, 1 - item.y / h) }),
+              num(
+                'Height',
+                (item.h / h) * pixelHeight,
+                Math.ceil(0.001 * pixelHeight),
+                pixelHeight,
+                (n) => patch({ h: clamp(n / pixelHeight, 0.001, 1 - item.y / h) }),
               )
             )}
             {num('Rotation °', l.angle ?? 0, -180, 180, (n) => patch({ angle: n }))}

@@ -21,7 +21,7 @@ export type Layer = Emphasis & {
   opacity?: number
   hidden?: boolean
   locked?: boolean
-  face?: 'Montserrat' | 'Inter' | 'LiberationSerif'
+  face?: 'CormorantGaramond' | 'DM' | 'Display' | 'Narrow' | 'Montserrat' | 'Inter' | 'LiberationSerif'
   size?: number
   align?: 'left' | 'center' | 'right'
   tracking?: number
@@ -153,7 +153,7 @@ export function validLayers(p: Page) {
       return false
     if (
       (l.align && !['left', 'center', 'right'].includes(l.align)) ||
-      (l.face && !['Inter', 'Montserrat', 'LiberationSerif'].includes(l.face))
+      (l.face && !['Inter', 'Montserrat', 'LiberationSerif','DM','Display','Narrow','CormorantGaramond'].includes(l.face))
     )
       return false
     if (l.name !== undefined && (typeof l.name !== 'string' || l.name.length > 60)) return false
@@ -163,9 +163,9 @@ export function validLayers(p: Page) {
       ['y', 0, 1],
       ['w', 0.01, 1],
       ['h', 0.001, 1],
-      ['size', 8, 240],
+      ['size', 8, 400],
       ['angle', -180, 180],
-      ['tracking', -3, 24],
+      ['tracking', -24, 24],
       ['leading', 0.8, 2.5],
       ['opacity', 0, 1],
       ['cropX', 0, 1],

@@ -133,7 +133,7 @@ test('portable import rejects invalid layers before the editor attempts to draw 
     { w: 0 },
     { h: 0 },
     { size: '20' },
-    { size: 241 },
+    { size: 401 },
     { tracking: 30 },
     { angle: -181 },
     { opacity: 1.1 },

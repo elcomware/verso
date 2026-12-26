@@ -715,8 +715,9 @@
       "points": 5,
       "dependencies": "EW-034, EW-036",
       "acceptance": "Set gain, mute, trim and fade two authorised tracks. Block an unapproved source from the release package. Export AAC when sound is present.",
-      "status": "Backlog",
-      "evidence": "The demonstrated output is silent. Licensed two-track editing and AAC export are outstanding."
+      "status": "Review",
+      "evidence": "Soundtrack and voice have independent gain, mute, timing, trims and fades. Export checks rights. The build rejects unapproved application recordings. Portable restore preserves both tracks. A test-only FFmpeg encoder produced decodable stereo AAC in Chromium. A device with native AAC is still required for verification.",
+      "verification": "audio-mix.test.mjs and audio-mix.e2e.mjs with synthetic stereo noise. Confirmed permission gates, 48 kHz AAC decode with a fixture, the real Opus fallback, portable and offline backup, 360 px touch layout and clip editing. No redistributed recordings."
     },
     {
       "id": "EW-039",
@@ -2207,9 +2208,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 45,
+        "Backlog": 44,
         "Active": 0,
-        "Review": 8,
+        "Review": 9,
         "Blocked": 9,
         "Done": 73
       },

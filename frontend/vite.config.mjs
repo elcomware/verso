@@ -1,3 +1,4 @@
+import { audioAssets } from './audioAssets.mjs'
 import { defineConfig } from 'vite'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -7,6 +8,7 @@ import { resolve } from 'node:path'
 // build-known assets belong in Cache Storage. Project contents use IndexedDB.
 export default defineConfig({
   plugins: [
+    audioAssets(),
     {
       name: 'studio-browser-drafts',
       apply: 'build',

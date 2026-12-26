@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import type { Page } from '../model'
+import { slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
 import {
   clipSegments,
   clipSources,
@@ -17,11 +18,13 @@ export function useMotionAudio(
   pages: Page[],
   reload: number,
 ) {
-  const [sound, set] = useState<Soundtrack>(),
-    [busy, wait] = useState(false),
-    [failure, problem] = useState('')
-  const context = useRef<AudioContext | null>(null),
-    gainNode = useRef<GainNode | null>(null)
+  const [tracks, setTracks] = useState<Partial<Record<Slot, Soundtrack>>>({})
+  const [slot, selectSlot] = useState<Slot>('soundtrack')
+  const sound = tracks[slot]
+  const [busy, wait] = useState(false)
+  const [problems, problem] = useState<Partial<Record<Slot, string>>>({})
+  const context = useRef<AudioContext | null>(null)
+  const gains = useRef(new Map<Slot, GainNode>())
   const voices = useRef<AudioBufferSourceNode[]>([])
   const [buffers, setBuffers] = useState(new Map<string, AudioBuffer>())
   const [clipFailure, report] = useState('')
@@ -34,6 +37,7 @@ export function useMotionAudio(
       node.disconnect()
     }
     voices.current = []
+    gains.current.clear()
   }
   useEffect(() => {
     let live = true
@@ -60,113 +64,133 @@ export function useMotionAudio(
       live = false
     }
   }, [project, assetList, reload])
-  const warn = (e: unknown) => {
+  const warn = (e: unknown, target: Slot) => {
     const text = e instanceof Error ? e.message : 'Could not access the local soundtrack.'
-    problem(text)
+    problem((prev) => ({ ...prev, [target]: text }))
     notify(text)
   }
   useEffect(() => {
     const version = ++revision.current
-    set(undefined)
-    problem('')
+    selectSlot('soundtrack')
+    setTracks({})
+    problem({})
     wait(true)
-    void loadTrack(project)
-      .then((v) => {
-        if (version === revision.current) set(v)
-      })
-      .catch((e) => {
-        if (version === revision.current) warn(e)
-      })
-      .finally(() => {
-        if (version === revision.current) wait(false)
-      })
+    void Promise.all(
+      slots.map(async (target) => {
+        try {
+          const value = await loadTrack(project, target)
+          if (version === revision.current) setTracks((prev) => ({ ...prev, [target]: value }))
+        } catch (e) {
+          if (version === revision.current) warn(e, target)
+        }
+      }),
+    ).finally(() => {
+      if (version === revision.current) wait(false)
+    })
     return () => {
       revision.current++
       silence()
       void context.current?.close().catch(() => {})
       context.current = null
-      gainNode.current = null
     }
   }, [project, reload])
+  function set(value?: Soundtrack) {
+    setTracks((prev) => ({ ...prev, [slot]: value }))
+  }
   async function choose(file?: File) {
+    if (busy) return
     const version = ++revision.current
     silence()
     wait(true)
-    problem('')
     try {
       const next = file
-        ? await importTrack(project, file)
-        : await discardTrack(project).then(() => undefined)
-      if (version === revision.current) set(next)
+        ? await importTrack(project, file, slot)
+        : await discardTrack(project, slot).then(() => undefined)
+      if (version === revision.current) {
+        set(next)
+        problem((prev) => ({ ...prev, [slot]: '' }))
+      }
     } catch (e) {
       if (version === revision.current) {
         // An invalid replacement cannot change the stored file or stop its export.
         if (file && sound) notify(e instanceof Error ? e.message : 'Could not load this track.')
-        else warn(e)
+        else warn(e, slot)
       }
     } finally {
       if (version === revision.current) wait(false)
     }
   }
-  function mix(change: Partial<Pick<Soundtrack, 'muted' | 'gain'>>) {
+  function mix(change: Partial<Mix>) {
     if (!sound || busy) return
-    const next = { ...sound, ...change }
+    const controls = readMix({ ...sound, ...change }, sound.buffer.duration)
     const version = ++revision.current
-    set(next)
-    void saveMix(project, { gain: next.gain, muted: next.muted })
+    set({ ...sound, ...controls })
+    void saveMix(project, controls, slot)
       .then(() => {
-        if (version === revision.current) problem('')
+        if (version === revision.current) problem((prev) => ({ ...prev, [slot]: '' }))
       })
       .catch(async (e) => {
         if (version !== revision.current) return
-        warn(e)
-        const old = await loadTrack(project).catch(() => undefined)
+        warn(e, slot)
+        const old = await loadTrack(project, slot).catch(() => undefined)
         if (version === revision.current) set(old)
       })
   }
   useEffect(() => {
-    if (gainNode.current && sound) gainNode.current.gain.value = sound.muted ? 0 : sound.gain
-  }, [sound])
+    for (const [slot, node] of gains.current) {
+      const track = tracks[slot]
+      node.gain.value = !track || track.muted ? 0 : track.gain
+    }
+  }, [tracks])
   // Start on a user action. Seeking stops this source. Changing scenes never
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function start(offset: number) {
     silence()
-    if (!sound && !buffers.size) return undefined
+    if (!tracks.soundtrack && !tracks.voice && !buffers.size) return undefined
     try {
       const c = context.current ?? new AudioContext()
       context.current = c
       if (c.state === 'suspended')
         void c.resume().catch(() => notify('Audio playback needs permission on this device.'))
-      if (!gainNode.current) {
-        gainNode.current = c.createGain()
-        gainNode.current.connect(c.destination)
-      }
-      const gain = gainNode.current
-      gain.gain.value = !sound || sound.muted ? 0 : sound.gain
       const initial = c.currentTime
-      if (sound && offset < sound.buffer.duration) {
-        const src = c.createBufferSource()
-        src.buffer = sound.buffer
-        src.connect(gain)
-        src.start(initial, Math.max(0, offset))
-        voices.current.push(src)
-      }
-      for (const cut of clipSegments(pages, buffers)) {
-        if (offset >= cut.end) continue
-        const sourceOffset = cut.source + Math.max(0, offset - cut.at) * cut.speed
-        if (sourceOffset >= cut.buffer.duration) continue
-        const level = c.createGain()
-        level.gain.value = cut.gain
-        level.connect(c.destination)
+      function schedule(cut: Segment, slot?: Slot) {
+        if (offset >= cut.end) return
+        const begin = Math.max(cut.at, offset)
+        const sourceOffset = cut.source + (begin - cut.at) * cut.speed
+        if (sourceOffset >= cut.buffer.duration) return
+        const at = (t: number) => initial + t - offset
+        const volume = c.createGain()
+        volume.gain.value = slot && tracks[slot]?.muted ? 0 : cut.gain
+        if (slot) gains.current.set(slot, volume)
+        volume.connect(c.destination)
+        const ramp = c.createGain()
+        ramp.connect(volume)
+        // On a seek into a fade, start at the current envelope level.
+        ramp.gain.setValueAtTime(level(cut, begin), at(begin))
+        if (begin < cut.at + cut.fadeIn) ramp.gain.linearRampToValueAtTime(1, at(cut.at + cut.fadeIn))
+        if (cut.fadeOut) {
+          if (begin < cut.end - cut.fadeOut) ramp.gain.setValueAtTime(1, at(cut.end - cut.fadeOut))
+          ramp.gain.linearRampToValueAtTime(0, at(cut.end))
+        }
         const node = c.createBufferSource()
         node.buffer = cut.buffer
         node.playbackRate.value = cut.speed
-        node.connect(level)
-        node.onended = () => level.disconnect()
-        node.start(initial + Math.max(0, cut.at - offset), sourceOffset)
-        node.stop(initial + cut.end - offset)
+        node.connect(ramp)
+        node.onended = () => {
+          volume.disconnect()
+          ramp.disconnect()
+        }
+        node.start(at(begin), sourceOffset)
+        node.stop(at(cut.end))
         voices.current.push(node)
       }
+      const duration = pages.reduce((sum, page) => sum + page.duration, 0)
+      for (const slot of slots) {
+        const track = tracks[slot]
+        const segment = track && trackSegment(track, duration)
+        if (segment) schedule(segment, slot)
+      }
+      for (const cut of clipSegments(pages, buffers)) schedule(cut)
       return () => offset + c.currentTime - initial
     } catch {
       silence()
@@ -174,5 +198,18 @@ export function useMotionAudio(
       return undefined
     }
   }
-  return { sound, busy: busy || decoding, failure, clipFailure, choose, mix, start, silence }
+  return {
+    sound,
+    tracks,
+    slot,
+    selectSlot,
+    busy: busy || decoding,
+    failure: problems[slot],
+    anyFailure: problems.soundtrack || problems.voice,
+    clipFailure,
+    choose,
+    mix,
+    start,
+    silence,
+  }
 }

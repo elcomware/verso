@@ -2,7 +2,8 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { importProject, type Project } from './model'
 import { localNamespace, saveBlob } from './platform'
 import { clipKey, localVideo, retrieve, saveClip } from './pro/motion'
-import { loadTrack, restoreTrack } from './pro/motionAudio'
+import { loadTrack, requireApproval, restoreTrack } from './pro/motionAudio'
+import { readMix, slots, type StoredMix } from './pro/audioMix'
 
 // The existing .ewstudio native file association accepts a stored ZIP.
 // Only known, relative file names are read. No path is extracted to disk.
@@ -15,7 +16,8 @@ type Inventory = {
   version: 1
   fonts: string[]
   files: Entry[]
-  mix?: { gain: number; muted: boolean }
+  mix?: StoredMix
+  voice?: StoredMix
 }
 type Bytes = Uint8Array<ArrayBuffer>
 const encode = (v: unknown) => new Uint8Array(strToU8(JSON.stringify(v)))
@@ -23,7 +25,7 @@ const assetIDs = (p: Project) => [
   ...new Set(p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : []))),
 ]
 const clipPath = (id: string) => 'media/video-' + id
-const trackPath = 'media/audio'
+const trackPaths = { soundtrack: 'media/audio', voice: 'media/voice' } as const
 const builtIn = [
   'Inter',
   'DM',
@@ -94,10 +96,14 @@ export async function makeBackup(p: Project) {
     await add(clipPath(id), file)
   }
   if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the design.')
-  const track = await loadTrack(doc.id)
-  if (track) {
-    meta.mix = { gain: track.gain, muted: track.muted }
-    await add(trackPath, track.file)
+  for (const slot of slots) {
+    if (localNamespace() !== scope) throw Error('Workspace changed. Reopen the design.')
+    const track = await loadTrack(doc.id, slot)
+    if (!track) continue
+    // Backups include original files even when muted. Never attach a pending recording.
+    requireApproval(track, slot, doc.locale === 'fr')
+    meta[slot === 'voice' ? 'voice' : 'mix'] = readMix(track, track.buffer.duration)
+    await add(trackPaths[slot], track.file)
   }
   files['manifest.json'] = encode(meta)
   files['manifest.sha256'] = new Uint8Array(strToU8(await digest(files['manifest.json'])))
@@ -125,8 +131,8 @@ async function inventory(file: Blob) {
         entry.compression !== 0 ||
         entry.originalSize !== entry.size ||
         bytes > input.byteLength ||
-        paths.size >= 24 ||
-        !/^(?:manifest\.sha256|manifest\.json|project\.json|media\/(?:audio|video-[a-zA-Z0-9_-]{1,64}))$/.test(
+        paths.size >= 25 ||
+        !/^(?:manifest\.sha256|manifest\.json|project\.json|media\/(?:audio|voice|video-[a-zA-Z0-9_-]{1,64}))$/.test(
           path,
         ) ||
         paths.has(path)
@@ -184,7 +190,7 @@ export async function openBackup(file: Blob) {
   }
   studioOnly(project)
   const clips = assetIDs(project)
-  if (info.files.length !== clips.length + 1 + (info.mix ? 1 : 0)) throw invalid()
+  if (info.files.length !== clips.length + 1 + (info.mix ? 1 : 0) + (info.voice ? 1 : 0)) throw invalid()
   const media = (path: string, kind: 'video' | 'audio') => {
     const row = info.files.find((r) => r.path === path)
     if (
@@ -216,13 +222,15 @@ export async function openBackup(file: Blob) {
     }
     sources.set(id, source)
   }
-  const mix = info.mix
-  if (
-    mix &&
-    (!Number.isFinite(mix.gain) || mix.gain < 0 || mix.gain > 1 || typeof mix.muted !== 'boolean')
-  )
-    throw invalid()
-  const audio = mix ? media(trackPath, 'audio') : undefined
+  const tracks = slots.flatMap((slot) => {
+    const mix = slot === 'voice' ? info.voice : info.mix
+    if (mix === undefined) return []
+    try {
+      return [{ slot, audio: media(trackPaths[slot], 'audio'), controls: readMix(mix, 600) }]
+    } catch {
+      throw invalid()
+    }
+  })
   const checkScope = () => {
     if (scope !== localNamespace()) throw Error('Workspace changed. Open the backup again.')
   }
@@ -235,9 +243,9 @@ export async function openBackup(file: Blob) {
         await saveClip(key, clip, true)
         undo.push(() => saveClip(key, null))
       }
-      if (audio && mix) {
+      for (const { slot, audio, controls } of tracks) {
         checkScope()
-        const remove = await restoreTrack(project.id, audio, { gain: mix.gain, muted: mix.muted })
+        const remove = await restoreTrack(project.id, audio, controls, slot)
         undo.push(remove)
       }
       checkScope()

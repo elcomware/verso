@@ -4,6 +4,10 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Voice and soundtrack
+
+Video → Audio keeps voice and soundtrack separate. Each recording has a permission check, volume, mute, placement, source trims and fades. A local recording without permission cannot enter an audible mix. Portable backups preserve both tracks and their settings. Local tests used generated noise, including at 360 px. This Chromium build handled Opus. AAC decoding passed with a test-only FFmpeg encoder. Native AAC remains unverified.
+
 ## Browser drafts
 
 On localhost or HTTPS in an unconfigured guest web workspace, Project options offers an independent offline copy. The separate editor page at `/offline/studio.html#canvas` can be bookmarked. A service worker restricted to that directory caches only the built editor, local fonts and static artwork. Photos in the project and transferable video and audio use the existing portable copy path. The editable document and its summary commit together in IndexedDB. The browser may remove data when storage is temporary. The dialog offers a persistence request and a portable backup. Shared browser profiles share these drafts.

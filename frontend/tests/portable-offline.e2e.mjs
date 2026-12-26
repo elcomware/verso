@@ -50,6 +50,8 @@ try {
       }),
     )
     await importTrack(doc.id, shoreline())
+    await importTrack(doc.id, shoreline(), 'voice')
+    await window.studio.saveMix(doc.id, { gain: 0.3, muted: true, trimStart: 2, fadeOut: 1 }, 'voice')
     const file = await makeBackup(doc)
     const { project, restore } = await openBackup(file)
     const quota = await failure(() =>
@@ -57,10 +59,12 @@ try {
         throw Error('Quota exceeded')
       }),
     )
-    const clean = !(await loadTrack(project.id))
+    const clean = !(await loadTrack(project.id)) && !(await loadTrack(project.id, 'voice'))
     await restore(async () => project.id)
+    const voice = await loadTrack(project.id, 'voice')
     return {
       clean,
+      voice: [voice.gain, voice.muted, voice.trimStart, voice.fadeOut, voice.approved],
       damaged,
       unsupported,
       restricted,
@@ -79,9 +83,10 @@ try {
   assert.equal(result.quota, 'Quota exceeded')
   assert.ok(result.copy && result.clean && result.size > 0)
   assert.equal(result.size, result.original)
+  assert.deepEqual(result.voice, [0.3, true, 2, 1, true])
   assert.equal(result.title, 'Lomé à vélo')
   console.log(
-    'Offline round trip, font and private resource checks, missing source, simulated quota rollback and retry passed.',
+    'Offline two-track round trip, font and private resource checks, missing source, simulated quota rollback and retry passed.',
   )
 } finally {
   await browser.close()

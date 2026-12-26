@@ -63,6 +63,7 @@ import { useClipPreview } from './useClipPreview'
 import { releaseVideo } from './clipPreview'
 import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
+import { slots, level, trackSegment } from './audioMix'
 import './motionAudio.css'
 import './responsiveEditor.css'
 import './motionCuts.css'
@@ -173,7 +174,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   }, [p.id])
   const preview = useClipPreview(p.id, m, pg.duration, revision)
   const soundtrack = useMotionAudio(p.id, notify, p.pages, revision)
-  const { sound, busy, mix, choose, failure, clipFailure } = soundtrack
+  const { sound, tracks, slot, selectSlot, busy, mix, choose, failure, anyFailure, clipFailure } = soundtrack
+  const fr = p.locale === 'fr'
+  const slotName = (name: typeof slot) =>
+    name === 'voice' ? (fr ? 'Voix' : 'Voice') : fr ? 'Bande-son' : 'Soundtrack'
   const muted = sound?.muted ?? false,
     gain = sound?.gain ?? 0.7
   const crop = m.crop || { x: 0.5, y: 0.5, zoom: 1 }
@@ -219,15 +223,21 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const { fps, count } = cuts[i]
   const wave = useMemo(() => {
     if (!sound) return []
-    const data = sound.buffer.getChannelData(0),
-      span = duration * sound.buffer.sampleRate
+    const cut = trackSegment(sound, duration)
+    if (!cut) return []
+    const data = sound.buffer.getChannelData(0)
+    const rate = sound.buffer.sampleRate
     return Array.from({ length: 400 }, (_, j) => {
       let peak = 0
-      for (let n = Math.floor((j * span) / 400); n < Math.min(data.length, ((j + 1) * span) / 400); n += 12)
-        peak = Math.max(peak, Math.abs(data[n]))
+      const begin = Math.max(cut.at, (j * duration) / 400)
+      const end = Math.min(cut.end, ((j + 1) * duration) / 400)
+      for (let t = begin; t < end; t += 12 / rate) {
+        const sample = data[Math.floor((cut.source + t - cut.at) * rate)] ?? 0
+        peak = Math.max(peak, Math.abs(sample) * level(cut, t))
+      }
       return peak
     })
-  }, [sound?.buffer, duration])
+  }, [sound?.buffer, sound?.start, sound?.trimStart, sound?.trimEnd, sound?.fadeIn, sound?.fadeOut, duration])
   const [time, T] = useState(starts[i])
   const offset = limit(time - starts[i], 0, pg.duration)
   const current = useRef(time)
@@ -522,23 +532,34 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
         }}
       >
         <Upload />
-        Import audio
+        {fr ? 'Importer un son' : 'Import audio'}
       </button>
       <button disabled={busy} onClick={addSurf}>
         <AudioLines />
-        Shoreline ambience
+        {fr ? 'Ambiance marine' : 'Shoreline ambience'}
       </button>
     </>
   )
   const audioStatus = busy
-    ? 'Loading track…'
+    ? fr ? 'Chargement…' : 'Loading track…'
     : failure
-      ? 'Check audio storage'
+      ? fr ? 'Vérifiez le stockage audio' : 'Check audio storage'
       : sound
         ? muted || gain === 0
-          ? 'Soundtrack muted'
-          : 'Included in MP4'
-        : 'Import or add ocean ambience'
+          ? fr ? 'Piste muette' : 'Soundtrack muted'
+          : !sound.approved
+            ? fr ? 'Autorisation requise' : 'Permission required'
+            : sound.start >= duration
+              ? fr ? 'Hors du montage' : 'Outside timeline'
+              : fr ? 'Incluse dans le MP4' : 'Included in MP4'
+        : fr ? 'Ajoutez une piste' : 'Import or add ocean ambience'
+  const mixTiming = sound && [
+    ['start', fr ? 'Départ' : 'Start at', Math.max(sound.start, tenths(duration - 0.1))],
+    ['trimStart', fr ? 'Couper au début' : 'Trim from start', tenths(sound.buffer.duration - sound.trimEnd - 0.1)],
+    ['trimEnd', fr ? 'Couper à la fin' : 'Trim from end', tenths(sound.buffer.duration - sound.trimStart - 0.1)],
+    ['fadeIn', fr ? 'Fondu entrant' : 'Fade in', Math.max(sound.fadeIn, tenths(duration))],
+    ['fadeOut', fr ? 'Fondu sortant' : 'Fade out', Math.max(sound.fadeOut, tenths(duration))],
+  ] as const
 
   const clipSound = m.source && (
     <div className="pm-source-sound">
@@ -655,8 +676,8 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
           },
           exportDesign: () => {
             play(false)
-            if (busy || failure) {
-              notify(failure || 'Please wait while the soundtrack loads.')
+            if (busy || anyFailure) {
+              notify(anyFailure || 'Please wait while the soundtrack loads.')
               return
             }
             x.exportDesign()
@@ -704,6 +725,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
         }}
       />
       <input
+        aria-label="Import audio file"
         ref={audioInput}
         hidden
         type="file"
@@ -1064,9 +1086,22 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               </button>
             </div>
           ) : tab === 'Audio' ? (
-            <div className="pe-section">
+            <div className="pe-section pm-cuts pm-mixer">
               {clipSound}
-              <b>Project soundtrack</b>
+              <b>{fr ? 'Mixage audio' : 'Project audio'}</b>
+              <div className="pm-action-pair" role="group" aria-label={fr ? 'Piste à modifier' : 'Track to edit'}>
+                {slots.map((name) => (
+                  <button
+                    key={name}
+                    aria-pressed={slot === name}
+                    aria-label={slotName(name)}
+                    onClick={() => { play(false); selectSlot(name) }}
+                  >
+                    {tracks[name] && (tracks[name]?.muted ? <VolumeX /> : <Volume2 />)}
+                    {slotName(name)}
+                  </button>
+                ))}
+              </div>
               {audioActions}
               {sound && (
                 <>
@@ -1074,6 +1109,16 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                   <small>
                     {timer(sound.buffer.duration)} · {audioStatus}
                   </small>
+                  <label className="pm-permission">
+                    <input
+                      type="checkbox"
+                      checked={sound.approved}
+                      onChange={(e) => mix({ approved: e.target.checked })}
+                    />
+                    {fr
+                      ? 'Je possède cet enregistrement ou je suis autorisé à l’utiliser.'
+                      : 'I own this recording or have permission to use it.'}
+                  </label>
                   <Slider
                     label="Volume"
                     min={0}
@@ -1083,13 +1128,24 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                     unit="%"
                   />
                   <button onClick={() => mix({ muted: !muted })}>
-                    {muted ? 'Unmute track' : 'Mute for preview & export'}
+                    {muted
+                      ? fr ? 'Réactiver le son' : 'Unmute track'
+                      : fr ? 'Couper le son à l’aperçu et à l’export' : 'Mute for preview & export'}
                   </button>
+                  {mixTiming?.map(([key, label, max]) => (
+                    <Slider key={key} label={label} n={sound[key]} min={0} max={Math.max(0, max)}
+                      step={0.1} unit=" s" change={(value) => {
+                        play(false)
+                        mix({ [key]: value })
+                      }}
+                    />
+                  ))}
                 </>
               )}
               <small>
-                Audio starts at 0:00, ends at the last scene and stays local to this device. Shorter tracks
-                play once.
+                {fr
+                  ? 'Les deux pistes sont enregistrées ici. Utilisez la sauvegarde portable pour les transférer ensemble.'
+                  : 'Both tracks are saved locally. Use a portable backup to move the full mix.'}
               </small>
               {failure && <small role="alert">{failure}</small>}
               {(sound || failure) && (
@@ -1100,7 +1156,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                     void choose()
                   }}
                 >
-                  Remove audio
+                  {fr ? 'Retirer la piste' : 'Remove audio'}
                 </button>
               )}
             </div>

@@ -1199,8 +1199,8 @@
       "dependencies": "EW-003, EW-010, EW-049, EW-065",
       "acceptance": "Check launch, memory, offline recovery, playback and native sharing on Android and iOS devices. Compare browser behaviour on the same hardware.",
       "status": "Blocked",
-      "evidence": "One Wails 3.2.0 alpha.7 APK contains ARMv7 and ARM64. Android 12 signature checks and phone-sized browser tests passed. Installation, launch, memory, playback, offline recovery and native sharing need hardware on both platforms.",
-      "verification": "alpha7-verification.md, android.e2e.mjs and phone-paint.e2e.mjs"
+      "evidence": "Alpha.7 installed on an itel P40 running Android 12. Startup failed when /index.html returned HTTP 301. Alpha.8 serves the embedded file directly. Host loader and touch checks passed. In-place upgrade, launch, memory, offline recovery, playback and sharing need physical verification.",
+      "verification": "alpha8-verification.md, TestAndroidStartupAssets and android.e2e.mjs"
     },
     {
       "id": "EW-077",
@@ -1357,8 +1357,8 @@
       "dependencies": "EW-079, EW-087",
       "acceptance": "Use GitHub Actions to test Android and iOS upgrades. Verify signatures, privacy declarations and recovery. Record store review separately.",
       "status": "Backlog",
-      "evidence": "Android alpha.7 has the same local development certificate as the earlier local download. No on-device upgrade has been confirmed. Release key management, store signing and recovery checks remain open.",
-      "verification": "alpha7-verification.md and apksigner API 31 and 32"
+      "evidence": "Alpha.8 uses version code 8, the same app ID and matching test certificate as alpha.7. Android 12 signature checks passed. Await on-device upgrade. Production signing, iOS upgrades, privacy and recovery remain open.",
+      "verification": "alpha8-verification.md and apksigner API 31 and 32"
     },
     {
       "id": "EW-089",
@@ -1997,7 +1997,7 @@
       "evidence": "No pack sales channel has approval. Keep payments disabled until separately authorised."
     }
   ],
-  "edition": "1.0.0-alpha.7",
+  "edition": "1.0.0-alpha.8",
   "sprintWeeks": 2,
   "targets": [
     "Linux",
@@ -2081,7 +2081,7 @@
   "audit": {
     "date": "2026-12-26",
     "foundationCommit": "3ae5347",
-    "basis": "Private alpha.7 engineering acceptance, 26 December 2026. See docs/alpha7-verification.md. Earlier counts are historical. Original acceptance criteria and estimates are unchanged. Sprint sign-off, live services and release approval are separate decisions.",
+    "basis": "Alpha.8 private Android startup correction, 26 December 2026. See docs/alpha8-verification.md and docs/alpha7-verification.md. Estimates, history, platform gates and release approval remain independent.",
     "statuses": {
       "Backlog": "Waiting, including paused work with evidence retained.",
       "Active": "Being implemented or tested in this checkpoint.",
@@ -2361,8 +2361,8 @@
     }
   },
   "deviceSprint": {
-    "scope": "Private alpha.7",
-    "baseline": "See [alpha.7 verification](alpha7-verification.md) for evidence and limitations. These focused checks do not close the broader baseline stories. M07 awaits installation and launch on the physical itel P40.",
+    "scope": "Private alpha.8 Android startup follow-up",
+    "baseline": "See [alpha.8 startup evidence](alpha8-verification.md) and [alpha.7 feature tests](alpha7-verification.md). Alpha.7 installed on the itel P40 but failed on launch. M07 stays in review pending an on-device update, offline launch and project reopen.",
     "work": [
       {
         "id": "M01",
@@ -2411,7 +2411,7 @@
         "title": "Private test build",
         "stories": "EW-076, EW-088, UX-11",
         "status": "Review",
-        "check": "Verify signed upgrade, direct Android delivery, browser and Linux package checks. Record physical tests separately."
+        "check": "Verify a signed in-place Android upgrade, private delivery, successful offline launch and reload on the physical phone. Retain the separate browser and Linux checks."
       }
     ]
   }

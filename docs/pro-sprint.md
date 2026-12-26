@@ -20,7 +20,7 @@ These checks extend the [135-story baseline](scrum-audit.md). Product review and
 
 ## Private Android, Linux and web follow-up
 
-See [alpha.7 verification](alpha7-verification.md) for evidence and limitations. These focused checks do not close the broader baseline stories. M07 awaits installation and launch on the physical itel P40.
+See [alpha.8 startup evidence](alpha8-verification.md) and [alpha.7 feature tests](alpha7-verification.md). Alpha.7 installed on the itel P40 but failed on launch. M07 stays in review pending an on-device update, offline launch and project reopen.
 
 | Ref | Task | Baseline stories | State | Acceptance or evidence |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ See [alpha.7 verification](alpha7-verification.md) for evidence and limitations.
 | M04 | Navigation and pages | EW-113, EW-115 | Done | Check back controls and phone actions. Delete from the page strip, confirm, undo, protect last page. |
 | M05 | Video tools | EW-031, EW-037, UX-05 | Done | Add a real clip, trim, preview, split, reopen and export. Verify narrow screens. |
 | M06 | Shared account projects | EW-051, EW-053, EW-087 | Done | Keep projects private by default. Sign in to multiple clients, sync by choice, handle offline edits and conflicts. |
-| M07 | Private test build | EW-076, EW-088, UX-11 | Review | Verify signed upgrade, direct Android delivery, browser and Linux package checks. Record physical tests separately. |
+| M07 | Private test build | EW-076, EW-088, UX-11 | Review | Verify a signed in-place Android upgrade, private delivery, successful offline launch and reload on the physical phone. Retain the separate browser and Linux checks. |
 
 ## Create New
 

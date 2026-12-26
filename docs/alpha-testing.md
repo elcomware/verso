@@ -1,10 +1,10 @@
-# Test Social Studio 1.0.0-alpha.7
+# Test Social Studio 1.0.0-alpha.8
 
-Use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
+For desktop or web tests, use a new data folder for the first pass. Keep a backup of older editable files. The private test build operates without a subscription. Do not use client or live posting credentials for this checklist.
 
 ## Android phone test
 
-Open **Social-Studio-itel-P40-alpha.7.apk** from Downloads and tap **Install**. This private build uses a development certificate. Guest projects stay on this device. Signed-in projects start local and can be synced by choice. Export an editable copy before removing the app or changing signing keys.
+Open **Social-Studio-itel-P40-alpha.8.apk** from Downloads and tap **Update** over alpha.7. Keep the app and its data. With airplane mode enabled, open Studio and check for **Start designing** or your existing workspace. If you see SS-01, tap **Try again** and record the result. If the installer refuses the update, keep the original and record its exact message. This private build uses a development certificate. Guest projects stay on this device. Signed-in projects start local and can be synced by choice. Export an editable copy before removing the app or changing signing keys.
 
 1. Choose **Start designing** → **Use template**. Tap the project title, choose **Edit caption**, make a change and close the panel. Tap the cloud save icon. Wait for **Saved locally**.
 2. Close the app and reopen it offline. Confirm your caption is still there. Select a headline and tap the pencil. Check that the keyboard leaves the text and finish control reachable.
@@ -14,7 +14,7 @@ Open **Social-Studio-itel-P40-alpha.7.apk** from Downloads and tap **Install**. 
 6. Open **Layers**, duplicate an object and paste a copy on another page. Make a folder and move it. Drag corner and side handles, crop a photo live, change **Backgrounds → Page colour** and confirm a page deletion can be undone.
 7. Open **Video**, import a short clip, move **Trim start**, adjust **Clip length**, press **Done** and play it. Try MP4 only if an encoder is available. Use the arrow at the top left to return to the canvas.
 
-See [the verified package hashes and test limits](alpha7-verification.md). For a private same-account trial use [account setup](accounts.md). No external service was deployed.
+See [Android startup results](alpha8-verification.md) and [the Linux and browser results](alpha7-verification.md). For a private same-account trial use [account setup](accounts.md). No external service was deployed.
 
 ## Repeat the automated Linux checks
 

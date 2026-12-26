@@ -1,6 +1,6 @@
 # Social Studio
 
-**1.0.0-alpha.7 · private test build**
+**Android 1.0.0-alpha.8 · Linux and web 1.0.0-alpha.7 · private test builds**
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -8,7 +8,7 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 ## Try it locally
 
-This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.7 verification](docs/alpha7-verification.md) for package hashes and the limits of the phone tests. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. Use [alpha.8 for Android](docs/alpha8-verification.md). It corrects the failed alpha.7 phone launch. See [alpha.7 verification](docs/alpha7-verification.md) for Linux and browser results. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
 
 From source, use Go 1.26.x, Node 22.18+ or 24 and npm.
 

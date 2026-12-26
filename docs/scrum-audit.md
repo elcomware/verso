@@ -1,5 +1,7 @@
 # Social Studio Scrum audit
 
+**Alpha.8 Android correction**  The [phone startup regression](alpha8-verification.md) passed on the host. Alpha.7 installed but did not launch on Android 12. M07 remains in review until the phone update and offline launch are verified. Baseline totals remain unchanged.
+
 **Alpha.7 private test**  See [current evidence](alpha7-verification.md), the [device checklist](pro-sprint.md) and [backlog](backlog.json). EW-051 and EW-053 passed private acceptance. Six of the seven device work items passed their scoped checks. M07 awaits physical installation and launch. The baseline now has 39 of 135 stories done. This is a test build.
 
 **Alpha.6 update**  The audit below records alpha.4. See [the current board](backlog.json) and [alpha.6 review](alpha6-verification.md) for subsequent changes. EW-113, EW-115 and EW-118 are in review. The approved editor supersedes the earlier switchable appearance controls.

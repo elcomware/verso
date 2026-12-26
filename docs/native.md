@@ -51,6 +51,8 @@ adb install -r bin/social-studio.apk
 
 One phone APK includes armeabi-v7a and arm64-v8a. The pinned Wails template is adapted to compile a 32-bit Go ARMv7 library with the Android NDK as well as the ARM64 library. The package excludes the emulator architecture. The private `[android-alpha]` checkpoint on main builds only the Android native target alongside source verification. It checks the signature, application identity, permissions, alignment and Wails version in both native libraries. It records the SHA-256 digest and keeps the APK only in an unpublished private draft to avoid duplicate Actions storage. Wails uses a development signing key when no release credentials are configured. Different ephemeral CI runners can produce incompatible signatures. Back up projects before uninstalling an earlier test build. Android uses `com.elcomware.socialstudio` as its application ID. The generated Java namespace stays compatible with Wails JNI. The custom file provider grants the chosen receiving app temporary read access to the shared export.
 
+Before testing a phone package, run the [startup regression checks](alpha8-verification.md#checks). Wails resolves the entry point to `/index.html`. A redirect leaves the Android loader with no document.
+
 ### iOS simulator and device
 
 Use an Apple Silicon Mac with full Xcode and a matching simulator runtime installed. With a simulator already booted, run the following.

@@ -1,4 +1,4 @@
-# Continuation guide · 1.0.0-alpha.7
+# Continuation guide · 1.0.0-alpha.8
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -11,7 +11,7 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 
 ## Current private checkpoint
 
-Use [alpha.7 verification](alpha7-verification.md) for the exact app and build recipe revisions, install files, limitations and test evidence. Keep one phone APK for the itel P40. The account service is private and requires explicit per-project sync. Prior Linux results remain in [alpha.6](alpha6-verification.md). Keep EW-076 open until the physical trials are recorded. Do not assume separately signed CI files are interchangeable with test downloads.
+Use [alpha.8 startup verification](alpha8-verification.md) for Android. The user installed alpha.7 but it failed to launch on Android 12. Confirm that the update opens offline before closing M07. See [alpha.7 verification](alpha7-verification.md) for the exact app and build recipe revisions, install files, limitations and test evidence. Keep one phone APK for the itel P40. The account service is private and requires explicit per-project sync. Prior Linux results remain in [alpha.6](alpha6-verification.md). Keep EW-076 open until the physical trials are recorded. Do not assume separately signed CI files are interchangeable with test downloads.
 
 Keep one editor. The approved artwork defines the light canvas and dark motion timeline. Both share EditorHead, project state and history. Keep project-level settings in the inspector or ToolDrawer. The retired #advanced link maps to #canvas. The quick-start desktop route enters the same canvas. Brand colours apply to artwork. Workspace and profile edit separate settings, with one editor for every user.
 

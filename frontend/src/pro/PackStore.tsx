@@ -1,3 +1,4 @@
+import { Organisation } from './Organisation'
 import { usePolicy } from '../Policy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -510,6 +511,7 @@ export function PackStore(props: Props) {
           ))}
         </div>
       </div>
+      <Organisation open={props.open} shelf={section} query={query} hidden={tier !== 'All plans' || sector !== 'All industries'} />
       {section === 'All packs' && !filtered && <PackOffers />}
       <div className="pk-filters">
         <label className="pk-search">

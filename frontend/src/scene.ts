@@ -240,7 +240,7 @@ export async function drawScene(
     c.translate(-w / 2, -h / 2)
     c.fillStyle = item.ink
     if (l.kind === 'brand') {
-      if (logo && p.brand) {
+      if (logo && p.brand?.logo) {
         const scale = Math.min(w / logo.width, h / logo.height)
         c.drawImage(logo, 0, (h - logo.height * scale) / 2, logo.width * scale, logo.height * scale)
       } else if (logo) {

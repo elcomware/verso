@@ -108,12 +108,20 @@ export function campaignProject(
   format: Format = 'portrait',
   locale: Locale = 'en',
   inverse = false,
+  supplied?: Campaign,
 ): Project {
-  const c = campaigns[name]
+  const c = supplied ?? campaigns[name]
   const tech = name === 'Product pulse',
     school = name === 'Campus life'
   const [ink, paper, accent] = c.colors
-  const brand = { ...neutral, name, ink, paper, accent }
+  const brand = {
+    ...neutral,
+    name,
+    ink,
+    paper,
+    accent,
+    ...(supplied ? { heading: 'Montserrat' as const } : {}),
+  }
   const large = format === 'story',
     wide = format === 'landscape'
   const pages = [0, 1, 2].map((i): Page => {
@@ -126,11 +134,27 @@ export function campaignProject(
     const layers: Layer[] = []
     const style = c.styles[i === 0 ? 0 : 1]
     const page: Page = { ...blankPage(brand), style, light, layers, duration: middle ? 6 : 4 }
+    if (supplied) {
+      page.edition = 'account-brand'
+      page.logo = 'full'
+    }
     const adjust = tune(page, format, {
       mask: c.layout ? 56 : 28,
       ...(c.layout ? { material: 'auto' as const, depth: 32 } : {}),
       scale: middle ? 77 : large ? 123 : wide ? 87 : 100,
-      intensity: c.layout ? (middle ? 20 : i === 0 ? 12 : 72) : middle ? 48 : 100,
+      intensity: supplied
+        ? middle
+          ? 24
+          : 88
+        : c.layout
+          ? middle
+            ? 20
+            : i === 0
+              ? 12
+              : 72
+          : middle
+            ? 48
+            : 100,
     })
     Object.assign(page, adjust)
     const heading = middle ? c.subject : i === 0 ? c.title : c.close
@@ -193,13 +217,14 @@ export function campaignProject(
     function box(id: string, x: number, y: number, w: number, h: number, color: string) {
       layers.push({ id, name: id, kind: 'box', x, y, w, h, ink: color })
     }
-    text('Section', label, 0.067, 0.06, 0.713, large ? 32 : 24, 0.06, {
+    text('Section', label, 0.067, 0.06, supplied ? 0.602 : 0.713, large ? 32 : 24, 0.06, {
       field: 'label',
       bold: true,
       tracking: 2,
     })
     const step = '0' + (i + 1) + ' / 03'
-    text('Sequence', [step, step], 0.79, 0.06, 0.14, large ? 31 : 24, 0.06, { align: 'right' })
+    if (supplied) layers.push({ id: 'logo', kind: 'brand', name: 'Logo', x: 0.704, y: 0.054, w: 0.224 })
+    else text('Sequence', [step, step], 0.79, 0.06, 0.14, large ? 31 : 24, 0.06, { align: 'right' })
     box('Rule', 0.067, 0.125, 0.866, 0.002, fg)
     text(
       'Headline',
@@ -212,7 +237,7 @@ export function campaignProject(
       {
         field: 'title',
         align: center ? 'center' : 'left',
-        face: serif ? 'LiberationSerif' : tech ? 'Inter' : 'DM',
+        face: supplied ? 'Montserrat' : serif ? 'LiberationSerif' : tech ? 'Inter' : 'DM',
         bold: !serif,
         tracking: school ? -1 : -3,
       },
@@ -228,7 +253,7 @@ export function campaignProject(
         0.158,
         { field: 'body', align: center ? 'center' : 'left', leading: 1.19 },
       )
-      if (c.layout && i === 0) illustration(name, layers, wide, large, fg, bg)
+      if (!supplied && c.layout && i === 0) illustration(name, layers, wide, large, fg, bg)
       if (i === 2) {
         box('Invitation', center ? 0.295 : 0.07, 0.719, wide ? 0.375 : 0.41, 0.082, fg)
         text(

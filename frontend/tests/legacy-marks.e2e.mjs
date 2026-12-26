@@ -39,11 +39,17 @@ try {
     'ea4045b250ff3e7dd43f6136c288dd221b76460a3e623e9cc34e3027e3dbd476',
     '5f80af15c8f59924bebd08c668f6a2a9128aac47ee93c5f1ba000cf2c79640c8',
   ]
+  const catalogue = JSON.parse(await readFile('../internal/accounts/organisation.json', 'utf8'))
+  const privateCopy = catalogue.items.flatMap((item) =>
+    Object.values(item).flat(Infinity).filter((v) => typeof v === 'string' && v.length >= 35),
+  )
+  assert.ok(privateCopy.length >= 6)
   for (const entry of await readdir('dist', { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue
     const content = await readFile(entry.parentPath + '/' + entry.name)
     assert.ok(!forbidden.includes(createHash('sha256').update(content).digest('hex')))
     assert.ok(!content.includes('elcomware_brand_assets/'))
+    for (const line of privateCopy) assert.ok(!content.includes(line), entry.name)
     assert.ok(!/^(ew|ink|light)\.png$/.test(entry.name))
     for (const match of content.toString().matchAll(/data:image\/png;base64,([\w+/=]+)/g)) {
       assert.ok(

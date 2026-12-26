@@ -300,10 +300,8 @@ export async function paint(
   const [logo, pic] = await Promise.all([
     p.logo === 'none'
       ? null
-      : p.brand
-        ? p.brand.logo
-          ? load(p.brand.logo)
-          : null
+      : p.brand?.logo
+        ? load(p.brand.logo)
         : legacyMark(p),
     p.picture ? load(p.picture) : p.background ? load(p.background.src) : null,
     fonts,

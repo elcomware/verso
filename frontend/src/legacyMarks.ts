@@ -5,7 +5,7 @@ import { studioFetch } from './platform'
 // the pixels only for the current render, never in an editable document.
 export function needsMark(p: Page) {
   return (
-    !p.brand &&
+    (!p.brand || (p.edition === 'account-brand' && !p.brand.logo)) &&
     p.logo !== 'none' &&
     (!p.layers?.length || p.layers.some((l) => l.kind === 'brand' && !l.hidden && l.opacity !== 0))
   )

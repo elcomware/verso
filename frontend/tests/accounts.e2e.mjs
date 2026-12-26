@@ -104,6 +104,7 @@ async function launch(bin, name, origin, ownerID = '', reuse = '') {
         STUDIO_FREEMIUS_SANDBOX: 'true',
         STUDIO_ACCOUNTS_DEV_OUTBOX: outbox,
         STUDIO_ACCOUNTS_PLAN_OWNER_ID: ownerID,
+        STUDIO_ACCOUNTS_PRIVATE_ARCHIVE: process.env.STUDIO_TEST_PRIVATE_ARCHIVE || '',
       }
   const listener = origin ? ['-port', port] : ['-listen', host]
   const server = spawn(bin, ['-data', join(home, name), ...listener], {
@@ -312,12 +313,10 @@ async function testPolicy(page, host, accounts, ownerID) {
     }
     await admin.locator('nav button').first().click()
     assert.equal(
-      await admin
-        .locator('nav button[aria-pressed=true]')
-        .evaluate(async (b) => {
-          await Promise.all(b.getAnimations().map(animation=>animation.finished))
-          return getComputedStyle(b).backgroundColor
-        }),
+      await admin.locator('nav button[aria-pressed=true]').evaluate(async (b) => {
+        await Promise.all(b.getAnimations().map((animation) => animation.finished))
+        return getComputedStyle(b).backgroundColor
+      }),
       'rgb(32, 34, 38)',
     )
     if (process.env.STUDIO_RESULTS)
@@ -393,6 +392,99 @@ async function testPolicy(page, host, accounts, ownerID) {
   )
 }
 
+async function privateCollection(page, id, accounts, origin) {
+  const { DatabaseSync } = await import('node:sqlite')
+  const grant = (enabled) => {
+    const db = new DatabaseSync(join(home, 'central', 'accounts.db'))
+    try {
+      if (enabled)
+        db.prepare('INSERT INTO private_pack_grants(account,until) VALUES(?,?)').run(
+          id,
+          Math.floor(Date.now() / 1000) + 3600,
+        )
+      else db.prepare('DELETE FROM private_pack_grants WHERE account=?').run(id)
+    } finally {
+      db.close()
+    }
+  }
+  const row = page.locator('.org-row')
+  const kit = page.locator('.org-detail')
+  const openKit = async () => {
+    await route(page, 'packs')
+    await row.click()
+    await kit.locator('.org-art>canvas[data-rendered]').waitFor()
+  }
+  const toStore = async () => {
+    const response = page.waitForResponse((r) => r.url().endsWith('/api/account/collection'))
+    await route(page, 'packs')
+    await page.reload()
+    return (await response).status()
+  }
+  assert.equal(await toStore(), 403)
+  assert.equal(await row.count(), 0)
+  grant(true)
+  await page.reload()
+  await openKit()
+  await button(page, 'Install private pack').click()
+  await button(page, 'Use carousel').waitFor()
+  const select = kit.getByLabel('Collection series')
+  assert.equal(await select.locator('option').count(), 6)
+  for (const width of [320, 390, 768, 1366]) {
+    await page.setViewportSize({ width, height: width < 500 ? 680 : 850 })
+    assert.equal(await kit.evaluate((el) => el.scrollWidth <= el.clientWidth + 2), true)
+  }
+  for (let i = 0; i < 6; i++) {
+    await select.selectOption(String(i))
+    await kit
+      .getByLabel('Collection format')
+      .selectOption(['story', 'square', 'portrait', 'landscape'][i % 4])
+    await button(kit, 'Page 2').click()
+    await kit.locator('.org-art>canvas[data-rendered]').waitFor()
+  }
+  await button(kit, 'Symbol').click()
+  await button(kit, 'Français').click()
+  await button(kit, 'Carrousel').click()
+  await page.locator('.pe-board').waitFor()
+  await button(page, 'Save project').click()
+  await page.waitForTimeout(550)
+  const projects = await snapshot(page, 'projects')
+  let stored
+  for (const row of projects) {
+    const p = await snapshot(page, 'projects/' + row.id)
+    if (p.pages.some((g) => g.edition === 'account-brand')) {
+      stored = p
+      break
+    }
+  }
+  assert.ok(stored)
+  assert.equal(stored.locale, 'fr')
+  assert.equal(stored.pages.length, 3)
+  for (const g of stored.pages) {
+    assert.equal(g.logo, 'mark')
+    assert.equal(g.brand.logo, '')
+    assert.equal(g.brand.heading, 'Montserrat')
+    assert.ok(g.layers.some((l) => l.kind === 'brand'))
+  }
+  const central = children.at(-1)
+  const end = once(central, 'exit')
+  central.kill('SIGINT')
+  await end
+  await page.reload()
+  await openKit()
+  assert.match(await row.textContent(), /Offline/)
+  await button(kit, 'Video · 14 s').click()
+  await page.locator('.pm-root').waitFor()
+  assert.equal(await page.locator('.pm-clip').count(), 3)
+  grant(false)
+  await launch(accounts, 'central', undefined, id, new URL(origin).port)
+  assert.equal(await toStore(), 403)
+  assert.equal(await row.count(), 0)
+  assert.ok((await snapshot(page, 'projects')).some((r) => r.id === stored.id))
+  console.log(
+    'Private grant, install, six series, bilingual editing, offline reopening, video and revoked catalogue passed.',
+  )
+}
+
 let browser
 try {
   const accounts = build('accounts', './cmd/accounts')
@@ -462,6 +554,8 @@ try {
   assert.deepEqual(await snapshot(restored, 'kits'), previous)
   console.log('EW-119 opt-in device transfer, service restart, second-user and guest isolation passed.')
   await testPolicy(desktop, origin, accounts, account)
+  if (process.env.STUDIO_TEST_PRIVATE_ARCHIVE)
+    await privateCollection(desktop, account, accounts, origin)
   assert.deepEqual(errors, [])
   console.log(
     'Two local clients, one account, profile isolation, separate sign-out and stale-tab recovery passed.',

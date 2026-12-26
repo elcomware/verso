@@ -184,6 +184,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
 		return
 	}
+	if path == "/api/account/legacy-marks" {
+		b.legacy(w, r)
+		return
+	}
 	if path == "/api/account/policy" {
 		b.policy(w, r)
 		return

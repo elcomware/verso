@@ -52,6 +52,7 @@ type challenge struct {
 	remaining   int
 }
 type service struct {
+	marks    [][]byte
 	owner    string
 	db       *sql.DB
 	sender   Sender
@@ -91,11 +92,20 @@ func New(db *sql.DB, sender Sender, provider Provider) (http.Handler, error) {
 }
 
 func NewWithOwner(db *sql.DB, sender Sender, provider Provider, owner string) (http.Handler, error) {
+	return NewWithArchive(db, sender, provider, owner, "")
+}
+
+func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive string) (http.Handler, error) {
+	marks, err := readMarks(archive)
+	if err != nil {
+		return nil, err
+	}
 	if db == nil || sender == nil {
 		return nil, errors.New("account database and mail delivery required")
 	}
-	_, err := db.Exec(`
+	_, err = db.Exec(`
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL);
+ CREATE TABLE IF NOT EXISTS private_pack_grants(account TEXT PRIMARY KEY REFERENCES accounts(id), until INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(digest BLOB PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), device TEXT NOT NULL, until INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS session_lifetime ON sessions(until);
  CREATE TABLE IF NOT EXISTS account_projects(
@@ -108,7 +118,7 @@ func NewWithOwner(db *sql.DB, sender Sender, provider Provider, owner string) (h
 	if err := initPolicy(db, owner); err != nil {
 		return nil, err
 	}
-	s := &service{owner: owner, db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
+	s := &service{marks: marks, owner: owner, db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
 	return s, nil
 }
 

@@ -17,6 +17,24 @@ const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
 change(gradle, 'versionCode = 1', 'versionCode = 7')
 change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.7"')
+// Wails 3.2.0's fat package normally builds arm64 and x86_64 only.
+// A 64-bit SoC may run a 32-bit Android userspace. Include ARMv7 as well.
+const androidTask = 'build/android/Taskfile.yml'
+change(gradle, "abiFilters 'arm64-v8a', 'x86_64'",
+  "abiFilters 'armeabi-v7a', 'arm64-v8a'")
+change(gradle, "        doNotStrip '*/arm64-v8a/libwails.so'",
+  "        doNotStrip '*/armeabi-v7a/libwails.so'\n        doNotStrip '*/arm64-v8a/libwails.so'")
+change(androidTask, '          arm64)', `          arm|armeabi-v7a)
+            export CC="$TOOLCHAIN/bin/armv7a-linux-androideabi{{.MIN_SDK}}-clang"
+            export CXX="$TOOLCHAIN/bin/armv7a-linux-androideabi{{.MIN_SDK}}-clang++"
+            export GOARCH=arm
+            export GOARM=7
+            JNI_DIR="armeabi-v7a"
+            ;;
+          arm64)`)
+const x86Step = '      - task: compile:go:shared\n        vars:\n          ARCH: amd64'
+// Ship one phone package with both Android ARM runtimes.
+change(androidTask, new RegExp(x86Step, 'g'), x86Step.replace('ARCH: amd64', 'ARCH: arm'))
 change(main + 'res/values/strings.xml', '>Wails App<', '>Social Studio<')
 const manifest = main + 'AndroidManifest.xml'
 change(manifest, 'android:allowBackup="true"', 'android:allowBackup="false" android:usesCleartextTraffic="false"')

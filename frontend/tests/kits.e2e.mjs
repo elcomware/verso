@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // This test writes only to a disposable local Studio database.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -19,10 +20,7 @@ try {
   const drawer = $('.tool-sheet')
   async function save() {
     await board.waitFor()
-    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
-    if (shortcut) await page.keyboard.press('Control+s')
-    else await click('Save project')
-    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+    await saveLocal(page, false)
   }
   async function openPacks() {
     await click('More')

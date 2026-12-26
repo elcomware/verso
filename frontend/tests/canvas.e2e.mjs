@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // Use a separate local server and an empty data directory for this test.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -27,10 +28,7 @@ try {
   const tool = (title) => page.getByTitle(title, { exact: true })
   const rail = page.getByRole('navigation', { name: 'Editor tools' })
   const save = async () => {
-    const confirmation = page.getByText('Project saved locally', { exact: true })
-    await confirmation.waitFor({ state: 'hidden' })
-    await page.keyboard.press('Control+s')
-    await confirmation.waitFor()
+    await saveLocal(page)
   }
   await page.goto(url + '/#canvas')
   const canvas = $('.pe-board canvas[width="1080"]')

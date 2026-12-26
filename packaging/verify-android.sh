@@ -22,10 +22,23 @@ if grep -E "^uses-permission[^:]*: name='android\.permission\." "$report/permiss
   echo 'The merged manifest contains unexpected Android permissions.' >&2
   exit 1
 fi
-for abi in arm64-v8a x86_64; do
+architectures=(armeabi-v7a arm64-v8a)
+if grep -q "native-code:.*'x86_64'" "$report/manifest"; then
+  echo "Unexpected emulator library in phone build." >&2
+  exit 1
+fi
+for abi in "${architectures[@]}"; do
+  case "$abi" in
+    armeabi-v7a) arch=arm ;;
+    arm64-v8a) arch=arm64 ;;
+  esac
   unzip -p "$apk" "lib/$abi/libwails.so" >"$report/$abi.so"
   go version -m "$report/$abi.so" >"$report/$abi.txt"
   grep -E 'github.com/wailsapp/wails/v3[[:space:]]+v3\.2\.0[[:space:]]' "$report/$abi.txt"
+  grep -E "GOARCH=${arch}$" "$report/$abi.txt"
+  if [[ "$arch" == arm ]]; then
+    grep -E "GOARM=7(,|$)" "$report/$abi.txt"
+  fi
   grep -F 'GOOS=android' "$report/$abi.txt"
 done
 sha256sum "$apk"

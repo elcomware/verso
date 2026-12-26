@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // Run against an isolated local server with no account credentials.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -31,10 +32,7 @@ try {
   const $ = (selector) => page.locator(selector)
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const save = async () => {
-    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
-    if (shortcut) await page.keyboard.press('Control+s')
-    else await click('Save project')
-    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+    await saveLocal(page, false)
   }
   const project = async () => api('projects/' + (await api('projects'))[0].id)
   await page.goto(url + '/?start=post#canvas')

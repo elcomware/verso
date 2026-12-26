@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // Exercise guest creation, the real renderer and exports against an empty loopback store.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -16,11 +17,7 @@ try {
   const board = $('.pe-board canvas[width="1080"]')
   const save = async () => {
     await board.waitFor()
-    // Wait for a fresh acknowledgement even when the previous one is still visible.
-    const shortcut = !(await page.getByText('Project saved locally', { exact: true }).isVisible())
-    if (shortcut) await page.keyboard.press('Control+s')
-    else await tool('Save project').click()
-    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+    await saveLocal(page)
   }
   const blankDesign = async () => {
     await $('.s-cards button')

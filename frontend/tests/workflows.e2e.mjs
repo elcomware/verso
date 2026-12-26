@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // Linux workflow proofs against the locally packaged server.
 import { chromium } from 'playwright'
 import { readFile, mkdir } from 'node:fs/promises'
@@ -26,10 +27,7 @@ try {
   const board = $('.pe-board canvas')
   const save = async () => {
     await board.waitFor()
-    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
-    if (shortcut) await page.keyboard.press('Control+s')
-    else await button('Save project').click()
-    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+    await saveLocal(page, false)
   }
   const newDesign = async (name) => {
     await button('Projects').click()

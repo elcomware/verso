@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // Run against a disposable local profile via packaging/acceptance.sh.
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -20,8 +21,7 @@ try {
   const board = $('.pe-board canvas[width="1080"]')
   const save = async () => {
     await board.waitFor()
-    await page.keyboard.press('Control+s')
-    await page.getByText('Project saved locally', { exact: true }).waitFor()
+    await saveLocal(page)
   }
   const reopen = async (name) => {
     // The sample gallery also has a Field Notes example.

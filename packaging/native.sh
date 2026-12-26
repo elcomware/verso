@@ -56,7 +56,7 @@ case "$target" in
     ;;
   android)
     wails3 task android:package:fat PRODUCTION=true
-    unzip -tq bin/social-studio.apk lib/arm64-v8a/libwails.so lib/x86_64/libwails.so
+    unzip -tq bin/social-studio.apk lib/arm64-v8a/libwails.so lib/armeabi-v7a/libwails.so
     ;;
   ios)
     wails3 task ios:package IOS_PLATFORM=simulator PRODUCTION=true

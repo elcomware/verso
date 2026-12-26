@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // EW-093–098. Use the production editor on a new local profile.
 // Only the plan response is simulated. No account, purchase or network provider is needed.
 import { chromium } from 'playwright'
@@ -27,11 +28,7 @@ const tool = (t) => page.getByTitle(t, { exact: true })
 const board = $('.pe-board canvas[width="1080"]')
 const save = async () => {
   await board.waitFor()
-  // Wait for a fresh acknowledgement even when the previous one is still visible.
-  const shortcut = !(await page.getByText('Project saved locally', { exact: true }).isVisible())
-  if (shortcut) await page.keyboard.press('Control+s')
-  else await tool('Save project').click()
-  await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+  await saveLocal(page)
 }
 const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
 const current = async () => await api('/' + (await api())[0].id)

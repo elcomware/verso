@@ -1,3 +1,4 @@
+import { saveLocal } from './save-local.mjs'
 // Run against an empty loopback workspace. No internet or real account needed.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -18,12 +19,7 @@ try {
   const board = $('.pe-board')
   const save = async () => {
     await board.waitFor()
-    // A previous confirmation may still be visible. Trigger a different one so we
-    // wait for the current save before checking the server's revision and bytes.
-    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
-    if (shortcut) await page.keyboard.press('Control+s')
-    else await click('Save project')
-    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+    await saveLocal(page, false)
   }
   const importDesign = async (input) => {
     await click('Projects')

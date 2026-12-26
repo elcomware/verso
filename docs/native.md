@@ -4,7 +4,7 @@ The alpha uses Wails 3.2.0 with plain Go. Mobile support is experimental. The de
 
 ## Build the editor once
 
-Run from the repository root with Go 1.26.x, Node.js 22.18+ and npm. The packaging tools also require Bash and unzip. Keep the source brand pack in `docs/elcomware_brand_assets.zip` for platform icon generation.
+Run from the repository root with Go 1.26.x, Node.js 22.18+ and npm. The packaging tools also require Bash and unzip. The Social Studio S in packaging/mark.png is the shared launcher source. The original Elcomware archive is retained only for reference.
 
 ```sh
 npm --prefix frontend ci

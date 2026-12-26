@@ -1,11 +1,11 @@
 version: '3'
 info:
   companyName: "Elcomware"
-  productName: "Elcomware Social Studio"
+  productName: "Social Studio"
   productIdentifier: "com.elcomware.socialstudio"
   description: "An offline social design and export studio"
   copyright: "Copyright 2026 Elcomware"
-  comments: "1.0.0-alpha.2"
+  comments: "1.0.0-alpha.3"
   version: "1.0.0"
 ios:
   bundleID: "com.elcomware.socialstudio"

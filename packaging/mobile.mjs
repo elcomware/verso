@@ -1,5 +1,5 @@
 // Adapt the pinned upstream shell. Fail explicitly if its contract changes.
-import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 const main = 'build/android/app/src/main/'
 function change(file, from, to) {
   const src = readFileSync(file, 'utf8')
@@ -7,9 +7,15 @@ function change(file, from, to) {
   if (next === src) throw new Error('Unexpected Wails template in ' + file + ' at ' + from)
   writeFileSync(file, next)
 }
+// macOS bundles ship icons.icns. Do not reference the upstream appicon
+// catalog, which contains the default Wails artwork.
+for (const file of ['Info.plist', 'Info.dev.plist']) {
+  change('build/darwin/' + file, /<key>CFBundleIconName<\/key>\s*<string>appicon<\/string>/,
+    '<key>CFBundleDisplayName</key>\n            <string>Social Studio</string>')
+}
 const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
-change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.2"')
+change(gradle, 'versionName = "1.0"', 'versionName = "1.0.0-alpha.3"')
 change(main + 'res/values/strings.xml', '>Wails App<', '>Social Studio<')
 const manifest = main + 'AndroidManifest.xml'
 change(manifest, 'android:allowBackup="true"', 'android:allowBackup="false" android:usesCleartextTraffic="false"')
@@ -41,6 +47,41 @@ for (const [density, size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',14
     copyFileSync('build/icons/'+size+'x'+size+'.png', main+'res/mipmap-'+density+'/ic_launcher'+suffix+'.png')
   }
 }
+// Older launchers read the PNGs above. Adaptive and themed launchers use
+// the isolated foreground derived from that same source by icons.go.
+change(main + 'res/values/colors.xml', /#3574D4|#2C5FB8|#1B2636/g, '#202226')
+const adaptive = main + 'res/mipmap-anydpi-v26/'
+mkdirSync(adaptive, { recursive: true })
+for (const suffix of ['', '_round']) {
+  writeFileSync(adaptive + 'ic_launcher' + suffix + '.xml',
+    `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/wails_background" />
+    <foreground android:drawable="@drawable/studio_foreground" />
+    <monochrome android:drawable="@drawable/studio_foreground" />
+</adaptive-icon>\n`)
+}
+
+// Request the opaque image explicitly on every regeneration. actool can
+// emit loose icon PNGs as well as Assets.car. Copy both before signing.
+const iosTask = 'build/ios/Taskfile.yml'
+change(iosTask, '      - build/appicon.png', '      - build/ios/icon.png\n      - packaging/icons.mjs')
+change(iosTask, 'wails3 ios xcode:gen -outdir build/ios/xcode -config build/config.yml', 'node packaging/icons.mjs')
+change(iosTask, 'build/ios/xcode/project.pbxproj', 'build/ios/xcode/main.xcodeproj/project.pbxproj')
+change(iosTask, /        if \[ -d "\$AC_IN" \]; then[\s\S]*?\n        fi\n/g,
+  (block) => {
+    const compile = block.slice(block.indexOf('          xcrun actool'), block.indexOf('          if [ -f "$TMP_AC/Assets.car"'))
+    if (!compile.includes('--app-icon AppIcon') || !compile.includes('"$AC_IN"')) throw new Error('Unexpected actool command')
+    return `        test -s "$AC_IN/AppIcon.appiconset/icon-1024.png"
+        TMP_AC=$(mktemp -d)
+${compile.trimEnd().replace(/^  /gm, '')}
+        test -s "$TMP_AC/Assets.car"
+        cp -R "$TMP_AC/." "$APP_BUNDLE/"
+        rm -rf "$TMP_AC"
+        /usr/libexec/PlistBuddy -c "Merge $APP_BUNDLE/assetcatalog_generated_info.plist" "$APP_BUNDLE/Info.plist"
+        /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon' "$APP_BUNDLE/Info.plist" >/dev/null
+        rm "$APP_BUNDLE/assetcatalog_generated_info.plist"
+`
+  })
 
 // Wails generates a launch storyboard and references it in the app plist.
 // Its CLI bundle task needs the compiled resource before the signing step.
@@ -55,3 +96,16 @@ change('build/ios/Info.plist', '    <key>CFBundleExecutable</key>',
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Select an image to add to your design.</string>
     <key>CFBundleExecutable</key>`)
+
+// Match the desktop build's optional shared account origin and edition in
+// every mobile production task, including each architecture of a fat APK.
+const origin = process.env.STUDIO_ACCOUNT_URL || ''
+const commercial = process.env.STUDIO_COMMERCIAL === 'true'
+if (origin && (!/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._/-]*)?$/.test(origin) || origin.includes('..'))) {
+  throw new Error('Invalid public account origin')
+}
+for (const os of ['android', 'ios']) {
+  const file = 'build/' + os + '/Taskfile.yml'
+  if (commercial) change(file, new RegExp('-tags production,' + os + ' ', 'g'), '-tags production,' + os + ',commercial ')
+  if (origin) change(file, /-ldflags="-w -s"/g, '-ldflags="-w -s -X main.accountURL=' + origin + '"')
+}

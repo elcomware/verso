@@ -81,6 +81,7 @@ jobs:
         run: bash packaging/upload-test-build.sh social-studio-server-linux-amd64.tar.gz
 
   native:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[alpha]') || startsWith(github.ref, 'refs/tags/')
     needs: draft
     permissions:
       contents: write
@@ -131,6 +132,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: android-actions/setup-android@v4
+        if: matrix.target == 'android'
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
       - name: Prepare Android toolchains
         if: matrix.target == 'android'
         run: |
@@ -146,7 +152,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgtk-4-1 libwebkitgtk-6.0-4 xvfb xauth dbus-x11
-          xvfb-run -a dbus-run-session -- python3 packaging/smoke.py bin/social-studio
+          # On Ubuntu 24.04, WebKit needs a user namespace to start its sandbox.
+          # Scope the runner profile to this exact executable.
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; then
+            cat > "$RUNNER_TEMP/studio-webkit" <<EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile studio-webkit "$PWD/bin/social-studio" flags=(unconfined) {
+              userns,
+          }
+          EOF
+            sudo apparmor_parser -r "$RUNNER_TEMP/studio-webkit"
+          fi
+          GTK_A11Y=none xvfb-run -a dbus-run-session -- python3 packaging/smoke.py bin/social-studio
       - name: Preserve executable mode
         if: matrix.target == 'linux'
         run: tar -C bin -czf bin/social-studio-linux-amd64.tar.gz social-studio

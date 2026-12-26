@@ -153,6 +153,18 @@ function Studio() {
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
     [note, tell] = useState('')
+  const exportPanel = useRef<HTMLDialogElement>(null)
+  React.useLayoutEffect(() => {
+    const dialog = exportPanel.current
+    if (modal !== 'export' || !dialog) return
+    const previous = document.activeElement
+    dialog.showModal()
+    dialog.querySelector<HTMLButtonElement>('.chosen')?.focus()
+    return () => {
+      dialog.close()
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [modal])
   const dueCount = useDueReminders(ready && !modal && (view === 'canvas' || view === 'motion'))
   const access = useAccess()
   const plan = (reason = '') => {
@@ -860,62 +872,72 @@ function Studio() {
         />
       )}
       {modal === 'export' && (
-        <div
-          className="shade"
+        <dialog
+          ref={exportPanel}
+          className="dialog export-design"
+          aria-label="Export design"
+          aria-busy={!!busy}
+          onCancel={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            if (!busy) show('')
+          }}
           onClick={(e) => {
-            if (!busy && e.target === e.currentTarget) show('')
+            if (busy || e.target !== e.currentTarget) return
+            const box = e.currentTarget.getBoundingClientRect()
+            if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+              show('')
           }}
         >
-          <section className="dialog" role="dialog" aria-label="Export design">
-            <div className="section">
-              <h2>Export design</h2>
-              <button disabled={!!busy} title="Close export" onClick={() => show('')}>
-                <X />
-              </button>
-            </div>
-            <small>
-              {fmt[0]} × {fmt[1]} px · {p.pages.length} {p.pages.length === 1 ? 'page' : 'pages'} ·{' '}
-              {lang.toUpperCase()}
-            </small>
-            <div className="types">
-              {types.map(([t, title, detail]) => (
-                <button
-                  disabled={!!busy}
-                  key={t}
-                  className={t === mode ? 'chosen' : ''}
-                  onClick={() => {
-                    if (restricted(t))
-                      return plan(
-                        rights.matrix ? 'Available plans · '+rights.exportPlans(t,p.pages.length)+'. Editable backups remain available.' : t === 'mp4'
-                          ? 'Motion export requires Max or Ultimate. You can export still images for free.'
-                          : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
-                      )
-                    kind(t)
-                    warn('')
-                  }}
-                >
-                  {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable' : title}
-                  <small>
-                    {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
-                    {t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
-                  </small>
-                </button>
-              ))}
-              <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
-            </div>
-            {mode === 'webp' && <WebHint project={p} />}
-            {mode === 'ewstudio' && <small className="eq-hint">
-              {lang === 'fr'
-                ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
-                : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
-            </small>}
-            {error && <p role="alert">{error}</p>}
-            <button className="gold lineBtn" disabled={!!busy} onClick={download}>
-              {busy ? <LoaderCircle /> : <FileDown />}
-              {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
+          <div className="section">
+            <h2>Export design</h2>
+            <button disabled={!!busy} title="Close export" onClick={() => show('')}>
+              <X />
             </button>
-          </section>
-        </div>
+          </div>
+          <small>
+            {fmt[0]} × {fmt[1]} px · {p.pages.length} {p.pages.length === 1 ? 'page' : 'pages'} ·{' '}
+            {lang.toUpperCase()}
+          </small>
+          <div className="types" role="group" aria-label="Export format">
+            {types.map(([t, title, detail]) => (
+              <button
+                disabled={!!busy}
+                key={t}
+                aria-pressed={t === mode}
+                className={t === mode ? 'chosen' : ''}
+                onClick={() => {
+                  if (restricted(t))
+                    return plan(
+                      rights.matrix ? 'Available plans · '+rights.exportPlans(t,p.pages.length)+'. Editable backups remain available.' : t === 'mp4'
+                        ? 'Motion export requires Max or Ultimate. You can export still images for free.'
+                        : 'Mini or higher exports longer carousels. Single images and editable backups remain available.',
+                    )
+                  kind(t)
+                  warn('')
+                }}
+              >
+                {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable' : title}
+                <small>
+                  {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
+                  {t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
+                </small>
+              </button>
+            ))}
+            <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
+          </div>
+          {mode === 'webp' && <WebHint project={p} />}
+          {mode === 'ewstudio' && <small className="eq-hint">
+            {lang === 'fr'
+              ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
+              : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
+          </small>}
+          {error && <p role="alert">{error}</p>}
+          <button className="gold lineBtn" disabled={!!busy} onClick={download}>
+            {busy ? <LoaderCircle /> : <FileDown />}
+            {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
+          </button>
+        </dialog>
       )}
       {note && (
         <div role="status" className="toast">

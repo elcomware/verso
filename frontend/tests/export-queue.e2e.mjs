@@ -42,6 +42,42 @@ try {
     }
   })
   await page.goto(url + '/#canvas')
+  await button('Export').focus()
+  await page.keyboard.press('Enter')
+  const panel = page.getByRole('dialog', { name: 'Export design' })
+  await panel.waitFor()
+  assert.ok(await panel.locator('.chosen').evaluate((b) => b === document.activeElement))
+  for (const [width, height] of [
+    [320, 640],
+    [806, 360],
+    [820, 530],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await panel.locator('.types').evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
+    const reachable = await panel.evaluate((el) => {
+      const grid = el.querySelector('.types').getBoundingClientRect()
+      const save = el.querySelector('button.gold').getBoundingClientRect()
+      const close = el.querySelector('.section button').getBoundingClientRect()
+      return (
+        el.matches(':modal') &&
+        el.scrollWidth <= el.clientWidth + 1 &&
+        close.top >= 0 &&
+        close.bottom <= grid.top &&
+        grid.height > 44 &&
+        save.top >= grid.bottom &&
+        save.bottom <= innerHeight &&
+        save.height >= 42
+      )
+    })
+    assert.ok(reachable, 'Save or close unreachable at ' + width)
+    await page.screenshot({ path: out + '/formats-' + width + '.png' })
+  }
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  assert.ok(await button('Export').evaluate((b) => b === document.activeElement))
   await tap('Export')
   await tap(/^WebP Current page/)
   await page

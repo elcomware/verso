@@ -6,7 +6,7 @@
 
 | Scope | Engineering decision |
 | --- | --- |
-| EW-003 | Actual Wails on virtual Linux saved, resized and closed. Simulated EN/FR guards passed. See the test-host exception and missing desktop checks in the screen review. |
+| EW-003, EW-045, EW-100 | Actual Wails on virtual Linux resized, saved an edited headline, reopened revision 2 and wrote a 1080 × 1350 PNG through GTK. Simulated EN/FR guards passed. See the test-host exception and missing desktop checks in the screen review. |
 | EW-034, EW-035 | A Linux adapter test cancelled halfway, preserved the target and verified all 450 frames on retry. Installation, end-to-end integration and another OS remain open. |
 | EW-022 | Custom dimensions, versioned Studio placement guides, expiry warnings, size overrides, video and ZIP handoff passed. Native previews remain separate. |
 | EW-013 | Local image originals, rights metadata, deduplication and relinking passed. Static SVG geometry uses a restricted colour and shape set. Existing projects keep bounded JPEG copies. |

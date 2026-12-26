@@ -24,6 +24,10 @@ The shared title bar uses the account language. The close warning puts keyboard 
 
 On Linux x64 a private Wails 3.2.0 build with CGO disabled opened the actual editor under Xvfb. The window started at 1380 × 900 and resized to 820 × 530. A read-only check found revision 1 with a non-empty page list in the temporary SQLite database. Clicking Close in the compact title bar exited normally. The separate Wails smoke test also observed the first autosave through the bridge.
 
+A second run used the pencil control for direct text editing. Keyboard input replaced the headline with “Meet the team”. Ctrl+Enter committed it and Ctrl+S saved it. The single SQLite document advanced to revision 2. After a normal close and a new Wails process, the canvas and database both retained the edited headline. The first compact run required scrolling to reach Save. The revised export dialog kept Save visible, opened the GTK file picker and wrote a 695,966-byte 1080 × 1350 PNG. Visual inspection confirmed the edited text. A separate picker cancellation returned to Studio without ending the process.
+
+Chromium measured Save and Close bounds at 320 × 640, 806 × 360, 820 × 530 and 1280 × 800 with the format list scrolled to its end. The active choice received keyboard focus, Escape restored focus to the launcher and cancelling the nested size queue preserved the parent dialog. Separate checks opened and decoded the browser outputs. These checks do not measure physical touch latency or establish cross-platform pixel parity.
+
 The isolated test host could not initialise the nested WebKit sandbox. The test process used an exception confined to that process with a disposable profile and local content. No application or packaging setting changed. No system or session bus was available. Normal sandbox startup on the laptop, window-manager drag, minimise and restore, sleep, theme changes, Windows and macOS are still pending.
 
 ## Annual purchase and restoration follow-up

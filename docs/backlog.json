@@ -807,7 +807,8 @@
       "dependencies": "EW-041, EW-042, EW-043, EW-044",
       "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide.",
       "status": "Backlog",
-      "evidence": "No three-campaign offline and post-upgrade trial on each desktop OS."
+      "evidence": "One local Linux x64 campaign in a disposable profile survived a normal close, reopen and native PNG export under Xvfb with a test-only WebKit exception. Three offline campaigns on each desktop, the upgrade trial and an offline guide remain pending.",
+      "verification": "docs/screen-audit.md and packaging/smoke.py"
     },
     {
       "id": "EW-046",
@@ -1549,7 +1550,8 @@
       "dependencies": "EW-096, EW-098, EW-099",
       "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
       "status": "Backlog",
-      "evidence": "Linux Chromium passed keyboard, emulated touch, layer transforms and cross-format exports. Native and phone comparisons and latency baseline remain."
+      "evidence": "Linux x64 Wails under Xvfb accepted a direct text edit and Ctrl+S at 820 × 530, saved revision 2, exited, reopened the same project and exported a verified 1080 × 1350 PNG through the GTK file picker. Chromium checked keyboard focus, pending format selection, emulated touch, cancellation, retry and other formats. See the WebKit test-host exception in screen-audit.md. Physical phone, input latency and cross-target bounds comparisons remain open.",
+      "verification": "frontend/tests/export-queue.e2e.mjs, studio.e2e.mjs, window.e2e.mjs and docs/screen-audit.md"
     },
     {
       "id": "EW-101",

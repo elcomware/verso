@@ -38,7 +38,7 @@ const labels = {
   ready: ['Ready', 'Prêt'],
   saving: ['Saving…', 'Enregistrement…'],
   saved: ['Saved', 'Enregistré'],
-  shared: ['Share sheet opened', 'Partage ouvert'],
+  shared: ['Share requested', 'Partage demandé'],
 }
 
 export function WebHint({ project }: { project: Project }) {

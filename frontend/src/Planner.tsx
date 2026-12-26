@@ -501,10 +501,14 @@ export default function Planner({
         file,
         prefix + (media ? (file.type === 'image/png' ? '.png' : '.jpg') : '-caption.txt'),
       )
-      if (result !== 'cancelled')
-        setNotice({
-          text: result === 'shared' ? 'Sent to the share sheet.' : 'File handed off for download.',
-        })
+      // Wails requests a share sheet asynchronously. Only a separate manual
+      // confirmation can mark this reminder as posted.
+      const text = result === 'cancelled'
+        ? fr ? 'Export annulé.' : 'Export cancelled.'
+        : result === 'shared'
+          ? fr ? 'Partage demandé. Confirmez après publication.' : 'Share requested. Confirm after posting.'
+          : fr ? 'Téléchargement demandé.' : 'File handed off for download.'
+      setNotice({ text })
     } catch (error) {
       setNotice({ error: true, text: describe(error) })
     } finally {

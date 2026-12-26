@@ -6,7 +6,7 @@ import { prepareMarks } from './legacyMarks'
 import { captionProblem, drawCaptions } from './captions'
 import { formatInfo, type Project } from './model'
 import { paint, renderBlob } from './render'
-import { saveBlob } from './platform'
+import { saveBlob, native, desktop } from './platform'
 
 async function frame(project: Project, i: number) {
   const canvas = document.createElement('canvas')
@@ -18,10 +18,13 @@ export async function jpeg(p: Project, i: number) {
   return (await frame(await prepareMarks(p, i), i)).toDataURL('image/jpeg', 0.9)
 }
 async function video(p: Project, progress: (t: string) => void) {
-  if (typeof VideoEncoder === 'undefined')
-    throw Error(
-      'MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.',
-    )
+  const unavailable = () => Error(p.locale === 'fr'
+    ? 'Cet appareil ne peut pas encoder cette vidéo. Conservez le projet et exportez-le sur un appareil compatible H.264.'
+    : 'This device cannot encode this video. Keep your project and export it on a device with H.264 support.')
+  if (typeof VideoEncoder === 'undefined') {
+    if (native && !desktop) throw unavailable()
+    throw Error('MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.')
+  }
   const [width, height] = formatInfo(p.format)
   const clock = frameClock(p.pages)
   const rate = Math.max(...clock.cuts.map((cut) => cut.fps))
@@ -36,7 +39,7 @@ async function video(p: Project, progress: (t: string) => void) {
   }
   const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: rate }
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
-    throw Error('H.264 encoding is unavailable at this size on your device.')
+    throw native && !desktop ? unavailable() : Error('H.264 encoding is unavailable at this size on your device.')
   const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
   const { prepareTrack, encodeTrack } = await import('./pro/motionAudio')
   const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr')

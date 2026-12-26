@@ -1,6 +1,7 @@
 package native
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -44,6 +45,9 @@ func (e *Exporter) Begin(name string, size int64) (bool, error) {
 		return false, errors.New("export must be non-empty and no larger than 2 GiB")
 	}
 	target, err := e.Choose(name)
+	if errors.Is(err, context.Canceled) {
+		return false, nil
+	}
 	if err != nil || target == "" {
 		return false, err
 	}
@@ -99,6 +103,14 @@ func (e *Exporter) Finish() (string, error) {
 	e.temp = nil
 	if e.Share != nil {
 		if err := e.Share(e.target, formats[strings.ToLower(filepath.Ext(e.target))]); err != nil {
+			// Share uses an isolated staging path. A dismissed chooser or a
+			// refused transfer has no recipient that needs the temporary file.
+			if removeErr := os.Remove(e.target); removeErr != nil && !os.IsNotExist(removeErr) {
+				return "", errors.New("unable to remove the temporary export")
+			}
+			if errors.Is(err, context.Canceled) {
+				return "cancelled", nil
+			}
 			return "", err
 		}
 		return "shared", nil

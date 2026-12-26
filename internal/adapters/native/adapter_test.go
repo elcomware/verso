@@ -170,6 +170,13 @@ func TestRejectInvalidExports(t *testing.T) {
 	}
 }
 
+func TestCancelledFilePickerDoesNotBeginExport(t *testing.T) {
+	out := Exporter{Choose: func(string) (string, error) { return "", context.Canceled }}
+	if ok, err := out.Begin("design.png", 4); err != nil || ok || out.temp != nil {
+		t.Fatal("cancelled file picker should not stage a file", ok, err)
+	}
+}
+
 func TestNoImplicitOverwrite(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "design")
 	if err := os.WriteFile(path+".jpg", []byte("existing"), 0600); err != nil {
@@ -178,5 +185,48 @@ func TestNoImplicitOverwrite(t *testing.T) {
 	out := Exporter{Choose: func(string) (string, error) { return path, nil }}
 	if ok, err := out.Begin("design.jpg", 3); ok || err == nil {
 		t.Fatal("allowed replacing a destination the user did not choose")
+	}
+}
+
+func TestDismissedHandoffClearsTemporaryFileAndAllowsRetry(t *testing.T) {
+	for _, item := range []struct{ name, mime string }{
+		{"Page 1.jpg", "image/jpeg"}, {"Page 2.png", "image/png"}, {"Presentation.mp4", "video/mp4"},
+	} {
+		t.Run(item.name, func(t *testing.T) {
+			var path string
+			var outcome error
+			out := Exporter{Choose: ShareFolder(t.TempDir()), Share: func(location, mime string) error {
+				if mime != item.mime || location == path {
+					t.Fatal("unexpected or reused staging destination")
+				}
+				path = location
+				return outcome
+			}}
+			for _, err := range []error{context.Canceled, os.ErrPermission, nil} {
+				outcome = err
+				if ok, err := out.Begin(item.name, 3); err != nil || !ok {
+					t.Fatal("begin", err)
+				}
+				if err := out.Append(0, "YWJj"); err != nil {
+					t.Fatal(err)
+				}
+				status, err := out.Finish()
+				_, statErr := os.Stat(path)
+				switch outcome {
+				case context.Canceled:
+					if err != nil || status != "cancelled" || !os.IsNotExist(statErr) {
+						t.Fatal("dismissed", status, err, statErr)
+					}
+				case os.ErrPermission:
+					if err != outcome || status != "" || !os.IsNotExist(statErr) {
+						t.Fatal("denied", status, err, statErr)
+					}
+				case nil:
+					if err != nil || status != "shared" || statErr != nil {
+						t.Fatal("shared", status, err, statErr)
+					}
+				}
+			}
+		})
 	}
 }

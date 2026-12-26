@@ -5,6 +5,7 @@ import { needsMark, legacyMark, markNotice } from './legacyMarks'
 import { editorialNotice, reflowEditorial } from './pro/EditorialData'
 import { PageLayouts } from './pro/PageLayouts'
 import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
+import { RenderedVideo } from './pro/RenderedVideo'
 import { BrandPanel, PackPanel } from './Kits'
 import { PaintField } from './pro/PaintField'
 import { brandLocked, contrast, neutral, withBrand, type Brand } from './brand'
@@ -387,7 +388,11 @@ function EditorStudio({ access, can }: {
         : await deliver(p, i, mode, loading)
       if (out !== 'cancelled') {
         show('')
-        notify(out === 'shared' ? 'Share sheet opened' : 'Export ready')
+        notify(out === 'shared'
+          ? lang === 'fr' ? 'Partage demandé' : 'Share requested'
+          : lang === 'fr' ? 'Export prêt' : 'Export ready')
+      } else {
+        warn(lang === 'fr' ? 'Export annulé. Votre création reste disponible.' : 'Export cancelled. Your design is still here.')
       }
     } catch (e) {
       warn(errMsg(e))
@@ -967,6 +972,9 @@ function EditorStudio({ access, can }: {
             <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
           </div>
           {mode === 'webp' && <WebHint project={p} />}
+          {native && !desktop && mode === 'mp4' && !restricted('mp4') &&
+            <RenderedVideo key={p.id} fr={lang === 'fr'} busy={!!busy} loading={loading}
+              done={message => {show('');notify(message)}} />}
           {mode === 'ewstudio' && <small className="eq-hint">
             {lang === 'fr'
               ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'

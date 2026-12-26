@@ -24,6 +24,9 @@ All connectors are optional. The default is manual handoff. Supply these environ
 | `STUDIO_LINKEDIN_AUTHOR` | The exact author URN for one personal profile (`urn:li:person:MEMBER_ID`) or company page (`urn:li:organization:123456`). |
 | `STUDIO_LINKEDIN_TOKEN` | A LinkedIn OAuth 2.0 member access token issued to an approved application for this author. |
 | `STUDIO_LINKEDIN_VERSION` | Optional supported monthly API version in `YYYYMM` format. The default is `202611`. |
+| `STUDIO_FACEBOOK_PAGE_ID` | The numeric ID of the authorised Facebook Page. |
+| `STUDIO_FACEBOOK_PAGE_TOKEN` | The Page access token issued for that Page through the operator's approved Meta app. |
+| `STUDIO_FACEBOOK_VERSION` | Optional supported Graph API version. Defaults to `v27.0`. |
 
 The channels endpoint reports configuration. The worker verifies the Mastodon username or Bluesky handle with the provider at delivery time. For LinkedIn, the Images API checks the token against the requested owner and the Posts API checks the selected author. A missing credential or account mismatch prevents delivery. Disable an account by cancelling pending jobs, revoking its credential, removing its environment configuration and restarting. Recheck the queue before changing operators or restoring a backup. Restoring an older database can restore authorisations for posts that have already gone out.
 
@@ -35,6 +38,12 @@ The worker registers the approved owner, uploads one JPEG or PNG to LinkedIn ove
 
 Check [API version support](https://learn.microsoft.com/en-us/linkedin/marketing/versioning), [image upload permissions](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api) and [post creation](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api) before a live pilot. The LinkedIn adapter has only been exercised with simulated responses.
 
+### Facebook Pages pilot
+
+Configure one managed Facebook Page per host. Confirm the numeric Page ID shown in the planner before opting into automatic posting. The operator obtains and renews a Page access token via Facebook Login. Check [Meta’s Pages API prerequisites](https://developers.facebook.com/documentation/pages-api/posts) for the current permissions, Page tasks and approval requirements, including `pages_manage_posts` and `pages_read_engagement`. Personal profiles, groups and Instagram accounts are outside this connector.
+
+The Go worker checks that the Page token resolves to the approved Page ID and exposes a Page category. If that check fails, the worker sends no image. At the scheduled time, it sends one JPEG or PNG, its caption and any alt text directly to the Page photos endpoint. The host handles timekeeping. The adapter requires both a photo ID and a matching Page post ID to report publication. For a missing or unexpected receipt, check the Page before scheduling another attempt. The integration tests use simulated responses. Verify permissions, image, caption, alt text and receipt on an authorised test Page before relying on this pilot.
+
 ## Approve and track a delivery
 
 1. Review the image, caption, alt text and local time. Set an accurate system clock and timezone.
@@ -42,14 +51,14 @@ Check [API version support](https://learn.microsoft.com/en-us/linkedin/marketing
 3. Submit once. Open the queue and check each destination separately. A successful submission records the job. A provider receipt confirms a remote post.
 4. For manual destinations, download the prepared image and text. Complete any format conversion and posting in the destination app. The queue cannot confirm manual publication.
 
-Mastodon, Bluesky and LinkedIn support automatic single-image posting in this alpha. Instagram, Facebook, TikTok, YouTube, Pinterest, X, Threads and WhatsApp Status currently use manual handoff. Direct Meta publishing is planned, subject to permissions, account eligibility and provider approval. Automatic video and carousel delivery are outside this alpha.
+Mastodon, Bluesky, LinkedIn and Facebook Pages support automatic single-image posting in this alpha. Instagram, TikTok, YouTube, Pinterest, X, Threads and WhatsApp Status currently use manual handoff. Direct Instagram publishing is planned, subject to permissions, account eligibility and provider approval. Automatic video and carousel delivery are outside this alpha.
 
 | Status | Meaning and next action |
 | --- | --- |
 | `queued` | Waiting for its time or worker. Can be cancelled. |
 | `manual` | Ready to download and post by hand. Can be cancelled. |
 | `sending` | A worker claimed the item. Cancellation is no longer available. |
-| `published` | The provider returned a Mastodon status ID, Bluesky record URI or LinkedIn post URN. |
+| `published` | The provider returned a Mastodon status ID, Bluesky record URI, LinkedIn post URN or Facebook Page post ID. |
 | `failed` | Review the error, account, timing or service limits before approving a replacement. |
 | `unknown` | The post may exist. Check the destination before taking any further action. |
 | `cancelled` | The queue will take no further action. This cannot remove a remote post. |

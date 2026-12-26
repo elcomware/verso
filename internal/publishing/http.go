@@ -50,7 +50,7 @@ func start(q core.Queue, interval time.Duration) func() {
 		})
 	}
 	worker(func() error { return q.Store.Advance(ctx, q.Now().UTC()) })
-	for _, channel := range []string{"mastodon", "bluesky", "linkedin"} {
+	for _, channel := range []string{"mastodon", "bluesky", "linkedin", "facebook"} {
 		worker(func() error { return q.Dispatch(ctx, channel) })
 	}
 	return func() { cancel(); wg.Wait() }

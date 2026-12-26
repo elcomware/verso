@@ -71,7 +71,7 @@ func api(t *testing.T, mux http.Handler, method, path string, body any, expected
 }
 
 func TestManualHandoff(t *testing.T) {
-	for _, key := range []string{"STUDIO_BLUESKY_APP_PASSWORD", "STUDIO_MASTODON_TOKEN", "STUDIO_LINKEDIN_TOKEN"} {
+	for _, key := range []string{"STUDIO_BLUESKY_APP_PASSWORD", "STUDIO_MASTODON_TOKEN", "STUDIO_LINKEDIN_TOKEN", "STUDIO_FACEBOOK_PAGE_TOKEN"} {
 		t.Setenv(key, "")
 	}
 	db := database(t, ":memory:")
@@ -343,6 +343,7 @@ func TestProviders(t *testing.T) {
 
 func TestAccountConfiguration(t *testing.T) {
 	t.Setenv("STUDIO_LINKEDIN_TOKEN", "")
+	t.Setenv("STUDIO_FACEBOOK_PAGE_TOKEN", "")
 	t.Setenv("STUDIO_BLUESKY_HANDLE", "@studio.bsky.social")
 	t.Setenv("STUDIO_BLUESKY_APP_PASSWORD", "test")
 	t.Setenv("STUDIO_MASTODON_URL", "https://social.example.org/")

@@ -52,6 +52,9 @@ func configured() map[string]core.Publisher {
 	if provider, ok := linkedinConfig(client, env); ok {
 		out["linkedin"] = provider
 	}
+	if provider, ok := facebookConfig(client, env); ok {
+		out["facebook"] = provider
+	}
 	return out
 }
 

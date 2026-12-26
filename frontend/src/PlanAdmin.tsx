@@ -15,7 +15,13 @@ type Revision = {
   restored: number
   changes: string[]
 }
-type State = { version: number; current: Policy; history: Revision[]; changes: string[] }
+type State = {
+  draftIDs?: Record<string, Pick<Offer, 'product' | 'plan'>>
+  version: number
+  current: Policy
+  history: Revision[]
+  changes: string[]
+}
 const groups = [
   ['Editor', 'Éditeur', 'tool', 'control', 'assets', 'collection', 'video'],
   ['Limits', 'Limites', 'pages', 'queue', 'projects', 'export'],
@@ -161,6 +167,7 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
     )
   }
   const selected = draft?.offers[offer]
+  const suggested = state?.draftIDs?.[offer]
   const keys = Object.keys(draft?.matrix.free ?? {})
   function updateOffer(next?: Offer) {
     const offers = { ...draft!.offers }
@@ -275,6 +282,12 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
                 ))}
               </select>
             </label>
+            {suggested && !selected && (
+              <small>
+                {t('Freemius draft', 'Brouillon Freemius')} · {suggested.product} / {suggested.plan} ·{' '}
+                {t('Price pending', 'Tarif en attente')}
+              </small>
+            )}
             {selected ? (
               <>
                 {(['product', 'plan', 'price', 'annualMinor'] as const).map((k, i) => (
@@ -310,7 +323,13 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
             ) : (
               <button
                 onClick={() =>
-                  updateOffer({ product: 0, plan: 0, price: 0, annualMinor: 0, currency: '' })
+                  updateOffer({
+                    product: suggested?.product ?? 0,
+                    plan: suggested?.plan ?? 0,
+                    price: 0,
+                    annualMinor: 0,
+                    currency: '',
+                  })
                 }
               >
                 {t('Add mapping', 'Ajouter')}

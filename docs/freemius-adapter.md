@@ -6,7 +6,21 @@ The account host can opt into a separate sandbox registry with `STUDIO_ACCOUNTS_
 
 The host constructs a fixed destination for the product, plan, currency and annual cycle. It sends no product token. Changed mappings or amounts suppress that listing until reapproved. The editor displays the annual total, renewal conditions, rights and key instructions before opening the sandbox. Mobile and commercial clients have no sandbox checkout. A browser return changes nothing. The host requires reviewed terms in both languages. The old one-time shelf is no longer displayed.
 
-Private fixtures exercise link selection without visiting checkout. Dashboard login, product type, actual price selection, effective annual cycle, email delivery and renewal remain external checks. Do not enable sales.
+### Operator draft catalogue
+
+The signed-in dashboard has Elcomware store 24808 and the Mobile/Desktop app Elcomware Social Studio 51113. Free stays local. The three hidden plans have no monthly, annual or lifetime amounts. The Ultimate dashboard sandbox link opened an unpriced subscription screen. No subscription was submitted. [Freemius describes automatic release of new paid plans](https://freemius.com/changelog/clearer-onboarding-steps-for-releasing-plans-and-add-ons/). Hiding a plan from pricing is insufficient evidence of isolated test pricing.
+
+| Plan | Plan ID | Pages | Packs | Image, PDF and ZIP | MP4 on supported devices | Automatic posting |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mini | 90758 | 20 | 9 | Yes | No | No |
+| Max | 90760 | 20 | 11 | Yes | Yes | No |
+| Ultimate | 90761 | 20 | 13 | Yes | Yes | Yes |
+
+Dashboard feature IDs are 60503 through 60507 in column order starting with Pages. These descriptions reflect the initial policy. Review them after policy changes. Only the account service enforces the policy.
+
+For an owner-enabled sandbox host set `STUDIO_ACCOUNTS_OFFER_DRAFTS` to the absolute path of [freemius-drafts.json](freemius-drafts.json) or a private copy. Restart the host after replacing that file. It only accepts distinct numeric product and plan pairs for known paid plans and pack keys. In **Plan settings → Annual offers**, choose a plan and **Add mapping**. The IDs remain editable. Existing mappings stay unchanged. No price ID, annual amount or currency is inferred. The file has no credentials and is excluded from the frontend. Published terms still need the separate sandbox registry described above.
+
+Browser fixtures intercept checkout before navigation using these plan IDs, simulated price IDs and amounts, and an independent simulated pack. The dashboard link was session-specific. Confirm the actual hosted URL format, isolated annual price, email delivery, licence and renewal in an authorised paid sandbox before enabling any purchase. Separate annual pack IDs are still pending. Never copy a session URL or private product credentials into this file.
 
 ## Account activation in the annual pilot
 

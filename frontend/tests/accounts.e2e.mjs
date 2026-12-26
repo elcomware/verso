@@ -104,6 +104,7 @@ async function launch(bin, name, origin, ownerID = '', reuse = '') {
         STUDIO_FREEMIUS_SANDBOX: 'true',
         STUDIO_ACCOUNTS_DEV_OUTBOX: outbox,
         STUDIO_ACCOUNTS_PLAN_OWNER_ID: ownerID,
+        STUDIO_ACCOUNTS_OFFER_DRAFTS: ownerID ? join(root, 'docs/freemius-drafts.json') : '',
         STUDIO_ACCOUNTS_PRIVATE_ARCHIVE: process.env.STUDIO_TEST_PRIVATE_ARCHIVE || '',
       }
   const listener = origin ? ['-port', port] : ['-listen', host]
@@ -400,7 +401,23 @@ async function testPolicy(page, host, accounts, ownerID) {
   await click('Packs')
   await setting('Campus life').check()
   await click('Annual offers')
-  await click('Add mapping')
+  const choices = admin.getByRole('combobox', { name: 'Plan or pack', exact: true })
+  for (const [name, id] of [
+    ['max', '90760'],
+    ['ultimate', '90761'],
+    ['mini', '90758'],
+  ]) {
+    await choices.selectOption(name)
+    await click('Add mapping')
+    assert.equal(await admin.getByLabel('Product ID', { exact: true }).inputValue(), '51113')
+    assert.equal(await admin.getByLabel('Plan ID', { exact: true }).inputValue(), id)
+    assert.equal(await admin.getByLabel('Price ID', { exact: true }).inputValue(), '')
+    assert.equal(await admin.getByLabel('Annual total in minor units', { exact: true }).inputValue(), '')
+    if (name !== 'mini') await click('Remove mapping')
+  }
+  await click('Review changes')
+  await admin.getByRole('alert').waitFor()
+  assert.equal((await snapshot(page, 'account/policy')).version, 1)
   for (const [label, value] of [
     ['Product ID', '40'],
     ['Plan ID', '41'],

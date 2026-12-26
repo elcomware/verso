@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"os"
 	"regexp"
 	"time"
 
@@ -83,6 +84,52 @@ func strictObject(d *json.Decoder) bool {
 	return e == nil && v == json.Delim('}')
 }
 
+// WithOfferDrafts runs before serving. Keep unpriced IDs outside policy
+// revisions, listings and licence verification, even on the sandbox host.
+func WithOfferDrafts(h http.Handler, path string, sandbox bool) error {
+	if path == "" {
+		return nil
+	}
+	s, ok := h.(*service)
+	invalid := errors.New("invalid sandbox offer drafts")
+	if !ok || !sandbox || s.owner == "" {
+		return invalid
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return invalid
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return invalid
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, 8193))
+	if err != nil || len(raw) > 8192 {
+		return invalid
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	if v, e := d.Token(); e != nil || v != json.Delim('{') || !strictObject(d) {
+		return invalid
+	}
+	var drafts map[string]map[string]int64
+	if json.Unmarshal(raw, &drafts) != nil || len(drafts) == 0 {
+		return invalid
+	}
+	ids := map[string]plans.DraftIDs{}
+	seen := map[plans.DraftIDs]bool{}
+	for key, fields := range drafts {
+		pair := plans.DraftIDs{Product: fields["product"], Plan: fields["plan"]}
+		if len(fields) != 2 || !pair.Valid(key) || seen[pair] {
+			return invalid
+		}
+		seen[pair] = true
+		ids[key] = pair
+	}
+	s.drafts = ids
+	return nil
+}
+
 func (s *service) policy(w http.ResponseWriter, r *http.Request, u identity, fail func(int, string)) {
 	if u.AccountID == "" || u.AccountID != s.owner {
 		fail(403, "Plan owner access required.")
@@ -116,7 +163,7 @@ func (s *service) policy(w http.ResponseWriter, r *http.Request, u identity, fai
 			unavailable()
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"version": version, "current": current, "history": history})
+		_ = json.NewEncoder(w).Encode(map[string]any{"version": version, "current": current, "history": history, "draftIDs": s.drafts})
 		return
 	}
 	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))

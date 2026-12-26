@@ -53,6 +53,7 @@ type challenge struct {
 }
 type service struct {
 	annual   *registry
+	drafts   map[string]plans.DraftIDs
 	marks    [][]byte
 	owner    string
 	db       *sql.DB

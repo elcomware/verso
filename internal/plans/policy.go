@@ -15,6 +15,20 @@ import (
 type Rules map[string]int
 type Matrix map[Tier]Rules
 type Source func(context.Context) Rules
+
+// DraftIDs are operator suggestions. They cannot express a listing or grant.
+type DraftIDs struct {
+	Product int64 `json:"product"`
+	Plan    int64 `json:"plan"`
+}
+
+func (d DraftIDs) Valid(key string) bool {
+	_, pack := industry[strings.TrimPrefix(key, "pack.")]
+	known := slices.Contains([]string{"mini", "max", "ultimate"}, key) || strings.HasPrefix(key, "pack.") && pack
+	return known && validNumber(d.Product) && validNumber(d.Plan)
+}
+func validNumber(n int64) bool { return n > 0 && n <= 9007199254740991 }
+
 type Offer struct {
 	Product     int64  `json:"product"`
 	Plan        int64  `json:"plan"`
@@ -127,18 +141,12 @@ func (p Policy) Validate() error {
 			return fmt.Errorf("%s: select a destination", t)
 		}
 	}
-	seen := map[[2]int64]bool{}
+	seen := map[DraftIDs]bool{}
 	for key, o := range p.Offers {
-		_, pack := industry[strings.TrimPrefix(key, "pack.")]
-		if !slices.Contains([]string{"mini", "max", "ultimate"}, key) && !(strings.HasPrefix(key, "pack.") && pack) {
-			return errors.New("unknown annual offer")
+		pair := DraftIDs{Product: o.Product, Plan: o.Plan}
+		if !pair.Valid(key) || !validNumber(o.Price) || !validNumber(o.AnnualMinor) {
+			return errors.New("enter positive annual amounts and numeric IDs for a known plan or pack")
 		}
-		for _, v := range []int64{o.Product, o.Plan, o.Price, o.AnnualMinor} {
-			if v < 1 || v > 9007199254740991 {
-				return errors.New("enter positive annual amounts and numeric IDs")
-			}
-		}
-		pair := [2]int64{o.Product, o.Plan}
 		if seen[pair] || !currency.MatchString(o.Currency) {
 			return errors.New("check duplicate product/plan or currency code")
 		}

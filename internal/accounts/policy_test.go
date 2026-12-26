@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/elcomware/social-studio/internal/project"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -38,6 +39,37 @@ func TestPlanAdministration(t *testing.T) {
 	call("", "", 401)
 	call(owner.Token, "", 403)
 	f.s.owner = owner.AccountID
+	path := t.TempDir() + "/drafts.json"
+	for _, bad := range []string{`{}`, `{"free":{"product":12,"plan":23}}`, `{"mini":{"product":12,"plan":23,"price":5}}`, `{"mini":{"product":12,"plan":23},"max":{"product":12,"plan":23}}`, `{"mini":{"product":12,"plan":23,"plan":33}}`, `{"max":{"product":12,"plan":0}}`, `{"mini":{"product":9007199254740992,"plan":23}}`, `{"mini":{"product":12,"plan":23}}{}`} {
+		if err := os.WriteFile(path, []byte(bad), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if WithOfferDrafts(f.s, path, true) == nil {
+			t.Fatal("invalid drafts accepted")
+		}
+	}
+	path = "../../docs/freemius-drafts.json"
+	if WithOfferDrafts(f.s, path, false) == nil {
+		t.Fatal("drafts in production")
+	}
+	if err := WithOfferDrafts(f.s, path, true); err != nil {
+		t.Fatal(err)
+	}
+	var data struct {
+		DraftIDs map[string]plans.DraftIDs `json:"draftIDs"`
+		Current  plans.Policy              `json:"current"`
+	}
+	if err := json.Unmarshal([]byte(call(owner.Token, "", 200)), &data); err != nil {
+		t.Fatal(err)
+	}
+	if len(data.DraftIDs) != 3 || len(data.Current.Offers) != 0 || f.s.annual != nil {
+		t.Fatal("drafts leaked into offers")
+	}
+	for key, id := range map[string]int64{"mini": 90758, "max": 90760, "ultimate": 90761} {
+		if data.DraftIDs[key] != (plans.DraftIDs{Product: 51113, Plan: id}) {
+			t.Fatal("wrong dashboard IDs")
+		}
+	}
 	call(other.Token, "", 403)
 	call(other.Token, `{"planOwner":true}`, 403)
 	call(owner.Token, `{"base":1,"base":1,"restore":1}`, 400)

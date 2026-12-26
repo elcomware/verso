@@ -84,10 +84,11 @@ func (b *bridge) policy(w http.ResponseWriter, r *http.Request) {
 	switch res.StatusCode {
 	case 200, 422:
 		var data struct {
-			Version int64         `json:"version,omitempty"`
-			Current *plans.Policy `json:"current,omitempty"`
-			Changes []string      `json:"changes,omitempty"`
-			History []struct {
+			Version  int64                     `json:"version,omitempty"`
+			DraftIDs map[string]plans.DraftIDs `json:"draftIDs,omitempty"`
+			Current  *plans.Policy             `json:"current,omitempty"`
+			Changes  []string                  `json:"changes,omitempty"`
+			History  []struct {
 				Version   int64    `json:"version"`
 				Actor     string   `json:"actor"`
 				Published string   `json:"published"`

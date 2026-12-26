@@ -166,6 +166,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err = accounts.WithOfferDrafts(h, os.Getenv("STUDIO_ACCOUNTS_OFFER_DRAFTS"), sandbox); err != nil {
+		return err
+	}
 	if err = accounts.WithAnnualSandbox(h, os.Getenv("STUDIO_ACCOUNTS_ANNUAL_SANDBOX"), sandbox); err != nil {
 		return err
 	}

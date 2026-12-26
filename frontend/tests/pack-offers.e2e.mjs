@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 
@@ -15,25 +15,34 @@ try {
   assert.deepEqual(await (await page.request.get(app + '/api/pack-catalog')).json(), [])
   assert.equal(await page.locator('.pk-offers').count(), 0)
   // An isolated catalogue fixture. Replace window.open before the app runs.
-  const offer = (plan) => ({
-    product: 12,
-    plan,
-    price: plan + 40,
-    annualMinor: 3500,
-    currency: 'USD',
-    uses: 'Use in posts',
-    contents: 'Ten illustrations',
-    refund: 'Example refund terms',
-    contentsFr: 'Dix illustrations',
-    usesFr: 'Publications sur les réseaux sociaux',
-    refundFr: 'Conditions de test',
-    url:
-      'https://checkout.freemius.com/product/12/plan/' +
-      plan +
-      '/currency/usd/?billing_cycle=12&sandbox=' +
-      'a'.repeat(32) +
-      '&s_ctx_ts=123',
-  })
+  // Real draft IDs for the three tiers. Pack IDs, prices and checkout parameters are simulated.
+  const drafts = JSON.parse(
+    await readFile(new URL('../../docs/freemius-drafts.json', import.meta.url), 'utf8'),
+  )
+  const refs = [drafts.mini, drafts.max, drafts.ultimate]
+  const offer = (plan) => {
+    const ref = refs[plan - 11] || { product: 12, plan }
+    return {
+      ...ref,
+      price: plan + 40,
+      annualMinor: 3500,
+      currency: 'USD',
+      uses: 'Use in posts',
+      contents: 'Ten illustrations',
+      refund: 'Example refund terms',
+      contentsFr: 'Dix illustrations',
+      usesFr: 'Publications sur les réseaux sociaux',
+      refundFr: 'Conditions de test',
+      url:
+        'https://checkout.freemius.com/product/' +
+        ref.product +
+        '/plan/' +
+        ref.plan +
+        '/currency/usd/?billing_cycle=12&sandbox=' +
+        'a'.repeat(32) +
+        '&s_ctx_ts=123',
+    }
+  }
   await page.exposeFunction('captureOpen', (url) => clicks.push(url))
   await page.addInitScript(() => {
     window.open = (url) => window.captureOpen(url)
@@ -95,6 +104,11 @@ try {
     await page.waitForTimeout(100)
     assert.equal(clicks.length, n + 1)
     assert.equal(clicks[n], offer(id).url)
+    if (id <= 13)
+      assert.equal(
+        new URL(clicks[n]).pathname,
+        '/product/51113/plan/' + [90758, 90760, 90761][id - 11] + '/currency/usd/',
+      )
     await page.locator('dialog[open]').last().getByRole('button', { name: 'Close', exact: true }).click()
   }
   await review(page.locator('.pk-offers details > button'), 14)

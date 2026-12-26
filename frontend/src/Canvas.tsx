@@ -23,14 +23,16 @@ import {
   X,
   Pencil,
   Settings2,
-  RotateCcw,
-  Move,
   Scan,
 } from 'lucide-react'
 import { type Page, type Locale, type Format, id, formats, accents } from './model'
 import { compose, type Item } from './scene'
 import { photo, fonts, load } from './render'
-import { grips, cursorFor, dragSize, sizeFromGrip, panCrop, type Grip } from './geometry'
+import {
+  grips, cursorFor, dragSize, sizeFromGrip, panCrop, type Grip, cropSides,
+  dragTrim, resetCrop, photoPoint, nudgeFeather,
+} from './geometry'
+import { FeatherGuide, PhotoBar } from './pro/PhotoControls'
 import { moveFolder } from './layerFolders'
 import { useLayerActions } from './layerActions'
 import { revise, update, stack, mark, inkAt, type Layer, type Emphasis } from './layers'
@@ -66,6 +68,7 @@ type Grab = {
   dragged: boolean
   scale: number
   secondTap: boolean
+  fade?: { dx: number; dy: number; endpoint?: string }
 }
 type MarkKey = 'bold' | 'italic' | 'underline'
 
@@ -79,6 +82,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     [snap, guide] = useState([false, false])
   const [sheet, setSheet] = useState(false)
   const [crop, setCrop] = useState<symbol>()
+  const [featherMode, feather] = useState(false)
   const original = useRef<HTMLImageElement | null>(null)
   const frame = useRef<HTMLDivElement>(null),
     drag = useRef<Grab | null>(null)
@@ -94,18 +98,23 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   const selected = !!item && !inactive
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
   const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
+  const feathering = cropping && featherMode
   const session = React.useMemo(() => Symbol(), [selection, editing, p.id, format, lang])
   const cancel = () => {
     cancelEdit(session)
     type(false)
   }
-  function beginCrop() {
+  const beginCrop = () => beginPhoto(false)
+  const beginFeather = () => beginPhoto(true)
+  function beginPhoto(fade: boolean) {
     if (!l?.photo || l.locked || l.hidden || cropping) return
     type(false)
     closePanel()
+    feather(fade)
     setCrop(Symbol())
   }
   function stopCrop(cancel = false) {
+    drag.current = null
     if (cancel && crop) cancelEdit(crop)
     setCrop(undefined)
   }
@@ -251,7 +260,13 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     if (typing && selection === it.l.id && !resize) return
     if (resize) type(false)
     e.currentTarget.setPointerCapture(e.pointerId)
+    const bounds = feathering && selection === it.l.id ? e.currentTarget.getBoundingClientRect() : null
     drag.current = {
+      fade: bounds ? {
+        dx: (e.clientX - bounds.left - bounds.width / 2) / scale,
+        dy: (e.clientY - bounds.top - bounds.height / 2) / scale,
+        endpoint: (e.target as HTMLElement).dataset.endpoint,
+      } : undefined,
       x: e.clientX,
       y: e.clientY,
       start: it,
@@ -270,7 +285,19 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     if (!d.dragged && Math.abs(dx) + Math.abs(dy) < 3 / d.scale) return
     const it = d.start
     if (cropping) {
-      if (original.current) patch(panCrop(it, original.current, dx, dy))
+      if (d.fade) {
+        const f = it.l.feather
+        const { endpoint } = d.fade
+        const from = photoPoint(it, d.fade.dx, d.fade.dy)
+        const to = photoPoint(it, d.fade.dx + dx, d.fade.dy + dy)
+        const start = endpoint === 'end' && f ? f : endpoint === 'start' ? to : from
+        const end = endpoint === 'start' && f ? { x: f.toX, y: f.toY } : to
+        if (start.x === end.x && start.y === end.y) return
+        patch({ feather: {
+          x: start.x, y: start.y, toX: end.x, toY: end.y, strength: f?.strength ?? 1,
+        } })
+      } else if (d.resize) patch(dragTrim(it, d.resize, dx, dy, w, h))
+      else if (original.current) patch(panCrop(it, original.current, dx, dy))
     } else if (d.resize) {
       change(update(p, it.l, dragSize(it, d.resize, dx, dy, w, h, e.shiftKey)), !d.dragged)
     } else {
@@ -281,6 +308,13 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   function release(e: React.PointerEvent) {
     const d = drag.current
     if (d && d.pointer !== e.pointerId) return
+    if (e.type === 'pointerup' && d?.fade && !d.dragged && !d.fade.endpoint) {
+      const { x, y } = photoPoint(d.start, d.fade.dx, d.fade.dy)
+      const t = d.start.l.trim
+      const left = t?.left ?? 0, right = 1 - (t?.right ?? 0)
+      const toX = x < (left + right) / 2 ? right : left
+      patch({ feather: { x, y, toX, toY: y, strength: d.start.l.feather?.strength ?? 1 } })
+    }
     if (e.type === 'pointerup' && d?.secondTap && !d.dragged) {
       if (d.start.l.kind === 'image') beginCrop()
       if (d.start.l.kind === 'text') select(d.start.l.id, true)
@@ -300,10 +334,14 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       )
         return
       const el = e.target as HTMLElement
+      if (cropping && e.key === 'Escape') {
+        e.preventDefault()
+        stopCrop(true)
+        return
+      }
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (e.key === 'Escape') {
-        if (cropping) stopCrop(true)
-        else if (editing) cancel()
+        if (editing) cancel()
         else reset()
         return
       }
@@ -314,9 +352,10 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
         else if (e.key.startsWith('Arrow') && original.current) {
           const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
           const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
-          patch(
-            panCrop(item, original.current, (step * dx * w) / pixelWidth, (step * dy * h) / pixelHeight),
-          )
+          const deltaX = (step * dx * w) / pixelWidth
+          const deltaY = (step * dy * h) / pixelHeight
+          if (feathering) patch({ feather: nudgeFeather(item, deltaX, deltaY) })
+          else patch(panCrop(item, original.current, deltaX, deltaY))
         } else return
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         remove()
@@ -368,7 +407,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
               className={
                 'hit ' +
                 (active ? 'picked ' : '') +
-                (active && cropping ? 'crop-frame ' : '') +
+                (active && cropping ? (feathering ? 'feather-frame ' : 'crop-frame ') : '') +
                 (!active && obj.folderId && obj.folderId === l?.folderId ? 'folder-peer ' : '') +
                 (obj.locked ? 'frozen' : '')
               }
@@ -394,6 +433,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                 if (e.target === e.currentTarget && !active) pick(obj.id)
               }}
             >
+              {active && feathering && <FeatherGuide item={it} scale={scale} />}
               {active && editing && (
                 <Inline
                   item={it}
@@ -409,7 +449,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
             </div>
           )
         })}
-        {item && l && !editing && !cropping && !l.locked && !l.hidden && (
+        {item && l && !editing && !feathering && !l.locked && !l.hidden && (
           <div
             className="grip-frame"
             style={{
@@ -420,7 +460,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
               transform: 'rotate(' + (l.angle ?? 0) + 'deg)',
             }}
           >
-            {grips.map((grip) => {
+            {(cropping ? Object.values(cropSides) : grips).map((grip) => {
               const [direction, sx, sy, label] = grip
               // Keep targets reachable on thin lines and through editor zoom.
               const ox = Math.max(0, 17 / scale - item.w / 2)
@@ -429,10 +469,10 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                 <button
                   key={direction}
                   type="button"
-                  title={direction === 'se' ? 'Resize layer' : 'Resize ' + label}
-                  aria-label={'Resize ' + label}
+                  title={cropping ? 'Crop ' + label : direction === 'se' ? 'Resize layer' : 'Resize ' + label}
+                  aria-label={(cropping ? 'Crop ' : 'Resize ') + label}
                   data-grip={direction}
-                  className="anchor resize-anchor"
+                  className={'anchor resize-anchor' + (cropping ? ' trim-anchor' : '')}
                   style={{
                     left: (item.w * (1 + sx)) / 2 + sx * ox,
                     top: (item.h * (1 + sy)) / 2 + sy * oy,
@@ -447,7 +487,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                     const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
                     const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
                     patch(
-                      dragSize(
+                      (cropping ? dragTrim : dragSize)(
                         item,
                         grip,
                         (step * dx * w) / pixelWidth,
@@ -467,37 +507,14 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
         {snap[1] && <div className="snap horizontal" />}
       </div>
       {cropping && item && l && (
-        <div
-          className="crop-controls"
-          role="toolbar"
-          aria-label="Live crop"
-          style={item.y > (h - item.h) / 2 ? { top: 8 } : { bottom: 8 }}
-        >
-          <Move aria-hidden />
-          <span>Drag photo</span>
-          <input
-            aria-label="Crop zoom"
-            type="range"
-            min={100}
-            max={400}
-            value={Math.round((l.zoom ?? 1) * 100)}
-            onChange={(e) => patch({ zoom: Number(e.target.value) / 100 })}
-          />
-          <output>{Math.round((l.zoom ?? 1) * 100)}%</output>
-          <button
-            title="Reset crop"
-            aria-label="Reset crop"
-            onClick={() => patch({ cropX: 0.5, cropY: 0.5, zoom: 1 })}
-          >
-            <RotateCcw />
-          </button>
-          <button title="Cancel crop" aria-label="Cancel crop" onClick={() => stopCrop(true)}>
-            <X />
-          </button>
-          <button title="Apply crop" aria-label="Apply crop" onClick={() => stopCrop()}>
-            <Check />
-          </button>
-        </div>
+        <PhotoBar
+          host={frame.current?.closest('.pe-centre')}
+          item={item}
+          feathering={feathering}
+          patch={patch}
+          reset={() => patch(feathering ? { feather: undefined } : resetCrop(item, w, h))}
+          finish={stopCrop}
+        />
       )}
     </>
   )
@@ -803,7 +820,7 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
                   onChange={(e) => patch({ zoom: Number(e.target.value) / 100 })}
                 />
               </label>
-              <button className="reset-layer" onClick={() => patch({ cropX: 0.5, cropY: 0.5, zoom: 1 })}>
+              <button className="reset-layer" onClick={() => patch(resetCrop(item, w, h))}>
                 Centre and fit image
               </button>
             </>
@@ -895,6 +912,8 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     scene,
     cropping,
     beginCrop,
+    feathering,
+    beginFeather,
     resize,
     autoWidth,
     layerTools,

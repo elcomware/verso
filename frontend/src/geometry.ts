@@ -1,5 +1,5 @@
 import type { Item } from './scene'
-import type { Layer } from './layers'
+import type { Layer, PhotoTrim, PhotoFeather } from './layers'
 
 export const grips = [
   ['nw', -1, -1, 'top left'],
@@ -108,11 +108,94 @@ export function sizeFromGrip(
 
 export function panCrop(it: Item, image: { width: number; height: number }, dx: number, dy: number) {
   const local = rotate(dx, dy, -(it.l.angle ?? 0))
-  const ratio = Math.max(it.w / image.width, it.h / image.height) * (it.l.zoom ?? 1)
+  const { width, height } = photoFrame(it)
+  const ratio = Math.max(width / image.width, height / image.height) * (it.l.zoom ?? 1)
   const focus = (v: number | undefined, d: number, extra: number) =>
     clamp((v ?? 0.5) - (extra > 0.001 ? d / extra : 0), 0, 1)
   return {
-    cropX: focus(it.l.cropX, local.x, image.width * ratio - it.w),
-    cropY: focus(it.l.cropY, local.y, image.height * ratio - it.h),
+    cropX: focus(it.l.cropX, local.x, image.width * ratio - width),
+    cropY: focus(it.l.cropY, local.y, image.height * ratio - height),
   }
+}
+
+export const cropSides = { left: grips[7], top: grips[1], right: grips[3], bottom: grips[5] }
+const opposite = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' } as const
+const clearTrim: PhotoTrim = { left: 0, right: 0, top: 0, bottom: 0 }
+
+// The stored position and dimensions always describe the visible selection.
+// Reconstruct the photo's original box in its own axes so trimming one side
+// never changes the source scale, the other edges or an existing feather.
+export function photoFrame(it: Item) {
+  const trim = it.l.trim ?? clearTrim
+  const width = it.w / (1 - trim.left - trim.right)
+  const height = it.h / (1 - trim.top - trim.bottom)
+  return { width, height, x: trim.left * width, y: trim.top * height }
+}
+
+export function trimSide(
+  it: Item, side: keyof PhotoTrim, fraction: number, w: number, h: number,
+): Partial<Layer> {
+  const trim = it.l.trim ?? clearTrim
+  const frame = photoFrame(it)
+  const grip = cropSides[side]
+  const horizontal = !!grip[1]
+  const length = horizontal ? frame.width : frame.height
+  const delta = (trim[side] - Math.max(0, fraction)) * length
+  const change = Math.max(delta, length * 0.02 - (horizontal ? it.w : it.h))
+  const resized = sizeFromGrip(it, grip, horizontal ? change : 0, horizontal ? 0 : change, w, h)
+  const growth = horizontal ? resized.w! * w - it.w : resized.h! * h - it.h
+  const limit = 0.98 - trim[opposite[side]]
+  const edge = clamp(trim[side] - growth / length, 0, limit)
+  const next = { ...trim, [side]: edge < 1e-10 ? 0 : edge }
+  return { ...resized, trim: Object.values(next).some(Boolean) ? next : undefined }
+}
+
+export function dragTrim(it: Item, grip: Grip, dx: number, dy: number, w: number, h: number) {
+  const local = rotate(dx, dy, -(it.l.angle ?? 0))
+  const frame = photoFrame(it)
+  const side = grip[3] as keyof PhotoTrim
+  const growth = grip[1] ? grip[1] * local.x / frame.width : grip[2] * local.y / frame.height
+  return trimSide(it, side, (it.l.trim?.[side] ?? 0) - growth, w, h)
+}
+
+export function resetCrop(it: Item, w: number, h: number): Partial<Layer> {
+  const reset = { cropX: 0.5, cropY: 0.5, zoom: 1, trim: undefined }
+  if (!it.l.trim) return reset
+  const frame = photoFrame(it)
+  const shift = rotate((frame.width - it.w) / 2 - frame.x, (frame.height - it.h) / 2 - frame.y, it.l.angle ?? 0)
+  // The user may have moved or enlarged the cropped photo since trimming it.
+  const width = Math.min(w, frame.width), height = Math.min(h, frame.height)
+  return {
+    ...reset,
+    x: clamp((it.x + it.w / 2 + shift.x - width / 2) / w, 0, 1 - width / w),
+    y: clamp((it.y + it.h / 2 + shift.y - height / 2) / h, 0, 1 - height / h),
+    w: width / w, h: height / h,
+  }
+}
+
+// Coordinates are relative to the centre of the rotated layer in page units.
+export function photoPoint(it: Item, dx: number, dy: number) {
+  const local = rotate(dx, dy, -(it.l.angle ?? 0))
+  const frame = photoFrame(it)
+  return {
+    x: clamp((frame.x + clamp(local.x + it.w / 2, 0, it.w)) / frame.width, 0, 1),
+    y: clamp((frame.y + clamp(local.y + it.h / 2, 0, it.h)) / frame.height, 0, 1),
+  }
+}
+
+export function defaultFeather(it: Item): PhotoFeather {
+  // Use local image axes, irrespective of the object's rotation.
+  const t = it.l.trim ?? clearTrim
+  const y = (1 + t.top - t.bottom) / 2
+  return { x: t.left, y, toX: 1 - t.right, toY: y, strength: 1 }
+}
+
+export function nudgeFeather(it: Item, dx: number, dy: number) {
+  const f = it.l.feather ?? defaultFeather(it)
+  const t = it.l.trim ?? clearTrim
+  const frame = photoFrame(it)
+  const local = rotate(dx, dy, -(it.l.angle ?? 0))
+  const toX = clamp(f.toX + local.x / frame.width, t.left, 1 - t.right)
+  const toY = clamp(f.toY + local.y / frame.height, t.top, 1 - t.bottom)
+  return f.x === toX && f.y === toY ? f : { ...f, toX, toY }
 }

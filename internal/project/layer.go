@@ -20,33 +20,51 @@ type Span struct {
 	To   int `json:"to"`
 	Emphasis
 }
+
+type PhotoTrim struct {
+	Left   float64 `json:"left"`
+	Top    float64 `json:"top"`
+	Right  float64 `json:"right"`
+	Bottom float64 `json:"bottom"`
+}
+
+type PhotoFeather struct {
+	X        float64 `json:"x"`
+	Y        float64 `json:"y"`
+	ToX      float64 `json:"toX"`
+	ToY      float64 `json:"toY"`
+	Strength float64 `json:"strength"`
+}
+
 type Layer struct {
-	FolderID       string   `json:"folderId,omitempty"`
-	FolderName     string   `json:"folderName,omitempty"`
-	TextBackground string   `json:"textBackground,omitempty"`
-	CropX          *float64 `json:"cropX,omitempty"`
-	CropY          *float64 `json:"cropY,omitempty"`
-	Zoom           *float64 `json:"zoom,omitempty"`
-	ID             string   `json:"id"`
-	Kind           string   `json:"kind"`
-	Name           string   `json:"name,omitempty"`
-	Field          string   `json:"field,omitempty"`
-	EN             string   `json:"en,omitempty"`
-	FR             string   `json:"fr,omitempty"`
-	Photo          string   `json:"photo,omitempty"`
-	X              *float64 `json:"x,omitempty"`
-	Y              *float64 `json:"y,omitempty"`
-	W              *float64 `json:"w,omitempty"`
-	H              *float64 `json:"h,omitempty"`
-	Angle          float64  `json:"angle,omitempty"`
-	Opacity        *float64 `json:"opacity,omitempty"`
-	Size           *float64 `json:"size,omitempty"`
-	Leading        *float64 `json:"leading,omitempty"`
-	Tracking       *float64 `json:"tracking,omitempty"`
-	Face           string   `json:"face,omitempty"`
-	Align          string   `json:"align,omitempty"`
-	Locked         bool     `json:"locked,omitempty"`
-	Hidden         bool     `json:"hidden,omitempty"`
+	Trim           *PhotoTrim    `json:"trim,omitempty"`
+	Feather        *PhotoFeather `json:"feather,omitempty"`
+	FolderID       string        `json:"folderId,omitempty"`
+	FolderName     string        `json:"folderName,omitempty"`
+	TextBackground string        `json:"textBackground,omitempty"`
+	CropX          *float64      `json:"cropX,omitempty"`
+	CropY          *float64      `json:"cropY,omitempty"`
+	Zoom           *float64      `json:"zoom,omitempty"`
+	ID             string        `json:"id"`
+	Kind           string        `json:"kind"`
+	Name           string        `json:"name,omitempty"`
+	Field          string        `json:"field,omitempty"`
+	EN             string        `json:"en,omitempty"`
+	FR             string        `json:"fr,omitempty"`
+	Photo          string        `json:"photo,omitempty"`
+	X              *float64      `json:"x,omitempty"`
+	Y              *float64      `json:"y,omitempty"`
+	W              *float64      `json:"w,omitempty"`
+	H              *float64      `json:"h,omitempty"`
+	Angle          float64       `json:"angle,omitempty"`
+	Opacity        *float64      `json:"opacity,omitempty"`
+	Size           *float64      `json:"size,omitempty"`
+	Leading        *float64      `json:"leading,omitempty"`
+	Tracking       *float64      `json:"tracking,omitempty"`
+	Face           string        `json:"face,omitempty"`
+	Align          string        `json:"align,omitempty"`
+	Locked         bool          `json:"locked,omitempty"`
+	Hidden         bool          `json:"hidden,omitempty"`
 	Emphasis
 	Runs map[string][]Span `json:"runs,omitempty"`
 }
@@ -58,6 +76,7 @@ func bound(v *float64, low, high float64) bool {
 var hexInk = regexp.MustCompile("^#[A-Fa-f0-9]{6}$")
 
 func (p Page) validLayers() bool {
+	fraction := func(v float64) bool { return v >= 0 && v <= 1 }
 	if len(p.Layers) > 64 {
 		return false
 	}
@@ -110,6 +129,12 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		if l.Face != "" && l.Face != "Inter" && l.Face != "Montserrat" && l.Face != "LiberationSerif" && l.Face != "DM" && l.Face != "Display" && l.Face != "Narrow" && l.Face != "CormorantGaramond" {
+			return false
+		}
+		if t := l.Trim; t != nil && (l.Kind != "image" || !fraction(t.Left) || !fraction(t.Right) || !fraction(t.Top) || !fraction(t.Bottom) || t.Left+t.Right > .98 || t.Top+t.Bottom > .98) {
+			return false
+		}
+		if f := l.Feather; f != nil && (l.Kind != "image" || !fraction(f.X) || !fraction(f.Y) || !fraction(f.ToX) || !fraction(f.ToY) || !fraction(f.Strength) || f.X == f.ToX && f.Y == f.ToY) {
 			return false
 		}
 		if !bound(l.CropX, 0, 1) || !bound(l.CropY, 0, 1) || !bound(l.Zoom, 1, 4) {

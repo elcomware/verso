@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { grips, cursorFor, dragSize, panCrop } from '../src/geometry.ts'
+import {
+  grips, cursorFor, dragSize, panCrop, cropSides, dragTrim, photoFrame, photoPoint, resetCrop, trimSide, nudgeFeather,
+} from '../src/geometry.ts'
+import { validLayers } from '../src/layers.ts'
 
 const width = 1080,
   height = 1350
@@ -74,4 +77,59 @@ test('crop pans in local photo axes, clamps to edges and holds a fitting axis st
   near(p.cropX, 0.25)
   near(p.cropY, 0.75)
   assert.deepEqual(panCrop(image, src, -999, 999), { cropX: 0, cropY: 0 })
+})
+
+test('independent edge crops keep source pixels pinned, including on rotated photos', () => {
+  for (const angle of [0, 45, 90, -133]) {
+    let image = make('image', angle)
+    const original = image
+    for (const [side, grip] of Object.entries(cropSides)) {
+      const [, sx, sy] = grip
+      const [dx, dy] = rotate(-sx * 30, -sy * 16, angle)
+      const next = dragTrim(image, grip, dx, dy, width, height)
+      near(next.trim[side], 0.1)
+      image = {
+        ...image, l: { ...image.l, ...next },
+        x: next.x * width, y: next.y * height, w: next.w * width, h: next.h * height,
+      }
+      const frame = photoFrame(image)
+      near(frame.width, original.w)
+      near(frame.height, original.h)
+      const [ox, oy] = rotate(-frame.x - image.w / 2, -frame.y - image.h / 2, angle)
+      const [px, py] = rotate(-original.w / 2, -original.h / 2, angle)
+      // The uncut photo's top-left corner is fixed in canvas space.
+      near(image.x + image.w / 2 + ox, original.x + original.w / 2 + px)
+      near(image.y + image.h / 2 + oy, original.y + original.h / 2 + py)
+    }
+    const [dx, dy] = rotate(-image.w / 2, image.h / 2, angle)
+    const point = photoPoint(image, dx, dy)
+    near(point.x, 0.1)
+    near(point.y, 0.9)
+    const [mx, my] = rotate(-3, 1.6, angle)
+    const fade = nudgeFeather(image, mx, my)
+    near(fade.toX, 0.89)
+    near(fade.toY, 0.51)
+    const reset = resetCrop(image, width, height)
+    near(reset.x * width, original.x)
+    near(reset.y * height, original.y)
+    near(reset.w * width, original.w)
+    near(reset.h * height, original.h)
+    assert.equal(reset.trim, undefined)
+  }
+})
+
+test('photo fields reject invalid data, empty crops and zero-length fades', () => {
+  const image = { id: 'img', kind: 'image', photo: 'data:image/jpeg;base64,AAAA' }
+  const trim = { left: 0.2, right: 0.1, top: 0.1, bottom: 0.25 }
+  const feather = { x: 0, y: 0.2, toX: 0.6, toY: 0.4, strength: 0.66 }
+  const good = (props) => validLayers({ layers: [{ ...image, trim, feather, ...props }] })
+  assert.ok(good({}))
+  for (const props of [
+    { trim: { ...trim, top: -0.1 } }, { trim: { ...trim, right: 0.8 } },
+    { feather: { ...feather, strength: 1.1 } }, { feather: { ...feather, toY: Infinity } },
+    { feather: { ...feather, toX: 0, toY: 0.2 } }, { kind: 'box', photo: undefined },
+  ]) assert.equal(good(props), false)
+  const clipped = trimSide(make('image'), 'left', 1, width, height)
+  assert.ok(clipped.w >= 0.01)
+  assert.ok(good(clipped))
 })

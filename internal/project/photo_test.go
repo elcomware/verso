@@ -1,0 +1,49 @@
+package project
+
+import (
+	"encoding/json"
+	"reflect"
+	"testing"
+)
+
+func TestPhotoTrimAndFeather(t *testing.T) {
+	doc := designFixture(t)
+	photo := Layer{
+		ID: "portrait", Kind: "image", Photo: "data:image/jpeg;base64,AAAA",
+		Trim:    &PhotoTrim{Top: .12, Right: .25, Bottom: .07, Left: .18},
+		Feather: &PhotoFeather{X: 0, Y: .15, ToX: .9, ToY: .7, Strength: .6},
+	}
+	doc.Pages[0].Layers = []Layer{photo}
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	portable, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var imported Project
+	if err = json.Unmarshal(portable, &imported); err != nil {
+		t.Fatal(err)
+	}
+	if err = imported.Validate(); err != nil || !reflect.DeepEqual(imported, doc) {
+		t.Fatalf("photo round trip: %v", err)
+	}
+	for name, change := range map[string]func(*Layer){
+		"collapsed width":  func(l *Layer) { l.Trim = &PhotoTrim{Left: .45, Right: .55} },
+		"collapsed height": func(l *Layer) { l.Trim = &PhotoTrim{Bottom: .5, Top: .49} },
+		"negative trim":    func(l *Layer) { l.Trim = &PhotoTrim{Bottom: -.1} },
+		"zero length":      func(l *Layer) { l.Feather = &PhotoFeather{Strength: .9} },
+		"off image":        func(l *Layer) { l.Feather = &PhotoFeather{ToY: 1.1} },
+		"excess strength":  func(l *Layer) { l.Feather = &PhotoFeather{Strength: 1.1, ToX: .4} },
+		"non-photo":        func(l *Layer) { l.Photo = ""; l.Kind = "box" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			invalid := photo
+			change(&invalid)
+			doc.Pages[0].Layers[0] = invalid
+			if doc.Validate() == nil {
+				t.Fatal("accepted invalid photo edit")
+			}
+		})
+	}
+}

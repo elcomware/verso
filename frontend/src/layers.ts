@@ -2,6 +2,9 @@ import type { Page, Locale } from './model.ts'
 export type Field = 'label' | 'title' | 'body' | 'footer'
 export type Emphasis = { bold?: boolean; italic?: boolean; underline?: boolean; ink?: string }
 export type Span = Emphasis & { from: number; to: number }
+// Fractions of the untrimmed image frame. Cropping never rewrites its pixels.
+export type PhotoTrim = { left: number; top: number; right: number; bottom: number }
+export type PhotoFeather = { x: number; y: number; toX: number; toY: number; strength: number }
 export type Layer = Emphasis & {
   id: string
   kind: 'text' | 'box' | 'ellipse' | 'line' | 'image' | 'brand'
@@ -13,6 +16,8 @@ export type Layer = Emphasis & {
   en?: string
   fr?: string
   photo?: string
+  trim?: PhotoTrim
+  feather?: PhotoFeather
   cropX?: number
   cropY?: number
   zoom?: number
@@ -174,6 +179,18 @@ export function validLayers(p: Page) {
         : l.photo !== undefined
     )
       return false
+    const { trim, feather } = l
+    const fraction = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1
+    if (trim !== undefined && (
+      l.kind !== 'image' || !trim ||
+      ![trim.left, trim.top, trim.right, trim.bottom].every(fraction) ||
+      trim.left + trim.right > 0.98 || trim.top + trim.bottom > 0.98
+    )) return false
+    if (feather !== undefined && (
+      l.kind !== 'image' || !feather ||
+      ![feather.x, feather.y, feather.toX, feather.toY, feather.strength].every(fraction) ||
+      (feather.x === feather.toX && feather.y === feather.toY)
+    )) return false
     if (
       (l.align && !['left', 'center', 'right'].includes(l.align)) ||
       (l.face &&

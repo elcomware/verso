@@ -1,6 +1,7 @@
 import { readable, mix } from './brand'
 import { formats, accents, type Page, type Format, type Locale } from './model'
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from './layers'
+import { photoFrame } from './geometry'
 type Ctx = CanvasRenderingContext2D
 type Part = Emphasis & { value: string; width: number }
 type Row = { parts: Part[]; width: number }
@@ -241,20 +242,7 @@ export async function drawScene(
       }
     } else if (l.kind === 'image' && l.photo) {
       const img = await load(l.photo)
-      const scale = Math.max(w / img.width, h / img.height) * (l.zoom ?? 1) * (1 + scene.motion * 0.035)
-      const sw = w / scale,
-        sh = h / scale
-      c.drawImage(
-        img,
-        (img.width - sw) * (l.cropX ?? 0.5),
-        (img.height - sh) * (l.cropY ?? 0.5),
-        sw,
-        sh,
-        0,
-        0,
-        w,
-        h,
-      )
+      drawPhoto(c, item, img, scene.motion)
     } else if (l.kind === 'ellipse') {
       c.beginPath()
       c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
@@ -290,4 +278,55 @@ export async function drawScene(
     } else c.fillRect(0, 0, w, h)
     c.restore()
   }
+}
+
+
+// The scratch surface contains only this photo, so destination-in never
+// changes previous layers. Size it for the actual preview or export, not the
+// untrimmed source. Rendering is synchronous between acquiring and drawing it.
+let scratch: HTMLCanvasElement
+function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
+  const { l, w, h } = it
+  const frame = photoFrame(it)
+  const scale = Math.max(frame.width / img.width, frame.height / img.height)
+    * (l.zoom ?? 1) * (1 + motion * 0.035)
+  const sx = (img.width - frame.width / scale) * (l.cropX ?? 0.5) + frame.x / scale
+  const sy = (img.height - frame.height / scale) * (l.cropY ?? 0.5) + frame.y / scale
+  const f = l.feather
+  if (!f?.strength) {
+    c.drawImage(img, sx, sy, w / scale, h / scale, 0, 0, w, h)
+    return
+  }
+  // Align scratch pixels with the destination, even for fractional frames.
+  // This avoids a second interpolation pass on the fully opaque region.
+  const { a, b, c: skew, d, e, f: ty } = c.getTransform()
+  const x = Math.max(0, Math.floor(e + Math.min(0, a * w) + Math.min(0, skew * h)))
+  const y = Math.max(0, Math.floor(ty + Math.min(0, b * w) + Math.min(0, d * h)))
+  const right = Math.ceil(e + Math.max(0, a * w) + Math.max(0, skew * h))
+  const bottom = Math.ceil(ty + Math.max(0, b * w) + Math.max(0, d * h))
+  const pw = Math.min(c.canvas.width, right) - x
+  const ph = Math.min(c.canvas.height, bottom) - y
+  if (pw <= 0 || ph <= 0) return
+  scratch ??= document.createElement('canvas')
+  if (scratch.width !== pw) scratch.width = pw
+  if (scratch.height !== ph) scratch.height = ph
+  const mask = scratch.getContext('2d')!
+  mask.clearRect(0, 0, pw, ph)
+  mask.save()
+  mask.setTransform(a, b, skew, d, e - x, ty - y)
+  mask.drawImage(img, sx, sy, w / scale, h / scale, 0, 0, w, h)
+  const fade = mask.createLinearGradient(
+    f.x * frame.width - frame.x, f.y * frame.height - frame.y,
+    f.toX * frame.width - frame.x, f.toY * frame.height - frame.y,
+  )
+  fade.addColorStop(0, 'rgba(0,0,0,' + (1 - f.strength) + ')')
+  fade.addColorStop(1, '#000')
+  mask.globalCompositeOperation = 'destination-in'
+  mask.fillStyle = fade
+  mask.fillRect(0, 0, w, h)
+  mask.restore()
+  c.save()
+  c.resetTransform()
+  c.drawImage(scratch, x, y)
+  c.restore()
 }

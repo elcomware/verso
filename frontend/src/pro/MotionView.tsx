@@ -1,3 +1,4 @@
+import { pageForSize, sharedPatch } from '../copyVariants'
 import {usePolicy} from '../Policy'
 import { StepControl } from './StepControl'
 import { CaptionEditor } from './CaptionEditor'
@@ -481,8 +482,8 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     }
   }
   const titles = useMemo(
-    () => new Map(p.pages.map((g) => [g.id, sceneTitle(g, p.locale)])),
-    [p.pages, p.locale],
+    () => new Map(p.pages.map((g) => [g.id, sceneTitle(pageForSize(g, p.format), p.locale)])),
+    [p.pages, p.locale, p.format],
   )
   const title = (g: Page) => titles.get(g.id) || ''
   const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
@@ -890,7 +891,8 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                 <strong>CC</strong> Timed captions <span>{track?.cues.length || ''}</span>
               </button>
               </div>
-              <MotionText key={pg.id} page={pg} locale={p.locale} apply={updateScene} />
+              <MotionText key={pg.id} master={pg} format={p.format} page={pageForSize(pg, p.format)} locale={p.locale}
+                apply={(next,group) => updateScene(sharedPatch(pg,p.format,next),group)} />
             </>
           ) : tab === 'Motion' ? (
             <>
@@ -1139,7 +1141,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                       {m.source && <option value="">{p.locale === 'fr' ? 'Tous les calques' : 'All layers'}</option>}
                       {timedLayers.map((l, n) => (
                         <option value={l.id} key={l.id}>
-                          {n + 1} · {l.name || (l.kind === 'text' && content(pg, l, p.locale).slice(0, 32)) || l.kind}
+                          {n + 1} · {l.name || (l.kind === 'text' && content(pageForSize(pg,p.format), l, p.locale).slice(0, 32)) || l.kind}
                         </option>
                       ))}
                     </select>

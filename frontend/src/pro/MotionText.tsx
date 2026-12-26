@@ -1,7 +1,8 @@
+import { CopyScope } from './CopyScope'
 import { useRef, useState } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline } from 'lucide-react'
 import { content, mark, revise, stack, update, type Layer } from '../layers'
-import { id, type Locale, type Page } from '../model'
+import { id, type Locale, type Page, type Format } from '../model'
 import { Tool } from './CanvasView'
 
 function visibleText(page: Page) {
@@ -24,10 +25,14 @@ export function sceneTitle(page: Page, locale: Locale) {
 // Edit the same text layers as Canvas so existing styles, translations and
 // undo history survive a round trip between the two views.
 export function MotionText({
+  master,
+  format,
   page,
   locale,
   apply,
 }: {
+  master: Page
+  format: Format
   page: Page
   locale: Locale
   apply: (next: Partial<Page>, group?: symbol) => void
@@ -75,6 +80,9 @@ export function MotionText({
               </option>
             ))}
           </select>
+          {layer.field && !layer.locked && (
+            <CopyScope page={master} format={format} lang={locale} field={layer.field} change={apply} />
+          )}
           <textarea
             key={layer.id}
             aria-label="Scene text"

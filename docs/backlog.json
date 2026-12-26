@@ -475,8 +475,9 @@
       "points": 5,
       "dependencies": "EW-012, EW-018",
       "acceptance": "Changing a master headline updates two linked sizes. A local French edit survives. Resetting its override restores the linked value.",
-      "status": "Backlog",
-      "evidence": "No linked campaign master or locale-specific size overrides with reset."
+      "status": "Done",
+      "evidence": "Two sizes followed a shared French headline while Story kept its own French copy and English remained independent. Checked typed rich text, linked reset and undo, reload, Video, size-specific ZIP captions, alt text and rendered pixels. On downgrade existing overrides can reset but new ones cannot be created.",
+      "verification": "copy_variants_test.go, copyVariants.test.mjs, copy-variants.e2e.mjs, carousel.e2e.mjs"
     },
     {
       "id": "EW-022",
@@ -530,8 +531,9 @@
       "points": 3,
       "dependencies": "EW-024",
       "acceptance": "Queue three sizes, cancel one and retry one failed job without duplicates. WebP is available for web use and marked where a channel needs JPEG.",
-      "status": "Backlog",
-      "evidence": "WebP export exists. Add three-size jobs, cancellation, isolated retry and channel guidance."
+      "status": "Done",
+      "evidence": "Queued three WebP sizes, cancelled one, simulated one encoder failure, retried just that job, decoded two distinct ZIP entries and exercised single-image save. Checked French and English JPEG guidance, plan restrictions and four responsive widths. Physical share sheets remain unverified.",
+      "verification": "imageQueue.test.mjs, export-queue.e2e.mjs, custom-size.e2e.mjs, access.e2e.mjs"
     },
     {
       "id": "EW-026",
@@ -2188,13 +2190,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 59,
+        "Backlog": 57,
         "Active": 0,
         "Review": 7,
         "Blocked": 9,
-        "Done": 60
+        "Done": 62
       },
-      "donePoints": 256
+      "donePoints": 264
     },
     "beforeLinux": {
       "sprints": 27,

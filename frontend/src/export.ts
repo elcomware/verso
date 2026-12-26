@@ -1,3 +1,4 @@
+import { copyForSize } from './copyVariants'
 import { ruleFor, targetOf } from './placement'
 import { frameClock, layersAt } from './timing'
 import { prepareMarks } from './legacyMarks'
@@ -101,21 +102,33 @@ async function video(p: Project, progress: (t: string) => void) {
     if (encoder.state !== 'closed') encoder.close()
   }
 }
+function fileStem(p: Project) {
+  const title = p.name.trim().replace(/[^a-z0-9-]+/gi, '-').slice(0, 65) || 'studio'
+  return [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
+}
+
+export async function imageFile(p: Project, selected: number, kind: string) {
+  if (!['png', 'jpg', 'webp'].includes(kind)) throw Error('Unsupported image format.')
+  const cv = await frame(await prepareMarks(p, selected), selected)
+  const blob = await renderBlob(cv, 'image/' + (kind === 'jpg' ? 'jpeg' : kind))
+  const filename = fileStem(p) + '-' + String(selected + 1).padStart(2, '0') + '.' + kind
+  return { blob, filename }
+}
+
 export async function deliver(
   p: Project,
   selected: number,
   kind: string,
   progress: (t: string) => void,
 ) {
-  if (kind !== 'json') p = await prepareMarks(p, ['zip', 'pdf', 'mp4'].includes(kind) ? undefined : selected)
-  const title =
-    p.name
-      .trim()
-      .replace(/[^a-z0-9-]+/gi, '-')
-      .slice(0, 65) || 'studio'
-  const stem = [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
+  if (!['zip', 'pdf', 'mp4', 'json'].includes(kind)) {
+    const file = await imageFile(p, selected, kind)
+    return saveBlob(file.blob, file.filename)
+  }
+  if (kind !== 'json') p = await prepareMarks(p)
+  const stem = fileStem(p)
   let blob: Blob
-  let filename = stem + '.' + kind
+  const filename = stem + '.' + kind
   if (kind === 'json') blob = new Blob([JSON.stringify(p)], { type: 'application/json' })
   else if (kind === 'zip') {
     const { zipSync, strToU8 } = await import('fflate')
@@ -123,7 +136,7 @@ export async function deliver(
     const pages = []
     for (let i = 0; i < p.pages.length; i++) {
       progress('Preparing page ' + (i + 1) + ' of ' + p.pages.length)
-      const item = p.pages[i][p.locale],
+      const item = copyForSize(p.pages[i], p.format, p.locale),
         name = String(i + 1).padStart(2, '0')
       const canvas = await frame(p, i)
       const jpeg = name + '.jpg',
@@ -161,11 +174,6 @@ export async function deliver(
       page.drawImage(image, { x: 0, y: 0, width: cv.width, height: cv.height })
     }
     blob = new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' })
-  } else if (kind === 'mp4') blob = await video(p, progress)
-  else {
-    const cv = await frame(p, selected)
-    blob = await renderBlob(cv, 'image/' + (kind === 'jpg' ? 'jpeg' : kind))
-    filename = stem + '-' + String(selected + 1).padStart(2, '0') + '.' + kind
-  }
+  } else blob = await video(p, progress)
   return saveBlob(blob, filename)
 }

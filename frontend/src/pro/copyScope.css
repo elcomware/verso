@@ -1,0 +1,47 @@
+.pe-root.pe-root button.copy-scope,
+.tool-sheet button.copy-scope {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  text-align: left;
+  color: #224e41;
+  background: #ecf4ef;
+  padding: 6px 10px;
+  width: 100%;
+  border: 1px solid #d5e5dc;
+  border-radius: 7px;
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+}
+.pe-root.pe-root button.copy-scope[data-local='true'],
+.tool-sheet button.copy-scope[data-local='true'] {
+  background: #fbf1e2;
+  color: #794413;
+  border-color: #f2dbbf;
+}
+.copy-scope svg {
+  flex: none;
+}
+.copy-scope span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.pe-root button.copy-scope small,
+.tool-sheet button.copy-scope small {
+  color: inherit;
+  font:
+    500 11px/1.25 Inter,
+    sans-serif;
+}
+button.copy-scope b {
+  font:
+    650 13px/1.25 DM,
+    sans-serif;
+}
+.pe-root.pe-root button.copy-scope:hover:enabled,
+.tool-sheet button.copy-scope:hover:enabled {
+  border-color: currentColor;
+}

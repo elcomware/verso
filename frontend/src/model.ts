@@ -1,3 +1,4 @@
+import { validCopyOverrides, type CopyOverrides } from './copyVariants.ts'
 import { validFormat, type Format } from './formats.ts'
 export { formats, formatInfo, type Format } from './formats.ts'
 import { validTrack, type Captions } from './captions.ts'
@@ -15,6 +16,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  copyOverrides?: CopyOverrides
   edition?: string
   ownTheme?: boolean
   brand?: Brand
@@ -238,6 +240,7 @@ export function importProject(text: string): Project {
     // explicit value for normal validation, including invalid zeros.
     if (p.schema === 1 && pg.duration === undefined) pg.duration = 5
     if (
+      (pg.copyOverrides !== undefined && (p.schema !== 2 || !validCopyOverrides(pg.copyOverrides))) ||
       (pg.ownTheme !== undefined && typeof pg.ownTheme !== 'boolean') ||
       (pg.fill !== undefined && (typeof pg.fill !== 'string' || !/^#[a-f0-9]{6}$/i.test(pg.fill))) ||
       (pg.brand !== undefined && !validBrand(pg.brand)) ||

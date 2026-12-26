@@ -27,6 +27,8 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	CopyOverrides CopyOverrides `json:"copyOverrides,omitempty"`
+
 	Artwork    *Artwork    `json:"artwork,omitempty"`
 	OwnTheme   bool        `json:"ownTheme,omitempty"`
 	Edition    string      `json:"edition,omitempty"`
@@ -100,6 +102,9 @@ func (p Project) Validate() error {
 			return ErrInvalid
 		}
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
+			return ErrInvalid
+		}
+		if v.CopyOverrides != nil && (p.Schema != 2 || !v.CopyOverrides.valid()) {
 			return ErrInvalid
 		}
 		if v.Artwork != nil && (p.Schema != 2 || !v.Artwork.valid()) {

@@ -1,3 +1,5 @@
+import { addCredit, copyForSize, sharedPatch } from './copyVariants'
+import { CopyScope } from './pro/CopyScope'
 import { needsMark, legacyMark, markNotice } from './legacyMarks'
 import { editorialNotice, reflowEditorial } from './pro/EditorialData'
 import { PageLayouts } from './pro/PageLayouts'
@@ -7,7 +9,7 @@ import { PaintField } from './pro/PaintField'
 import { contrast, neutral, withBrand, type Brand } from './brand'
 import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from './Billing'
-import { revise, stack } from './layers'
+import { stack } from './layers'
 import WindowControls from './WindowControls'
 import { desktop, desktopWindow, native } from './platform'
 import { createRoot } from 'react-dom/client'
@@ -35,13 +37,13 @@ import {
   type Project,
   type Summary,
   type Page,
-  type Copy as Text,
   type Platform,
   type Format,
   type Locale,
 } from './model'
 import { photo } from './render'
 import { deliver, jpeg } from './export'
+import { ExportQueue, WebHint } from './ExportQueue'
 import { request, useProjects } from './project'
 import Planner, { useDueReminders } from './Planner'
 import './style.css'
@@ -171,7 +173,7 @@ function Studio() {
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
     lang = p.locale,
-    copy = pg[lang],
+    copy = copyForSize(pg, p.format, lang),
     fmt = formatInfo(p.format)
   const opened = useRef('')
   useEffect(() => {
@@ -228,12 +230,8 @@ function Studio() {
   }, [ready, view, p.id, pg.id, pg.logo, pg.light, !!pg.brand, lang])
   const change = (patch: Partial<Page>, record = true, group?: symbol) =>
     edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
-  const write = (k: keyof Text, v: string) => {
-    const layer = stack(pg).find((l) => l.field === k)
-    if (layer?.locked) return notify('Unlock this text in Layers first.')
-    if (layer) change(revise(pg, layer, lang, v))
-    else change({ [lang]: { ...copy, [k]: v } })
-  }
+  const write = (k: 'caption' | 'alt', v: string) =>
+    change(sharedPatch(pg, p.format, { [lang]: { ...copy, [k]: v } }))
   const [target, setTarget] = useState<Target | null>(null)
   // The preview stays outside the saved project and undo stack. Always reflow
   // from the original so exploring several sizes cannot accumulate changes.
@@ -352,7 +350,7 @@ function Studio() {
       loading('')
     }
   }
-  function field(k: keyof Text, label: string, rows = 1) {
+  function field(k: 'caption' | 'alt', label: string, rows = 1) {
     const props = {
       'aria-label': label,
       value: copy[k],
@@ -361,10 +359,13 @@ function Studio() {
         write(k, e.target.value),
     }
     return (
-      <label className="field">
-        {label}
-        {rows === 1 ? <input {...props} /> : <textarea {...props} rows={rows} />}
-      </label>
+      <>
+        <label className="field">
+          {label}
+          {rows === 1 ? <input {...props} /> : <textarea {...props} rows={rows} />}
+        </label>
+        <CopyScope page={pg} format={p.format} lang={lang} field={k} change={change} />
+      </>
     )
   }
   // Some templates use editable cover layers above the page background.
@@ -759,11 +760,7 @@ function Studio() {
           stockCredit.current = null
           const add = (value: string) =>
             value.includes(credit) ? value : [value, credit].filter(Boolean).join('\n\n')
-          return {
-            ...page,
-            en: { ...page.en, caption: add(page.en.caption) },
-            fr: { ...page.fr, caption: add(page.fr.caption) },
-          }
+          return addCredit(page, add)
         }),
       }
     }
@@ -919,7 +916,9 @@ function Studio() {
                   </small>
                 </button>
               ))}
+              <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
             </div>
+            {mode === 'webp' && <WebHint project={p} />}
             {error && <p role="alert">{error}</p>}
             <button className="gold lineBtn" disabled={!!busy} onClick={download}>
               {busy ? <LoaderCircle /> : <FileDown />}

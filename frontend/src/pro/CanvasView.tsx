@@ -1,3 +1,5 @@
+import { pageForSize, sharedPatch } from '../copyVariants'
+import { CopyScope } from './CopyScope'
 import {usePolicy} from '../Policy'
 import { TypeWarning, GlyphHelp } from './TypeWarning'
 import { BrandChecks } from './BrandChecks'
@@ -10,7 +12,7 @@ import { PhotoControls, FeatherAction } from './PhotoControls'
 import { ProjectSync } from './ProjectSync'
 import { Cloud } from 'lucide-react'
 import { PaintField } from './PaintField'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AlignStartHorizontal,
   AlignCenterHorizontal,
@@ -540,7 +542,8 @@ function Inspector({
   const it = a.item,
     { w, h } = a.scene,
     [pw, ph] = formatInfo(x.p.format)
-  const pg = x.p.pages[x.i] || x.p.pages[0]
+  const master = x.p.pages[x.i] || x.p.pages[0]
+  const pg = pageForSize(master, x.p.format)
   if (!it)
     return (
       <div className="pe-inspect">
@@ -586,6 +589,7 @@ function Inspector({
           )}
         </Section>
         <Section title="Copy">
+          <CopyScope page={master} format={x.p.format} lang={x.p.locale} field="caption" change={change} />
           <textarea
             rows={5}
             aria-label="Caption"
@@ -630,6 +634,7 @@ function Inspector({
       )}
       <fieldset disabled={l.locked}>
         <GlyphHelp item={it} change={a.patch} />
+        {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
         <Section title="Position">
           <div className="pe-align">
             {[
@@ -853,7 +858,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const rights=usePolicy()
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
-    pg = p.pages[i]
+    master = p.pages[i]
+  const pg = useMemo(() => pageForSize(master, p.format), [master, p.format])
   const [pw, ph] = formatInfo(p.format),
     ratio = pw / ph
   const [docked, dock] = useState(innerWidth <= 1100)
@@ -880,7 +886,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const cv = useRef<HTMLCanvasElement>(null),
     stage = useRef<HTMLDivElement>(null)
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
-    edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...d } : g)) }, remember, group)
+    edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, d) } : g)) }, remember, group)
   const a = useCanvas({
     p: pg,
     lang: p.locale,
@@ -981,7 +987,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           : 'Free designs support five pages.',
       )
     const pages = p.pages.slice()
-    pages.splice(i + 1, 0, copy ? clonePage(pg) : blankPage(pg.brand))
+    pages.splice(i + 1, 0, copy ? clonePage(master) : blankPage(pg.brand))
     edit({ pages })
     select(i + 1)
   }

@@ -1,3 +1,4 @@
+import { pageForSize } from './copyVariants'
 import { layoutFormat } from './formats'
 import { readable, mix } from './brand'
 import { formatInfo, accents, type Page, type Format, type Locale } from './model'
@@ -92,6 +93,7 @@ function typeset(item: Item, lang: Locale, banner: boolean) {
   item.h = item.rows.length * item.size * item.leading
 }
 export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
+  p = pageForSize(p, format)
   const [width, height] = formatInfo(format),
     w = 1080,
     h = (height * w) / width,

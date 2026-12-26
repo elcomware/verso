@@ -787,3 +787,101 @@
     height: 78px;
   }
 }
+
+/* Keep the same tool order in the mobile drawer and on the desktop. */
+.ss .studio-menu {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  flex-direction: column;
+  scrollbar-gutter: stable;
+}
+.ss .studio-menu .steam {
+  margin: 16px 14px 12px;
+  padding: 10px 12px;
+  min-height: 55px;
+}
+.ss .studio-menu .steam span,
+.ss .sprofile span {
+  display: block;
+}
+.ss .studio-menu .steam strong,
+.ss .sprofile strong,
+.ss .studio-menu .snav span,
+.ss .ws-crumb {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.ss .ws-crumb {
+  max-width: 152px;
+}
+.ss .studio-menu .steam svg,
+.ss .sprofile > svg {
+  color: #656666;
+}
+.ss .studio-menu .slabel {
+  margin: 17px 0 4px 26px;
+  min-height: 18px;
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+}
+.ss .studio-menu .snav {
+  height: clamp(33px, 4.2vh, 40px);
+  font-size: 14px;
+  margin: 0 10px 1px 14px;
+  gap: 12px;
+}
+.ss .studio-menu .snav svg {
+  stroke-width: 1.6;
+}
+.ss .studio-utilities {
+  display: flex;
+  flex-direction: column;
+  padding-top: 16px;
+  padding-bottom: 9px;
+}
+.ss button.sprofile {
+  height: 69px;
+  margin: 0;
+  border-radius: 0;
+  padding: 13px 22px;
+}
+.ss .sprofile small {
+  color: var(--sub);
+  font: 12px DM;
+}
+@media (max-height: 820px) {
+  .ss .studio-menu .slabel {
+    margin-top: 12px;
+  }
+  .ss .studio-menu .steam {
+    margin-top: 9px;
+    margin-bottom: 7px;
+    min-height: 48px;
+    padding-block: 6px;
+  }
+  .ss .studio-utilities {
+    padding-top: 10px;
+  }
+  .ss button.sprofile {
+    height: 58px;
+  }
+  .ss .studio-menu .snav {
+    height: 32px;
+  }
+}
+@media (max-width: 950px) {
+  .ss .studio-menu .snav {
+    min-height: 39px;
+  }
+  .ss-side .slogo {
+    height: 54px;
+  }
+  .ss .sprofile small {
+    display: block;
+  }
+}

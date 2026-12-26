@@ -39,7 +39,7 @@ export function useAccess() {
         } catch {
           set((current) => ({
             ...current,
-            error: 'Could not save this project. Resolve the save error before switching workspaces.',
+            error: 'Could not save this project. Resolve the save error before changing accounts.',
           }))
           return false
         }
@@ -236,8 +236,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             </form>
           )}
           <small>
-            One subscription works on desktop, web and mobile. Projects stay on this device in
-            separate guest and account workspaces.
+            Your account carries your plan across devices. Projects stay on this device.
+            Guest projects stay separate from signed-in projects.
           </small>
         </section>
       )}

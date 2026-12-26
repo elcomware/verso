@@ -13,7 +13,8 @@ import {
   Film,
   Fullscreen,
   Images,
-  LayoutTemplate,
+  Globe2,
+  Ellipsis,
   Maximize,
   Minus,
   MousePointer2,
@@ -50,7 +51,8 @@ import './motionAudio.css'
 
 const timer = (t: number) =>
   String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
-const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
+const pic = (g: Page) =>
+  stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
 const describe = (g: Page, n: number) =>
   String(n + 1).padStart(2, '0') +
   ' • ' +
@@ -142,7 +144,11 @@ export function MotionView(x: EditorProps) {
       span = duration * sound.buffer.sampleRate
     return Array.from({ length: 400 }, (_, j) => {
       let peak = 0
-      for (let n = Math.floor((j * span) / 400); n < Math.min(data.length, ((j + 1) * span) / 400); n += 12)
+      for (
+        let n = Math.floor((j * span) / 400);
+        n < Math.min(data.length, ((j + 1) * span) / 400);
+        n += 12
+      )
         peak = Math.max(peak, Math.abs(data[n]))
       return peak
     })
@@ -228,7 +234,11 @@ export function MotionView(x: EditorProps) {
   }
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
-      if (dialog || !(e.target instanceof HTMLElement) || e.target.closest('input,button,textarea,select,dialog'))
+      if (
+        dialog ||
+        !(e.target instanceof HTMLElement) ||
+        e.target.closest('input,button,textarea,select,dialog')
+      )
         return
       if (e.key === ' ') {
         e.preventDefault()
@@ -252,7 +262,8 @@ export function MotionView(x: EditorProps) {
   function split() {
     if (p.pages.length >= (x.pro ? 20 : 5)) return notify('Scene limit reached.')
     const span = Math.round(offset)
-    if (span < 1 || span >= pg.duration) return notify('Move the playhead at least one second inside the clip.')
+    if (span < 1 || span >= pg.duration)
+      return notify('Move the playhead at least one second inside the clip.')
     const pages = p.pages.slice(),
       right = { ...clonePage(pg), duration: pg.duration - span }
     pages.splice(i, 1, { ...pg, duration: span }, right)
@@ -301,7 +312,8 @@ export function MotionView(x: EditorProps) {
       notify(e instanceof Error ? e.message : 'Cannot import media.')
     }
   }
-  const title = (g: Page) => g[p.locale].title || stack(g).find((l) => l.kind === 'text')?.[p.locale] || ''
+  const title = (g: Page) =>
+    g[p.locale].title || stack(g).find((l) => l.kind === 'text')?.[p.locale] || ''
   const audio = () => {
     play(false)
     open('Audio')
@@ -342,21 +354,26 @@ export function MotionView(x: EditorProps) {
           : 'Included in MP4'
         : 'Import or add ocean ambience'
 
+  const newImageScene = (url: string) => {
+    switchBin('Project')
+    query('')
+    insert({ ...blankPage(pg.brand), picture: url, shade: 0 })
+  }
+  const browseImages = (online: boolean) => {
+    if (p.pages.length >= (x.pro ? 20 : 5)) return notify('Scene limit reached.')
+    play(false)
+    if (online) x.onlineImage(newImageScene)
+    else x.media(newImageScene)
+  }
   const actions: RailAction[] = [
-    [
-      'Media',
-      Images,
-      () => {
-        switchBin('Project')
-        open('Video')
-      },
-    ],
-    ['Text', Type, () => (x.canvas ? x.canvas() : x.advanced('Text'))],
+    ['Library', Images, () => browseImages(false), 'Media library'],
+    ['Free images', Globe2, () => browseImages(true), 'Find free images'],
+    ['Text', Type, () => x.canvas()],
     ['Audio', AudioLines, () => open('Audio')],
     ['Effects', Sparkles, () => open('Motion')],
-    ['Cuts', Blend, split],
-    ['Brand', SwatchBook, () => x.advanced('Brand')],
-    ['More', LayoutTemplate, () => show('Clip tools')],
+    ['Split', Scissors, split],
+    ['Brand', SwatchBook, () => x.openTool('Brand')],
+    ['More', Ellipsis, () => show('Clip tools')],
   ]
   const tick = duration <= 18 ? 1 : duration <= 50 ? 5 : 10
   const keyNow = m.keys.findIndex((k) => Math.abs(k.time - offset) < 0.05)
@@ -409,7 +426,11 @@ export function MotionView(x: EditorProps) {
       />
 
       <div className="pe-work">
-        <Rail items={actions} active={tab === 'Audio' ? 'Audio' : 'Media'} help={() => show('Clip tools')} />
+        <Rail
+          items={actions}
+          active={tab === 'Audio' ? 'Audio' : tab === 'Motion' ? 'Effects' : ''}
+          help={() => show('Help & shortcuts')}
+        />
         <div className="pm-bin">
           <div className="pe-row">
             <b>Media</b>
@@ -419,14 +440,14 @@ export function MotionView(x: EditorProps) {
             </Tool>
           </div>
           <div className="pm-tabs">
-            {['Project', 'Stock', 'Saved'].map((n) => (
+            {['Project', 'Built-in'].map((n) => (
               <Tool
                 title={n}
                 active={bin === n}
                 key={n}
                 run={() => {
                   switchBin(n)
-                  if (n === 'Saved') x.media((url) => insert({ ...blankPage(pg.brand), picture: url, shade: 0 }))
+                  query('')
                 }}
               >
                 {n}
@@ -438,7 +459,7 @@ export function MotionView(x: EditorProps) {
             <input
               type="search"
               value={search}
-              placeholder="Search clips"
+              placeholder={bin === 'Project' ? 'Search clips' : 'Search built-in images'}
               onChange={(e) => query(e.target.value)}
             />
           </label>
@@ -577,7 +598,9 @@ export function MotionView(x: EditorProps) {
                   change={(scale) =>
                     patch({
                       scale,
-                      ...(keyNow >= 0 ? { keys: m.keys.map((k, j) => (j === keyNow ? { ...k, scale } : k)) } : {}),
+                      ...(keyNow >= 0
+                        ? { keys: m.keys.map((k, j) => (j === keyNow ? { ...k, scale } : k)) }
+                        : {}),
                     })
                   }
                   unit="%"
@@ -620,7 +643,9 @@ export function MotionView(x: EditorProps) {
                 <span />
                 <Tool
                   title="Previous keyframe"
-                  run={() => seek(starts[i] + (m.keys.filter((k) => k.time < offset - 0.05).at(-1)?.time || 0))}
+                  run={() =>
+                    seek(starts[i] + (m.keys.filter((k) => k.time < offset - 0.05).at(-1)?.time || 0))
+                  }
                   icon={ChevronLeft}
                 />
                 <Tool
@@ -631,7 +656,9 @@ export function MotionView(x: EditorProps) {
                 />
                 <Tool
                   title="Next keyframe"
-                  run={() => seek(starts[i] + (m.keys.find((k) => k.time > offset + 0.05)?.time ?? pg.duration))}
+                  run={() =>
+                    seek(starts[i] + (m.keys.find((k) => k.time > offset + 0.05)?.time ?? pg.duration))
+                  }
                   icon={ChevronRight}
                 />
               </div>
@@ -676,8 +703,8 @@ export function MotionView(x: EditorProps) {
                 </>
               )}
               <small>
-                Audio starts at 0:00, ends at the last scene and stays local to this device. Shorter tracks play
-                once.
+                Audio starts at 0:00, ends at the last scene and stays local to this device. Shorter
+                tracks play once.
               </small>
               {failure && <small role="alert">{failure}</small>}
               {(sound || failure) && (
@@ -699,7 +726,9 @@ export function MotionView(x: EditorProps) {
                 n={pg.duration}
                 min={1}
                 max={15}
-                change={(duration) => edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, duration } : g)) })}
+                change={(duration) =>
+                  edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, duration } : g)) })
+                }
                 unit=" s"
               />
               {m.video && (
@@ -716,10 +745,10 @@ export function MotionView(x: EditorProps) {
               <Tool title="Split at playhead" icon={Scissors} run={split}>
                 Split at playhead
               </Tool>
-              <button onClick={() => (x.canvas ? x.canvas() : x.advanced('Text'))}>Edit text and layers</button>
+              <button onClick={() => x.canvas()}>Edit text and layers</button>
               <small>
-                Imported video and animation settings are stored on this device. Editable JSON includes poster
-                frames only.
+                Imported video and animation settings are stored on this device. Editable JSON includes
+                poster frames only.
               </small>
             </div>
           )}
@@ -728,14 +757,24 @@ export function MotionView(x: EditorProps) {
       <div className="pm-timeline">
         <div className="pm-controls">
           <div className="pe-row">
-            <Tool title="Split clip" icon={Scissors} run={split} disabled={p.pages.length >= (x.pro ? 20 : 5)} />
+            <Tool
+              title="Split clip"
+              icon={Scissors}
+              run={split}
+              disabled={p.pages.length >= (x.pro ? 20 : 5)}
+            />
             <Tool title="Duplicate clip" icon={CopyPlus} run={() => insert(clonePage(pg), m)} />
             <Tool title="Delete clip" icon={Trash2} run={remove} disabled={p.pages.length === 1} />
             <Tool title="Add clip" icon={Plus} run={() => fileInput.current?.click()} />
           </div>
           <div className="pe-row">
             <Tool title="Previous clip" icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
-            <Tool title={playing ? 'Pause' : 'Play'} icon={playing ? Pause : Play} kind="black" run={toggle} />
+            <Tool
+              title={playing ? 'Pause' : 'Play'}
+              icon={playing ? Pause : Play}
+              kind="black"
+              run={toggle}
+            />
             <Tool title="Next clip" icon={SkipForward} run={() => seek(starts[i + 1] ?? duration)} />
             <i className="pe-sep" />
             <code>
@@ -852,7 +891,11 @@ export function MotionView(x: EditorProps) {
                 <AudioLines />
                 {sound?.file.name || 'Add audio'}
                 {wave.length > 0 && (
-                  <svg style={{ opacity: muted ? 0.3 : 1 }} viewBox="0 0 800 40" preserveAspectRatio="none">
+                  <svg
+                    style={{ opacity: muted ? 0.3 : 1 }}
+                    viewBox="0 0 800 40"
+                    preserveAspectRatio="none"
+                  >
                     <path
                       d={wave
                         .map((v, k) => 'M' + k * 2 + ' ' + (20 - v * 20) + 'v' + Math.max(1, v * 40))
@@ -890,39 +933,79 @@ export function MotionView(x: EditorProps) {
       ) : (
         dialog && (
           <Popup title={dialog} close={() => show('')}>
-            <p>
-              Import a short video or photo as a new scene. Select a clip to scrub. The space bar toggles playback.
-              Move the playhead between seconds to split a clip. Use a diamond to set the zoom scale at a keyframe.
-            </p>
-            <p>
-              Motion settings, clips and the soundtrack stay on this device. MP4 includes your visual effects and
-              the selected soundtrack. Video clips are imported without their embedded audio. Editable JSON
-              includes poster frames only.
-            </p>
-            <button
-              onClick={() => {
-                show('')
-                fileInput.current?.click()
-              }}
-            >
-              Import media
-            </button>
-            <button
-              onClick={() => {
-                show('')
-                open('Colour')
-              }}
-            >
-              Adjust colour
-            </button>
-            <button
-              onClick={() => {
-                show('')
-                x.canvas?.()
-              }}
-            >
-              Edit on canvas
-            </button>
+            {dialog === 'Help & shortcuts' ? (
+              <>
+                <p>
+                  Use Free images to add an online photo as a scene. Library opens built-in images and
+                  uploads. Import a short video or photo as a new scene. Select a clip to scrub. The
+                  space bar toggles playback. Move the playhead between seconds to split a clip. Use a
+                  diamond to set the zoom scale at a keyframe.
+                </p>
+                <p>
+                  Motion settings, clips and the soundtrack stay on this device. MP4 includes your visual
+                  effects and the selected soundtrack. Video clips are imported without their embedded
+                  audio. Editable JSON includes poster frames only.
+                </p>
+              </>
+            ) : (
+              <>
+                <button
+                  className="pe-mobile-action"
+                  onClick={() => {
+                    show('')
+                    play(false)
+                    x.openTool('Brand')
+                  }}
+                >
+                  Brand
+                </button>
+                <button
+                  className="pe-mobile-action"
+                  onClick={() => {
+                    show('')
+                    split()
+                  }}
+                >
+                  Split at playhead
+                </button>
+                <button className="pe-mobile-action" onClick={() => show('Help & shortcuts')}>
+                  Help &amp; shortcuts
+                </button>
+                <button
+                  onClick={() => {
+                    show('')
+                    fileInput.current?.click()
+                  }}
+                >
+                  Import media
+                </button>
+                <button
+                  onClick={() => {
+                    show('')
+                    open('Colour')
+                  }}
+                >
+                  Adjust colour
+                </button>
+                <button
+                  onClick={() => {
+                    show('')
+                    x.canvas?.()
+                  }}
+                >
+                  Edit on canvas
+                </button>
+                <button
+                  onClick={() => {
+                    show('')
+                    play(false)
+                    x.schedule()
+                  }}
+                >
+                  Schedule post
+                </button>
+              </>
+            )}
           </Popup>
         )
       )}

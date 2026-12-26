@@ -1,0 +1,120 @@
+.ss .ft-search,
+.ss .ft-option,
+.ss .ft-run,
+.ss .ft-pin {
+  display: flex;
+  align-items: center;
+}
+.ss .ft-search {
+  border: 1px solid #b9bbc0;
+  border-radius: 8px;
+  gap: 10px;
+  padding: 0 12px;
+  height: 46px;
+}
+.ss .ft-search:focus-within {
+  border-color: #3e4247;
+  box-shadow: 0 0 0 2px #34363710;
+}
+.ss .ft .ft-search input {
+  font:
+    14px Inter,
+    sans-serif;
+  border: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  padding: 0;
+  color: #202124;
+}
+.ss .ft-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(445px, 52dvh);
+  margin: 12px -4px 0;
+  padding: 4px;
+}
+.ss .ft-option {
+  border-radius: 7px;
+  gap: 4px;
+}
+.ss .ft-option[data-current='true'] {
+  background: #f0f0ed;
+}
+.ss .ft-run,
+.ss .ft-pin {
+  border-radius: 6px;
+  justify-content: center;
+}
+.ss .ft button.ft-run {
+  flex: 1;
+  gap: 14px;
+  text-align: left;
+  padding: 9px 13px;
+  min-width: 0;
+  min-height: 52px;
+}
+.ss .ft-run > span {
+  flex: 1;
+  min-width: 0;
+}
+.ss .ft-run b,
+.ss .ft-run small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ss .ft-run b {
+  font:
+    700 15px DM,
+    sans-serif;
+}
+.ss .ft-run small {
+  font:
+    12px Inter,
+    sans-serif;
+  color: #5d6066;
+  margin-top: 2px;
+}
+.ss .ft-run img {
+  width: 21px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.ss .ft-run svg:last-child {
+  opacity: 0.4;
+}
+.ss .ft-pin {
+  width: 42px;
+  height: 42px;
+}
+.ss .ft-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ss .ft-hint {
+  border-top: 1px solid #e6e6e3;
+  padding-top: 12px;
+  color: #64666c;
+  font-size: 12px;
+}
+@media (max-width: 580px) {
+  .ss dialog:has(.ft) {
+    padding: 18px;
+  }
+  .ss .ft-hint {
+    display: none;
+  }
+  .ss .ft .ft-search input {
+    font-size: 16px;
+  }
+  .ss .ft-list {
+    max-height: min(430px, 49dvh);
+  }
+}

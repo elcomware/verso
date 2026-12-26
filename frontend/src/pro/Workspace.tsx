@@ -9,7 +9,10 @@ import {
   Globe,
   LayoutGrid,
   List,
-  LogOut,
+  Network,
+  ChartNoAxesCombined,
+  GalleryHorizontalEnd,
+  BookOpen,
   Monitor,
   Pencil,
   Smartphone,
@@ -18,7 +21,6 @@ import {
   Bookmark,
   CalendarDays,
   ChevronRight,
-  ChevronsUpDown,
   CircleHelp,
   Ellipsis,
   FolderClosed,
@@ -38,17 +40,18 @@ import { type Project, type Summary, type Format, type Locale, formats, id } fro
 import type { KitData } from '../Kits'
 import { request } from '../project'
 import { photo } from '../render'
-import { native, desktop, studioFetch } from '../platform'
-import { Art, stock, gallery } from './Art'
+import { native, desktop } from '../platform'
+import { Art, gallery } from './Art'
 import { Mark, Dialog } from './UI'
 import { Preview } from '../Preview'
 import { Agenda } from './Agenda'
 import { Home, Templates } from './Home'
 import { Guided } from './Guided'
 import { BrandView } from './BrandView'
-import { Create } from './Create'
+import { Create, diagram } from './Create'
+import FindTool from './FindTool'
 import { Media } from './Media'
-import type { View, Nav } from './types'
+import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 export type WorkProps = {
   view: View
@@ -63,28 +66,28 @@ export type WorkProps = {
   account: () => void
   schedule: () => void
   notify: (s: string) => void
-  advanced: (s?: string) => void
+  openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
   importFile: (file: File) => void
-  stockSearch: () => void
+  accountStatus: { accountEnabled?: boolean; signedIn?: boolean; email?: string; preview?: boolean }
+  stockSearch: (query?: string, source?: string) => void
 }
 const navs = [
   ['home', 'Home', House],
   ['projects', 'Projects', FolderClosed],
-  ['templates', 'Templates', LayoutTemplate],
-  ['brand', 'Brand kits', SwatchBook],
-  ['media', 'Media library', Images],
   ['planner', 'Planner', CalendarDays],
+  ['templates', 'Templates', LayoutTemplate],
+  ['quick', 'Text to carousel', GalleryHorizontalEnd],
+  ['info', 'Infographics', ChartNoAxesCombined],
+  ['create', 'Diagrams & more', Network],
+  ['media', 'Media library', Images],
+  ['stock', 'Free images', Globe],
+  ['brand', 'Brand kits', SwatchBook],
+  ['packs', 'Industry packs', BookOpen],
   ['trash', 'Trash', Trash2],
   ['settings', 'Settings', Settings2],
   ['help', 'Help & support', CircleHelp],
 ] as const
-const names: Partial<Record<View, string>> = {
-  create: 'Create new',
-  quick: 'Quick create',
-  info: 'Infographics',
-  packs: 'Industry packs',
-}
 function useStored<T>(key: string, def: T) {
   const [value, set] = useState<T>(() => {
     try {
@@ -106,7 +109,8 @@ export function Workspace(x: WorkProps) {
   const [drawer, D] = useState(false),
     [collapsed, C] = useState(false),
     [dialog, S] = useState(''),
-    [query, Q] = useState(''),
+    [settingsTab, settings] = useState({ name: 'Workspace', key: 0 }),
+    [starter, setStarter] = useState<{ id: number } | null>(null),
     [list, L] = useState<Summary[]>([])
   const [trash, bin] = useStored<string[]>(workspace + '.trash', []),
     [stars, fav] = useStored<string[]>(workspace + '.stars', []),
@@ -151,13 +155,15 @@ export function Workspace(x: WorkProps) {
   useEffect(() => {
     D(false)
     S('')
-    Q('')
+    if (view !== 'create') setStarter(null)
     document.querySelector('.ss-body')?.scrollTo(0, 0)
   }, [view])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
+        D(false)
         S('Search studio')
       }
       if (e.key === 'Escape') D(false)
@@ -165,11 +171,22 @@ export function Workspace(x: WorkProps) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
-  const title = navs.find(([v]) => v === view)?.[1] || names[view]
-  const visit = (v: View) => {
+  const title = navs.find(([v]) => v === view)?.[1]
+  const visit = (v: View, tab = 'Workspace') => {
     D(false)
     S('')
+    if (v === 'settings') settings((prev) => ({ name: tab, key: prev.key + 1 }))
     go(v)
+  }
+  const online = (q?: string, source?: string) => {
+    D(false)
+    S('')
+    x.stockSearch(q, source)
+  }
+  function launchDiagram(n: number) {
+    if (n === 0) return open(diagram(0, 'Untitled post', []))
+    setStarter({ id: n })
+    visit('create')
   }
   function show(id: string) {
     if (gallery.some((g) => g[0] === id)) start(id)
@@ -179,64 +196,67 @@ export function Workspace(x: WorkProps) {
         .catch((e) => notify(e.message))
   }
   const navItem = ([v, n, I]: (typeof navs)[number]) => (
-    <button key={v} className={'snav ' + (v === view ? 'on' : '')} onClick={() => visit(v)}>
+    <button
+      key={v}
+      aria-current={v === view ? 'page' : undefined}
+      className={'snav ' + (v === view ? 'on' : '')}
+      onClick={() => (v === 'stock' ? online() : visit(v))}
+    >
       <I size={18} />
       {n}
     </button>
   )
 
+  const favouriteProjects = projects.filter((v) => stars.includes(v.id))
   const sidebar = (
-    <aside className="ss-side">
-      <button className="slogo" onClick={() => visit('landing')}>
+    <aside className="ss-side" aria-label="Studio navigation">
+      <button className="slogo" title="Home" onClick={() => visit('home')}>
         <Mark />
       </button>
-      <button className="steam" onClick={() => S('Workspace')}>
-        <b>{teamName.slice(0, 1)}</b>
-        <span>
-          <strong>{teamName}</strong>
-          <small>Team workspace</small>
-        </span>
-        <ChevronsUpDown size={16} />
-      </button>
-      {navs.slice(0, 6).map(navItem)}
-      <div className="slabel sx">
-        Favourites
-        <span className="spacer" />
-        <button className="iconbtn" title="Choose favourite" onClick={() => S('Search studio')}>
-          <Plus size={16} />
+      <div className="studio-menu">
+        <button
+          className="steam"
+          title="Workspace settings"
+          aria-label={'Workspace settings · ' + teamName}
+          onClick={() => visit('settings')}
+        >
+          <b>{teamName[0].toUpperCase()}</b>
+          <span>
+            <strong>{teamName}</strong>
+            <small>Workspace</small>
+          </span>
+          <Settings2 size={16} />
         </button>
+        {navs.slice(0, 3).map(navItem)}
+        <div className="slabel">Create</div>
+        {navs.slice(3, 7).map(navItem)}
+        <div className="slabel">Resources</div>
+        {navs.slice(7, 11).map(navItem)}
+        {!!favouriteProjects.length && (
+          <>
+            <div className="slabel">Favourites</div>
+            {favouriteProjects.map((entry) => (
+              <button key={entry.id} className="snav" onClick={() => show(entry.id)}>
+                <Bookmark size={15} />
+                <span>{entry.name}</span>
+              </button>
+            ))}
+          </>
+        )}
+        <span className="spacer" />
+        <div className="studio-utilities">{navs.slice(11).map(navItem)}</div>
       </div>
-      {stars.map((id) => {
-        let entry = projects.find((v) => v.id === id)
-        return entry ? (
-          <button className="snav" key={id} onClick={() => show(id)}>
-            <Bookmark size={15} />
-            {entry.name}
-          </button>
-        ) : null
-      })}
-      {prefs.samples &&
-        stars.length === 0 &&
-        [
-          ['Maison Ora', 'hero', 'coast'],
-          ['Atelier Forma', 'chair', 'forma'],
-          ['Field Notes', 'valley', 'field'],
-        ].map(([n, pic, id]) => (
-          <button key={id} className="snav s-fav" onClick={() => show(id)}>
-            <img src={stock[pic]} alt="" />
-            {n}
-          </button>
-        ))}
-      <span className="spacer" />
-      {navs.slice(6).map(navItem)}
-      <button className="sprofile" onClick={x.account}>
+      <button
+        className="sprofile"
+        aria-label="Profile and plan"
+        onClick={() => visit('settings', 'Account')}
+      >
         <b>{picture}</b>
         <span>
           <strong>{profile}</strong>
-          {pro && <em>PRO</em>}
-          <small>Personal account</small>
+          <small>{x.accountStatus.preview ? 'Alpha preview' : pro ? 'Pro plan' : 'Free plan'}</small>
         </span>
-        <Ellipsis size={18} />
+        <ChevronRight size={16} />
       </button>
     </aside>
   )
@@ -250,7 +270,9 @@ export function Workspace(x: WorkProps) {
         {innerWidth <= 950 ? <Menu size={18} /> : <PanelLeft size={18} />}
       </button>
       <i />
-      <button onClick={() => visit('home')}>Workspace</button>
+      <button onClick={() => visit('home')} className="ws-crumb">
+        {teamName}
+      </button>
       <ChevronRight size={14} />
       <b>{title}</b>
       {view === 'brand' && (
@@ -260,30 +282,31 @@ export function Workspace(x: WorkProps) {
         </>
       )}
       <span className="spacer" />
-      <button className="ssearch" onClick={() => S('Search studio')}>
+      <button
+        className="ssearch"
+        aria-label="Search studio Ctrl K"
+        title="Find tools, projects and templates"
+        onClick={() => S('Search studio')}
+      >
         <Search size={16} />
-        <span>Search studio</span>
+        <span>Find tools and designs</span>
         <small>Ctrl K</small>
       </button>
-      <button className="iconbtn" aria-label="Notifications" onClick={() => visit('planner')}>
+      <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
         <Bell size={19} />
       </button>
       {windows}
     </div>
   )
   const toggle = (id: string) => fav(stars.includes(id) ? stars.filter((v) => v !== id) : [...stars, id])
-  const filtered = projects.filter((v) => v.name.toLowerCase().includes(query.toLowerCase()))
-  const search = (
-    <input
-      autoFocus
-      type="search"
-      placeholder="Search projects and templates"
-      style={{ width: '100%', margin: '18px 0' }}
-      value={query}
-      onChange={(e) => Q(e.target.value)}
-    />
-  )
-  const common = { ...x, projects, username: username.trim(), importFile: () => file.current?.click() }
+  const common = {
+    ...x,
+    projects,
+    workspaceName: teamName,
+    showSamples: prefs.samples,
+    username: username.trim(),
+    importFile: () => file.current?.click(),
+  }
   return (
     <div className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
@@ -303,11 +326,11 @@ export function Workspace(x: WorkProps) {
           />
           {view === 'home' && <Home {...common} />}
           {view === 'templates' && <Templates {...common} />}
-          {view === 'create' && <Create go={go} open={open} />}
+          {view === 'create' && <Create go={go} open={open} starter={starter} />}
           {view === 'planner' && (
-            <Agenda schedule={x.schedule} open={show} projects={projects} workspace={workspace} />
+            <Agenda schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
-          {view === 'brand' && <BrandView {...x} advanced={() => x.advanced('Brand')} />}
+          {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}
           {['quick', 'info', 'packs'].includes(view) && (
             <Guided
@@ -355,6 +378,8 @@ export function Workspace(x: WorkProps) {
           )}
           {view === 'settings' && (
             <Settings
+              key={settingsTab.key}
+              initialTab={settingsTab.name}
               x={x}
               prefs={prefs}
               onPrefs={P}
@@ -380,8 +405,16 @@ export function Workspace(x: WorkProps) {
               <button className="sb dark" style={{ margin: '20px 0' }} onClick={() => go('quick')}>
                 Quick create
               </button>
+              <button className="sb" style={{ marginLeft: 10 }} onClick={() => online()}>
+                <Globe />
+                Find free images
+              </button>
               {[
-                'Search studio · Ctrl K',
+                'Find tools, designs or an image source · Ctrl K',
+                'Online photos · Choose Free images under Resources. Select your sources before you search.',
+                'Offline photos and uploads · Open Media library, then On device.',
+                'Profile and plan · Use the profile at the bottom of the sidebar.',
+                'Workspace name and storage · Select the workspace name above Home.',
                 'Save project · Ctrl S',
                 'Undo · Ctrl Z',
                 'Redo · Ctrl Shift Z',
@@ -399,45 +432,18 @@ export function Workspace(x: WorkProps) {
         </div>
       </div>
       {dialog && (
-        <Dialog title={dialog} close={() => S('')}>
-          {dialog === 'Workspace' ? (
-            <>
-              <p>Rename this workspace on your device.</p>
-              <input
-                aria-label="Workspace name"
-                placeholder="Your workspace"
-                value={team}
-                onChange={(e) => W(e.target.value)}
-                maxLength={26}
-              />
-              <button className="sb dark" onClick={() => S('')}>
-                Done
-              </button>
-            </>
-          ) : (
-            <>
-              {search}
-              {filtered.map((v) => (
-                <div className="srow" key={v.id}>
-                  <button onClick={() => show(v.id)}>{v.name}</button>
-                  <span className="spacer" />
-                  <button aria-label="Favourite" onClick={() => toggle(v.id)}>
-                    <Bookmark size={17} fill={stars.includes(v.id) ? 'currentColor' : 'none'} />
-                  </button>
-                </div>
-              ))}
-              {gallery
-                .filter((g) => g[1].toLowerCase().includes(query.toLowerCase()))
-                .map((g) => (
-                  <div className="srow" key={g[0]}>
-                    <button onClick={() => show(g[0])}>{g[1]}</button>
-                    <span className="spacer" />
-                    <small>Template</small>
-                  </div>
-                ))}
-            </>
-          )}
-        </Dialog>
+        <FindTool
+          close={() => S('')}
+          go={visit}
+          account={() => visit('settings', 'Account')}
+          image={online}
+          loadFile={() => file.current?.click()}
+          diagram={launchDiagram}
+          show={show}
+          projects={projects}
+          stars={stars}
+          toggle={toggle}
+        />
       )}
     </div>
   )
@@ -1018,6 +1024,7 @@ const plans = [
 ]
 function Settings({
   x,
+  initialTab = 'Workspace',
   prefs,
   onPrefs,
   username,
@@ -1028,6 +1035,7 @@ function Settings({
   saveTeam,
 }: {
   x: WorkProps
+  initialTab?: string
   prefs: Preferences
   onPrefs: (p: Preferences) => void
   username: string
@@ -1037,24 +1045,15 @@ function Settings({
   saveProfile: (s: string, pic: string) => void
   saveTeam: (s: string) => void
 }) {
-  const [tab, T] = useState('Account'),
+  const [tab, T] = useState(initialTab),
     [modal, M] = useState(''),
     [draft, N] = useState(''),
     [image, I] = useState(''),
     [busy, B] = useState(false)
-  const [status, account] = useState<{ signedIn?: boolean; email?: string }>({})
-  useEffect(() => {
-    let live = true
-    void studioFetch('/api/billing')
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((s) => {
-        if (live && s) account(s)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [])
+  const status = x.accountStatus
+  const access = status.preview ? 'Alpha preview' : x.pro ? 'Pro' : 'Free'
+  const accountLabel = status.signedIn ? 'Manage account' : 'Sign in'
+  useEffect(() => T(initialTab), [initialTab])
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
   const file = useRef<HTMLInputElement>(null)
   const edit = (profile: boolean) => {
@@ -1064,15 +1063,15 @@ function Settings({
   }
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
-  const teamName = team.trim() || 'My studio'
+  const workspaceName = team.trim() || 'My studio'
   const workspace = (
     <>
-      <h2>Default workspace</h2>
+      <h2>Workspace name</h2>
       <div className="sx ws-identity">
-        <i>{teamName[0]}</i>
+        <i>{workspaceName[0]}</i>
         <span>
-          <strong>{teamName}</strong>
-          <small>Team workspace · This device</small>
+          <strong>{workspaceName}</strong>
+          <small>Projects, media and brand kits</small>
         </span>
         <button className="sb" onClick={() => edit(false)}>
           <Pencil size={16} />
@@ -1119,81 +1118,116 @@ function Settings({
   )
   return (
     <div className="ws-settings">
-      <div className="sx">
-        <h1>Settings</h1>
-        <span className="spacer" />
-        <button className="sb" onClick={x.account}>
-          {status.signedIn ? <LogOut size={16} /> : <UserRound size={16} />}
-          {status.signedIn ? 'Sign out' : 'Manage account'}
-        </button>
-      </div>
-      <Tabs
-        tabs={['Account', 'Workspaces', 'Preferences', 'Publishing', 'Notifications']}
-        value={tab}
-        select={T}
-      />
+      <h1>Settings</h1>
+      <Tabs tabs={['Workspace', 'Account', 'Preferences', 'Publishing']} value={tab} select={T} />
+      {tab === 'Workspace' && (
+        <div className="ws-account">
+          <div className="ws-pane">
+            {workspace}
+            <hr />
+            <h2>Workspace tools</h2>
+            {row(
+              'Designs and folders',
+              <button className="sb" onClick={() => x.go('projects')}>
+                <FolderClosed /> Projects
+              </button>,
+            )}
+            {row(
+              'Photos and backgrounds',
+              <button className="sb" onClick={() => x.go('media')}>
+                <Images /> Media library
+              </button>,
+            )}
+            {row(
+              'Colours, fonts and logos',
+              <button className="sb" onClick={() => x.go('brand')}>
+                <SwatchBook /> Brand kits
+              </button>,
+            )}
+          </div>
+          <aside>
+            <h2>Storage and access</h2>
+            <div className="sx ws-device">
+              <Device size={20} />
+              <span>
+                <strong>
+                  {desktop
+                    ? navigator.userAgent.includes('Linux')
+                      ? 'Linux desktop'
+                      : 'Desktop app'
+                    : native
+                      ? 'Mobile app'
+                      : 'Web browser'}
+                </strong>
+                <small>{status.signedIn ? status.email || 'Signed in' : 'Local profile'}</small>
+              </span>
+            </div>
+            <p>
+              {native
+                ? 'Projects and media stay on this device.'
+                : 'Projects stay on this server. Your media library and preferences stay in this browser.'}{' '}
+              Renaming your workspace keeps your designs in place and leaves your profile unchanged.
+            </p>
+            <button className="sb" onClick={() => T('Account')}>
+              <UserRound /> Profile and plan
+            </button>
+          </aside>
+        </div>
+      )}
       {tab === 'Account' && (
         <>
           <div className="ws-account">
             <div>
-              <h2>Account</h2>
+              <h2>Profile</h2>
               <div className="sx ws-identity">
                 <b>{picture}</b>
                 <span>
                   <strong>{username.trim() || 'Your profile'}</strong>
-                  <small>{status.email || 'Personal account'}</small>
+                  <small>{status.email || 'Local profile'}</small>
                 </span>
                 <button className="sb" onClick={() => edit(true)}>
                   <Pencil size={17} />
                   Edit profile
                 </button>
               </div>
-              {region}
               <hr />
-              {workspace}
-            </div>
-            <aside>
-              <h2>Connected devices</h2>
-              <div className="sx ws-device">
-                <Device size={20} />
-                <span>
-                  <strong>
-                    {desktop
-                      ? navigator.userAgent.includes('Linux')
-                        ? 'Linux desktop'
-                        : 'Desktop app'
-                      : native
-                        ? 'Mobile app'
-                        : 'Web browser'}
-                  </strong>
-                  <small>This device</small>
-                </span>
-                <button
-                  className="iconbtn"
-                  aria-label="Device details"
-                  onClick={() => M('Device details')}
-                >
-                  <Ellipsis size={18} />
-                </button>
-              </div>
-              <p>
-                Sign in with the same account on desktop, web and mobile to use your plan. Projects and
-                preferences stay on this device.
+              <h2>Sign-in</h2>
+              <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
+                {status.signedIn
+                  ? 'Your account carries your plan between devices. You can sign out from Manage account.'
+                  : status.accountEnabled
+                    ? 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.'
+                    : 'This installation uses a local profile. Online sign-in is not configured.'}
               </p>
-              <button className="sb" onClick={x.account}>
-                <Settings2 size={16} />
-                Manage access
+              {status.accountEnabled && (
+                <button className="sb" onClick={x.account}>
+                  <UserRound /> {accountLabel}
+                </button>
+              )}
+            </div>
+            <aside style={{ minHeight: 0 }}>
+              <h2>{access}</h2>
+              <p>
+                {status.preview
+                  ? 'All tools are available for testing without a subscription. Starter packs are included in this preview.'
+                  : x.pro
+                    ? 'Your Pro access includes Starter packs, motion exports and scheduled publishing.'
+                    : 'Your Free access includes image exports and carousels with up to five pages.'}
+              </p>
+              <button className="sb" onClick={status.accountEnabled ? () => T('Workspace') : x.account}>
+                {status.accountEnabled ? <Settings2 /> : <CreditCard />}
+                {status.accountEnabled ? 'Workspace settings' : 'Plan details'}
               </button>
             </aside>
           </div>
           <div className="sx ws-title">
-            <h2>Plans &amp; access</h2>
+            <h2>Compare plans</h2>
             <span className="spacer" />
-            <small>One subscription across desktop, web and mobile.</small>
+            <small>Starter packs are included with Pro.</small>
           </div>
           <div className="ws-plans">
             {plans.map(([name, subtitle, ...features], i) => {
-              const current = i === (x.pro ? 2 : 0)
+              const current = !status.preview && i === (x.pro ? 2 : 0)
               return (
                 <div key={name} className={current ? 'active' : ''}>
                   <div className="sx">
@@ -1209,11 +1243,14 @@ function Settings({
                     </div>
                   ))}
                   <button
-                    className={'sb ' + (i === 2 ? 'dark' : '')}
-                    onClick={() => (i === 2 ? x.account() : M('Compare features'))}
+                    className="sb"
+                    onClick={() => {
+                      if (i === 0) x.go('templates')
+                      else if (i === 1) x.go('packs')
+                      else x.account()
+                    }}
                   >
-                    {i === 2 && <CreditCard size={17} />}
-                    {i === 2 ? (x.pro ? 'Manage subscription' : 'View Pro access') : 'Compare features'}
+                    {i === 0 ? 'Browse templates' : i === 1 ? 'Browse packs' : 'View access'}
                     <ArrowUpRight size={14} />
                   </button>
                 </div>
@@ -1221,29 +1258,6 @@ function Settings({
             })}
           </div>
         </>
-      )}
-      {tab === 'Workspaces' && (
-        <div className="ws-pane">
-          {workspace}
-          {row(
-            'Workspace appearance and identity',
-            <button className="sb" onClick={() => x.advanced('Brand')}>
-              Customise
-            </button>,
-          )}
-          {row(
-            'Design colours, fonts and logos',
-            <button className="sb" onClick={() => x.go('brand')}>
-              Brand kits
-            </button>,
-          )}
-          {row(
-            'Change the signed-in account',
-            <button className="sb" onClick={x.account}>
-              Manage account
-            </button>,
-          )}
-        </div>
       )}
       {tab === 'Preferences' && (
         <div className="ws-pane">
@@ -1281,6 +1295,15 @@ function Settings({
               onChange={(e) => update({ samples: e.target.checked })}
             />,
           )}
+          {row(
+            'Ask before moving a project to trash',
+            <input
+              aria-label="Confirm trash"
+              type="checkbox"
+              checked={prefs.confirm}
+              onChange={(e) => update({ confirm: e.target.checked })}
+            />,
+          )}
         </div>
       )}
       {tab === 'Publishing' && (
@@ -1300,133 +1323,70 @@ function Settings({
           )}
         </div>
       )}
-      {tab === 'Notifications' && (
-        <div className="ws-pane">
-          <h2>In-app alerts</h2>
-          {row(
-            'Ask before moving a project to trash',
-            <input
-              aria-label="Confirm trash"
-              type="checkbox"
-              checked={prefs.confirm}
-              onChange={(e) => update({ confirm: e.target.checked })}
-            />,
-          )}
-          {row(
-            'Review post reminders and publishing issues',
-            <button className="sb" onClick={() => x.go('planner')}>
-              Open planner
-            </button>,
-          )}
-        </div>
-      )}
       {modal && (
         <Dialog title={modal} close={() => M('')}>
-          {modal === 'Compare features' ? (
-            <>
-              <p>
-                Starter collections are included with Pro during testing. Starter is not sold separately
-                yet.
-              </p>
-              {plans.map(([name, subtitle, ...features]) => (
-                <div key={name}>
-                  <h3>{name}</h3>
-                  <p>{features.join(' · ')}</p>
-                </div>
-              ))}
-              <button
-                className="sb dark"
-                onClick={() => {
-                  M('')
-                  x.go('packs')
-                }}
-              >
-                Browse industry packs
-              </button>
-            </>
-          ) : modal === 'Device details' ? (
-            <>
-              <p>
-                {status.email || 'This profile'} · {x.pro ? 'Pro' : 'Free'}
-              </p>
-              <p>
-                Only this device is shown here. To switch accounts or manage this device’s access, open
-                the account panel.
-              </p>
-              <button
-                className="sb dark"
-                onClick={() => {
-                  M('')
-                  x.account()
-                }}
-              >
-                Manage account
-              </button>
-            </>
-          ) : (
-            <form
-              className="ws-modal"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (modal === 'Edit profile') saveProfile(draft.trim(), image)
-                else saveTeam(draft.trim())
-                M('')
-                x.notify('Saved on this device.')
-              }}
-            >
-              {modal === 'Edit profile' && (
-                <div className="sx ws-identity">
-                  <b>
-                    {image ? (
-                      <img className="ws-avatar" src={image} alt="Profile preview" />
-                    ) : (
-                      <UserRound />
-                    )}
-                  </b>
-                  <input
-                    type="file"
-                    hidden
-                    accept="image/png,image/jpeg,image/webp"
-                    ref={file}
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0]
-                      e.target.value = ''
-                      if (!f) return
-                      B(true)
-                      try {
-                        I(await photo(f, false, 240))
-                      } catch (e) {
-                        x.notify(String(e))
-                      } finally {
-                        B(false)
-                      }
-                    }}
-                  />
-                  <button type="button" className="sb" onClick={() => file.current?.click()}>
-                    Choose photo
-                  </button>
-                  {image && (
-                    <button type="button" onClick={() => I('')}>
-                      Remove
-                    </button>
+          <form
+            className="ws-modal"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (modal === 'Edit profile') saveProfile(draft.trim(), image)
+              else saveTeam(draft.trim())
+              M('')
+              x.notify('Saved on this device.')
+            }}
+          >
+            {modal === 'Edit profile' && (
+              <div className="sx ws-identity">
+                <b>
+                  {image ? (
+                    <img className="ws-avatar" src={image} alt="Profile preview" />
+                  ) : (
+                    <UserRound />
                   )}
-                </div>
-              )}
-              <label>
-                {modal === 'Edit profile' ? 'Display name' : 'Workspace name'}
+                </b>
                 <input
-                  autoFocus
-                  value={draft}
-                  placeholder={modal === 'Edit profile' ? 'Your profile' : 'My studio'}
-                  maxLength={modal === 'Edit profile' ? 28 : 26}
-                  onChange={(e) => N(e.target.value)}
+                  type="file"
+                  hidden
+                  accept="image/png,image/jpeg,image/webp"
+                  ref={file}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!f) return
+                    B(true)
+                    try {
+                      I(await photo(f, false, 240))
+                    } catch (e) {
+                      x.notify(String(e))
+                    } finally {
+                      B(false)
+                    }
+                  }}
                 />
-              </label>
-              <button disabled={busy} className="sb dark">
-                Save changes
-              </button>
-            </form>
-          )}
+                <button type="button" className="sb" onClick={() => file.current?.click()}>
+                  Choose photo
+                </button>
+                {image && (
+                  <button type="button" onClick={() => I('')}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            )}
+            <label>
+              {modal === 'Edit profile' ? 'Display name' : 'Workspace name'}
+              <input
+                autoFocus
+                value={draft}
+                placeholder={modal === 'Edit profile' ? 'Your profile' : 'My studio'}
+                maxLength={modal === 'Edit profile' ? 28 : 26}
+                onChange={(e) => N(e.target.value)}
+              />
+            </label>
+            <button disabled={busy} className="sb dark">
+              Save changes
+            </button>
+          </form>
         </Dialog>
       )}
     </div>

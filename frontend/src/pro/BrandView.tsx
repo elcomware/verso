@@ -34,7 +34,7 @@ type Props = {
   p: Project
   workspace: string
   notify: (msg: string) => void
-  advanced: () => void
+  openTool: () => void
 }
 type Panel = 'Brand assets' | 'Usage rules' | 'Voice & copy' | 'Permissions'
 type Modal =
@@ -233,7 +233,7 @@ function apply(kit: Kit, source: Project, preserve: boolean): Project {
 export function BrandView(props: Props) {
   return <BrandWorkspace key={props.workspace} {...props} />
 }
-function BrandWorkspace({ kits, p, open, workspace, notify, advanced }: Props) {
+function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   const key = workspace ? 'studio-brand-palette-v1-' + workspace : ''
   const [kit, set] = useState(() => retrieve(key, kits.data.brand)),
     [sample, markSample] = useState(!kits.data.brand),
@@ -717,7 +717,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, advanced }: Props) {
                 <button className="sb" onClick={() => launch('import')}>
                   <Upload /> Import a kit
                 </button>
-                <button className="sb" onClick={advanced}>
+                <button className="sb" onClick={openTool}>
                   Advanced brand settings <ArrowRight />
                 </button>
                 <button

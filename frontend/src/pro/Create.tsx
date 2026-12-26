@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, ListOrdered, GalleryHorizontalEnd } from 'lucide-react'
 import { blankPage, createProject, type Project } from '../model'
 import type { Layer } from '../layers'
@@ -14,7 +14,7 @@ const cats = [
   'Strategy & Planning',
   'Projects & Ideation',
 ]
-const kinds = [
+export const kinds = [
   'Blank',
   'Genogram',
   'Flowchart',
@@ -303,7 +303,15 @@ function Preview({ index }: { index: number }) {
     </svg>
   )
 }
-export function Create({ go, open }: { go: Nav; open: (p: Project) => void }) {
+export function Create({
+  go,
+  open,
+  starter,
+}: {
+  starter?: { id: number } | null
+  go: Nav
+  open: (p: Project) => void
+}) {
   const [symbols, setSymbols] = useState([1, 2, 1, 0, 2])
   const [cat, C] = useState(0),
     [q, Q] = useState(''),
@@ -311,6 +319,9 @@ export function Create({ go, open }: { go: Nav; open: (p: Project) => void }) {
     [name, N] = useState(''),
     [rows, R] = useState<string[]>([]),
     [month, monthSet] = useState(new Date().getMonth())
+  useEffect(() => {
+    if (starter) pick(starter.id)
+  }, [starter])
   function pick(i: number) {
     if (i === 0) return open(diagram(0, 'Untitled post', []))
     if (i >= 10) return go(i === 10 ? 'info' : 'quick')

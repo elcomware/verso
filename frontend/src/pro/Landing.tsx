@@ -125,7 +125,7 @@ export function Landing({
     [tour, watch] = useState(false),
     [mobile, toggle] = useState(false),
     [about, show] = useState('')
-  const nav = ['Product', 'Templates', 'For teams', 'Pricing', 'Resources']
+  const nav = ['Product', 'Templates', 'Brand kits', 'Pricing', 'Resources']
   return (
     <div
       className="ss launch"
@@ -150,6 +150,7 @@ export function Landing({
                       e.stopPropagation()
                       if (links[n]) drop(menu === n ? '' : n)
                       else if (n === 'Templates') go('templates')
+                      else if(n==='Brand kits')go('brand')
                       else show(n)
                     }}
                     aria-expanded={links[n] ? menu === n : undefined}

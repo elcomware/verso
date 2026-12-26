@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ArrowUpRight,
   Blend,
   Bold,
   CalendarClock,
@@ -111,7 +110,15 @@ export function Tool({
     </button>
   )
 }
-export function Popup({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+export function Popup({
+  title,
+  children,
+  close,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -137,18 +144,32 @@ export function Popup({ title, children, close }: { title: string; children: Rea
     </dialog>
   )
 }
-export type RailAction = [string, LucideIcon, () => void]
-export function Rail({ items, active, help }: { items: RailAction[]; active: string; help: () => void }) {
+export type RailAction = [label: string, icon: LucideIcon, run: () => void, title?: string]
+export function Rail({
+  items,
+  active,
+  help,
+}: {
+  items: RailAction[]
+  active: string
+  help: () => void
+}) {
   return (
-    <div className="pe-rail">
-      {items.map(([name, Icon, fn]) => (
-        <Tool key={name} title={name} active={active === name} icon={Icon} run={fn}>
+    <nav className="pe-rail" aria-label="Editor tools">
+      {items.map(([name, Icon, fn, title]) => (
+        <Tool
+          key={name}
+          title={title ?? name}
+          active={active === name || undefined}
+          icon={Icon}
+          run={fn}
+        >
           {name}
         </Tool>
       ))}
       <span />
       <Tool title="Help & shortcuts" icon={CircleHelp} run={help} />
-    </div>
+    </nav>
   )
 }
 export function FormatPicker({ p, edit }: { p: EditorProps['p']; edit: EditorProps['edit'] }) {
@@ -209,14 +230,16 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
           <img alt="Social Studio" src="/studio.svg" />
         </button>
         <i className="pe-sep" />
-        <Tool title="Projects" icon={ArrowLeft} run={x.home}>
+        <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')}>
           <b>Projects</b>
         </Tool>
         <i className="pe-sep" />
-        <button className="pe-breadcrumb" onClick={() => x.advanced('Brand')}>
-          {pg.brand?.name || 'Personal'}
-          <ChevronRight />
-        </button>
+        {pg.brand?.name && (
+          <span className="pe-breadcrumb" title="Project brand">
+            {pg.brand.name}
+            <ChevronRight />
+          </span>
+        )}
         <button className="pe-title" title="Project options" onClick={() => open('Project options')}>
           <b>{p.name}</b>
           <ChevronDown />
@@ -305,15 +328,27 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
               >
                 Schedule post
               </Tool>
-              <Tool
-                title="Advanced editor"
-                icon={Settings2}
-                run={() => {
+              <button
+                className="pe-small-header"
+                onClick={() => {
                   close()
-                  x.advanced('Layers')
+                  x.openTool('Projects')
                 }}
               >
-                Advanced editor
+                Projects
+              </button>
+              <button className="pe-small-header" onClick={() => open('Project notes')}>
+                Project notes
+              </button>
+              <Tool
+                title="Edit caption"
+                icon={MessageSquare}
+                run={() => {
+                  close()
+                  x.openTool('Caption')
+                }}
+              >
+                Edit caption
               </Tool>
             </>
           )}
@@ -374,7 +409,15 @@ function Num({
     </label>
   )
 }
-function Section({ title, children, open = true }: { title: string; children: ReactNode; open?: boolean }) {
+function Section({
+  title,
+  children,
+  open = true,
+}: {
+  title: string
+  children: ReactNode
+  open?: boolean
+}) {
   const [show, toggle] = useState(open)
   return (
     <div className="pe-section">
@@ -387,7 +430,14 @@ function Section({ title, children, open = true }: { title: string; children: Re
   )
 }
 type Engine = ReturnType<typeof useCanvas>
-const layerIcons = { text: Type, brand: ScanLine, line: Minus, ellipse: Circle, box: Square, image: Image }
+const layerIcons = {
+  text: Type,
+  brand: ScanLine,
+  line: Minus,
+  ellipse: Circle,
+  box: Square,
+  image: Image,
+}
 const typeNames = {
   text: 'Text',
   brand: 'Logo',
@@ -533,9 +583,17 @@ function Inspector({
             className="pe-btn outline"
             onClick={() => x.media((picture) => change({ picture, background: undefined, shade: 0 }))}
           >
-            <Images /> Choose photo
+            <Images /> Media library
           </button>
-          <button className="pe-btn outline" onClick={() => x.advanced('Backgrounds')}>
+          <button
+            className="pe-btn outline"
+            onClick={() =>
+              x.onlineImage((picture) => change({ picture, background: undefined, shade: 0 }))
+            }
+          >
+            <Globe2 /> Find a free background
+          </button>
+          <button className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
             Backgrounds
           </button>
           {(pg.picture || pg.background) && (
@@ -548,7 +606,9 @@ function Inspector({
                 value={pg.shade}
                 change={(shade) => change({ shade })}
               />
-              <button onClick={() => change({ picture: '', background: undefined })}>Remove photo</button>
+              <button onClick={() => change({ picture: '', background: undefined })}>
+                Remove photo
+              </button>
             </>
           )}
         </Section>
@@ -635,9 +695,24 @@ function Inspector({
                 H <b>{Math.round(height)}</b> Auto
               </label>
             ) : (
-              field('Height', height, ph - top, (v) => a.patch({ h: v / ph }), Math.ceil(ph * 0.001), 'H')
+              field(
+                'Height',
+                height,
+                ph - top,
+                (v) => a.patch({ h: v / ph }),
+                Math.ceil(ph * 0.001),
+                'H',
+              )
             )}
-            {field('Rotation', l.angle ?? 0, 180, (angle) => a.patch({ angle }), -180, <RotateCw />, '°')}
+            {field(
+              'Rotation',
+              l.angle ?? 0,
+              180,
+              (angle) => a.patch({ angle }),
+              -180,
+              <RotateCw />,
+              '°',
+            )}
             {field('Opacity', opacity, 100, (v) => a.patch({ opacity: v / 100 }), 0, <Blend />, '%')}
           </div>
         </Section>
@@ -695,10 +770,25 @@ function Inspector({
         )}
         {l.kind === 'image' ? (
           <Section title="Crop">
-            <Tool title="Replace image" run={() => x.media((photo) => a.patch({ photo }))}>
-              Replace image
+            <Tool title="Replace image" icon={Images} run={() => x.media((photo) => a.patch({ photo }))}>
+              Replace from library
             </Tool>
-            {field('Zoom', (l.zoom || 1) * 100, 400, (v) => a.patch({ zoom: v / 100 }), 100, undefined, '%')}
+            <Tool
+              title="Replace with a free image"
+              icon={Globe2}
+              run={() => x.onlineImage((photo) => a.patch({ photo }))}
+            >
+              Replace with a free image
+            </Tool>
+            {field(
+              'Zoom',
+              (l.zoom || 1) * 100,
+              400,
+              (v) => a.patch({ zoom: v / 100 }),
+              100,
+              undefined,
+              '%',
+            )}
             {field('Horizontal', (l.cropX ?? 0.5) * 100, 100, (v) => a.patch({ cropX: v / 100 }))}
             {field('Vertical', (l.cropY ?? 0.5) * 100, 100, (v) => a.patch({ cropY: v / 100 }))}
           </Section>
@@ -752,7 +842,15 @@ function Inspector({
           </div>
         </Section>
         <Section title="Animation" open={false}>
-          {field('Duration', pg.duration, 15, (n) => change({ duration: Math.round(n) }), 1, undefined, 's')}
+          {field(
+            'Duration',
+            pg.duration,
+            15,
+            (n) => change({ duration: Math.round(n) }),
+            1,
+            undefined,
+            's',
+          )}
           {x.motion && (
             <Tool title="Edit motion" icon={Play} run={x.motion}>
               Edit motion
@@ -773,13 +871,22 @@ function Inspector({
   )
 }
 export function CanvasView(x: EditorProps) {
-  const { p, edit, select, advanced, notify } = x,
+  const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
   const [pw, ph] = formats[p.format],
     ratio = pw / ph
-  const [panel, setPanel] = useState(innerWidth > 1090 ? 'Layers' : ''),
-    [inspect, setInspect] = useState(innerWidth > 1090)
+  const [panel, setPanel] = useState(innerWidth > 1100 ? 'Layers' : ''),
+    [inspect, setInspect] = useState(innerWidth > 1100)
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1101px)')
+    const sync = () => {
+      setPanel(wide.matches ? 'Layers' : '')
+      setInspect(wide.matches)
+    }
+    wide.addEventListener('change', sync)
+    return () => wide.removeEventListener('change', sync)
+  }, [])
   const [modal, show] = useState(''),
     [zoom, Z] = useState(1),
     [collapsed, collapse] = useState(false),
@@ -799,7 +906,12 @@ export function CanvasView(x: EditorProps) {
     format: p.format,
     change,
     cancelEdit: x.cancelEdit || x.undo,
-    closePanel: () => {},
+    closePanel: () => {
+      if (innerWidth <= 1100) {
+        setPanel('')
+        setInspect(false)
+      }
+    },
     notify,
     inactive: false,
   })
@@ -859,26 +971,27 @@ export function CanvasView(x: EditorProps) {
   }
   const menu = (which: string) => {
     setPanel(panel === which ? '' : which)
-    if (innerWidth < 1000) setInspect(false)
+    if (innerWidth <= 1100) setInspect(false)
   }
   const details = () => {
     setInspect(true)
-    if (innerWidth < 1000) setPanel('')
+    if (innerWidth <= 1100) setPanel('')
   }
   const active = panel
   const rail: RailAction[] = [
-    ['Design', LayoutTemplate, () => advanced('Templates')],
+    ['Templates', LayoutTemplate, () => openTool('Templates')],
     ['Insert', Shapes, () => menu('Insert')],
     [
       'Text',
       Type,
       () => {
         a.addText()
-        setPanel('Layers')
+        if (innerWidth > 1100) setPanel('Layers')
       },
     ],
-    ['Media', Images, () => x.media((url) => a.add('image', url))],
-    ['Brand', SwatchBook, () => advanced('Brand')],
+    ['Free images', Globe2, () => x.onlineImage((url) => a.add('image', url)), 'Find free images'],
+    ['Library', Images, () => x.media((url) => a.add('image', url)), 'Media library'],
+    ['Brand', SwatchBook, () => openTool('Brand')],
     ['Layers', Layers3, () => menu('Layers')],
     ['More', Ellipsis, () => show('More tools')],
   ]
@@ -944,7 +1057,7 @@ export function CanvasView(x: EditorProps) {
             {panel === 'Insert' ? (
               <>
                 {a.addPanel}
-                <Tool title="Browse backgrounds" icon={Images} run={() => advanced('Backgrounds')}>
+                <Tool title="Browse backgrounds" icon={Images} run={() => openTool('Backgrounds')}>
                   Browse backgrounds
                 </Tool>
               </>
@@ -973,18 +1086,22 @@ export function CanvasView(x: EditorProps) {
                       .filter(
                         (it) =>
                           !(it.l.kind === 'brand' && pg.logo === 'none') &&
-                          (!search || (it.raw + ' ' + it.l.name).toLowerCase().includes(search.toLowerCase())),
+                          (!search ||
+                            (it.raw + ' ' + it.l.name).toLowerCase().includes(search.toLowerCase())),
                       )
                       .map(({ l, raw }) => {
                         const Icon = layerIcons[l.kind],
                           name = raw.trim() || l.name || typeNames[l.kind]
                         return (
-                          <div key={l.id} className={'pe-layer ' + (l.id === a.selection ? 'chosen' : '')}>
+                          <div
+                            key={l.id}
+                            className={'pe-layer ' + (l.id === a.selection ? 'chosen' : '')}
+                          >
                             <button
                               title={'Select ' + name}
                               onClick={() => {
                                 a.select(l.id)
-                                if (innerWidth < 1000) setPanel('')
+                                if (innerWidth <= 1100) setPanel('')
                               }}
                             >
                               {l.photo ? <img src={l.photo} alt="" /> : <Icon />}
@@ -1021,12 +1138,8 @@ export function CanvasView(x: EditorProps) {
               </>
             )}
             <div className="pe-kit">
-              <button onClick={() => advanced('Brand')}>
-                BRAND KIT
-                <span />
-                <ArrowUpRight />
-              </button>
-              <button onClick={() => advanced('Brand')}>
+              <small>BRAND KIT</small>
+              <button title="Edit brand kit" onClick={() => openTool('Brand')}>
                 <span style={{ background: brand?.ink || '#202124' }}>
                   {brand?.logo ? (
                     <img src={brand.logo} alt="" />
@@ -1036,7 +1149,7 @@ export function CanvasView(x: EditorProps) {
                     brand?.name.charAt(0) || 'S'
                   )}
                 </span>
-                {brand?.name || 'Personal'}
+                {brand?.name || 'Set up brand'}
                 <span />
                 <ChevronsUpDown />
               </button>
@@ -1168,29 +1281,63 @@ export function CanvasView(x: EditorProps) {
                 />
                 <Tool title="Add page" icon={Plus} run={() => append()} />
                 <Tool title="Duplicate page" icon={Copy} run={() => append(true)} />
-                <Tool title="Delete page" icon={Trash2} disabled={p.pages.length <= 1} run={pageDelete} />
+                <Tool
+                  title="Delete page"
+                  icon={Trash2}
+                  disabled={p.pages.length <= 1}
+                  run={pageDelete}
+                />
               </div>
             </>
           )}
           {modal === 'Help & shortcuts' && (
             <p>
-              Double-click text to edit it. Drag the lower-right handle to resize a layer. Use the arrow keys for
-              small adjustments or hold Shift to move ten pixels. Drag pages to reorder them. Ctrl+B, Ctrl+I and
-              Ctrl+U format selected words. Escape cancels an inline edit.
+              Use Free images to search online or Library for built-in images and uploads. Double-click
+              text to edit it. Drag the lower-right handle to resize a layer. Use the arrow keys for
+              small adjustments or hold Shift to move ten pixels. Drag pages to reorder them. Ctrl+B,
+              Ctrl+I and Ctrl+U format selected words. Escape cancels an inline edit.
             </p>
           )}
           {modal === 'Text settings' && a.inspector}
           {modal === 'More tools' && (
             <>
-              {(['Caption', 'Resize', 'Photo', 'Packs', 'Backgrounds'] as const).map((n) => (
+              <button
+                className="pe-mobile-action"
+                onClick={() => {
+                  close()
+                  openTool('Templates')
+                }}
+              >
+                Templates
+              </button>
+              <button
+                className="pe-mobile-action"
+                onClick={() => {
+                  close()
+                  openTool('Brand')
+                }}
+              >
+                Brand
+              </button>
+              <button className="pe-mobile-action" onClick={() => show('Help & shortcuts')}>
+                Help &amp; shortcuts
+              </button>
+              {(
+                [
+                  ['Resize', 'Resize design'],
+                  ['Photo', 'Photo backgrounds'],
+                  ['Packs', 'Background packs'],
+                  ['Backgrounds', 'Background styles'],
+                ] as const
+              ).map(([n, label]) => (
                 <button
                   key={n}
                   onClick={() => {
                     close()
-                    advanced(n)
+                    openTool(n)
                   }}
                 >
-                  {n}
+                  {label}
                 </button>
               ))}
               {x.motion && <button onClick={x.motion}>Motion editor</button>}

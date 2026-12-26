@@ -1,85 +1,58 @@
 import { Preview } from './Preview'
-import { MasterPreview } from './MasterPreview'
-import { Desk } from './Desk'
-import { BrandPanel, PackPanel, StudioIdentity } from './Kits'
+import { BrandPanel, PackPanel } from './Kits'
 import { neutral, withBrand, type Brand } from './brand'
-import { Palette, PackageOpen } from 'lucide-react'
-import { useAccess, PlanButton, PlanDialog } from './Billing'
-import { useCanvas } from './Canvas'
+import { useAccess, PlanDialog } from './Billing'
 import { revise, stack } from './layers'
-import { Boxes, ListTree, Scan } from 'lucide-react'
 import WindowControls from './WindowControls'
 import { desktop, desktopWindow } from './platform'
 import { createRoot } from 'react-dom/client'
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  LayoutTemplate,
-  Layers3,
-  Type,
+  Sun,
+  Moon,
+  FilePlus2,
+  PackageOpen,
+  Trash2,
   ImagePlus,
   Check,
-  Undo2,
-  Redo2,
-  ChevronDown,
-  CopyPlus,
-  Trash2,
-  Plus,
   FileDown,
-  CalendarClock,
-  Upload,
-  Download,
-  ArrowLeft,
-  ArrowRight,
   Monitor,
   Smartphone,
   Square,
-  Play,
-  Pause,
   X,
-  CheckCircle2,
-  Save,
-  FilePlus2,
-  Sun,
-  Moon,
   Copy,
-  Maximize,
-  Minimize,
-  Languages,
-  MessageCircle,
   LoaderCircle,
-  AlertCircle,
 } from 'lucide-react'
 import {
   makePage,
   blankPage,
   createProject,
-  clonePage,
   importProject,
   templates,
-  formats,
   families,
+  formats,
   accents,
   type Project,
-  type Summary,
   type Page,
   type Copy as Text,
   type Format,
   type Locale,
 } from './model'
-import { paint, photo } from './render'
+import { photo } from './render'
 import { deliver, jpeg } from './export'
-import { request, useProjects } from './project'
-import Planner, { useDueReminders } from './Planner'
+import { useProjects } from './project'
+import Planner from './Planner'
 import './style.css'
 import './pro/pro.css'
 import { Landing } from './pro/Landing'
 import { Workspace } from './pro/Workspace'
 import { MediaPicker } from './pro/Media'
 import { Stock } from './pro/Stock'
+import { ToolDrawer } from './pro/ToolDrawer'
 import { CanvasView } from './pro/CanvasView'
 import { MotionView } from './pro/MotionView'
 import { buildDesign, jpegSource } from './pro/catalog'
-import type { View, EditorProps } from './pro/types'
+import type { View, Tool, EditorProps } from './pro/types'
 import { localNamespace } from './platform'
 const routes: View[] = [
   'landing',
@@ -97,28 +70,16 @@ const routes: View[] = [
   'packs',
   'canvas',
   'motion',
-  'advanced',
   'create',
 ]
 function readView(): View {
-  const key = location.hash.slice(1) as View
-  return routes.includes(key)
-    ? key
-    : new URLSearchParams(location.search).has('start')
-      ? 'advanced'
-      : 'landing'
+  const key = location.hash.slice(1)
+  // Earlier bookmarks and native quick-start now land in the same canvas.
+  if (key === 'advanced') return 'canvas'
+  if (routes.includes(key as View)) return key as View
+  return new URLSearchParams(location.search).get('start') === 'post' ? 'canvas' : 'landing'
 }
 
-const tools = [
-  ['Templates', LayoutTemplate],
-  ['Brand', Palette],
-  ['Backgrounds', Layers3],
-  ['Objects', Boxes],
-  ['Text', Type],
-  ['Layers', ListTree],
-  ['Caption', MessageCircle],
-] as const
-type Tool = (typeof tools)[number][0] | 'Packs' | 'Resize' | 'Photo' | 'Projects'
 const previews = templates.map((_, i) => makePage(i))
 const types = [
   ['png', 'PNG', 'Current page'],
@@ -160,60 +121,44 @@ function Range({
 }
 function Studio() {
   const [view, setView] = useState<View>(readView)
-  const [pick, setPick] = useState<{ choose?: (url: string) => void; online?: boolean } | null>(null)
+  const [pick, setPick] = useState<{
+    choose?: (url: string) => void
+    online?: boolean
+    query?: string
+    source?: string
+  } | null>(null)
   function go(v: View) {
     if (location.hash !== '#' + v) location.hash = v
     setView(v)
+    open(false)
     show('')
-    focus(false)
-    animate(false)
+    setPick(null)
   }
   useEffect(() => {
     const f = () => {
-      setView(readView())
+      const next = readView()
+      if (next === 'canvas' && location.hash !== '#canvas') {
+        history.replaceState(history.state, '', '#canvas')
+      }
+      setView(next)
+      open(false)
       show('')
       setPick(null)
-      focus(false)
-      animate(false)
     }
+    f()
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const {
-    kits,
-    home,
-    desk,
-    p,
-    edit,
-    cancelEdit,
-    dirty,
-    lastRevision,
-    save,
-    ready,
-    status,
-    canUndo,
-    canRedo,
-    undo,
-    redo,
-    replace,
-  } = useProjects()
+  const { kits, p, edit, cancelEdit, save, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
-    [drawer, open] = useState(false),
-    [full, focus] = useState(false)
-  const [leaving, setLeaving] = useState<'saving' | 'failed' | ''>('')
-  const previousFocus = useRef<HTMLElement | null>(null)
-  const navigation = useRef(0)
-  const [list, library] = useState<Summary[]>([]),
-    [modal, show] = useState(''),
-    dueCount = useDueReminders(modal !== 'planner'),
+    [drawer, open] = useState(false)
+  const [modal, show] = useState(''),
     [mode, kind] = useState('png'),
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
-    [note, tell] = useState(''),
-    [overflow, flag] = useState(false),
-    [play, animate] = useState(false)
+    [note, tell] = useState('')
   const access = useAccess()
   const plan = (reason = '') => {
     access.explain(reason)
@@ -221,8 +166,7 @@ function Studio() {
   }
   const restricted = (format: string) =>
     !access.enabled && (format === 'mp4' || (p.pages.length > 5 && ['zip', 'pdf'].includes(format)))
-  const cv = useRef<HTMLCanvasElement>(null),
-    timer = useRef<number>(0)
+  const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
     lang = p.locale,
@@ -230,7 +174,7 @@ function Studio() {
     fmt = formats[p.format]
   const opened = useRef('')
   useEffect(() => {
-    if (!ready || home) return
+    if (!ready || (view !== 'canvas' && view !== 'motion')) return
     try {
       const key = 'studio.page.' + p.id
       if (opened.current !== p.id) {
@@ -246,7 +190,7 @@ function Studio() {
     } catch {
       /* Preferences are optional in private browsing. */
     }
-  }, [ready, home, p.id, pg.id, i, p.pages])
+  }, [ready, view, p.id, pg.id, i, p.pages])
   const chosen = pg.brand ?? kits.data.brand ?? neutral
   const [collection, setCollection] = useState<typeof import('./editions')>()
   useEffect(() => {
@@ -263,10 +207,10 @@ function Studio() {
       ...previews.map((page, i) => ({
         name: templates[i].name,
         category: 'Graphics',
-        page: withBrand(page, home ? (kits.data.brand ?? neutral) : chosen),
+        page: withBrand(page, chosen),
       })),
     ],
-    [collection, kits.data.brand, home, chosen],
+    [collection, kits.data.brand, chosen],
   )
   const notify = (s: string) => {
     tell(s)
@@ -275,16 +219,6 @@ function Studio() {
   }
   const change = (patch: Partial<Page>, record = true, group?: symbol) =>
     edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
-  const editor = useCanvas({
-    p: pg,
-    lang,
-    format: p.format,
-    change,
-    cancelEdit,
-    closePanel: () => open(false),
-    notify,
-    inactive: view !== 'advanced' || !ready || home || play || !!modal,
-  })
   const write = (k: keyof Text, v: string) => {
     const layer = stack(pg).find((l) => l.field === k)
     if (layer?.locked) return notify('Unlock this text in Layers first.')
@@ -292,87 +226,19 @@ function Studio() {
     else change({ [lang]: { ...copy, [k]: v } })
   }
   const selectTool = (t: Tool) => {
-    if (t === 'Projects') {
-      void refresh(true)
-      return
-    }
-    if (t !== 'Layers') editor.reset()
-    focus(false)
     choose(t)
     open(true)
-  }
-  function cancelNavigation() {
-    navigation.current++
-    setLeaving('')
-    previousFocus.current?.focus({ preventScroll: true })
-  }
-  const refresh = async (leaveEditor = false) => {
-    const token = ++navigation.current
-    if (leaveEditor) setLeaving('saving')
-    try {
-      await save()
-      const entries = await request<Summary[]>('')
-      if (token !== navigation.current) return
-      if (leaveEditor && dirty()) {
-        cancelNavigation()
-        return
-      }
-      library(entries)
-      if (leaveEditor) {
-        setLeaving('')
-        animate(false)
-        open(false)
-        focus(false)
-        editor.reset()
-        desk(true)
-      }
-    } catch (e) {
-      if (token !== navigation.current) return
-      if (leaveEditor) setLeaving('failed')
-      notify(errMsg(e))
-    }
   }
   async function switchTo(doc: Project, next?: View) {
     try {
       await save()
       replace(doc)
       if (next) go(next)
-      desk(false)
       select(next === 'motion' && !doc.revision && doc.pages[0].edition === 'film' ? 1 : 0)
-      choose(doc.pages[0].edition ? 'Layers' : doc.pages[0].style === 12 ? 'Objects' : 'Templates')
       open(false)
-      animate(false)
     } catch (e) {
       notify(errMsg(e))
     }
-  }
-  function add(duplicate = false) {
-    if (!access.enabled && p.pages.length >= 5)
-      return plan('Free supports five pages. Start another project or use Pro for up to twenty.')
-    if (p.pages.length === 20) return notify('A project can hold up to 20 pages.')
-    const item = duplicate
-      ? clonePage(pg)
-      : {
-          ...makePage(0, chosen),
-          style: pg.style,
-          light: pg.light,
-          accent: pg.accent,
-          background: pg.background,
-          shade: pg.shade,
-        }
-    const pages = p.pages.slice()
-    pages.splice(i + 1, 0, item)
-    edit({ pages })
-    select(i + 1)
-  }
-  function reorder(from: number, to: number) {
-    if (from < 0 || to < 0 || from >= p.pages.length || to >= p.pages.length || from === to) return
-    const pages = [...p.pages]
-    const [moved] = pages.splice(from, 1)
-    pages.splice(to, 0, moved)
-    animate(false)
-    edit({ pages })
-    select(to)
   }
   function applyBrand(b: Brand, all: boolean, includeOverrides: boolean) {
     const pages = p.pages.map((v, j) => {
@@ -382,7 +248,6 @@ function Studio() {
     if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024)
       return notify('Try a smaller logo or apply to just one page.')
     edit({ pages })
-    editor.reset()
     open(false)
     notify(
       all
@@ -402,68 +267,21 @@ function Studio() {
         : (collection?.reflow(starters[idx].page, 'portrait', p.format) ?? starters[idx].page)),
       id: pg.id,
     })
-    editor.reset()
     open(false)
   }
 
   useEffect(() => {
-    if (view !== 'advanced' || !ready || home) return
-    let active = true
-    let frame = 0
-    const start = performance.now()
-    const render = async () => {
-      const t = play ? Math.min(1, (performance.now() - start) / (pg.duration * 1000)) : 0
-      const tmp = document.createElement('canvas')
-      try {
-        const tooLong = await paint(
-          tmp,
-          pg,
-          p.format,
-          lang,
-          play ? 0.6 : 1,
-          t,
-          editor.editing ? editor.selection : '',
-        )
-        if (!active || !cv.current) return
-        const out = cv.current
-        out.width = tmp.width
-        out.height = tmp.height
-        out.getContext('2d')!.drawImage(tmp, 0, 0)
-        flag(tooLong)
-        if (play && t < 1) frame = requestAnimationFrame(render)
-        else if (play) {
-          if (i < p.pages.length - 1) select(i + 1)
-          else animate(false)
-        }
-      } catch (e) {
-        notify(errMsg(e))
-      }
-    }
-    void render()
-    return () => {
-      active = false
-      cancelAnimationFrame(frame)
-    }
-  }, [view, ready, home, pg, p.format, lang, play, editor.editing, editor.selection])
-  useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
         modal === 'plan' ||
-        home ||
-        !['advanced', 'canvas', 'motion'].includes(view) ||
+        !['canvas', 'motion'].includes(view) ||
         document.querySelector('dialog[open]')
       )
         return
-      if (leaving) {
-        if (e.key === 'Escape') cancelNavigation()
-        return
-      }
       if (e.key === 'Escape') {
         if (!busy) {
           show('')
-          focus(false)
           open(false)
-          animate(false)
         }
         return
       }
@@ -475,7 +293,10 @@ function Studio() {
           .catch((e) => notify(errMsg(e)))
       } else if (
         e.key.toLowerCase() === 'z' &&
-        !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)
+        !(
+          e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches('input,textarea,select'))
+        )
       ) {
         e.preventDefault()
         e.shiftKey ? redo() : undo()
@@ -560,69 +381,9 @@ function Studio() {
       </>
     )
   }
-  function textTools() {
-    return (
-      <>
-        {stack(pg).some((l) => l.field === 'label') && field('label', 'Eyebrow')}
-        {stack(pg).some((l) => l.field === 'title') && field('title', 'Headline', 3)}
-        {stack(pg).some((l) => l.field === 'body') && field('body', 'Supporting text', 3)}
-        {stack(pg).some((l) => l.field === 'footer') && field('footer', 'Footer')}
-        <small>Double-click text on the canvas to edit and format individual words.</small>
-        {(!pg.brand || pg.brand.logo) && (
-          <label className="field">
-            Brand signature
-            <select value={pg.logo} onChange={(e) => change({ logo: e.target.value as Page['logo'] })}>
-              {pg.brand ? (
-                pg.brand.logo && <option value="full">My logo</option>
-              ) : (
-                <>
-                  <option value="full">Original logo</option>
-                  <option value="mark">Original mark</option>
-                </>
-              )}
-              <option value="none">Hidden</option>
-            </select>
-          </label>
-        )}
-      </>
-    )
-  }
-  async function takeFile(file: File, project = false) {
+  async function takeFile(file: File) {
     try {
-      if (project) {
-        if (file.size > 16 * 1024 * 1024) throw Error('The project is larger than 16 MB.')
-        const copy = importProject(await file.text())
-        // Check embedded files before switching away from the last usable draft.
-        const sources = new Set(
-          copy.pages.flatMap((page) => [
-            page.picture,
-            page.brand?.logo,
-            page.background?.src,
-            ...stack(page).map((layer) => layer.photo),
-          ]),
-        )
-        for (const src of sources) {
-          if (!src) continue
-          const image = new Image()
-          image.src = src
-          try {
-            await image.decode()
-          } catch {
-            throw Error('The project contains a damaged image.')
-          }
-        }
-        // Keep the open draft intact if storage or Go validation rejects an import.
-        await save()
-        const meta = await request<Summary>('/' + copy.id, {
-          method: 'PUT',
-          body: JSON.stringify(copy),
-          headers: { 'Content-Type': 'application/json' },
-        })
-        await switchTo({ ...copy, ...meta })
-      } else {
-        change({ picture: await photo(file), background: undefined })
-        choose('Photo')
-      }
+      change({ picture: await photo(file), background: undefined })
     } catch (e) {
       notify(errMsg(e))
     }
@@ -633,6 +394,7 @@ function Studio() {
       case 'Brand':
         return (
           <BrandPanel
+            showAppearance={false}
             hasOverrides={p.pages.some((page) => page.ownTheme)}
             key={pg.id}
             kits={kits}
@@ -662,10 +424,6 @@ function Studio() {
             }}
           />
         )
-      case 'Objects':
-        return editor.addPanel
-      case 'Layers':
-        return editor.layerList
       case 'Templates':
         return (
           <>
@@ -743,25 +501,28 @@ function Studio() {
             <small>Changing the pattern removes any photo background.</small>
           </>
         )
-      case 'Text':
-        return (
-          <>
-            {textTools()}
-            <div className="compact">
-              <Range
-                label="Scene duration"
-                min={1}
-                max={15}
-                value={pg.duration}
-                fn={(duration) => change({ duration })}
-                unit="s"
-              />
-            </div>
-          </>
-        )
       case 'Photo':
         return (
           <>
+            <button
+              className="lineBtn"
+              onClick={() =>
+                setPick({
+                  online: true,
+                  choose: (url) => {
+                    creditedEdit({
+                      pages: p.pages.map((page, index) =>
+                        index === i ? { ...page, picture: url, background: undefined, shade: 38 } : page,
+                      ),
+                    })
+                    open(false)
+                  },
+                })
+              }
+            >
+              <ImagePlus />
+              Find free images
+            </button>
             <label className="drop">
               <ImagePlus />
               Add a photo
@@ -866,99 +627,16 @@ function Studio() {
             </button>
           </>
         )
-      case 'Projects':
-        return (
-          <>
-            <button
-              className="lineBtn"
-              onClick={() =>
-                void switchTo({ ...createProject(), pages: [blankPage(kits.data.brand ?? neutral)] })
-              }
-            >
-              <FilePlus2 />
-              Blank canvas
-            </button>
-            <label className="lineBtn">
-              <Upload />
-              Import project
-              <input
-                type="file"
-                accept=".json"
-                hidden
-                onChange={(e) => {
-                  if (e.target.files?.[0]) void takeFile(e.target.files[0], true)
-                }}
-              />
-            </label>
-            {!!list.length && <small>Recent projects</small>}
-            {list.map((d) => (
-              <div className="saved" key={d.id}>
-                <button
-                  onClick={async () => {
-                    if (d.id === p.id && d.revision === lastRevision()) {
-                      desk(false)
-                      choose('Templates')
-                      return
-                    }
-                    try {
-                      await switchTo(await request<Project>('/' + d.id))
-                    } catch (e) {
-                      notify(errMsg(e))
-                    }
-                  }}
-                >
-                  {d.name}
-                  <small>
-                    v{d.revision} · {new Date(d.updated).toLocaleDateString()}
-                  </small>
-                </button>
-                <MasterPreview item={d} notify={notify} />
-                <button
-                  title={'Use ' + d.name + ' as template'}
-                  onClick={async () => {
-                    try {
-                      const doc = d.id === p.id ? p : await request<Project>('/' + d.id)
-                      const duplicate = importProject(JSON.stringify(doc))
-                      await switchTo(duplicate)
-                    } catch (e) {
-                      notify(errMsg(e))
-                    }
-                  }}
-                >
-                  <Copy />
-                </button>
-                {p.id !== d.id ? (
-                  <button
-                    aria-label="Delete project"
-                    onClick={async () => {
-                      if (!confirm('Delete ' + d.name + ' from this device?')) return
-                      try {
-                        await request('/' + d.id, {
-                          method: 'DELETE',
-                          headers: { 'If-Match': String(d.revision) },
-                        })
-                        await refresh()
-                      } catch (e) {
-                        notify(errMsg(e))
-                      }
-                    }}
-                  >
-                    <Trash2 />
-                  </button>
-                ) : (
-                  <Check />
-                )}
-              </div>
-            ))}
-          </>
-        )
     }
   }
-  const advanced = (t = 'Layers') => {
-    if (t === 'Projects') return go('projects')
-    desk(false)
-    go('advanced')
-    selectTool(t as Tool)
+  const openTool = (t: Tool | 'Projects') => {
+    if (t === 'Projects') {
+      void save()
+        .then(() => go('projects'))
+        .catch((e) => notify(errMsg(e)))
+      return
+    }
+    selectTool(t)
   }
   const openPro = (doc: Project) =>
     void switchTo(doc, ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
@@ -1042,7 +720,7 @@ function Studio() {
         .then(() => go('home'))
         .catch((e) => notify(errMsg(e)))
     },
-    advanced,
+    openTool,
     exportDesign: () => {
       warn('')
       show('export')
@@ -1051,6 +729,7 @@ function Studio() {
     windows,
     notify,
     media,
+    onlineImage: (choose) => setPick({ online: true, choose }),
     pro: access.enabled,
     motion: () => go('motion'),
     canvas: () => go('canvas'),
@@ -1064,7 +743,7 @@ function Studio() {
         <CanvasView {...common} />
       ) : view === 'motion' ? (
         <MotionView {...common} />
-      ) : view !== 'advanced' ? (
+      ) : (
         <Workspace
           key={workspace}
           {...common}
@@ -1077,295 +756,29 @@ function Studio() {
           open={openPro}
           view={view}
           start={startDesign}
-          stockSearch={() => setPick({ online: true })}
+          accountStatus={access.status}
+          stockSearch={(query, source) => setPick({ online: true, query, source })}
         />
-      ) : (
-        <main data-appearance={kits.appearance} className={full ? 'studio focus' : 'studio'}>
-          <button className="return-pro" onClick={() => go(home ? 'home' : 'canvas')}>
-            ← {home ? 'Home' : 'Studio'}
-          </button>
-          <header className={'top' + (desktop ? ' native' : '') + (home ? ' desk-top' : '')}>
-            {home ? (
-              <div className="identity">
-                <StudioIdentity kits={kits} />
-              </div>
-            ) : (
-              <>
-                <button
-                  className="identity"
-                  onClick={() => selectTool('Projects')}
-                  title="Projects"
-                  aria-label="Open projects"
-                  onPointerDown={() => {
-                    previousFocus.current = document.activeElement as HTMLElement
-                  }}
-                  onKeyDown={() => {
-                    previousFocus.current = document.activeElement as HTMLElement
-                  }}
-                >
-                  <StudioIdentity kits={kits} />
-                  <ChevronDown />
-                </button>
-                <input
-                  className="projectTitle"
-                  aria-label="Project name"
-                  value={p.name}
-                  onBlur={() => {
-                    if (!p.name.trim()) edit({ name: 'Untitled post' })
-                  }}
-                  onChange={(e) => edit({ name: e.target.value.slice(0, 85) })}
-                />
-                <button
-                  title={status + ' · Ctrl+S'}
-                  className={status.startsWith('Save failed') ? 'state bad' : 'state'}
-                  onClick={() =>
-                    void save()
-                      .then(() => notify('Saved locally'))
-                      .catch((e) => notify(errMsg(e)))
-                  }
-                >
-                  {status === 'Saved locally' ? <CheckCircle2 /> : <Save />}
-                  <span>{status}</span>
-                </button>
-              </>
-            )}
-            <div className="grow" />
-            <PlanButton access={access} open={() => plan()} />
-            {!home && (
-              <>
-                <button className="undo" title="Undo" disabled={!canUndo} onClick={undo}>
-                  <Undo2 />
-                </button>
-                <button className="undo" title="Redo" disabled={!canRedo} onClick={redo}>
-                  <Redo2 />
-                </button>
-                <button className="schedule" aria-label="Schedule" onClick={() => show('planner')}>
-                  <CalendarClock />
-                  <span>Schedule{dueCount ? ` · ${dueCount} due` : ''}</span>
-                </button>
-                <button
-                  className="gold"
-                  onClick={() => {
-                    warn('')
-                    show('export')
-                  }}
-                >
-                  <Download />
-                  Export
-                </button>
-              </>
-            )}
-            {desktop && <WindowControls host={desktopWindow} save={save} busy={!!busy} warn={notify} />}
-          </header>
-          {home ? (
-            <Desk
-              starters={starters}
-              locale={lang}
-              start={(s, locale) =>
-                void switchTo({ ...createProject(), name: s.name, locale, pages: [clonePage(s.page)] })
-              }
-            >
-              {panel('Projects')}
-            </Desk>
-          ) : (
-            <>
-              <nav>
-                {tools.map(([name, Icon]) => (
-                  <button
-                    key={name}
-                    title={name}
-                    className={
-                      (tool === name || (name === 'Backgrounds' && ['Photo', 'Packs'].includes(tool))
-                        ? 'current '
-                        : '') + (name === 'Text' ? 'compact-tool' : '')
-                    }
-                    onClick={() => selectTool(name)}
-                  >
-                    <Icon />
-                    {name === 'Objects' ? 'Insert' : name}
-                  </button>
-                ))}
-              </nav>
-              <aside className={'left ' + (drawer ? 'visible' : '')}>
-                <div className="section">
-                  {['Packs', 'Photo'].includes(tool) && (
-                    <button aria-label="Back to backgrounds" onClick={() => selectTool('Backgrounds')}>
-                      <ArrowLeft />
-                    </button>
-                  )}
-                  <h2>
-                    {tool === 'Objects' ? 'Insert' : tool === 'Photo' ? 'Photo backgrounds' : tool}
-                  </h2>
-                  <button aria-label="Close tools" className="mobile" onClick={() => open(false)}>
-                    <X />
-                  </button>
-                </div>
-                {panel()}
-              </aside>
-              {drawer && (
-                <button aria-label="Close panel" className="scrim" onClick={() => open(false)} />
-              )}
-
-              <section className="work">
-                {editor.bar ?? (
-                  <div className="toolbar">
-                    <button title="Resize" onClick={() => selectTool('Resize')}>
-                      {fmt[2]}{' '}
-                      <span>
-                        {fmt[0]} × {fmt[1]}
-                      </span>
-                      <ChevronDown />
-                    </button>
-                    <div className="grow" />
-                    <button
-                      onClick={() => edit({ locale: lang === 'en' ? 'fr' : 'en' })}
-                      title="Change copy language"
-                    >
-                      <Languages />
-                      {lang.toUpperCase()}
-                    </button>
-                    <button aria-label="Play motion preview" onClick={() => animate(!play)}>
-                      {play ? <Pause /> : <Play />}
-                      {pg.duration}s
-                    </button>
-                    <button
-                      className="guide-toggle"
-                      title="Safe margins"
-                      aria-pressed={editor.guides}
-                      onClick={editor.toggleGuides}
-                    >
-                      <Scan />
-                    </button>
-                    <button title="Focus canvas" onClick={() => focus(!full)}>
-                      {full ? <Minimize /> : <Maximize />}
-                    </button>
-                  </div>
-                )}
-                <div
-                  onPointerDown={() => editor.reset()}
-                  className="surface"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    if (e.dataTransfer.files[0]) void editor.insert(e.dataTransfer.files[0])
-                  }}
-                >
-                  <div
-                    className="artboard"
-                    ref={editor.frame}
-                    style={{
-                      width: 'min(100cqw, ' + (100 * fmt[0]) / fmt[1] + 'cqh)',
-                      aspectRatio: fmt[0] + '/' + fmt[1],
-                    }}
-                  >
-                    <canvas ref={cv} aria-label="Design canvas" />
-                    {!play && editor.overlay}
-                    {editor.inlineTools}
-                  </div>
-                  {overflow && (
-                    <button
-                      className="warning"
-                      onClick={() => selectTool(window.innerWidth > 1050 ? 'Layers' : 'Text')}
-                    >
-                      <AlertCircle />
-                      Adjust text size or position
-                    </button>
-                  )}
-                </div>
-                {editor.floating}
-                <div className="bottom">
-                  <div className="pages">
-                    {p.pages.map((page, j) => (
-                      <button
-                        key={page.id}
-                        title={'Page ' + (j + 1)}
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.effectAllowed = 'move'
-                          e.dataTransfer.setData('application/x-studio-page', page.id)
-                        }}
-                        onDragOver={(e) => {
-                          if (e.dataTransfer.types.includes('application/x-studio-page'))
-                            e.preventDefault()
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault()
-                          const id = e.dataTransfer.getData('application/x-studio-page')
-                          reorder(
-                            p.pages.findIndex((v) => v.id === id),
-                            j,
-                          )
-                        }}
-                        className={j === i ? 'active' : ''}
-                        onClick={() => {
-                          select(j)
-                          animate(false)
-                        }}
-                      >
-                        <Preview p={page} format={p.format} lang={lang} />
-                        <em>{j + 1}</em>
-                      </button>
-                    ))}
-                    <button className="plus" title="Add page" onClick={() => add()}>
-                      <Plus />
-                    </button>
-                  </div>
-                  <span className="zoom-readout">
-                    {Math.round(((editor.scale * 1080) / fmt[0]) * 100)}%
-                  </span>
-                  <span>
-                    {i + 1} / {p.pages.length}
-                  </span>
-                  <button title="Move left" disabled={!i} onClick={() => reorder(i, i - 1)}>
-                    <ArrowLeft />
-                  </button>
-                  <button
-                    title="Move right"
-                    disabled={i === p.pages.length - 1}
-                    onClick={() => reorder(i, i + 1)}
-                  >
-                    <ArrowRight />
-                  </button>
-                  <button title="Duplicate page" onClick={() => add(true)}>
-                    <CopyPlus />
-                  </button>
-                  <button
-                    title="Delete page"
-                    disabled={p.pages.length === 1}
-                    onClick={() => {
-                      edit({ pages: p.pages.filter((_, j) => j !== i) })
-                      select(Math.max(0, i - 1))
-                    }}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-              </section>
-              <aside className="right">
-                {editor.inspector ?? (
-                  <>
-                    <div className="section">
-                      <h2>Page copy</h2>
-                      <span>{String(i + 1).padStart(2, '0')}</span>
-                    </div>
-                    {textTools()}
-                    <Range
-                      label="Scene duration"
-                      min={1}
-                      max={15}
-                      value={pg.duration}
-                      fn={(duration) => change({ duration })}
-                      unit="s"
-                    />
-                  </>
-                )}
-              </aside>
-            </>
-          )}
-        </main>
+      )}
+      {drawer && !pick && (
+        <ToolDrawer
+          tool={tool}
+          close={() => open(false)}
+          back={() => selectTool('Backgrounds')}
+          page={i + 1}
+          message={note}
+        >
+          {panel()}
+        </ToolDrawer>
       )}
       {pick?.online ? (
-        <Stock onPick={(url, credit) => void useImage(url, credit)} close={() => setPick(null)} />
+        <Stock
+          initialSource={pick.source}
+          initialQuery={pick.query}
+          onOffline={() => media(pick.choose)}
+          onPick={useImage}
+          close={() => setPick(null)}
+        />
       ) : pick ? (
         <MediaPicker
           workspace={workspace}
@@ -1376,19 +789,6 @@ function Studio() {
           close={() => setPick(null)}
         />
       ) : null}
-      {leaving && (
-        <div className={leaving === 'saving' ? 'desk-wait' : 'desk-retry'}>
-          <section role="status">
-            <span>
-              {leaving === 'saving'
-                ? 'Saving before opening projects…'
-                : 'Could not open projects. Your draft is still here.'}
-            </span>
-            {leaving === 'failed' && <button onClick={() => void refresh(true)}>Retry</button>}
-            <button onClick={cancelNavigation}>{leaving === 'failed' ? 'Dismiss' : 'Cancel'}</button>
-          </section>
-        </div>
-      )}
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner

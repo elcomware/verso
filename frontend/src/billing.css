@@ -12,10 +12,10 @@
     display: none;
   }
 }
-.studio dialog.billing:not([open]) {
+dialog.billing:not([open]) {
   display: none;
 }
-.studio .billing[open] {
+dialog.billing[open] {
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -46,7 +46,7 @@
 }
 .billing th:last-child,
 .billing td:last-child {
-  color: #895700;
+  color: #202124;
   text-align: right;
 }
 .billing .plan-current {

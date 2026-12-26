@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  HardDrive,
   Bookmark,
   Check,
   ChevronDown,
@@ -37,10 +38,14 @@ import {
 } from './mediaStore'
 import './media.css'
 
-type PickerProps = { choose: (url: string, credit?: string) => void; close: () => void; workspace: string }
-type Panel = 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | 'online' | null
-type Tab = 'Explore' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
-const tabs: Tab[] = ['Explore', 'My uploads', 'Backgrounds', 'Collections', 'Saved']
+type PickerProps = {
+  choose: (url: string, credit?: string) => void
+  close: () => void
+  workspace: string
+}
+type Panel = 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
+type Tab = 'On device' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
+const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Unable to load this image.')
 const photoName = (name: string) =>
@@ -79,7 +84,8 @@ function Browser({
   x?: WorkProps
   picker?: Omit<PickerProps, 'workspace'>
 }) {
-  const [tab, visit] = useState<Tab>('Explore')
+  const [online, setOnline] = useState(false)
+  const [tab, visit] = useState<Tab>('On device')
   const [local, save] = useState<Asset[]>([]),
     [packArt, setPacks] = useState<Asset[]>([])
   const [pref, update] = useState(() => preferences(workspace))
@@ -94,6 +100,7 @@ function Browser({
     [error, report] = useState(''),
     [busy, working] = useState(false)
   const [dimensions, measure] = useState<{ id: string; text: string }>()
+  const inspector = useRef<HTMLElement>(null)
   const files = useRef<HTMLInputElement>(null)
   const [backgrounds] = useState(offlineBackgrounds)
   useEffect(() => {
@@ -120,16 +127,19 @@ function Browser({
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
   const matches = all.filter(
     (a) =>
-      (tab === 'Explore' ||
+      (tab === 'On device' ||
         (tab === 'My uploads' && a.collection === 'My uploads') ||
         (tab === 'Saved' && pref.saved.includes(a.id)) ||
         (tab === 'Backgrounds' && a.kind === 'Background') ||
         (tab === 'Collections' && current?.items.includes(a.id))) &&
       (kind === 'All media' || a.kind === kind) &&
       (sector === 'All subjects' || a.category === sector) &&
-      [a.name, a.collection, a.tags, a.category].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+      [a.name, a.collection, a.tags, a.category]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   )
-  const split = tab === 'Explore' && kind === 'All media' && !query && sector === 'All subjects'
+  const split = tab === 'On device' && kind === 'All media' && !query && sector === 'All subjects'
   const results = split ? matches.filter((a) => a.kind === 'Photo') : matches
   const count = split ? 8 : 12,
     pages = Math.ceil(results.length / count),
@@ -150,6 +160,7 @@ function Browser({
     }
   }
   function reset(t: Tab) {
+    setOnline(false)
     visit(t)
     change(0)
     filter('All subjects')
@@ -225,7 +236,10 @@ function Browser({
       save(await storage(workspace, [], choice.id))
       show(null)
       store({
-        collections: pref.collections.map((g) => ({ ...g, items: g.items.filter((v) => v !== choice.id) })),
+        collections: pref.collections.map((g) => ({
+          ...g,
+          items: g.items.filter((v) => v !== choice.id),
+        })),
         saved: pref.saved.filter((v) => v !== choice.id),
       })
     } catch (e) {
@@ -234,8 +248,12 @@ function Browser({
       working(false)
     }
   }
-  async function stockPhoto(url: string, credit: string) {
-    const item = asAsset(url, 'Stock photo · ' + (credit || 'Imported').slice(0, 38), credit)
+  async function stockPhoto(url: string, credit: string, title?: string) {
+    const item = asAsset(
+      url,
+      title?.trim().slice(0, 80) || 'Stock photo · ' + (credit || 'Imported').slice(0, 38),
+      credit,
+    )
     item.source = 'Online stock'
     working(true)
     try {
@@ -245,8 +263,6 @@ function Browser({
         picker.choose(url, credit)
         picker.close()
       }
-    } catch (e) {
-      report(message(e))
     } finally {
       working(false)
     }
@@ -300,7 +316,16 @@ function Browser({
         className="ml-thumb"
         aria-label={'Preview ' + a.name}
         aria-pressed={choice?.id === a.id}
-        onClick={() => pick(a.id)}
+        onClick={() => {
+          pick(a.id)
+          requestAnimationFrame(() => {
+            const box = inspector.current
+            if (box && (box.parentElement?.offsetWidth ?? 0) <= 830) {
+              box.scrollIntoView({ block: 'end' })
+              box.focus({ preventScroll: true })
+            }
+          })
+        }}
       >
         <img src={a.src} alt="" />
         {choice?.id === a.id && (
@@ -324,10 +349,16 @@ function Browser({
       </div>
     </div>
   )
-  const startStock = (
-    <button className="sb" onClick={() => launch('online')}>
-      <Globe />
-      Find free images
+  function openOnline() {
+    report('')
+    show(null)
+    setOnline(true)
+  }
+  const onlineOffer = (
+    <button className="ml-lookup" onClick={openOnline}>
+      <Globe size={16} />
+      <span>Find {query.trim() ? '“' + query.trim() + '”' : 'free images'} online</span>
+      <ArrowRight size={16} />
     </button>
   )
   const groupButton = (
@@ -342,9 +373,23 @@ function Browser({
       {busy ? 'Preparing…' : 'Upload media'}
     </button>
   )
-  const onlineNote = choice?.credit && <small className="ml-credit">Photo credit · {choice.credit}</small>
+  const onlineNote = choice?.credit && (
+    <small className="ml-credit">Photo credit · {choice.credit}</small>
+  )
   const chosen = choice && (
-    <aside className="ml-selected">
+    <aside className="ml-selected" tabIndex={-1} ref={inspector} aria-label="Selected image">
+      <button
+        className="ml-back"
+        onClick={() => {
+          const thumb = inspector.current?.parentElement?.querySelector<HTMLButtonElement>(
+            '.ml-thumb[aria-pressed="true"]',
+          )
+          thumb?.scrollIntoView({ block: 'center' })
+          thumb?.focus({ preventScroll: true })
+        }}
+      >
+        <ChevronLeft size={15} /> Back to images
+      </button>
       <div className="sx">
         <h3>{choice.name}</h3>
         {gap}
@@ -371,7 +416,11 @@ function Browser({
       <div className="ml-info">
         <div>
           Collection{gap}
-          <button className="ml-link" aria-label="Change collections" onClick={() => launch('collection')}>
+          <button
+            className="ml-link"
+            aria-label="Change collections"
+            onClick={() => launch('collection')}
+          >
             {pref.collections.find((g) => g.items.includes(choice.id))?.name ?? choice.collection}
           </button>
         </div>
@@ -425,7 +474,6 @@ function Browser({
     collection: 'Add to collections',
     delete: 'Remove uploaded image?',
     packs: 'Background packs',
-    online: 'Find free images',
   }
   return (
     <section
@@ -455,270 +503,301 @@ function Browser({
       <div className="sx ml-top">
         {!picker && <h1>Media library</h1>}
         {gap}
-        {startStock}
-        {groupButton}
+        {!online && groupButton}
         {uploadButton}
       </div>
-      <nav className="ml-tabs">
+      <nav className="ml-tabs" aria-label="Media sources">
+        <button
+          aria-current={!online && tab === 'On device' ? 'page' : undefined}
+          onClick={() => reset('On device')}
+        >
+          <HardDrive size={16} /> On device
+        </button>
+        <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
+          <Globe size={16} /> Find free images
+        </button>
         {tabs.map((name) => (
-          <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => reset(name)}>
+          <button
+            key={name}
+            aria-current={!online && tab === name ? 'page' : undefined}
+            onClick={() => reset(name)}
+          >
             {name}
           </button>
         ))}
       </nav>
       {error && !modal && <p role="alert">{error}</p>}
-      <div className="ml-grid">
-        <div className="ml-library">
-          <div className="sx ml-search">
-            <label>
-              <Search />
-              <input
-                type="search"
-                aria-label="Search media"
-                placeholder="Search by subject, colour or industry"
-                value={query}
-                onChange={(e) => {
-                  search(e.target.value)
-                  change(0)
-                }}
-              />
-            </label>
-            {tab !== 'Backgrounds' && (
+      {online ? (
+        <Stock
+          inline
+          initialQuery={query}
+          saveOnly={!picker}
+          onPick={stockPhoto}
+          close={() => setOnline(false)}
+          onOffline={() => reset('On device')}
+        />
+      ) : (
+        <div className="ml-grid">
+          <div className="ml-library">
+            <div className="sx ml-search">
               <label>
-                <select
-                  aria-label="Media type"
-                  value={kind}
+                <Search />
+                <input
+                  type="search"
+                  aria-label="Search media"
+                  placeholder="Search images on this device"
+                  value={query}
                   onChange={(e) => {
-                    type(e.target.value)
+                    search(e.target.value)
+                    change(0)
+                  }}
+                />
+              </label>
+              {tab !== 'Backgrounds' && (
+                <label>
+                  <select
+                    aria-label="Media type"
+                    value={kind}
+                    onChange={(e) => {
+                      type(e.target.value)
+                      change(0)
+                    }}
+                  >
+                    <option>All media</option>
+                    <option>Photo</option>
+                    <option>Background</option>
+                  </select>
+                  <ChevronDown />
+                </label>
+              )}
+              <button
+                className="sb"
+                aria-pressed={sector !== 'All subjects'}
+                onClick={() => launch('filter')}
+              >
+                <SlidersHorizontal />
+                Filters
+              </button>
+            </div>
+            {query.trim() && images.length > 0 ? onlineOffer : null}
+            {tab === 'Collections' && current && (
+              <div className="sx ml-groups">
+                <select
+                  aria-label="Collection"
+                  value={current.id}
+                  onChange={(e) => {
+                    collection(e.target.value)
                     change(0)
                   }}
                 >
-                  <option>All media</option>
-                  <option>Photo</option>
-                  <option>Background</option>
+                  {pref.collections.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
                 </select>
-                <ChevronDown />
-              </label>
-            )}
-            <button className="sb" aria-pressed={sector !== 'All subjects'} onClick={() => launch('filter')}>
-              <SlidersHorizontal />
-              Filters
-            </button>
-          </div>
-          {tab === 'Collections' && current && (
-            <div className="sx ml-groups">
-              <select
-                aria-label="Collection"
-                value={current.id}
-                onChange={(e) => {
-                  collection(e.target.value)
-                  change(0)
-                }}
-              >
-                {pref.collections.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-              {gap}
-              <button className="ml-link" onClick={() => reset('Explore')}>
-                Browse media <ArrowRight />
-              </button>
-            </div>
-          )}
-          {tab === 'Backgrounds' && x && (
-            <div className="sx ml-groups">
-              <h3>Backgrounds</h3>
-              {gap}
-              <button className="sb small" onClick={() => launch('packs')}>
-                <Layers3 />
-                Manage packs
-              </button>
-            </div>
-          )}
-          {!!images.length ? (
-            <div className="ml-cards">{images.map(card)}</div>
-          ) : (
-            <div className="ml-empty">
-              <h3>
-                {tab === 'Saved' && !pref.saved.length
-                  ? 'Bookmark images to find them here.'
-                  : tab === 'Collections'
-                    ? 'Select an image to add to a collection.'
-                    : tab === 'My uploads'
-                      ? 'Upload a JPEG, PNG or WebP image.'
-                      : 'No images match these filters.'}
-              </h3>
-              <button className="sb" onClick={() => reset('Explore')}>
-                Explore all images
-              </button>
-            </div>
-          )}
-          {split && (
-            <>
-              <div className="sx ml-bg-title">
-                <h2>Backgrounds</h2>
                 {gap}
-                <button className="ml-link" onClick={() => reset('Backgrounds')}>
-                  Browse all <ArrowRight />
+                <button className="ml-link" onClick={() => reset('On device')}>
+                  Browse media <ArrowRight />
                 </button>
               </div>
-              <div className="ml-cards ml-bgs">{backgrounds.slice(0, 4).map(card)}</div>
-            </>
-          )}
-          {pages > 1 && (
-            <div className="sx ml-pages">
-              <small>
-                {n * count + 1}–{n * count + images.length} of {results.length} images
-              </small>
-              {gap}
-              <button
-                className="iconbtn"
-                aria-label="Previous images"
-                disabled={n === 0}
-                onClick={() => change(n - 1)}
-              >
-                <ChevronLeft />
-              </button>
-              <small>
-                {n + 1} / {pages}
-              </small>
-              <button
-                className="iconbtn"
-                aria-label="Next images"
-                disabled={n === pages - 1}
-                onClick={() => change(n + 1)}
-              >
-                <ChevronRight />
-              </button>
-            </div>
-          )}
-        </div>
-        {chosen}
-      </div>
-
-      {modal === 'online' ? (
-        <Stock close={() => show(null)} onPick={stockPhoto} />
-      ) : (
-        modal && (
-          <Dialog
-            title={titles[modal]}
-            close={() => launch(null)}
-            width={modal === 'zoom' ? 780 : modal === 'packs' ? 640 : 485}
-          >
-            <div className="ml-dialog">
-              {modal === 'new' && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    addGroup()
-                  }}
+            )}
+            {tab === 'Backgrounds' && x && (
+              <div className="sx ml-groups">
+                <h3>Backgrounds</h3>
+                {gap}
+                <button className="sb small" onClick={() => launch('packs')}>
+                  <Layers3 />
+                  Manage packs
+                </button>
+              </div>
+            )}
+            {!!images.length ? (
+              <div className="ml-cards">{images.map(card)}</div>
+            ) : (
+              <div className="ml-empty">
+                <h3>
+                  {query.trim()
+                    ? 'No matching images in this view.'
+                    : tab === 'Saved' && !pref.saved.length
+                      ? 'Bookmark images to find them here.'
+                      : tab === 'Collections'
+                        ? 'Select an image to add to a collection.'
+                        : tab === 'My uploads'
+                          ? 'Upload a JPEG, PNG or WebP image.'
+                          : 'No images match these filters.'}
+                </h3>
+                {onlineOffer}
+                <button className="sb" onClick={() => reset('On device')}>
+                  Explore all images
+                </button>
+              </div>
+            )}
+            {split && (
+              <>
+                <div className="sx ml-bg-title">
+                  <h2>Backgrounds</h2>
+                  {gap}
+                  <button className="ml-link" onClick={() => reset('Backgrounds')}>
+                    Browse all <ArrowRight />
+                  </button>
+                </div>
+                <div className="ml-cards ml-bgs">{backgrounds.slice(0, 4).map(card)}</div>
+              </>
+            )}
+            {pages > 1 && (
+              <div className="sx ml-pages">
+                <small>
+                  {n * count + 1}–{n * count + images.length} of {results.length} images
+                </small>
+                {gap}
+                <button
+                  className="iconbtn"
+                  aria-label="Previous images"
+                  disabled={n === 0}
+                  onClick={() => change(n - 1)}
                 >
-                  <label>
-                    Collection name
-                    <input autoFocus value={label} maxLength={64} onChange={(e) => rename(e.target.value)} />
-                  </label>
-                  {choice && <small>The selected image “{choice.name}” will be included.</small>}
-                  <button type="submit" className="sb dark" disabled={!label.trim()}>
-                    Create collection
+                  <ChevronLeft />
+                </button>
+                <small>
+                  {n + 1} / {pages}
+                </small>
+                <button
+                  className="iconbtn"
+                  aria-label="Next images"
+                  disabled={n === pages - 1}
+                  onClick={() => change(n + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
+          </div>
+          {chosen}
+        </div>
+      )}
+      {modal && (
+        <Dialog
+          title={titles[modal]}
+          close={() => launch(null)}
+          width={modal === 'zoom' ? 780 : modal === 'packs' ? 640 : 485}
+        >
+          <div className="ml-dialog">
+            {modal === 'new' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  addGroup()
+                }}
+              >
+                <label>
+                  Collection name
+                  <input
+                    autoFocus
+                    value={label}
+                    maxLength={64}
+                    onChange={(e) => rename(e.target.value)}
+                  />
+                </label>
+                {choice && <small>The selected image “{choice.name}” will be included.</small>}
+                <button type="submit" className="sb dark" disabled={!label.trim()}>
+                  Create collection
+                </button>
+              </form>
+            )}
+            {modal === 'filter' && (
+              <>
+                <label>
+                  Subject
+                  <select
+                    value={sector}
+                    onChange={(e) => {
+                      filter(e.target.value)
+                      change(0)
+                    }}
+                  >
+                    {['All subjects', ...new Set(all.map((a) => a.category))].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <div className="sx">
+                  <button className="sb" onClick={() => reset(tab)}>
+                    Clear filters
                   </button>
-                </form>
-              )}
-              {modal === 'filter' && (
-                <>
-                  <label>
-                    Subject
-                    <select
-                      value={sector}
-                      onChange={(e) => {
-                        filter(e.target.value)
-                        change(0)
-                      }}
-                    >
-                      {['All subjects', ...new Set(all.map((a) => a.category))].map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="sx">
-                    <button className="sb" onClick={() => reset(tab)}>
-                      Clear filters
-                    </button>
-                    {gap}
-                    <button className="sb dark" onClick={() => launch(null)}>
-                      Show {matches.length} results
-                    </button>
-                  </div>
-                </>
-              )}
-              {modal === 'zoom' && choice && (
-                <>
-                  <img className="ml-zoom" alt={choice.name} src={choice.src} />
-                  {onlineNote}
-                  <button className="sb dark" disabled={busy} onClick={() => use(choice)}>
-                    {picker ? 'Choose image' : 'Use as background'}
-                  </button>
-                </>
-              )}
-              {modal === 'collection' && choice && (
-                <>
-                  {pref.collections.map((g) => (
-                    <label className="sx" key={g.id}>
-                      <input
-                        type="checkbox"
-                        checked={g.items.includes(choice.id)}
-                        onChange={() => addTo(g.id)}
-                      />
-                      {g.name}
-                    </label>
-                  ))}
-                  {groupButton}
+                  {gap}
                   <button className="sb dark" onClick={() => launch(null)}>
-                    Done
+                    Show {matches.length} results
                   </button>
-                </>
-              )}
-              {modal === 'delete' && (
-                <>
-                  <p>
-                    Remove “{choice?.name}” from this library and its collections? Saved designs retain the
-                    embedded image.
-                  </p>
-                  <div className="sx">
-                    <button className="sb" onClick={() => launch(null)}>
-                      Cancel
-                    </button>
-                    {gap}
-                    <button className="sb dark" disabled={busy} onClick={remove}>
-                      Remove image
-                    </button>
-                  </div>
-                </>
-              )}
-              {modal === 'packs' && x && (
-                <PackPanel
-                  kits={x.kits}
-                  notify={x.notify}
-                  apply={(bg) => {
-                    show(null)
-                    void use({
-                      id: id(),
-                      name: bg.name,
-                      src: bg.src,
-                      kind: 'Background',
-                      source: 'Installed pack',
-                      category: 'Pack',
-                      collection: 'Pack',
-                      tags: '',
-                    })
-                  }}
-                />
-              )}
-              {error && <small role="alert">{error}</small>}
-            </div>
-          </Dialog>
-        )
+                </div>
+              </>
+            )}
+            {modal === 'zoom' && choice && (
+              <>
+                <img className="ml-zoom" alt={choice.name} src={choice.src} />
+                {onlineNote}
+                <button className="sb dark" disabled={busy} onClick={() => use(choice)}>
+                  {picker ? 'Choose image' : 'Use as background'}
+                </button>
+              </>
+            )}
+            {modal === 'collection' && choice && (
+              <>
+                {pref.collections.map((g) => (
+                  <label className="sx" key={g.id}>
+                    <input
+                      type="checkbox"
+                      checked={g.items.includes(choice.id)}
+                      onChange={() => addTo(g.id)}
+                    />
+                    {g.name}
+                  </label>
+                ))}
+                {groupButton}
+                <button className="sb dark" onClick={() => launch(null)}>
+                  Done
+                </button>
+              </>
+            )}
+            {modal === 'delete' && (
+              <>
+                <p>
+                  Remove “{choice?.name}” from this library and its collections? Saved designs retain the
+                  embedded image.
+                </p>
+                <div className="sx">
+                  <button className="sb" onClick={() => launch(null)}>
+                    Cancel
+                  </button>
+                  {gap}
+                  <button className="sb dark" disabled={busy} onClick={remove}>
+                    Remove image
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === 'packs' && x && (
+              <PackPanel
+                kits={x.kits}
+                notify={x.notify}
+                apply={(bg) => {
+                  show(null)
+                  void use({
+                    id: id(),
+                    name: bg.name,
+                    src: bg.src,
+                    kind: 'Background',
+                    source: 'Installed pack',
+                    category: 'Pack',
+                    collection: 'Pack',
+                    tags: '',
+                  })
+                }}
+              />
+            )}
+            {error && <small role="alert">{error}</small>}
+          </div>
+        </Dialog>
       )}
     </section>
   )

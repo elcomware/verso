@@ -1,9 +1,9 @@
 .ew-planner {
-  --ep-ink: #17212f;
+  --ep-ink: #202124;
   --ep-muted: #566171;
   --ep-rule: #dfe2e4;
   --ep-ivory: #f8f8f6;
-  --ep-gold: #d4a853;
+  --ep-action: #202124;
   --ep-pad: clamp(18px, 3vw, 30px);
   position: fixed;
   inset: 0;
@@ -14,7 +14,7 @@
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 12px;
   background: white;
   color: var(--ep-ink);
   box-shadow: 0 30px 100px #101d2d38;
@@ -104,7 +104,7 @@ body:has(.ew-planner[open]) { overflow: hidden; }
   padding: 8px 10px;
   justify-content: flex-start;
 }
-.ew-planner .ep-channels button[aria-pressed=true] { border-color: #b88932; background: #fff7e6; }
+.ew-planner .ep-channels button[aria-pressed=true] { border-color: #202124; background: #f4f4f3; }
 .ew-planner .ep-checkbox { display: grid; place-content: center; width: 15px; height: 15px; flex: none; border-radius: 4px; border: 1px solid #aeb6c0; background: white; }
 .ew-planner [aria-pressed=true] .ep-checkbox { background: var(--ep-ink); color: white; border-color: var(--ep-ink); }
 .ew-planner .ep-connected { margin-left: auto; flex: none; background: #137958; border-radius: 50%; width: 7px; height: 7px; }
@@ -126,8 +126,8 @@ body:has(.ew-planner[open]) { overflow: hidden; }
 .ew-planner .ep-approval input { width: 17px; height: 17px; flex: none; accent-color: var(--ep-ink); }
 .ew-planner .ep-footer { border-top: 1px solid var(--ep-rule); justify-content: space-between; }
 .ew-planner .ep-footer > span { font-size: 13px; color: var(--ep-muted); }
-.ew-planner .ep-primary { min-height: 44px; padding: 11px 20px; background: var(--ep-gold); flex-shrink: 0; }
-.ew-planner .ep-primary:not(:disabled):hover { background: #e1b967; }
+.ew-planner .ep-primary { min-height: 44px; padding: 11px 20px; background: var(--ep-action); color: white; flex-shrink: 0; }
+.ew-planner .ep-primary:not(:disabled):hover { background: #35363a; }
 .ew-planner .ep-queue { height: min(610px, 74vh); padding: 22px var(--ep-pad) 28px; background: var(--ep-ivory); }
 .ew-planner .ep-queue-header { margin-bottom: 6px; }
 .ew-planner .ep-empty { padding: 56px 0; display: grid; justify-items: center; gap: 13px; color: var(--ep-muted); text-align: center; }

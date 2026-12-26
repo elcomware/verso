@@ -179,6 +179,7 @@ function Workspace({ kits, notify }: Props) {
   )
 }
 export function BrandPanel({
+  showAppearance = true,
   hasOverrides,
   kits,
   notify,
@@ -186,6 +187,7 @@ export function BrandPanel({
   apply,
 }: {
   page: Page
+  showAppearance?: boolean
   hasOverrides: boolean
   apply: (b: Brand, all: boolean, includeOverrides: boolean) => void
 } & Props) {
@@ -255,7 +257,7 @@ export function BrandPanel({
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
-      <Workspace kits={kits} notify={notify} />
+      {showAppearance && <Workspace kits={kits} notify={notify} />}
       <div
         className="brand-proof"
         style={{ background: light ? b.paper : b.ink, color: light ? b.ink : b.paper, fontFamily: b.font }}

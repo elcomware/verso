@@ -715,3 +715,136 @@
     font-size: 11px;
   }
 }
+
+.ss .sh-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 25px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ss .sh-quick button {
+  min-height: 72px;
+  border-radius: 0;
+  position: relative;
+  gap: 14px;
+  text-align: left;
+  padding: 10px 17px;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.ss .sh-quick button + button:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  border-left: 1px solid var(--line);
+}
+.ss .sh-quick button:focus-visible {
+  outline-offset: -3px;
+}
+.ss .sh-quick svg {
+  width: 24px;
+  height: 24px;
+  color: #a6442d;
+  stroke-width: 1.65;
+}
+.ss .sh-quick button:nth-child(2) svg {
+  color: #416059;
+}
+.ss .sh-quick button:nth-child(3) svg {
+  color: #876131;
+}
+.ss .sh-quick button:nth-child(4) svg {
+  color: #325884;
+}
+.ss .sh-quick span {
+  min-width: 0;
+}
+.ss .sh-quick b,
+.ss .sh-quick small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss .sh-quick b {
+  font: 700 16px DM;
+  letter-spacing: -0.035em;
+}
+.ss .sh-quick small {
+  margin-top: 2px;
+  color: #66676d;
+  font: 12px Inter;
+}
+.ss .sh-quick + .sh-pair {
+  margin-top: 22px;
+}
+.ss .sh-start {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: 25px;
+  gap: 17px;
+}
+.ss .sh-start .sx {
+  flex-wrap: wrap;
+}
+.ss .sh-next .sh-empty {
+  color: var(--sub);
+  margin-top: 20px;
+}
+.ss .sh-recent[hidden] {
+  display: none;
+}
+.ss .sh-details .sh-online {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 36px;
+}
+@container (max-width:940px) {
+  .ss .sh-quick button {
+    padding: 10px 12px;
+    gap: 9px;
+  }
+  .ss .sh-quick b {
+    font-size: 14px;
+  }
+  .ss .sh-quick small {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .ss .sh-quick svg {
+    width: 21px;
+  }
+}
+@container (max-width:710px) {
+  .ss .sh-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 18px;
+  }
+  .ss .sh-quick button {
+    min-height: 58px;
+  }
+  .ss .sh-quick button:nth-child(3):before {
+    display: none;
+  }
+  .ss .sh-quick button:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@container (max-width:460px) {
+  .ss .sh-quick button {
+    padding: 9px;
+    gap: 7px;
+    white-space: normal;
+    min-height: 54px;
+  }
+  .ss .sh-quick small {
+    display: none;
+  }
+  .ss .sh-quick svg {
+    width: 19px;
+  }
+}

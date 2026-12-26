@@ -514,19 +514,6 @@
 .ssart.art-coast .covertext {
   top: 54.9%;
 }
-.return-pro {
-  position: fixed;
-  z-index: 18;
-  bottom: 6px;
-  left: 5px;
-  width: 76px;
-  font-size: 11px;
-  color: white;
-  background: #202124;
-}
-.return-pro:hover:enabled {
-  background: #373739;
-}
 .ss-create .s-cards > button > div > svg {
   width: 72px;
   height: 72px;

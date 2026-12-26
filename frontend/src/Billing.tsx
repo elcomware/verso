@@ -9,6 +9,8 @@ import { PlanList } from './PlanList'
 import { PackRecovery, type Issue } from './PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 type Status = {
+  workspace?: import('./workspaceAccess').WorkspaceGrant
+  accountId?: string
   deviceLimit?: number
   devicesUsed?: number
   projectSync?: boolean
@@ -116,6 +118,7 @@ export function useAccess() {
       else localStorage.setItem(languageKey, value)
     } catch {}
   }
+  const [loaded, setLoaded] = useState(false)
   const [status, set] = useState<Status>(free)
   const [trial, setTrial] = useState<Plan>('Ultimate')
   const [pending, wait] = useState(false)
@@ -193,6 +196,7 @@ export function useAccess() {
       return false
     } finally {
       running.current = false
+      setLoaded(true)
       wait(false)
     }
   }
@@ -204,9 +208,13 @@ export function useAccess() {
     const visible = () => {
       if (!document.hidden) void check()
     }
+    window.addEventListener('studio:accesschange', visible)
+    window.addEventListener('focus', visible)
     document.addEventListener('visibilitychange', visible)
     return () => {
       clearInterval(timer)
+      window.removeEventListener('studio:accesschange', visible)
+      window.removeEventListener('focus', visible)
       document.removeEventListener('visibilitychange', visible)
     }
   }, [])
@@ -255,6 +263,7 @@ export function useAccess() {
     current,
     preview,
     status,
+    loaded,
     check,
     pending,
     label,

@@ -209,6 +209,7 @@ try {
         accountEnabled: true,
         signedIn: true,
         accountId: 'a'.repeat(32),
+        workspace: { id: 'a'.repeat(32), role: 'owner', actions: ['projects.read', 'projects.write'] },
       },
       '/api/projects': [original],
       ['/api/projects/' + original.id]: before,

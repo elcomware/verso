@@ -71,6 +71,7 @@ try {
         annualMode: true,
         redeem: ['mini', 'max', 'ultimate', 'pack.Product pulse'],
         accountId: 'a'.repeat(32),
+        workspace: { id: 'a'.repeat(32), role: 'owner', actions: ['projects.read', 'projects.write'] },
         deviceLimit: 3,
         devicesUsed: 2,
         signedIn: true,
@@ -187,6 +188,8 @@ try {
     return route.fulfill({
       json: {
         accountEnabled: true,
+        accountId: 'a'.repeat(32),
+        workspace: { id: 'a'.repeat(32), role: 'owner', actions: ['projects.read', 'projects.write'] },
         signedIn: true,
         email: 'creator@example.test',
         tier: 'free',

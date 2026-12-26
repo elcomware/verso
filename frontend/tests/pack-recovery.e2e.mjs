@@ -26,6 +26,7 @@ const session = () => ({
   sandbox: true,
   configured: true,
   accountId: 'a'.repeat(32),
+  workspace: { id: 'a'.repeat(32), role: 'owner', actions: ['projects.read', 'projects.write'] },
   email: 'owner@example.test',
   device: 'Web',
   tier: 'mini',

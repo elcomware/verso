@@ -9,6 +9,7 @@ export function policy(
   purchases?: Record<string, string>,
   signedIn = false,
   issues?: Record<string, import('./PackRecovery').Issue>,
+  can: (action: import('./workspaceAccess').WorkspaceAction) => boolean = () => true,
 ) {
   const base = matrix
   const owned = Object.entries(purchases ?? {}).filter(
@@ -45,6 +46,7 @@ export function policy(
     owned: Object.fromEntries(owned),
     annual,
     packIssues,
+    can,
     signedIn,
     fr,
     matrix,

@@ -200,6 +200,11 @@ try {
 
   // Keep the local editor running without its account service. Capture
   // the actual page pixels before shutting down the phone installation.
+  const role = (value) => execFileSync(service,
+    ['-data', join(home, 'central'), '-workspace-account', phone.account, '-workspace-role', value],
+    { env: clean })
+  role('editor')
+  assert.equal((await phone.api('billing')).workspace.role, 'editor')
   await stop(central.server)
   await changeArtwork(phone.page, 'Petal', 'pending')
   const offline = await phone.api(path)
@@ -210,14 +215,36 @@ try {
   assert.equal(held.status, 'held')
   assert.ok(held.approval.invalidatedAt)
   assert.equal((await phone.api('deliveries/due')).due, 0)
-  const pixels = await preview(phone.page)
+  const checkOffline = async ({page, api}) => {
+    await page.locator('.pe-board').waitFor()
+    const profile = await api('billing')
+    assert.equal(profile.workspace.role, 'editor')
+    assert.equal(profile.projectSync, false)
+    assert.equal((await api('project-sync/' + original.id)).state, 'pending')
+    await options(page)
+    const panel = page.getByRole('dialog', {name: 'Project options'})
+    await panel.getByText('Saved locally · Sync pending', {exact: true}).waitFor()
+    for (const name of ['Schedule post', 'Sync project', 'Upload', 'Enable sync']) {
+      assert.equal(await button(panel, name).count(), 0, name)
+    }
+    await click(panel, 'Close')
+    assert.deepEqual((await api(path)).pages, offline.pages)
+    return page.locator('.pe-board canvas[width="1080"]').first().evaluate(c => c.toDataURL('image/jpeg', 0.9))
+  }
+  const pixels = await checkOffline(phone)
   assert.ok(pixels !== first.image)
   await phone.page.close()
   await stop(mobile.server)
+  const restarted = await launch(studio, 'phone', central.url)
+  const offlinePhone = await open(restarted, 360, true)
+  assert.equal(await checkOffline(offlinePhone), pixels)
+  await offlinePhone.page.close()
+  await stop(restarted.server)
 
   // The other installation publishes only a document revision to the
   // private account service while the phone is still disconnected.
   await launch(service, 'central', undefined, central.port)
+  role('owner')
   await changeArtwork(desktop.page, 'Halo', 'synced')
   const accountCopy = await desktop.api(path)
   assert.equal(accountCopy.pages[0].style, 15)

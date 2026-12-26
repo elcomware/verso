@@ -1,0 +1,43 @@
+.ss.limited-workspace {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.limited-workspace > header,
+.limited-workspace .limited-tools,
+.limited-workspace .limited-tools > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.limited-workspace > header {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 12px;
+}
+.limited-workspace > header > strong {
+  font:
+    700 19px DM,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.limited-workspace > header > .spacer {
+  align-self: stretch;
+}
+.limited-workspace > main {
+  overflow: auto;
+  padding: 16px clamp(12px, 3vw, 42px) 36px;
+  width: min(100%, 1480px);
+  margin-inline: auto;
+}
+.limited-workspace .limited-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.limited-workspace .limited-tools > span {
+  color: var(--sub);
+}
+.limited-workspace :is(header, .limited-tools, .ws-empty) > .sb {
+  min-height: 44px;
+  text-decoration: none;
+}

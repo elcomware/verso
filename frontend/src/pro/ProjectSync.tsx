@@ -5,6 +5,7 @@ import type { EditorProps } from './types'
 import { SharePages } from './SharedReviews'
 import { RevisionReview } from './RevisionReview'
 import type { AudioKind, AudioTransfer } from './sourceTransfer'
+import { usePolicy } from '../Policy'
 import './projectSync.css'
 
 interface Consent {
@@ -14,6 +15,7 @@ interface Consent {
   bytes: number
 }
 export function ProjectSync({ x, close }: { x: EditorProps; close: () => void }) {
+  const { can } = usePolicy()
   const [sharing, share] = useState(false)
   const [review, compare] = useState(false)
   const [data, set] = useState<Consent>()
@@ -45,6 +47,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
     }
   }, [x.p.id, x.signedIn])
   async function originals(kind: AudioKind | 'video', upload: boolean, confirmed?: AudioTransfer) {
+    if (!can(upload ? 'assets.write' : 'assets.read')) return
     if (revoked || !data?.enabled || data.state !== 'synced' || sending.current) return
     sending.current = true
     busy(true)
@@ -136,8 +139,8 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
   }
   const trackName = (kind: AudioKind) =>
     kind === 'voice' ? (fr ? 'Voix' : 'Voice') : fr ? 'Bande-son' : 'Soundtrack'
-  if (sharing) return <SharePages x={x} back={() => share(false)} close={close}/>
-  if (review) return <RevisionReview x={x} close={close} back={() => compare(false)} />
+  if (sharing && can('reviews.share')) return <SharePages x={x} back={() => share(false)} close={close}/>
+  if (review && can('revisions.read')) return <RevisionReview x={x} close={close} back={() => compare(false)} />
   return (
     <section className="ps-consent" aria-label="Project storage">
       <div className="ps-name">
@@ -180,7 +183,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 Edits sync with your account. Pausing keeps the account copy and stops updates on this
                 device.
               </p>
-              {data.state === 'synced' && !revoked && (
+              {data.state === 'synced' && !revoked && (can('assets.read') || can('assets.write')) && (
                 <details className="source-tools" onToggle={(e) => {
                   if (!e.currentTarget.open) confirmRecording(undefined)
                 }}>
@@ -190,7 +193,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                       ? 'Envoyez uniquement les fichiers que vous pouvez partager. La restauration conserve vos originaux locaux.'
                       : 'Upload only files you have permission to share. Restore fills missing files and keeps existing originals.'}
                   </p>
-                  {recording ? (
+                  {recording && can('assets.write') ? (
                     <div className="ps-recording">
                       <b>{trackName(recording.kind)} · {recording.file.name}</b>
                       <p>
@@ -214,35 +217,35 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                             ? (fr ? 'Vidéos' : 'Videos') + ' · ' + videos
                             : trackName(kind)}
                         </b>
-                        <button
+                        {can('assets.write') && <button
                           disabled={saving}
                           onClick={() => originals(kind, true)}
                           aria-label={fr ? 'Envoyer ' + (kind === 'video' ? 'les vidéos' : trackName(kind)) : 'Upload ' + kind}
                         >
                           {fr ? 'Envoyer' : 'Upload'}
-                        </button>
-                        <button
+                        </button>}
+                        {can('assets.read') && <button
                           disabled={saving}
                           onClick={() => originals(kind, false)}
                           aria-label={fr ? 'Restaurer ' + (kind === 'video' ? 'les vidéos' : trackName(kind)) : 'Restore ' + kind}
                         >
                           {fr ? 'Restaurer' : 'Restore'}
-                        </button>
+                        </button>}
                       </div>
                     ),
                   )}
                   {progress && <span role="status">{progress}</span>}
                 </details>
               )}
-              {data.state === 'synced' && !revoked && !x.p.pages.some(p => p.edition === 'account-brand') &&
+              {can('reviews.share') && data.state === 'synced' && !revoked && !x.p.pages.some(p => p.edition === 'account-brand') &&
                 <button disabled={saving} onClick={() => share(true)}>
                   {fr ? 'Partager des pages' : 'Share selected pages'}
                 </button>}
-              <button disabled={saving || revoked} onClick={() => compare(true)}>
+              {can('revisions.read') && <button disabled={saving || revoked} onClick={() => compare(true)}>
                 {data.state === 'conflict'
                   ? fr ? 'Comparer les versions' : 'Compare versions'
                   : fr ? 'Historique des versions' : 'Version history'}
-              </button>
+              </button>}
               {data.state === 'pending' && (
                 <button disabled={saving} onClick={() => toggle(true)}>
                   <RefreshCw /> Retry sync

@@ -445,8 +445,8 @@ export function Workspace(x: WorkProps) {
           {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>Template gallery · {rights.unlock('tool.templates')}</p>)}
           {view === 'videos' && <FilmStarters open={x.newVideo} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
-          {view === 'planner' && (
-            <Agenda lang={x.p.locale} allowAutomatic={rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
+          {view === 'planner' && rights.can('jobs.read') && (
+            <Agenda lang={x.p.locale} allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}
@@ -662,7 +662,7 @@ function Projects({
   settings: () => void
   trash: (id: string) => void
 }) {
-  const {fr} = usePolicy()
+  const {fr, can} = usePolicy()
   const [folders, save] = useStored<Folder[]>(workspace + '.folders', initialFolders)
   const [tab, T] = useState('All projects'),
     [folder, F] = useState(''),
@@ -822,7 +822,7 @@ function Projects({
         value={tab}
         select={(t) => reset(t)}
       />
-      {tab === 'Shared with me' && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
+      {tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
         <SharedReviews email={accountStatus.email} fr={fr}/>}
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
@@ -1041,7 +1041,7 @@ function Projects({
       )}
       {modal && (
         <Dialog title={modal} close={close}>
-          {confirm ? (
+          {confirm && (edit || can('projects.delete')) ? (
             <div className="ws-modal">
               <p>
                 {edit
@@ -1103,7 +1103,7 @@ function Projects({
                   </select>
                 </>
               )}
-              {targetProject.updated && (
+              {targetProject.updated && can('projects.delete') && (
                 <button
                   className="sb"
                   onClick={() => {
@@ -1429,13 +1429,13 @@ function Settings({
       {tab === 'Publishing' && (
         <div className="ws-pane">
           <h2>Social publishing</h2>
-          {row(
+          {currentRights.can('jobs.write') && row(
             'Connect channels and schedule the current design',
             <button className="sb" onClick={x.schedule}>
               Publishing options
             </button>,
           )}
-          {row(
+          {currentRights.can('jobs.read') && row(
             'Review scheduled posts and reminders',
             <button className="sb" onClick={() => x.go('planner')}>
               Open planner

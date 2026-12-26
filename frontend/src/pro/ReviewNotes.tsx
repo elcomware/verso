@@ -14,7 +14,7 @@ export type CampaignPosition = {
 }
 type Input = Pick<CampaignPosition, 'pageId' | 'atMs' | 'locale'> & { id: string; fingerprint: string }
 type Note = Input & { text: string; pageNumber: number }
-type Thread = { delivery: string; fingerprint: string; revision: number; status: string; notes: Note[] }
+type Thread = { delivery: string; fingerprint: string; revision: number; status: string; startMs?: number; notes: Note[] }
 type Reference = { delivery: string; fingerprint: string; revision: number }
 
 export async function fetchThread(ref: Reference, note?: Input & { text: string }) {
@@ -53,11 +53,13 @@ export function ReviewNotes({
   revision,
   fr,
   position,
+  stillPageId,
   drafting,
   disabled,
 }: Reference & {
   fr?: boolean
   position?: CampaignPosition
+  stillPageId?: string
   drafting: (editing: boolean) => void
   disabled: boolean
 }) {
@@ -81,7 +83,8 @@ export function ReviewNotes({
   const [notes, set] = useState<Note[]>()
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
-  const [visible, show] = useState(!!position)
+  const [visible, show] = useState(!!position || !!stillPageId)
+  const [start, anchor] = useState<number>()
   const [refresh, reload] = useState(0)
   const t = (en: string, french: string) => (fr ? french : en)
   useEffect(() => {
@@ -90,7 +93,9 @@ export function ReviewNotes({
     fail(false)
     fetchThread({ delivery, fingerprint, revision })
       .then((thread) => {
-        if (request === generation.current) set(thread.notes)
+        if (request !== generation.current) return
+        set(thread.notes)
+        anchor(thread.status === 'awaiting' && Number.isInteger(thread.startMs) ? thread.startMs : undefined)
       })
       .catch(() => {
         if (request === generation.current) fail(true)
@@ -99,8 +104,13 @@ export function ReviewNotes({
       generation.current++
     }
   }, [visible, delivery, fingerprint, revision, refresh])
+  // A reviewer can discuss the frozen image without reading the project.
+  // Only the matching server revision supplies this page's actual start.
+  const target = position ?? (stillPageId && start !== undefined
+    ? { pageId: stillPageId, atMs: start, locale: fr ? 'fr' as const : 'en' as const }
+    : undefined)
   async function post() {
-    if (!draft || !text.trim() || busy) return
+    if (!target || !draft || !text.trim() || busy || disabled) return
     generation.current++
     wait(true)
     fail(false)
@@ -116,10 +126,10 @@ export function ReviewNotes({
     }
   }
   function begin() {
-    if (!position) return
-    position.pause()
+    if (!target) return
+    position?.pause()
     drafting(true)
-    pin({ id: id(), pageId: position.pageId, atMs: position.atMs, locale: position.locale, fingerprint })
+    pin({ id: id(), pageId: target.pageId, atMs: target.atMs, locale: target.locale, fingerprint })
   }
   return (
     <section
@@ -127,14 +137,14 @@ export function ReviewNotes({
       aria-busy={busy}
       aria-label={t('Campaign comments', 'Commentaires de campagne')}
     >
-      {!position && (
+      {!position && !stillPageId && (
         <button type="button" className="sb" aria-expanded={visible} onClick={() => show(!visible)}>
           {visible
             ? t('Hide comments', 'Masquer les commentaires')
             : t('View comments', 'Voir les commentaires')}
         </button>
       )}
-      {position && !draft && (
+      {target && !draft && (
         <button
           type="button"
           className="sb"
@@ -142,11 +152,12 @@ export function ReviewNotes({
           disabled={disabled || !notes || notes.length >= 100}
           onClick={begin}
         >
-          {t('Comment at ', 'Commenter à ')}
-          {displayMoment(position.atMs)}
+          {position
+            ? t('Comment at ', 'Commenter à ') + displayMoment(position.atMs)
+            : t('Comment on this delivery', 'Commenter cet envoi')}
         </button>
       )}
-      {draft && (
+      {draft && target && (
         <>
           <label>
             {t('Comment at ', 'Commenter à ')}

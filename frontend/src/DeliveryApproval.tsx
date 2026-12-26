@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReviewNotes, fetchThread, type CampaignPosition } from './pro/ReviewNotes'
 import { studioFetch } from './platform'
+import { usePolicy } from './Policy'
 import './deliveryApproval.css'
 
 export type ApprovalSource = { projectId: string; pageId: string; revision: number }
@@ -25,6 +26,8 @@ type Props = {
 }
 
 export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Props) {
+  const { can } = usePolicy()
+  const approver = can('jobs.approve')
   const [open, show] = useState(false)
   const [withdrawing, confirmWithdrawal] = useState(false)
   const [image, preview] = useState('')
@@ -34,7 +37,7 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
   const blocked = drafting || position?.available === false
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
-  const pending = item.status === 'awaiting'
+  const pending = approver && item.status === 'awaiting'
   const [offline, disconnected] = useState(!navigator.onLine)
   const [stale, requireReview] = useState(!navigator.onLine)
   const connection = useRef(0)
@@ -68,10 +71,10 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
   if (!a) return null
   const t = (en: string, french: string) => (fr ? french : en)
   const url = '/api/deliveries/' + encodeURIComponent(item.id)
-  const eligible = ['queued', 'manual'].includes(item.status)
+  const eligible = approver && ['queued', 'manual'].includes(item.status)
   const audience = a.audience === 'public' ? t('Public', 'Public') : t('Limited audience', 'Public restreint')
   async function inspect() {
-    if (!a || blocked || !navigator.onLine) return
+    if (!approver || !a || blocked || !navigator.onLine) return
     position?.pause()
     const epoch = connection.current
     fail('')
@@ -108,6 +111,7 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
   }
   async function decide(action: 'approve' | 'withdraw') {
     if (
+      !approver ||
       !a ||
       busy ||
       (action === 'approve' && (blocked || !image || !name.trim() || !reviewed || stale || !navigator.onLine))
@@ -181,13 +185,17 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
         fingerprint={a.fingerprint}
         revision={a.revision}
         fr={fr}
-        position={position}
+        position={can('jobs.comment') ? position : undefined}
+        stillPageId={!can('projects.read') && can('jobs.comment') && item.status === 'awaiting' ? a.pageId : undefined}
         disabled={busy || position?.available === false}
         drafting={(editing) => {
           if (editing) review(false)
           setDrafting(editing)
         }}
       />
+      {!approver && item.status === 'awaiting' && (
+        <small>{t('Waiting for an authorised approver.', 'En attente d’une approbation autorisée.')}</small>
+      )}
       {position && (
         <small>
           {t(

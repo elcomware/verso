@@ -52,6 +52,8 @@ import './pro/pro.css'
 import './pro/adaptive.css'
 import { Landing } from './pro/Landing'
 import { Workspace } from './pro/Workspace'
+import { LimitedWorkspace } from './pro/LimitedWorkspace'
+import { workspaceAccess } from './workspaceAccess'
 import { MediaPicker } from './pro/Media'
 import { Stock } from './pro/Stock'
 import { presetVersion } from './placement'
@@ -112,6 +114,19 @@ const types = [
 ]
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
 function Studio() {
+  const access = useAccess()
+  const can = workspaceAccess(access.status)
+  // Mount project tools (including autosave and keyboard commands) only after
+  // the account has been identified and the server has granted editor access.
+  if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
+  if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
+  return <EditorStudio access={access} can={can} />
+}
+
+function EditorStudio({ access, can }: {
+  access: ReturnType<typeof useAccess>
+  can: ReturnType<typeof workspaceAccess>
+}) {
   const [view, setView] = useState<View>(readView)
   const [pick, setPick] = useState<{
     choose?: (url: string) => void
@@ -165,8 +180,7 @@ function Studio() {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
     }
   }, [modal])
-  const dueCount = useDueReminders(ready && !modal && (view === 'canvas' || view === 'motion'))
-  const access = useAccess()
+  const dueCount = useDueReminders(ready && can('jobs.read') && can('jobs.write') && !modal && (view === 'canvas' || view === 'motion'))
   const plan = (reason = '') => {
     access.explain(reason)
     show('plan')
@@ -182,6 +196,7 @@ function Studio() {
     access.status.packs,
     access.status.signedIn,
     access.status.packIssues,
+    can,
   )
   const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
   const timer = useRef<number>(0)
@@ -780,7 +795,7 @@ function Studio() {
       !access.status.configured && !access.status.matrix && !access.status.signedIn
       ? () => show('browser-drafts') : undefined,
     signedIn: access.status.signedIn,
-    projectSync: access.status.projectSync,
+    projectSync: access.status.projectSync && can('projects.sync'),
     accountEmail: access.status.email,
     accountSettings: () => plan(),
     inVideo: view === 'motion',
@@ -805,7 +820,7 @@ function Studio() {
       show('export')
     },
     dueCount,
-    schedule: () => show('planner'),
+    schedule: () => { if (can('jobs.write')) show('planner') },
     windows,
     notify,
     media,
@@ -879,13 +894,13 @@ function Studio() {
           close={() => show('')} />
       )}
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
-      {modal === 'planner' && (
+      {modal === 'planner' && can('jobs.write') && (
         <Planner
           saveSource={async () => {
             await save()
             return { projectId: p.id, pageId: pg.id, revision: lastRevision() }
           }}
-          allowAutomatic={rights.enabled('publish.now','Ultimate') || rights.enabled('publish.automatic','Ultimate')}
+          allowAutomatic={can('jobs.publish') && (rights.enabled('publish.now','Ultimate') || rights.enabled('publish.automatic','Ultimate'))}
           close={() => show('')}
           name={p.name}
           editorialNote={editorialNotice(pg, p.locale)}

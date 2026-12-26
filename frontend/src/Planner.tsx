@@ -426,6 +426,7 @@ export default function Planner({
   }
 
   async function update(item: Delivery, action: 'confirm' | 'replace') {
+    if (!rights.can(action === 'confirm' ? 'jobs.publish' : 'jobs.write')) return
     const date = change && change.id === item.id && future(change.when)
     if (action === 'replace' && (!date || +date < retryTime(item) || (item.auto && !change?.approved))) {
       setNotice({ error: true, text: 'Check the time and approval for this destination.' })
@@ -464,6 +465,7 @@ export default function Planner({
   }
 
   async function cancel(item: Delivery) {
+    if (!rights.can('jobs.cancel')) return
     setBusy(true)
     setConfirm('')
     try {
@@ -629,6 +631,7 @@ export default function Planner({
                 const waiting = item.status === 'awaiting' || item.status === 'held'
                 const cancellable = waiting || item.status === 'manual' || item.status === 'queued'
                 const canMove =
+                  rights.can('jobs.write') &&
                   !item.approval &&
                   rights.enabled('publish.schedule') &&
                   rights.enabled('network.' + item.channel) &&
@@ -706,7 +709,7 @@ export default function Planner({
                         fr={fr}
                       />
                     )}
-                    <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />
+                    {rights.can('jobs.publish') && <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />}
                     {canMove && change?.id === item.id && (
                       <div className="ep-reschedule">
                         <label>
@@ -753,7 +756,7 @@ export default function Planner({
                       item.status !== 'unknown' &&
                       item.status !== 'sending' && (
                         <div className="ep-actions">
-                          {item.status === 'manual' && (
+                          {rights.can('jobs.publish') && item.status === 'manual' && (
                             <button
                               className="ep-plain"
                               type="button"
@@ -802,7 +805,7 @@ export default function Planner({
                               Caption
                             </button>
                           )}
-                          {cancellable &&
+                          {rights.can('jobs.cancel') && cancellable &&
                             (confirm === item.id ? (
                               <div className="ep-confirm">
                                 <button type="button" disabled={busy} onClick={() => setConfirm('')}>

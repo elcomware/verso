@@ -113,6 +113,7 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
 }
 
 export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
+  const {can} = usePolicy()
   const [cache] = useState(() => new ReviewPreviews())
   const grants = useRef<string[]>([])
   const [remember, optIn] = useState(false)
@@ -225,6 +226,7 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
   },[base,epoch,remember,email])
 
   async function revoke(id:string) {
+    if (!can("reviews.share")) return
     wait(true)
     try {
       const r=await studioFetch(api+'/'+encodeURIComponent(id),{method:'DELETE'})
@@ -274,7 +276,7 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
           <small>{owner?t('Shared with ','Partagé avec ')+r.recipient:t('From ','De ')+r.owner} · #{r.revision}</small>
           <small>{t('Expires ','Expire le ')+new Date(r.expiresAt).toLocaleString(fr?'fr':'en-GB')}</small>
         </div>
-        {owner ? confirm===r.id ? <>
+        {owner ? !can('reviews.share') ? null : confirm===r.id ? <>
           <button disabled={busy} className="sb" onClick={()=>ask('')}>{t('Cancel','Annuler')}</button>
           <button disabled={busy} className="sb dark" onClick={()=>revoke(r.id)}>{t('Confirm revocation','Confirmer le retrait')}</button>
         </> : <button className="sb" onClick={()=>ask(r.id)}>{t('Revoke access','Retirer l’accès')}</button>

@@ -11,9 +11,9 @@ import { PhotoControls, FeatherAction } from './PhotoControls'
 
 import { ProjectNotes, type ReviewClock } from './ProjectNotes'
 import { ProjectSync } from './ProjectSync'
-import { Cloud } from 'lucide-react'
+import { Cloud, CloudOff } from 'lucide-react'
 import { PaintField } from './PaintField'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   AlignStartHorizontal,
   AlignCenterHorizontal,
@@ -95,7 +95,7 @@ import { type Layer, stack, update, revise } from '../layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../model'
 import { paint } from '../render'
 import { Preview } from '../Preview'
-import { browserDrafts, projectSaveMessage } from '../platform'
+import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../platform'
 import './editors.css'
 import { LayerCommands, LayerFolderEditor } from './LayerPanel'
 import { layerTitle } from '../layerFolders'
@@ -198,7 +198,13 @@ export function Rail({
   )
 }
 export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: ReviewClock & { x: EditorProps; preview: () => void }) {
+  const rights = usePolicy()
   const { p, i, edit, canUndo, canRedo, undo, redo } = x
+  const syncState = useSyncExternalStore(subscribeToSync, () => syncForProject(p.id))
+  const pending = syncState === 'pending' || syncState === 'conflict'
+  const syncNotice = syncState === 'conflict'
+    ? (p.locale === 'fr' ? 'Deux versions à comparer' : 'Two versions to compare')
+    : (p.locale === 'fr' ? 'Enregistré sur cet appareil · Synchronisation en attente' : 'Saved locally · Sync pending')
   const pg = p.pages[i] || p.pages[0]
   const [modal, set] = useState(''),
     [name, rename] = useState(p.name)
@@ -238,7 +244,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
         </div>
         <Tool
           title="Save project"
-          icon={CloudCheck}
+          icon={pending ? CloudOff : CloudCheck}
           run={() =>
             void x
               .save()
@@ -286,7 +292,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
       </div>
       {modal && (
         <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
-          {modal === 'Sync project' ? (
+          {modal === 'Sync project' && x.projectSync ? (
             <ProjectSync x={x} close={close} />
           ) : modal === 'Project notes' ? (
             <ProjectNotes key={p.id} x={x} playhead={playhead} seekNote={seekNote} close={close} />
@@ -311,6 +317,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
                 />
                 <button type="submit">Rename</button>
               </form>
+              {pending && <p role="status">{syncNotice}</p>}
               {x.browserStorage && (
                 <button type="button" onClick={() => { close(); x.browserStorage?.() }}>
                   {p.locale === 'fr' ? 'Brouillons hors ligne' : 'Offline drafts'}
@@ -321,7 +328,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
                   Sync project
                 </Tool>
               )}
-              <Tool
+              {rights.can('jobs.write') && <Tool
                 title="Schedule post"
                 icon={CalendarClock}
                 run={() => {
@@ -330,7 +337,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
                 }}
               >
                 Schedule post
-              </Tool>
+              </Tool>}
               <button
                 className="pe-small-header"
                 onClick={() => {
@@ -1402,7 +1409,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   run={() => select(i + 1)}
                 />
                 <span />
-                <Tool
+                {rights.can('jobs.write') && <Tool
                   title="Schedule"
                   icon={CalendarClock}
                   run={() => {
@@ -1411,7 +1418,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   }}
                 >
                   Schedule
-                </Tool>
+                </Tool>}
               </div>
               <BrandChecks page={pg} format={p.format} locale={p.locale} inspect={inspectText} change={change} />
             </>
@@ -1491,14 +1498,14 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   {label}
                 </button>
               ))}
-              <button
+              {rights.can('jobs.write') && <button
                 onClick={() => {
                   close()
                   x.schedule()
                 }}
               >
                 Schedule post
-              </button>
+              </button>}
             </>
           )}
         </Popup>

@@ -1695,7 +1695,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                 >
                   Edit on canvas
                 </button>
-                <button
+                {rights.can('jobs.write') && <button
                   onClick={() => {
                     show('')
                     play(false)
@@ -1703,7 +1703,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                   }}
                 >
                   Schedule post
-                </button>
+                </button>}
               </>
             )}
           </Popup>

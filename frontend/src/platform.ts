@@ -53,6 +53,14 @@ let stale = false
 let lastSync = 'local'
 const perProject = new Map<string, string>()
 let lastProject = ''
+const syncListeners = new Set<() => void>()
+export function subscribeToSync(listener: () => void) {
+  syncListeners.add(listener)
+  return () => { syncListeners.delete(listener) }
+}
+export function syncForProject(id: string) {
+  return perProject.get(id) ?? 'local'
+}
 export function projectSaveMessage(id = lastProject) {
   if (browserDrafts) return 'Saved in this browser'
   switch (perProject.get(id)) {
@@ -124,12 +132,18 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
   const headers = new Headers(init.headers)
   headers.set(workspaceHeader, workspace)
   const result = await rawStudioFetch(path, { ...init, headers })
+  if ((result.status === 403 || (init.method === 'PUT' && result.headers.has('X-Studio-Offline'))) &&
+      !path.startsWith('/api/billing') && typeof window !== 'undefined')
+    window.dispatchEvent(new Event('studio:accesschange'))
   const sync = result.headers.get('X-Studio-Sync')
   if (sync && result.ok) {
     const id = path.match(/^\/api\/(?:projects|project-sync)\/([\w-]+)$/)?.[1]
     if (id) {
-      perProject.set(id, sync)
       lastProject = id
+      if (perProject.get(id) !== sync) {
+        perProject.set(id, sync)
+        for (const listener of syncListeners) listener()
+      }
     }
     if (sync !== 'local' && (!id || init.method === 'PUT' || init.method === 'POST')) lastSync = sync
   }

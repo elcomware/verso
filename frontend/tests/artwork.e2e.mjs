@@ -73,14 +73,14 @@ try {
       const [w, h] = formats[format],
         tw = 186,
         th = Math.round((tw * h) / w)
-      sheet.width = 8 * (tw + 8)
+      sheet.width = 12 * (tw + 8)
       sheet.height = 6 * (th + 28)
       ctx.fillStyle = '#e5e6e8'
       ctx.fillRect(0, 0, sheet.width, sheet.height)
       ctx.font = '12px sans-serif'
       for (let row = 0; row < 6; row++) {
-        for (let column = 0; column < 8; column++) {
-          const style = row + (column >= 4 ? 13 : 6)
+        for (let column = 0; column < 12; column++) {
+          const style = row + (column >= 8 ? 19 : column >= 4 ? 13 : 6)
           const light = column % 4 < 2
           const locale = column % 2 === 0 ? 'en' : 'fr'
           const sample = blankPage()
@@ -225,7 +225,7 @@ try {
   for (const [format, data] of Object.entries(report.sheets))
     await writeFile(out + '/' + format + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
   console.log('Bilingual proofs', report.total, 'minimum contrast', report.lowest, report.issues)
-  assert.equal(report.total, 192)
+  assert.equal(report.total, 288)
   await btn('Backgrounds').tap()
   await btn('Soft').tap()
   await btn('Petal').tap()
@@ -284,6 +284,11 @@ try {
   await at('.bg-guide summary').tap()
   await btn('Classic').tap()
   await btn('Solid').tap()
+  await btn('Studio').tap()
+  for (const name of ['Prism','Spectrum','Folio','Observatory','Delta','Loom']){
+    await btn(name).tap()
+    assert.equal(await btn(name).getAttribute('aria-pressed'),'true')
+  }
   await btn('Soft').tap()
   await btn('Fold').tap()
   await at('.bg-grid').scrollIntoViewIfNeeded()

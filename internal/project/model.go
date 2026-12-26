@@ -91,7 +91,7 @@ func (p Project) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, v := range p.Pages {
-		if (v.Edition != "" && (!ValidID(v.Edition) || len(v.Edition) > 50)) || !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 18 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
+		if (v.Edition != "" && (!ValidID(v.Edition) || len(v.Edition) > 50)) || !ValidID(v.ID) || seen[v.ID] || v.Style < 0 || v.Style > 24 || v.Shade < 0 || v.Shade > 100 || v.Zoom < 50 || v.Zoom > 160 || v.X < 0 || v.X > 90 || v.Y < 0 || v.Y > 90 || v.Size < 32 || v.Size > 150 || v.Duration < 1 || v.Duration > 15 {
 			return ErrInvalid
 		}
 		if v.Align != "left" && v.Align != "center" || v.Logo != "mark" && v.Logo != "full" && v.Logo != "none" {

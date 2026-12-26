@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -42,6 +43,15 @@ func (s *service) snapshot(ctx context.Context, version int64) (plans.Policy, in
 		err = json.Unmarshal([]byte(raw), &p)
 	}
 	if err == nil {
+		// Older immutable snapshots predate the six Studio plates. New
+		// drafts must still include explicit switches for every capability.
+		for _, rules := range p.Matrix {
+			if _, ok := rules["background.19"]; !ok && rules != nil {
+				for i := 19; i <= 24; i++ {
+					rules[fmt.Sprintf("background.%d", i)] = 1
+				}
+			}
+		}
 		err = p.Validate()
 	}
 	return p, version, err

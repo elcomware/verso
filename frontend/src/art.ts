@@ -78,7 +78,19 @@ function alloy(c: Context, p: Palette, t: number) {
     const x = i * 5
     line(c, shadow + '44', 1, [-865 + x, -2690], [906 + x, 692])
   }
-  const bronze = gradient(c, 840, 870 + sweep, 1130, 250 + sweep, oxide, metal, foil, metal, oxide, metal)
+  const bronze = gradient(
+    c,
+    840,
+    870 + sweep,
+    1130,
+    250 + sweep,
+    oxide,
+    metal,
+    foil,
+    metal,
+    oxide,
+    metal,
+  )
   const steel = gradient(c, 200, 1080, 1100, 750, shadow, mid, high, mid, shadow)
   // A lowered surface behind the front bevel creates the interlock.
   plane(c, bronze, [662, 1250], [550, 1250], [1015, 362], [1360, 1015], [1250, 1015], [1015, 574])
@@ -231,7 +243,19 @@ function swell(c: Context, p: Palette, t: number) {
     }
     c.beginPath()
     wave(0)
-    c.fillStyle = gradient(c, 145 + 120 * i, 860 + t * 15, 1180, 610, mid, shadow, mid, high, mid, shadow)
+    c.fillStyle = gradient(
+      c,
+      145 + 120 * i,
+      860 + t * 15,
+      1180,
+      610,
+      mid,
+      shadow,
+      mid,
+      high,
+      mid,
+      shadow,
+    )
     c.fill()
     stroke(c, glint + '77', 1.8)
     if (i === 2) {
@@ -436,7 +460,240 @@ function survey(c: Context, p: Palette, t: number) {
     stroke(c, metal + (j % 7 ? 'a5' : 'ef'), j % 7 ? 1.55 : 3.5)
   }
 }
-const tints = ['#637C94', '#A68152', '#CE765F', '#A7725C', '#49816B', '#31747C']
+// Studio originals. All geometry is resolution-independent. Keep copy away
+// from the active corner and use the shared material, motion and crop controls.
+function prism(c: Context, p: Palette, t: number) {
+  const { metal, foil, shadow, high, oxide } = p
+  c.translate(834, 715)
+  // Three separated optical surfaces. Circuit traces stop at the edges.
+  const glass = gradient(
+    c,
+    -280,
+    -120,
+    240,
+    148,
+    foil + 'c0',
+    metal + '60',
+    high + '80',
+    metal + 'dd',
+    oxide,
+  )
+  for (let i = 2; i >= 0; i--) {
+    c.save()
+    c.translate(0, (i - 1) * (101 + 15 * t))
+    c.transform(0.88, 0.47, -0.88, 0.47, 0, 0)
+    const face = () => {
+      c.beginPath()
+      c.roundRect(-181, -181, 362, 362, 30)
+    }
+    for (const depth of [11, 6, 0]) {
+      c.save()
+      c.translate(depth, depth)
+      face()
+      c.fillStyle = depth === 11 ? shadow + '90' : depth ? oxide : glass
+      c.fill()
+      stroke(c, depth ? metal : foil, 2)
+      c.restore()
+    }
+    face()
+    c.clip()
+    if (i === 0) {
+      for (let j = 0; j < 4; j++) {
+        c.rotate(Math.PI / 2)
+        for (let k = -3; k <= 3; k++) {
+          const x = k * 16
+          line(c, foil + 'd0', 2, [x, 52], [x, 90], [x * 1.7, 120], [x * 1.7, 156])
+          c.beginPath()
+          c.arc(x * 1.7, 156, 3, 0, Math.PI * 2)
+          c.fillStyle = foil
+          c.fill()
+        }
+      }
+      c.fillStyle = oxide
+      c.fillRect(-54, -54, 108, 108)
+      c.fillStyle = gradient(c, -45, -45, 45, 45, foil, metal, high)
+      c.fillRect(-43, -43, 86, 86)
+    } else {
+      c.fillStyle = foil + 'bb'
+      for (let x = -165; x < 170; x += 20) for (let y = -165; y < 170; y += 20) c.fillRect(x, y, 3, 3)
+    }
+    c.restore()
+  }
+}
+function spectrum(c: Context, p: Palette, t: number) {
+  // Paths share two narrow waists and diverge towards a luminous edge.
+  const glow = c.createRadialGradient(837, 796, 0, 837, 796, 422)
+  glow.addColorStop(0, p.metal + '88')
+  glow.addColorStop(1, p.metal + '00')
+  c.fillStyle = glow
+  c.fillRect(400, 300, 900, 950)
+  for (let j = 0; j < 2; j++) {
+    const ink = gradient(
+      c,
+      330,
+      1060,
+      1080,
+      440,
+      p.metal + '11',
+      p.metal,
+      j ? p.oxide : p.foil,
+      p.metal,
+      p.glint,
+    )
+    for (let i = 0; i < 72; i++) {
+      const u = i / 71,
+        phase = Math.sin(Math.PI * u + t * 0.8)
+      c.beginPath()
+      c.moveTo(-170, 1100 - 120 * u)
+      c.bezierCurveTo(340, 780 + 380 * u, 582, 1160 - 750 * u, 786, 800 + 54 * phase)
+      c.bezierCurveTo(900, 620 + 415 * u, 934, 340 - 370 * phase + 420 * j, 1280, 240 + 450 * u)
+      c.globalAlpha = (j ? 0.43 : 0.92) * (0.36 + 0.64 * phase * phase)
+      stroke(c, ink, i % 12 === 0 ? 3.2 : 1.45)
+    }
+  }
+  c.globalAlpha = 1
+}
+function folio(c: Context, p: Palette, t: number) {
+  // A stitched book block with a cloth cover and fanned paper signatures.
+  c.translate(700, 1130)
+  c.rotate(-0.22)
+  for (let i = 0; i <= 14; i++) {
+    c.save()
+    c.rotate(-0.2 + i * (0.072 + t * 0.006))
+    const cover = i % 7 === 0
+    const page = gradient(
+      c,
+      0,
+      -540,
+      272,
+      -324,
+      cover ? p.oxide : p.mid,
+      cover ? p.metal : p.high,
+      cover ? p.foil : p.paper,
+    )
+    c.beginPath()
+    c.moveTo(0, 72)
+    c.lineTo(0, -494)
+    c.quadraticCurveTo(123, -568, 266, -493)
+    c.lineTo(266, 0)
+    c.closePath()
+    c.fillStyle = page
+    c.fill()
+    stroke(c, p.shadow + '85', 1.25)
+    if (cover) {
+      for (let k = 0; k < 70; k++) line(c, p.oxide + '47', 1, [18 + k * 3.3, -474], [18 + k * 3.3, -52])
+      line(c, p.foil, 3, [23, -466], [23, -20])
+      line(c, p.foil, 2, [44, -456], [197, -456])
+      line(c, p.foil, 2, [44, -444], [157, -444])
+    }
+    c.restore()
+  }
+}
+function observatory(c: Context, p: Palette, t: number) {
+  c.translate(846, 797)
+  for (let i = 0; i < 6; i++) {
+    const a = i * 0.44 - 0.87
+    c.beginPath()
+    c.ellipse(0, 0, 345, 103 + i * 17, a, 0, Math.PI * 2)
+    stroke(c, i % 2 ? p.metal : p.rule + '9a', i === 3 ? 2.8 : 1.3)
+    c.save()
+    c.rotate(a)
+    const angle = 0.62 + i * 2.42 + t * 0.28
+    c.beginPath()
+    c.arc(345 * Math.cos(angle), (103 + i * 17) * Math.sin(angle), i === 2 ? 16 : 7, 0, Math.PI * 2)
+    c.fillStyle = p.metal
+    c.fill()
+    c.restore()
+  }
+  const lens = c.createRadialGradient(-52, -78, 8, 0, 0, 146)
+  lens.addColorStop(0, p.foil)
+  lens.addColorStop(0.41, p.metal)
+  lens.addColorStop(0.94, p.oxide)
+  lens.addColorStop(1, p.shadow)
+  c.beginPath()
+  c.arc(0, 0, 143, 0, Math.PI * 2)
+  c.fillStyle = lens
+  c.fill()
+  c.save()
+  c.clip()
+  for (let i = -154; i < 151; i += 7) line(c, p.shadow + '59', 1.8, [-150, i], [150, i - 35])
+  c.restore()
+  c.beginPath()
+  c.ellipse(0, 0, 345, 154, -0.87, 0, Math.PI)
+  stroke(c, p.glint, 4)
+}
+function delta(c: Context, p: Palette, t: number) {
+  // Survey contours on layered banks. The river follows two distinct bends.
+  const bank = (k: number) => {
+    c.beginPath()
+    c.moveTo(1120 + k, 120)
+    c.bezierCurveTo(682 + k, 412, 1210 + k, 610, 804 + k, 724 + t * 14)
+    c.bezierCurveTo(545 + k, 798, 990 + k, 1060, 112 + k, 1090)
+  }
+  for (let i = -6; i < 6; i++) {
+    const k = i * 54
+    bank(k)
+    c.lineTo(1700, 1450)
+    c.lineTo(1700, -120)
+    c.closePath()
+    c.fillStyle = i === 0 ? p.foil : mix(p.metal, p.paper, Math.abs(i) * 0.135)
+    c.fill()
+    for (let j = 1; j <= 5; j++) {
+      bank(k + j * 9)
+      stroke(c, j === 5 ? p.oxide + 'bc' : p.shadow + '55', j === 5 ? 2 : 1)
+    }
+  }
+  bank(23)
+  stroke(c, p.oxide, 24)
+  stroke(c, p.glint, 2)
+  for (const [x, y] of [
+    [840, 720],
+    [767, 895],
+    [970, 465],
+  ]) {
+    c.beginPath()
+    c.arc(x, y, 14, 0, 2 * Math.PI)
+    c.fillStyle = p.foil
+    c.fill()
+    stroke(c, p.oxide, 4)
+  }
+}
+function loom(c: Context, p: Palette, t: number) {
+  c.translate(873, 872)
+  c.rotate(0.44 + t * 0.022)
+  // Narrow woven strips alternate the over-and-under direction at every join.
+  function strip(theta: number, u: number, v: number, len: number, ink: string) {
+    c.save()
+    c.rotate(theta)
+    c.translate(u, v)
+    c.fillStyle = gradient(c, 0, 0, 48, 0, p.shadow, ink, ink, mix(ink, p.foil, 0.34), p.oxide)
+    c.fillRect(0, 0, 48, len)
+    for (let i = 3; i < 48; i += 4) line(c, p.glint + '54', 1, [i, 0], [i, len])
+    c.restore()
+  }
+  const colors = [p.oxide, p.metal, p.high, p.metal, p.foil, p.oxide]
+  for (let i = 0; i < 6; i++) {
+    strip(0, i * 53 - 174, -1040, 2080, colors[i])
+    strip(Math.PI / 2, i * 53 - 174, -1040, 2080, colors[5 - i])
+  }
+  for (let i = 0; i < 6; i++)
+    for (let j = i % 2; j < 6; j += 2) strip(0, i * 53 - 174, j * 53 - 176, 52, colors[i])
+}
+
+const tints = [
+  '#637C94',
+  '#A68152',
+  '#CE765F',
+  '#A7725C',
+  '#49816B',
+  '#31747C',
+  '#427ECD',
+  '#6B58D4',
+  '#AC5535',
+  '#C88A32',
+  '#278577',
+  '#BA553B',
+]
 const compositions = [
   alloy,
   cadence,
@@ -451,6 +708,12 @@ const compositions = [
   arcade,
   petal,
   survey,
+  prism,
+  spectrum,
+  folio,
+  observatory,
+  delta,
+  loom,
 ]
 
 function finish(c: Context, p: Palette, w: number, h: number) {

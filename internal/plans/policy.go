@@ -65,7 +65,7 @@ func Default() Policy {
 		for _, name := range strings.Fields("mastodon bluesky linkedin instagram facebook tiktok youtube pinterest x threads whatsapp") {
 			r["network."+name] = 1
 		}
-		for n := range 19 {
+		for n := range 25 {
 			if n != 12 {
 				r[fmt.Sprintf("background.%d", n)] = 1
 			}

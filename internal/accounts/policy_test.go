@@ -144,3 +144,25 @@ func TestProjectQuotaAfterDowngrade(t *testing.T) {
 	save("two", 1, 0, 403)
 	save("one", 5, 3, 200)
 }
+
+func TestLegacyPolicyAcquiresStudioPlates(t *testing.T) {
+	f := setup(t)
+	p := plans.Default()
+	p.Matrix[plans.Mini]["background.6"] = 0
+	for _, r := range p.Matrix {
+		for n := 19; n <= 24; n++ {
+			delete(r, fmt.Sprintf("background.%d", n))
+		}
+	}
+	if p.Validate() == nil {
+		t.Fatal("incomplete new draft allowed")
+	}
+	raw, _ := json.Marshal(p)
+	if _, err := f.s.db.Exec("INSERT INTO plan_revisions VALUES(2,'fixture','',0,'[]',?)", raw); err != nil {
+		t.Fatal(err)
+	}
+	migrated, v, err := f.s.snapshot(t.Context(), 2)
+	if err != nil || v != 2 || migrated.Matrix[plans.Free]["background.19"] != 1 || migrated.Matrix[plans.Mini]["background.6"] != 0 {
+		t.Fatal("legacy migration failed")
+	}
+}

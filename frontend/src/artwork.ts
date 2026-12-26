@@ -75,7 +75,46 @@ export const detailedStudies = [
   },
 ] as const
 
-export const additionalNames = studies.map((s) => s.name)
+// Append-only positions 19–24. Never repurpose saved style numbers.
+export const studioStudies = [
+  {
+    name: 'Prism',
+    purpose: 'Technology · Product launches',
+    focal: 'Stacked optical plates',
+    copy: 'Place your product name opposite the circuit traces.',
+  },
+  {
+    name: 'Spectrum',
+    purpose: 'Technology · Data and networks',
+    focal: 'Two fields of signal lines',
+    copy: 'Leave the narrow crossing clear of charts and small type.',
+  },
+  {
+    name: 'Folio',
+    purpose: 'Education · Admissions and reading',
+    focal: 'A fan of bound paper',
+    copy: 'Keep the page edges clear of dates and small print.',
+  },
+  {
+    name: 'Observatory',
+    purpose: 'Education · Science and research',
+    focal: 'An engraved orbital model',
+    copy: 'Keep the centre of the model clear of labels.',
+  },
+  {
+    name: 'Delta',
+    purpose: 'NGOs · Water and land projects',
+    focal: 'A river through contour lines',
+    copy: 'This abstract landscape is not a geographic map.',
+  },
+  {
+    name: 'Loom',
+    purpose: 'NGOs · Community partnerships',
+    focal: 'Two interwoven bands',
+    copy: 'Place the campaign title opposite the woven corner.',
+  },
+] as const
+export const additionalNames = [...studies, ...studioStudies].map((s) => s.name)
 export const anchors = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const
 export const roles = ['accent', 'ink', 'paper'] as const
 export type Treatment = {
@@ -90,7 +129,7 @@ export type Treatment = {
 }
 export type Artwork = { base: Treatment; sizes?: Partial<Record<Format, Treatment>> }
 export function family(style: number) {
-  return style >= 13 ? style - 13 : style >= 6 && style <= 11 ? style - 6 : -1
+  return style >= 19 ? style - 19 : style >= 13 ? style - 13 : style >= 6 && style <= 11 ? style - 6 : -1
 }
 export function defaultsFor(p: Page): Treatment {
   return {

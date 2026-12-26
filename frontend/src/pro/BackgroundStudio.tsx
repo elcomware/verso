@@ -14,6 +14,7 @@ import {
   family,
   roles,
   studies,
+  studioStudies,
   toggleSize,
   treatment,
   tune,
@@ -117,7 +118,7 @@ function Adjustments(props: Props) {
   const set = (patch: Partial<Treatment>, group?: symbol) =>
     change(tune(page, format, patch), true, group)
   const index = family(page.style)
-  const study = (page.style >= 13 ? studies : detailedStudies)[index]
+  const study = (page.style >= 19 ? studioStudies : page.style >= 13 ? studies : detailedStudies)[index]
   if (!rights.enabled('control.background'))
     return <small>Adjustments · {rights.unlock('control.background')}</small>
   const right = active.anchor.endsWith('right')
@@ -264,6 +265,7 @@ export function PhotoAdjustments(props: Props) {
 const groups = [
   { name: 'Soft', choices: [13, 14, 15, 16, 17, 18] },
   { name: 'Detailed', choices: [6, 7, 8, 9, 10, 11] },
+  { name: 'Studio', choices: [19, 20, 21, 22, 23, 24] },
   { name: 'Classic', choices: [12, 0, 1, 2, 3, 4, 5] },
 ]
 export function BackgroundStudio({
@@ -274,7 +276,9 @@ export function BackgroundStudio({
   const { page, change, format } = props
   const rights = usePolicy()
   const photo = !!(page.picture || page.background)
-  const [tab, group] = useState(!photo && page.style >= 6 && page.style <= 11 ? 1 : 0)
+  const [tab, group] = useState(
+    !photo && page.style >= 19 ? 2 : !photo && page.style >= 6 && page.style <= 11 ? 1 : 0,
+  )
   const options = treatment(page, format)
   const pick = (style: number) => {
     const base = { ...prepare(), style, picture: '', background: undefined }

@@ -27,6 +27,8 @@ type Copy struct {
 	Alt     string `json:"alt"`
 }
 type Page struct {
+	ChannelCaptions ChannelCaptions `json:"channelCaptions,omitempty"`
+
 	CopyOverrides CopyOverrides `json:"copyOverrides,omitempty"`
 
 	Artwork    *Artwork    `json:"artwork,omitempty"`
@@ -54,6 +56,8 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
+	ApprovedCopy ApprovedCopy `json:"approvedCopy,omitempty"`
+
 	Schema        int       `json:"schema"`
 	ID            string    `json:"id"`
 	Name          string    `json:"name"`
@@ -80,6 +84,9 @@ func (p Project) Validate() error {
 	if !p.CaptionsFr.valid() || !p.Captions.valid() || !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
 		return ErrInvalid
 	}
+	if p.ApprovedCopy != nil && (p.Schema != 2 || !p.ApprovedCopy.valid()) {
+		return ErrInvalid
+	}
 	// Older files store only the dimensions. This preference never authorises delivery.
 	switch p.Platform {
 	case "", "Instagram", "Facebook", "LinkedIn", "TikTok", "YouTube", "X", "Pinterest",
@@ -102,6 +109,9 @@ func (p Project) Validate() error {
 			return ErrInvalid
 		}
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
+			return ErrInvalid
+		}
+		if v.ChannelCaptions != nil && (p.Schema != 2 || !v.ChannelCaptions.valid()) {
 			return ErrInvalid
 		}
 		if v.CopyOverrides != nil && (p.Schema != 2 || !v.CopyOverrides.valid()) {

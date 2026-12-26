@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { copyDoc, customSizes, lockedCount, photoLocked, withStockPhoto } from './personalTemplate'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -27,7 +28,7 @@ import {
 import type { Nav } from './types'
 import { Art, gallery, covers, stock } from './Art'
 import { Network, Dialog } from './UI'
-import { type Summary, type Project, type Platform, type Format, type Locale, formats, formatInfo, importProject } from '../model'
+import { type Summary, type Project, type Platform, type Format, type Locale, formats, formatInfo } from '../model'
 import { request } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
@@ -176,9 +177,6 @@ function useSaved(workspace: string, notify: Props['notify']) {
   return { saved, toggle }
 }
 const film = (p?: Project) => !!p?.videoProject || !!p?.pages.some((g) => ['film', 'running'].includes(g.edition || ''))
-function copyDoc(doc: Project) {
-  return importProject(JSON.stringify(doc))
-}
 function fmt(p: Project) {
   return film(p) ? 'Video' : p.pages.length > 1 ? 'Carousel' : 'Post'
 }
@@ -548,6 +546,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
     [locale, language] = useState<Locale>('en')
   const [modal, D] = useState(''),
     [only, star] = useState(false),
+    [unlocked, unlock] = useState(false),
     [dynamic, set] = useState<Project>()
   const { saved, toggle } = useSaved(workspace, notify)
   const master = projects.map((s) => ({
@@ -591,8 +590,22 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
   const current = shown.find((c) => c.id === selected) || shown[0]
   const docs = useRecent(shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])))
   const sourceDoc = current?.custom ? docs[current.id] : undefined
-  const doc = sourceDoc?.format === format ? sourceDoc : dynamic?.format === format ? dynamic : undefined
+  const doc = sourceDoc?.format === format ? sourceDoc :
+    dynamic?.format === format && (!current?.custom || dynamic.id === current.id) ? dynamic : undefined
   const active = doc?.pages[Math.min(page, doc.pages.length - 1)]
+  const locks = current?.custom && doc ? lockedCount(doc) : 0
+  const release = locks > 0 && unlocked
+  const protectedPhoto = current?.custom && active && !release && photoLocked(active)
+  const lockOption = locks > 0 && (
+    <label className="sh-copy-lock" lang={locale}>
+      <input type="checkbox" checked={release} onChange={(e) => unlock(e.target.checked)} />
+      <span>
+        {locale === 'fr'
+          ? 'Déverrouiller ' + locks + (locks === 1 ? ' calque' : ' calques') + ' dans ma copie'
+          : 'Unlock ' + locks + (locks === 1 ? ' layer' : ' layers') + ' in my copy'}
+      </span>
+    </label>
+  )
   const count = current?.custom ? doc?.pages.length || 0 : current?.count || 0
   const clear = () => {
     filter('All formats')
@@ -603,6 +616,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
   }
   useEffect(() => {
     turn(0)
+    unlock(false)
     set(undefined)
     destination(current?.kind === 'Video' ? 'TikTok' : 'Instagram')
     resize(current?.kind === 'Video' ? 'story' : 'portrait')
@@ -642,7 +656,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
     }
     if (doc)
       try {
-        open({ ...copyDoc(doc), format, locale, platform })
+        open({ ...copyDoc(doc, release), format, locale, platform })
       } catch {
         notify('Unable to duplicate this design.')
       }
@@ -669,6 +683,11 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
         value={format}
         onChange={(e) => resize(e.target.value as Format)}
       >
+        {sourceDoc && customSizes(sourceDoc).map((key) => (
+          <option key={key} value={key}>
+            {formatInfo(key).slice(0, 2).join(' × ')}
+          </option>
+        ))}
         {Object.entries(formats).map(([key, v]) => (
           <option key={key} value={key}>
             {v[2]}
@@ -679,24 +698,14 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
     </div>
   )
   const replacePhoto = (url: string, credit: string) => {
-    if (!doc || !active) return
-    const photo = active.layers?.find((l) => l.kind === 'image')
-    const caption = (v: string) => [v, credit].filter(Boolean).join('\n\n')
-    const changed = {
-      ...active,
-      ...(photo
-        ? { layers: active.layers?.map((l) => (l.id === photo.id ? { ...l, photo: url } : l)) }
-        : { background: { name: 'Stock image', src: url }, shade: 0 }),
-      en: { ...active.en, caption: caption(active.en.caption) },
-      fr: { ...active.fr, caption: caption(active.fr.caption) },
+    if (!doc || !active || protectedPhoto) return
+    try {
+      const copy = copyDoc(doc, release)
+      copy.pages = copy.pages.map((p) => p.id === active.id ? withStockPhoto(p, url, credit) : p)
+      open({ ...copy, platform, format, locale })
+    } catch {
+      notify('Unable to duplicate this design.')
     }
-    open({
-      ...copyDoc(doc),
-      platform,
-      format,
-      locale,
-      pages: doc.pages.map((p) => (p.id === active.id ? changed : p)),
-    })
   }
   const proof = () =>
     active ? (
@@ -940,12 +949,15 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
                 {w} × {h} px
               </small>
             </div>
+            {modal !== 'Preview' && lockOption}
             <button className="sb dark" disabled={current.custom && !doc} onClick={use}>
               Use template <ArrowRight />
             </button>
-            <button className="sb sh-online" disabled={!doc} onClick={() => D('Stock')}>
+            <button className="sb sh-online" disabled={!doc || protectedPhoto} onClick={() => D('Stock')}>
               <Globe2 />
-              Find free images for page {page + 1}
+              {protectedPhoto
+                ? locale === 'fr' ? 'Photo verrouillée' : 'Photo locked'
+                : 'Find free images for page ' + (page + 1)}
             </button>
           </div>
         )}
@@ -985,8 +997,9 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
       )}
       {modal === 'Preview' && current && (
         <Dialog title={current.name} close={() => D('')} width={740}>
-          <div className="sh-expanded">{proof()}</div>
+          <div className={current.custom ? 'sh-expanded sh-personal' : 'sh-expanded'}>{proof()}</div>
           {targetPicker}
+          {lockOption}
           <div className="sx">
             <button
               aria-label="Previous page"

@@ -1,0 +1,253 @@
+import { useRef, useState } from 'react'
+import { Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { copyForSize, sharedPatch } from '../copyVariants'
+import {
+  channelFor,
+  channels,
+  maxTerms,
+  validTerm,
+  writeChannel,
+  writingCount,
+  type ApprovedTerm,
+} from '../postCopy'
+import type { Page, Project } from '../model'
+import { CopyScope } from './CopyScope'
+import './postCopy.css'
+
+type Props = {
+  project: Project
+  page: Page
+  change: (patch: Partial<Page>) => void
+  edit: (patch: Partial<Project>) => void
+  notify: (message: string) => void
+}
+
+export function WritingCount({ text, channel, fr }: { text: string; channel?: string; fr: boolean }) {
+  const { count, target, over } = writingCount(text, channel)
+  return (
+    <small className="post-count" data-over={over} lang={fr ? 'fr' : 'en'}>
+      {channelFor(channel)?.name || 'Page'} · {count} / {target}{' '}
+      {fr ? 'caractères · objectif Studio' : 'characters · Studio writing target'}
+      {over && <b> · {fr ? 'Dépassé' : 'Over target'}</b>}
+    </small>
+  )
+}
+
+export function PostCopy({ project, page, change, edit, notify }: Props) {
+  const { locale: lang, format, approvedCopy: terms = [] } = project
+  const fr = lang === 'fr'
+  const [selected, select] = useState('')
+  const input = useRef<HTMLTextAreaElement>(null)
+  const channel = channelFor(selected)
+  const copy = copyForSize(page, format, lang)
+  const variants = page.channelCaptions?.[lang]
+  const custom = channel && variants?.[channel.id]
+  const text = custom ?? copy.caption
+  function write(field: 'caption' | 'alt', value: string) {
+    if (field === 'caption' && channel) change(writeChannel(page, lang, channel.id, value))
+    else change(sharedPatch(page, format, { [lang]: { ...copy, [field]: value } }))
+  }
+  function insert(value: string) {
+    const separator = text && !/\s$/.test(text) ? ' ' : ''
+    const next = text + separator + value
+    if (next.length > 4000)
+      return notify(
+        fr ? 'Raccourcissez la légende avant l’ajout.' : 'Shorten the caption before inserting.',
+      )
+    write('caption', next)
+    input.current?.focus()
+    requestAnimationFrame(() => input.current?.setSelectionRange(next.length, next.length))
+  }
+
+  return (
+    <div className="post-copy" lang={lang}>
+      <label className="field">
+        {fr ? 'Légende par réseau' : 'Caption version'} · {lang.toUpperCase()}
+        <select value={selected} onChange={(e) => select(e.currentTarget.value)}>
+          <option value="">{fr ? 'Légende de la page' : 'Page caption'}</option>
+          {channels.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+              {variants?.[id] !== undefined ? (fr ? ' · adaptée' : ' · custom') : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      {channel && (
+        <small>
+          {fr
+            ? 'Cette version est commune à tous les formats de la page.'
+            : 'This channel version applies to all sizes of this page.'}
+          {custom === undefined &&
+            (fr ? ' Modifiez le texte pour l’adapter.' : ' Edit to create a version.')}
+        </small>
+      )}
+      <label className="field">
+        {fr ? 'Légende de publication' : 'Post caption'}
+        <textarea
+          ref={input}
+          aria-label="Post caption"
+          rows={5}
+          value={text}
+          maxLength={4000}
+          onChange={(e) => write('caption', e.target.value)}
+        />
+      </label>
+      <WritingCount text={text} channel={channel?.id ?? project.platform} fr={fr} />
+      {!channel && <CopyScope page={page} format={format} lang={lang} field="caption" change={change} />}
+      {channel && custom !== undefined && (
+        <button
+          type="button"
+          className="lineBtn"
+          onClick={() => change(writeChannel(page, lang, channel.id))}
+        >
+          <RotateCcw />
+          {fr ? 'Rétablir la légende de page' : 'Restore page caption'}
+        </button>
+      )}
+      <ApprovedTerms
+        terms={terms}
+        fr={fr}
+        insert={insert}
+        save={(items) => edit({ approvedCopy: items.length ? items : undefined })}
+      />
+      <label className="field">
+        {fr ? 'Texte alternatif de la page' : 'Alternative text'}
+        <textarea
+          aria-label="Alternative text"
+          rows={3}
+          value={copy.alt}
+          maxLength={600}
+          onChange={(e) => write('alt', e.target.value)}
+        />
+      </label>
+      <CopyScope page={page} format={format} lang={lang} field="alt" change={change} />
+      <button
+        type="button"
+        className="lineBtn"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text)
+            notify(fr ? 'Légende copiée' : 'Caption copied')
+          } catch {
+            notify(fr ? 'Sélectionnez la légende pour la copier.' : 'Select the caption to copy it.')
+          }
+        }}
+      >
+        <Copy />
+        {fr ? 'Copier la légende' : 'Copy caption'}
+      </button>
+    </div>
+  )
+}
+
+function ApprovedTerms({
+  terms,
+  fr,
+  insert,
+  save,
+}: {
+  terms: ApprovedTerm[]
+  fr: boolean
+  insert: (value: string) => void
+  save: (items: ApprovedTerm[]) => void
+}) {
+  const [kind, choose] = useState<ApprovedTerm['kind']>('hashtag')
+  const [draft, setDraft] = useState('')
+  const [problem, report] = useState('')
+  const options = {
+    hashtag: [fr ? 'Mot-dièse' : 'Hashtag', '#Lomé'],
+    mention: ['Mention', '@studio'],
+    cta: [fr ? 'Appel à l’action' : 'Call to action', fr ? 'Réserver une place' : 'Reserve a place'],
+    link: [fr ? 'Lien HTTPS' : 'HTTPS link', 'https://example.org'],
+  }
+  function approve() {
+    const term = { kind, value: draft.trim() }
+    if (!validTerm(term))
+      return report((fr ? 'Format attendu, par exemple ' : 'Use a value such as ') + options[kind][1])
+    if (terms.some((t) => t.value === term.value))
+      return report(fr ? 'Déjà approuvé pour ce projet.' : 'Already approved for this project.')
+    save([...terms, term])
+    setDraft('')
+    report('')
+  }
+  return (
+    <details className="post-terms">
+      <summary>
+        {fr ? 'Textes approuvés' : 'Approved copy'} · {terms.length}
+      </summary>
+      <small>
+        {fr
+          ? 'Disponibles sur toutes les pages de ce projet. Touchez un texte pour l’ajouter à la légende.'
+          : 'Available on every page in this project. Select an item to append it to the caption.'}
+      </small>
+      {terms.map((t) => (
+        <div key={t.value} className="post-term">
+          <button
+            type="button"
+            aria-label={(fr ? 'Insérer ' : 'Insert ') + t.value}
+            onClick={() => insert(t.value)}
+          >
+            <Plus /> <span>{t.value}</span>
+          </button>
+          <button
+            type="button"
+            aria-label={(fr ? 'Retirer ' : 'Remove ') + t.value}
+            onClick={() => {
+              save(terms.filter((other) => other !== t))
+              report('')
+            }}
+          >
+            <Trash2 />
+          </button>
+        </div>
+      ))}
+      {terms.length < maxTerms ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            approve()
+          }}
+        >
+          <label className="field">
+            {fr ? 'Type de texte' : 'Copy type'}
+            <select
+              value={kind}
+              onChange={(e) => {
+                choose(e.target.value as ApprovedTerm['kind'])
+                report('')
+              }}
+            >
+              {Object.entries(options).map(([key, [name]]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            {options[kind][0]}
+            <input
+              type="text"
+              autoComplete="off"
+              placeholder={options[kind][1]}
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value)
+                report('')
+              }}
+              maxLength={1024}
+            />
+          </label>
+          <button type="submit" className="gold" disabled={!draft.trim()}>
+            <Check />
+            {fr ? 'Approuver pour réutilisation' : 'Approve for reuse'}
+          </button>
+        </form>
+      ) : (
+        <small>{fr ? 'Limite de 50 textes atteinte.' : 'All 50 spaces are used.'}</small>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </details>
+  )
+}

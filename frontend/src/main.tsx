@@ -1,5 +1,5 @@
-import { addCredit, copyForSize, sharedPatch } from './copyVariants'
-import { CopyScope } from './pro/CopyScope'
+import { addCredit, copyForSize } from './copyVariants'
+import { PostCopy } from './pro/PostCopy'
 import { needsMark, legacyMark, markNotice } from './legacyMarks'
 import { editorialNotice, reflowEditorial } from './pro/EditorialData'
 import { PageLayouts } from './pro/PageLayouts'
@@ -231,8 +231,6 @@ function Studio() {
   }, [ready, view, p.id, pg.id, pg.logo, pg.light, !!pg.brand, lang])
   const change = (patch: Partial<Page>, record = true, group?: symbol) =>
     edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
-  const write = (k: 'caption' | 'alt', v: string) =>
-    change(sharedPatch(pg, p.format, { [lang]: { ...copy, [k]: v } }))
   const [target, setTarget] = useState<Target | null>(null)
   // The preview stays outside the saved project and undo stack. Always reflow
   // from the original so exploring several sizes cannot accumulate changes.
@@ -352,24 +350,6 @@ function Studio() {
     } finally {
       loading('')
     }
-  }
-  function field(k: 'caption' | 'alt', label: string, rows = 1) {
-    const props = {
-      'aria-label': label,
-      value: copy[k],
-      maxLength: k === 'caption' ? 4000 : 600,
-      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-        write(k, e.target.value),
-    }
-    return (
-      <>
-        <label className="field">
-          {label}
-          {rows === 1 ? <input {...props} /> : <textarea {...props} rows={rows} />}
-        </label>
-        <CopyScope page={pg} format={p.format} lang={lang} field={k} change={change} />
-      </>
-    )
   }
   // Some templates use editable cover layers above the page background.
   // Hide those layers reversibly so a selected background is immediately visible.
@@ -646,27 +626,14 @@ function Studio() {
         )
       case 'Caption':
         return (
-          <>
-            {field('caption', 'Post caption', 8)}
-            <small>
-              {copy.caption.length} characters · {lang.toUpperCase()}
-            </small>
-            {field('alt', 'Alternative text', 5)}
-            <button
-              className="lineBtn"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(copy.caption)
-                  notify('Caption copied')
-                } catch {
-                  notify('Select the caption to copy it.')
-                }
-              }}
-            >
-              <Copy />
-              Copy caption
-            </button>
-          </>
+          <PostCopy
+            key={pg.id + lang}
+            page={pg}
+            project={p}
+            change={change}
+            edit={edit}
+            notify={notify}
+          />
         )
     }
   }
@@ -877,6 +844,8 @@ function Studio() {
           name={p.name}
           editorialNote={editorialNotice(pg, p.locale)}
           caption={copy.caption}
+          channelCaptions={pg.channelCaptions?.[lang]}
+          locale={lang}
           alt={copy.alt}
           image={() => jpeg(p, i)}
         />

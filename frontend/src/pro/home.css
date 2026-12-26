@@ -877,3 +877,33 @@
   .ss .sh-details .sh-pages {margin:6px 0 8px}
   .ss .sh-details .sh-locale {margin:7px 0 10px}
 }
+
+.ss label.sh-copy-lock {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  font: 550 13px/1.4 Inter, sans-serif;
+}
+.ss label.sh-copy-lock input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: #224e41;
+}
+.ss .sh-expanded.sh-personal {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  background: #f7f7f5;
+}
+.ss .sh-expanded.sh-personal canvas {
+  height: auto;
+  max-height: clamp(88px, 91dvh - 330px, 56dvh);
+}

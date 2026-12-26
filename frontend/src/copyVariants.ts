@@ -149,6 +149,14 @@ export function sharedPatch(master: Page, format: Format, patch: Partial<Page>):
 
 // Keep required stock attribution on every existing version.
 export function addCredit(page: Page, add: (caption: string) => string): Page {
+  const channelCaptions = { ...page.channelCaptions }
+  for (const lang of languages) {
+    const posts = channelCaptions[lang]
+    if (posts)
+      channelCaptions[lang] = Object.fromEntries(
+        Object.entries(posts).map(([id, caption]) => [id, add(caption)]),
+      )
+  }
   const copyOverrides = { ...page.copyOverrides }
   for (const format of Object.keys(copyOverrides) as Format[]) {
     const words = { ...copyOverrides[format] }
@@ -161,6 +169,7 @@ export function addCredit(page: Page, add: (caption: string) => string): Page {
   return {
     ...page,
     ...(page.copyOverrides ? { copyOverrides } : {}),
+    ...(page.channelCaptions ? { channelCaptions } : {}),
     en: { ...page.en, caption: add(page.en.caption) },
     fr: { ...page.fr, caption: add(page.fr.caption) },
   }

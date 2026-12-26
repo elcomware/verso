@@ -1,3 +1,4 @@
+import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from './postCopy.ts'
 import { validCopyOverrides, type CopyOverrides } from './copyVariants.ts'
 import { validFormat, type Format } from './formats.ts'
 export { formats, formatInfo, type Format } from './formats.ts'
@@ -16,6 +17,7 @@ export type Copy = {
   alt: string
 }
 export type Page = {
+  channelCaptions?: ChannelCaptions
   copyOverrides?: CopyOverrides
   edition?: string
   ownTheme?: boolean
@@ -50,6 +52,7 @@ export const platforms = [
 ] as const
 export type Platform = (typeof platforms)[number]
 export type Project = Summary & {
+  approvedCopy?: ApprovedTerm[]
   schema: 1 | 2
   locale: Locale
   pages: Page[]
@@ -221,6 +224,7 @@ export function importProject(text: string): Project {
     typeof p.name !== 'string' ||
     !validFormat(p.format) ||
     (p.presetVersion !== undefined && p.presetVersion !== 1) ||
+    (p.approvedCopy !== undefined && (p.schema !== 2 || !validApprovedCopy(p.approvedCopy))) ||
     (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
     (p.captions !== undefined && !validTrack(p.captions)) ||
     (p.videoProject !== undefined && typeof p.videoProject !== 'boolean') ||
@@ -236,6 +240,8 @@ export function importProject(text: string): Project {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))
       throw Error('Invalid page identifier.')
     ids.add(pg.id)
+    if (pg.channelCaptions !== undefined && (p.schema !== 2 || !validChannelCaptions(pg.channelCaptions)))
+      throw Error('Invalid channel captions.')
     // A portable v1 still may predate the duration field. Preserve every
     // explicit value for normal validation, including invalid zeros.
     if (p.schema === 1 && pg.duration === undefined) pg.duration = 5

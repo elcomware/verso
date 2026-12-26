@@ -1,0 +1,67 @@
+.post-copy,
+.post-terms form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.tool-sheet .post-copy small,
+.ew-planner .post-count {
+  display: block;
+  font:
+    400 12px/1.45 Inter,
+    sans-serif;
+  color: #5a6064;
+}
+.tool-sheet .post-copy .post-count[data-over='true'],
+.ew-planner .post-count[data-over='true'],
+.post-terms [role='alert'] {
+  color: #9b401c;
+}
+.post-terms {
+  border-block: 1px solid var(--rule);
+}
+.post-terms summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding-block: 12px;
+}
+.post-terms form,
+.post-terms small,
+.post-terms p {
+  margin-bottom: 12px;
+}
+.post-terms form {
+  margin-top: 12px;
+}
+.post-term {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.post-term button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.post-term button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  background: #f1f4f2;
+  color: #22513f;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.post-copy :is(input, textarea, select, button, summary) {
+  scroll-margin-block: 80px 48px;
+}
+
+.ew-planner .ep-variants .post-count {
+  margin: 4px 0 9px;
+}
+@media (max-width: 559px) {
+  .tool-sheet .post-copy textarea {
+    max-height: 122px;
+  }
+}

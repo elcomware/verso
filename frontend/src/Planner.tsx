@@ -16,13 +16,17 @@ import {
   X,
 } from 'lucide-react'
 import { saveBlob, studioFetch } from './platform'
-import { id as newId } from './model'
+import { id as newId, type Locale } from './model'
+import { channelFor, type PostCaptions } from './postCopy'
+import { WritingCount } from './pro/PostCopy'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
 import './planner.css'
 
 type PlannerProps = {
   editorialNote?: string
+  channelCaptions?: PostCaptions
+  locale?: Locale
   allowAutomatic: boolean
   close: () => void
   name: string
@@ -53,7 +57,7 @@ type Delivery = {
   auto?: boolean
 }
 type Preview = { url: string; width: number; height: number; bytes: number }
-type Variant = { copy: string; alt: string; when: string; image?: Preview }
+type Variant = { copy: string; alt?: string; when: string; image?: Preview }
 type Message = { text: string; error?: boolean }
 
 const statuses = {
@@ -112,6 +116,8 @@ async function prepare(image: PlannerProps['image']): Promise<Preview> {
 
 export default function Planner({
   editorialNote,
+  channelCaptions,
+  locale,
   allowAutomatic,
   close,
   name,
@@ -262,8 +268,15 @@ export default function Planner({
     }
   }
 
+  function savedCaption(id: string) {
+    const channel = channelFor(id)
+    return channel && channelCaptions?.[channel.id]
+  }
+
   function toggle(channel: Channel) {
+    const saved = savedCaption(channel.id)
     if (selection.includes(channel.id)) updateVariant(channel.id)
+    else if (saved !== undefined) updateVariant(channel.id, { copy: saved, when: '' })
     setNotice(undefined)
     setSelection((current) =>
       current.includes(channel.id)
@@ -853,7 +866,10 @@ export default function Planner({
                 </fieldset>
                 <label className="ep-label">
                   <span>
-                    Caption <small>{Array.from(copy).length.toLocaleString()} characters</small>
+                    {locale === 'fr' ? 'Légende partagée' : 'Shared caption'}
+                    <small>
+                      {Array.from(copy).length.toLocaleString()} {locale === 'fr' ? 'caractères' : 'characters'}
+                    </small>
                   </span>
                   <textarea
                     value={copy}
@@ -866,6 +882,13 @@ export default function Planner({
                     }}
                   />
                 </label>
+                {selected.some((c) => variants[c.id]) && (
+                  <p className="ep-note">
+                    {locale === 'fr'
+                      ? 'Les publications personnalisées utilisent leur propre légende ci-dessous.'
+                      : 'Custom posts use their own captions below.'}
+                  </p>
+                )}
                 <div className="ep-timing">
                   <span>Delivery</span>
                   <div className="ep-segment">
@@ -908,7 +931,7 @@ export default function Planner({
                     />
                   </label>
                 )}
-                {(selected.length > 1 || selected.some((c) => variants[c.id])) && (
+                {selected.length > 0 && (
                   <fieldset className="ep-variants" disabled={busy}>
                     <legend>Customise by destination</legend>
                     {selected.map((channel) => {
@@ -923,14 +946,24 @@ export default function Planner({
                               onChange={(e) =>
                                 updateVariant(
                                   key,
-                                  e.target.checked ? { copy, alt: description, when: '' } : undefined,
+                                  e.target.checked
+                                    ? { copy: savedCaption(key) ?? copy, when: '' }
+                                    : undefined,
                                 )
                               }
                             />{' '}
                             Custom post for {channel.name}
                           </label>
+                          <WritingCount text={variant?.copy ?? copy} channel={key} fr={locale === 'fr'} />
                           {variant && (
                             <div className="ep-variant">
+                              {savedCaption(key) !== undefined && (
+                                <small>
+                                  {locale === 'fr'
+                                    ? 'Version du projet. Les modifications ici concernent cet envoi uniquement.'
+                                    : 'Project version. Changes here apply to this delivery only.'}
+                                </small>
+                              )}
                               <label>
                                 Caption for {channel.name}
                                 <textarea
@@ -962,7 +995,7 @@ export default function Planner({
                                       updateVariant(key, {
                                         ...variant,
                                         image: undefined,
-                                        alt: description,
+                                        alt: undefined,
                                       })
                                     }
                                   >
@@ -976,7 +1009,7 @@ export default function Planner({
                                 Alt text for {channel.name}
                                 <textarea
                                   rows={2}
-                                  value={variant.alt}
+                                  value={variant.alt ?? description}
                                   onChange={(e) =>
                                     updateVariant(key, { ...variant, alt: e.target.value })
                                   }

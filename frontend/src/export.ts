@@ -1,3 +1,4 @@
+import { channelFor, channels } from './postCopy'
 import { copyForSize } from './copyVariants'
 import { ruleFor, targetOf } from './placement'
 import { frameClock, layersAt } from './timing'
@@ -144,7 +145,19 @@ export async function deliver(
         copy = name + '.txt'
       files[jpeg] = new Uint8Array(await (await renderBlob(canvas, 'image/jpeg')).arrayBuffer())
       files[png] = new Uint8Array(await (await renderBlob(canvas, 'image/png')).arrayBuffer())
-      files[copy] = strToU8(item.caption + '\n\nAlt text\n' + item.alt)
+      const channelCaptions = p.pages[i].channelCaptions?.[p.locale]
+      const destination = channelFor(p.platform)
+      const caption = (destination && channelCaptions?.[destination.id]) ?? item.caption
+      const textFile = (body: string) => strToU8(body + '\n\nAlt text\n' + item.alt)
+      files[copy] = textFile(caption)
+      const channelCopies: Record<string, string> = {}
+      for (const { id } of channels) {
+        const text = channelCaptions?.[id]
+        if (text === undefined) continue
+        const file = name + '-' + id + '.txt'
+        channelCopies[id] = file
+        files[file] = textFile(text)
+      }
       pages.push({
         number: i + 1,
         id: p.pages[i].id,
@@ -155,7 +168,8 @@ export async function deliver(
         copy,
         jpegBytes: files[jpeg].length,
         pngBytes: files[png].length,
-        caption: item.caption,
+        caption,
+        ...(channelCaptions && { pageCaption: item.caption, channelCaptions, channelCopies }),
         alt: item.alt,
       })
     }

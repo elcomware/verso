@@ -545,8 +545,9 @@
       "points": 3,
       "dependencies": "EW-021, EW-022",
       "acceptance": "Store channel-specific captions, approved hashtags, mentions, alt text per page and links. Count characters against each selected rule.",
-      "status": "Backlog",
-      "evidence": "Captions and alt text persist by page. Add channel variants, approved reusable terms and rule-based counts."
+      "status": "Done",
+      "evidence": "Stored bilingual channel captions and reusable approved calls to action, hashtags, mentions and HTTPS links. Checked word reuse, size fallback, per-page alt text, Studio writing target counts, ZIP and two manual Planner handoffs. No external post. Provider-side limits remain separate.",
+      "verification": "post_copy_test.go, post-copy.test.mjs, post-copy.e2e.mjs, copy-variants.e2e.mjs, planner.e2e.mjs and carousel.e2e.mjs"
     },
     {
       "id": "EW-027",
@@ -1906,8 +1907,9 @@
       "points": 5,
       "dependencies": "EW-021, EW-126",
       "acceptance": "Create variants in seven formats. Lock selected master elements, edit permitted fields and reset an override. Save an unlocked personal copy without mutating the master.",
-      "status": "Backlog",
-      "evidence": "Protected personal templates and format-specific override tests remain open."
+      "status": "Done",
+      "evidence": "Locked selected template layers, edited permitted fields, created seven distinct size variants and restored shared text. Picked an 800 × 600 custom size from a 320 px preview, saved an unlocked personal copy and reopened both earlier projects unchanged.",
+      "verification": "personalTemplate.test.mjs, personal-template.e2e.mjs and pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-128",
@@ -2191,13 +2193,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 56,
+        "Backlog": 54,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 62
+        "Done": 64
       },
-      "donePoints": 264
+      "donePoints": 272
     },
     "beforeLinux": {
       "sprints": 27,

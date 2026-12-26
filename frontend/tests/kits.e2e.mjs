@@ -103,7 +103,7 @@ try {
   await page.reload()
   await board.waitFor()
   await click('Projects')
-  await $('.ss-side').getByRole('button', { name: 'Text to carousel', exact: true }).click()
+  await $('.ss-side').getByRole('button', { name: 'New design', exact: true }).click()
   await click('Blank design')
   await save()
   const current = (await api('projects')).find((d) => d.id !== original)
@@ -139,8 +139,8 @@ try {
   await tool('Use Sample').waitFor()
   await click('Close tools')
   await click('Projects')
-  await click('Templates')
-  await click('My templates')
+  await page.locator('.ss-side').getByRole('button', {name:'New design', exact:true}).click()
+  await page.getByLabel('Template collection').selectOption({label:'My templates'})
   await $('.sh-open').filter({ hasText: 'Atelier master' }).click()
   await $('.sh-sheet canvas[data-rendered]').waitFor()
   await click('Use template')
@@ -161,14 +161,13 @@ try {
   await click('Close tools')
   for (const [view, action] of [
     ['templates', 'Blank design'],
-    ['create', 'Blank'],
+    ['create', 'Blank design'],
   ]) {
     const previous = new Set((await api('projects')).map((x) => x.id))
     await page.evaluate((v) => {
       location.hash = v
     }, view)
-    if (view === 'create') await page.locator('.s-cards > button').first().click()
-    else await click(action)
+    await click(action)
     await save()
     const created = (await api('projects')).find((x) => !previous.has(x.id))
     assert.ok(created, view + ' creates a new project')

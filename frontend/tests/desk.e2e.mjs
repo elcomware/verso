@@ -75,7 +75,7 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await click('Projects')
-  await click('Templates', $('.ss-side'))
+  await click('New design', $('.ss-side'))
   await label('Search templates').fill('clay')
   await $('.sh-open').filter({ hasText: 'A maker’s hands' }).click()
   await label('Template language').selectOption('en')

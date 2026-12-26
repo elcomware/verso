@@ -79,7 +79,7 @@ try {
   assert.equal(await page.locator('.pe-head').evaluate((el) => el.scrollWidth === el.clientWidth), true)
   assert.equal(
     await page
-      .locator('.pe-head .pe-drag')
+      .locator('.pe-head .pe-drag').first()
       .evaluate((el) => getComputedStyle(el).getPropertyValue('--wails-draggable').trim()),
     'drag',
   )
@@ -88,7 +88,7 @@ try {
   await page.getByRole('button', { name: 'Rename', exact: true }).click()
   await button('Close window').click()
   await page.getByText('Keep open', { exact: true }).click()
-  assert.equal(await button('Project options').innerText(), 'December')
+  assert.equal(await page.locator('.pe-title b').innerText(), 'December')
   assert.equal(await page.evaluate(() => window.queueWrites), 0)
   assert.deepEqual(await page.evaluate(() => window.queue), queue)
   assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
@@ -125,7 +125,7 @@ try {
   })
   await page.waitForFunction(() => location.hash === '#home')
   assert.equal(await page.locator('.launch').count(), 0)
-  await page.getByRole('button', { name: 'Templates', exact: true }).first().click()
+  await page.getByRole('button', { name: 'New design', exact: true }).first().click()
   await page.locator('.sh-templates').waitFor()
   await page.goBack()
   await page.locator('.sh-home').waitFor()

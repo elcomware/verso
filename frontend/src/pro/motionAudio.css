@@ -44,9 +44,6 @@
 }
 
 @media (max-width: 810px) {
-  .pm-root.pm-root .pm-ruler small:not(:nth-child(3n + 1)) {
-    display: none;
-  }
   .pm-root.pm-root .pm-controls code {
     font-size: 12px;
   }
@@ -56,9 +53,6 @@
   }
 }
 @media (max-width: 480px) {
-  .pm-root.pm-root .pm-ruler small:not(:nth-child(6n + 1)) {
-    display: none;
-  }
   .pm-root.pm-root .pm-options .pm-tabs {
     gap: 6px;
     padding: 0 5px;

@@ -34,11 +34,8 @@ try {
   })
   await page.goto(url)
   await click('Start designing')
-  await click('New design')
-  await page
-    .locator('.s-cards button')
-    .filter({ has: page.getByText('Blank', { exact: true }) })
-    .click()
+  await page.locator('.sh-home').getByRole('button', {name:'New design'}).click()
+  await click('Blank design')
   await click('Save project')
   await page.getByText('Saved locally', { exact: true }).waitFor()
   for (let i = 0; i < 5; i++) await click('Duplicate page')

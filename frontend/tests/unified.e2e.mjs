@@ -64,7 +64,7 @@ try {
   const home = page.locator('.sh-home')
   await home.waitFor()
   await free(home)
-  await button('Templates').click()
+  await button('New design', home).click()
   await button('Use template').click()
   await stillEditing('canvas')
   await free(rail)
@@ -96,7 +96,7 @@ try {
   await button('Platform and size', dialog('More tools')).click()
   await dismiss(await sheet('Platform and size'))
 
-  await projectTitle.click()
+  await button('Project options').click()
   await button('Edit caption', dialog('Project options')).click()
   const caption = await sheet('Caption & alt text')
   const copy = 'Coast collection in Lomé'
@@ -112,8 +112,7 @@ try {
   }, copy)
   console.log('Canvas drawers, image access and stored caption passed.')
 
-  await button('More', rail).click()
-  await button('Motion editor', dialog('More tools')).click()
+  await button('Video editor').click()
   await stillEditing('motion')
   await button('Stock', editor).click()
   await dismiss(dialog('Find free images'))
@@ -126,7 +125,7 @@ try {
   await dismiss(await sheet('Brand settings', 'motion'))
   await page.setViewportSize({ width: 390, height: 844 })
   await free(rail)
-  await button('Text', rail).click()
+  await button('Back to canvas').click()
   await stillEditing('canvas')
   await free(rail)
   await page.setViewportSize({ width: 1440, height: 900 })

@@ -312,7 +312,7 @@ export function Home({
             <small>Steps, data or workflows</small>
           </span>
         </button>
-        <button onClick={() => go('create')}>
+        <button onClick={() => go('diagrams')}>
           <DiagramIcon />
           <span>
             <b>Diagrams</b>
@@ -532,8 +532,8 @@ const library: Card[] = gallery.map(([id, name, category, count]) => ({
   kind: ['film', 'running'].includes(id) ? 'Video' : count > 1 ? 'Carousel' : 'Image',
 }))
 const available = [...new Set(library.map((c) => c.category))]
-const tabs = ['Explore', 'My templates', 'Brand templates', 'Background packs']
-export function Templates({ newBlank, go, projects = [], open, start, workspace, notify }: Props) {
+const tabs = ['All templates', 'My templates', 'Brand templates']
+export function Templates({ videoOnly, projects = [], open, start, workspace, notify }: Props & { videoOnly?: boolean }) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -566,6 +566,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
         : library
   const all = source.filter(
     (c) =>
+      (!videoOnly || c.kind === 'Video') &&
       (genre === 'All formats' || c.kind === genre) &&
       (!category || c.category === category) &&
       (
@@ -713,44 +714,6 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
   )
   return (
     <div className="sh-templates">
-      <div className="sx sh-top">
-        <h1>Templates</h1>
-        <span className="spacer" />
-        <button
-          className="sb"
-          aria-pressed={only}
-          onClick={() => {
-            clear()
-            star(!only)
-          }}
-        >
-          <Bookmark fill={only ? 'currentColor' : 'none'} />
-          Saved
-        </button>
-        <button className="sb dark" onClick={newBlank}>
-          <Plus />
-          Blank design
-        </button>
-      </div>
-      <div className="sx sh-tabs">
-        {tabs.map((name, n) => (
-          <button
-            key={name}
-            aria-pressed={!only && n === tab}
-            onClick={() => {
-              if (n === 3) {
-                go('packs')
-                return
-              }
-              clear()
-              star(false)
-              select(n)
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
       <div className="sh-body">
         <div className="sh-results">
           <div className="sx sh-find">
@@ -767,6 +730,13 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
                 }}
               />
             </label>
+            {!videoOnly && (
+              <select aria-label="Template collection" value={tab}
+                onChange={e => { clear(); star(false); select(+e.target.value) }}>
+                {tabs.map((name,n) => <option key={name} value={n}>{name}</option>)}
+              </select>
+            )}
+            {!videoOnly && (
             <select
               aria-label="Filter by format"
               value={genre}
@@ -784,7 +754,12 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
                 <option key={k}>{k}</option>
               ))}
             </select>
-            <button className="sb" onClick={() => D('Filters')}>
+            )}
+            <button className="sb sh-bookmarks" title="Saved templates" aria-label="Saved" aria-pressed={only}
+              onClick={() => { clear(); star(!only) }}>
+              <Bookmark fill={only ? 'currentColor' : 'none'} />
+            </button>
+            <button className="sb" aria-label="Filters" onClick={() => D('Filters')}>
               <SlidersHorizontal />
               Filters{category ? ' · 1' : ''}
             </button>
@@ -797,7 +772,7 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
                   aria-pressed={current?.id === c.id}
                   onClick={() => {
                     show(c.id)
-                    if (innerWidth < 820) D('Preview')
+                    if (innerWidth <= 1100) D('Preview')
                   }}
                 >
                   <div className="sh-cover">
@@ -962,14 +937,6 @@ export function Templates({ newBlank, go, projects = [], open, start, workspace,
             </button>
           </div>
         )}
-      </div>
-      <div className="sx sh-cross">
-        <button className="sb" onClick={() => go('quick')}>
-          Create from text
-        </button>
-        <button className="sb" onClick={() => go('info')}>
-          Infographics & workflows
-        </button>
       </div>
       {modal === 'Stock' && <Stock close={() => D('')} onPick={replacePhoto} />}
       {modal === 'Filters' && (

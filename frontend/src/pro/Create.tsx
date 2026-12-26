@@ -333,10 +333,10 @@ export function Create({
   }
   return (
     <>
-      <div className="sx">
-        <h1>Create new</h1>
+      <div className="sx diagram-search">
+        <span className="diagram-title">Diagram type</span>
         <div className="spacer" />
-        <input value={q} onChange={(e) => Q(e.target.value)} placeholder="Search diagram types" />
+        <input value={q} onChange={(e) => Q(e.target.value)} aria-label="Search diagram types" placeholder="Search diagrams" />
       </div>
       <label className="create-category">
         Category
@@ -353,7 +353,7 @@ export function Create({
       </div>
       {!kinds.some(
         (s, i) =>
-          (!cat || groups[i].includes(String(cat))) &&
+          i > 0 && i < 10 && (!cat || groups[i].includes(String(cat))) &&
           (s + descriptions[i]).toLowerCase().includes(q.toLowerCase()),
       ) && (
         <p>
@@ -371,7 +371,7 @@ export function Create({
       )}
       <div className="s-cards">
         {kinds.map((s, i) => {
-          return (!cat || groups[i].includes(String(cat))) &&
+          return i > 0 && i < 10 && (!cat || groups[i].includes(String(cat))) &&
             (s + descriptions[i]).toLowerCase().includes(q.toLowerCase()) ? (
             <button key={s} onClick={() => pick(i)}>
               <div

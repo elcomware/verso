@@ -20,9 +20,7 @@ try {
     await saveLocal(page)
   }
   const blankDesign = async () => {
-    await $('.s-cards button')
-      .filter({ has: page.getByText('Blank', { exact: true }) })
-      .click()
+    await click('Blank design')
     await board.waitFor()
   }
   const rename = async (name) => {
@@ -56,7 +54,7 @@ try {
       : r.abort(),
   )
   await page.goto(url + '/#create')
-  await $('.s-cards').waitFor()
+  await $('.new-modes').waitFor()
   assert.deepEqual(await api(), [])
   assert.equal(await page.getByText('Recent projects').count(), 0)
   await blankDesign()

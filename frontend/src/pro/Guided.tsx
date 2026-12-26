@@ -1,13 +1,10 @@
-import { pageLimit, plans, type Plan } from '../plans'
+import { pageLimit, type Plan } from '../plans'
 import { pickedCredit } from './mediaStore'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
-  ArrowUpRight,
   ArrowDown,
   ArrowUp,
-  Bookmark,
-  BriefcaseBusiness,
   ChartColumn,
   Check,
   ChevronDown,
@@ -23,15 +20,12 @@ import {
   GitBranch,
   GripVertical,
   ImagePlus,
-  Layers3,
   Lightbulb,
   ListOrdered,
   Maximize2,
   Pencil,
   Plus,
   RotateCcw,
-  Search,
-  SlidersHorizontal,
   SwatchBook,
   Trash2,
   Upload,
@@ -58,22 +52,24 @@ import {
   type Collection,
   type Entry,
 } from './guidedProjects'
+import { PackStore, usePackShelf } from './PackStore'
 import './guided.css'
 
 type Mode = 'quick' | 'info' | 'packs'
 type Props = {
-  newBlank: () => void
+  newBlank?: () => void
   mode: Mode
   onMode: (mode: Mode) => void
   open: (p: Project) => void
   currentPlan: Plan
+  previewPlan?: boolean
   plan: () => void
   media: (fn: (url: string) => void) => void
   templates: () => void
   workspace?: string
   brand?: Brand | null
 }
-const names = { quick: 'Quick create', info: 'Infographics', packs: 'Industry packs' }
+const names = { quick: 'Quick create', info: 'Infographics' }
 const options = { Steps: ListOrdered, Workflow: GitBranch, Data: ChartColumn, Compare: Columns2 }
 type Channel = Platform
 type Doc = 'Post' | Procedure
@@ -120,8 +116,11 @@ function validDraft(k: Doc, v: Draft) {
     catalog.some((p) => p.name === v.collection) &&
     ['mine', 'sample', 'neutral'].includes(v.style) &&
     Object.hasOwn(formats, v.format) &&
-    (v.channels === undefined || (Array.isArray(v.channels) && v.channels.length > 0 &&
-      new Set(v.channels).size === v.channels.length && v.channels.every(n => platforms.includes(n)))) &&
+    (v.channels === undefined ||
+      (Array.isArray(v.channels) &&
+        v.channels.length > 0 &&
+        new Set(v.channels).size === v.channels.length &&
+        v.channels.every((n) => platforms.includes(n)))) &&
     (v.credit === undefined || typeof v.credit === 'string') &&
     typeof v.custom === 'string' &&
     (!v.custom || v.custom.startsWith('data:image/jpeg;base64,')) &&
@@ -142,21 +141,18 @@ const limit = (k: Doc) => (k === 'Post' ? 19 : k === 'Workflow' ? 3 : k === 'Com
 const fixed = (k: Doc) => k === 'Workflow' || k === 'Compare'
 const count = (n: number, unit: string) => n + ' ' + unit + (n === 1 ? '' : 's')
 const gap = <span className="spacer" />
-const tools = (
-  <>
-    <Plus /> Blank design
-  </>
-)
 function Picker({
   label,
   value,
   values,
+  pinned,
   pick,
   icon,
 }: {
   label: string
   value: string
   values: string[]
+  pinned?: string[]
   pick: (s: string) => void
   icon?: ReactNode
 }) {
@@ -164,240 +160,28 @@ function Picker({
     <label className="g-select">
       {icon}
       <select aria-label={label} value={value} onChange={(e) => pick(e.target.value)}>
-        {values.map((v) => (
-          <option key={v}>{v}</option>
-        ))}
+        {!!pinned?.length && (
+          <optgroup label="Installed">
+            {pinned.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </optgroup>
+        )}
+        {values
+          .filter((name) => !pinned?.includes(name))
+          .map((v) => (
+            <option key={v}>{v}</option>
+          ))}
       </select>
       <ChevronDown />
     </label>
   )
 }
-function PackArt({ pack }: { pack: Collection }) {
-  const words = pack.title.split(' '),
-    last = words.pop()
-  return (
-    <div className="g-pack-art" style={{ background: pack.color + '20' }}>
-      <div
-        style={{ backgroundImage: 'linear-gradient(transparent,#16120491),url(' + shot(pack, 0) + ')' }}
-      >
-        <span>{pack.brand}</span>
-        <strong>
-          {words.join(' ')}
-          <br />
-          <i>{last}</i>
-        </strong>
-      </div>
-      <div style={{ background: pack.color }}>
-        <span>{pack.brand}</span>
-        <img src={shot(pack, 1)} alt="" />
-        <strong>{pack.copy[0]}</strong>
-      </div>
-      <div style={{ color: pack.color }}>
-        <span>{pack.brand}</span>
-        <strong>{pack.guide}</strong>
-        <span>{pack.topic}</span>
-      </div>
-    </div>
-  )
-}
-function Collections({
-  saved,
-  toggle,
-  open,
-  currentPlan,
-  plan,
-  onlySaved,
-}: {
-  saved: string[]
-  toggle: (pack: Collection) => void
-  open: (p: Collection, m: 'info' | 'quick') => void
-  currentPlan: Plan
-  plan: () => void
-  onlySaved: boolean
-}) {
-  const [term, query] = useState(''),
-    [tier, choose] = useState('All plans'),
-    [sector, industry] = useState('All industries'),
-    [sort, order] = useState(false),
-    [page, change] = useState(0)
-  const [item, chooseItem] = useState<Collection | null>(null)
-  const choices = packs.filter(
-    (p) =>
-      (!onlySaved || saved.includes(p.name)) &&
-      (tier === 'All plans' || tier === p.plan) &&
-      (sector === 'All industries' || sector === p.sector) &&
-      [p.name, p.topic, p.sector, p.brand].join(' ').toLowerCase().includes(term.toLowerCase().trim()),
-  )
-  if (sort) choices.sort((a, b) => a.name.localeCompare(b.name))
-  const n = Math.min(page, Math.max(0, Math.ceil(choices.length / 6) - 1))
-  const pageItems = choices.slice(n * 6, (n + 1) * 6)
-  return (
-    <div className="g-collection">
-      <div className="sx g-filters">
-        <label className="g-search">
-          <Search />
-          <input
-            aria-label="Search packs"
-            type="search"
-            placeholder="Search industry, speciality or pack"
-            value={term}
-            onChange={(e) => {
-              query(e.target.value)
-              change(0)
-            }}
-          />
-        </label>
-        <Picker
-          label="Industry"
-          icon={<BriefcaseBusiness />}
-          value={sector}
-          values={['All industries', ...new Set(packs.map((p) => p.sector))]}
-          pick={(v) => {
-            industry(v)
-            change(0)
-          }}
-        />
-        <Picker
-          label="Plan"
-          icon={<Layers3 />}
-          value={tier}
-          values={['All plans', ...plans]}
-          pick={(v) => {
-            choose(v)
-            change(0)
-          }}
-        />
-        <button
-          className="sb"
-          onClick={() => {
-            order(!sort)
-            change(0)
-          }}
-        >
-          <SlidersHorizontal />
-          {sort ? 'A to Z' : 'Featured'}
-        </button>
-      </div>
-      <div className="g-packs">
-        {pageItems.map((p) => (
-          <button key={p.name} onClick={() => chooseItem(p)} className="g-pack">
-            <PackArt pack={p} />
-            <span className="sx">
-              <b>{p.name}</b>
-              <span className={'g-level ' + p.plan}>{p.plan}</span>
-              {gap}
-              {saved.includes(p.name) ? <Bookmark fill="currentColor" /> : <ArrowUpRight />}
-            </span>
-            <small>
-              {p.sector} · {p.topic} · 2 designs
-            </small>
-          </button>
-        ))}
-      </div>
-      {choices.length === 0 ? (
-        <p>
-          {onlySaved
-            ? 'No saved packs match. Open a pack to save it.'
-            : 'No packs match your search. Try another category.'}
-        </p>
-      ) : (
-        <div className="sx">
-          <small>
-            {1 + n * 6}–{n * 6 + pageItems.length} of {count(choices.length, 'pack')}
-          </small>
-          {gap}
-          <button
-            className="iconbtn"
-            disabled={!n}
-            aria-label="Previous packs"
-            onClick={() => change(n - 1)}
-          >
-            <ChevronLeft />
-          </button>
-          {Array.from({ length: Math.ceil(choices.length / 6) }, (_, index) => (
-            <button
-              key={index}
-              className="iconbtn"
-              aria-current={index === n ? 'page' : undefined}
-              onClick={() => change(index)}
-            >
-              {index + 1}
-            </button>
-          ))}
-          <button
-            className="iconbtn"
-            disabled={(n + 1) * 6 >= choices.length}
-            aria-label="Next packs"
-            onClick={() => change(n + 1)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-      )}
-      {item && (
-        <Dialog title={item.name} close={() => chooseItem(null)}>
-          <div className="g-dialog">
-            <PackArt pack={item} />
-            <div className="sx">
-              <span className={'g-level ' + item.plan}>{item.plan}</span>
-              {item.topic}
-              {gap}
-              <button className="sb small" onClick={() => toggle(item)}>
-                <Bookmark />
-                {saved.includes(item.name) ? 'Unsave' : 'Save'}
-              </button>
-            </div>
-            <div>
-              <b>{item.title}</b>
-              <small>Carousel · {count(item.copy.length + 1, 'page')}</small>
-            </div>
-            <div>
-              <b>{item.guide}</b>
-              <small>Infographic · {count(item.steps.length, 'step')}</small>
-            </div>
-            {canUse(item, currentPlan) ? (
-              <>
-                <small>Opening a design replaces the current guided draft of that type.</small>
-                <div className="sx">
-                  <button className="sb" onClick={() => open(item, 'info')}>
-                    Use infographic
-                  </button>
-                  <button className="sb dark" onClick={() => open(item, 'quick')}>
-                    Use carousel <ArrowRight />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p>
-                  Included with {item.plan}{item.plan === 'Ultimate' ? '' : ' and higher plans'}.{' '}
-                  Preview all collections and use any Free pack.
-                </p>
-                <button
-                  className="sb dark"
-                  onClick={() => {
-                    chooseItem(null)
-                    plan()
-                  }}
-                >
-                  View plan options
-                </button>
-              </>
-            )}
-          </div>
-        </Dialog>
-      )}
-    </div>
-  )
-}
-
-type Modal =
-  'paste' | 'drafts' | 'image' | 'export' | 'preview' | 'channels' | 'sample' | 'import' | null
+type Modal = 'paste' | 'drafts' | 'image' | 'export' | 'preview' | 'channels' | 'sample' | 'import' | null
 export function Guided(props: Props) {
   return <Workspace key={props.workspace} {...props} />
 }
 function Workspace({
-  newBlank,
   workspace,
   brand,
   mode,
@@ -405,6 +189,7 @@ function Workspace({
   open,
   media,
   currentPlan,
+  previewPlan,
   plan,
   templates,
 }: Props) {
@@ -422,8 +207,7 @@ function Workspace({
       ) as Record<Doc, Draft>,
   )
   const [remember, setRemember] = useState<boolean | null>(null)
-  const [saved, bookmarks] = useState(() => safeRead<string[]>(key && key + 'saved', [], Array.isArray))
-  const [showSaved, toggleSaved] = useState(false)
+  const shelf = usePackShelf(key)
   const [modal, show] = useState<Modal>(null),
     [paste, setPaste] = useState(''),
     [msg, message] = useState(''),
@@ -440,11 +224,7 @@ function Workspace({
   const channels: Channel[] = draft.channels ?? (info ? ['Other'] : ['Instagram', 'LinkedIn'])
   const pack = catalog.find((p) => p.name === draft.collection) ?? editorial
   const kit =
-    style === 'mine' && brand && validBrand(brand)
-      ? brand
-      : style === 'neutral'
-        ? neutral
-        : sampleBrand(pack)
+    style === 'mine' && brand && validBrand(brand) ? brand : style === 'neutral' ? neutral : sampleBrand(pack)
   const usesDeck = !info || multi
   const design = useMemo(
     () => ({
@@ -475,9 +255,7 @@ function Workspace({
         ? 'Complete each ' + unit + '.'
         : info &&
             kind === 'Data' &&
-            rows.some(
-              (r) => !r.detail.trim() || !Number.isFinite(Number(r.detail)) || Number(r.detail) < 0,
-            )
+            rows.some((r) => !r.detail.trim() || !Number.isFinite(Number(r.detail)) || Number(r.detail) < 0)
           ? 'Use non-negative numbers for the chart.'
           : ''
   const cover = custom || shot(pack, 0)
@@ -547,16 +325,12 @@ function Workspace({
   }
   function changeChannels(net: Channel) {
     if (pending.includes(net)) {
-      if (pending.length > 1) choose(pending.filter(n => n !== net))
+      if (pending.length > 1) choose(pending.filter((n) => n !== net))
     } else choose([net, ...pending])
   }
   function pasteLines(raw: string) {
     const values = lines(raw)
-    if (
-      values.length === 0 ||
-      values.length > limit(doc) ||
-      (fixed(doc) && values.length !== limit(doc))
-    ) {
+    if (values.length === 0 || values.length > limit(doc) || (fixed(doc) && values.length !== limit(doc))) {
       message(
         fixed(doc)
           ? 'Paste exactly ' + limit(doc) + ' lines.'
@@ -592,16 +366,6 @@ function Workspace({
     message('')
     show(m)
   }
-  const save = (p: Collection) => {
-    const next = saved.includes(p.name) ? saved.filter((n) => n !== p.name) : [...saved, p.name]
-    bookmarks(next)
-    if (key)
-      try {
-        localStorage.setItem(key + 'saved', JSON.stringify(next))
-      } catch {
-        message('Saved in memory only. Browser storage is full.')
-      }
-  }
   const exportNow = async (kind: string) => {
     if (issue || busy) return
     if (project.pages.length > pageLimit(currentPlan) && ['pdf', 'zip'].includes(kind)) {
@@ -620,16 +384,33 @@ function Workspace({
       working(false)
     }
   }
-  const tabs = (
-    <div className="g-tabs">
-      {(['quick', 'info', 'packs'] as const).map((m) => (
-        <button key={m} aria-current={mode === m ? 'page' : undefined} onClick={() => onMode(m)}>
-          {names[m]}
-        </button>
-      ))}
-      <button onClick={newBlank}>Blank design</button>
-    </div>
-  )
+  if (mode === 'packs')
+    return (
+      <PackStore
+        currentPlan={currentPlan}
+        previewPlan={previewPlan}
+        plan={plan}
+        shelf={shelf}
+        open={open}
+        editedDraft={(m) => {
+          const target = m === 'quick' ? 'Post' : 'Steps'
+          const draft = drafts[target]
+          const original = example(
+            target,
+            catalog.find((p) => p.name === draft.collection),
+          )
+          return JSON.stringify(draft) === JSON.stringify(original)
+            ? undefined
+            : draft.title.trim() || 'Untitled'
+        }}
+        guided={(item, m) => {
+          const target = m === 'quick' ? 'Post' : 'Steps'
+          replace(target, example(target, item))
+          type('Steps')
+          onMode(m)
+        }}
+      />
+    )
   const preview = (
     <div className="g-paper">
       <div
@@ -692,6 +473,9 @@ function Workspace({
       label="Style"
       value={pack.name}
       values={catalog.map((p) => p.name)}
+      pinned={shelf.installed.filter((name) =>
+        catalog.some((p) => p.name === name && canUse(p, currentPlan)),
+      )}
       pick={(s) => {
         const p = catalog.find((x) => x.name === s)!
         if (!canUse(p, currentPlan)) plan()
@@ -733,347 +517,323 @@ function Workspace({
       <div className="sx g-title">
         <h1>{names[mode]}</h1>
         {gap}
-        {mode === 'packs' ? (
-          <>
-            <button className="sb" aria-pressed={showSaved} onClick={() => toggleSaved(!showSaved)}>
-              <Bookmark fill={showSaved ? 'currentColor' : 'none'} />
-              {showSaved ? 'All packs' : 'Saved'}
-            </button>
-            <button className="sb dark" onClick={templates}>
-              Templates <ArrowUpRight />
-            </button>
-          </>
+        <button className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
+          <Maximize2 /> Preview
+        </button>
+        <button className="sb" onClick={() => launch('drafts')}>
+          <FolderOpen />
+          My drafts
+        </button>
+        {info ? (
+          <button className="sb dark" disabled={!!issue} onClick={() => launch('export')}>
+            <Download /> Export <ChevronDown />
+          </button>
         ) : (
-          <>
-            <button className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
-              <Maximize2 /> Preview
-            </button>
-            <button className="sb" onClick={() => launch('drafts')}>
-              <FolderOpen />
-              My drafts
-            </button>
-            {info ? (
-              <button className="sb dark" disabled={!!issue} onClick={() => launch('export')}>
-                <Download /> Export <ChevronDown />
-              </button>
-            ) : (
-              <button className="sb" onClick={() => launch('import')}>
-                <Upload /> Import <ChevronDown />
-              </button>
-            )}
-          </>
+          <button className="sb" onClick={() => launch('import')}>
+            <Upload /> Import <ChevronDown />
+          </button>
         )}
       </div>
-      {tabs}
-      {mode === 'packs' ? (
-        <Collections
-          onlySaved={showSaved}
-          saved={saved}
-          toggle={save}
-          currentPlan={currentPlan}
-          plan={plan}
-          open={(item, m) => {
-            replace(m === 'quick' ? 'Post' : 'Steps', example(m === 'quick' ? 'Post' : 'Steps', item))
-            type('Steps')
-            onMode(m)
-          }}
-        />
-      ) : (
-        <div className="g-grid">
-          <div className="g-left">
-            {info ? (
-              <div className="g-types">
-                {(Object.keys(options) as Procedure[]).map((k) => {
-                  const Icon = options[k]
-                  return (
-                    <button key={k} aria-pressed={kind === k} className="sb" onClick={() => type(k)}>
-                      <Icon />
-                      {k}
-                    </button>
-                  )
-                })}
-              </div>
-            ) : (
-              <div className="sx g-intro">
-                <h3>Your content</h3>
-                {gap}
-                {reset}
-                <span className="g-divider" />
-                {pasteButton}
-              </div>
-            )}
-            <label className="g-label">
-              {info ? 'Heading' : 'Cover title'}
-              <input
-                aria-label={info ? 'Heading' : 'Cover title'}
-                value={title}
-                maxLength={106}
-                onChange={(e) => patch({ title: e.target.value })}
-                onFocus={() => select(0)}
-              />
-            </label>
-            <div className="g-lines">
-              <div className="sx">
-                {info ? (
-                  <>
-                    <h3>
-                      {kind === 'Workflow'
-                        ? 'Decision and outcomes'
-                        : kind === 'Data'
-                          ? 'Chart values'
-                          : kind === 'Compare'
-                            ? 'Options'
-                            : 'Procedure steps'}
-                    </h3>
-                    {gap}
-                    {pasteButton}
-                  </>
-                ) : (
-                  <>
-                    <b>One line per slide</b>
-                    {gap}
-                    <small>{count(rows.length, 'slide')}</small>
-                  </>
-                )}
-              </div>
-              <div className={info ? 'g-info-rows' : 'g-rows'}>
-                {rows.map((r, j) => (
-                  <div
-                    key={j}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault()
-                      if (drag.current !== null) move(drag.current, j)
-                      drag.current = null
-                    }}
-                  >
-                    <div className="sx g-line">
-                      <button
-                        className="iconbtn"
-                        draggable
-                        title="Drag to reorder"
-                        aria-label={'Reorder line ' + (j + 1)}
-                        onClick={() => edit(j === entry ? -1 : j)}
-                        onDragStart={(e) => {
-                          drag.current = j
-                          e.dataTransfer.setData('text/plain', r.label)
-                        }}
-                        onDragEnd={() => {
-                          drag.current = null
-                        }}
-                      >
-                        <GripVertical />
-                      </button>
-                      {info && (
-                        <span className="g-num">
-                          {kind === 'Workflow' ? ['?', 'Yes', 'No'][j] : String(j + 1).padStart(2, '0')}
-                        </span>
-                      )}
-                      <div className="g-fields">
-                        <input
-                          aria-label={'Line ' + (j + 1)}
-                          value={r.label}
-                          maxLength={160}
-                          placeholder="Add a heading"
-                          onChange={(e) => changeRow(j, { label: e.target.value })}
-                          onFocus={() => {
-                            if (usesDeck) select(j + 1)
-                          }}
-                          onPaste={(e) => {
-                            const raw = e.clipboardData.getData('text/plain')
-                            if (raw.includes('\n')) {
-                              e.preventDefault()
-                              setPaste(raw)
-                              launch('paste')
-                            }
-                          }}
-                        />
-                        {(info || r.detail || j === entry) && (
-                          <input
-                            aria-label={'Detail ' + (j + 1)}
-                            value={r.detail}
-                            maxLength={220}
-                            placeholder={kind === 'Data' && info ? 'Number' : 'Add a detail'}
-                            onChange={(e) => changeRow(j, { detail: e.target.value })}
-                          />
-                        )}
-                      </div>
-                      <button
-                        className="iconbtn"
-                        aria-label={'Edit line ' + (j + 1)}
-                        onClick={() => edit(j === entry ? -1 : j)}
-                      >
-                        {j === entry ? <Check /> : info ? <Pencil /> : <Ellipsis />}
-                      </button>
-                    </div>
-                    {j === entry && (
-                      <div className="sx g-row-controls">
-                        {gap}
-                        <button className="g-link" disabled={j === 0} onClick={() => move(j, j - 1)}>
-                          <ArrowUp />
-                          Up
-                        </button>
-                        <button
-                          className="g-link"
-                          disabled={j === rows.length - 1}
-                          onClick={() => move(j, j + 1)}
-                        >
-                          <ArrowDown />
-                          Down
-                        </button>
-                        {!fixed(doc) && (
-                          <button
-                            className="g-link"
-                            disabled={rows.length === 1}
-                            onClick={() => {
-                              patch({ rows: rows.filter((_, n) => j !== n) })
-                              edit(-1)
-                            }}
-                          >
-                            <Trash2 />
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                {!fixed(doc) && (
-                  <div className="sx g-add">
-                    <button
-                      className="g-link"
-                      disabled={rows.length >= limit(doc)}
-                      onClick={() => {
-                        patch({ rows: [...rows, { label: '', detail: '' }] })
-                        if (usesDeck) select(rows.length + 1)
-                      }}
-                    >
-                      <Plus /> Add {unit}
-                    </button>
-                    {gap}
-                    <small>Drag to reorder</small>
-                  </div>
-                )}
-              </div>
-            </div>
-            <hr />
-            <div className="g-pair">
-              <div className="g-label">
-                {!info && 'Style'}
-                {stylePicker}
-              </div>
-              <div className="g-label">
-                {!info && 'Brand kit'}
-                {brandPicker}
-              </div>
-              <button
-                className="sb g-image"
-                aria-label="Choose cover photo"
-                title="Choose cover photo"
-                onClick={() => launch('image')}
-              >
-                <ImagePlus />
-              </button>
-            </div>
-            <div className="g-label">
-                Prepare for
-                <div className="sx g-channels">
-                  {channels.map((net) => (
-                    <button
-                      className="sb"
-                      aria-pressed={net === channels[0]}
-                      key={net}
-                      title={'Preview ' + net}
-                      onClick={() => {
-                        patch({
-                          channels: [net, ...channels.filter(n => n !== net)],
-                          format: suggestedFormat(net, format),
-                        })
-                      }}
-                    >
-                      <Badge name={net} />
-                      {net}
-                      {net === channels[0] && <Check />}
-                    </button>
-                  ))}
-                  <button className="sb" onClick={() => { choose(channels); launch('channels') }}>
-                    <Plus /> {channels.length === platforms.length ? 'Edit channels' : 'Add channel'}
+      <div className="g-grid">
+        <div className="g-left">
+          {info ? (
+            <div className="g-types">
+              {(Object.keys(options) as Procedure[]).map((k) => {
+                const Icon = options[k]
+                return (
+                  <button key={k} aria-pressed={kind === k} className="sb" onClick={() => type(k)}>
+                    <Icon />
+                    {k}
                   </button>
-                </div>
+                )
+              })}
             </div>
-            <hr />
-            <div className="sx g-bottom">
-              <small role="status">
-                {notice ||
-                  (remember === true
-                    ? 'Draft saved on this device'
-                    : remember === false
-                      ? 'Storage full. Open in editor to save.'
-                      : 'Session draft')}
-              </small>
+          ) : (
+            <div className="sx g-intro">
+              <h3>Your content</h3>
               {gap}
-              <button className="sb dark" disabled={ready && !!issue} onClick={() => openAs(usesDeck)}>
-                {ready ? 'Open in editor' : 'View plans'}
-                <ArrowRight />
-              </button>
-            </div>
-          </div>
-          <div className="g-preview">
-            <div className="sx">
-              <h3>Live preview</h3>
-              {gap}
-              <small>{usesDeck ? count(project.pages.length, 'page') : count(rows.length, unit)}</small>
+              {reset}
               <span className="g-divider" />
-              <button className="iconbtn" aria-label="Expand preview" onClick={() => launch('preview')}>
-                <Maximize2 />
-              </button>
+              {pasteButton}
             </div>
-            {preview}
-            {usesDeck ? (
-              picker
-            ) : (
-              <div className="sx">
-                <Picker
-                  label="Output layout"
-                  value="Single page"
-                  values={['Single page', 'Carousel']}
-                  pick={(s) => carousel(s === 'Carousel')}
-                  icon={<FileImage />}
-                />
-                {formatPicker}
-              </div>
-            )}
-            <hr />
-            {info ? (
-              <div className="sx">
-                <GalleryHorizontalEnd />
-                <b>{multi ? 'View as infographic' : 'Turn into a carousel'}</b>
-                {gap}
-                <button
-                  className="sb small"
-                  disabled={!!issue}
-                  onClick={() => {
-                    carousel(!multi)
-                    select(0)
+          )}
+          <label className="g-label">
+            {info ? 'Heading' : 'Cover title'}
+            <input
+              aria-label={info ? 'Heading' : 'Cover title'}
+              value={title}
+              maxLength={106}
+              onChange={(e) => patch({ title: e.target.value })}
+              onFocus={() => select(0)}
+            />
+          </label>
+          <div className="g-lines">
+            <div className="sx">
+              {info ? (
+                <>
+                  <h3>
+                    {kind === 'Workflow'
+                      ? 'Decision and outcomes'
+                      : kind === 'Data'
+                        ? 'Chart values'
+                        : kind === 'Compare'
+                          ? 'Options'
+                          : 'Procedure steps'}
+                  </h3>
+                  {gap}
+                  {pasteButton}
+                </>
+              ) : (
+                <>
+                  <b>One line per slide</b>
+                  {gap}
+                  <small>{count(rows.length, 'slide')}</small>
+                </>
+              )}
+            </div>
+            <div className={info ? 'g-info-rows' : 'g-rows'}>
+              {rows.map((r, j) => (
+                <div
+                  key={j}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    if (drag.current !== null) move(drag.current, j)
+                    drag.current = null
                   }}
                 >
-                  {multi ? 'Single page' : 'Create ' + count(rows.length + 1, 'page')}
+                  <div className="sx g-line">
+                    <button
+                      className="iconbtn"
+                      draggable
+                      title="Drag to reorder"
+                      aria-label={'Reorder line ' + (j + 1)}
+                      onClick={() => edit(j === entry ? -1 : j)}
+                      onDragStart={(e) => {
+                        drag.current = j
+                        e.dataTransfer.setData('text/plain', r.label)
+                      }}
+                      onDragEnd={() => {
+                        drag.current = null
+                      }}
+                    >
+                      <GripVertical />
+                    </button>
+                    {info && (
+                      <span className="g-num">
+                        {kind === 'Workflow' ? ['?', 'Yes', 'No'][j] : String(j + 1).padStart(2, '0')}
+                      </span>
+                    )}
+                    <div className="g-fields">
+                      <input
+                        aria-label={'Line ' + (j + 1)}
+                        value={r.label}
+                        maxLength={160}
+                        placeholder="Add a heading"
+                        onChange={(e) => changeRow(j, { label: e.target.value })}
+                        onFocus={() => {
+                          if (usesDeck) select(j + 1)
+                        }}
+                        onPaste={(e) => {
+                          const raw = e.clipboardData.getData('text/plain')
+                          if (raw.includes('\n')) {
+                            e.preventDefault()
+                            setPaste(raw)
+                            launch('paste')
+                          }
+                        }}
+                      />
+                      {(info || r.detail || j === entry) && (
+                        <input
+                          aria-label={'Detail ' + (j + 1)}
+                          value={r.detail}
+                          maxLength={220}
+                          placeholder={kind === 'Data' && info ? 'Number' : 'Add a detail'}
+                          onChange={(e) => changeRow(j, { detail: e.target.value })}
+                        />
+                      )}
+                    </div>
+                    <button
+                      className="iconbtn"
+                      aria-label={'Edit line ' + (j + 1)}
+                      onClick={() => edit(j === entry ? -1 : j)}
+                    >
+                      {j === entry ? <Check /> : info ? <Pencil /> : <Ellipsis />}
+                    </button>
+                  </div>
+                  {j === entry && (
+                    <div className="sx g-row-controls">
+                      {gap}
+                      <button className="g-link" disabled={j === 0} onClick={() => move(j, j - 1)}>
+                        <ArrowUp />
+                        Up
+                      </button>
+                      <button
+                        className="g-link"
+                        disabled={j === rows.length - 1}
+                        onClick={() => move(j, j + 1)}
+                      >
+                        <ArrowDown />
+                        Down
+                      </button>
+                      {!fixed(doc) && (
+                        <button
+                          className="g-link"
+                          disabled={rows.length === 1}
+                          onClick={() => {
+                            patch({ rows: rows.filter((_, n) => j !== n) })
+                            edit(-1)
+                          }}
+                        >
+                          <Trash2 />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {!fixed(doc) && (
+                <div className="sx g-add">
+                  <button
+                    className="g-link"
+                    disabled={rows.length >= limit(doc)}
+                    onClick={() => {
+                      patch({ rows: [...rows, { label: '', detail: '' }] })
+                      if (usesDeck) select(rows.length + 1)
+                    }}
+                  >
+                    <Plus /> Add {unit}
+                  </button>
+                  {gap}
+                  <small>Drag to reorder</small>
+                </div>
+              )}
+            </div>
+          </div>
+          <hr />
+          <div className="g-pair">
+            <div className="g-label">
+              {!info && 'Style'}
+              {stylePicker}
+            </div>
+            <div className="g-label">
+              {!info && 'Brand kit'}
+              {brandPicker}
+            </div>
+            <button
+              className="sb g-image"
+              aria-label="Choose cover photo"
+              title="Choose cover photo"
+              onClick={() => launch('image')}
+            >
+              <ImagePlus />
+            </button>
+          </div>
+          <div className="g-label">
+            Prepare for
+            <div className="sx g-channels">
+              {channels.map((net) => (
+                <button
+                  className="sb"
+                  aria-pressed={net === channels[0]}
+                  key={net}
+                  title={'Preview ' + net}
+                  onClick={() => {
+                    patch({
+                      channels: [net, ...channels.filter((n) => n !== net)],
+                      format: suggestedFormat(net, format),
+                    })
+                  }}
+                >
+                  <Badge name={net} />
+                  {net}
+                  {net === channels[0] && <Check />}
                 </button>
-              </div>
-            ) : (
-              <div className="sx">
-                <Badge name={channels[0]} />
-                <b>{channels[0]}</b>
-                {formatPicker}
-                {gap}
-                <small>
-                  {size[0]} × {size[1]} px
-                </small>
-              </div>
-            )}
+              ))}
+              <button
+                className="sb"
+                onClick={() => {
+                  choose(channels)
+                  launch('channels')
+                }}
+              >
+                <Plus /> {channels.length === platforms.length ? 'Edit channels' : 'Add channel'}
+              </button>
+            </div>
+          </div>
+          <hr />
+          <div className="sx g-bottom">
+            <small role="status">
+              {notice ||
+                (remember === true
+                  ? 'Draft saved on this device'
+                  : remember === false
+                    ? 'Storage full. Open in editor to save.'
+                    : 'Session draft')}
+            </small>
+            {gap}
+            <button className="sb dark" disabled={ready && !!issue} onClick={() => openAs(usesDeck)}>
+              {ready ? 'Open in editor' : 'View plans'}
+              <ArrowRight />
+            </button>
           </div>
         </div>
-      )}
+        <div className="g-preview">
+          <div className="sx">
+            <h3>Live preview</h3>
+            {gap}
+            <small>{usesDeck ? count(project.pages.length, 'page') : count(rows.length, unit)}</small>
+            <span className="g-divider" />
+            <button className="iconbtn" aria-label="Expand preview" onClick={() => launch('preview')}>
+              <Maximize2 />
+            </button>
+          </div>
+          {preview}
+          {usesDeck ? (
+            picker
+          ) : (
+            <div className="sx">
+              <Picker
+                label="Output layout"
+                value="Single page"
+                values={['Single page', 'Carousel']}
+                pick={(s) => carousel(s === 'Carousel')}
+                icon={<FileImage />}
+              />
+              {formatPicker}
+            </div>
+          )}
+          <hr />
+          {info ? (
+            <div className="sx">
+              <GalleryHorizontalEnd />
+              <b>{multi ? 'View as infographic' : 'Turn into a carousel'}</b>
+              {gap}
+              <button
+                className="sb small"
+                disabled={!!issue}
+                onClick={() => {
+                  carousel(!multi)
+                  select(0)
+                }}
+              >
+                {multi ? 'Single page' : 'Create ' + count(rows.length + 1, 'page')}
+              </button>
+            </div>
+          ) : (
+            <div className="sx">
+              <Badge name={channels[0]} />
+              <b>{channels[0]}</b>
+              {formatPicker}
+              {gap}
+              <small>
+                {size[0]} × {size[1]} px
+              </small>
+            </div>
+          )}
+        </div>
+      </div>
 
       {modal && (
         <Dialog
@@ -1097,17 +857,15 @@ function Workspace({
               <>
                 <p>
                   Paste {fixed(doc) ? 'exactly ' + limit(doc) : 'up to ' + limit(doc)} lines. Separate a
-                  heading and its {kind === 'Data' && info ? 'numeric value' : 'detail'} with a vertical
-                  bar or a tab. This replaces the list.
+                  heading and its {kind === 'Data' && info ? 'numeric value' : 'detail'} with a vertical bar
+                  or a tab. This replaces the list.
                 </p>
                 <textarea
                   rows={8}
                   autoFocus
                   value={paste}
                   aria-label="Pasted lines"
-                  placeholder={
-                    kind === 'Data' && info ? 'Category | 42' : 'First step | Optional detail'
-                  }
+                  placeholder={kind === 'Data' && info ? 'Category | 42' : 'First step | Optional detail'}
                   onChange={(e) => setPaste(e.target.value)}
                 />
                 <button className="sb dark" onClick={() => pasteLines(paste)}>
@@ -1126,9 +884,7 @@ function Workspace({
             )}
             {modal === 'drafts' && (
               <>
-                <small>
-                  One working draft per design type. Open in the editor to save a new project.
-                </small>
+                <small>One working draft per design type. Open in the editor to save a new project.</small>
                 {(Object.keys(drafts) as Doc[]).map((k) => (
                   <button
                     key={k}
@@ -1153,10 +909,10 @@ function Workspace({
             {modal === 'channels' && (
               <>
                 <small>
-                  The last channel you add becomes your preview. Switch channels in the draft.
-                  Schedule separately in Planner.
+                  The last channel you add becomes your preview. Switch channels in the draft. Schedule
+                  separately in Planner.
                 </small>
-                {platforms.map(net => (
+                {platforms.map((net) => (
                   <button
                     className="srow"
                     key={net}

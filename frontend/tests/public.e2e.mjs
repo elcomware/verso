@@ -28,7 +28,7 @@ try {
   await click('Start designing')
   await page.locator('.sh-home').waitFor()
   await shot('02-Home')
-  await click('Templates')
+  await page.locator('.sh-home').getByRole('button', {name:'New design'}).click()
   await page.locator('.sh-templates').waitFor()
   await shot('03-Templates')
   await click('Use template')
@@ -86,7 +86,7 @@ try {
   for (const [key, name] of [
     ['brand', '06-Brand-Kit'],
     ['planner', '07-Planner'],
-    ['create', '08-Create'],
+    ['diagrams', '08-Create'],
     ['info', '09-Info'],
     ['media', '10-Media'],
     ['quick', '11-Quick'],
@@ -96,15 +96,15 @@ try {
     await page.locator('.ss-' + key).waitFor()
     await shot(name)
   }
-  await hash('create')
-  const tabs = page.locator('.ss-create .s-tabs button')
+  await hash('diagrams')
+  const tabs = page.locator('.ss-diagrams .s-tabs button')
   assert.equal(await tabs.count(), 8)
   for (let i = 1; i < 8; i++) {
     await tabs.nth(i).click()
     assert.ok((await page.locator('.s-cards button').count()) > 1)
   }
   await tabs.nth(0).click()
-  assert.equal(await page.locator('.s-cards button').count(), 12)
+  assert.equal(await page.locator('.s-cards button').count(), 9)
   for (const name of [
     'Genogram',
     'Flowchart',
@@ -132,7 +132,7 @@ try {
       .locator('.pe-board canvas[width="1080"]')
       .first()
       .screenshot({ path: out + '/diagram-' + name.replaceAll(' ', '-') + '.png' })
-    await hash('create')
+    await hash('diagrams')
   }
   await page.setViewportSize({ width: 390, height: 844 })
   for (const key of [
@@ -142,6 +142,8 @@ try {
     'brand',
     'planner',
     'create',
+    'diagrams',
+    'videos',
     'media',
     'quick',
     'info',

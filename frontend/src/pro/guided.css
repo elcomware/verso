@@ -24,29 +24,8 @@
   margin: 0;
   width: 100%;
 }
-.ss .guided .g-tabs {
-  display: flex;
-  gap: 26px;
-  border-bottom: 1px solid var(--line);
-  margin: 17px 0 26px;
-  overflow: auto;
-}
-.ss .guided .g-tabs button {
-  height: 46px;
-  color: var(--sub);
-  position: relative;
-  font: 14px DM;
-  white-space: nowrap;
-  border-radius: 0;
-}
-.ss .guided .g-tabs button[aria-current] {
-  color: #202124;
-  font-weight: bold;
-  box-shadow: inset 0 -2px currentColor;
-}
-.ss .guided .g-tabs button:hover:enabled {
-  color: #171718;
-  background: transparent;
+.ss .guided .g-title {
+  margin-bottom: 22px;
 }
 .ss .g-grid {
   display: grid;
@@ -56,8 +35,7 @@
 }
 .ss .g-left,
 .ss .g-preview,
-.ss .g-dialog,
-.ss .g-collection {
+.ss .g-dialog {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -310,123 +288,6 @@
 .ss .guided .g-bottom small {
   max-width: 62%;
 }
-.ss .g-collection {
-  gap: 24px;
-}
-.ss .g-collection .g-filters > .g-search {
-  flex: 4;
-}
-.ss .g-filters .g-select {
-  flex: 1 1 165px;
-  max-width: 200px;
-}
-.ss .g-packs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px 21px;
-}
-.ss .guided .g-pack {
-  display: flex;
-  align-items: stretch;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  white-space: normal;
-  min-width: 0;
-  border-radius: 8px;
-}
-.ss .guided .g-pack:hover:enabled {
-  background: transparent;
-  text-decoration: none;
-}
-.ss .g-pack > .sx {
-  margin-top: 7px;
-  gap: 9px;
-}
-.ss .g-pack b {
-  font-size: 16px;
-  letter-spacing: -0.025em;
-}
-.ss .g-level {
-  color: #6b512a;
-  border: 1px solid #dfc99d;
-  background: #fff8e7;
-  padding: 2px 6px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  font: 700 10px DM;
-  letter-spacing: 0.04em;
-}
-.ss .g-level.Free {
-  background: #e6f5ed;
-  color: #206248;
-  border-color: #daf0e7;
-}
-.ss .g-level.Ultimate {
-  background: #272a30;
-  color: white;
-  border-color: #272a30;
-}
-.ss .g-level.Mini {
-  background: #eaf2fd;
-  color: #265397;
-  border-color: #e1e9f8;
-}
-.ss .g-pack-art {
-  display: flex;
-  align-items: center;
-  height: 218px;
-  gap: 2%;
-  border-radius: 8px;
-  padding: 3.5%;
-  justify-content: center;
-  container-type: inline-size;
-}
-.ss .g-pack-art > div {
-  width: 29.5%;
-  aspect-ratio: 0.8;
-  border-radius: 3px;
-  box-shadow: 0 3px 9px #1718181c;
-  background-size: cover;
-  background-position: center;
-  color: #fff;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 2%;
-  transition: transform 0.16s;
-}
-.ss .g-pack-art > div:first-child {
-  width: 32.5%;
-}
-.ss .g-pack:hover .g-pack-art > div {
-  transform: translateY(-4px);
-}
-.ss .g-pack-art > div:last-child {
-  background: #f6f0e6;
-}
-.ss .g-pack-art span {
-  font: 700 0.87cqw DM;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.ss .g-pack-art strong {
-  font: 5cqw/0.91 Coral;
-  letter-spacing: -0.045em;
-}
-.ss .g-pack-art div:nth-child(2) strong {
-  font-size: 3.6cqw;
-}
-.ss .g-pack-art img {
-  width: 100%;
-  height: 50%;
-  object-fit: cover;
-}
-.ss .g-collection button[aria-current] {
-  font-weight: bold;
-  background: #f4f4f2;
-}
 .ss .g-dialog {
   gap: 15px;
 }
@@ -459,9 +320,6 @@
   .ss .g-pair {
     gap: 8px;
   }
-  .ss .g-packs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .ss .g-preview > .sx {
     flex-wrap: wrap;
   }
@@ -473,18 +331,8 @@
   .ss .g-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ss .g-filters {
-    flex-wrap: wrap;
-  }
-  .ss .g-filters .g-search {
-    flex: 1 1 100%;
-  }
   .ss .g-intro {
     flex-wrap: wrap;
-  }
-  .ss .g-pack-art {
-    height: auto;
-    aspect-ratio: 1.93;
   }
   .ss .g-preview {
     max-width: 100%;
@@ -497,9 +345,6 @@
   }
 }
 @container (max-width:565px) {
-  .ss .g-packs {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .ss .g-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 42px;
@@ -515,9 +360,6 @@
   }
   .ss .g-title > .spacer {
     display: none;
-  }
-  .ss .guided .g-tabs {
-    gap: 18px;
   }
   .ss .g-bottom {
     flex-wrap: wrap;
@@ -544,10 +386,6 @@
   .ss .guided .g-select select {
     font-size: 13px;
     padding-right: 27px;
-  }
-  .ss .g-filters .g-select {
-    max-width: 100%;
-    flex: 1 1 140px;
   }
   .ss .g-types {
     grid-template-columns: repeat(2, minmax(0, 1fr));

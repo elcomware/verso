@@ -1,15 +1,3 @@
-.pm-root {
-  --ei: #f5f6f7;
-  --ep: #202124;
-  --el: #37393d;
-  --em: #b7b9c0;
-  --ef: #303236;
-  --ea: #1f2023;
-  color-scheme: dark;
-}
-.pm-root .pe-product img {
-  filter: invert(1) grayscale(1);
-}
 .pm-root .pe-work {
   flex: 1;
 }
@@ -70,8 +58,8 @@
   font: 14px DM;
 }
 .pm-root.pm-root .pm-tabs .pe-btn[aria-pressed='true'] {
-  color: white;
-  border-bottom: 2px solid white;
+  color: var(--ei);
+  border-bottom: 2px solid #196959;
   background: none;
   font-weight: 700;
 }
@@ -110,7 +98,7 @@
   background-color: #44484f;
 }
 .pm-root .pm-assets button[aria-pressed='true'] > div {
-  outline: 2px solid #ff895e;
+  outline: 2px solid #186859;
   outline-offset: 2px;
 }
 .pm-root .pm-assets span {
@@ -141,8 +129,8 @@
   text-overflow: ellipsis;
 }
 .pm-root .pm-audio svg:first-child {
-  background: #27423d;
-  color: #8ae0cf;
+  background: #e2f2ed;
+  color: #186859;
   padding: 8px;
   width: 36px;
   height: 36px;
@@ -151,7 +139,7 @@
 .pm-root .pm-monitor {
   flex: 1;
   min-width: 0;
-  background: #141518;
+  background: #23262b;
   display: flex;
   flex-direction: column;
 }
@@ -180,6 +168,7 @@
   width: 100%;
 }
 .pm-root .pm-screen > div > div {
+  pointer-events: none;
   position: absolute;
   inset: 7% 7% 11%;
   border: 1px dashed #ffffff89;
@@ -218,12 +207,12 @@
   border-radius: 6px;
   width: 58px;
   height: 48px;
-  color: #ccc;
+  color: #515a60;
 }
 .pm-root .pm-presets button[aria-pressed='true'] svg {
-  color: #ffa17d;
-  background: #392b26;
-  border: 1px solid #f58660;
+  color: #155b4d;
+  background: #ecf7f3;
+  border: 1px solid #207361;
 }
 .pm-root .pm-slider {
   font-size: 13px;
@@ -242,7 +231,7 @@
   border-radius: 6px;
   min-width: 61px;
   padding: 9px;
-  color: white;
+  color: var(--ei);
   text-align: center;
 }
 .pm-root svg.pm-curve {
@@ -287,7 +276,7 @@
   align-items: stretch;
   flex: 1;
   min-height: 0;
-  gap: 22px;
+  gap: 0;
 }
 .pm-root .pm-names,
 .pm-root .pm-rows {
@@ -297,7 +286,7 @@
   font-size: 13px;
 }
 .pm-root .pm-names {
-  width: 220px;
+  width: 152px;
   border-right: 1px solid var(--el);
   padding: 0 22px;
 }
@@ -307,10 +296,10 @@
   gap: 11px;
 }
 .pm-root .pm-scroll {
-  background: #191a1d;
+  background: #f4f5f7;
   overflow-x: auto;
   flex: 1;
-  padding: 0 28px 13px 18px;
+  padding: 0 24px 13px;
 }
 .pm-root .pm-rows {
   height: 100%;
@@ -328,27 +317,26 @@
   overflow: hidden;
   white-space: nowrap;
   padding: 6px 10px;
-  background: #484065;
-  color: #ede9ff;
-  border-left: 3px solid #b5a0ff;
+  background: #eeeaf9;
+  color: #4a3e72;
+  border-left: 3px solid #9682b9;
   font-size: 12px;
   font-weight: 700;
 }
 .pm-root.pm-root .pm-line .pm-clip {
-  background-color: #49515d;
-  background-size: auto 100%;
-  border: 3px solid transparent;
-  color: #fff;
-  align-items: flex-start;
-  text-shadow: 0 1px 4px #111;
+  background-color: #e3ebf7;
+  border: 2px solid #d4e0f0;
+  color: var(--ei);
+  align-items: center;
+  color: #28476e;
 }
 .pm-root.pm-root .pm-line .pm-clip[aria-pressed='true'] {
-  border-color: #ff895e;
+  border-color: #366ba3;
 }
 .pm-root.pm-root .pm-sound {
-  background: #1e4c44;
+  background: #dff3ee;
   border: 0;
-  color: #c0f3e4;
+  color: #155d50;
   position: relative;
 }
 .pm-root .pm-sound svg:nth-child(2) {
@@ -359,7 +347,7 @@
 .pm-root .pm-head {
   position: absolute;
   pointer-events: none;
-  background: #ff7749;
+  background: #d44c29;
   height: 98%;
   top: 2%;
   width: 2px;
@@ -368,7 +356,7 @@
   content: '';
   position: absolute;
   left: -6px;
-  background: #ff7749;
+  background: #d44c29;
   width: 14px;
   height: 16px;
   clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
@@ -378,8 +366,7 @@
   cursor: crosshair;
   touch-action: none;
   user-select: none;
-  background: repeating-linear-gradient(90deg, #595b60 0 1px, transparent 1px 22px) left bottom/100% 5px
-    no-repeat;
+  background: linear-gradient(90deg,#adb4bf 1px,transparent 1px) left bottom repeat-x;
 }
 .pm-root .pm-ruler small {
   position: absolute;
@@ -478,16 +465,16 @@
 }
 
 .pm-root.pm-root button.pm-sound {
-  background: #1e4c44;
+  background: #dff3ee;
   justify-content: start;
   position: relative;
-  color: #c0f3e4;
+  color: #155d50;
 }
 .pm-root.pm-root button.pm-sound:hover {
-  background: #23594f;
+  background: #d1eee5;
 }
 .pm-root.pm-root .pe-head .win-controls {
-  color: #fff;
+  color: var(--ei);
 }
 .pm-root.pm-root .pm-head {
   z-index: 1;
@@ -507,7 +494,7 @@
   outline-offset: 2px;
 }
 .pe-root.pm-root small {
-  color: #b7b9c0;
+  color: #60636a;
 }
 .pe-root.pm-root .pm-assets small {
   color: white;
@@ -542,8 +529,8 @@
     display: flex;
     gap: 6px;
     padding: 8px 11px;
-    background: #35373d;
-    border: 1px solid #45474c;
+    background: #f4f5f7;
+    border: 1px solid #dee0e4;
     font-weight: 600;
     font-size: 12px;
     min-height: 34px;
@@ -608,7 +595,7 @@
   }
   .pm-root.pm-root:not(.pm-sheet-open) .pm-options .pm-tabs .pe-btn {
     border-bottom: 0;
-    color: #e5e7eb;
+    color: #464b51;
   }
   .pm-root.pm-sheet-open:not(.pm-full) .pm-options {
     position: absolute;
@@ -617,7 +604,7 @@
     bottom: 0;
     max-height: min(74%, 370px);
     box-shadow: 0 -6px 22px #14151870;
-    background: #26272c;
+    background: #ffffff;
     border-radius: 12px 12px 0 0;
     z-index: 20;
     overflow: auto;
@@ -626,7 +613,7 @@
   .pm-root.pm-sheet-open .pm-options > .pe-row {
     position: sticky;
     top: 0;
-    background: #26272c;
+    background: #ffffff;
     z-index: 1;
     padding: 7px 12px;
   }

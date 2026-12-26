@@ -77,6 +77,8 @@ const routes: View[] = [
   'canvas',
   'motion',
   'create',
+  'diagrams',
+  'videos',
 ]
 // Installed apps open in the workspace, even when an old bookmark or
 // the WebView's history points to the public website.
@@ -884,6 +886,7 @@ function Studio() {
           go={go}
           importFile={importFile}
           open={openPro}
+          newVideo={doc => { void switchTo(doc, 'motion') }}
           view={view}
           start={startDesign}
           accountStatus={access.status}

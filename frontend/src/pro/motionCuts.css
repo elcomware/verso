@@ -35,11 +35,11 @@
   padding-inline: 12px;
 }
 .pm-root.pm-root .pm-source-sound button[aria-pressed='true'] {
-  background: #20483f;
-  color: #b9f5e1;
+  background: #e3f3ee;
+  color: #155c4b;
 }
 .pm-root .pm-source-sound small[role='alert'] {
-  color: #ffbea7;
+  color: #a33f20;
 }
 .pm-root .pm-options .pm-cuts {
   gap: 12px;
@@ -164,6 +164,6 @@
   }
 }
 .pm-root .pm-ruler:focus-visible {
-  outline: 2px solid #ff9e78;
+  outline: 2px solid #a33f20;
   outline-offset: -2px;
 }

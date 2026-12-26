@@ -1,4 +1,6 @@
+import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
+import { PhotoControls, FeatherAction } from './PhotoControls'
 import { pageLimit } from '../plans'
 import { ProjectSync } from './ProjectSync'
 import { Cloud } from 'lucide-react'
@@ -89,6 +91,7 @@ import './editors.css'
 import { LayerCommands, LayerFolderEditor } from './LayerPanel'
 import { layerTitle } from '../layerFolders'
 import './responsiveEditor.css'
+import './precision.css'
 
 export const limit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 export function Tool({
@@ -204,15 +207,9 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
           <img alt="Social Studio" src="/studio.svg" />
         </button>
         <i className="pe-sep" />
-        {x.inVideo ? (
-          <Tool title="Back to canvas" icon={ArrowLeft} run={x.canvas}>
-            <b>Canvas</b>
-          </Tool>
-        ) : (
-          <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')}>
-            <b>Projects</b>
-          </Tool>
-        )}
+        <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
+          <b>Projects</b>
+        </Tool>
         <i className="pe-sep" />
         {pg.brand?.name && (
           <span className="pe-breadcrumb" title="Project brand">
@@ -220,10 +217,13 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
             <ChevronRight />
           </span>
         )}
-        <button className="pe-title" title="Project options" onClick={() => open('Project options')}>
-          <b>{p.name}</b>
-          <ChevronDown />
-        </button>
+        <div className="pe-title">
+          <b title={p.name}>{p.name}</b>
+          <button className="pe-options" title="Project options" aria-label="Project options"
+            aria-haspopup="dialog" onClick={() => open('Project options')}>
+            <ChevronDown />
+          </button>
+        </div>
         <Tool
           title="Save project"
           icon={CloudCheck}
@@ -237,6 +237,20 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
         <i className="pe-sep" />
         <Tool title="Undo" icon={Undo2} run={undo} disabled={!canUndo} />
         <Tool title="Redo" icon={Redo2} run={redo} disabled={!canRedo} />
+        <span className="pe-drag" />
+        {x.motion && (
+          <div className="pe-mode" role="group" aria-label="Editing mode">
+            <button type="button" title={x.inVideo ? 'Back to canvas' : 'Canvas editor'}
+              aria-label={x.inVideo ? 'Back to canvas' : 'Canvas editor'} aria-pressed={!x.inVideo}
+              onClick={() => x.inVideo && x.canvas()}>
+              <PanelsTopLeft /><span>Canvas</span>
+            </button>
+            <button type="button" aria-label="Video editor" title="Video editor" aria-pressed={!!x.inVideo}
+              onClick={() => !x.inVideo && x.motion?.()}>
+              <Film /><span>Video</span>
+            </button>
+          </div>
+        )}
         <span className="pe-drag" />
         {x.dueCount > 0 && (
           <Tool title="Open due reminders" icon={CalendarClock} run={x.schedule}>
@@ -350,61 +364,6 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
         </Popup>
       )}
     </>
-  )
-}
-function Num({
-  text,
-  value,
-  unit = '',
-  min,
-  max,
-  step = 1,
-  change,
-  caption,
-  read = false,
-}: {
-  text: string
-  value: number
-  unit?: string
-  min: number
-  max: number
-  step?: number
-  change: (x: number) => void
-  caption?: ReactNode
-  read?: boolean
-}) {
-  const initial = String(+value.toFixed(step === 1 ? 0 : 2))
-  const [draft, set] = useState(initial)
-  useEffect(() => set(initial), [initial])
-  return (
-    <label className="pe-num">
-      {caption || text}
-      <input
-        type="number"
-        aria-label={text}
-        min={min}
-        max={max}
-        step={step}
-        value={draft}
-        readOnly={read}
-        onChange={(e) => set(e.target.value)}
-        onBlur={() => {
-          if (!read && draft !== '' && Number.isFinite(+draft)) {
-            const v = limit(+draft, min, max)
-            if (v !== +initial) change(v)
-            set(initial)
-          } else set(initial)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            e.currentTarget.blur()
-          }
-          if (e.key === 'Escape') set(initial)
-        }}
-      />
-      {unit}
-    </label>
   )
 }
 function Section({
@@ -782,18 +741,7 @@ function Inspector({
         )}
         {l.kind === 'image' ? (
           <Section title="Crop">
-            <Tool
-              title="Live crop"
-              icon={Crop}
-              active={a.cropping}
-              disabled={a.cropping || l.hidden}
-              run={() => {
-                a.beginCrop()
-                if (innerWidth <= 1100) hide()
-              }}
-            >
-              Live crop
-            </Tool>
+            <PhotoControls a={a} hide={hide} />
             <Tool title="Replace image" icon={Images} run={() => x.media((photo) => a.patch({ photo }))}>
               Replace from library
             </Tool>
@@ -886,11 +834,7 @@ function Inspector({
               's',
             )
           )}
-          {x.motion && (
-            <Tool title="Edit motion" icon={Play} run={x.motion}>
-              Edit motion
-            </Tool>
-          )}
+
         </Section>
       </fieldset>
       <div className="pe-edit-foot">
@@ -1073,7 +1017,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     ['Backgrounds', PanelsTopLeft, () => openTool('Backgrounds')],
     ['Brand', SwatchBook, () => openTool('Brand')],
     ['Layers', Layers3, () => menu('Layers')],
-    ...(x.motion ? [['Video', Film, x.motion, 'Video editor'] as RailAction] : []),
+    ...(docked ? [['Inspector', Settings2, details, 'Open inspector'] as RailAction] : []),
     ['More', Ellipsis, () => show('More tools')],
   ]
   const split = !!(docked && !focus && (panel || inspect))
@@ -1146,6 +1090,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           <Tool title="Crop on canvas" icon={Crop} run={a.beginCrop}>
             Crop
           </Tool>
+          <FeatherAction a={a} />
           <Tool title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
             Duplicate
           </Tool>
@@ -1542,7 +1487,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   {label}
                 </button>
               ))}
-              {x.motion && <button onClick={x.motion}>Motion editor</button>}
               <button
                 onClick={() => {
                   close()

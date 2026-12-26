@@ -31,7 +31,7 @@ try {
   }
   const newDesign = async (name) => {
     await button('Projects').click()
-    await button('Templates').click()
+    await page.locator('.ws-project').getByRole('button', {name:'New design', exact:true}).click()
     await button('Blank design').click()
     await board.waitFor()
     await button('Templates').click()

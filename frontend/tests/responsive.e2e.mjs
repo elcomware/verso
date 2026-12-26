@@ -39,7 +39,7 @@ try {
     await first.tap()
     await get('Use carousel').tap()
     await page.locator('.ss-quick').waitFor()
-    const tabs = page.locator('.g-tabs')
+    const tabs = page.locator('.new-modes')
     assert.ok(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Clipped guided tabs at ' + width)
     await page.locator('.g-quick-preview').tap()
     await page.locator('.ss dialog[open]').waitFor()
@@ -48,7 +48,7 @@ try {
       await page.locator('.show-plans').tap()
       await tier(name)
     }
-    await section('create')
+    await section('diagrams')
     await page.locator('.create-category select').selectOption({ index: 1 })
     assert.deepEqual(errors, [])
     await page.close()

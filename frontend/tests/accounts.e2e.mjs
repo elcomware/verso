@@ -73,10 +73,7 @@ async function existingGuest(page) {
 async function newBrandedDesign(page) {
   await page.getByTitle('Close plan').click()
   await route(page, 'create')
-  await page
-    .locator('.s-cards button')
-    .filter({ has: page.getByText('Blank', { exact: true }) })
-    .click()
+  await button(page, 'Blank design').click()
   await button(page, 'Save project').click()
   await page.getByText('Saved locally', { exact: true }).waitFor()
   // Phones keep Brand in More, with the same tools and data as desktop.
@@ -223,12 +220,12 @@ async function testKitTransfer(desktop, other) {
 
 async function testProjectHandoff(desktop, phone) {
   const editName = async (page, name) => {
-    await page.locator('.pe-title').click()
+    await page.getByTitle('Project options').click()
     await page.getByLabel('Project name', { exact: true }).fill(name)
     await button(page, 'Rename').click()
   }
   const openConsent = async (page) => {
-    await page.locator('.pe-title').click()
+    await page.getByTitle('Project options').click()
     await button(page, 'Sync project').click()
     return page.getByRole('region', { name: 'Project storage' })
   }

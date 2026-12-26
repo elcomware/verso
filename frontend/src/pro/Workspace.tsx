@@ -1,3 +1,4 @@
+import './creation.css'
 import { PlanList } from '../PlanList'
 import { benefits, type Plan } from '../plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
@@ -12,7 +13,6 @@ import {
   Network,
   ChartNoAxesCombined,
   GalleryHorizontalEnd,
-  BookOpen,
   Monitor,
   Pencil,
   Smartphone,
@@ -28,6 +28,8 @@ import {
   House,
   Images,
   LayoutTemplate,
+  Film,
+  ShoppingBag,
   Menu,
   PanelLeft,
   Plus,
@@ -41,7 +43,8 @@ import {
 import {
   type Project,
   type Summary,
-  type Platform, type Format,
+  type Platform,
+  type Format,
   type Locale,
   formats,
   id,
@@ -67,6 +70,7 @@ import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 import './homeResponsive.css'
 export type WorkProps = {
+  newVideo: (p: Project) => void
   view: View
   go: Nav
   p: Project
@@ -96,14 +100,11 @@ const navs = [
   ['home', 'Home', House],
   ['projects', 'Projects', FolderClosed],
   ['planner', 'Planner', CalendarDays],
-  ['templates', 'Templates', LayoutTemplate],
-  ['quick', 'Text to carousel', GalleryHorizontalEnd],
-  ['info', 'Infographics', ChartNoAxesCombined],
-  ['create', 'Diagrams & more', Network],
+  ['create', 'New design', Plus],
   ['media', 'Media library', Images],
   ['stock', 'Free images', Globe],
   ['brand', 'Brand kits', SwatchBook],
-  ['packs', 'Industry packs', BookOpen],
+  ['packs', 'Pack store', ShoppingBag],
   ['trash', 'Trash', Trash2],
   ['settings', 'Settings', Settings2],
   ['help', 'Help & support', CircleHelp],
@@ -112,12 +113,20 @@ const shortcuts = [
   ['home', 'Home', House],
   ['projects', 'Projects', FolderClosed],
   ['create', 'New design', Plus],
-  ['templates', 'Templates', LayoutTemplate],
+  ['packs', 'Pack store', ShoppingBag],
   ['planner', 'Planner', CalendarDays],
   ['media', 'Media', Images],
   ['brand', 'Brand kits', SwatchBook],
   ['settings', 'Settings', Settings2],
 ] as const
+const creationModes = [
+  ['create', 'Templates', LayoutTemplate],
+  ['quick', 'Carousel', GalleryHorizontalEnd],
+  ['info', 'Infographic', ChartNoAxesCombined],
+  ['diagrams', 'Diagrams', Network],
+  ['videos', 'Video', Film],
+] as const
+
 const overlaySidebar = window.matchMedia(
   '(max-width: 950px), (max-width: 1180px) and (pointer: coarse)',
 )
@@ -207,7 +216,7 @@ export function Workspace(x: WorkProps) {
   useEffect(() => {
     D(false)
     S('')
-    if (view !== 'create') setStarter(null)
+    if (view !== 'diagrams') setStarter(null)
     document.querySelector('.ss-body')?.scrollTo(0, 0)
   }, [view])
   useEffect(() => {
@@ -223,7 +232,12 @@ export function Workspace(x: WorkProps) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
-  const title = navs.find(([v]) => v === view)?.[1]
+  // Old template links and the New design command open the same gallery.
+  const section = view === 'templates' ? 'create' : view
+  const creating = creationModes.some(([v]) => v === section)
+  const galleryOpen = section === 'create' || section === 'videos'
+  const activeView = creating ? 'create' : view
+  const title = navs.find(([v]) => v === activeView)?.[1]
   const visit = (v: View, tab = 'Workspace') => {
     D(false)
     S('')
@@ -241,7 +255,7 @@ export function Workspace(x: WorkProps) {
   function launchDiagram(n: number) {
     if (n === 0) return newBlank()
     setStarter({ id: n })
-    visit('create')
+    visit('diagrams')
   }
   function show(id: string) {
     if (gallery.some((g) => g[0] === id)) start(id)
@@ -253,8 +267,8 @@ export function Workspace(x: WorkProps) {
   const navItem = ([v, n, I]: (typeof navs)[number]) => (
     <button
       key={v}
-      aria-current={v === view ? 'page' : undefined}
-      className={'snav ' + (v === view ? 'on' : '')}
+      aria-current={v === activeView ? 'page' : undefined}
+      className={'snav ' + (v === activeView ? 'on' : '')}
       onClick={() => (v === 'stock' ? online() : visit(v))}
     >
       <I size={18} />
@@ -288,10 +302,9 @@ export function Workspace(x: WorkProps) {
           <Settings2 size={16} />
         </button>
         {navs.slice(0, 3).map(navItem)}
-        <div className="slabel">Create</div>
-        {navs.slice(3, 7).map(navItem)}
+        {navs.slice(3, 4).map(navItem)}
         <div className="slabel">Resources</div>
-        {navs.slice(7, 11).map(navItem)}
+        {navs.slice(4, 8).map(navItem)}
         {!!favouriteProjects.length && (
           <>
             <div className="slabel">Favourites</div>
@@ -304,7 +317,7 @@ export function Workspace(x: WorkProps) {
           </>
         )}
         <span className="spacer" />
-        <div className="studio-utilities">{navs.slice(11).map(navItem)}</div>
+        <div className="studio-utilities">{navs.slice(8).map(navItem)}</div>
       </div>
       <button
         className="sprofile"
@@ -333,7 +346,8 @@ export function Workspace(x: WorkProps) {
         {overlay ? <Menu size={18} /> : <PanelLeft size={18} />}
       </button>
       {portable ? (
-        view === 'home' ? <Mark size={26} /> : <b>{title}</b>
+        ['home','projects','planner','media','packs','trash'].includes(view) || creating
+          ? <Mark size={24} /> : <b>{title}</b>
       ) : (
         <>
           <i />
@@ -341,7 +355,7 @@ export function Workspace(x: WorkProps) {
             {teamName}
           </button>
           <ChevronRight size={14} />
-          <b>{title}</b>
+          <b>{creating ? creationModes.find(([v]) => v === section)?.[1] : title}</b>
           {view === 'brand' && (
             <>
               <ChevronRight size={14} />
@@ -389,7 +403,7 @@ export function Workspace(x: WorkProps) {
       {sidebar}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}
-        <div className={'ss-body ss-' + view}>
+        <div className={'ss-body ss-' + view + (galleryOpen ? ' ss-templates' : '') + (creating ? ' ss-creating' : '')}>
           <input
             type="file"
             hidden
@@ -401,8 +415,29 @@ export function Workspace(x: WorkProps) {
             }}
           />
           {view === 'home' && <Home {...common} />}
-          {view === 'templates' && <Templates {...common} />}
-          {view === 'create' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
+          {creating && (
+            <header className="new-head">
+              <div className="new-title">
+                <h1>New design</h1>
+                <button className="sb dark" onClick={view === 'videos' ? () => x.newVideo({
+                  ...createProject(), name: 'Untitled video', format: 'story', platform: 'Other',
+                  pages: [blankPage(kits.data.brand ?? undefined)],
+                }) : newBlank}>
+                  <Plus />{view === 'videos' ? 'Blank video' : 'Blank design'}
+                </button>
+              </div>
+              <nav className="new-modes" aria-label="Start with">
+                {creationModes.map(([key, label, Icon]) => (
+                  <button key={key} aria-current={section === key ? 'page' : undefined}
+                    onClick={() => visit(key)}>
+                    <Icon aria-hidden="true" />{label}
+                  </button>
+                ))}
+              </nav>
+            </header>
+          )}
+          {galleryOpen && <Templates key={section} {...common} videoOnly={view === 'videos'} />}
+          {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && (
             <Agenda allowAutomatic={x.currentPlan === 'Ultimate'} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
@@ -417,7 +452,8 @@ export function Workspace(x: WorkProps) {
               currentPlan={currentPlan}
               plan={x.account}
               media={x.media}
-              templates={() => go('templates')}
+              previewPlan={!!x.previewPlan}
+              templates={() => go('create')}
               workspace={workspace}
               brand={kits.data.brand}
             />
@@ -515,7 +551,7 @@ export function Workspace(x: WorkProps) {
             <button
               key={id}
               className={'ws-to-' + id}
-              aria-current={view === id ? 'page' : undefined}
+              aria-current={activeView === id ? 'page' : undefined}
               aria-label={id === 'planner' ? 'Open planner' : label}
               onClick={() => {
                 if (id === view) document.querySelector('.ss-body')?.scrollTo(0, 0)

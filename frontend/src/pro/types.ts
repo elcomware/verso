@@ -29,6 +29,8 @@ export type EditorProps = {
 }
 export type View =
   | 'create'
+  | 'diagrams'
+  | 'videos'
   | 'landing'
   | 'home'
   | 'projects'

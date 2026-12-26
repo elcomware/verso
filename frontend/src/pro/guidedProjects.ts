@@ -179,12 +179,58 @@ export const packs = [
     'Plan your visit',
     'Select a property | Save the locations you like.~Request a tour | Send us your available dates.~Meet your agent | Confirm the address and meeting point.',
   ),
+  pack(
+    'Summit series',
+    'Events',
+    'Talks & conferences',
+    'Free',
+    'Open Forum',
+    '#353766',
+    [4, 7, 5],
+    'The floor is yours.',
+    ['Hear the opening keynote', 'Join a roundtable', 'Reserve a seat'],
+    'Host a roundtable',
+    'Choose a question | Pick a topic your guests can debate.~Invite a mix of voices | Include people who see the issue differently.~Open the floor | Give every guest time to respond.~Share the notes | Send a short summary to everyone who came.',
+  ),
+  pack(
+    'Trail journal',
+    'Travel',
+    'Walking tours',
+    'Mini',
+    'Ridgeline',
+    '#854528',
+    [6, 1, 2],
+    'Beyond the ridge.',
+    ['Walk the valley at first light', 'Pause for a picnic', 'Follow the river home', 'Join the next walk'],
+    'Plan a guided walk',
+    'Explore the routes | Compare terrain, distance and walking time.~Select a departure | Check the meeting point and return time.~Introduce yourself | Tell your guide about your group.~Pack for the day | Check the forecast and your guide’s kit list.',
+  ),
+  pack(
+    'Design practice',
+    'Professional services',
+    'Architecture & interiors',
+    'Max',
+    'Atrium',
+    '#243d48',
+    [7, 5, 1],
+    'A space to gather.',
+    ['Light from the courtyard', 'Room for conversation', 'Details in oak', 'Arrange a consultation'],
+    'From brief to build',
+    'Define the brief | Share your priorities, budget and timeline.~Survey the site | Map the light and the flow of people.~Review the concept | Compare plans, materials and finishes.~Confirm the details | Approve drawings before work begins.',
+  ),
 ]
 // The free sample has its own copy. Paid packages have independent content and proof sheets.
 export const editorial: Collection = {
   ...packs[0],
   name: 'Coastal editorial',
   plan: 'Free',
+  brand: 'Coastal Notes',
+  color: '#274653',
+  title: 'By the water.',
+  guide: 'Your island itinerary',
+  steps: lines(
+    'Start early | Walk to the lookout at sunrise.\nTake a swim | Visit the sheltered beach before lunch.\nExplore the harbour | Meet the fishers at the quay.\nEnjoy dinner | Book a table overlooking the bay.',
+  ),
   copy: [
     'Wake up by the water',
     'Follow the trail at sunrise',
@@ -503,4 +549,238 @@ export function materialize(input: Design, carousel: boolean): Project {
     for (const lang of ['en', 'fr'] as const) pages[0][lang].caption += '\n\n' + input.credit
   }
   return { ...createProject(), format, name: title.trim().slice(0, 78) || 'Untitled design', pages }
+}
+
+// Store proofs and editable projects share the same layout functions and bundled assets.
+export const packAssets = [
+  'Carousel',
+  'Infographic',
+  'Square post',
+  'Artwork',
+  'Photo background',
+  'Pattern background',
+] as const
+export type PackAsset = (typeof packAssets)[number]
+
+export function packProject(pack: Collection, asset: PackAsset): Project {
+  const kit = sampleBrand(pack)
+  const format = asset === 'Square post' ? 'square' : asset === 'Artwork' ? 'story' : 'portrait'
+  const input: Design = {
+    title: pack.title,
+    rows: pack.copy.map((label) => ({ label, detail: '' })),
+    kit,
+    pack,
+    format,
+    picture: '',
+  }
+  if (asset === 'Carousel') return materialize(input, true)
+  if (asset === 'Infographic')
+    return materialize({ ...input, title: pack.guide, rows: pack.steps, kind: 'Steps' }, false)
+
+  const design: Project = { ...createProject(kit), format, name: pack.name + ' · ' + asset }
+  if (asset === 'Photo background') {
+    design.pages = [{ ...blankPage(kit), picture: shot(pack, 0), light: false, shade: 12 }]
+    return design
+  }
+  const { ink, paper } = kit
+  const pattern = asset === 'Pattern background'
+  const post = asset === 'Square post'
+  const title = pattern ? '' : post ? pack.title : pack.copy[0]
+  const body = pattern ? '' : pack.copy[pack.copy.length - 1]
+  const { layers, mark, text, finish } = layout(
+    input,
+    title,
+    body,
+    pattern ? '' : pack.brand.toUpperCase(),
+    post,
+  )
+  if (post) {
+    const framed = ['Professional services', 'Travel', 'Events', 'Wellness', 'Education', 'Arts'].includes(
+      pack.sector,
+    )
+    if (framed) {
+      layers.push({
+        ...picture(shot(pack, 0), 0.51),
+        x: 0.055,
+        w: 0.89,
+        y: 0.14,
+        cropY: pack.images[0] === 4 ? 0.15 : 0.5,
+      })
+      mark(ink)
+      text('Headline', title, 0.055, 0.69, 0.89, 103, 0.15, {
+        field: 'title',
+        ink,
+        face: 'CormorantGaramond',
+        leading: 0.97,
+      })
+      text('Invitation', body, 0.055, 0.88, 0.89, 32, 0.08, { field: 'body', ink, bold: true })
+    } else {
+      layers.push({ ...picture(shot(pack, 0), 1), x: 0.54, w: 0.46 })
+      text('Imprint', pack.brand.toUpperCase(), 0.055, 0.063, 0.43, 25, 0.085, {
+        field: 'label',
+        ink,
+        tracking: 2,
+      })
+      layers.push(block('Rule', 0.055, 0.174, 0.425, 0.003, ink))
+      text('Headline', title, 0.055, 0.29, 0.43, 120, 0.44, {
+        field: 'title',
+        ink,
+        face: 'CormorantGaramond',
+        leading: 0.96,
+      })
+      text('Invitation', body, 0.055, 0.826, 0.42, 33, 0.115, { field: 'body', ink, bold: true })
+    }
+  } else {
+    // The artwork is made of native, editable layers. Keep a quiet area for the headline.
+    const motif = (
+      {
+        Travel: 'peaks',
+        Nonprofit: 'hills',
+        Arts: 'vessel',
+        Retail: 'tiles',
+        'Real estate': 'windows',
+        Hospitality: pack.images[0] === 1 ? 'arches' : 'tiles',
+        Events: 'sunrise',
+        Education: pack.images[1] === 7 ? 'windows' : 'tiles',
+        Wellness: 'sunrise',
+        'Professional services': 'arches',
+      } as Record<string, string>
+    )[pack.sector]
+    const top = pattern ? 0.5 : 0.49
+    const height = pattern ? 0.5 : 0.35
+    const tone = (f: number) => mix(ink, paper, f)
+    const motifs: Layer[] = []
+    if (motif === 'peaks') {
+      for (let i = 0; i < 7; i++) {
+        const x = 0.075 + 0.122 * i
+        motifs.push({
+          ...block(
+            'Trail-' + i,
+            x,
+            top + height * [0.52, 0.35, 0.2, 0.31, 0.16, 0.29, 0.46][i],
+            0.09,
+            height * 0.52,
+            tone(0.87 - i * 0.095),
+          ),
+          angle: i < 3 || i === 4 ? 26 : -26,
+        })
+      }
+    } else if (motif === 'vessel') {
+      for (let i = 0; i < 9; i++) {
+        const w = [0.33, 0.29, 0.34, 0.51, 0.6, 0.64, 0.62, 0.55, 0.42][i]
+        motifs.push({
+          ...block(
+            'Clay-' + i,
+            0.5 - w / 2,
+            top + i * height * 0.1,
+            w,
+            height * 0.097,
+            tone(0.84 - i * 0.055),
+          ),
+          kind: 'ellipse',
+        })
+      }
+    } else if (motif === 'sunrise') {
+      for (let i = 0; i < 7; i++) {
+        const w = 0.79 - i * 0.1,
+          y = top + height * i * 0.13
+        motifs.push({
+          ...block(
+            'Arc-' + i,
+            0.5 - w / 2,
+            y,
+            w,
+            w * (pattern ? 0.8 : 0.5625),
+            tone(i % 2 ? 0 : 0.26 + i * 0.11),
+          ),
+          kind: 'ellipse',
+        })
+      }
+      motifs.push(block('Horizon', 0, top + height * 0.94, 1, 0.2, ink))
+    } else if (motif === 'windows') {
+      for (let i = 0; i < 5; i++) {
+        const x = 0.066 + i * 0.176
+        motifs.push(block('Facade-' + i, x, top, 0.166, height * 0.96, tone(0.16 + i * 0.075)))
+        motifs.push({
+          ...block(
+            'Light-' + i,
+            x,
+            top + height * (i % 2 ? 0 : 0.4),
+            0.166,
+            height * 0.55,
+            tone(0.94 - i * 0.077),
+          ),
+          kind: 'ellipse',
+        })
+      }
+    } else if (motif === 'hills') {
+      // Sun over receding hills
+      motifs.push({
+        ...block('Sun', 0.58, top, 0.29, 0.29 * (pattern ? 0.8 : 0.5625), tone(0.95)),
+        kind: 'ellipse',
+      })
+      for (let i = 0; i < 5; i++)
+        motifs.push({
+          ...block(
+            'Ridge-' + i,
+            i % 2 ? 0.3 : 0,
+            top + height * (0.28 + i * 0.115),
+            0.96,
+            height * 1.12,
+            tone(0.62 - i * 0.11),
+          ),
+          kind: 'ellipse',
+        })
+    } else if (motif === 'arches') {
+      // Colonnade
+      for (let i = 0; i < 7; i++) {
+        const y = top + height * (6 - i) * 0.08
+        const x = 0.05 + i * 0.13
+        motifs.push({
+          ...block('Arch-' + i, x, y, 0.12, 0.12 * (pattern ? 0.8 : 0.5625), tone(0.2 + i * 0.11)),
+          kind: 'ellipse',
+        })
+        motifs.push(
+          block(
+            'Column-' + i,
+            x,
+            y + 0.06 * (pattern ? 0.8 : 0.5625),
+            0.12,
+            1 - y - 0.03,
+            tone(0.2 + i * 0.11),
+          ),
+        )
+      }
+    } else {
+      // Modular print
+      for (let i = 0; i < 8; i++) {
+        const y = top + (Math.floor(i / 4) * height) / 2
+        motifs.push({
+          ...block(
+            'Tile-' + i,
+            0.06 + (i % 4) * 0.22,
+            y,
+            0.218,
+            height / 2 - 0.003,
+            tone([0.54, 0.92, 0.2, 0.65][i % 4]),
+          ),
+          kind: [1, 3, 4, 6].includes(i) ? 'ellipse' : 'box',
+        })
+      }
+    }
+    for (const shape of motifs) layers.push({ ...shape, folderId: 'motif', folderName: 'Artwork' })
+    if (!pattern) {
+      layers.push(block('Foot', 0, 0.85, 1, 0.15, ink))
+      mark(paper)
+      text('Headline', title, 0.06, 0.17, 0.88, 154, 0.28, {
+        field: 'title',
+        ink: paper,
+        face: 'CormorantGaramond',
+        leading: 0.96,
+      })
+      text('Invitation', body, 0.065, 0.899, 0.86, 41, 0.08, { field: 'body', ink: paper, bold: true })
+    }
+  }
+  design.pages = [finish()]
+  return design
 }

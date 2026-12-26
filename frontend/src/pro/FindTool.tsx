@@ -10,6 +10,7 @@ import {
   House,
   Images,
   LayoutTemplate,
+  Film,
   ListOrdered,
   Network,
   Package,
@@ -129,11 +130,12 @@ export default function FindTool({
     'On device',
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
-  tool('New design', Plus, 'create', 'create new diagram starters post graphic')
+  tool('New design', Plus, 'create', 'create new templates starters post graphic')
   tool('Quick create', ListOrdered, 'quick', 'carousel slides paste outline')
   tool('Infographics', Network, 'info', 'steps workflows process charts data procedure')
-  tool('Templates', LayoutTemplate, 'templates', 'layouts starters designs')
-  tool('Industry packs', Package, 'packs', 'collections industries sectors specialty')
+  tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
+  tool('Video templates', Film, 'videos', 'motion clips reels shorts')
+  tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')
   tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
   tool('Projects', FolderOpen, 'projects', 'folders files favourites favorites designs')

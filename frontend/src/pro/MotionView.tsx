@@ -8,7 +8,7 @@ import {
   Blend,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
+  Minimize,
   Clapperboard,
   CopyPlus,
   DiamondPlus,
@@ -62,7 +62,11 @@ import { shoreline } from './motionAudio'
 import './motionAudio.css'
 import './responsiveEditor.css'
 import './motionCuts.css'
+import { MotionText, sceneTitle } from './MotionText'
+import { Preview } from '../Preview'
+import './motionStudio.css'
 
+const builtIns = ['hero', 'veil', 'arch', 'petal', 'audio', 'run']
 const timer = (t: number) =>
   String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
 const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
@@ -115,19 +119,25 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     [safe, guide] = useState(true),
     [full, expand] = useState(false),
     [repeat, loop] = useState(false),
-    [tab, setTab] = useState('Motion'),
+    [tab, setTab] = useState('Video'),
     [panelOpen, showOptions] = useState(false),
     [search, query] = useState(''),
     [bin, switchBin] = useState('Project'),
     [dialog, show] = useState(''),
-    [zoom, Z] = useState(1)
+    [zoom, Z] = useState(1),
+    [scale, setScale] = useState(1)
   function open(label: string) {
+    play(false)
+    showTimelineTools(false)
     setTab(label)
     if (window.matchMedia('(max-width:810px), (max-width:1100px) and (max-height:530px)').matches) {
       expand(false)
       showOptions(true)
     }
   }
+  useEffect(() => {
+    if (dialog || x.sheetOpen) play(false)
+  }, [dialog, x.sheetOpen])
   const [cutTool, editCut] = useState('Cut')
   const [timelineTools, showTimelineTools] = useState(false)
   const timeline = useRef<HTMLDivElement>(null)
@@ -173,6 +183,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     audioInput = useRef<HTMLInputElement>(null)
+  function pickClip() {
+    play(false)
+    fileInput.current?.click()
+  }
   const engine = useMemo(() => renderer(), [p.id, revision])
   useEffect(() => () => engine.dispose(), [engine])
   let duration = 0
@@ -192,7 +206,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       return peak
     })
   }, [sound?.buffer, duration])
-  const [time, T] = useState(starts[i] + (pg.duration * 11) / 30)
+  const [time, T] = useState(starts[i])
   const offset = limit(time - starts[i], 0, pg.duration)
   const current = useRef(time)
   const selected = useRef(i)
@@ -237,8 +251,8 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       }
     })
   }
-  function updateScene(next: Partial<Page>) {
-    edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, ...next } : g)) })
+  function updateScene(next: Partial<Page>, group?: symbol) {
+    edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, ...next } : g)) }, true, group)
   }
   function patch(d: Partial<Motion>) {
     if ('clipGain' in d) play(false)
@@ -337,6 +351,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     const press = (e: KeyboardEvent) => {
       if (
         dialog ||
+        x.sheetOpen ||
         !(e.target instanceof HTMLElement) ||
         e.target.closest('input,button,textarea,select,dialog')
       )
@@ -439,7 +454,16 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       notify(e instanceof Error ? e.message : 'Cannot import media.')
     }
   }
-  const title = (g: Page) => g[p.locale].title || stack(g).find((l) => l.kind === 'text')?.[p.locale] || ''
+  const titles = useMemo(
+    () => new Map(p.pages.map((g) => [g.id, sceneTitle(g, p.locale)])),
+    [p.pages, p.locale],
+  )
+  const title = (g: Page) => titles.get(g.id) || ''
+  const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
+  const projectMedia = p.pages
+    .map((g, n) => ({ g, n }))
+    .filter(({ g, n }) => match(describe(g, n) + ' ' + title(g)))
+  const stockMedia = builtIns.filter(match)
   const audio = () => {
     play(false)
     open('Audio')
@@ -519,14 +543,54 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const actions: RailAction[] = [
     ['Media', Images, () => browseImages(false), 'Media library'],
     ['Free images', Globe2, () => browseImages(true), 'Find free images'],
-    ['Text', Type, () => x.canvas()],
+    [
+      'Clips',
+      Film,
+      () => {
+        play(false)
+        expand(false)
+        showOptions(false)
+        show('Project media')
+      },
+      'Browse project media',
+    ],
+    ['Text', Type, () => open('Text')],
     ['Audio', AudioLines, () => open('Audio')],
     ['Effects', Sparkles, () => open('Motion')],
     ['Split', Scissors, split],
-    ['Brand', SwatchBook, () => x.openTool('Brand')],
-    ['More', Ellipsis, () => show('Clip tools')],
+    [
+      'Brand',
+      SwatchBook,
+      () => {
+        play(false)
+        x.openTool('Brand')
+      },
+    ],
+    [
+      'More',
+      Ellipsis,
+      () => {
+        play(false)
+        show('Clip tools')
+      },
+    ],
   ]
-  const tick = duration <= 18 ? 1 : duration <= 50 ? 5 : 10
+  const rows = useRef<HTMLDivElement>(null)
+  const [rowWidth, measure] = useState(0)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width))
+    observer.observe(rows.current!)
+    return () => observer.disconnect()
+  }, [])
+  const tick =
+    [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((v) => v * rowWidth >= duration * 58) ?? duration
+  // Follow the playhead during playback while leaving paused timelines free to pan.
+  useEffect(() => {
+    const el = timeline.current
+    if (!playing || !el || rowWidth <= el.clientWidth) return
+    const left = (rowWidth * time) / duration
+    if (left < el.scrollLeft || left > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = left - 24
+  }, [time, playing, rowWidth, duration])
   const keyNow = m.keys.findIndex((k) => Math.abs(k.time - offset) < 0.05)
   function keyFrame() {
     if (keyNow < 0 && m.keys.length >= 128) return notify('Remove a keyframe before adding another.')
@@ -538,7 +602,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     })
   }
   return (
-    <div data-layout={x.sheetOpen ? 'sheet' : 'motion'} className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}>
+    <div
+      data-layout={x.sheetOpen ? 'sheet' : 'motion'}
+      className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
+    >
       <EditorHead
         x={{
           ...x,
@@ -610,7 +677,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       <div className="pe-work">
         <Rail
           items={actions}
-          active={tab === 'Audio' ? 'Audio' : tab === 'Motion' ? 'Effects' : ''}
+          active={tab === 'Motion' ? 'Effects' : tab}
           help={() => show('Help & shortcuts')}
         />
         <div className={'pm-bin' + (dialog === 'Project media' ? ' pm-library-open' : '')}>
@@ -622,7 +689,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             )}
             {dialog !== 'Project media' && <b>Media</b>}
             <span />
-            <Tool title="Import" icon={Upload} kind="black" run={() => fileInput.current?.click()}>
+            <Tool title="Import" icon={Upload} kind="black" run={pickClip}>
               Import
             </Tool>
           </div>
@@ -657,50 +724,51 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             />
           </label>
           <div className="pm-assets">
+            {!(bin === 'Project' ? projectMedia : stockMedia).length && (
+              <button className="pm-empty" onClick={() => query('')}>
+                No matches · Clear search
+              </button>
+            )}
             {bin === 'Project'
-              ? p.pages.map(
-                  (g, n) =>
-                    (describe(g, n) + ' ' + title(g)).toLowerCase().includes(search.toLowerCase()) && (
-                      <button
-                        key={g.id}
-                        aria-pressed={n === i}
-                        onClick={() => {
-                          seek(starts[n])
+              ? projectMedia.map(({ g, n }) => (
+                  <button
+                    key={g.id}
+                    aria-pressed={n === i}
+                    onClick={() => {
+                      seek(starts[n])
+                      show('')
+                    }}
+                  >
+                    <div className="pm-poster">
+                      <Preview p={g} format={p.format} lang={p.locale} scale={0.16} />
+                      <small>{timer(g.duration)}</small>
+                    </div>
+                    <span>
+                      <Film />
+                      {describe(g, n)}
+                    </span>
+                  </button>
+                ))
+              : stockMedia.map((name) => (
+                  <button
+                    key={name}
+                    onClick={() =>
+                      void fetch('/studio/' + name + '.jpg')
+                        .then((r) => r.blob())
+                        .then((b) => {
                           show('')
-                        }}
-                      >
-                        <div style={{ backgroundImage: pic(g) ? 'url(' + pic(g) + ')' : undefined }}>
-                          <small>▷ {timer(g.duration)}</small>
-                        </div>
-                        <span>
-                          <Film />
-                          {describe(g, n)}
-                        </span>
-                      </button>
-                    ),
-                )
-              : ['hero', 'veil', 'arch', 'petal', 'audio', 'run']
-                  .filter((s) => s.includes(search.toLowerCase()))
-                  .map((name) => (
-                    <button
-                      key={name}
-                      onClick={() =>
-                        void fetch('/studio/' + name + '.jpg')
-                          .then((r) => r.blob())
-                          .then((b) => {
-                            show('')
-                            return source(new File([b], name + '.jpg', { type: 'image/jpeg' }))
-                          })
-                          .catch(() => notify('Cannot load image.'))
-                      }
-                    >
-                      <div style={{ backgroundImage: 'url(/studio/' + name + '.jpg)' }} />
-                      <span>
-                        <Plus />
-                        {name}
-                      </span>
-                    </button>
-                  ))}
+                          return source(new File([b], name + '.jpg', { type: 'image/jpeg' }))
+                        })
+                        .catch(() => notify('Cannot load image.'))
+                    }
+                  >
+                    <div style={{ backgroundImage: 'url(/studio/' + name + '.jpg)' }} />
+                    <span>
+                      <Plus />
+                      {name}
+                    </span>
+                  </button>
+                ))}
           </div>
           <button className="pm-audio" onClick={audio}>
             <AudioLines />
@@ -713,9 +781,15 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
         <div className="pm-monitor">
           <div className="pe-tools">
-            <FormatPicker p={p} choose={() => { play(false); x.openTool('Resize') }} />
+            <FormatPicker
+              p={p}
+              choose={() => {
+                play(false)
+                x.openTool('Resize')
+              }}
+            />
             <span />
-            <button type="button" className="pm-import-mobile" onClick={() => fileInput.current?.click()}>
+            <button type="button" className="pm-import-mobile" onClick={pickClip}>
               <Upload />
               Import video
             </button>
@@ -723,11 +797,24 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               Safe area
             </Tool>
             <i className="pe-sep" />
-            <Tool title="Fit preview" run={() => expand(!full)}>
-              Fit
-              <ChevronDown />
-            </Tool>
-            <Tool title="Focus preview" run={() => expand(!full)} icon={Maximize} />
+            <select
+              aria-label="Preview size"
+              className="pm-fit"
+              value={scale}
+              onChange={(e) => setScale(+e.target.value)}
+            >
+              <option value="1">Fit</option>
+              <option value="0.75">75%</option>
+              <option value="0.5">50%</option>
+            </select>
+            <Tool
+              title={full ? 'Exit focus' : 'Focus preview'}
+              run={() => {
+                showOptions(false)
+                expand(!full)
+              }}
+              icon={full ? Minimize : Maximize}
+            />
           </div>
           {missing === pg.id && (
             <button className="pe-btn outline" onClick={() => linkInput.current?.click()}>
@@ -735,7 +822,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             </button>
           )}
           <div className="pm-screen" ref={screen} onClick={() => panelOpen && showOptions(false)}>
-            <div style={{ aspectRatio: w / h, width: previewWidth }}>
+            <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
               <canvas ref={canvas} aria-label="Video preview" />
               {safe && <div />}
             </div>
@@ -758,13 +845,15 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             <Tool title="Clip tools" icon={Clapperboard} run={() => show('Clip tools')} />
           </div>
           <div className="pm-tabs">
-            {['Video', 'Motion', 'Colour', 'Audio'].map((n) => (
+            {['Video', 'Text', 'Motion', 'Colour', 'Audio'].map((n) => (
               <Tool title={n + ' settings'} key={n} active={tab === n} run={() => open(n)}>
                 {n}
               </Tool>
             ))}
           </div>
-          {tab === 'Motion' ? (
+          {tab === 'Text' ? (
+            <MotionText key={pg.id} page={pg} locale={p.locale} apply={updateScene} />
+          ) : tab === 'Motion' ? (
             <>
               <div className="pe-section">
                 <div className="pe-row">
@@ -845,11 +934,11 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                           'Ease in-out': 'C47 58 63 8 104 8',
                         }[m.ease]
                       }
-                      stroke="#ff895e"
+                      stroke="#166956"
                       fill="none"
                     />
-                    <circle cx="6" cy="58" r="3" fill="white" />
-                    <circle cx="104" cy="8" r="3" fill="white" />
+                    <circle cx="6" cy="58" r="3" fill="#166956" />
+                    <circle cx="104" cy="8" r="3" fill="#166956" />
                   </svg>
                   <select
                     aria-label="Easing"
@@ -1038,7 +1127,9 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                       : 'Applies to the text, logo and graphic layers on this clip.'}
                   </small>
                   <button onClick={() => patch({ overlay: undefined })}>Show for whole clip</button>
-                  <button onClick={() => x.canvas()}>Edit text and layers</button>
+                  <Tool title="Edit text" icon={Type} run={() => open('Text')}>
+                    Edit text
+                  </Tool>
                 </>
               ) : (
                 <>
@@ -1107,7 +1198,9 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                   </Tool>
                   {clipSound}
                   {m.source && <button onClick={() => linkInput.current?.click()}>Relink video</button>}
-                  <button onClick={() => x.canvas()}>Edit text and layers</button>
+                  <Tool title="Edit text" icon={Type} run={() => open('Text')}>
+                    Edit text
+                  </Tool>
                   <small>
                     Timing, effects and the cover travel with the project. Relink original videos on each
                     device. The soundtrack stays local.
@@ -1126,10 +1219,18 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               icon={Scissors}
               run={split}
               disabled={p.pages.length >= pageLimit(x.currentPlan)}
-            />
-            <Tool title="Duplicate clip" icon={CopyPlus} run={() => insert(clonePage(pg), m)} />
-            <Tool title="Delete clip" icon={Trash2} run={remove} disabled={p.pages.length === 1} />
-            <Tool title="Add clip" icon={Plus} run={() => fileInput.current?.click()} />
+            >
+              <span>Split</span>
+            </Tool>
+            <Tool title="Duplicate clip" icon={CopyPlus} run={() => insert(clonePage(pg), m)}>
+              <span>Duplicate</span>
+            </Tool>
+            <Tool title="Delete clip" icon={Trash2} run={remove} disabled={p.pages.length === 1}>
+              <span>Delete</span>
+            </Tool>
+            <Tool title="Add clip" icon={Plus} run={pickClip}>
+              <span>Add clip</span>
+            </Tool>
           </div>
           <div className="pe-row">
             <Tool title="Previous clip" icon={SkipBack} run={() => seek(starts[Math.max(i - 1, 0)])} />
@@ -1165,7 +1266,14 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               onChange={(e) => Z(+e.target.value)}
             />
             <Tool title="Zoom in" icon={Plus} run={() => Z(Math.min(5, zoom + 0.25))} />
-            <Tool title="Focus timeline" icon={Fullscreen} run={() => expand(!full)} />
+            <Tool
+              title="Fit timeline"
+              icon={Fullscreen}
+              run={() => {
+                Z(1)
+                timeline.current?.scrollTo(0, 0)
+              }}
+            />
           </div>
           <Tool
             title="Timeline controls"
@@ -1194,10 +1302,12 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
           <div className="pm-scroll" ref={timeline}>
             <div
               className="pm-rows"
+              ref={rows}
               style={{ width: zoom * 100 + '%', '--scene-count': p.pages.length } as React.CSSProperties}
             >
               <div
                 className="pm-ruler"
+                style={{ backgroundSize: ((tick / duration) * 100) / 5 + '% 5px' }}
                 tabIndex={0}
                 role="slider"
                 aria-label="Timeline playhead"
@@ -1234,7 +1344,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               >
                 {Array.from({ length: Math.floor(duration / tick) + 1 }, (_, j) => (
                   <small style={{ left: ((j * tick) / duration) * 100 + '%' }} key={j}>
-                    {timer(j * tick).slice(1, 5)}
+                    {timer(j * tick).split('.')[0]}
                   </small>
                 ))}
               </div>
@@ -1242,16 +1352,14 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                 {p.pages.map((g, n) => (
                   <button
                     className="pm-title"
-                    onClick={() => {
-                      seek(starts[n])
-                      x.canvas?.()
-                    }}
+                    aria-pressed={n === i}
+                    onClick={() => seek(starts[n])}
                     style={{ width: (100 * g.duration) / duration + '%' }}
                     key={g.id}
-                    title="Edit title"
+                    title={'Select title · ' + describe(g, n)}
                   >
                     <Type />
-                    {title(g) || 'Add title'}
+                    {title(g) || 'No title'}
                   </button>
                 ))}
               </div>
@@ -1263,27 +1371,21 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                     aria-pressed={n === i}
                     style={{
                       width: (100 * g.duration) / duration + '%',
-                      backgroundImage: pic(g)
-                        ? 'linear-gradient(#0008,transparent 65%),url(' + pic(g) + ')'
-                        : undefined,
                     }}
                     onClick={(e) => {
                       const r = e.currentTarget.getBoundingClientRect()
                       exactFrame(starts[n] + (e.detail ? ((e.clientX - r.x) / r.width) * g.duration : 0))
                     }}
                   >
+                    <Preview p={g} format={p.format} lang={p.locale} scale={0.08} />
                     {g.timing?.clipGain ? <Volume2 /> : <Film />}
-                    {describe(g, n)} · {g.duration} s
+                    <span>
+                      {describe(g, n)} · {g.duration} s
+                    </span>
                   </button>
                 ))}
               </div>
-              <button
-                className="pm-sound"
-                onClick={() => {
-                  audio()
-                  if (sound) show('Choose audio')
-                }}
-              >
+              <button className="pm-sound" onClick={audio}>
                 <AudioLines />
                 {sound?.file.name || 'Add audio'}
                 {wave.length > 0 && (
@@ -1292,7 +1394,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                       d={wave
                         .map((v, k) => 'M' + k * 2 + ' ' + (20 - v * 20) + 'v' + Math.max(1, v * 40))
                         .join('')}
-                      stroke="#6dd0ba"
+                      stroke="#20816f"
                       fill="none"
                     />
                   </svg>

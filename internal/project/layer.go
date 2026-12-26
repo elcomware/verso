@@ -36,7 +36,16 @@ type PhotoFeather struct {
 	Strength float64 `json:"strength"`
 }
 
+// LayerWindow stores fractions of the scene, independent of clip trim and
+// project size. Pointers distinguish an explicitly hidden cut [0,0) from an
+// incomplete window. An omitted window shows the layer for the whole scene.
+type LayerWindow struct {
+	Start *float64 `json:"start"`
+	End   *float64 `json:"end"`
+}
+
 type Layer struct {
+	Window         *LayerWindow  `json:"window,omitempty"`
 	PhotoFit       string        `json:"photoFit,omitempty"`
 	Mask           string        `json:"mask,omitempty"`
 	FlipX          bool          `json:"flipX,omitempty"`
@@ -93,6 +102,9 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		seen[l.ID] = true
+		if w := l.Window; w != nil && (w.Start == nil || w.End == nil || !fraction(*w.Start) || !fraction(*w.End) || *w.Start > *w.End) {
+			return false
+		}
 		if l.PhotoShade && l.Kind != "box" {
 			return false
 		}

@@ -240,6 +240,9 @@ export function importProject(text: string): Project {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))
       throw Error('Invalid page identifier.')
     ids.add(pg.id)
+    // A portable v1 still may predate the duration field. Preserve every
+    // explicit value for normal validation, including invalid zeros.
+    if (p.schema === 1 && pg.duration === undefined) pg.duration = 5
     if (
       (pg.ownTheme !== undefined && typeof pg.ownTheme !== 'boolean') ||
       (pg.fill !== undefined && (typeof pg.fill !== 'string' || !/^#[a-f0-9]{6}$/i.test(pg.fill))) ||

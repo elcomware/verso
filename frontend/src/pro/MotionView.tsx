@@ -46,7 +46,7 @@ import {
 import type { EditorProps } from './types'
 import { EditorHead, Popup, Rail, Tool, limit, type RailAction } from './CanvasView'
 import { clonePage, blankPage, id, formats, type Page } from '../model'
-import { stack } from '../layers'
+import { content, stack, update } from '../layers'
 import { photo } from '../render'
 import {
   defaults,
@@ -58,7 +58,7 @@ import {
   saveClip,
   type Motion,
 } from './motion'
-import { available, splitTiming, tenths, trim } from '../timing'
+import { available, cutLayers, frameClock, frameRates, splitTiming, tenths, trim } from '../timing'
 import './motion.css'
 import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
@@ -147,6 +147,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     if (dialog || x.sheetOpen) play(false)
   }, [dialog, x.sheetOpen])
   const [cutTool, editCut] = useState('Cut')
+  const [windowID, chooseTarget] = useState('')
   const [timelineTools, showTimelineTools] = useState(false)
   const timeline = useRef<HTMLDivElement>(null)
   // Scroll when the active clip changes rather than fighting a manual pan.
@@ -174,7 +175,20 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const muted = sound?.muted ?? false,
     gain = sound?.gain ?? 0.7
   const crop = m.crop || { x: 0.5, y: 0.5, zoom: 1 }
-  const overlay = m.overlay || { start: 0, end: pg.duration }
+  const timedLayers = stack(pg).filter(
+    (l) => !l.hidden && !l.locked && !(l.kind === 'brand' && pg.logo === 'none'),
+  )
+  const layer = timedLayers.find((l) => l.id === windowID) ?? (m.source ? undefined : timedLayers[0])
+  const overlay = layer
+    ? { start: (layer.window?.start ?? 0) * pg.duration, end: (layer.window?.end ?? 1) * pg.duration }
+    : m.overlay || { start: 0, end: pg.duration }
+  function visibility(value?: { start: number; end: number }) {
+    play(false)
+    if (layer) {
+      const window = value && { start: value.start / pg.duration, end: value.end / pg.duration }
+      updateScene(update(pg, layer, { window }))
+    } else if (m.source) patch({ overlay: value })
+  }
   const clock = useRef<(() => number) | undefined>(undefined)
   // Physical WebViews can lack container units. Observe the real monitor
   // bounds so the preview fits after rotating or collapsing the timeline.
@@ -197,12 +211,10 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   }
   const engine = useMemo(() => renderer(), [p.id, revision])
   useEffect(() => () => engine.dispose(), [engine])
-  let duration = 0
-  const starts = p.pages.map((g) => {
-    const start = duration
-    duration = Math.round((duration + g.duration) * 30) / 30
-    return start
-  })
+  const timelineClock = useMemo(() => frameClock(p.pages), [p.pages])
+  const { duration, cuts } = timelineClock
+  const starts = cuts.map((cut) => cut.start)
+  const { fps, count } = cuts[i]
   const wave = useMemo(() => {
     if (!sound) return []
     const data = sound.buffer.getChannelData(0),
@@ -231,8 +243,8 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     current.current = t
     T(t)
   }
-  const exactFrame = (n: number) => seek(Math.round(n * 30) / 30)
-  const step = (by: number) => exactFrame(time + by / 30)
+  const exactFrame = (n: number) => seek(timelineClock.nearest(n))
+  const step = (by: number) => seek(timelineClock.timeAt(timelineClock.indexAt(time) + by))
   function move(by: number) {
     const target = i + by
     if (target < 0 || target >= p.pages.length) return
@@ -250,7 +262,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     play(false)
     queue.current = queue.current.then(async () => {
       try {
-        const picture = await engine.poster(p, pg, Math.min(pg.duration - 1 / 30, offset), m)
+        const picture = await engine.poster(p, pg, Math.min((count - 1) / fps, offset), m)
         if (latest.current !== p) return notify('The cut changed. Choose a frame again.')
         updateScene({ picture })
         notify('Cover saved for this clip.')
@@ -397,7 +409,12 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       return notify('Move the playhead at least one second inside the clip.')
     const pages = p.pages.slice()
     const [left, right] = splitTiming(m, span, pg.duration)
-    pages.splice(i, 1, { ...pg, ...left }, { ...clonePage(pg), ...right })
+    const fraction = span / pg.duration
+    pages.splice(
+      i, 1,
+      { ...pg, ...left, layers: cutLayers(pg.layers, 0, fraction) },
+      { ...clonePage(pg), ...right, layers: cutLayers(pg.layers, fraction, 1) },
+    )
     edit({ pages })
     select(i + 1)
     play(false)
@@ -1061,7 +1078,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               <div className="pm-step">
                 <Tool title="Previous frame" icon={ChevronLeft} disabled={time <= 0} run={() => step(-1)} />
                 <code>
-                  {timer(offset)} · {Math.min(Math.round(pg.duration * 30), Math.floor(offset * 30) + 1)}f
+                  {timer(offset)} · {Math.min(count, Math.floor(offset * fps + 1e-8) + 1)}f
                 </code>
                 <Tool
                   title="Next frame"
@@ -1070,9 +1087,9 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                   run={() => step(1)}
                 />
               </div>
-              {m.source && (
+              {(m.source || timedLayers.length > 0) && (
                 <div className="pm-segments">
-                  {['Cut', 'Crop', 'Layers'].map((part) => (
+                  {(m.source ? ['Cut', 'Crop', 'Layers'] : ['Cut', 'Layers']).map((part) => (
                     <Tool
                       key={part}
                       title={part === 'Layers' ? 'Video layers' : part + ' video'}
@@ -1114,41 +1131,66 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                     and timeline.
                   </small>
                 </>
-              ) : m.source && cutTool === 'Layers' ? (
+              ) : (m.source || layer) && cutTool === 'Layers' ? (
                 <>
-                  <b>Artwork visibility</b>
+                  <label className="pm-choice">
+                    {p.locale === 'fr' ? 'Visibilité des calques' : 'Artwork visibility'}
+                    <select value={layer?.id ?? ''} onChange={(e) => chooseTarget(e.target.value)}>
+                      {m.source && <option value="">{p.locale === 'fr' ? 'Tous les calques' : 'All layers'}</option>}
+                      {timedLayers.map((l, n) => (
+                        <option value={l.id} key={l.id}>
+                          {n + 1} · {l.name || (l.kind === 'text' && content(pg, l, p.locale).slice(0, 32)) || l.kind}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <Slider
-                    label="Show at"
+                    label={p.locale === 'fr' ? 'Début' : 'Show at'}
                     min={0}
                     max={overlay.end}
                     step={0.1}
                     n={Number(overlay.start.toFixed(2))}
                     unit=" s"
                     change={(start) => {
-                      play(false)
-                      patch({ overlay: { ...overlay, start } })
+                      visibility({ ...overlay, start })
                       T(starts[i] + start)
                     }}
                   />
                   <Slider
-                    label="Hide at"
+                    label={p.locale === 'fr' ? 'Fin' : 'Hide at'}
                     min={overlay.start}
                     max={pg.duration}
                     step={0.1}
                     n={Number(overlay.end.toFixed(2))}
                     unit=" s"
                     change={(end) => {
-                      play(false)
-                      patch({ overlay: { ...overlay, end } })
+                      visibility({ ...overlay, end })
                       T(starts[i] + end)
                     }}
                   />
                   <small>
                     {overlay.start === overlay.end
-                      ? 'Layers hidden for this cut.'
-                      : 'Applies to the text, logo and graphic layers on this clip.'}
+                      ? p.locale === 'fr'
+                        ? 'Sélection masquée pendant toute la scène.'
+                        : 'Selection hidden for this scene.'
+                      : layer
+                        ? p.locale === 'fr'
+                          ? 'La durée du calque s’adapte à celle de la scène.'
+                          : 'Layer timing scales with the scene.'
+                        : p.locale === 'fr'
+                          ? 'Cette plage limite la visibilité de tous les calques.'
+                          : 'This range limits visibility for all layers on the clip.'}
                   </small>
-                  <button onClick={() => patch({ overlay: undefined })}>Show for whole clip</button>
+                  {layer && m.overlay && (
+                    <small>
+                      {p.locale === 'fr' ? 'Tous les calques' : 'All layers'} · {timer(m.overlay.start)} – {timer(m.overlay.end)}
+                    </small>
+                  )}
+                  <button onClick={() => visibility()}>
+                    {layer
+                      ? p.locale === 'fr' ? 'Réinitialiser la durée du calque' : 'Reset layer timing'
+                      : p.locale === 'fr' ? 'Afficher sur tout le clip' : 'Show for whole clip'}
+                  </button>
                   <Tool title="Edit text" icon={Type} run={() => open('Text')}>
                     Edit text
                   </Tool>
@@ -1207,6 +1249,20 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                       }}
                     />
                   )}
+                  <label className="pm-choice">
+                    {p.locale === 'fr' ? 'Cadence de la scène' : 'Scene frame rate'}
+                    <select
+                      value={fps}
+                      onChange={(e) => {
+                        const rate = frameRates.find((n) => n === Number(e.target.value))
+                        if (!rate) return
+                        play(false)
+                        patch({ fps: rate })
+                      }}
+                    >
+                      {frameRates.map((rate) => <option key={rate} value={rate}>{rate} fps</option>)}
+                    </select>
+                  </label>
                   <div className="pm-action-pair">
                     <Tool title="Move clip earlier" disabled={!i} icon={ChevronLeft} run={() => move(-1)}>
                       Earlier
@@ -1334,8 +1390,8 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                 role="slider"
                 aria-label="Timeline playhead"
                 aria-valuemin={0}
-                aria-valuemax={Math.round(duration * 30)}
-                aria-valuenow={Math.round(time * 30)}
+                aria-valuemax={timelineClock.frames}
+                aria-valuenow={timelineClock.indexAt(time)}
                 aria-valuetext={timer(time) + ' of ' + timer(duration)}
                 onKeyDown={(e) => {
                   const deltas: Record<string, number> = {
@@ -1343,11 +1399,11 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                     ArrowDown: -1,
                     ArrowRight: 1,
                     ArrowUp: 1,
-                    PageDown: -30,
-                    PageUp: 30,
+
                   }
                   if (e.key === 'Home') seek(0)
                   else if (e.key === 'End') seek(duration)
+                  else if (e.key === 'PageDown' || e.key === 'PageUp') exactFrame(time + (e.key === 'PageUp' ? 1 : -1))
                   else if (Object.hasOwn(deltas, e.key)) step(deltas[e.key])
                   else return
                   e.preventDefault()

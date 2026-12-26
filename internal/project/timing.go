@@ -19,6 +19,8 @@ type OverlayWindow struct {
 	End   float64 `json:"end"`
 }
 type Timing struct {
+	// Omitted in older saves. The video editor and encoder use 30 fps then.
+	FPS        *int           `json:"fps,omitempty"`
 	ClipGain   *float64       `json:"clipGain,omitempty"`
 	Crop       *ClipCrop      `json:"crop,omitempty"`
 	Overlay    *OverlayWindow `json:"overlay,omitempty"`
@@ -40,6 +42,13 @@ type Timing struct {
 func validTiming(t *Timing, duration float64) bool {
 	if t == nil {
 		return float64(int(duration)) == duration
+	}
+	if t.FPS != nil {
+		switch *t.FPS {
+		case 24, 25, 30, 50, 60:
+		default:
+			return false
+		}
 	}
 	switch t.Effect {
 	case "None", "Fade", "Rise", "Zoom":

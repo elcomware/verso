@@ -1,4 +1,9 @@
+import type { Layer } from './layers.ts'
+import type { Page } from './model.ts'
+
+export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
+  fps?: (typeof frameRates)[number]
   effect: 'None' | 'Fade' | 'Rise' | 'Zoom'
   phase: 'In' | 'Out' | 'Loop'
   seconds: number
@@ -18,6 +23,7 @@ export interface Timing {
   keys: { time: number; scale: number }[]
 }
 export const defaults: Timing = {
+  fps: 30,
   effect: 'Zoom',
   phase: 'In',
   seconds: 0.8,
@@ -37,11 +43,13 @@ export function validTiming(t: Timing, duration: number) {
     typeof t !== 'object' ||
     Object.keys(t).some(
       (k) =>
-        !['source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) && !Object.hasOwn(defaults, k),
+        !['source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) &&
+        !Object.hasOwn(defaults, k),
     )
   )
     return false
   if (
+    (t.fps !== undefined && !frameRates.includes(t.fps)) ||
     !['None', 'Fade', 'Rise', 'Zoom'].includes(t.effect) ||
     !['In', 'Out', 'Loop'].includes(t.phase) ||
     !['Linear', 'Ease in', 'Ease out', 'Ease in-out'].includes(t.ease) ||
@@ -110,8 +118,7 @@ export function trim(
   const speed = change.speed ?? t.speed
   const start = change.start ?? t.start
   const next = { ...t, speed, start }
-  // Hold the same source interval when possible. A tenth of a second
-  // corresponds to three output frames at the editor's 30 fps.
+  // Hold the same source interval when possible, with tenth-second cuts.
   const wanted = change.duration ?? tenths((duration * t.speed) / speed)
   const length = Math.min(available(next), Math.max(1, wanted))
   if (t.overlay)
@@ -174,4 +181,66 @@ export function splitTiming(t: Timing, span: number, total: number) {
       },
     },
   ]
+}
+
+// Scene boundaries are exact tenth seconds. The final frame may be shorter
+// than the rest, so changing rates never moves the next cut or its audio.
+export function frameCount(duration: number, fps: number) {
+  return Math.ceil(duration * fps - 1e-8)
+}
+
+export function frameClock(pages: Pick<Page, 'timing' | 'duration'>[]) {
+  let duration = 0,
+    frames = 0
+  const cuts = pages.map((page) => {
+    const fps = page.timing?.fps ?? 30
+    const count = frameCount(page.duration, fps)
+    const cut = { start: duration, first: frames, fps, count }
+    duration = Math.round((duration + page.duration) * 10) / 10
+    frames += count
+    return cut
+  })
+  const reverse = [...cuts].reverse()
+  function timeAt(index: number) {
+    if (index <= 0) return 0
+    if (index >= frames) return duration
+    const cut = reverse.find((c) => c.first <= index)!
+    return cut.start + (index - cut.first) / cut.fps
+  }
+  function indexAt(seconds: number) {
+    if (seconds <= 0) return 0
+    if (seconds >= duration) return frames
+    const cut = reverse.find((c) => c.start <= seconds)!
+    const local = Math.floor((seconds - cut.start) * cut.fps + 1e-8)
+    return cut.first + Math.min(cut.count - 1, local)
+  }
+  function nearest(seconds: number) {
+    const index = indexAt(seconds)
+    const left = timeAt(index),
+      right = timeAt(index + 1)
+    return seconds - left < right - seconds ? left : right
+  }
+  return { duration, frames, cuts, indexAt, timeAt, nearest }
+}
+
+// Keep hidden objects in the layout so the bounding boxes of other layers
+// stay fixed. This is a frame-local view, never an edit to the source page.
+export function layersAt(page: Page, time: number): Page {
+  if (!page.layers?.some((l) => l.window)) return page
+  const part = time / page.duration
+  return {
+    ...page,
+    layers: page.layers.map((l) =>
+      l.window && (part + 1e-9 < l.window.start || part + 1e-9 >= l.window.end)
+        ? { ...l, hidden: true }
+        : l,
+    ),
+  }
+}
+
+export function cutLayers(layers: Layer[] | undefined, start: number, end: number): Layer[] | undefined {
+  const rebase = (n: number) => Math.min(1, Math.max(0, (n - start) / (end - start)))
+  return layers?.map((l) =>
+    l.window ? { ...l, window: { start: rebase(l.window.start), end: rebase(l.window.end) } } : l,
+  )
 }

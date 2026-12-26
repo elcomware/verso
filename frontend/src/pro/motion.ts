@@ -5,7 +5,7 @@ import { formats } from '../model'
 import { paint } from '../render'
 import { compose, drawScene } from '../scene'
 import { localNamespace } from '../platform'
-import { defaults, validTiming, type Timing } from '../timing'
+import { defaults, frameCount, layersAt, validTiming, type Timing } from '../timing'
 export { defaults }
 export type Motion = Timing
 
@@ -194,6 +194,7 @@ export function renderer() {
     factor: number,
   ) {
     let overflow = false
+    g = layersAt(g, time)
     if (m.source) {
       await videoFrame(raw, p, g, time, m, factor)
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
@@ -224,7 +225,8 @@ export function renderer() {
   const outgoing = document.createElement('canvas')
   let cached: { page: Page; format: string; locale: string; factor: number } | undefined
   async function draw(dst: HTMLCanvasElement, p: Project, g: Page, time: number, m: Motion, factor = 1) {
-    const frame = Math.max(0, Math.min(g.duration - 1 / 30, time))
+    const fps = m.fps ?? 30
+    const frame = Math.max(0, Math.min(frameCount(g.duration, fps) - 1, Math.floor(time * fps + 1e-8))) / fps
     const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.indexOf(g) - 1] : undefined
     if (prev && m.dissolve) {
       if (
@@ -234,12 +236,14 @@ export function renderer() {
         cached.factor !== factor
       ) {
         try {
+          const prior = retrieve(p.id, prev) || defaults
+          const rate = prior.fps ?? 30
           await drawCut(
             outgoing,
             p,
             prev,
-            prev.duration - 1 / 30,
-            retrieve(p.id, prev) || defaults,
+            (frameCount(prev.duration, rate) - 1) / rate,
+            prior,
             factor,
           )
         } catch (error) {
@@ -260,8 +264,8 @@ export function renderer() {
     const track = p.locale === 'fr' ? p.captionsFr : p.captions
     if (track?.burn) {
       const start =
-        p.pages.slice(0, p.pages.indexOf(g)).reduce((t, page) => t + Math.round(page.duration * 30), 0) /
-        30
+        p.pages.slice(0, p.pages.indexOf(g)).reduce((t, page) => t + Math.round(page.duration * 10), 0) /
+        10
       drawCaptions(dst, track, start + frame)
     }
     return overflow

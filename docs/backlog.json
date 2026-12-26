@@ -608,9 +608,9 @@
       "points": 3,
       "dependencies": "EW-006, EW-023",
       "acceptance": "Load older projects with default timing. A scene stores duration, layer start and end, transition, easing and frame rate without losing page order.",
-      "status": "Backlog",
-      "evidence": "Saved clip timing, speed, page order, split scenes and relinking passed. Review legacy timing, transitions, easing and frame rate.",
-      "verification": "timing.e2e.mjs and alpha7-verification.md"
+      "status": "Done",
+      "evidence": "Saved scene frame rates of 24, 25, 30, 50 and 60 fps with per-layer visibility. Verified older format defaults, page order, transition, easing, trimming and split timing. Chromium and ffprobe checked 49 decoded frames over a two-second 24/25 fps sequence, including layer onsets at frames 12 and 37. Hardware codec checks remain separate.",
+      "verification": "internal/project/timing_test.go, frontend/tests/timing.test.mjs, scene-clock.e2e.mjs, timing.e2e.mjs and clip-edit.e2e.mjs"
     },
     {
       "id": "EW-032",
@@ -2187,13 +2187,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 62,
+        "Backlog": 61,
         "Active": 0,
         "Review": 7,
         "Blocked": 9,
-        "Done": 57
+        "Done": 58
       },
-      "donePoints": 245
+      "donePoints": 248
     },
     "beforeLinux": {
       "sprints": 27,

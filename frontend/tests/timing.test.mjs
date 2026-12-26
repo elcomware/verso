@@ -1,7 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createProject, importProject } from '../src/model.ts'
-import { defaults, available, splitTiming, trim, validTiming } from '../src/timing.ts'
+import {
+  defaults,
+  available,
+  frameClock,
+  cutLayers,
+  layersAt,
+  splitTiming,
+  trim,
+  validTiming,
+} from '../src/timing.ts'
 
 const original = {
   ...defaults,
@@ -80,4 +89,85 @@ test('video settings survive split and trim, respecting cut boundaries', () => {
     assert.deepEqual(v.timing.crop, timing.crop)
   }
   assert.equal(trim(timing, 5, { duration: 1.6 }).timing.overlay.end, 1.6)
+})
+
+test('legacy still and timing defaults preserve page order without changing saved rates', () => {
+  const project = createProject()
+  const intro = { ...project.pages[0], id: 'intro', style: 1 }
+  delete intro.duration
+  delete intro.brand
+  const end = { ...intro, id: 'ending', duration: 2 }
+  const loaded = importProject(JSON.stringify({ ...project, schema: 1, pages: [intro, end] }))
+  assert.deepEqual(
+    loaded.pages.map((p) => [p.id, p.duration]),
+    [
+      ['intro', 5],
+      ['ending', 2],
+    ],
+  )
+  assert.deepEqual(
+    frameClock(loaded.pages).cuts.map((c) => c.fps),
+    [30, 30],
+  )
+  const legacy = { ...defaults }
+  delete legacy.fps
+  loaded.pages[0].timing = legacy
+  loaded.pages[1].timing = { ...defaults, fps: 24, ease: 'Ease out', dissolve: 0.4 }
+  assert.deepEqual(importProject(JSON.stringify(loaded)).pages, loaded.pages)
+  for (const fps of [0, -1, 23.976, '24', null, 72, 600]) {
+    loaded.pages[1].timing.fps = fps
+    assert.throws(() => importProject(JSON.stringify(loaded)))
+  }
+})
+
+test('frame stepping at mixed rates preserves fractional cuts and audio boundaries', () => {
+  const clock = frameClock(
+    [24, 25, 30, 50, 60].map((fps) => ({ duration: 1.3, timing: { ...defaults, fps } })),
+  )
+  assert.deepEqual(
+    clock.cuts.map((c) => c.count),
+    [32, 33, 39, 65, 78],
+  )
+  assert.equal(clock.duration, 6.5)
+  assert.equal(clock.timeAt(32), 1.3)
+  assert.equal(clock.timeAt(65), 2.6)
+  for (let index = 0; index <= clock.frames; index++) {
+    const time = clock.timeAt(index)
+    assert.equal(clock.indexAt(time), index)
+    assert.equal(clock.nearest(time), time)
+    if (index > 0) assert.ok(clock.timeAt(index - 1) < time)
+  }
+})
+
+test('layer visibility follows cuts while still artwork and hidden layers remain intact', () => {
+  const project = createProject()
+  const g = project.pages[0]
+  g.duration = 4
+  g.layers = [
+    { id: 'title', kind: 'text', field: 'title', window: { start: 0.25, end: 0.75 } },
+    { id: 'locked', kind: 'box', hidden: true },
+  ]
+  const original = structuredClone(g)
+  const hidden = (page, time) => layersAt(page, time).layers.map((l) => Boolean(l.hidden))
+  assert.deepEqual(hidden(g, 0.99), [true, true])
+  assert.deepEqual(hidden(g, 1), [false, true])
+  assert.deepEqual(hidden(g, 3), [true, true])
+  assert.deepEqual(cutLayers(g.layers, 0, 0.5)[0].window, { start: 0.5, end: 1 })
+  assert.deepEqual(cutLayers(g.layers, 0.5, 1)[0].window, { start: 0, end: 0.5 })
+  assert.deepEqual(cutLayers(g.layers, 0.75, 1)[0].window, { start: 0, end: 0 })
+  assert.deepEqual(g, original)
+  assert.deepEqual(importProject(JSON.stringify(project)).pages[0], original)
+  for (const bad of [
+    null,
+    {},
+    { start: 1 },
+    { end: 1 },
+    { start: -0.01, end: 0.7 },
+    { start: 0, end: 1.1 },
+    { start: 0.8, end: 0.6 },
+    { start: 0, end: 1, unused: 3 },
+  ]) {
+    g.layers[0].window = bad
+    assert.throws(() => importProject(JSON.stringify(project)))
+  }
 })

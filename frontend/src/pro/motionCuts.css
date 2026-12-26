@@ -167,3 +167,20 @@
   outline: 2px solid #a33f20;
   outline-offset: -2px;
 }
+.pm-root .pm-cuts .pm-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+  gap: 6px;
+}
+.pm-root .pm-cuts .pm-choice select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  color: inherit;
+  background: var(--ep);
+  border: 1px solid var(--el);
+  border-radius: 6px;
+  font: inherit;
+  padding-inline: 9px;
+}

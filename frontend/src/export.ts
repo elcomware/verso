@@ -1,3 +1,4 @@
+import { frameClock, layersAt } from './timing'
 import { prepareMarks } from './legacyMarks'
 import { captionProblem, drawCaptions } from './captions'
 import { formats, type Project } from './model'
@@ -18,15 +19,19 @@ async function video(p: Project, progress: (t: string) => void) {
     throw Error(
       'MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.',
     )
-  const [width, height] = formats[p.format],
-    fps = 30
+  const [width, height] = formats[p.format]
+  const clock = frameClock(p.pages)
+  const rate = Math.max(...clock.cuts.map((cut) => cut.fps))
+  const constant = clock.cuts.every((cut, i) =>
+    cut.fps === rate && Math.abs(cut.count - p.pages[i].duration * rate) < 1e-8,
+  )
   const captions = p.locale==='fr' ? p.captionsFr : p.captions
   if (captions?.burn) {
-    const seconds = p.pages.reduce((n,g)=>n+Math.round(g.duration*fps),0)/fps
+    const seconds = clock.duration
     const error = captionProblem(captions.cues,seconds,width,height)
     if(error) throw Error(error+' Check Text → Timed captions.')
   }
-  const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: fps }
+  const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: rate }
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
     throw Error('H.264 encoding is unavailable at this size on your device.')
   const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
@@ -36,7 +41,8 @@ async function video(p: Project, progress: (t: string) => void) {
   const mux = new Muxer({
     target,
     ...(audio ? { audio: audio.audio } : {}),
-    video: { codec: 'avc', width, height, frameRate: fps },
+    // Variable-rate cuts need a finer timescale than a single nominal fps.
+    video: { codec: 'avc', width, height, ...(constant ? { frameRate: rate } : {}) },
     fastStart: 'in-memory',
   })
   let err: Error | undefined
@@ -57,31 +63,32 @@ async function video(p: Project, progress: (t: string) => void) {
     }
     encoder.configure(config)
     const canvas = document.createElement('canvas')
-    let frameIndex = 0
     for (const [i, page] of p.pages.entries()) {
       const settings = retrieve(p.id, page)
-      for (let j = 0; j < Math.round(fps * page.duration); j++) {
+      const { fps, count, first } = clock.cuts[i]
+      for (let j = 0; j < count; j++) {
         if (err) throw err
         if (j % fps === 0)
           progress('Rendering page ' + (i + 1) + ' · ' + (j / fps + 1) + ' of ' + page.duration + ' s')
         if (
           settings
             ? await motion.draw(canvas, p, page, j / fps, settings)
-            : await paint(canvas, page, p.format, p.locale, 1, j / (fps * page.duration))
+            : await paint(canvas, layersAt(page, j / fps), p.format, p.locale, 1, j / (fps * page.duration))
         )
           throw Error('Adjust the text on page ' + (i + 1))
-        if (!settings) drawCaptions(canvas,captions,frameIndex/fps)
+        const at = clock.timeAt(first + j)
+        const timestamp = Math.round(at * 1e6)
+        if (!settings) drawCaptions(canvas, captions, at)
         const vf = new VideoFrame(canvas, {
-          timestamp: Math.round((frameIndex * 1e6) / fps),
-          duration: Math.round(1e6 / fps),
+          timestamp,
+          duration: Math.round(clock.timeAt(first + j + 1) * 1e6) - timestamp,
         })
         try {
-          encoder.encode(vf, { keyFrame: j % 60 === 0 })
+          encoder.encode(vf, { keyFrame: j % (2 * fps) === 0 })
         } finally {
           vf.close()
         }
         if (encoder.encodeQueueSize >= 3) await encoder.flush()
-        frameIndex++
       }
     }
     await encoder.flush()

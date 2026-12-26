@@ -6,6 +6,8 @@ export type Span = Emphasis & { from: number; to: number }
 export type PhotoTrim = { left: number; top: number; right: number; bottom: number }
 export type PhotoFeather = { x: number; y: number; toX: number; toY: number; strength: number }
 export type Layer = Emphasis & {
+  // Fractions of a scene. Still images always retain the complete composition.
+  window?: { start: number; end: number }
   id: string
   kind: 'text' | 'box' | 'ellipse' | 'line' | 'image' | 'brand'
   name?: string
@@ -159,6 +161,11 @@ export function validLayers(p: Page) {
     )
       return false
     ids.add(l.id)
+    if (l.window !== undefined) {
+      const w = l.window
+      if (!w || Object.keys(w).length !== 2 || !Number.isFinite(w.start) ||
+          !Number.isFinite(w.end) || w.start < 0 || w.end > 1 || w.start > w.end) return false
+    }
     if (l.photoShade !== undefined && (l.kind !== 'box' || typeof l.photoShade !== 'boolean')) return false
     if (
       l.textBackground !== undefined &&

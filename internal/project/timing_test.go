@@ -53,3 +53,41 @@ func TestPortableVideoCuts(t *testing.T) {
 		}
 	}
 }
+
+func TestSceneRatesAndLayerWindows(t *testing.T) {
+	p := designFixture(t)
+	rate := 24
+	lo, hi := 0.25, 0.75
+	p.Pages[0].Layers[1].Window = &LayerWindow{Start: &lo, End: &hi}
+	p.Pages[0].Timing = &Timing{FPS: &rate, Effect: "Fade", Phase: "In", Ease: "Ease out", Seconds: .4, Dissolve: .3, Scale: 100, Speed: 1, Keys: []ScaleKey{}}
+	p.Pages = append(p.Pages, p.Pages[0])
+	p.Pages[1].ID = "end"
+	p.Pages[1].Timing = nil
+	for _, n := range []int{24, 25, 30, 50, 60} {
+		rate = n
+		raw, err := json.Marshal(p)
+		var out Project
+		if err != nil || json.Unmarshal(raw, &out) != nil || out.Validate() != nil {
+			t.Fatalf("invalid scene for %d fps", n)
+		}
+		first := out.Pages[0]
+		w := first.Layers[1].Window
+		if first.ID != "intro" || out.Pages[1].ID != "end" || first.Timing.FPS == nil || *first.Timing.FPS != n || first.Timing.Dissolve != .3 || first.Timing.Ease != "Ease out" || w == nil || *w.Start != lo || *w.End != hi {
+			t.Fatal("scene settings changed during round trip")
+		}
+	}
+	for _, n := range []int{-1, 0, 23, 100} {
+		rate = n
+		if p.Validate() == nil {
+			t.Fatalf("accepted %d fps", n)
+		}
+	}
+	rate = 30
+	outside := 1.01
+	for _, window := range []*LayerWindow{{}, {Start: &lo}, {End: &hi}, {Start: &hi, End: &lo}, {Start: &lo, End: &outside}} {
+		p.Pages[0].Layers[1].Window = window
+		if p.Validate() == nil {
+			t.Fatal("accepted bad layer interval")
+		}
+	}
+}

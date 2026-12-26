@@ -2,7 +2,7 @@
 
 ## Private source checkpoint after alpha.10
 
-**57 of 135 stories complete · 245 of 575 points.** The [board](backlog.json) records 62 backlog, seven review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**58 of 135 stories complete · 248 of 575 points.** The [board](backlog.json) records 61 backlog, seven review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
@@ -11,6 +11,7 @@
 | EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |
 | EW-017, EW-018, EW-099 | Saved treatments, size overrides, layered contrast protection and sampled backgrounds passed browser checks. |
 | EW-019, EW-124 | Eight editorial layouts passed bilingual copy, tone, size and overlap checks. |
+| EW-031 | Legacy projects use 30 fps. Mixed scene rates, split layers, saved timing, layer visibility and decoded export timestamps passed local checks. |
 | EW-039, EW-040 | Subtitle round trips, burned caption frames, six new video starters and two retained films passed. |
 | EW-069 | Persistent cooldowns, duplicate holds, manual reconciliation and planner checks passed against provider fixtures. |
 | EW-107, EW-134 | Signed sandbox event simulations and independent pack recovery passed. Dashboard delivery, receipt and pack version checks remain open. |

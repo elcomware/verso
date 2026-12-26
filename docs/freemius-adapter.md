@@ -1,0 +1,53 @@
+# Freemius activation for Social Studio
+
+The adapter covers one directly distributed desktop or loopback web installation per Studio data directory. It verifies existing customer keys. [Dashboard setup and pricing](monetization.md) cover creating the App product, checkout and purchase tests. No payment is taken by any activation route.
+
+## Host configuration
+
+Set these variables in the Go process environment before launch. Leave both ID settings unset to disable Freemius. Partial settings or invalid configuration return a startup error. Never ship a Freemius developer token, product secret or shared storage key in a binary or frontend bundle.
+
+| Setting | Meaning |
+| --- | --- |
+| `STUDIO_FREEMIUS_PRODUCT_ID` | Positive numeric ID of the App product. |
+| `STUDIO_FREEMIUS_PRO_PLAN_IDS` | Comma-separated positive Pro **plan** IDs. Monthly and annual prices under the same plan need only one ID. |
+| `STUDIO_FREEMIUS_SANDBOX` | Defaults to `true`, accepting only environment 1. Explicit `false` accepts only production environment 0. |
+| `STUDIO_FREEMIUS_STORAGE_KEY` | Optional, exactly 32 random bytes in standard padded base64, unique to the installation and held outside its database. With no value the license key lives only in memory. |
+
+Use a separate data directory and sandbox checkout for testing. The [activation API](https://freemius.com/help/api/licenses/activate/) takes the key against the same host in both environments. **The sandbox switch filters the license returned after activation.** Submitting a production key could still consume a real activation. Only submit keys issued for the selected environment. The adapter attempts to release a newly activated seat if the license fails plan, environment or validity checks. Check the customer portal if the operation is interrupted. The adapter does not opt into activating unreleased plans.
+
+The installation UID is 32 random hexadecimal characters persisted in SQLite alongside the install ID and a UID-salted key fingerprint. A supplied storage key enables authenticated AES-256-GCM encryption of the customer key, bound to the product, environment, UID and installation ID. On host-managed installations inject this key from a secret manager. Never put it in Git, a shared configuration file or a command line. Omission, loss or rotation requires re-entering the original customer key. A subsequent successful save uses the current storage policy. Deactivate before moving or retiring a data directory. Run a single host per directory and avoid copying its database to another device.
+
+## Go and HTTP contract
+
+Studio mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With neither ID, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
+
+Call `billing.Mount(mux, db)` once with the local HTTP mux and SQLite connection. Alternatively, `billing.MountWithAccess(mux, db)` registers the same routes and returns a `func(context.Context) bool` plus an error. The function checks for a verified Pro entitlement in the configured environment. Disabled billing yields false. Any complimentary pilot access is a separate decision by the host.
+
+| Local route | Request and behavior |
+| --- | --- |
+| `GET /api/billing` | Read status. The first read or Go access check after restart revalidates a recoverable key. No network call occurs during startup. |
+| `POST /api/billing/activate` | JSON `{"key":"<customer key>"}` activates once. Entering the same key again validates the existing install. Deactivate before switching keys. |
+| `POST /api/billing/deactivate` | JSON `{}` releases this installation and clears local credentials after confirmation. This leaves subscription billing unchanged. |
+
+Send `Content-Type: application/json` on POST. The maximum body is 4 KiB. Enter keys via a masked field, clear the input after submission and exclude it from analytics and persistent frontend state.
+
+Example after restarting in memory-only mode with a previous installation binding
+
+```json
+{"tier":"free","configured":true,"sandbox":true,"activated":true,"needsKey":true}
+```
+
+- `tier` is `free` or `pro`. Only a verified Pro license yields `pro`. `activated` indicates a retained installation binding and can stay true when access has expired or verification fails.
+- `needsKey` asks for the original key via the activation route before validation or deactivation. An optional `expiresAt` gives the UTC expiry in RFC 3339. Lifetime licenses omit it.
+- GET returns HTTP 200 with the current tier and an optional safe `error`. Successful POSTs return the same status structure. Failed POSTs include `error` and use 400 for invalid input, 409 for an existing key conflict, 422 for an ineligible or rejected license, 500 for local storage failures or 503 for unavailable or disabled licensing.
+- Successful checks are cached in memory for at most five minutes, bounded by expiration. Failed checks fall back to Free and retry on demand after 30 seconds. Re-entering the same key triggers immediate verification. A failed deactivation retains the binding for retry. If the customer portal reports an already-removed seat, reconcile it with support before changing local state.
+
+## Trust boundary and verification
+
+The [standalone activation guide](https://freemius.com/help/documentation/saas/integrating-license-key-activation/) specifies public calls without developer credentials. The Go adapter sends JSON to activate, checks the product and plan returned, then [reads the license by UID](https://freemius.com/help/api/installations/retrieve-active-license-by-uid/) using the exact installation path. It requires the allowed product, plan, environment, explicit uncancelled state and a future expiry or explicit lifetime value. [Deactivation](https://freemius.com/help/api/licenses/deactivate/) requires the same UID, key and installation ID.
+
+Only the Go client contacts `https://api.freemius.com`. It rejects redirects, caps each call at eight seconds and discards upstream messages, user data and tokens. Freemius requires the URL-encoded key in the validation **query string**. Exclude request URLs, bodies and transport errors from logs, outbound proxy traces and crash reports.
+
+Run `go test -race ./internal/billing` to exercise simulated activation, expiry, restart, storage, wrong plans, environment mismatches, deactivation and network failure. Tests use a fake transport and never call Freemius. Complete the owner-controlled sandbox checks in the pricing guide before enabling real sales.
+
+This adapter assumes a trusted local process. It does not authenticate customers, share purchases across accounts, verify store receipts or defend against someone modifying their own executable or process environment. Hosted access requires per-account ownership, operator-controlled configuration, server-side enforcement and provider event reconciliation. Keep direct activation out of store builds that require platform billing.

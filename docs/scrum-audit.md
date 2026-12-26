@@ -1,6 +1,6 @@
 # Social Studio Scrum audit
 
-**26 December 2026 · 1.0.0-alpha.1**
+**26 December 2026 · 1.0.0-alpha.1 baseline and subsequent work**
 
 **The original plan is unfinished.** At [3ae5347](https://github.com/elcomware/social-studio/tree/3ae5347), 44 stories had partial implementations. The brand inventory was ready for review. No story or sprint had documented team acceptance. The editor can produce real files, but none of the six release targets has passed its full alpha checklist.
 
@@ -8,7 +8,8 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Foundation audit · EW-001–090 | 18 | 90 | 382 | 45 | 44 | 1 | 0 | 0 |
 | Subsequent editor work · EW-091–100 | 2 | 10 | 42 | 1 | 8 | 1 | 0 | 0 |
-| **Revised plan** | **20** | **100** | **424** | **46** | **52** | **2** | **0** | **0** |
+| Commercial milestone · EW-101–110 | 2 | 10 | 44 | 6 | 3 | 1 | 0 | 0 |
+| **Revised plan** | **22** | **110** | **468** | **52** | **55** | **3** | **0** | **0** |
 
 These are two-week sprint estimates. **Active** includes partial work found across the repository. **Review** means evidence is ready for a decision. **Done** requires all stated checks and team confirmation. The completion percentage measures signed-off stories. It cannot estimate how much engineering time remains.
 
@@ -23,7 +24,7 @@ These are two-week sprint estimates. **Active** includes partial work found acro
 | S13–15 · Publishing | [Provider fixtures](../internal/publishing) exercise four immediate single-image sends. The local queue supports scheduled work while its host runs. | Repeat timing, cancellation, no-consent fallback and mixed results per adapter. Test hosted restart. All four live routes remain unverified. |
 | S16–18 · Mobile | Responsive views and [native handoff tests](../internal/adapters/native) cover part of the workflow. | Test physical phones, screen readers, offline edits, sharing, signed upgrades and one campaign across all six targets. |
 
-## Two added sprints
+## Editor sprints
 
 Keep original IDs and insert the following work after S02. The [research review](competitive-research.md) compares twelve products and applies Studiora’s editor patterns.
 
@@ -31,6 +32,15 @@ Keep original IDs and insert the following work after S02. The [research review]
 - **S02B · EW-096–100 · 21 points.** Format just “Lomé” in a headline. Add a photo, line, text and shapes, then select a covered object from the layer list. Review six restrained backgrounds and compare the reopened design with a PNG, PDF and video frame. Repeat with keyboard and touch.
 
 Existing S03 and S04 checks still cover grouping, snapping, brand limits and the complete background library. Local CSV campaigns and recurring slots remain research proposals outside the estimates.
+
+## Commercial milestone
+
+The editor and foundation estimates remain at 20 sprints, 100 stories and 424 points. Two additional sprints cover the [proposed Free and Pro plans](monetization.md). Pro pricing of $9 monthly or $90 yearly awaits approval. Team sales remain outside this milestone.
+
+- **S19 · EW-101–105 · 21 points.** Review the offer and payout route. The [Go billing adapter](../internal/billing) supports activation per installation. Free and Pro controls in the editor and posting service are under development. Keep pilot access open until configured. Test sandbox purchases, device transfer, page limits, MP4, expiry and scheduled delivery using simulated social accounts. Preserve existing work after a downgrade.
+- **S20 · EW-106–110 · 23 points.** Link a verified purchase to one account, reconcile Freemius events and restore Apple and Google purchases. Check that a creator can move between all six targets without a second charge. Record each store decision separately.
+
+**No paid launch has been approved.** Freemius sandbox checkout, payouts, shared identity and store purchases remain unverified. A local activation cannot establish cross-device access. Keep live payments off during pilot testing.
 
 ## How to close the next review
 

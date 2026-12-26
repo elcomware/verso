@@ -76,7 +76,7 @@ func TestManualHandoff(t *testing.T) {
 	}
 	db := database(t, ":memory:")
 	mux := http.NewServeMux()
-	stop, err := Mount(mux, db)
+	stop, err := Mount(mux, db, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -378,5 +378,33 @@ func TestAccountMismatchPreventsUpload(t *testing.T) {
 		if got.Status != core.Failed {
 			t.Fatal(got)
 		}
+	}
+}
+
+func TestRevokedAccessBeforeDispatch(t *testing.T) {
+	ctx := t.Context()
+	enabled := false
+	p := &fake{account: "@studio"}
+	q := core.Queue{Store: store{database(t, ":memory:")}, Providers: map[string]core.Publisher{"mastodon": p}, Now: time.Now, CanAutomate: func(context.Context) bool { return enabled }}
+	v := core.Snapshot{ScheduledAt: time.Now().Add(-time.Second), ID: "sample", Channel: "mastodon", Project: "Pilot", Account: p.account, Auto: true, Image: photo(t, "png")}
+	mux := http.NewServeMux()
+	register(mux, q)
+	api(t, mux, "POST", "/api/deliveries", v, 403)
+	enabled = true
+	if _, err := q.Schedule(ctx, v); err != nil {
+		t.Fatal(err)
+	}
+	enabled = false
+	if err := q.Dispatch(ctx, v.Channel); err != nil {
+		t.Fatal(err)
+	}
+	items, err := q.Store.List(ctx)
+	if err != nil || len(items) != 1 || items[0].Status != core.Failed || items[0].Error != core.ErrAccess.Error() || p.sends.Load() != 0 {
+		t.Fatal("delivery should fail without sending", items, err)
+	}
+	v.Auto = false
+	v.ID = "manual"
+	if _, err := q.Schedule(ctx, v); err != nil {
+		t.Fatal(err)
 	}
 }

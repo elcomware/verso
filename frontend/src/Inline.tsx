@@ -77,6 +77,13 @@ export function Inline({ item, lang, range, setRange, write, finish, format }: E
       })
       fragment.appendChild(span)
     }
+    // Chromium needs a final empty line box for a caret after a trailing LF.
+    // The break has no text content and never enters the saved copy.
+    if (raw.endsWith('\n')) {
+      const tail = document.createElement('br')
+      tail.dataset.caret = 'true'
+      fragment.appendChild(tail)
+    }
     root.replaceChildren(fragment)
     if (first.current) {
       root.focus({ preventScroll: true })
@@ -87,7 +94,15 @@ export function Inline({ item, lang, range, setRange, write, finish, format }: E
   }, [l, raw, lang, item.ink, item.bold])
   function commit() {
     const root = el.current!
-    const value = (root.innerText === '\n' ? '' : root.innerText).replaceAll('\u00a0', ' ').slice(0, 2000)
+    const value = (
+      root.querySelector('br[data-caret]')
+        ? (root.textContent ?? '')
+        : root.innerText === '\n'
+          ? ''
+          : root.innerText
+    )
+      .replaceAll('\u00a0', ' ')
+      .slice(0, 2000)
     remember()
     if (value !== raw) write(value)
   }

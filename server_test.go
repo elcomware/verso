@@ -195,3 +195,41 @@ func TestWebLocalAccess(t *testing.T) {
 	}
 	serveWeb(t, h, browserRequest("GET", webProject, ""), 404)
 }
+
+func TestCommercialAccessBoundary(t *testing.T) {
+	t.Setenv("STUDIO_FREEMIUS_PRODUCT_ID", "")
+	t.Setenv("STUDIO_FREEMIUS_PRO_PLAN_IDS", "")
+	t.Setenv("STUDIO_FREEMIUS_SANDBOX", "true")
+	local, _ := openWebStudio(t, t.TempDir())
+	var status struct {
+		Preview, Configured bool
+		Tier                string
+	}
+	get := func(h http.Handler) {
+		w := serveWeb(t, h, browserRequest("GET", "/api/billing", ""), 200)
+		if err := json.Unmarshal(w.Body.Bytes(), &status); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get(local)
+	if status.Preview != allowPreview || status.Configured || status.Tier != "free" {
+		t.Fatal(status)
+	}
+	t.Setenv("STUDIO_FREEMIUS_PRODUCT_ID", "71")
+	if _, _, err := studioHandler(t.TempDir()); err == nil {
+		t.Fatal("incomplete configuration must stop startup")
+	}
+	t.Setenv("STUDIO_FREEMIUS_PRO_PLAN_IDS", "79")
+	if !allowPreview {
+		if _, _, err := studioHandler(t.TempDir()); err == nil {
+			t.Fatal("sandbox must not be available in a commercial build")
+		}
+		t.Setenv("STUDIO_FREEMIUS_SANDBOX", "false")
+	}
+	configured, _ := openWebStudio(t, t.TempDir())
+	status.Preview = false
+	get(configured)
+	if status.Preview || !status.Configured || status.Tier != "free" {
+		t.Fatal(status)
+	}
+}

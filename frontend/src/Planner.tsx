@@ -9,6 +9,7 @@ import { id as newId } from './model'
 import './planner.css'
 
 type PlannerProps = {
+  allowAutomatic:boolean
   close: () => void
   name: string
   caption: string
@@ -74,7 +75,7 @@ async function prepare(image: PlannerProps['image']): Promise<Preview> {
   return { url, bytes, width: thumbnail.naturalWidth, height: thumbnail.naturalHeight }
 }
 
-export default function Planner({ close, name, caption, alt, image }: PlannerProps) {
+export default function Planner({ allowAutomatic, close, name, caption, alt, image }: PlannerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const snapshot = useRef(image)
   const [preview, setPreview] = useState<Preview>()
@@ -146,7 +147,7 @@ export default function Planner({ close, name, caption, alt, image }: PlannerPro
 
   const selected = channels.filter(channel => selection.includes(channel.id))
   const connected = selected.filter(channel => channel.connected && channel.account)
-  const automatic = connected.filter(channel => approvals[channel.id] === channel.account)
+  const automatic = connected.filter(channel => allowAutomatic && approvals[channel.id] === channel.account)
   const manual = selected.length - automatic.length
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const counts = [
@@ -362,7 +363,7 @@ export default function Planner({ close, name, caption, alt, image }: PlannerPro
                     })}
                   </div>
                   {!!channels.length && <p className="ep-note">{channels.some(c => c.connected)
-                    ? 'Green dots mark connected accounts. Approve automatic posting below or share manually.'
+                    ? !allowAutomatic ? 'Green dots mark connected accounts. Free includes manual handoff.' : 'Green dots mark connected accounts. Approve automatic posting below or share manually.'
                     : 'Manual handoff only. Configure an account on the host to publish automatically.'}</p>}
                 </fieldset>
                 <label className="ep-label">
@@ -382,7 +383,8 @@ export default function Planner({ close, name, caption, alt, image }: PlannerPro
                   <input type="datetime-local" value={when} required disabled={busy}
                     onChange={event => { setWhen(event.target.value); clearApproval() }} />
                 </label>}
-                {connected.length > 0 && <fieldset className="ep-approval" disabled={busy}>
+                {connected.length > 0 && !allowAutomatic && <p className="ep-note">Automatic publishing requires Pro. You can queue this post and share it manually.</p>}
+                {connected.length > 0 && allowAutomatic && <fieldset className="ep-approval" disabled={busy}>
                   <legend>Automatic publishing</legend>
                   {connected.map(channel => <label key={channel.id}>
                     <input type="checkbox" checked={approvals[channel.id] === channel.account}

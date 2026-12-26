@@ -18,12 +18,12 @@ import (
 )
 
 // Mount starts the durable queue. Stop it before closing the database.
-func Mount(mux *http.ServeMux, db *sql.DB) (stop func(), err error) {
+func Mount(mux *http.ServeMux, db *sql.DB, access func(context.Context) bool) (stop func(), err error) {
 	s := store{db}
 	if err = s.init(); err != nil {
 		return nil, err
 	}
-	q := core.Queue{Store: s, Providers: configured(), Now: time.Now}
+	q := core.Queue{Store: s, Providers: configured(), CanAutomate: access, Now: time.Now}
 	register(mux, q)
 	return start(q, time.Second), nil
 }
@@ -62,6 +62,8 @@ func reply(w http.ResponseWriter, v any, err error) {
 	if err != nil {
 		code := 400
 		switch err {
+		case core.ErrAccess:
+			code = http.StatusForbidden
 		case core.ErrMissing:
 			code = 404
 		case core.ErrConflict:

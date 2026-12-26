@@ -1,3 +1,4 @@
+import { useAccess, PlanButton, PlanDialog } from './Billing'
 import { useCanvas } from './Canvas'
 import { revise, stack } from './layers'
 import { Boxes, ListTree, Scan } from 'lucide-react'
@@ -170,6 +171,13 @@ function Studio() {
     [note, tell] = useState(''),
     [overflow, flag] = useState(false),
     [play, animate] = useState(false)
+  const access = useAccess()
+  const plan = (reason = '') => {
+    access.explain(reason)
+    show('plan')
+  }
+  const restricted = (format: string) =>
+    !access.enabled && (format === 'mp4' || (p.pages.length > 5 && ['zip', 'pdf'].includes(format)))
   const cv = useRef<HTMLCanvasElement>(null),
     timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -227,6 +235,8 @@ function Studio() {
     }
   }
   function add(duplicate = false) {
+    if (!access.enabled && p.pages.length >= 5)
+      return plan('Free supports five pages. Start another project or use Pro for up to twenty.')
     if (p.pages.length === 20) return notify('A project can hold up to 20 pages.')
     const item = duplicate
       ? clonePage(pg)
@@ -288,6 +298,7 @@ function Studio() {
   }, [pg, p.format, lang, play, editor.editing, editor.selection])
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (modal === 'plan') return
       if (e.key === 'Escape') {
         if (!busy) {
           show('')
@@ -315,6 +326,7 @@ function Studio() {
     return () => window.removeEventListener('keydown', key)
   })
   async function download() {
+    if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
     warn('')
     loading('Preparing…')
     try {
@@ -707,6 +719,7 @@ function Studio() {
           <span>{status}</span>
         </button>
         <div className="grow" />
+        <PlanButton access={access} open={() => plan()} />
         <button className="undo" title="Undo" disabled={!canUndo} onClick={undo}>
           <Undo2 />
         </button>
@@ -896,8 +909,10 @@ function Studio() {
           </>
         )}
       </aside>
+      {modal === 'plan' && <PlanDialog access={access} close={() => show('')} />}
       {modal === 'planner' && (
         <Planner
+          allowAutomatic={access.enabled}
           close={() => show('')}
           name={p.name}
           caption={copy.caption}
@@ -930,12 +945,21 @@ function Studio() {
                   key={t}
                   className={t === mode ? 'chosen' : ''}
                   onClick={() => {
+                    if (restricted(t))
+                      return plan(
+                        t === 'mp4'
+                          ? 'Motion export requires Pro. You can export still images for free.'
+                          : 'Pro exports longer carousels. Single images and editable backups remain available.',
+                      )
                     kind(t)
                     warn('')
                   }}
                 >
                   {title}
-                  <small>{detail}</small>
+                  <small>
+                    {restricted(t) ? 'Pro · ' : ''}
+                    {detail}
+                  </small>
                 </button>
               ))}
             </div>

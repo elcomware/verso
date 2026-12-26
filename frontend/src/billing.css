@@ -1,0 +1,77 @@
+.studio .top .plan-button {
+  font-size: 11px;
+  gap: 6px;
+  color: #d8e0eb;
+  white-space: nowrap;
+}
+.top .plan-button svg {
+  color: var(--gold);
+}
+@media (max-width: 1150px) {
+  .plan-button span {
+    display: none;
+  }
+}
+.studio dialog.billing:not([open]) {
+  display: none;
+}
+.studio .billing[open] {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  color: #192333;
+  border: 0;
+  border-radius: 9px;
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 20px;
+}
+.billing::backdrop {
+  background: #131b2899;
+}
+.billing table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.billing th,
+.billing td {
+  text-align: left;
+  padding: 9px 3px;
+  border-bottom: 1px solid var(--rule);
+}
+.billing tbody th {
+  font-weight: 400;
+}
+.billing th:last-child,
+.billing td:last-child {
+  color: #895700;
+  text-align: right;
+}
+.billing .plan-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  background: var(--navy);
+  padding: 12px;
+  border-radius: 5px;
+}
+.plan-current strong,
+.plan-current svg {
+  color: var(--gold);
+}
+.plan-current b,
+.plan-current span {
+  margin-left: auto;
+  font-size: 11px;
+}
+.billing form {
+  display: grid;
+  gap: 10px;
+}
+.billing small {
+  color: #526174;
+  line-height: 1.45;
+}

@@ -139,6 +139,20 @@
       "goal": "Release the companion and verify full continuity",
       "demo": "Start on desktop, approve on web, correct a mobile crop, reapprove and share the right assets. Restore the campaign from backup.",
       "gate": "Release each mobile target only after device tests, privacy checks and distribution prerequisites. Keep the responsive web path available."
+    },
+    {
+      "id": "S19",
+      "phase": "Commerce",
+      "goal": "Test Free and Pro with Freemius",
+      "demo": "Export five pages on Free. Activate a sandbox licence, export a longer carousel and an MP4, then test scheduled posting with a fixture.",
+      "gate": "Review both billing periods. Test expiry, cancellation and device transfer. Preserve all drafts and hold unapproved or expired sends."
+    },
+    {
+      "id": "S20",
+      "phase": "Commerce",
+      "goal": "Restore one Pro plan across devices",
+      "demo": "Restore a verified purchase on a second device without a new charge. Replay a refund and confirm Free access on every signed-in client.",
+      "gate": "Verify unique ownership and provider events. Record Apple and Google sandbox receipts, store policies, recovery tests and release decisions."
     }
   ],
   "stories": [
@@ -1441,6 +1455,136 @@
       "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
       "status": "Backlog",
       "evidence": "Record repeatable tests, timings and exact builds. Keep untested targets pending."
+    },
+    {
+      "id": "EW-101",
+      "sprint": "S19",
+      "epic": "Pricing",
+      "title": "Review the Free and Pro offer",
+      "owner": "Product owner",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-091",
+      "acceptance": "Review the $9 monthly and $90 annual Pro proposal, fees, refund terms and a USD payout route in Togo. Keep Team sales deferred.",
+      "status": "Review",
+      "evidence": "monetization.md benchmarks three services. Confirm the offer, payout route and terms before launch."
+    },
+    {
+      "id": "EW-102",
+      "sprint": "S19",
+      "epic": "Licensing",
+      "title": "Activate and release a Pro installation",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-006, EW-007",
+      "acceptance": "Validate the product, plan and environment. Restart without consuming another slot. Deactivate and reclaim the slot. Keep keys out of logs.",
+      "status": "Active",
+      "evidence": "internal/billing implements local activation, validation and deactivation. Freemius sandbox verification is pending."
+    },
+    {
+      "id": "EW-103",
+      "sprint": "S19",
+      "epic": "Plans",
+      "title": "Apply export limits and preserve drafts",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-024, EW-063, EW-102",
+      "acceptance": "Keep tools, backgrounds, stills and five pages free. Allow Pro up to 20 pages and MP4. Check pages 5, 6, 20 and 21. Preserve drafts after expiry.",
+      "status": "Active",
+      "evidence": "Editor and export controls are under development. Exercise both plans and verify recovery after a downgrade."
+    },
+    {
+      "id": "EW-104",
+      "sprint": "S19",
+      "epic": "Publishing",
+      "title": "Enforce Pro at queue and dispatch",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-066, EW-102",
+      "acceptance": "Keep manual handoff free. Require Pro and consent to automate. Test expiry before dispatch, cancellation and explicit reapproval after renewal.",
+      "status": "Active",
+      "evidence": "Server controls are in progress. Prove both checks with a simulated delivery and no live posts."
+    },
+    {
+      "id": "EW-105",
+      "sprint": "S19",
+      "epic": "Checkout",
+      "title": "Test Freemius checkout and recovery",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-101, EW-102, EW-103, EW-104",
+      "acceptance": "Test monthly and annual sandbox checkout in English and French. Verify receipts, quota, rejected payments, refund and expiry. Prevent pilot access in paid builds.",
+      "status": "Backlog",
+      "evidence": "No provider sandbox purchase or payout has been verified. Keep checkout disabled until the owner approves launch."
+    },
+    {
+      "id": "EW-106",
+      "sprint": "S20",
+      "epic": "Accounts",
+      "title": "Link purchases to a Studio account",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-048, EW-105",
+      "acceptance": "Bind a verified purchase to one account. Sign in on a second device without another charge. Reject duplicate claims and clear access on sign-out.",
+      "status": "Backlog",
+      "evidence": "An installation is local. Shared identity and account-level purchase records are outstanding."
+    },
+    {
+      "id": "EW-107",
+      "sprint": "S20",
+      "epic": "Billing",
+      "title": "Reconcile Freemius subscriptions",
+      "owner": "Go engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-106",
+      "acceptance": "Verify webhook signatures. Replay duplicate and delayed events. Reconcile renewals, paid-through cancellations and refunds against provider records.",
+      "status": "Backlog",
+      "evidence": "A hosted webhook endpoint and reconciliation tests are pending."
+    },
+    {
+      "id": "EW-108",
+      "sprint": "S20",
+      "epic": "App Store",
+      "title": "Restore Pro with StoreKit",
+      "owner": "Native engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-088, EW-106",
+      "acceptance": "Purchase and restore Pro in the Apple sandbox. Verify transactions on the server. Remove licence entry and direct checkout from App Store builds.",
+      "status": "Backlog",
+      "evidence": "Apple products, transaction verification and native purchase tests remain pending."
+    },
+    {
+      "id": "EW-109",
+      "sprint": "S20",
+      "epic": "Google Play",
+      "title": "Restore Pro through Play Billing",
+      "owner": "Native engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-088, EW-106",
+      "acceptance": "Purchase and restore with a Play test account. Verify tokens on the server. Test revocation and exclude external checkout prompts from the Play build.",
+      "status": "Backlog",
+      "evidence": "Play product setup and device billing tests are pending."
+    },
+    {
+      "id": "EW-110",
+      "sprint": "S20",
+      "epic": "Verification",
+      "title": "Verify Pro continuity on every target",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-087, EW-107, EW-108, EW-109",
+      "acceptance": "Check a single purchase on all six targets. Test offline recovery, account switching and expiry. Record build, receipt reference and approval per channel.",
+      "status": "Backlog",
+      "evidence": "No shared subscription or store purchase has been verified. Record redacted evidence before a paid release."
     }
   ],
   "edition": "1.0.0-alpha.1",
@@ -1527,7 +1671,7 @@
   "audit": {
     "date": "2026-12-26",
     "foundationCommit": "3ae5347",
-    "basis": "EW-001 through EW-090 use the foundation snapshot. EW-091 through EW-100 record the subsequent editor work in progress. Reaudit the original scope against the next tested build.",
+    "basis": "EW-001 through EW-090 use the foundation snapshot. EW-091 through EW-100 record the subsequent editor work in progress. Reaudit the original scope against the next tested build. EW-101 through EW-110 add direct licensing and account-based purchase restoration. The local pilot has no verified provider checkout.",
     "statuses": {
       "Backlog": "No evidence for the core deliverable yet.",
       "Active": "Partial implementation or follow-up work underway. This is not a staffing count.",
@@ -1559,20 +1703,32 @@
         "Done": 0
       }
     },
-    "current": {
-      "sprints": 20,
-      "stories": 100,
-      "points": 424,
+    "acceptedSprints": 0,
+    "acceptedTargets": 0,
+    "verifiedLiveAdapters": 0,
+    "commercial": {
+      "sprints": 2,
+      "stories": 10,
+      "points": 44,
       "byStatus": {
-        "Backlog": 46,
-        "Active": 52,
-        "Review": 2,
+        "Backlog": 6,
+        "Active": 3,
+        "Review": 1,
         "Blocked": 0,
         "Done": 0
       }
     },
-    "acceptedSprints": 0,
-    "acceptedTargets": 0,
-    "verifiedLiveAdapters": 0
+    "current": {
+      "sprints": 22,
+      "stories": 110,
+      "points": 468,
+      "byStatus": {
+        "Backlog": 52,
+        "Active": 55,
+        "Review": 3,
+        "Blocked": 0,
+        "Done": 0
+      }
+    }
   }
 }

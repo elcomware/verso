@@ -27,6 +27,7 @@ const (
 )
 
 var (
+	ErrAccess   = errors.New("automatic publishing requires verified Pro access. Choose manual handoff or check your plan")
 	ErrMissing  = errors.New("delivery not found")
 	ErrConflict = errors.New("delivery already exists or can no longer be cancelled")
 	ErrInvalid  = errors.New("provide a unique ID, channel, project and valid PNG or JPEG")
@@ -83,9 +84,10 @@ type Publisher interface {
 }
 
 type Queue struct {
-	Store     Store
-	Providers map[string]Publisher
-	Now       func() time.Time
+	CanAutomate func(context.Context) bool
+	Store       Store
+	Providers   map[string]Publisher
+	Now         func() time.Time
 }
 
 func (q Queue) Channels() []Channel {
@@ -143,6 +145,9 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 		return Delivery{}, ErrInvalid
 	}
 	if s.Auto {
+		if q.CanAutomate != nil && !q.CanAutomate(ctx) {
+			return Delivery{}, ErrAccess
+		}
 		p := q.Providers[s.Channel]
 		if p == nil || s.Account == "" || s.Account != p.Account() {
 			return Delivery{}, ErrConsent
@@ -187,7 +192,9 @@ func (q Queue) Dispatch(ctx context.Context, channel string) error {
 	}
 	result := Outcome{Status: Failed, Error: "Account unavailable or changed. Review and schedule again."}
 	p := q.Providers[s.Channel]
-	if s.Auto && s.Account != "" && p != nil && s.Account == p.Account() {
+	if s.Auto && q.CanAutomate != nil && !q.CanAutomate(ctx) {
+		result.Error = ErrAccess.Error()
+	} else if s.Auto && s.Account != "" && p != nil && s.Account == p.Account() {
 		kind, data, err := imageData(s.Image)
 		if err != nil {
 			result.Error = "Stored image cannot be read."

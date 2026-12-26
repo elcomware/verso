@@ -33,7 +33,8 @@ async function rawStudioFetch(path: string, init: RequestInit = {}): Promise<Res
 // Every view starts with the same workspace, even when projects, kits and
 // plan information load in parallel. Only a new document may adopt a new ID.
 const workspaceHeader = 'X-Studio-Workspace'
-let scope = 'device'
+// If opening the workspace fails we must not expose the device guest's data.
+let scope = 'pending.' + crypto.getRandomValues(new Uint32Array(4)).join('-')
 export function localNamespace() {
   return 'social-studio.' + scope
 }
@@ -41,12 +42,28 @@ let bootstrap: Promise<Response> | undefined
 let initialPlan = true
 let stale = false
 
+async function openWorkspace() {
+  const first = await rawStudioFetch('/api/billing', { cache: 'no-store' })
+  if (!first.ok) throw Error('Could not open the workspace. Reload to try again.')
+  const plan = await first.clone().json()
+  // The bridge rotates the request generation on sign-in, logout and restart.
+  // Use the stable profile ID for local data and the original device namespace
+  // for guests, including people who used Studio before accounts were enabled.
+  if (plan?.accountEnabled === true && first.headers.has(workspaceHeader)) {
+    if (plan.signedIn === true && typeof plan.accountId === 'string' && /^[a-f0-9]{32}$/.test(plan.accountId))
+      scope = 'account.' + plan.accountId
+    else if (plan.signedIn === false && !plan.accountId) scope = 'device'
+    else throw Error('Could not identify the workspace. Reload to try again.')
+  } else if (!first.headers.has(workspaceHeader) && !plan?.accountEnabled && !plan?.signedIn && !plan?.accountId)
+    scope = 'device'
+  else throw Error('Could not identify the workspace. Reload to try again.')
+  return first
+}
+
 export async function studioFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (stale) throw Error('Workspace changed. Reload to continue.')
-  bootstrap ??= rawStudioFetch('/api/billing', { cache: 'no-store' })
+  bootstrap ??= openWorkspace()
   const first = await bootstrap
-  if (!first.ok) throw Error('Could not open the workspace. Reload to try again.')
-  scope = first.headers.get(workspaceHeader) || 'device'
   if (initialPlan && path === '/api/billing' && (!init.method || init.method === 'GET')) {
     initialPlan = false
     return first

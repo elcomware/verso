@@ -20,7 +20,72 @@ const errors = []
 const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('STUDIO_')))
 const header = 'x-studio-workspace'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
-const plan = (page) => page.getByTitle('Studio plan', { exact: true }).first().click()
+const route = async (page, name) => {
+  if (new URL(page.url()).hash !== '#' + name) await page.evaluate((key) => (location.hash = key), name)
+}
+async function plan(page) {
+  await route(page, 'settings')
+  const settings = page.locator('.ws-settings')
+  await button(settings, 'Account').click()
+  await settings.getByRole('button', { name: /^(Sign in|Manage account)$/ }).click()
+  await page.getByRole('dialog', { name: 'Studio plan' }).waitFor()
+}
+// Personalisation belongs to the current local profile. A workspace name is
+// a label, not an account switch or a signal to transfer private projects.
+async function checkIdentity(page, workspace, profile, rename = false) {
+  await page.getByTitle('Close plan').click()
+  const settings = page.locator('.ws-settings')
+  await button(settings, 'Workspace').click()
+  if (rename) {
+    await button(settings, 'Rename workspace').click()
+    await page.getByLabel('Workspace name', { exact: true }).fill(workspace)
+    await button(page, 'Save changes').click()
+  }
+  await settings.getByText(workspace, { exact: true }).waitFor()
+  await button(settings, 'Profile and plan').click()
+  if (rename) {
+    await button(settings, 'Edit profile').click()
+    await page.getByLabel('Display name', { exact: true }).fill(profile)
+    await button(page, 'Save changes').click()
+  }
+  await settings.getByText(profile, { exact: true }).waitFor()
+  await plan(page)
+}
+
+async function existingGuest(page) {
+  // Enabling sign-in on a previously offline installation should leave the
+  // device's original guest preferences intact, even after a failed startup.
+  await page.evaluate(() => {
+    localStorage.setItem('social-studio.device.team', JSON.stringify('Original workspace'))
+    localStorage.setItem('social-studio.device.profile', JSON.stringify('Original editor'))
+  })
+  await page.route('**/api/billing', (route) => route.fulfill({ status: 503 }), { times: 1 })
+  await page.reload()
+  const settings = page.locator('.ws-settings')
+  await settings.getByText('My studio', { exact: true }).waitFor()
+  assert.equal(await page.getByText('Original workspace', { exact: true }).count(), 0)
+  assert.equal(await page.getByText('Original editor', { exact: true }).count(), 0)
+  await page.reload()
+  await plan(page)
+  await checkIdentity(page, 'Original workspace', 'Original editor')
+}
+
+async function newBrandedDesign(page) {
+  await page.getByTitle('Close plan').click()
+  await route(page, 'create')
+  await page
+    .locator('.s-cards button')
+    .filter({ has: page.getByText('Blank', { exact: true }) })
+    .click()
+  await button(page, 'Save project').click()
+  await page.getByText('Saved locally', { exact: true }).waitFor()
+  // Phones keep Brand in More, with the same tools and data as desktop.
+  if (page.viewportSize().width <= 550) await button(page, 'More').click()
+  await button(page, 'Brand').click()
+  await page.getByRole('dialog', { name: 'Brand settings' }).waitFor()
+}
+const planEmail = (page, email) =>
+  page.locator('.billing .account-identity').getByText(email, { exact: true }).waitFor()
 
 function build(name, ...args) {
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
@@ -62,7 +127,7 @@ async function open(url, width = 1360) {
     const path = new URL(req.url()).pathname
     if (path.startsWith('/api/')) requests.push([path, req.headers()[header]])
   })
-  await page.goto(url + '/#advanced')
+  await page.goto(url + '/#settings')
   await plan(page)
   await page.getByLabel('Account email').waitFor()
   assert.deepEqual(requests[0], ['/api/billing', undefined])
@@ -84,9 +149,9 @@ async function signIn(page, addressOverride = address) {
   assert.equal(message.email, addressOverride)
   assert.match(message.code, /^\d{8}$/)
   await otp.fill(message.code)
-  await Promise.all([page.waitForEvent('load'), button(page, 'Sign in').click()])
+  await Promise.all([page.waitForEvent('load'), button(page.locator('.billing'), 'Sign in').click()])
   await plan(page)
-  await page.getByText(addressOverride, { exact: true }).waitFor()
+  await planEmail(page, addressOverride)
   assert.equal(await page.locator('.billing input[type=password]').count(), 0)
   const response = await page.request.get(new URL('/api/billing', page.url()).href)
   const status = await response.json()
@@ -108,10 +173,7 @@ async function snapshot(page, path) {
 }
 
 async function testKitTransfer(desktop, other) {
-  await desktop.getByTitle('Close plan').click()
-  await button(desktop, 'Blank canvas').click()
-  await desktop.getByTitle('Saved locally · Ctrl+S').waitFor()
-  await desktop.getByTitle('Brand', { exact: true }).click()
+  await newBrandedDesign(desktop)
   const logo = await desktop.evaluate(() => {
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
@@ -123,32 +185,38 @@ async function testKitTransfer(desktop, other) {
   await desktop.getByLabel('Upload brand logo').setInputFiles(image)
   await desktop.locator('.brand-proof img').waitFor()
   await button(desktop, 'Save as default').click()
-  await desktop.getByText(/Your default is saved/).waitFor()
+  await desktop
+    .locator('.tool-sheet')
+    .getByText(/Your default is saved/)
+    .waitFor()
   const next = desktop.waitForEvent('download')
   await button(desktop, 'Export kit').click()
   const buffer = await readFile(await (await next).path())
   const brand = JSON.parse(buffer).brand
   assert.ok(brand.logo)
   await desktop.reload()
-  await desktop.getByTitle('Saved locally · Ctrl+S').waitFor()
+  await desktop.locator('.pe-board').waitFor()
   assert.deepEqual((await snapshot(desktop, 'kits')).brand, brand)
   assert.equal((await snapshot(desktop, 'projects')).length, 1)
   await plan(desktop)
   // A shared plan never silently copies a private default.
   assert.deepEqual(await snapshot(other, 'kits'), { brand: null, packs: [] })
-  await other.getByTitle('Close plan').click()
-  await button(other, 'Blank canvas').click()
-  await other.getByTitle('Saved locally · Ctrl+S').waitFor({ state: 'attached' })
-  await other.getByTitle('Brand', { exact: true }).click()
+  await newBrandedDesign(other)
   await other
     .getByLabel('Import brand kit')
     .setInputFiles({ name: 'kit.json', mimeType: 'application/json', buffer })
-  await other.getByText(/Preview loaded/).waitFor()
+  await other
+    .locator('.tool-sheet')
+    .getByText(/Preview loaded/)
+    .waitFor()
   assert.equal((await snapshot(other, 'kits')).brand, null)
   await button(other, 'Save as default').click()
-  await other.getByText(/Your default is saved/).waitFor()
+  await other
+    .locator('.tool-sheet')
+    .getByText(/Your default is saved/)
+    .waitFor()
   await other.reload()
-  await other.getByTitle('Saved locally · Ctrl+S').waitFor({ state: 'attached' })
+  await other.locator('.pe-board').waitFor()
   assert.deepEqual((await snapshot(other, 'kits')).brand, brand)
   await plan(other)
 }
@@ -163,18 +231,25 @@ try {
   browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
   const desktop = await open(first)
   const other = await open(second, 390)
+  await existingGuest(desktop)
+  await checkIdentity(desktop, 'Guest studio', 'Guest editor', true)
   const account = await signIn(desktop)
   assert.equal(await signIn(other), account)
+  await checkIdentity(desktop, 'My studio', 'Your profile')
+  await checkIdentity(desktop, 'Creator studio', 'Local creator', true)
+  await checkIdentity(other, 'My studio', 'Your profile')
   await testKitTransfer(desktop, other)
+  await checkIdentity(desktop, 'Creator studio', 'Local creator')
   // Another tab on this installation stays pinned to the preceding generation.
   const stale = await browser.newPage()
   stale.setDefaultTimeout(12000)
-  await stale.goto(first + '/#advanced')
+  await stale.goto(first + '/#settings')
   await plan(stale)
-  await stale.getByText(address, { exact: true }).waitFor()
+  await planEmail(stale, address)
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
   await plan(desktop)
   await desktop.getByLabel('Account email').waitFor()
+  await checkIdentity(desktop, 'Guest studio', 'Guest editor')
   await Promise.all([
     stale.waitForResponse((r) => r.url() === first + '/api/billing' && r.status() === 409),
     stale.waitForEvent('load'),
@@ -191,10 +266,15 @@ try {
   assert.equal(signedIn.signedIn, true)
   const nextAccount = await signIn(desktop, 'another@example.test')
   assert.notEqual(nextAccount, account)
+  await checkIdentity(desktop, 'My studio', 'Your profile')
   assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
   assert.deepEqual(await snapshot(desktop, 'projects'), [])
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
   assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
+  await plan(desktop)
+  assert.equal(await signIn(desktop), account)
+  await checkIdentity(desktop, 'Creator studio', 'Local creator')
+  assert.equal((await snapshot(desktop, 'kits')).brand.name, 'Creator private')
   // Restart the receiving process against the same private SQLite directory.
   const previous = await snapshot(other, 'kits')
   await other.close()
@@ -204,12 +284,14 @@ try {
   await stopped
   const reopened = await launch(studio, 'second', origin)
   const restored = await browser.newPage()
-  await restored.goto(reopened + '/#advanced')
-  await restored.getByTitle('Saved locally · Ctrl+S').waitFor()
+  await restored.goto(reopened + '/#settings')
+  await restored.locator('.ws-settings').waitFor()
   assert.deepEqual(await snapshot(restored, 'kits'), previous)
   console.log('EW-119 opt-in device transfer, service restart, second-user and guest isolation passed.')
   assert.deepEqual(errors, [])
-  console.log('Two local clients, one account, separate sign-out and stale-tab recovery passed.')
+  console.log(
+    'Two local clients, one account, profile isolation, separate sign-out and stale-tab recovery passed.',
+  )
 } finally {
   await browser?.close()
   await Promise.all(

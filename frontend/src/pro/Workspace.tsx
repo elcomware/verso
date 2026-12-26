@@ -412,7 +412,7 @@ export function Workspace(x: WorkProps) {
             type="file"
             hidden
             ref={file}
-            accept=".json,.jpg,.jpeg,.png,.webp"
+            accept=".json,.ewstudio,.jpg,.jpeg,.png,.webp"
             onChange={(e) => {
               if (e.target.files?.[0]) x.importFile(e.target.files[0])
               e.target.value = ''
@@ -821,7 +821,7 @@ function Projects({
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>Open a shared design</h2>
-          <p>Import an editable Social Studio JSON file to work on your own copy.</p>
+          <p>Import a Social Studio backup (.ewstudio) or an editable JSON file as a new copy.</p>
           <button className="sb" onClick={importFile}>
             <Upload size={16} />
             Import design

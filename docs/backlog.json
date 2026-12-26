@@ -572,8 +572,9 @@
       "points": 5,
       "dependencies": "EW-007, EW-024",
       "acceptance": "Create a portable archive with relative paths and allowed assets. Import offline on another OS, identify restricted fonts, and verify corrupt-file recovery.",
-      "status": "Backlog",
-      "evidence": "Editable JSON is portable. Package permitted media and font metadata, then rehearse cross-OS restore and a corrupt import."
+      "status": "Review",
+      "evidence": "Export and import .ewstudio with editable content, font references, relative media files, integrity checks and independent copy IDs. Restored video cuts, audio and gain in a fresh local profile. Tested offline, invalid paths, damaged media, missing originals, restricted fonts, private kit exclusion, simulated quota rollback and retry. A second OS remains unverified.",
+      "verification": "portable.e2e.mjs, portable-offline.e2e.mjs, studio.e2e.mjs, motion-audio.e2e.mjs and pack-acceptance.e2e.mjs"
     },
     {
       "id": "EW-029",
@@ -2190,9 +2191,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 57,
+        "Backlog": 56,
         "Active": 0,
-        "Review": 7,
+        "Review": 8,
         "Blocked": 9,
         "Done": 62
       },

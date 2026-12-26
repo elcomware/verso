@@ -106,6 +106,7 @@ const types = [
   ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
   ['mp4', 'MP4 motion', 'All pages · optional audio'],
   ['json', 'Editable project', 'JSON · all pages'],
+  ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
 ]
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
 function Studio() {
@@ -168,7 +169,7 @@ function Studio() {
     access.status.signedIn,
     access.status.packIssues,
   )
-  const restricted = (format:string)=>!rights.exportable(format,p.pages.length)
+  const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
@@ -339,7 +340,9 @@ function Studio() {
     warn('')
     loading('Preparing…')
     try {
-      const out = await deliver(p, i, mode, loading)
+      const out = mode === 'ewstudio'
+        ? await (await import('./portable')).downloadBackup(p)
+        : await deliver(p, i, mode, loading)
       if (out !== 'cancelled') {
         show('')
         notify(out === 'shared' ? 'Share sheet opened' : 'Export ready')
@@ -708,9 +711,12 @@ function Studio() {
   }
   const importFile = async (file: File) => {
     try {
-      if (file.name.toLowerCase().endsWith('.json')) {
-        if (file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
-        const copy = importProject(await file.text())
+      const archive = file.name.toLowerCase().endsWith('.ewstudio')
+      if (archive || file.name.toLowerCase().endsWith('.json')) {
+        if (!archive && file.size > 16 * 1024 * 1024) throw Error('Choose a project under 16 MB.')
+        const backup = archive ? await (await import('./portable')).openBackup(file) : undefined
+        const copy = backup?.project ?? importProject(await file.text())
+        if (rights.matrix && copy.pages.length > rights.pages) return plan('Page limit · '+rights.pages)
         // Decode each distinct embedded image before saving or leaving the current design.
         const sources = new Set(
           copy.pages.flatMap((page) => [
@@ -733,11 +739,12 @@ function Studio() {
           }
         }
         await save()
-        const meta = await request<Summary>('/' + copy.id, {
+        const persist = () => request<Summary>('/' + copy.id, {
           method: 'PUT',
           body: JSON.stringify(copy),
           headers: { 'Content-Type': 'application/json' },
         })
+        const meta = backup ? await backup.restore(persist) : await persist()
         openPro({ ...copy, ...meta })
       } else await useImage(await photo(file))
     } catch (e) {
@@ -909,20 +916,25 @@ function Studio() {
                     warn('')
                   }}
                 >
-                  {title}
+                  {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable' : title}
                   <small>
                     {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
-                    {detail}
+                    {t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
                   </small>
                 </button>
               ))}
               <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
             </div>
             {mode === 'webp' && <WebHint project={p} />}
+            {mode === 'ewstudio' && <small className="eq-hint">
+              {lang === 'fr'
+                ? 'Fichier .ewstudio privé, 256 Mio maximum. Transférez uniquement les médias autorisés. Les polices et les packs privés restent exclus.'
+                : 'Private .ewstudio file, up to 256 MiB. Only transfer media you have permission to copy. Font files and private packs stay out.'}
+            </small>}
             {error && <p role="alert">{error}</p>}
             <button className="gold lineBtn" disabled={!!busy} onClick={download}>
               {busy ? <LoaderCircle /> : <FileDown />}
-              {busy || 'Save ' + mode.toUpperCase()}
+              {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
             </button>
           </section>
         </div>

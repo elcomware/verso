@@ -84,15 +84,17 @@ export function importTrack(project: string, file: File) {
   })
 }
 export function restoreTrack(project: string, file: File, controls: Controls) {
+  const key = trackKey(project)
   return ordered(project, async () => {
     await decodeTrack(file)
     await transaction<void>('readwrite', (store) => {
       store.add(
         { blob: new Blob([file], { type: file.type }), name: file.name },
-        'file:' + trackKey(project),
+        'file:' + key,
       )
-      store.add(controls, 'controls:' + trackKey(project))
+      store.add(controls, 'controls:' + key)
     })
+    return () => removeTrack(project, key)
   })
 }
 export function loadTrack(project: string): Promise<Soundtrack | undefined> {
@@ -141,10 +143,13 @@ export function saveMix(project: string, controls: Controls) {
   )
 }
 export function discardTrack(project: string) {
+  return removeTrack(project, trackKey(project))
+}
+function removeTrack(project: string, key: string) {
   return ordered(project, () =>
     transaction<void>('readwrite', (store) => {
-      store.delete('file:' + trackKey(project))
-      store.delete('controls:' + trackKey(project))
+      store.delete('file:' + key)
+      store.delete('controls:' + key)
     }),
   )
 }

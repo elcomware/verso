@@ -24,17 +24,18 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
     }
   } catch {}
 }
-export function saveClip(id: string, file?: File, onlyIfMissing = false): Promise<File | undefined> {
+export function saveClip(id: string, file?: File | null, onlyIfMissing = false): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('social-studio-local-clips', 1)
     req.onupgradeneeded = () => req.result.createObjectStore('clips')
     req.onerror = () => reject(req.error)
     req.onsuccess = () => {
       const db = req.result,
-        tx = db.transaction('clips', file ? 'readwrite' : 'readonly'),
+        tx = db.transaction('clips', file === undefined ? 'readonly' : 'readwrite'),
         s = tx.objectStore('clips')
       let result: File | undefined
-      if (file) {
+      if (file === null) s.delete(id)
+      else if (file) {
         if (onlyIfMissing) s.add(file, id)
         else s.put(file, id)
       } else {

@@ -117,7 +117,11 @@ export const studioStudies = [
 export const additionalNames = [...studies, ...studioStudies].map((s) => s.name)
 export const anchors = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const
 export const roles = ['accent', 'ink', 'paper'] as const
+export const materials = ['plain', 'auto', 'paper', 'linen', 'steel'] as const
+export const studioSurface = { material: 'auto', depth: 42 } as const
 export type Treatment = {
+  material?: (typeof materials)[number]
+  depth?: number
   anchor: (typeof anchors)[number]
   role: (typeof roles)[number]
   seed: number
@@ -166,6 +170,8 @@ function valid(t: Treatment) {
   return (
     !!t &&
     typeof t === 'object' &&
+    (t.material === undefined || materials.includes(t.material)) &&
+    (t.depth === undefined || (Number.isInteger(t.depth) && range(t.depth, 0, 100))) &&
     anchors.includes(t.anchor) &&
     roles.includes(t.role) &&
     Number.isInteger(t.skew) &&

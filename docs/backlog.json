@@ -461,7 +461,7 @@
       "dependencies": "EW-018, EW-019",
       "acceptance": "Render 24 options across four ratios and two languages. Inspect 192 proofs for clipping and contrast, then compare selected samples on all targets.",
       "status": "Review",
-      "evidence": "All 192 browser proofs passed the clipping and sampled contrast checks. Native comparisons remain open for the six target families."
+      "evidence": "Chromium checked the 24 original options and 12 Studio options, with original and textured surfaces at four ratios in two languages (576 renders). No clipping or sampled contrast failures. Material, intensity and format overrides persisted after reopening. Native comparisons remain open for the six target families."
     },
     {
       "id": "EW-021",
@@ -2572,7 +2572,7 @@
         "title": "Premium backgrounds and industry collections",
         "stories": "EW-016, EW-017, EW-020, EW-044, EW-099",
         "status": "Active",
-        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review the 13 industry packs with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. All 288 browser proofs passed at four ratios, two tones and two languages. Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. Remaining work includes the other ten packs, photography, usage rights, native review and motion export checks."
+        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review the 13 industry packs with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. Remaining work includes the other ten packs, photography, usage rights, native review and motion export checks."
       },
       {
         "id": "M29",

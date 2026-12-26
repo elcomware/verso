@@ -7,6 +7,8 @@ type Artwork struct {
 	Sizes map[string]Treatment `json:"sizes,omitempty"`
 }
 type Treatment struct {
+	Material  string  `json:"material,omitempty"`
+	Depth     int     `json:"depth,omitempty"`
 	Skew      int     `json:"skew"`
 	Anchor    string  `json:"anchor"`
 	Role      string  `json:"role"`
@@ -34,6 +36,14 @@ func (a Artwork) valid() bool {
 	return true
 }
 func (t Treatment) valid() bool {
+	switch t.Material {
+	case "", "auto", "plain", "paper", "linen", "steel":
+	default:
+		return false
+	}
+	if t.Depth < 0 || t.Depth > 100 {
+		return false
+	}
 	switch t.Anchor {
 	case "top-left", "top-right", "bottom-left", "bottom-right":
 	default:

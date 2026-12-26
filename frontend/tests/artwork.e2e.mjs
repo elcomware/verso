@@ -1,4 +1,4 @@
-// Four print sheets. Each row contains the original and softer treatment
+// Compare untextured and textured sheets. Rows contain three compositions
 // in English and French, light then dark. The logo is a synthetic test brand.
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -55,6 +55,7 @@ try {
       toggleSize,
       families,
       createProject,
+      studioSurface,
       importProject,
     } = proofs
     const issues = [],
@@ -69,7 +70,7 @@ try {
     await fonts
     let total = 0,
       lowest = 21
-    for (const format of ['portrait', 'story', 'square', 'landscape']) {
+    for(const textured of [false,true]) for (const format of ['portrait', 'story', 'square', 'landscape']) {
       const [w, h] = formats[format],
         tw = 186,
         th = Math.round((tw * h) / w)
@@ -112,8 +113,8 @@ try {
             { id: 'b', kind: 'text', field: 'body', x: 0.075, y: 0.45, w: 0.7, size: 39, face: 'DM' },
             { id: 'image', kind: 'image', photo: photos[6][1], x: 0.075, y: 0.65, w: 0.32, h: 0.22 },
           ]
-          Object.assign(sample, tune(sample, format, { mask: 82 }))
-          const id = [families[style], locale, light, format].join('/')
+          Object.assign(sample, tune(sample, format, { mask: 82,...(textured && studioSurface) }))
+          const id = [families[style], locale, light, format, textured].join('/')
           if (await paint(cv, sample, format, locale, 0.25)) issues.push('overflow ' + id)
           const x = column * (tw + 8) + 4,
             y = row * (th + 28) + 4
@@ -131,7 +132,7 @@ try {
           total++
         }
       }
-      sheets[format] = sheet.toDataURL('image/jpeg', 0.9)
+      sheets[(textured ? "studio-" : "")+format] = sheet.toDataURL('image/jpeg', 0.9)
     }
     const sample = { ...blankPage(), style: 17 }
     sample.en.title = 'Heading'
@@ -151,6 +152,18 @@ try {
       tune(sample, 'square', { seed: 91, anchor: 'top-left', role: 'paper', intensity: 70, mask: 65 }),
     )
     const first = await draw(sample)
+    const variant = (material,depth)=>draw({...sample,...tune(sample,'square',{material,depth})})
+    const versions=new Set([first])
+    for(const m of ['paper','linen','steel']){
+      if(await variant(m,0)!==first)issues.push('zero texture changed legacy pixels '+m)
+      const a=await variant(m,35)
+      const b=await variant(m,90)
+      if(a!==await variant(m,35))issues.push('texture unstable '+m)
+      versions.add(a)
+      versions.add(b)
+    }
+    if(versions.size!==7 || await variant('plain',100)!==first)issues.push('missing material or depth')
+
     if (first === plain) issues.push('settings not visible')
     Object.assign(sample, toggleSize(sample, 'story'))
     Object.assign(sample, tune(sample, 'story', { scale: 55, anchor: 'top-right', seed: 49 }))
@@ -173,6 +186,10 @@ try {
         issues.push('did not alter image ' + JSON.stringify(patch))
     }
     for (const patch of [
+      { material: 'cloth' },
+      { depth: -1 },
+      { depth: 101 },
+      { depth: 1.7 },
       { seed: 10000 },
       { skew: -25 },
       { mask: 101 },
@@ -225,7 +242,7 @@ try {
   for (const [format, data] of Object.entries(report.sheets))
     await writeFile(out + '/' + format + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
   console.log('Bilingual proofs', report.total, 'minimum contrast', report.lowest, report.issues)
-  assert.equal(report.total, 288)
+  assert.equal(report.total, 576)
   await btn('Backgrounds').tap()
   await btn('Soft').tap()
   await btn('Petal').tap()
@@ -233,6 +250,8 @@ try {
   await field('Pattern scale').fill('120')
   await field('Skew').fill('-12')
   await field('Intensity').fill('72')
+  await field('Surface').selectOption('paper')
+  await field('Texture').fill('38')
   await field('Text mask').fill('78')
   await field('Seed').fill('54')
   await btn('Increase seed').tap()
@@ -244,6 +263,8 @@ try {
   await shot('desktop')
   await page.getByRole('checkbox', { name: /Adjust only this size/ }).check()
   await field('Seed').fill('581')
+  await field('Surface').selectOption('linen')
+  await field('Texture').fill('56')
   await field('Pattern scale').fill('80')
   for (const [width, height] of [
     [1024, 768],
@@ -265,6 +286,10 @@ try {
   const saved = await (await page.request.get(url + '/api/projects/' + item.id)).json()
   const art = saved.pages[0].artwork
   assert.equal(saved.pages[0].style, 17)
+  assert.equal(art.base.material, 'paper')
+  assert.equal(art.base.depth, 38)
+  assert.equal(art.sizes[saved.format].material, 'linen')
+  assert.equal(art.sizes[saved.format].depth, 56)
   assert.equal(art.base.seed, 7973)
   assert.equal(art.base.intensity, 72)
   assert.equal(art.base.skew, -12)
@@ -273,8 +298,10 @@ try {
   await at('.ws-open').filter({ hasText: item.name }).first().tap()
   await btn('Backgrounds').tap()
   assert.equal(await field('Seed').inputValue(), '581')
+  assert.equal(await field('Surface').inputValue(),'linen')
   await page.getByRole('checkbox', { name: /Adjust only this size/ }).uncheck()
   assert.equal(await field('Seed').inputValue(), '7973')
+  assert.equal(await field('Surface').inputValue(),'paper')
   await btn('Reset adjustments').tap()
   assert.equal(await field('Seed').inputValue(), '0')
   await btn('Detailed').tap()

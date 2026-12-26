@@ -8,8 +8,8 @@ import (
 
 func TestAdjustableArtworkRoundTrip(t *testing.T) {
 	doc := designFixture(t)
-	base := Treatment{Anchor: "bottom-right", Role: "accent", Seed: 73, Skew: -8, Intensity: 72, Mask: 80, Overlay: 32, Scale: 92}
-	other := Treatment{Anchor: "top-left", Role: "paper", Seed: 0, Intensity: 0, Mask: 0, Overlay: 0, Scale: 50}
+	base := Treatment{Material: "paper", Depth: 43, Anchor: "bottom-right", Role: "accent", Seed: 73, Skew: -8, Intensity: 72, Mask: 80, Overlay: 32, Scale: 92}
+	other := Treatment{Material: "linen", Depth: 0, Anchor: "top-left", Role: "paper", Seed: 0, Intensity: 0, Mask: 0, Overlay: 0, Scale: 50}
 	doc.Pages[0].Style = 18
 	doc.Pages[0].Artwork = &Artwork{Base: base, Sizes: map[string]Treatment{"story": other}}
 	if err := doc.Validate(); err != nil {
@@ -25,6 +25,9 @@ func TestAdjustableArtworkRoundTrip(t *testing.T) {
 	}
 	a := doc.Pages[0].Artwork
 	for name, breakRule := range map[string]func(*Treatment){
+		"material":  func(x *Treatment) { x.Material = "stock" },
+		"depth":     func(x *Treatment) { x.Depth = 101 },
+		"negative":  func(x *Treatment) { x.Depth = -1 },
 		"skew":      func(x *Treatment) { x.Skew = 25 },
 		"seed":      func(x *Treatment) { x.Seed = 10000 },
 		"anchor":    func(x *Treatment) { x.Anchor = "auto" },

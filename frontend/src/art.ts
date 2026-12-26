@@ -1,3 +1,4 @@
+import { drawSurface } from './surfaces.ts'
 import { mix, type Brand } from './brand.ts'
 import type { Treatment } from './artwork.ts'
 // Material studies in the EW palette. Draw in vector space for every export,
@@ -769,7 +770,7 @@ export function artwork(
     brand?.ink,
     brand?.paper,
     ...(t === 0
-      ? [style, tone, zoom, options?.anchor, options?.intensity, options?.skew, options?.seed]
+      ? [style, tone, zoom, options?.anchor, options?.intensity, options?.skew, options?.seed, options?.material, options?.depth]
       : ['finish']),
   ].join('/')
   if (cacheable && working?.key === key && t === 0) {
@@ -822,6 +823,7 @@ export function artwork(
   c.restore()
   if (cacheable && t !== 0 && working) c.drawImage(working.tile, 0, 0, w, h)
   else finish(c, p, w, h)
+  drawSurface(c, style, w, h, options)
   if (options && options.intensity < 100) {
     c.globalAlpha = 1 - options.intensity / 100
     c.fillStyle = p.paper

@@ -15,6 +15,7 @@ import {
   roles,
   studies,
   studioStudies,
+  studioSurface,
   toggleSize,
   treatment,
   tune,
@@ -133,6 +134,7 @@ function Adjustments(props: Props) {
           onClick={() =>
             set({
               ...defaultsFor(page),
+              ...(!photo && studioSurface),
               mask: photo ? 0 : 82,
               scale: 100,
               overlay: photo ? 38 : page.shade,
@@ -198,6 +200,36 @@ function Adjustments(props: Props) {
               </select>
             </label>
           </div>
+          <div className="bg-pair" style={{ gridTemplateColumns: '1fr' }}>
+            <label>
+              {props.locale === 'fr' ? 'Matière' : 'Surface'}
+              <select
+                aria-label="Surface"
+                value={active.material ?? 'plain'}
+                onChange={(e) =>
+                  set({
+                    material: e.target.value as Treatment['material'],
+                    depth: active.depth || studioSurface.depth,
+                  })
+                }
+              >
+                <option value="plain">{props.locale === 'fr' ? 'Originale' : 'Original'}</option>
+                <option value="auto">
+                  {props.locale === 'fr' ? 'Selon le motif' : 'Match pattern'}
+                </option>
+                <option value="paper">{props.locale === 'fr' ? 'Papier fibreux' : 'Fibre paper'}</option>
+                <option value="linen">{props.locale === 'fr' ? 'Lin tissé' : 'Woven linen'}</option>
+                <option value="steel">{props.locale === 'fr' ? 'Métal brossé' : 'Brushed metal'}</option>
+              </select>
+            </label>
+          </div>
+          {active.material && active.material !== 'plain' && (
+            <Slider
+              name={props.locale === 'fr' ? 'Relief' : 'Texture'}
+              value={active.depth ?? 0}
+              set={(depth, g) => set({ depth }, g)}
+            />
+          )}
           <Slider
             name="Pattern scale"
             min={50}
@@ -285,7 +317,7 @@ export function BackgroundStudio({
     if (family(style) < 0) return change(base)
     // New choices enable a gentle copy mask. Preserve deliberate edits and
     // size overrides when moving between treatments.
-    const artwork = page.artwork ?? { base: { ...defaultsFor(page), mask: 82 } }
+    const artwork = page.artwork ?? { base: { ...defaultsFor(page), mask: 82, ...studioSurface } }
     change({ ...base, artwork })
   }
   const controls = useRef<HTMLDivElement>(null)
@@ -331,7 +363,9 @@ export function BackgroundStudio({
                   ...page,
                   style,
                   zoom: options.scale,
-                  artwork: { base: options },
+                  artwork: {
+                    base: page.artwork || selected ? options : { ...options, ...studioSurface },
+                  },
                   picture: '',
                   background: undefined,
                 }}

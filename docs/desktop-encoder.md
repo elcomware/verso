@@ -40,7 +40,7 @@ STUDIO_FFMPEG_TEST=1 CGO_ENABLED=0 go test -count=1 -run '^TestDesktopRestart$' 
 
 When WebCodecs cannot encode H.264, the Wails desktop editor can use an independently installed FFmpeg for silent, constant-rate projects. The editor uses the same scene renderer and timed captions, streams each frame as ordered PNG chunks and waits for the native file commit. No FFmpeg or x264 binary ships in the app. Audio and mixed-rate projects still require a capable encoder. Studio does not silently drop a soundtrack.
 
-The private Linux x64 Wails run under Xvfb covered picker cancellation, cancellation during rendering and a retry. A 15-second portrait export produced 450 H.264 frames at 1080 × 1920, 30 fps, with no audio. The observed run including the picker took 197.74 seconds on a busy shared host. This is slow and needs work before release. No hardware compatibility or redistribution decision follows from this test.
+The private Linux x64 Wails run under Xvfb covered picker cancellation, cancellation during rendering and a retry. A 15-second portrait export produced 450 H.264 frames at 1080 × 1920, 30 fps, with no audio. The [native test](../packaging/linux-video.py) measured 197.74 seconds including the picker for timed captions and 601.61 seconds for animated artwork on a busy shared host. Decoded cues changed at frames 150 and 300. Each retry left the saved project intact. This is slow and needs work before release. No hardware compatibility or redistribution decision follows from this test.
 
 Run `bash packaging/acceptance.sh desktop-video` against the built frontend for the simulated bridge. Run `STUDIO_FFMPEG_TEST=1 go test -race -tags server ./internal/adapters/native` for the native stream and file checks.
 

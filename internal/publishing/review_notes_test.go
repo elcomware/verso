@@ -109,3 +109,31 @@ func TestReviewNotesStorageBounds(t *testing.T) {
 		t.Fatal("review history changed", err)
 	}
 }
+
+func TestReviewPageStartIsOnlyAvailableForCurrentPendingJob(t *testing.T) {
+	q, db, job, _ := reviewFixture(t, false)
+	ctx := t.Context()
+	const doc = `{"pages":[{"id":"private","duration":4.1,"caption":"hidden"},{"id":"poster","duration":6}]}`
+	if _, err := db.Exec("UPDATE projects SET document=? WHERE id='source'", doc); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.Schedule(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	register(mux, q)
+	const path = "/api/deliveries/job/comments"
+	raw := api(t, mux, "GET", path, nil, 200)
+	var thread core.ReviewThread
+	if err := json.Unmarshal([]byte(raw), &thread); err != nil || thread.StartMs == nil || *thread.StartMs != 4100 || strings.Contains(raw, "private") || strings.Contains(raw, "hidden") {
+		t.Fatal("wrong reviewer page anchor", err)
+	}
+	input := map[string]any{"id": "first", "fingerprint": thread.Fingerprint, "pageId": "poster", "atMs": *thread.StartMs, "locale": "fr", "text": "Vérifier"}
+	api(t, mux, "POST", path, input, 200)
+	if _, err := db.Exec("UPDATE projects SET revision=8 WHERE id='source'"); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(api(t, mux, "GET", path, nil, 200), "startMs") {
+		t.Fatal("stale review still permits notes")
+	}
+}

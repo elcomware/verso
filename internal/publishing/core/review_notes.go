@@ -24,6 +24,7 @@ type DeliveryNote struct {
 	CreatedAt  time.Time `json:"createdAt"`
 }
 type ReviewThread struct {
+	StartMs     *int           `json:"startMs,omitempty"`
 	Delivery    string         `json:"delivery"`
 	Fingerprint string         `json:"fingerprint"`
 	Revision    int64          `json:"revision"`

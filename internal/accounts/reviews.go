@@ -293,6 +293,8 @@ const reviewAccess = `
  FROM account_reviews r JOIN review_pages q ON q.review=r.id
  JOIN account_projects p ON p.account=r.owner AND p.id=r.project AND p.revision=r.revision
  JOIN accounts a ON a.id=r.owner JOIN accounts b ON b.id=r.recipient
+ JOIN workspace_memberships m ON m.account=r.owner AND m.revoked=0 AND m.role IN ('owner','editor')
+ JOIN workspace_memberships c ON c.account=r.recipient AND c.revoked=0
  WHERE (r.owner=? OR r.recipient=?) AND r.expires>? AND p.document IS NOT NULL`
 
 func (s *service) reviewList(ctx context.Context, account string, now int64) ([]projectsync.ReviewInvitation, error) {
@@ -355,6 +357,8 @@ func (s *service) createReview(ctx context.Context, u identity, session []byte, 
 	var raw []byte
 	var recipient string
 	err = tx.QueryRowContext(ctx, `SELECT p.revision,p.document,a.id FROM account_projects p JOIN accounts a ON a.email=?
+ JOIN workspace_memberships m ON m.account=p.account AND m.revoked=0 AND m.role IN ('owner','editor')
+ JOIN workspace_memberships c ON c.account=a.id AND c.revoked=0
  WHERE p.account=? AND p.id=? AND p.document IS NOT NULL`, in.Recipient, u.AccountID, in.Project).Scan(&out.Revision, &raw, &recipient)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, 404

@@ -29,7 +29,10 @@ type Config struct {
 }
 
 type workspace struct {
-	retrySync bool
+	accessMu  sync.Mutex
+	draft     string
+	rejected  bool
+	role      string
 	transfers *atomic.Bool
 	lease     editorLease
 	session
@@ -58,15 +61,16 @@ func New(c Config) (http.Handler, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	s, err := readSession(dir)
+	record, err := readRecord(dir)
 	if err != nil {
 		return nil, nil, err
 	}
 	client := &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	b := &bridge{config: c, dir: dir, remote: remote{origin, client, c.Commercial}}
-	if err := b.switchTo(s); err != nil {
+	if err := b.switchTo(record.session); err != nil {
 		return nil, nil, err
 	}
+	b.active.role = record.WorkspaceRole
 	return b, b.close, nil
 }
 
@@ -142,11 +146,22 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		"email": s.Email, "device": b.config.Device, "tier": "free",
 		"sandbox": v.Sandbox, "configured": v.Configured, "activated": v.Activated, "needsKey": false,
 	}
-	if b.active.transfers != nil {
-		b.active.retrySync = s.valid() && message != "" && v.DeviceLimit == 0
-		b.active.transfers.Store(v.ProjectSync && s.valid() && s.AccountID == v.AccountID)
-	}
 	out["projectSync"] = v.ProjectSync
+	if s.valid() && b.active.transfers != nil {
+		if v.Workspace.ID == s.AccountID && v.AccountID == s.AccountID && v.Email == s.Email {
+			b.recordMembership(v.Workspace, v.ProjectSync)
+			out["workspace"] = v.Workspace
+		} else {
+			// Cached plans never contain a workspace. Only a known outage
+			// may restore the last role for local drafts and review.
+			if message == "" {
+				b.recordMembership(projectsync.Membership(s.AccountID, "revoked", false), false)
+			}
+			b.active.transfers.Store(false)
+			out["projectSync"] = false
+			out["workspace"] = projectsync.Offline(s.AccountID, b.active.role)
+		}
+	}
 	if v.DeviceLimit > 0 && v.DeviceLimit <= 1000 {
 		out["deviceLimit"] = v.DeviceLimit
 		if s.Token != "" {
@@ -258,15 +273,28 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Session expired. Reload to continue."})
 			return
 		}
-		// A workspace may have started offline. Check service capabilities
-		// without sending project data before replaying previously opted-in edits.
-		if active.retrySync && !active.transfers.Load() && path == "/api/projects" && r.Method == "GET" {
-			v, code := b.remote.status(r.Context(), active.session, "me", nil)
-			active.transfers.Store(code == 200 && v.ProjectSync)
-		}
-		if active.Token != "" && (strings.HasPrefix(path, "/api/project-sync") || strings.HasPrefix(path, "/api/project-sources/")) && !active.transfers.Load() {
-			fail(w, 403)
-			return
+		if active.Token != "" && path != "/api/health" && path != "/api/pack-catalog" {
+			action := projectsync.ResourceAction(r.Method, strings.TrimPrefix(path, "/api/"))
+			if action == "" {
+				http.NotFound(w, r)
+				return
+			}
+			draft := draftID(r)
+			membership, status := b.authorise(r.Context(), action, true, draft)
+			if status != 200 {
+				fail(w, status)
+				return
+			}
+			if draft != "" {
+				w = &draftResponse{ResponseWriter: w, workspace: active, id: draft, remove: r.Method == "DELETE"}
+			}
+			if membership.Disconnected {
+				w.Header().Set("X-Studio-Offline", "true")
+				r = r.WithContext(projectsync.OfflineDraft(r.Context()))
+			}
+			if !membership.Allows("projects.sync") {
+				r = r.WithContext(withoutTransfer(r.Context()))
+			}
 		}
 		active.api.ServeHTTP(w, r)
 		return
@@ -279,7 +307,7 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		v, code := b.remote.status(r.Context(), active.session, "me", nil)
 		// A request can outlive a session while the account service is offline.
-		if !active.Expiry.After(time.Now()) {
+		if active.rejected || !active.Expiry.After(time.Now()) {
 			code = 401
 		}
 		switch code {

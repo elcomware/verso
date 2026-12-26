@@ -122,7 +122,21 @@ func TestScopedReview(t *testing.T) {
 			t.Fatal("prior invitation still present")
 		}
 	}
+	exec("UPDATE workspace_memberships SET role='reviewer' WHERE account=?", bob.AccountID)
 	path := issue()
+	call(bob, "GET", path+"/a/preview", nil, 200)
+	call(bob, "POST", "", input, 403)
+	exec("UPDATE workspace_memberships SET role='reviewer' WHERE account=?", alice.AccountID)
+	call(bob, "GET", path+"/a/preview", nil, 404)
+	exec("UPDATE workspace_memberships SET role='owner' WHERE account=?", alice.AccountID)
+	empty()
+	path = issue()
+	exec("UPDATE workspace_memberships SET revoked=1 WHERE account=?", bob.AccountID)
+	call(bob, "GET", path+"/a/preview", nil, 403)
+	call(alice, "POST", "", input, 404)
+	exec("UPDATE workspace_memberships SET revoked=0,role='owner' WHERE account=?", bob.AccountID)
+	empty()
+	path = issue()
 	if strings.TrimSpace(string(call(eve, "GET", "", nil, 200))) != "[]" {
 		t.Fatal("different recipient")
 	}

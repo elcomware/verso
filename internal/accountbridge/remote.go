@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
 var validID = regexp.MustCompile("^[a-f0-9]{32}$")
@@ -43,6 +44,7 @@ type remote struct {
 }
 
 type result struct {
+	Workspace     projectsync.Workspace    `json:"workspace"`
 	DeviceLimit   int                      `json:"deviceLimit"`
 	DevicesUsed   int                      `json:"devicesUsed"`
 	ProjectSync   bool                     `json:"projectSync"`

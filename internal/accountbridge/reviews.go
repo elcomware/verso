@@ -22,7 +22,7 @@ func (b *bridge) reviews(w http.ResponseWriter, r *http.Request) {
 		fail(w, 401)
 		return
 	}
-	if !a.transfers.Load() {
+	if a.rejected || !a.transfers.Load() || a.role == "reviewer" && r.Method != "GET" {
 		fail(w, 403)
 		return
 	}

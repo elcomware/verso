@@ -23,7 +23,7 @@ func (b *bridge) decisions(s session, connected bool) plans.Source {
 		} else {
 			v, code = b.remote.status(ctx, s, "me", nil)
 		}
-		if code != 200 {
+		if code != 200 || s.Token != "" && (v.Workspace.ID != s.AccountID || !v.Workspace.Allows("jobs.publish")) {
 			return nil
 		}
 		tier := plans.Free

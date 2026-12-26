@@ -65,6 +65,23 @@ func (s store) Thread(ctx context.Context, id string) (core.ReviewThread, error)
 	if thread.Delivery == "" {
 		return thread, core.ErrMissing
 	}
+	// Let a jobs-only reviewer address the displayed page without sending
+	// the source project, its other pages or their individual durations.
+	if thread.Status == core.Awaiting {
+		var start int
+		err = s.db.QueryRowContext(ctx, `SELECT CAST(COALESCE(SUM(ROUND(json_extract(prev.value,'$.duration')*1000)),0) AS INTEGER)
+ FROM deliveries d JOIN delivery_approvals a ON a.delivery=d.id JOIN projects p ON p.id=a.project_id
+ JOIN json_each(CAST(p.document AS TEXT),'$.pages') page ON json_extract(page.value,'$.id')=json_extract(a.body,'$.pageId')
+ LEFT JOIN json_each(CAST(p.document AS TEXT),'$.pages') prev ON prev.key<page.key
+ WHERE d.id=? AND d.status='awaiting' AND a.approved_at IS NULL AND a.invalidated IS NULL
+ AND json_extract(a.body,'$.revision')=p.revision AND json_extract(a.body,'$.fingerprint')=?
+ GROUP BY page.key`, id, thread.Fingerprint).Scan(&start)
+		if err == nil {
+			thread.StartMs = &start
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return thread, err
+		}
+	}
 	return thread, nil
 }
 

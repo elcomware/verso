@@ -225,6 +225,11 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 		t.Fatal("phone did not resume Linux edit")
 	}
 	// A failed connection must leave a locally durable draft, including after restart.
+	if _, err = db.Exec("UPDATE workspace_memberships SET role='editor' WHERE account=(SELECT id FROM accounts WHERE email=?)", email); err != nil {
+		t.Fatal(err)
+	}
+	phone.call("GET", "billing", "", 200)
+	attemptsBefore := attempts.Load()
 	offline.Store(true)
 	v = load(phone)
 	v.Name = "Phone offline"
@@ -234,7 +239,21 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if load(phone).Name != v.Name {
 		t.Fatal("lost offline edit")
 	}
+	if state := decodeSync[projectsync.Info](t, phone.call("GET", "project-sync/post", "", 200)); !state.Enabled || state.State != projectsync.Pending {
+		t.Fatalf("offline restart hid pending editor work: %+v", state)
+	}
+	phone.call("POST", "project-sync/post", "{}", 403)
+	phone.call("POST", "deliveries", "{}", 403)
+	phone.call("PUT", path+"0", "{}", 403)
+	v = load(phone)
+	save(phone, v, "pending")
+	if attempts.Load() != attemptsBefore {
+		t.Fatal("offline editor attempted an upload")
+	}
 	offline.Store(false)
+	if _, err = db.Exec("UPDATE workspace_memberships SET role='owner' WHERE account=(SELECT id FROM accounts WHERE email=?)", email); err != nil {
+		t.Fatal(err)
+	}
 	list(phone, "synced")
 	list(phone, "synced")
 	var replayRev int64
@@ -300,10 +319,19 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if _, err = db.Exec("DELETE FROM sessions WHERE account=(SELECT id FROM accounts WHERE email='other@example.org')"); err != nil {
 		t.Fatal(err)
 	}
+	before := attempts.Load()
 	draft := load(other)
 	draft.Name = "Revoked"
 	save(other, draft, "pending")
-	before := attempts.Load()
+	if before != attempts.Load() {
+		t.Fatal("sent draft after authority rejected the session")
+	}
+	other.call("GET", "projects", "", 403)
+	other.call("GET", "projects/other", "", 403)
+	other.call("PUT", "projects/other", "{}", 403)
+	other.call("DELETE", "projects/post", "", 403)
+	other.call("GET", "kits", "", 403)
+	other.call("GET", "deliveries", "", 403)
 	other.call("PUT", path+"0", wire(t, piece), 403)
 	retry := load(other)
 	retry.Name = "Still private"

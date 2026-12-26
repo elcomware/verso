@@ -1,0 +1,140 @@
+package accountbridge
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/social-studio/internal/projectsync"
+)
+
+// Called with the installation write lock or its active access lock held.
+func (b *bridge) recordMembership(w projectsync.Workspace, cloud bool) {
+	a := b.active
+	// The transport also carries the recipient's approved JPEG previews.
+	a.transfers.Store(cloud && (w.Allows("projects.sync") || w.Allows("reviews.read")))
+	if a.role == w.Role {
+		return
+	}
+	a.role = w.Role
+	if !w.Allows("projects.read") {
+		a.draft = ""
+		b.forget(a.session)
+	}
+	if b.dir == "" {
+		return
+	}
+	if err := storeRecord(b.dir, a.session, a.role); err != nil {
+		// Never let an older, more privileged role survive a failed disk update.
+		_ = storeSession(b.dir, session{})
+	}
+}
+
+// The local path never selects another profile. Check live membership before
+// handling either route family. A role change applies to the next request.
+func (b *bridge) authorise(ctx context.Context, action string, local bool, draft string) (projectsync.Workspace, int) {
+	a := b.active
+	a.accessMu.Lock()
+	defer a.accessMu.Unlock()
+	denied := projectsync.Membership(a.AccountID, "revoked", false)
+	if !a.session.valid() {
+		return denied, 401
+	}
+	var v result
+	status := 401
+	if !a.rejected {
+		v, status = b.remote.call(ctx, "workspace", a.Token, nil)
+	}
+	if !a.session.valid() {
+		return denied, 401
+	}
+	var w projectsync.Workspace
+	switch {
+	case status == 200:
+		if !v.valid(time.Now()) || v.AccountID != a.AccountID || v.Email != a.Email || v.Workspace.ID != a.AccountID {
+			b.recordMembership(denied, false)
+			return denied, 403
+		}
+		w = v.Workspace
+		b.recordMembership(w, v.ProjectSync)
+	case status == 503 && local:
+		w = projectsync.Offline(a.AccountID, a.role)
+		w.Disconnected = true
+	case status == 401:
+		// Lock the session to the last successfully opened local draft. Keep
+		// in-flight edits until bootstrap without sending them to the host.
+		if !a.rejected {
+			a.rejected = true
+			b.forget(a.session)
+			if b.dir != "" {
+				_ = storeSession(b.dir, session{})
+			}
+		}
+		if !local || draft == "" || draft != a.draft || (action != "projects.read" && action != "projects.write") {
+			a.transfers.Store(false)
+			if local {
+				return denied, 403
+			}
+			return denied, 401
+		}
+		w = projectsync.Offline(a.AccountID, a.role)
+	default:
+		if status == 403 {
+			b.recordMembership(denied, false)
+		}
+		return denied, status
+	}
+	if w.Role == "revoked" || action != "" && !w.Allows(action) {
+		return denied, 403
+	}
+	return w, 200
+}
+
+// Preserve just the current device document when a remote session ends.
+// A rejected request or an unsuccessful lookup cannot select another file.
+func draftID(r *http.Request) string {
+	if r.Method != "GET" && r.Method != "PUT" && r.Method != "DELETE" {
+		return ""
+	}
+	id, ok := strings.CutPrefix(r.URL.Path, "/api/projects/")
+	if !ok || !project.ValidID(id) {
+		return ""
+	}
+	return id
+}
+
+type draftResponse struct {
+	http.ResponseWriter
+	workspace   *workspace
+	id          string
+	remove      bool
+	wroteHeader bool
+}
+
+func (w *draftResponse) Write(p []byte) (int, error) {
+	if !w.wroteHeader {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(p)
+}
+func (w *draftResponse) WriteHeader(status int) {
+	if w.wroteHeader {
+		return
+	}
+	w.wroteHeader = true
+	if status >= 200 && status < 300 {
+		a := w.workspace
+		a.accessMu.Lock()
+		if !a.rejected && (a.role == "editor" || a.role == "owner") {
+			if !w.remove {
+				a.draft = w.id
+			} else if a.draft == w.id {
+				a.draft = ""
+			}
+		}
+		a.accessMu.Unlock()
+	}
+	w.ResponseWriter.WriteHeader(status)
+}

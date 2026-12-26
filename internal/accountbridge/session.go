@@ -39,31 +39,44 @@ func originDir(root, origin string) (string, error) {
 
 const stateFile = "device-session.json"
 
+// Retain only the role needed to reopen device-local work while offline.
+// Network-backed operations still require a current authenticated response.
+type sessionRecord struct {
+	session
+	WorkspaceRole string `json:"workspaceRole,omitempty"`
+}
+
 func readSession(dir string) (session, error) {
+	rec, err := readRecord(dir)
+	return rec.session, err
+}
+
+func readRecord(dir string) (sessionRecord, error) {
 	path := filepath.Join(dir, stateFile)
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return session{}, nil
+		return sessionRecord{}, nil
 	}
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 8192 || runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
-		return session{}, errors.New("check the permissions on the private Studio session file")
+		return sessionRecord{}, errors.New("check the permissions on the private Studio session file")
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return session{}, err
+		return sessionRecord{}, err
 	}
 	defer f.Close()
-	var s session
+	var s sessionRecord
 	dec := json.NewDecoder(io.LimitReader(f, 8193))
 	if dec.Decode(&s) != nil || dec.Decode(new(any)) != io.EOF || !s.valid() {
-		return session{}, nil
+		return sessionRecord{}, nil
 	}
 	return s, nil
 }
 
 // Each installation is private to the OS user. Never include the session file
 // in project backups, exports, server logs or account service configuration.
-func storeSession(dir string, s session) error {
+func storeSession(dir string, s session) error { return storeRecord(dir, s, "") }
+func storeRecord(dir string, s session, role string) error {
 	path := filepath.Join(dir, stateFile)
 	if s.Token == "" {
 		err := os.Remove(path)
@@ -77,7 +90,7 @@ func storeSession(dir string, s session) error {
 		return err
 	}
 	defer os.Remove(f.Name())
-	err = json.NewEncoder(f).Encode(s)
+	err = json.NewEncoder(f).Encode(sessionRecord{s, role})
 	if err == nil {
 		err = f.Sync()
 	}

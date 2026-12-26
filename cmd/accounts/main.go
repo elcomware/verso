@@ -127,6 +127,8 @@ func run() error {
 	projectSync := flag.Bool("project-sync", false, "enable the private opt-in project and original media pilot")
 	listen := flag.String("listen", "127.0.0.1:7892", "loopback IP and port")
 	data := flag.String("data", "", "private account database directory")
+	workspaceAccount := flag.String("workspace-account", "", "existing account ID to restrict or reinstate, with -workspace-role")
+	workspaceRole := flag.String("workspace-role", "", "set owner, editor, reviewer or revoked in the private database and exit")
 	flag.Parse()
 	host, _, err := net.SplitHostPort(*listen)
 	if err != nil || !net.ParseIP(host).IsLoopback() {
@@ -141,6 +143,9 @@ func run() error {
 	info, err := os.Lstat(*data)
 	if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 {
 		return errors.New("use a private account directory with mode 0700")
+	}
+	if *workspaceAccount != "" || *workspaceRole != "" {
+		return setWorkspaceRole(*data, *workspaceAccount, *workspaceRole)
 	}
 	mode := os.Getenv("STUDIO_FREEMIUS_SANDBOX")
 	if mode != "" && mode != "true" && mode != "false" {

@@ -122,6 +122,86 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			}
 			call(other, "DELETE", jobs+"/onlyhere", "", 403)
 			call(other, "PUT", one, wire(t, doc), 403)
+			// A new role applies to the same session and generation immediately,
+			// including the original unversioned entry points.
+			change := func(role string, revoked bool) {
+				t.Helper()
+				if _, err := db.Exec("UPDATE workspace_memberships SET role=?,revoked=? WHERE account=?", role, revoked, identity.AccountID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			grant := func(role string) projectsync.Workspace {
+				t.Helper()
+				view := decodeSync[struct{ Workspace projectsync.Workspace }](t, owner.call("GET", "billing", "", 200)).Workspace
+				if view.ID != identity.AccountID || view.Role != role {
+					t.Fatal(view)
+				}
+				if role != "revoked" {
+					current := decodeSync[[]projectsync.Workspace](t, call(owner, "GET", "", "", 200))
+					if len(current) != 1 || wire(t, current[0]) != wire(t, view) {
+						t.Fatal("inconsistent grant")
+					}
+				}
+				return view
+			}
+			if !grant("owner").Allows("projects.delete") {
+				t.Fatal("owner cannot delete")
+			}
+			change("editor", false)
+			editor := grant("editor")
+			if !editor.Allows("projects.write") || editor.Allows("projects.delete") || editor.Allows("jobs.approve") {
+				t.Fatal(editor)
+			}
+			for _, action := range []string{"approve", "withdraw"} {
+				call(owner, "POST", jobs+"/onlyhere/"+action, "{}", 403)
+				owner.call("POST", "deliveries/onlyhere/"+action, "{}", 403)
+			}
+			call(owner, "DELETE", one, "", 403)
+			owner.call("DELETE", "projects/post", "", 403)
+			current := decodeSync[project.Project](t, call(owner, "GET", one, "", 200))
+			current.Name = "Editorial"
+			saved := decodeSync[project.Project](t, call(owner, "PUT", one, wire(t, current), 200))
+			submission := wire(t, map[string]any{"id": "locked", "project": saved.Name, "image": imageURL, "channel": "linkedin", "caption": "Look", "review": map[string]any{"projectId": "post", "pageId": "page", "revision": saved.Revision, "audience": "limited"}})
+			call(owner, "POST", jobs, submission, 200)
+			change("reviewer", false)
+			member := grant("reviewer")
+			if len(member.Actions) != 3 || !member.Allows("jobs.read") || !member.Allows("jobs.comment") || !member.Allows("reviews.read") {
+				t.Fatal(member)
+			}
+			for _, p := range []string{projects, one, one + "/revisions", audio + "0"} {
+				call(owner, "GET", p, "", 403)
+			}
+			for _, p := range []string{"projects", "kits", "media/sources", "project-sync/post", "project-sources/post/audio/0"} {
+				owner.call("GET", p, "", 403)
+			}
+			owner.call("GET", "channels", "", 200)
+			owner.call("GET", "deliveries", "", 200)
+			owner.call("GET", "account/reviews", "", 200)
+			call(owner, "GET", jobs+"/locked/media", "", 200)
+			thread := decodeSync[struct{ Fingerprint string }](t, call(owner, "GET", jobs+"/locked/comments", "", 200))
+			note := wire(t, map[string]any{"id": "note", "fingerprint": thread.Fingerprint, "pageId": "page", "atMs": 0, "locale": "en", "text": "Hold this version"})
+			owner.call("POST", "deliveries/locked/comments", note, 200)
+			if !strings.Contains(call(owner, "GET", jobs+"/locked/comments", "", 200), "Hold this version") {
+				t.Fatal("review note not saved")
+			}
+			call(owner, "POST", jobs, body, 403)
+			owner.call("POST", "deliveries", body, 403)
+			for _, action := range []string{"approve", "withdraw", "replace", "confirm", "handoff", "reconcile"} {
+				call(owner, "POST", jobs+"/locked/"+action, "{}", 403)
+				owner.call("POST", "deliveries/locked/"+action, "{}", 403)
+			}
+			owner.call("DELETE", "deliveries/onlyhere", "", 403)
+			call(owner, "DELETE", jobs+"/onlyhere", "", 403)
+			change("reviewer", true)
+			if len(grant("revoked").Actions) != 0 {
+				t.Fatal("revoked membership still grants actions")
+			}
+			call(owner, "GET", "", "", 403)
+			call(owner, "GET", jobs, "", 403)
+			owner.call("GET", "deliveries", "", 403)
+			owner.call("GET", "account/reviews", "", 403)
+			owner.call("POST", "deliveries/locked/comments", note, 403)
+			change("owner", false)
 			call(owner, "DELETE", jobs+"/onlyhere", "", 200)
 			if _, err = db.Exec("DELETE FROM sessions"); err != nil {
 				t.Fatal(err)

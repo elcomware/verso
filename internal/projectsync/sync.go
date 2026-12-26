@@ -56,6 +56,14 @@ type Service struct {
 	conflicts sync.Map
 }
 
+type offlineDraftKey struct{}
+
+// OfflineDraft preserves local consent and revision information without calling
+// the remote. A disabled pilot or revoked grant must not receive this context.
+func OfflineDraft(ctx context.Context) context.Context {
+	return context.WithValue(ctx, offlineDraftKey{}, true)
+}
+
 func (s *Service) available() bool {
 	capability, ok := s.Remote.(interface{ ProjectSyncEnabled() bool })
 	return !ok || capability.ProjectSyncEnabled()
@@ -74,7 +82,8 @@ func (s *Service) Info(ctx context.Context, id string) (Info, error) {
 		return Info{}, project.ErrMissing
 	}
 	status := LocalOnly
-	if v.Enabled && s.available() {
+	enabled := v.Enabled && (ctx.Value(offlineDraftKey{}) == true || s.available())
+	if enabled {
 		status = Synced
 		if v.Current != v.Local {
 			status = Pending
@@ -83,7 +92,7 @@ func (s *Service) Info(ctx context.Context, id string) (Info, error) {
 			}
 		}
 	}
-	return Info{v.Enabled && s.available(), v.Bytes, status, v.Current}, nil
+	return Info{enabled, v.Bytes, status, v.Current}, nil
 }
 func (s *Service) Set(ctx context.Context, id string, rev int64, enabled bool) (Info, error) {
 	if !project.ValidID(id) || rev < 1 {
@@ -112,6 +121,16 @@ func (s *Service) Sync(ctx context.Context, id string, keepBoth bool) Status {
 	return s.sync(ctx, id, keepBoth)
 }
 func (s *Service) sync(ctx context.Context, id string, keepBoth bool) Status {
+	if ctx.Value(offlineDraftKey{}) == true {
+		if id == "" {
+			return Pending
+		}
+		info, err := s.Info(ctx, id)
+		if err != nil {
+			return Pending
+		}
+		return info.State
+	}
 	if !s.available() {
 		return LocalOnly
 	}

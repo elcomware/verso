@@ -87,7 +87,7 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 			w.WriteHeader(400)
 			return
 		}
-		v := result{AccountID: user, Email: "a@example.org", SessionExpiry: time.Now().Add(time.Hour), Tier: "pro", Configured: true, Activated: true}
+		v := result{Workspace: projectsync.Membership(user, "owner", true), AccountID: user, Email: "a@example.org", SessionExpiry: time.Now().Add(time.Hour), Tier: "pro", Configured: true, Activated: true}
 		switch state.Load() {
 		case 1:
 			v.Tier = "free"
@@ -109,6 +109,12 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 			v.Tier = plans.Ultimate
 		case 10:
 			v.Tier = "unrecognised"
+		case 11:
+			v.Workspace = projectsync.Membership(user, "reviewer", true)
+		case 12:
+			v.Workspace = projectsync.Membership(user, "revoked", true)
+		case 13:
+			v.Workspace = projectsync.Membership(strings.Repeat("b", 32), "owner", true)
 		case 6:
 			w.Header().Set("Location", "/v1/untrusted")
 			w.WriteHeader(307)
@@ -155,7 +161,7 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 			t.Fatalf("wrong entitlement or publishing gate for %s", tc.tier)
 		}
 	}
-	for _, mode := range []int32{1, 2, 3, 5, 6, 10} {
+	for _, mode := range []int32{1, 2, 3, 5, 6, 10, 11, 12, 13} {
 		state.Store(mode)
 		if canPost(t.Context()) {
 			t.Errorf("used stale or invalid Pro access, mode %d", mode)

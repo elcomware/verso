@@ -132,7 +132,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p, v, err := s.snapshot(ctx, 0)
 		reply(map[string]any{"matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
 		return
-	case "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
+	case "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:
 		if !projectRoute && !reviewRoute {
 			fail(404, "Unknown account route.")
@@ -147,6 +147,25 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		reply(nil, err)
 		return
+	}
+	if projectRoute || reviewRoute || route == "GET /v1/workspace" || route == "GET /v1/collection" || route == "GET /v1/legacy-marks" {
+		membership, err := s.membership(ctx, u.AccountID)
+		if err != nil {
+			fail(503, "Workspace unavailable.")
+			return
+		}
+		if route == "GET /v1/workspace" {
+			reply(status{identity: u, Tier: "free", ProjectSync: s.projectSync, Workspace: membership}, nil)
+			return
+		}
+		action := "projects.read"
+		if projectRoute || reviewRoute {
+			action = cloudAction(r.Method, r.URL.Path)
+		}
+		if !membership.Allows(action) {
+			fail(403, "Workspace action unavailable.")
+			return
+		}
 	}
 	if r.URL.Path == "/v1/collection" {
 		s.collection(w, r, u)

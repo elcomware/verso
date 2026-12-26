@@ -1,0 +1,126 @@
+package projectsync
+
+import (
+	"slices"
+	"strings"
+)
+
+// Workspace scopes one installation profile. Sharing a review never makes
+// its recipient a member of the creator's workspace.
+type Workspace struct {
+	// Disconnected is set by the local bridge only on a temporary outage.
+	Disconnected bool     `json:"-"`
+	ID           string   `json:"id"`
+	Role         string   `json:"role"`
+	Resources    []string `json:"resources"`
+	Actions      []string `json:"actions"`
+}
+
+func (w Workspace) Allows(action string) bool { return slices.Contains(w.Actions, action) }
+func Membership(id, role string, cloud bool) Workspace {
+	w := Workspace{ID: id, Role: role, Resources: []string{}, Actions: []string{}}
+	add := func(values ...string) { w.Actions = append(w.Actions, values...) }
+	switch role {
+	case "owner", "editor":
+		w.Resources = append(w.Resources, "projects", "jobs")
+		add("projects.read", "projects.write", "jobs.read", "jobs.write", "jobs.comment", "jobs.cancel", "jobs.publish")
+		if role == "owner" {
+			add("projects.delete", "jobs.approve")
+		}
+		if cloud {
+			w.Resources = append(w.Resources, "revisions", "assets")
+			add("projects.sync", "revisions.read", "assets.read", "assets.write", "reviews.read", "reviews.share")
+		}
+	case "reviewer":
+		w.Resources = append(w.Resources, "jobs")
+		add("jobs.read", "jobs.comment")
+		if cloud {
+			add("reviews.read")
+		}
+	default:
+		w.Role = "revoked"
+	}
+	return w
+}
+
+// A network interruption may leave account-bound local drafts and local
+// approval available. It never permits uploading or dispatching a job.
+func Offline(id, role string) Workspace {
+	w := Membership(id, role, false)
+	w.Actions = slices.DeleteFunc(w.Actions, func(action string) bool { return action == "jobs.publish" || action == "jobs.write" })
+	return w
+}
+
+// ResourceAction is shared by the versioned installation API and its older
+// aliases. The account service separately verifies every cloud operation.
+func ResourceAction(method, target string) string {
+	p := strings.Split(target, "/")
+	get := method == "GET" || method == "HEAD"
+	post := method == "POST"
+	switch p[0] {
+	case "projects":
+		if get {
+			return "projects.read"
+		}
+		if method == "PUT" {
+			return "projects.write"
+		}
+		if method == "DELETE" {
+			return "projects.delete"
+		}
+	case "project-sync":
+		// This read reports only device state, including pending offline edits.
+		if method == "GET" && len(p) == 2 && p[1] != "" {
+			return "projects.read"
+		}
+		if len(p) > 2 && p[2] == "versions" && get {
+			return "revisions.read"
+		}
+		if get || post {
+			return "projects.sync"
+		}
+	case "project-sources":
+		if get {
+			return "assets.read"
+		}
+		if method == "PUT" {
+			return "assets.write"
+		}
+	case "kits", "media":
+		if get {
+			return "projects.read"
+		}
+		if post || method == "PUT" {
+			return "projects.write"
+		}
+	case "channels":
+		if get {
+			return "jobs.read"
+		}
+	case "deliveries":
+		if get {
+			return "jobs.read"
+		}
+		if method == "DELETE" && len(p) == 2 {
+			return "jobs.cancel"
+		}
+		if post {
+			if len(p) == 1 {
+				return "jobs.write"
+			}
+			if len(p) == 3 {
+				switch p[2] {
+				case "comments":
+					return "jobs.comment"
+				case "replace":
+					return "jobs.write"
+				case "withdraw", "approve":
+					return "jobs.approve"
+				case "handoff", "confirm", "reconcile":
+					return "jobs.publish"
+				}
+			}
+		}
+	}
+	return ""
+}

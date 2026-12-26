@@ -43,27 +43,21 @@ func (b *bridge) workspaceAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// The explicit workspace contract requires a fresh membership check.
-	// Ordinary offline edits stay on the installation's existing local API.
-	account, status := b.remote.status(r.Context(), active.session, "me", nil)
-	if status != 200 {
-		if status == 401 || status == 403 {
-			active.transfers.Store(false)
+	action := ""
+	if !list {
+		action = projectsync.ResourceAction(r.Method, target)
+		if action == "" {
+			http.NotFound(w, r)
+			return
 		}
+	}
+	membership, status := b.authorise(r.Context(), action, false, "")
+	if status != 200 {
 		fail(w, status)
 		return
 	}
-	active.transfers.Store(account.ProjectSync)
 	if list {
-		resources := []string{"projects", "jobs"}
-		if account.ProjectSync {
-			resources = append(resources, "revisions", "assets")
-		}
-		reply(w, 200, []map[string]any{{"id": active.AccountID, "role": "owner", "resources": resources}})
-		return
-	}
-	if !account.ProjectSync && (strings.HasPrefix(target, "project-sync/") || strings.HasPrefix(target, "project-sources/")) {
-		fail(w, 403)
+		reply(w, 200, []projectsync.Workspace{membership})
 		return
 	}
 	forwarded := r.Clone(r.Context())

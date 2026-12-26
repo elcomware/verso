@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
 type Sender interface {
@@ -75,6 +76,7 @@ type identity struct {
 	SessionExpiresAt time.Time `json:"sessionExpiresAt"`
 }
 type status struct {
+	Workspace   projectsync.Workspace    `json:"workspace"`
 	DeviceLimit int                      `json:"deviceLimit"`
 	DevicesUsed int                      `json:"devicesUsed"`
 	ProjectSync bool                     `json:"projectSync"`
@@ -139,6 +141,9 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
   document BLOB, PRIMARY KEY(account,id));
  CREATE TABLE IF NOT EXISTS grants(scope TEXT NOT NULL, account TEXT NOT NULL REFERENCES accounts(id), reference TEXT NOT NULL, PRIMARY KEY(scope,account), UNIQUE(scope,reference));` + sourceSchema + revisionSchema + reviewSchema)
 	if err != nil {
+		return nil, err
+	}
+	if err := initMemberships(db); err != nil {
 		return nil, err
 	}
 	if err := migrateSources(db); err != nil {
@@ -285,6 +290,10 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 		return status{}, loadErr
 	}
 	st := status{identity: u, Tier: plans.Free, Version: version, Matrix: policy.Matrix, Owner: u.AccountID != "" && u.AccountID == s.owner}
+	st.Workspace, loadErr = s.membership(ctx, u.AccountID)
+	if loadErr != nil {
+		return status{}, loadErr
+	}
 	st.ProjectSync = s.projectSync
 	st.DeviceLimit = s.deviceLimit
 	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sessions WHERE account=? AND until>?", u.AccountID, s.now().Unix()).Scan(&st.DevicesUsed); err != nil {

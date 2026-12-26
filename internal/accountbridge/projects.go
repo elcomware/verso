@@ -39,12 +39,20 @@ func (c projectClient) revoked(resp *http.Response) bool {
 
 var unavailable = errors.New("account projects unavailable")
 
+// Project saves can initiate sync after writing to the device. An offline
+// grant may complete that local write only, even if the transport recovers.
+type localDraftOnly struct{}
+
+func withoutTransfer(ctx context.Context) context.Context {
+	return context.WithValue(ctx, localDraftOnly{}, true)
+}
+
 func (c projectClient) request(ctx context.Context, method, id string, expected int64, doc *project.Project, dst any) error {
 	return c.fetchProject(ctx, method, id, expected, doc, dst, "")
 }
 
 func (c projectClient) fetchProject(ctx context.Context, method, id string, expected int64, doc *project.Project, dst any, suffix string) error {
-	if !c.enabled.Load() || !c.Expiry.After(time.Now()) {
+	if ctx.Value(localDraftOnly{}) == true || !c.enabled.Load() || !c.Expiry.After(time.Now()) {
 		return unavailable
 	}
 	path := c.origin + "/v1/projects"

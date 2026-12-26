@@ -7,6 +7,7 @@ export function policy(
   annual?: Record<string, import('./pro/PackOffers').Annual>,
   fr = false,
   purchases?: Record<string, string>,
+  signedIn = false,
 ) {
   const base = matrix
   const owned = Object.entries(purchases ?? {}).filter(
@@ -36,6 +37,7 @@ export function policy(
     base,
     owned: Object.fromEntries(owned),
     annual,
+    signedIn,
     fr,
     matrix,
     enabled,

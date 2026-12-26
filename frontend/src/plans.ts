@@ -37,3 +37,22 @@ export const benefits: Record<Plan, { purpose: string; features: string[] }> = {
     features: ['Everything in Max', 'All built-in industry packs', 'Automatic posting to connected accounts'],
   },
 }
+
+export const frenchBenefits: typeof benefits = {
+  Free: {
+    purpose: 'Créer vos publications du quotidien',
+    features: ['Modèles gratuits et recherche d’images', 'Jusqu’à 5 pages par création', 'Export d’images et partage manuel'],
+  },
+  Mini: {
+    purpose: 'Composer des carrousels plus longs',
+    features: ['Tout ce qui est inclus dans Free', 'Packs sectoriels Mini', 'Jusqu’à 20 pages avec export PDF et ZIP'],
+  },
+  Max: {
+    purpose: 'Animer vos créations',
+    features: ['Tout ce qui est inclus dans Mini', 'Collections de modèles Max', 'Export MP4 sur les appareils compatibles'],
+  },
+  Ultimate: {
+    purpose: 'Programmer vos campagnes',
+    features: ['Tout ce qui est inclus dans Max', 'Tous les packs sectoriels intégrés', 'Publication automatique sur les comptes connectés'],
+  },
+}

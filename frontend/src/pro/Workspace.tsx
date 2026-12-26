@@ -2,7 +2,7 @@ import {usePolicy} from '../Policy'
 import './creation.css'
 import { FilmStarters } from './FilmStarters'
 import { PlanList } from '../PlanList'
-import { benefits, type Plan } from '../plans'
+import { benefits, frenchBenefits, type Plan } from '../plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ChevronDown,
@@ -380,8 +380,8 @@ export function Workspace(x: WorkProps) {
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
-      <button className="show-plans" type="button" onClick={x.account} aria-label="View plans">
-        {!portable && <Layers2 aria-hidden size={15} />} Plans
+      <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
+        {!portable && <Layers2 aria-hidden size={15} />} {rights.fr ? 'Offres' : 'Plans'}
       </button>
       {!portable && (
         <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
@@ -615,10 +615,12 @@ const initialFolders = ['Maison Ora', 'Atelier Forma', 'Field Notes', 'Aural Stu
 }))
 const sorts = ['Last edited', 'Oldest first', 'Name A–Z', 'Name Z–A']
 function Tabs({
+  labels,
   tabs,
   value,
   select,
 }: {
+  labels?: Record<string, string>
   tabs: string[]
   value: string
   select: (tab: string) => void
@@ -626,8 +628,8 @@ function Tabs({
   return (
     <div className="s-tabs">
       {tabs.map((tab) => (
-        <button key={tab} className={value === tab ? 'sel' : ''} onClick={() => select(tab)}>
-          {tab}
+        <button key={tab} aria-pressed={value === tab} className={value === tab ? 'sel' : ''} onClick={() => select(tab)}>
+          {labels?.[tab] ?? tab}
         </button>
       ))}
     </div>
@@ -1174,8 +1176,20 @@ function Settings({
     [busy, B] = useState(false)
   const currentRights=usePolicy()
   const status = x.accountStatus
-  const access = x.currentPlan + (x.previewPlan ? ' preview' : ' plan')
-  const accountLabel = status.signedIn ? 'Manage account' : 'Sign in'
+  const { fr, rules, pages } = currentRights
+  const access = fr
+    ? (x.previewPlan ? 'Aperçu de ' : 'Offre ') + x.currentPlan
+    : x.currentPlan + (x.previewPlan ? ' preview' : ' plan')
+  const accountLabel = status.signedIn
+    ? fr ? 'Gérer le compte' : 'Manage account'
+    : fr ? 'Se connecter' : 'Sign in'
+  const allowances = rules
+    ? [
+        pages + (fr ? ' pages par création' : ' pages per design'),
+        ...(status.projectSync ? [rules.projects + (fr ? ' projets synchronisés' : ' synced projects')] : []),
+        rules.queue + (fr ? ' envois en attente' : ' pending deliveries'),
+      ].join(' · ')
+    : (fr ? frenchBenefits : benefits)[x.currentPlan].features.join(' · ')
   useEffect(() => T(initialTab), [initialTab])
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
   const file = useRef<HTMLInputElement>(null)
@@ -1244,8 +1258,13 @@ function Settings({
   )
   return (
     <div className="ws-settings">
-      <h1>Settings</h1>
-      <Tabs tabs={['Workspace', 'Account', 'Preferences', 'Publishing']} value={tab} select={T} />
+      <h1>{fr ? 'Paramètres' : 'Settings'}</h1>
+      <Tabs
+        tabs={['Workspace', 'Account', 'Preferences', 'Publishing']}
+        labels={fr ? { Workspace: 'Espace de travail', Account: 'Compte', Preferences: 'Préférences', Publishing: 'Publication' } : undefined}
+        value={tab}
+        select={T}
+      />
       {tab === 'Workspace' && (
         <div className="ws-account">
           <div className="ws-pane">
@@ -1297,7 +1316,7 @@ function Settings({
               Renaming your workspace keeps your designs in place and leaves your profile unchanged.
             </p>
             <button className="sb" onClick={() => T('Account')}>
-              <UserRound /> Profile and plan
+              <UserRound /> {fr ? 'Profil et abonnement' : 'Profile and plan'}
             </button>
           </aside>
         </div>
@@ -1306,32 +1325,32 @@ function Settings({
         <>
           <div className="ws-account">
             <div>
-              <h2>Profile</h2>
+              <h2>{fr ? 'Profil' : 'Profile'}</h2>
               <div className="sx ws-identity">
                 <b>{picture}</b>
                 <span>
-                  <strong>{username.trim() || 'Your profile'}</strong>
-                  <small>{status.email || 'Local profile'}</small>
+                  <strong>{username.trim() || (fr ? 'Votre profil' : 'Your profile')}</strong>
+                  <small>{status.email || (fr ? 'Profil local' : 'Local profile')}</small>
                 </span>
                 <button className="sb" onClick={() => edit(true)}>
                   <Pencil size={17} />
-                  Edit profile
+                  {fr ? 'Modifier le profil' : 'Edit profile'}
                 </button>
               </div>
               <hr />
-              <h2>Sign-in</h2>
+              <h2>{fr ? 'Connexion' : 'Sign-in'}</h2>
               <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
                 {status.signedIn
                   ? status.projectSync
-                    ? 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project.'
-                    : 'Sign in with your purchase email to restore your plan on another device. Transfer projects separately.'
+                    ? (fr ? 'Votre abonnement est lié à ce compte. Pour travailler sur un autre appareil, ouvrez le titre du projet et activez sa synchronisation.' : 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project.')
+                    : (fr ? 'Sur un autre appareil, connectez-vous avec votre adresse de facturation pour retrouver votre abonnement. Transférez les projets séparément.' : 'Sign in with your purchase email to restore your plan on another device. Transfer projects separately.')
                   : status.accountEnabled
-                    ? 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.'
-                    : 'This installation uses a local profile. You can work without signing in.'}
+                    ? (fr ? 'Connectez-vous pour utiliser votre abonnement. Vos projets invités réapparaissent à la déconnexion.' : 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.')
+                    : (fr ? 'Ce profil est local. Vous pouvez travailler sans vous connecter.' : 'This installation uses a local profile. You can work without signing in.')}
               </p>
               {(status.accountEnabled || status.editableServer) && (
                 <button className="sb" onClick={x.account}>
-                  <UserRound /> {status.accountEnabled ? accountLabel : 'Connect account server'}
+                  <UserRound /> {status.accountEnabled ? accountLabel : fr ? 'Configurer le serveur de comptes' : 'Connect account server'}
                 </button>
               )}
             </div>
@@ -1339,16 +1358,16 @@ function Settings({
               <h2>{access}</h2>
               <p>
                 {x.previewPlan
-                  ? 'Try each plan for this session, without a purchase. You can switch back at any time.'
-                  : currentRights.rules ? currentRights.pages+' pages per design · '+currentRights.rules.projects+' synced projects · '+currentRights.rules.queue+' pending deliveries' : benefits[x.currentPlan].features.join(' · ')}
+                  ? (fr ? 'Essayez les offres sans achat pendant cette session. Vous pouvez revenir à votre offre à tout moment.' : 'Try each plan for this session, without a purchase. You can switch back at any time.')
+                  : allowances}
               </p>
               <button className="sb" onClick={x.account}>
-                <CreditCard /> Plan details
+                <CreditCard /> {fr ? 'Détails de l’offre' : 'Plan details'}
               </button>
             </aside>
           </div>
           <div className="sx ws-title">
-            <h2>Compare plans</h2>
+            <h2>{fr ? 'Comparer les offres' : 'Compare plans'}</h2>
           </div>
           <PlanList current={x.currentPlan} preview={x.previewPlan} />
         </>

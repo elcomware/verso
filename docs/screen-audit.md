@@ -10,6 +10,12 @@ The private fixture opens all three paid plan reviews and an individual pack. It
 
 Escape previously dismissed both the terms and the underlying account. The terms dialog now handles its own dismissal and returns focus to the plan. A separate scroll area keeps the total and checkout action visible when landscape height is limited. Pack and plan terms share the same layout. The fixture covers masked key submission, clearing the key, restoration of an individual pack on Free and timed withdrawal. It also rejects an altered destination and checks that mobile hides the action. Physical touch, assistive technology, real checkout and a complete translation review are pending.
 
+### Account language and private access
+
+The account selector follows the current design by default. Choosing English or French saves a device preference for the account, plan comparison and purchase terms. It leaves the creation language and project content alone. A 320 × 640 Chromium touch fixture switched with a partially completed email form, reloaded the preference and exercised a simulated fourth-device refusal in French. It checked the rejected code was cleared, the email form reopened and the stale error disappeared. The comparison omits synced project limits when transfer is disabled. Other workspace screens and the owner administration still need language review.
+
+The guest Pack store previously requested an unavailable private catalogue. The guest store test now fails if that request occurs. The account service continues to enforce access for signed-in profiles. The private archive test exercised denial, grant, installation, offline reopening and connected revocation. The client bundle scan used synthetic marks for the legacy project checks.
+
 ## Interaction decisions
 
 One workspace owns the current design. Start a project in **New design**, choose a destination independently, then use Canvas for composition or Video for timing. Both editors share project history and file actions. A label needs a separate affordance when touching it could change modes or open a file.

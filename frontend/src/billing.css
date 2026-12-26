@@ -137,3 +137,22 @@ dialog.billing[open] {
 .billing .server-settings input[type='url'] {
   font-size: 16px;
 }
+.billing .account-language {
+  margin-left: auto;
+  width: auto;
+  min-width: 0;
+  max-width: 42%;
+  min-height: 40px;
+  border: 1px solid #c9d1cd;
+  border-radius: 6px;
+  color: #233a32;
+  background: white;
+  font-size: 13px;
+  padding: 4px;
+}
+.billing .section > button { flex: none; }
+.billing .section > h2 { line-height: 1.2; }
+@media (max-width: 460px) {
+  .billing .section > h2 { font-size: 16px; }
+  .billing .account-language { min-height: 44px; font-size: 12px; }
+}

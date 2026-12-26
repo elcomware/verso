@@ -71,6 +71,8 @@ try {
         annualMode: true,
         redeem: ['mini', 'max', 'ultimate', 'pack.Product pulse'],
         accountId: 'a'.repeat(32),
+        deviceLimit: 3,
+        devicesUsed: 2,
         signedIn: true,
         email: 'creator@example.test',
         tier: 'free',
@@ -213,11 +215,66 @@ try {
   await page.goto(app + '/?fr=1#canvas')
   await page.locator('.pe-lang select').selectOption('fr')
   await page.evaluate(() => (location.hash = 'settings'))
-  await settings.getByRole('button', { name: 'Account', exact: true }).click()
-  await settings.getByRole('button', { name: 'Manage account' }).click()
+  await settings.getByRole('button', { name: 'Compte', exact: true }).click()
+  await settings.getByRole('button', { name: 'Gérer le compte' }).click()
   await page.getByLabel('Offre annuelle').waitFor()
+  const french = page.getByRole('dialog', { name: 'Offre Studio', exact: true })
+  await french.getByText('Appareils connectés · 2 / 3').waitFor()
+  await french.getByRole('button', { name: 'Déconnecter les autres appareils' }).click()
+  await french.getByRole('button', { name: 'Annuler' }).click()
+  await french.getByText('Créer vos publications du quotidien').waitFor()
   await keyboardReview(true)
+  await french.getByTitle('Fermer les offres').click()
+  const guest = {
+    accountEnabled: true,
+    signedIn: false,
+    tier: 'free',
+    configured: true,
+    sandbox: true,
+    device,
+  }
+  await page.route('**/api/account/request', (route) =>
+    route.fulfill({ headers: { 'X-Studio-Workspace': 'fixture' }, json: guest }),
+  )
+  await page.route('**/api/account/verify', (route) =>
+    route.fulfill({
+      status: 423,
+      json: { error: 'All device slots are in use. Sign out on another device and request a new code.' },
+    }),
+  )
+  const signedOut = (route) =>
+    route.fulfill({ headers: { 'X-Studio-Workspace': 'fixture' }, json: guest })
+  await page.route('**/api/billing', signedOut)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(app + '/?guest=1#settings')
+  await page.getByRole('button', { name: /^(View plans|Voir les offres)$/ }).tap()
+  const language = page.locator('.billing .account-language')
+  await language.selectOption('en')
+  await page.getByLabel('Account email').fill('creator@example.test')
+  await page.getByLabel('Account and plan language').selectOption('fr')
+  assert.equal(await french.getByLabel('Adresse e-mail du compte').inputValue(), 'creator@example.test')
+  await page.reload()
+  await settings.getByRole('button', { name: 'Compte', exact: true }).tap()
+  await settings.getByRole('button', { name: 'Se connecter', exact: true }).tap()
+  await french.getByLabel('Adresse e-mail du compte').fill('creator@example.test')
+  await french.getByRole('button', { name: 'Envoyer le code de connexion' }).tap()
+  const code = french.getByLabel('Code à 8 chiffres')
+  await code.fill('12345678')
+  await french.getByRole('button', { name: 'Se connecter', exact: true }).tap()
+  await french
+    .getByRole('alert')
+    .filter({ hasText: /Limite d’appareils/ })
+    .waitFor()
+  assert.equal(await code.inputValue(), '')
+  await page.screenshot({ path: out + '/fr-sign-in.png' })
+  assert.ok(await french.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+  await french.getByRole('button', { name: 'Changer d’adresse ou renvoyer le code' }).tap()
+  await french.getByLabel('Adresse e-mail du compte').waitFor()
+  assert.equal(await french.getByRole('alert').count(), 0)
+  await french.getByLabel('Langue du compte et des offres').selectOption('auto')
+  await page.unroute('**/api/billing', signedOut)
   assert.equal(clicks.length, 4)
+  await page.setViewportSize({ width: 1280, height: 720 })
   invalidQuota = true
   await page.goto(app + '/?badQuantity=1#canvas')
   await page.locator('.pe-lang select').selectOption('en')

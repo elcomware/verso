@@ -153,8 +153,17 @@ function Studio() {
     access.explain(reason)
     show('plan')
   }
-  const rights=policy(access.current,access.status.matrix,
-    access.status.signedIn && access.status.sandbox && !/^(android|ios)$/i.test(access.status.device ?? '') ? access.status.annual : undefined, p.locale === 'fr', access.status.packs)
+  const accountLanguage = access.language === 'auto' ? p.locale : access.language
+  const rights = policy(
+    access.current,
+    access.status.matrix,
+    access.status.signedIn && access.status.sandbox && !/^(android|ios)$/i.test(access.status.device ?? '')
+      ? access.status.annual
+      : undefined,
+    accountLanguage === 'fr',
+    access.status.packs,
+    access.status.signedIn,
+  )
   const restricted = (format:string)=>!rights.exportable(format,p.pages.length)
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),

@@ -1,7 +1,7 @@
 import { AnnualButton } from './pro/PackOffers'
 import { usePolicy } from './Policy'
 import { Check, FileImage, GalleryHorizontalEnd, Clapperboard, CalendarClock } from 'lucide-react'
-import { benefits, plans, type Plan } from './plans'
+import { benefits, frenchBenefits, plans, type Plan } from './plans'
 import './plans.css'
 
 const symbols = {
@@ -25,6 +25,7 @@ export function PlanList({ current, preview, compact = false }: Props) {
       {plans.map((name) => {
         const Icon = symbols[name]
         const row = matrix?.[name.toLowerCase()]
+        const fallback = (fr ? frenchBenefits : benefits)[name]
         const features = row
           ? [
               row.pages + (fr ? ' pages par création' : ' pages per design'),
@@ -50,7 +51,7 @@ export function PlanList({ current, preview, compact = false }: Props) {
                       ? 'Export uniquement'
                       : 'Export only',
             ]
-          : benefits[name].features
+          : fallback.features
         const active = name === current
         return (
           <article key={name} data-active={active}>
@@ -63,7 +64,7 @@ export function PlanList({ current, preview, compact = false }: Props) {
                 </b>
               )}
             </header>
-            {!row && <p>{benefits[name].purpose}</p>}
+            {!row && <p>{fallback.purpose}</p>}
             <ul>
               {features.map((line) => (
                 <li key={line}>
@@ -80,7 +81,7 @@ export function PlanList({ current, preview, compact = false }: Props) {
                 aria-pressed={active}
                 disabled={active}
               >
-                {active ? 'Testing ' : 'Preview '}
+                {fr ? (active ? 'En essai · ' : 'Essayer ') : active ? 'Testing ' : 'Preview '}
                 {name}
               </button>
             )}

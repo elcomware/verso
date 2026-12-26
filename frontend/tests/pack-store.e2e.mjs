@@ -9,6 +9,9 @@ await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true })
 const errors = []
+page.on('request', (r) => {
+  if (new URL(r.url()).pathname === '/api/account/collection') errors.push('Guest requested private catalogue')
+})
 page.on('pageerror', (e) => errors.push(e.message))
 page.setDefaultTimeout(8500)
 const btn = (name) => page.getByRole('button', { name, exact: true }).first()

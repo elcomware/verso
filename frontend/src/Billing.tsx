@@ -34,14 +34,90 @@ type Status = {
   expiresAt?: string
   error?: string
 }
+const messagesFR = new Map([
+  ['Check the account details and try again.', 'Vérifiez les informations du compte et réessayez.'],
+  ['Sign in again or request a new code.', 'Reconnectez-vous ou demandez un nouveau code.'],
+  ['This action is unavailable on this device.', 'Cette action est indisponible sur cet appareil.'],
+  ['Check the current account and subscription link.', 'Vérifiez le compte et l’abonnement associé.'],
+  ['Check your key, plan and billing email.', 'Vérifiez la clé, l’offre et l’adresse de facturation.'],
+  [
+    'All device slots are in use. Sign out on another device and request a new code.',
+    'Limite d’appareils atteinte. Déconnectez un autre appareil et demandez un nouveau code.',
+  ],
+  ['Please wait before trying again.', 'Patientez avant de réessayer.'],
+  ['Could not open your private workspace.', 'Impossible d’ouvrir votre espace privé.'],
+  [
+    'Account service unavailable. Try again shortly.',
+    'Service de comptes indisponible. Réessayez dans quelques instants.',
+  ],
+  ['The linked subscription is no longer active.', 'L’abonnement associé a expiré ou a été désactivé.'],
+  [
+    'Sign in again to open your account workspace.',
+    'Reconnectez-vous pour ouvrir votre espace de travail.',
+  ],
+  [
+    'Offline. Temporary editing access ends at the displayed expiry.',
+    'Hors ligne. L’accès temporaire à l’éditeur prend fin à la date indiquée.',
+  ],
+  [
+    'Could not check your subscription. Paid features are paused.',
+    'Vérification impossible. Les fonctions payantes sont suspendues.',
+  ],
+  [
+    'Could not save this project. Resolve the save error before changing accounts.',
+    'Enregistrement impossible. Corrigez l’erreur avant de changer de compte.',
+  ],
+  ['Plan information is unavailable. Try again.', 'Offre indisponible. Réessayez.'],
+  [
+    'Could not reach Studio. Check your connection and try again.',
+    'Studio est inaccessible. Vérifiez votre connexion et réessayez.',
+  ],
+  [
+    'Could not sync. Check your account and connection.',
+    'Synchronisation impossible. Vérifiez votre compte et votre connexion.',
+  ],
+  [
+    'Use a trusted HTTPS address without a path, credentials or query.',
+    'Utilisez une adresse HTTPS de confiance sans chemin, identifiants ni paramètres.',
+  ],
+  [
+    'Another device is editing this project. Try again to keep both versions.',
+    'Un autre appareil modifie ce projet. Réessayez pour conserver les deux versions.',
+  ],
+  [
+    'Sync pending. Your local projects are safe. Retry when connected.',
+    'Synchronisation en attente. Vos projets locaux sont conservés. Réessayez une fois connecté.',
+  ],
+  ['Could not save the server setting.', 'Impossible d’enregistrer le serveur.'],
+  ['Could not complete the request. Try again.', 'Échec de la demande. Réessayez.'],
+])
 const free: Status = { tier: 'free', configured: false }
 type Action = '' | 'activate' | 'deactivate' | 'request' | 'verify' | 'logout'
 type Save = () => Promise<void>
+// Keep sign-in and purchases readable before a profile loads and after logout.
+// This device preference contains no account data and never edits a design.
+const languageKey = 'social-studio.account-language'
 export function useAccess() {
+  const [language, setLanguage] = useState(() => {
+    try {
+      const value = localStorage.getItem(languageKey)
+      if (value === 'fr' || value === 'en') return value
+    } catch {}
+    return 'auto'
+  })
+  function changeLanguage(value: string) {
+    if (!['auto', 'en', 'fr'].includes(value)) return
+    setLanguage(value)
+    try {
+      if (value === 'auto') localStorage.removeItem(languageKey)
+      else localStorage.setItem(languageKey, value)
+    } catch {}
+  }
   const [status, set] = useState<Status>(free)
   const [trial, setTrial] = useState<Plan>('Ultimate')
   const [pending, wait] = useState(false)
   const [reason, explain] = useState('')
+  const clearError = () => set((prev) => ({ ...prev, error: undefined }))
   const running = useRef(false)
   async function check(action: Action = '', fields: Record<string, string> = {}, save?: Save) {
     if (running.current) return false
@@ -171,16 +247,34 @@ export function useAccess() {
       ? 'Free'
       : planName(status.tier)
   const label = preview ? current + ' preview' : current
-  return { current, preview, status, check, pending, label, reason, explain }
+  return {
+    current,
+    preview,
+    status,
+    check,
+    pending,
+    label,
+    reason,
+    explain,
+    language,
+    changeLanguage,
+    clearError,
+  }
 }
 type Access = ReturnType<typeof useAccess>
 export function PlanButton({ access, open }: { access: Access; open: () => void }) {
-  const label = access.status.accountEnabled && !access.status.signedIn ? 'Sign in' : access.label
+  const { fr } = usePolicy()
+  const label =
+    access.status.accountEnabled && !access.status.signedIn
+      ? fr
+        ? 'Se connecter'
+        : 'Sign in'
+      : access.label
   return (
     <button
       className="plan-button"
-      title="Studio plan"
-      aria-label={'Studio plan · ' + label}
+      title={fr ? 'Offre Studio' : 'Studio plan'}
+      aria-label={(fr ? 'Offre Studio · ' : 'Studio plan · ') + label}
       onClick={open}
     >
       <BadgeCheck />
@@ -194,6 +288,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const [key, write] = useState('')
   const [offer, choose] = useState('')
   const { fr, owned } = usePolicy()
+  const display = (text: string) => (fr ? (messagesFR.get(text) ?? text) : text)
+  const date = (value: string) => new Date(value).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')
   const eligible = (s.redeem ?? [])
     .filter((k) => !owned[k] && (!s.activated || k.startsWith('pack.')))
     .sort()
@@ -276,27 +372,58 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
     <dialog
       ref={dialog}
       className="dialog billing"
-      aria-label="Studio plan"
+      lang={fr ? 'fr' : 'en'}
+      aria-label={fr ? 'Offre Studio' : 'Studio plan'}
       onCancel={(e) => {
         e.preventDefault()
         if (!pending && !busy) close()
       }}
     >
       <div className="section">
-        <h2>{s.accountEnabled ? (fr ? 'Compte et abonnement' : 'Account and plan') : 'Studio plan'}</h2>
-        <button disabled={pending || busy} title="Close plan" onClick={close}>
+        <h2>
+          {s.accountEnabled
+            ? fr
+              ? 'Compte et offre'
+              : 'Account and plan'
+            : fr
+              ? 'Offre Studio'
+              : 'Studio plan'}
+        </h2>
+        <select
+          className="account-language"
+          aria-label={fr ? 'Langue du compte et des offres' : 'Account and plan language'}
+          value={access.language}
+          onChange={(e) => access.changeLanguage(e.target.value)}
+        >
+          <option value="auto">{fr ? 'Selon la création' : 'Match design'}</option>
+          <option value="en" lang="en">
+            English
+          </option>
+          <option value="fr" lang="fr">
+            Français
+          </option>
+        </select>
+        <button
+          disabled={pending || busy}
+          title={fr ? 'Fermer les offres' : 'Close plan'}
+          onClick={close}
+        >
           <X />
         </button>
       </div>
       <div className="plan-current">
         <BadgeCheck />
-        <strong>{label}</strong>
-        {s.configured && s.sandbox && <b>Sandbox</b>}
-        {s.expiresAt && <span>Until {new Date(s.expiresAt).toLocaleDateString()}</span>}
+        <strong>{fr && access.preview ? 'Aperçu · ' + access.current : label}</strong>
+        {s.configured && s.sandbox && <b>{fr ? 'Mode test' : 'Sandbox'}</b>}
+        {s.expiresAt && (
+          <span>
+            {fr ? 'Jusqu’au' : 'Until'} {date(s.expiresAt)}
+          </span>
+        )}
       </div>
       {s.planOwner && (
         <button className="lineBtn" onClick={() => manage(true)}>
-          Manage plan settings
+          {fr ? 'Gérer les offres' : 'Manage plan settings'}
         </button>
       )}
       {admin && s.planOwner && <PlanAdmin close={() => manage(false)} refresh={() => check()} />}
@@ -304,20 +431,25 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       {access.preview && (
         <>
           <small>
-            Try a plan for this session. No payment is taken. Existing designs stay editable.
+            {fr
+              ? 'Essayez une offre sans paiement pendant cette session. Vos créations restent modifiables.'
+              : 'Try a plan for this session. No payment is taken. Existing designs stay editable.'}
           </small>
           <PlanList compact current={access.current} preview={access.preview} />
         </>
       )}
       {s.editableServer && !s.signedIn && (
-        <section className="studio-account server-settings" aria-label="Account server">
+        <section
+          className="studio-account server-settings"
+          aria-label={fr ? 'Serveur de comptes' : 'Account server'}
+        >
           <div className="account-identity">
             <strong>
-              <Server size={15} /> Account server
+              <Server size={15} /> {fr ? 'Serveur de comptes' : 'Account server'}
             </strong>
             {s.server && (
               <button className="lineBtn" disabled={busy || pending} onClick={() => void connect('')}>
-                Disconnect
+                {fr ? 'Déconnecter' : 'Disconnect'}
               </button>
             )}
           </div>
@@ -331,10 +463,12 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               }}
             >
               <small>
-                Use a trusted Social Studio account server. It verifies your email and checks your plan.
+                {fr
+                  ? 'Choisissez un serveur de confiance pour vérifier votre adresse e-mail et votre abonnement Social Studio.'
+                  : 'Use a trusted Social Studio account server. It verifies your email and checks your plan.'}
               </small>
               <label className="field">
-                Server address
+                {fr ? 'Adresse du serveur' : 'Server address'}
                 <input
                   type="url"
                   required
@@ -347,15 +481,21 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 />
               </label>
               <button disabled={busy || pending || !origin.trim()} className="lineBtn gold">
-                {busy ? 'Saving…' : 'Use this server'}
+                {busy
+                  ? fr
+                    ? 'Enregistrement…'
+                    : 'Saving…'
+                  : fr
+                    ? 'Utiliser ce serveur'
+                    : 'Use this server'}
               </button>
             </form>
           )}
         </section>
       )}
-      {message && <small role="status">{message}</small>}
+      {message && <small role="status">{display(message)}</small>}
       {s.accountEnabled && (
-        <section className="studio-account" aria-label="Studio account">
+        <section className="studio-account" aria-label={fr ? 'Compte Studio' : 'Studio account'}>
           {s.signedIn ? (
             <>
               <div className="account-identity">
@@ -365,7 +505,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   disabled={pending || busy}
                   onClick={() => void check('logout', {}, save)}
                 >
-                  Sign out on this device
+                  {fr ? 'Déconnecter cet appareil' : 'Sign out on this device'}
                 </button>
               </div>
               {s.deviceLimit && (
@@ -410,7 +550,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 <div className="server-settings">
                   <div className="account-identity">
                     <strong>
-                      <Cloud size={16} /> Project sync
+                      <Cloud size={16} /> {fr ? 'Synchronisation des projets' : 'Project sync'}
                     </strong>
                     <button
                       className="lineBtn"
@@ -418,18 +558,23 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                       onClick={() => void connect()}
                     >
                       <RefreshCw size={15} />
-                      {busy ? 'Syncing…' : 'Sync now'}
+                      {busy ? (fr ? 'Synchronisation…' : 'Syncing…') : fr ? 'Synchroniser' : 'Sync now'}
                     </button>
                   </div>
                   {s.server && <small>{s.server}</small>}
                   <small>
                     {projectSyncState() === 'pending'
-                      ? 'Changes are waiting for a connection. '
+                      ? fr
+                        ? 'Les modifications seront synchronisées à la reconnexion. '
+                        : 'Changes are waiting for a connection. '
                       : projectSyncState() === 'conflict'
-                        ? 'Two versions are waiting. '
+                        ? fr
+                          ? 'Deux versions sont en attente. '
+                          : 'Two versions are waiting. '
                         : ''}
-                    Sync now opens Projects and keeps both versions if another device edited the same
-                    design.
+                    {fr
+                      ? 'La synchronisation ouvre vos projets et conserve les deux versions en cas de modification sur un autre appareil.'
+                      : 'Sync now opens Projects and keeps both versions if another device edited the same design.'}
                   </small>
                 </div>
               )}
@@ -450,9 +595,13 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             >
               {sent ? (
                 <>
-                  <small role="status">Check {email.trim()} for a code. It expires in 10 minutes.</small>
+                  <small role="status">
+                    {fr
+                      ? 'Un code valable 10 minutes a été envoyé à ' + email.trim() + '.'
+                      : 'Check ' + email.trim() + ' for a code. It expires in 10 minutes.'}
+                  </small>
                   <label className="field">
-                    8-digit code
+                    {fr ? 'Code à 8 chiffres' : '8-digit code'}
                     <input
                       required
                       autoFocus
@@ -466,18 +615,19 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   </label>
                   <div className="account-actions">
                     <button className="lineBtn gold" disabled={pending || code.length !== 8}>
-                      {pending ? 'Signing in…' : 'Sign in'}
+                      {pending ? (fr ? 'Connexion…' : 'Signing in…') : fr ? 'Se connecter' : 'Sign in'}
                     </button>
                     <button
                       type="button"
                       disabled={pending}
                       className="lineBtn"
                       onClick={() => {
+                        access.clearError()
                         setSent(false)
                         setCode('')
                       }}
                     >
-                      Change email or resend
+                      {fr ? 'Changer d’adresse ou renvoyer le code' : 'Change email or resend'}
                     </button>
                   </div>
                 </>
@@ -489,7 +639,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                       : 'Use your purchase email to restore your plan. Your first verified code creates your account.'}
                   </small>
                   <label className="field">
-                    Account email
+                    {fr ? 'Adresse e-mail du compte' : 'Account email'}
                     <input
                       required
                       type="email"
@@ -501,7 +651,13 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                     />
                   </label>
                   <button className="lineBtn gold" disabled={pending || !email.trim()}>
-                    {pending ? 'Sending…' : 'Send sign-in code'}
+                    {pending
+                      ? fr
+                        ? 'Envoi…'
+                        : 'Sending…'
+                      : fr
+                        ? 'Envoyer le code de connexion'
+                        : 'Send sign-in code'}
                   </button>
                 </>
               )}
@@ -526,15 +682,16 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           <BadgeCheck />
           <strong>{name.slice(5)}</strong>
           <span>
-            {fr ? 'Pack annuel jusqu’au' : 'Annual pack until'} {new Date(end).toLocaleDateString()}
+            {fr ? 'Pack annuel jusqu’au' : 'Annual pack until'} {date(end)}
           </span>
         </div>
       ))}
-      {s.error && <p role="alert">{s.error}</p>}
+      {s.error && <p role="alert">{display(s.error)}</p>}
       {!access.preview && <PlanList compact current={access.current} />}
       <small>
-        Automatic posting requires a supported connection, approval and a running host. You can always
-        export an editable backup.
+        {fr
+          ? 'La publication automatique nécessite une connexion compatible, une approbation et un serveur actif. Vous pouvez toujours exporter une copie modifiable.'
+          : 'Automatic posting requires a supported connection, approval and a running host. You can always export an editable backup.'}
       </small>
       {s.configured && direct && (!s.accountEnabled || s.signedIn) && (
         <>
@@ -542,10 +699,17 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             <button
               className="lineBtn"
               onClick={() =>
-                void openCheckout(s.checkout!).catch(() => fail('Could not open your browser.'))
+                void openCheckout(s.checkout!).catch(() =>
+                  fail(fr ? 'Impossible d’ouvrir le navigateur.' : 'Could not open your browser.'),
+                )
               }
             >
-              Review {s.checkoutTier ? planName(s.checkoutTier) : 'subscription'} pricing on Freemius ↗
+              {fr
+                ? 'Voir le tarif sur Freemius'
+                : 'Review ' +
+                  (s.checkoutTier ? planName(s.checkoutTier) : 'subscription') +
+                  ' pricing on Freemius'}{' '}
+              ↗
             </button>
           )}
           {checkoutError && <p role="alert">{checkoutError}</p>}
@@ -553,13 +717,19 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             !s.needsKey &&
             (s.accountEnabled && unlink ? (
               <div className="account-unlink">
-                <strong>Unlink this licence from all devices?</strong>
+                <strong>
+                  {fr
+                    ? 'Dissocier cette licence sur tous les appareils ?'
+                    : 'Unlink this licence from all devices?'}
+                </strong>
                 <small>
-                  Plan access will end on this account. Billing continues. Separate packs stay linked.
+                  {fr
+                    ? 'Ce compte perdra l’accès à cette offre. La facturation continuera. Les packs achetés séparément resteront associés.'
+                    : 'Plan access will end on this account. Billing continues. Separate packs stay linked.'}
                 </small>
                 <div className="account-actions">
                   <button className="lineBtn" disabled={pending} onClick={() => confirmUnlink(false)}>
-                    Keep licence
+                    {fr ? 'Conserver la licence' : 'Keep licence'}
                   </button>
                   <button
                     className="lineBtn"
@@ -568,7 +738,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                       if (await check('deactivate')) confirmUnlink(false)
                     }}
                   >
-                    Confirm unlink
+                    {fr ? 'Confirmer la dissociation' : 'Confirm unlink'}
                   </button>
                 </div>
               </div>
@@ -578,7 +748,13 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 disabled={pending}
                 onClick={() => (s.accountEnabled ? confirmUnlink(true) : void check('deactivate'))}
               >
-                {s.accountEnabled ? 'Unlink licence on all devices' : 'Deactivate this installation'}
+                {s.accountEnabled
+                  ? fr
+                    ? 'Dissocier la licence sur tous les appareils'
+                    : 'Unlink licence on all devices'
+                  : fr
+                    ? 'Désactiver cette installation'
+                    : 'Deactivate this installation'}
               </button>
             ))}
           {(s.annualMode ? eligible.length > 0 : !s.activated || s.needsKey) && (
@@ -613,7 +789,9 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               )}
               <label className="field">
                 {s.needsKey
-                  ? 'Re-enter the original licence key'
+                  ? fr
+                    ? 'Saisissez à nouveau votre clé de licence'
+                    : 'Re-enter the original licence key'
                   : fr
                     ? 'Clé de licence Freemius'
                     : 'Freemius licence key'}
@@ -632,7 +810,9 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   ? fr
                     ? 'Utilisez la clé associée à votre adresse de facturation. Studio la vérifie pour tous vos appareils.'
                     : 'Use the key purchased with your account email. Studio verifies it with Freemius for all your devices.'
-                  : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}
+                  : fr
+                    ? 'L’activation transmet votre clé et l’identifiant de cette installation à Freemius. Conservez la clé après le redémarrage.'
+                    : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}
               </small>
               {s.annualMode && (
                 <small>
@@ -646,12 +826,16 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 disabled={pending || !key.trim() || (s.annualMode && !target)}
               >
                 {pending
-                  ? 'Checking…'
+                  ? fr
+                    ? 'Vérification…'
+                    : 'Checking…'
                   : s.accountEnabled
                     ? fr
                       ? 'Associer la licence au compte'
                       : 'Link licence to account'
-                    : 'Activate licence'}
+                    : fr
+                      ? 'Activer la licence'
+                      : 'Activate licence'}
               </button>
             </form>
           )}

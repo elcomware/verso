@@ -104,7 +104,7 @@ const types = [
   ['webp', 'WebP', 'Current page'],
   ['pdf', 'PDF document', 'All pages'],
   ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
-  ['mp4', 'MP4 motion', 'Silent · all pages'],
+  ['mp4', 'MP4 motion', 'All pages · optional audio'],
   ['json', 'Editable project', 'JSON · all pages'],
 ]
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')

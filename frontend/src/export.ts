@@ -20,9 +20,12 @@ async function video(p: Project, progress: (t: string) => void) {
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
     throw Error('H.264 encoding is unavailable at this size on your device.')
   const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
+  const { prepareTrack, encodeTrack } = await import('./pro/motionAudio')
+  const audio = await prepareTrack(p.id)
   const target = new ArrayBufferTarget()
   const mux = new Muxer({
     target,
+    ...(audio ? { audio: audio.audio } : {}),
     video: { codec: 'avc', width, height, frameRate: fps },
     fastStart: 'in-memory',
   })
@@ -34,6 +37,14 @@ async function video(p: Project, progress: (t: string) => void) {
     error: (e) => (err = e),
   })
   try {
+    if (audio) {
+      progress('Encoding audio · ' + audio.audio.codec.toUpperCase())
+      await encodeTrack(
+        audio,
+        p.pages.reduce((sum, g) => sum + g.duration, 0),
+        mux,
+      )
+    }
     encoder.configure(config)
     const canvas = document.createElement('canvas')
     let frameIndex = 0

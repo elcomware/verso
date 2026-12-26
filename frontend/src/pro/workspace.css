@@ -22,3 +22,497 @@
 @media(max-width:950px){.ss-side{display:none}.s-shell{grid-template-columns:minmax(0,1fr)}.s-drawer .ss-side{display:flex;position:fixed;left:0;top:0;z-index:91;width:238px}.s-backdrop{position:fixed;inset:0;z-index:90;background:#10121566!important}.ss-header button.ssearch{width:175px}}
 @media(max-width:690px){.ss-body{padding:22px 16px}.ss-body>.sx{flex-wrap:wrap}.ss-header{padding:0 11px;gap:7px;height:54px}.ss-body{height:calc(100dvh - 54px)}.ss-header>:nth-child(2),.ss-header>:nth-child(3),.ss-header>:nth-child(4),.ss-header .ssearch span,.ss-header .ssearch small{display:none}.ss-header button.ssearch{width:33px;padding:0}.ss h1{font-size:30px}.s-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.s-tabs{gap:15px}}
 
+
+/* Project library and profile settings */
+.ss .ws-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.ss .ws-project .s-tabs,
+.ss .ws-settings .s-tabs {
+  margin: 18px 0 26px;
+  gap: 26px;
+}
+.ss .ws-project .s-tabs button,
+.ss .ws-settings .s-tabs button {
+  white-space: nowrap;
+}
+.ss .ws-project strong,
+.ss .ws-settings strong {
+  display: block;
+  font: 700 15px/1.3 DM;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ss :is(.ws-project, .ws-settings) small {
+  font: 13px DM;
+}
+.ss .ws-project strong + small,
+.ss .ws-settings strong + small {
+  display: block;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss .ws-controls {
+  gap: 13px;
+}
+.ws-controls label.sfield {
+  flex: 1;
+  height: 40px;
+  color: var(--sub);
+  padding-left: 15px;
+}
+.ss .ws-controls label input[type='search'] {
+  padding: 0;
+  border: none;
+  flex: 1;
+  min-height: 36px;
+  font-size: 14px;
+}
+.ws-controls label:focus-within {
+  outline: 2px solid #3672e9;
+}
+.ss .ws-controls select,
+.ss .ws-settings select {
+  height: 40px;
+  font: 700 13px DM;
+  padding-right: 16px;
+}
+.ws-controls select:first-of-type {
+  width: 130px;
+}
+.ws-controls select + select {
+  width: 154px;
+}
+.ss .ws-switch {
+  display: flex;
+  background: #f4f4f3;
+  border-radius: 6px;
+  padding: 3px;
+  gap: 3px;
+}
+.ss .ws-switch .iconbtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  color: var(--sub);
+}
+.ss .ws-switch [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 4px #0002;
+  color: var(--ink);
+}
+.ss .ws-sub {
+  margin: 32px 0 17px;
+}
+.ss .ws-sub h2 {
+  overflow-wrap: anywhere;
+}
+.ws-folders,
+.ws-designs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.ss .ws-folders > div {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 12px 0 17px;
+  gap: 5px;
+  height: 92px;
+}
+.ss .ws-folders button.sx {
+  justify-content: start;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  gap: 15px;
+}
+.ws-folders button span {
+  min-width: 0;
+}
+.ws-folders i,
+.ws-settings .ws-identity i {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 7px;
+  background: #fae7da;
+  color: #d74925;
+}
+.ws-folders > div:nth-child(4n + 2) i {
+  background: #e5ebe1;
+  color: #425c4b;
+}
+.ws-folders > div:nth-child(4n + 3) i {
+  background: #e9eff3;
+  color: #3a6689;
+}
+.ws-folders > div:nth-child(4n) i {
+  background: #f5eedf;
+  color: #986720;
+}
+.ws-folders + .ws-sub {
+  margin-top: 34px;
+}
+.ws-designs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 21px;
+}
+.ws-designs > div {
+  position: relative;
+}
+.ss .ws-designs .ws-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.ss .ws-designs .ws-open > span {
+  display: block;
+  padding: 13px 32px 0 2px;
+}
+.ws-designs .iconbtn {
+  position: absolute;
+  bottom: 4px;
+  right: -3px;
+}
+.ws-thumbnail {
+  overflow: hidden;
+  border-radius: 8px;
+  aspect-ratio: 0.966;
+  display: grid;
+  place-items: center;
+  background: #efefed;
+  position: relative;
+}
+.ws-thumbnail canvas {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+}
+.ws-thumbnail i {
+  font: 12px DM;
+  background: #191917ac;
+  color: white;
+  border-radius: 5px;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 8px;
+}
+.ws-designs.ws-list {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.ss .ws-list .ws-open {
+  display: flex;
+  justify-content: start;
+  gap: 16px;
+}
+.ss .ws-list .ws-open > span {
+  min-width: 0;
+  padding-top: 0;
+}
+.ws-list .ws-thumbnail {
+  width: 84px;
+  flex: none;
+}
+.ws-list .iconbtn {
+  bottom: 25px;
+}
+.ss .ws-pages {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 26px;
+  gap: 16px;
+}
+.ss .ws-pages [aria-current] {
+  font-weight: 700;
+}
+.ws-pages button:disabled {
+  opacity: 0.45;
+}
+.ss .ws-empty {
+  margin: 24px auto;
+  text-align: center;
+  padding: 35px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.ss .ws-empty p {
+  margin: 12px 0 20px;
+  color: var(--sub);
+}
+.ws-modal {
+  display: grid;
+  gap: 14px;
+}
+.ws-modal label {
+  display: grid;
+  gap: 8px;
+}
+.ws-settings .ws-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(310px, 1fr);
+  gap: 60px;
+  margin-top: 31px;
+}
+.ss .ws-identity {
+  gap: 15px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.ss .ws-identity > b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 63px;
+  height: 63px;
+  border-radius: 50%;
+  background: #dedbd4;
+  font: 700 20px DM;
+}
+.ws-identity span,
+.ws-device span {
+  min-width: 80px;
+  flex: 1;
+}
+.ss .ws-identity > b + span strong {
+  font-size: 18px;
+}
+.ws-settings .ws-identity i {
+  width: 45px;
+  height: 45px;
+  background: #202124;
+  color: white;
+  font: italic 27px Coral;
+}
+.ws-region {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 24px;
+}
+.ws-region label {
+  min-width: 0;
+  font: 13px DM;
+  color: var(--sub);
+}
+.ws-region select {
+  width: 100%;
+  margin-top: 7px;
+}
+.ws-settings hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 29px 0 24px;
+}
+.ss .ws-account aside {
+  background: #f8f8f7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 23px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-height: 330px;
+}
+.ss .ws-device {
+  gap: 15px;
+  margin: 20px 0;
+}
+.ss .ws-device small {
+  font-size: 12px;
+}
+.ss .ws-account aside p {
+  color: var(--sub);
+  font: 14px/1.65 DM;
+  margin: 8px 0 22px;
+  flex: 1;
+}
+.ss .ws-title {
+  margin: 40px 0 18px;
+}
+.ws-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.ws-plans > div {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 268px;
+  padding: 22px;
+  font: 13px DM;
+}
+.ss .ws-plans .active {
+  border: 2px solid;
+  padding: 21px;
+}
+.ss .ws-plans h3 {
+  font-size: 20px;
+}
+.ws-plans b {
+  font: 700 12px DM;
+  color: #1d593d;
+  background: #e3f3e8;
+  padding: 4px 9px;
+  border-radius: 4px;
+}
+.ss .ws-plans small {
+  margin: 8px 0 16px;
+}
+.ss .ws-plans .sx {
+  margin-bottom: 9px;
+  gap: 10px;
+}
+.ss .ws-plans .sx:first-child {
+  margin: 0;
+  min-height: 26px;
+}
+.ws-plans button {
+  margin-top: auto;
+}
+.ws-settings .ws-pane {
+  max-width: 740px;
+}
+.ws-pane .srow {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+@media (max-width: 1350px) {
+  .ws-settings .ws-account {
+    gap: 28px;
+  }
+  .ws-folders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ws-designs {
+    gap: 13px;
+  }
+  .ws-plans > div {
+    padding: 15px;
+  }
+  .ss .ws-plans .active {
+    padding: 14px;
+  }
+}
+@media (max-width: 1080px) {
+  .ws-designs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ws-folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ws-plans,
+  .ws-settings .ws-account {
+    grid-template-columns: 1fr;
+  }
+  .ws-settings .ws-account aside {
+    min-height: 0;
+  }
+  .ws-plans > div {
+    min-height: 225px;
+  }
+}
+@media (max-width: 710px) {
+  .ss .ws-controls,
+  .ws-project > .sx:first-child,
+  .ws-settings .ws-title {
+    flex-wrap: wrap;
+  }
+  .ws-project h1,
+  .ws-controls label.sfield {
+    flex-basis: 100%;
+  }
+  .ws-project h1 + .spacer {
+    display: none;
+  }
+  .ss .ws-controls {
+    gap: 6px;
+  }
+  .ws-controls select {
+    flex: 1;
+  }
+  .ws-designs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ws-region,
+  .ws-folders {
+    grid-template-columns: 1fr;
+  }
+  .ss .ws-pages {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .ss .ws-project .s-tabs,
+  .ss .ws-settings .s-tabs {
+    gap: 18px;
+  }
+  .ss .ws-project strong {
+    font-size: 14px;
+  }
+  .ss .ws-controls select {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .ss .ws-project .sb {
+    padding: 0 12px;
+  }
+  .ss .ws-title small {
+    flex-basis: 100%;
+  }
+}
+
+.ss .ws-folders button.sx i svg {
+  width: 25px;
+  height: 25px;
+}
+.ss .ws-project .ws-controls label.sfield {
+  padding-left: 15px;
+}
+.ss .ws-settings .ws-plans > div .sx,
+.ss .ws-settings .ws-plans > div small {
+  font-size: 13px;
+}
+.ss button.sprofile,
+.ss button.steam {
+  overflow: hidden;
+}
+.ss .ss-side :is(.sprofile, .steam) strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .ss .ws-settings .sx:first-child {
+    flex-wrap: wrap;
+  }
+  .ss .ws-settings .ws-identity > i + span {
+    min-width: calc(100% - 70px);
+  }
+  .ss .ws-settings h1,
+  .ss .ws-project h1 {
+    font-size: 30px;
+  }
+  .ss .ws-folders > div {
+    height: 78px;
+  }
+}

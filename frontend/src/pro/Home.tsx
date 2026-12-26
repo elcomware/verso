@@ -39,6 +39,7 @@ import { request } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
 import { buildDesign } from './catalog'
+import {Stock} from './Stock'
 import './home.css'
 
 type Props = {
@@ -553,6 +554,15 @@ export function Templates({ go, projects = [], open, start, workspace, stockSear
       }
   }
   const [w, h] = formats[format]
+  const replacePhoto=(url:string,credit:string)=>{
+    if(!doc || !active)return
+    const photo=active.layers?.find(l=>l.kind==='image')
+    const caption=(v:string)=>[v,credit].filter(Boolean).join('\n\n')
+    const changed={...active,
+      ...(photo ? {layers:active.layers?.map(l=>l.id===photo.id?{...l,photo:url}:l)} : {background:{name:'Stock image',src:url},shade:0}),
+      en:{...active.en,caption:caption(active.en.caption)},fr:{...active.fr,caption:caption(active.fr.caption)}}
+    open({...copyDoc(doc),format,locale,pages:doc.pages.map(p=>p.id===active.id?changed:p)})
+  }
   const proof = () =>
     active ? (
       <Preview p={active} lang={locale} format={format} scale={modal === 'Preview' ? 1 : 0.58} />
@@ -827,10 +837,11 @@ export function Templates({ go, projects = [], open, start, workspace, stockSear
         <button className="sb" onClick={() => go('info')}>
           Infographics & workflows
         </button>
-        <button className="sb" onClick={stockSearch}>
-          Browse imagery
+        <button className="sb" onClick={()=>doc ? D('Stock') : stockSearch()}>
+          {doc?'Use a stock image on page '+(page+1):'Browse imagery'}
         </button>
       </div>
+      {modal==='Stock'&&<Stock close={()=>D('')} onPick={replacePhoto}/>}
       {modal === 'Filters' && (
         <Dialog title="Filters" close={() => D('')}>
           <div className="sh-choices">

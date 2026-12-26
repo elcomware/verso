@@ -44,6 +44,9 @@ import { stack } from '../layers'
 import { photo } from '../render'
 import { defaults, record, renderer, retrieve, localVideo, saveClip, type Motion } from './motion'
 import './motion.css'
+import { useMotionAudio } from './useMotionAudio'
+import { shoreline } from './motionAudio'
+import './motionAudio.css'
 
 const timer = (t: number) =>
   String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
@@ -117,12 +120,12 @@ export function MotionView(x: EditorProps) {
         }
     }
   }, [p.id, p.pages])
-  const [sound, soundSet] = useState<File>(),
-    [muted, mute] = useState(false),
-    [gain, volume] = useState(0.7)
-  const [wave, peaks] = useState<number[]>([])
-  const track = useRef<HTMLAudioElement>(null),
-    canvas = useRef<HTMLCanvasElement>(null),
+  const soundtrack = useMotionAudio(p.id, notify)
+  const { sound, busy, mix, choose, failure } = soundtrack
+  const muted = sound?.muted ?? false,
+    gain = sound?.gain ?? 0.7
+  const clock = useRef<(() => number) | undefined>(undefined)
+  const canvas = useRef<HTMLCanvasElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     audioInput = useRef<HTMLInputElement>(null)
   const engine = useMemo(() => renderer(), [p.id])
@@ -133,18 +136,33 @@ export function MotionView(x: EditorProps) {
     duration += g.duration
     return start
   })
+  const wave = useMemo(() => {
+    if (!sound) return []
+    const data = sound.buffer.getChannelData(0),
+      span = duration * sound.buffer.sampleRate
+    return Array.from({ length: 400 }, (_, j) => {
+      let peak = 0
+      for (let n = Math.floor((j * span) / 400); n < Math.min(data.length, ((j + 1) * span) / 400); n += 12)
+        peak = Math.max(peak, Math.abs(data[n]))
+      return peak
+    })
+  }, [sound?.buffer, duration])
   const [time, T] = useState(starts[i] + (pg.duration * 11) / 30)
   const offset = limit(time - starts[i], 0, pg.duration)
   const current = useRef(time)
+  const selected = useRef(i)
+  selected.current = i
   current.current = time
   function seek(to: number, manual = true) {
     const t = limit(to, 0, duration)
     if (manual) play(false)
     const n = starts.filter((s) => s <= t).length - 1
-    if (n !== i) select(Math.max(n, 0))
+    if (n !== selected.current) {
+      selected.current = Math.max(n, 0)
+      select(selected.current)
+    }
     current.current = t
     T(t)
-    if (manual && track.current && sound) track.current.currentTime = t
   }
   function commit(next: Record<string, Motion>) {
     try {
@@ -159,43 +177,28 @@ export function MotionView(x: EditorProps) {
   }
   useEffect(() => {
     if (!playing) {
-      track.current?.pause()
+      soundtrack.silence()
+      clock.current = undefined
       return
     }
     let frame = 0,
       last = performance.now()
-    if (track.current && sound) {
-      track.current.currentTime = current.current
-      void track.current.play().catch(() => notify('Unable to play this audio file.'))
-    }
     function animate(now: number) {
-      const t = current.current + (now - last) / 1000
+      const t = clock.current?.() ?? current.current + (now - last) / 1000
       last = now
       if (t >= duration) {
         if (!repeat) {
           seek(duration)
           return
         }
-        if (track.current && sound) {
-          track.current.currentTime = 0
-          void track.current.play()
-        }
+        clock.current = soundtrack.start(0)
         seek(0, false)
       } else seek(t, false)
       frame = requestAnimationFrame(animate)
     }
     frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
-  }, [playing, repeat, duration, i, sound])
-  useEffect(() => {
-    if (!sound || !track.current) return
-    const url = URL.createObjectURL(sound)
-    track.current.src = url
-    return () => URL.revokeObjectURL(url)
-  }, [sound])
-  useEffect(() => {
-    if (track.current) track.current.volume = gain
-  }, [gain, sound])
+  }, [playing, repeat, duration, sound?.buffer])
   useEffect(() => {
     if (time < starts[i] || time > starts[i] + pg.duration) T(starts[i])
   }, [pg.id, duration])
@@ -218,7 +221,9 @@ export function MotionView(x: EditorProps) {
     }
   }, [pg, p.locale, p.format, offset, m, engine])
   function toggle() {
+    if (busy) return notify('Please wait for the audio track to load.')
     if (time >= duration) seek(0)
+    if (!playing) clock.current = soundtrack.start(current.current)
     play(!playing)
   }
   useEffect(() => {
@@ -267,19 +272,8 @@ export function MotionView(x: EditorProps) {
   async function source(file: File) {
     try {
       if (file.type.startsWith('audio/')) {
-        if (file.size > 50e6) throw Error('Use an audio file up to 50 MB.')
-        const ctx = new OfflineAudioContext(1, 44100, 44100)
-        const buf = await ctx.decodeAudioData(await file.arrayBuffer())
-        const data = buf.getChannelData(0)
-        peaks(
-          Array.from({ length: 400 }, (_, j) => {
-            let v = 0
-            for (let k = Math.floor((data.length * j) / 400); k < (data.length * (j + 1)) / 400; k += 12)
-              v = Math.max(v, Math.abs(data[k]))
-            return v
-          }),
-        )
-        soundSet(file)
+        play(false)
+        await choose(file)
         open('Audio')
         return
       }
@@ -308,7 +302,46 @@ export function MotionView(x: EditorProps) {
     }
   }
   const title = (g: Page) => g[p.locale].title || stack(g).find((l) => l.kind === 'text')?.[p.locale] || ''
-  const audio = () => audioInput.current?.click()
+  const audio = () => {
+    play(false)
+    open('Audio')
+    if (!sound) show('Choose audio')
+  }
+  const addSurf = () => {
+    play(false)
+    show('')
+    open('Audio')
+    void choose(shoreline())
+  }
+  const audioActions = (
+    <>
+      <button
+        disabled={busy}
+        onClick={() => {
+          play(false)
+          show('')
+          audioInput.current?.click()
+        }}
+      >
+        <Upload />
+        Import audio
+      </button>
+      <button disabled={busy} onClick={addSurf}>
+        <AudioLines />
+        Shoreline ambience
+      </button>
+    </>
+  )
+  const audioStatus = busy
+    ? 'Loading track…'
+    : failure
+      ? 'Check audio storage'
+      : sound
+        ? muted || gain === 0
+          ? 'Muted · silent export'
+          : 'Included in MP4'
+        : 'Import or add ocean ambience'
+
   const actions: RailAction[] = [
     [
       'Media',
@@ -338,7 +371,17 @@ export function MotionView(x: EditorProps) {
   return (
     <div className={'pe-root pm-root ' + (full ? 'pm-full' : '')}>
       <EditorHead
-        x={x}
+        x={{
+          ...x,
+          exportDesign: () => {
+            play(false)
+            if (busy || failure) {
+              notify(failure || 'Please wait while the soundtrack loads.')
+              return
+            }
+            x.exportDesign()
+          },
+        }}
         preview={() => {
           expand(!full)
           if (!playing) toggle()
@@ -364,7 +407,7 @@ export function MotionView(x: EditorProps) {
           e.target.value = ''
         }}
       />
-      <audio ref={track} muted={muted} hidden />
+
       <div className="pe-work">
         <Rail items={actions} active={tab === 'Audio' ? 'Audio' : 'Media'} help={() => show('Clip tools')} />
         <div className="pm-bin">
@@ -438,8 +481,8 @@ export function MotionView(x: EditorProps) {
           <button className="pm-audio" onClick={audio}>
             <AudioLines />
             <span>
-              {sound?.name || 'Add audio'}
-              <small>Local preview · MP4 is silent</small>
+              {sound?.file.name || 'Add audio'}
+              <small>{audioStatus}</small>
             </span>
             <Plus />
           </button>
@@ -612,22 +655,37 @@ export function MotionView(x: EditorProps) {
             </div>
           ) : tab === 'Audio' ? (
             <div className="pe-section">
-              <button onClick={audio}>Choose audio</button>
-              <Slider
-                label="Volume"
-                min={0}
-                max={100}
-                n={Math.round(gain * 100)}
-                change={(v) => volume(v / 100)}
-                unit="%"
-              />
-              <small>Audio is for preview in this session. Exported MP4 files are silent.</small>
+              {audioActions}
               {sound && (
+                <>
+                  <b>{sound.file.name}</b>
+                  <small>
+                    {timer(sound.buffer.duration)} · {audioStatus}
+                  </small>
+                  <Slider
+                    label="Volume"
+                    min={0}
+                    max={100}
+                    n={Math.round(gain * 100)}
+                    change={(v) => mix({ gain: v / 100 })}
+                    unit="%"
+                  />
+                  <button onClick={() => mix({ muted: !muted })}>
+                    {muted ? 'Unmute track' : 'Mute for preview & export'}
+                  </button>
+                </>
+              )}
+              <small>
+                Audio starts at 0:00, ends at the last scene and stays local to this device. Shorter tracks play
+                once.
+              </small>
+              {failure && <small role="alert">{failure}</small>}
+              {(sound || failure) && (
                 <button
+                  disabled={busy}
                   onClick={() => {
-                    soundSet(undefined)
-                    peaks([])
-                    track.current?.removeAttribute('src')
+                    play(false)
+                    void choose()
                   }}
                 >
                   Remove audio
@@ -686,7 +744,13 @@ export function MotionView(x: EditorProps) {
           </div>
           <div className="pe-row">
             <Tool title="Repeat" icon={Repeat2} active={repeat} run={() => loop(!repeat)} />
-            <Tool title="Mute" active={muted} icon={muted ? VolumeX : Volume2} run={() => mute(!muted)} />
+            <Tool
+              title={muted ? 'Unmute track' : 'Mute track for preview and export'}
+              disabled={!sound}
+              active={muted}
+              icon={muted ? VolumeX : Volume2}
+              run={() => mix({ muted: !muted })}
+            />
             <Tool title="Zoom out" icon={Minus} run={() => Z(Math.max(1, zoom - 0.25))} />
             <input
               type="range"
@@ -778,11 +842,17 @@ export function MotionView(x: EditorProps) {
                   </button>
                 ))}
               </div>
-              <button className="pm-sound" onClick={audio}>
+              <button
+                className="pm-sound"
+                onClick={() => {
+                  audio()
+                  if (sound) show('Choose audio')
+                }}
+              >
                 <AudioLines />
-                {sound?.name || 'Add audio for preview'}
+                {sound?.file.name || 'Add audio'}
                 {wave.length > 0 && (
-                  <svg viewBox="0 0 800 40" preserveAspectRatio="none">
+                  <svg style={{ opacity: muted ? 0.3 : 1 }} viewBox="0 0 800 40" preserveAspectRatio="none">
                     <path
                       d={wave
                         .map((v, k) => 'M' + k * 2 + ' ' + (20 - v * 20) + 'v' + Math.max(1, v * 40))
@@ -798,41 +868,63 @@ export function MotionView(x: EditorProps) {
           </div>
         </div>
       </div>
-      {dialog && (
-        <Popup title={dialog} close={() => show('')}>
-          <p>
-            Import a short video or photo as a new scene. Select a clip to scrub. The space bar toggles playback.
-            Move the playhead between seconds to split a clip. Use a diamond to set the zoom scale at a keyframe.
-          </p>
-          <p>
-            Motion settings and video sources stay on this device. MP4 uses your visual effects and excludes audio.
-            Editable JSON includes poster frames only.
-          </p>
-          <button
-            onClick={() => {
-              show('')
-              fileInput.current?.click()
-            }}
-          >
-            Import media
-          </button>
-          <button
-            onClick={() => {
-              show('')
-              open('Colour')
-            }}
-          >
-            Adjust colour
-          </button>
-          <button
-            onClick={() => {
-              show('')
-              x.canvas?.()
-            }}
-          >
-            Edit on canvas
-          </button>
+      {dialog === 'Choose audio' ? (
+        <Popup title="Choose audio" close={() => show('')}>
+          {audioActions}
+          <small>Shoreline.wav is 32 seconds of generated ocean ambience.</small>
+          {sound && (
+            <>
+              <b>{sound.file.name}</b>
+              <small>{audioStatus}</small>
+              <button
+                onClick={() => {
+                  show('')
+                  open('Audio')
+                }}
+              >
+                Edit track
+              </button>
+            </>
+          )}
         </Popup>
+      ) : (
+        dialog && (
+          <Popup title={dialog} close={() => show('')}>
+            <p>
+              Import a short video or photo as a new scene. Select a clip to scrub. The space bar toggles playback.
+              Move the playhead between seconds to split a clip. Use a diamond to set the zoom scale at a keyframe.
+            </p>
+            <p>
+              Motion settings, clips and the soundtrack stay on this device. MP4 includes your visual effects and
+              the selected soundtrack. Video clips are imported without their embedded audio. Editable JSON
+              includes poster frames only.
+            </p>
+            <button
+              onClick={() => {
+                show('')
+                fileInput.current?.click()
+              }}
+            >
+              Import media
+            </button>
+            <button
+              onClick={() => {
+                show('')
+                open('Colour')
+              }}
+            >
+              Adjust colour
+            </button>
+            <button
+              onClick={() => {
+                show('')
+                x.canvas?.()
+              }}
+            >
+              Edit on canvas
+            </button>
+          </Popup>
+        )
       )}
     </div>
   )

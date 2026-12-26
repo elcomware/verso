@@ -251,9 +251,21 @@ async function testProjectHandoff(desktop, phone) {
   await switchTo(phone, 'TikTok')
   await editName(phone, name)
   const media = process.env.STUDIO_TEST_SOURCES === '1'
+  const audioRequests = []
+  const controls = [
+    { Volume: '60', 'Start at': '0', 'Trim from start': '0.4', 'Trim from end': '0.2', 'Fade in': '0.3', 'Fade out': '0.5' },
+    { Volume: '40', 'Start at': '0.3', 'Trim from start': '0.1', 'Trim from end': '0.4', 'Fade in': '0.2', 'Fade out': '0.6' },
+  ]
+  const permission = page => page.getByRole('checkbox', { name: /I own this recording/ })
+  const mixer = page => page.locator('.pm-mixer')
   if (media) {
+    phone.on('request', request => {
+      const path = new URL(request.url()).pathname
+      if (/\/project-sources\/[^/]+\/(audio|voice)\//.test(path)) audioRequests.push(path)
+    })
     const clip = join(home, 'sample.webm'),
-      audio = join(home, 'sample.wav')
+      audio = join(home, 'sample.wav'),
+      voice = join(home, 'voice.wav')
     execFileSync('ffmpeg', [
       '-loglevel',
       'error',
@@ -280,18 +292,38 @@ async function testProjectHandoff(desktop, phone) {
       'anoisesrc=amplitude=0.1:duration=4:seed=72:sample_rate=48000',
       audio,
     ])
+    execFileSync('ffmpeg', [
+      '-loglevel', 'error', '-f', 'lavfi', '-i',
+      'anoisesrc=amplitude=0.12:duration=4:seed=97:sample_rate=48000', voice,
+    ])
     await route(phone, 'motion')
     await phone.getByLabel('Import clip', { exact: true }).setInputFiles(clip)
     await phone.locator('.pm-clip').nth(1).waitFor({ state: 'attached' })
-    await phone.locator('input[accept="audio/*"]').setInputFiles(audio)
-    await phone.getByText('sample.wav', { exact: true }).first().waitFor({ state: 'attached' })
+    for (const [i, file] of [audio, voice].entries()) {
+      if (i) await button(mixer(phone), 'Voice').click()
+      await phone.locator('input[accept="audio/*"]').setInputFiles(file)
+      await permission(phone).waitFor()
+      if (!i) await permission(phone).check()
+      for (const [name, value] of Object.entries(controls[i]))
+        await mixer(phone).getByLabel(name, { exact: true }).fill(value)
+      if (i) await button(mixer(phone), 'Mute for preview & export').click()
+    }
+    await button(phone, 'Done').first().click()
   }
   const move = async (page, direction) => {
     const panel = await openConsent(page)
     await panel.locator('.source-tools summary').click()
-    for (const kind of ['video', 'audio']) {
+    for (const kind of ['video', 'audio', 'voice']) {
       const action = button(panel, direction + ' ' + kind)
+      const before = audioRequests.length
       await action.click()
+      if (direction === 'Upload' && kind !== 'video') {
+        await panel.getByText(/including trimmed sections/).waitFor()
+        await button(panel, 'Cancel upload').click()
+        assert.equal(audioRequests.length, before)
+        await action.click()
+        await button(panel, 'Confirm upload').click()
+      }
       await panel.locator('.source-tools span,[role=alert]').last().waitFor()
       await page.waitForFunction(() => !document.querySelector('.source-tools button:disabled'))
       assert.equal(await panel.getByRole('alert').count(), 0, await panel.innerText())
@@ -312,6 +344,17 @@ async function testProjectHandoff(desktop, phone) {
   await button(panel, 'Enable sync').click()
   await phone.getByText('Saved and synced', { exact: true }).waitFor()
   if (media) {
+    // Neither project sync nor the mute switch authorises a recording upload.
+    await openConsent(phone)
+    await panel.locator('.source-tools summary').click()
+    await button(panel, 'Upload voice').click()
+    await panel.getByText(/Confirm permission in Audio → Voice/).waitFor()
+    assert.equal(audioRequests.length, 0)
+    await button(panel, 'Close sync settings').click()
+    await button(phone, 'Audio settings').click()
+    await button(mixer(phone), 'Voice').click()
+    await permission(phone).check()
+    await button(phone, 'Done').first().click()
     const { DatabaseSync } = await import('node:sqlite')
     const db = new DatabaseSync(join(home, 'central', 'accounts.db'))
     try {
@@ -386,6 +429,15 @@ async function testProjectHandoff(desktop, phone) {
       'Interrupted download resumed after reload with fresh metadata and no repeated first piece.',
     )
     await desktop.getByText('Studio.wav', { exact: true }).first().waitFor({ state: 'attached' })
+    await button(desktop, 'Audio settings').click()
+    for (const [i, slot] of ['Soundtrack', 'Voice'].entries()) {
+      await button(mixer(desktop), slot).click()
+      assert.ok(await permission(desktop).isChecked())
+      for (const [name, value] of Object.entries(controls[i]))
+        assert.equal(await mixer(desktop).getByLabel(name, { exact: true }).inputValue(), value)
+      await button(mixer(desktop), i ? 'Unmute track' : 'Mute for preview & export').waitFor()
+    }
+    console.log('Soundtrack and voice restored with independent gain, mute, trim, start and fades. Unapproved and cancelled sends made zero source requests.')
     await desktop.locator('.pm-clip').nth(1).click()
     await desktop.getByRole('button', { name: 'Play', exact: true }).first().click()
     await desktop.getByRole('button', { name: 'Pause', exact: true }).first().click()

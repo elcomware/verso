@@ -185,6 +185,30 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if got := decodeSync[projectsync.Piece](t, linux.transfer("GET", path+"0", "", "", 0)); !bytes.Equal(got.Data, first) {
 		t.Fatal("first piece changed")
 	}
+	// Soundtrack and voice are immutable, independent slots. Only the mix
+	// travels back with the bytes. Upload consent is specific to this send.
+	for i, slot := range []string{"audio", "voice"} {
+		location := "project-sources/post/" + slot + "/0"
+		samples := bytes.Repeat([]byte{byte(1 + i)}, 32)
+		chunk := sha256.Sum256(samples)
+		digest := sha256.Sum256(chunk[:])
+		track := projectsync.Piece{
+			Metadata: projectsync.Metadata{
+				AudioMix: projectsync.AudioMix{Approved: true, Start: float64(i), TrimStart: .25, TrimEnd: .5, FadeIn: .1, FadeOut: .4},
+				MIME:     "audio/wav", Size: len(samples), Hash: hex.EncodeToString(digest[:]), Gain: .5, Muted: i == 1,
+			}, Data: samples,
+		}
+		phone.call("PUT", location, wire(t, track), 400)
+		track.ShareAudio = true
+		phone.transfer("PUT", location, wire(t, track), "", 0)
+		other.call("GET", location, "", 404)
+		got := decodeSync[projectsync.Piece](t, linux.transfer("GET", location, "", "", 0))
+		if got.Metadata != track.Metadata || got.ShareAudio || !bytes.Equal(got.Data, samples) {
+			t.Fatalf("%s track or permissions changed", slot)
+		}
+		track.FadeIn = .8
+		phone.call("PUT", location, wire(t, track), 409)
+	}
 	v := load(linux)
 	if v.Pages[0].FR.Title != "Édition" {
 		t.Fatal("content missing")

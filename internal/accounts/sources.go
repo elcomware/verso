@@ -105,7 +105,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, projectsync.MaxEnvelope))
 		dec.DisallowUnknownFields()
-		if kind != "application/json" || dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF || !in.Fits(slot, part) {
+		if kind != "application/json" || dec.Decode(&in) != nil || dec.Decode(new(any)) != io.EOF || !in.CanUpload(slot, part) {
 			bad()
 			return
 		}
@@ -149,7 +149,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 			conflict()
 			return
 		}
-		if slot != "audio" {
+		if !projectsync.AudioSlot(slot) {
 			var found bool
 			err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM account_projects p,json_each(CAST(p.document AS TEXT),'$.pages') item WHERE p.account=? AND p.id=? AND json_extract(item.value,'$.timing.source.asset')=?)`, user.AccountID, id, strings.TrimPrefix(slot, "video-")).Scan(&found)
 			if err != nil {

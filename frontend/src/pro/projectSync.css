@@ -74,3 +74,8 @@
 .ps-proof canvas {width:100%;height:clamp(100px,22dvh,164px);object-fit:contain}
 .ps-compare figcaption {display:grid;gap:4px;font-size:12px}
 .ps-compare time {font-variant-numeric:tabular-nums}
+
+.ps-consent .source-tools .ps-recording b {
+  width: 100%;
+  overflow-wrap: anywhere;
+}

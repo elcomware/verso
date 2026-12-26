@@ -3,6 +3,7 @@ import { Cloud, CloudCheck, CloudOff, RefreshCw } from 'lucide-react'
 import { studioFetch } from '../platform'
 import type { EditorProps } from './types'
 import { RevisionReview } from './RevisionReview'
+import type { AudioKind, AudioTransfer } from './sourceTransfer'
 import './projectSync.css'
 
 interface Consent {
@@ -16,6 +17,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
   const [data, set] = useState<Consent>()
   const [revoked, disable] = useState(false)
   const [progress, report] = useState('')
+  const [recording, confirmRecording] = useState<AudioTransfer>()
   const videos = new Set(x.p.pages.flatMap((g) => (g.timing?.source ? [g.timing.source.asset] : [])))
     .size
   const fr = x.p.locale === 'fr'
@@ -40,15 +42,21 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
       live = false
     }
   }, [x.p.id, x.signedIn])
-  async function originals(kind: 'audio' | 'video', upload: boolean) {
+  async function originals(kind: AudioKind | 'video', upload: boolean, confirmed?: AudioTransfer) {
     if (revoked || !data?.enabled || data.state !== 'synced' || sending.current) return
     sending.current = true
     busy(true)
     fail('')
     report(fr ? 'Vérification…' : 'Checking originals…')
     try {
-      const { transferSources } = await import('./sourceTransfer')
-      const count = await transferSources(x.p, kind, upload, report)
+      const { transferSources, reviewRecording } = await import('./sourceTransfer')
+      if (upload && kind !== 'video' && !confirmed) {
+        confirmRecording(await reviewRecording(x.p, kind))
+        report('')
+        return
+      }
+      confirmRecording(undefined)
+      const count = await transferSources(x.p, kind, upload, report, confirmed)
       report(
         count
           ? upload
@@ -124,6 +132,8 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
       sending.current = false
     }
   }
+  const trackName = (kind: AudioKind) =>
+    kind === 'voice' ? (fr ? 'Voix' : 'Voice') : fr ? 'Bande-son' : 'Soundtrack'
   if (review) return <RevisionReview x={x} close={close} back={() => compare(false)} />
   return (
     <section className="ps-consent" aria-label="Project storage">
@@ -168,34 +178,50 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 device.
               </p>
               {data.state === 'synced' && !revoked && (
-                <details className="source-tools">
+                <details className="source-tools" onToggle={(e) => {
+                  if (!e.currentTarget.open) confirmRecording(undefined)
+                }}>
                   <summary>{fr ? 'Fichiers vidéo et audio' : 'Video and audio files'}</summary>
                   <p>
                     {fr
                       ? 'Envoyez uniquement les fichiers que vous pouvez partager. La restauration conserve vos originaux locaux.'
                       : 'Upload only files you have permission to share. Restore fills missing files and keeps existing originals.'}
                   </p>
-                  {(['video', 'audio'] as const).map((kind) =>
+                  {recording ? (
+                    <div className="ps-recording">
+                      <b>{trackName(recording.kind)} · {recording.file.name}</b>
+                      <p>
+                        {fr
+                          ? 'Confirmez que vous pouvez envoyer au compte l’enregistrement intégral, y compris les parties coupées, et les réglages de mixage.'
+                          : 'Confirm you have permission to send the entire recording, including trimmed sections, and its mix settings to this account.'}
+                      </p>
+                      <button disabled={saving} onClick={() => confirmRecording(undefined)}>
+                        {fr ? 'Annuler l’envoi' : 'Cancel upload'}
+                      </button>
+                      <button className="ps-allow" disabled={saving}
+                        onClick={() => originals(recording.kind, true, recording)}>
+                        {fr ? 'Confirmer l’envoi' : 'Confirm upload'}
+                      </button>
+                    </div>
+                  ) : (['video', 'audio', 'voice'] as const).map((kind) =>
                     kind === 'video' && !videos ? null : (
                       <div key={kind}>
                         <b>
                           {kind === 'video'
                             ? (fr ? 'Vidéos' : 'Videos') + ' · ' + videos
-                            : fr
-                              ? 'Piste audio'
-                              : 'Soundtrack'}
+                            : trackName(kind)}
                         </b>
                         <button
                           disabled={saving}
                           onClick={() => originals(kind, true)}
-                          aria-label={'Upload ' + kind}
+                          aria-label={fr ? 'Envoyer ' + (kind === 'video' ? 'les vidéos' : trackName(kind)) : 'Upload ' + kind}
                         >
                           {fr ? 'Envoyer' : 'Upload'}
                         </button>
                         <button
                           disabled={saving}
                           onClick={() => originals(kind, false)}
-                          aria-label={'Restore ' + kind}
+                          aria-label={fr ? 'Restaurer ' + (kind === 'video' ? 'les vidéos' : trackName(kind)) : 'Restore ' + kind}
                         >
                           {fr ? 'Restaurer' : 'Restore'}
                         </button>

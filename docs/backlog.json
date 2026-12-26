@@ -1244,8 +1244,9 @@
       "points": 5,
       "dependencies": "EW-056, EW-076",
       "acceptance": "Open a due item, swipe ordered pages, play the clip with captions and switch language without accidentally changing the design.",
-      "status": "Backlog",
-      "evidence": "No tested phone review inbox with ordered previews, captioned playback and protected language switching."
+      "status": "Done",
+      "evidence": "Opened a due local request and used touch and keyboard to review ordered pages and captioned MP4 playback. EN/FR preview changes left the stored project unmodified. Changed source revisions held the job and removed the preview. Landscape controls stayed visible.",
+      "verification": "review-inbox.e2e.mjs with a generated clip and isolated manual queue. Chromium at 320×640, 390×844, 800×380, 768×1024 and 1440×900. Integrated 68 frontend tests, planner and delivery-approval. Muted review, simulated touch, no physical phone sign-off."
     },
     {
       "id": "EW-078",
@@ -2210,13 +2211,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 42,
+        "Backlog": 41,
         "Active": 0,
         "Review": 9,
         "Blocked": 9,
-        "Done": 75
+        "Done": 76
       },
-      "donePoints": 321
+      "donePoints": 326
     },
     "beforeLinux": {
       "sprints": 27,

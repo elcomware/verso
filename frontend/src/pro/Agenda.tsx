@@ -34,6 +34,7 @@ import { DeliveryApproval, type Approval } from '../DeliveryApproval'
 import { PlannerReview } from '../PlannerReview'
 import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
+import { ReviewInbox } from './ReviewInbox'
 import './agenda.css'
 
 type Props = {
@@ -41,6 +42,7 @@ type Props = {
   open: (id: string) => void
   projects: Summary[]
   workspace: string
+  lang?: "en" | "fr"
   allowAutomatic: boolean
 }
 type Channel = { id: string; name: string; account: string; connected: boolean }
@@ -393,7 +395,7 @@ function Post({ row, workspace }: { row: Job; workspace: string }) {
   )
 }
 
-export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: Props) {
+export function Agenda({ schedule, open, projects, workspace, allowAutomatic, lang = 'en' }: Props) {
   const agenda = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState('')
   const [zone, setZone] = useState(localZone)
@@ -845,6 +847,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
           </button>
         </div>
       )}
+      <ReviewInbox rows={queue || []} now={now} lang={lang}/>
       <div className="ag-layout">
         <div className="ag-main">
           <div className="ag-tools">
@@ -1097,7 +1100,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: 
                     />
                   )}
                   {active.approval && (
-                    <DeliveryApproval key={active.approval.fingerprint} item={active}
+                    <DeliveryApproval fr={lang === 'fr'} key={active.approval.fingerprint} item={active}
                       refresh={() => setRefresh(n => n + 1)} />
                   )}
                   {active.receipt && <p>Receipt · {active.receipt}</p>}

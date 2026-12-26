@@ -198,6 +198,7 @@ export function Workspace(x: WorkProps) {
       setOverlay(overlaySidebar.matches)
     }
     overlaySidebar.addEventListener('change', resize)
+    resize()
     return () => overlaySidebar.removeEventListener('change', resize)
   }, [])
   useEffect(() => {
@@ -444,7 +445,7 @@ export function Workspace(x: WorkProps) {
           {view === 'videos' && <FilmStarters open={x.newVideo} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && (
-            <Agenda allowAutomatic={rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
+            <Agenda lang={x.p.locale} allowAutomatic={rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}

@@ -4,6 +4,12 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Planner review inbox
+
+Pending named reviews appear in deadline order. The preview resolves the exact saved project ID, page and revision. A later edit holds the request and removes the outdated preview. The language buttons change only the review copy, including the captions. Horizontal swipes, arrow keys and page controls preserve page order. Video uses muted local playback. On a short landscape screen the controls sit beside the video.
+
+Local Chromium opened an immediately due request, played a generated MP4 and checked both caption tracks. The stored project remained byte-equivalent after review. Tested 320 × 640, 390 × 844, 800 × 380, 768 × 1024 and 1440 × 900. The landscape test checks that the controls remain visible. This is a private local review queue, without external invitations or physical phone sign-off.
+
 ## Voice and soundtrack
 
 Video → Audio keeps voice and soundtrack separate. Each recording has a permission check, volume, mute, placement, source trims and fades. A local recording without permission cannot enter an audible mix. Portable backups preserve both tracks and their settings. Local tests used generated noise, including at 360 px. This Chromium build handled Opus. AAC decoding passed with a test-only FFmpeg encoder. Native AAC remains unverified.

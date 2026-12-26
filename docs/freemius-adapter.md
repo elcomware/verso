@@ -8,6 +8,17 @@ For a paid tier add `"devices": 3` to the operator record. It must match the hos
 
 The host constructs a fixed destination for the product, plan, licence quantity, currency and annual cycle. A three-device checkout includes `/licenses/3/`. Paid plan activation and refresh require an exact numeric licence quota. A missing, unlimited or different quota cannot establish access. It sends no product token. Changed mappings or amounts suppress that listing until reapproved. The editor displays the annual total, renewal conditions, rights and key instructions before opening the sandbox. Mobile and commercial clients have no sandbox checkout. A browser return changes nothing. The host requires reviewed terms in both languages. The old one-time shelf is no longer displayed.
 
+### Private merchant artwork
+
+From a private checkout on Linux, run `bash packaging/merchant-icons.sh` with ImageMagick, unzip and sha256sum installed. An optional first argument names a separate copy of the approved archive. The script checks both original 1024 px marks and writes two 300 × 300 PNGs to a new owner-only temporary directory outside the source tree. Keep the files private.
+
+| File | Dashboard destination |
+| --- | --- |
+| store.png | Elcomware store 24808 |
+| studio.png | Elcomware Social Studio product 51113 |
+
+Preparation is local. Upload only to the corresponding settings page, check the preview before saving, then reload to verify. No app or release build runs this script.
+
 ### Operator draft catalogue
 
 The signed-in dashboard has Elcomware store 24808 and the Mobile/Desktop app Elcomware Social Studio 51113. Free stays local. The three hidden plans have no monthly, annual or lifetime amounts. The Ultimate dashboard sandbox link opened an unpriced subscription screen. No subscription was submitted. [Freemius describes automatic release of new paid plans](https://freemius.com/changelog/clearer-onboarding-steps-for-releasing-plans-and-add-ons/). Hiding a plan from pricing is insufficient evidence of isolated test pricing.

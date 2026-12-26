@@ -41,7 +41,7 @@ import {
 import { photo } from './render'
 import { deliver, jpeg } from './export'
 import { useProjects } from './project'
-import Planner from './Planner'
+import Planner, { useDueReminders } from './Planner'
 import './style.css'
 import './pro/pro.css'
 import { Landing } from './pro/Landing'
@@ -123,6 +123,7 @@ function Studio() {
   const [view, setView] = useState<View>(readView)
   const [pick, setPick] = useState<{
     choose?: (url: string) => void
+    tab?: 'Saved'
     online?: boolean
     query?: string
     source?: string
@@ -159,6 +160,7 @@ function Studio() {
     [busy, loading] = useState(''),
     [error, warn] = useState(''),
     [note, tell] = useState('')
+  const dueCount = useDueReminders(ready && !modal && (view === 'canvas' || view === 'motion'))
   const access = useAccess()
   const plan = (reason = '') => {
     access.explain(reason)
@@ -394,7 +396,6 @@ function Studio() {
       case 'Brand':
         return (
           <BrandPanel
-            showAppearance={false}
             hasOverrides={p.pages.some((page) => page.ownTheme)}
             key={pg.id}
             kits={kits}
@@ -648,7 +649,7 @@ function Studio() {
     <WindowControls host={desktopWindow} save={save} busy={!!busy} warn={notify} />
   ) : null
   const workspace = localNamespace()
-  const media = (choose?: (url: string) => void) => setPick({ choose })
+  const media = (choose?: (url: string) => void, tab?: 'Saved') => setPick({ choose, tab })
   const stockCredit = useRef<{ url: string; credit: string } | null>(null)
   const useImage = async (source: string, credit = '') => {
     try {
@@ -725,6 +726,7 @@ function Studio() {
       warn('')
       show('export')
     },
+    dueCount,
     schedule: () => show('planner'),
     windows,
     notify,
@@ -781,6 +783,7 @@ function Studio() {
         />
       ) : pick ? (
         <MediaPicker
+          tab={pick.tab}
           workspace={workspace}
           choose={(url, credit) => {
             void useImage(url, credit)

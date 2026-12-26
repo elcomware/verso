@@ -15,11 +15,12 @@ export type EditorProps = {
   home: () => void
   openTool: (tool: Tool | 'Projects') => void
   exportDesign: () => void
+  dueCount: number
   schedule: () => void
   windows: React.ReactNode
   notify: (msg: string) => void
   onlineImage: (fn: (url: string) => void) => void
-  media: (fn: (url: string) => void) => void
+  media: (fn: (url: string) => void, tab?: 'Saved') => void
   pro: boolean
 }
 export type View =

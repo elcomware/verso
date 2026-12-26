@@ -24,7 +24,9 @@ export async function library(data?: Library, preview = false): Promise<Library>
     throw Error('The library limit is 14 MiB. Use smaller images or remove a pack.')
   const res = await studioFetch(
     '/api/kits',
-    body ? { method: preview ? 'POST' : 'PUT', body, headers: { 'Content-Type': 'application/json' } } : {},
+    body
+      ? { method: preview ? 'POST' : 'PUT', body, headers: { 'Content-Type': 'application/json' } }
+      : {},
   )
   const value = await res.json()
   if (!res.ok || !Array.isArray(value.packs))
@@ -33,21 +35,6 @@ export async function library(data?: Library, preview = false): Promise<Library>
 }
 export type KitData = ReturnType<typeof useKits>
 export function useKits() {
-  const [appearance, look] = useState(() => {
-    try {
-      return localStorage.getItem('studio-appearance') || 'neutral'
-    } catch {
-      return 'neutral'
-    }
-  })
-  const changeAppearance = (v: string) => {
-    look(v)
-    try {
-      localStorage.setItem('studio-appearance', v)
-    } catch {
-      /* Unavailable in some private sessions. */
-    }
-  }
   const [data, set] = useState<Library>({ brand: null, packs: [] })
   const [busy, wait] = useState(false)
   const pending = useRef(false)
@@ -67,119 +54,11 @@ export function useKits() {
       wait(false)
     }
   }
-  return { data, set, busy, save, appearance, changeAppearance }
+  return { data, set, busy, save }
 }
 type Props = { kits: KitData; notify: (msg: string) => void }
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Could not update the library.')
-const defaultStudio = { wordmark: 'Social Studio', logo: '' }
-export function StudioIdentity({ kits }: { kits: KitData }) {
-  const { logo, wordmark } = kits.data.studio ?? defaultStudio
-  return (
-    <>
-      <img className={logo ? 'custom-mark' : ''} src={logo || '/studio.svg'} alt="" />
-      <b title={wordmark}>{wordmark}</b>
-    </>
-  )
-}
-
-function Workspace({ kits, notify }: Props) {
-  const [draft, set] = useState(kits.data.studio ?? defaultStudio)
-  const [busy, wait] = useState(false)
-  async function upload(file: File) {
-    wait(true)
-    try {
-      const logo = await photo(file, true)
-      if (logo.length > 600000) throw Error('Choose a smaller workspace logo.')
-      set((current) => ({ ...current, logo }))
-    } catch (e) {
-      notify(message(e))
-    } finally {
-      wait(false)
-    }
-  }
-  async function persist(reset = false) {
-    try {
-      await kits.save({ studio: reset ? undefined : { ...draft, wordmark: draft.wordmark.trim() } })
-      if (reset) {
-        set(defaultStudio)
-        kits.changeAppearance('neutral')
-      }
-      notify(reset ? 'Workspace reset.' : 'Workspace identity saved.')
-    } catch (e) {
-      notify(message(e))
-    }
-  }
-  return (
-    <>
-      <label className="field">
-        Workspace appearance
-        <select
-          aria-label="Workspace appearance"
-          value={kits.appearance}
-          onChange={(e) => kits.changeAppearance(e.target.value)}
-        >
-          <option value="neutral">Neutral</option>
-          <option value="graphite">Graphite</option>
-          <option value="forest">Forest</option>
-          <option value="plum">Plum</option>
-          <option value="classic">Classic gold</option>
-        </select>
-      </label>
-      <details className="studio-settings">
-        <summary>Workspace identity</summary>
-        <div className="kit">
-          <small>Applies to the header only. Your designs and exports stay unchanged.</small>
-          <label className="field">
-            Workspace wordmark
-            <input
-              maxLength={36}
-              value={draft.wordmark}
-              onChange={(e) => set({ ...draft, wordmark: e.target.value })}
-            />
-          </label>
-          <div className="kit-actions">
-            <label className="lineBtn">
-              <ImagePlus />
-              Workspace logo
-              <input
-                hidden
-                type="file"
-                disabled={busy || kits.busy}
-                accept="image/jpeg,image/png,image/webp"
-                aria-label="Upload workspace logo"
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void upload(f)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            {draft.logo && (
-              <button title="Remove workspace logo" onClick={() => set({ ...draft, logo: '' })}>
-                <img src={draft.logo} alt="Workspace proof" />
-                <Trash2 />
-              </button>
-            )}
-          </div>
-          <div className="kit-actions">
-            <button
-              className="lineBtn"
-              disabled={busy || kits.busy || !draft.wordmark.trim()}
-              onClick={() => void persist()}
-            >
-              Save identity
-            </button>
-            <button disabled={busy || kits.busy} onClick={() => void persist(true)}>
-              Reset workspace
-            </button>
-          </div>
-        </div>
-      </details>
-    </>
-  )
-}
 export function BrandPanel({
-  showAppearance = true,
   hasOverrides,
   kits,
   notify,
@@ -187,7 +66,6 @@ export function BrandPanel({
   apply,
 }: {
   page: Page
-  showAppearance?: boolean
   hasOverrides: boolean
   apply: (b: Brand, all: boolean, includeOverrides: boolean) => void
 } & Props) {
@@ -213,7 +91,9 @@ export function BrandPanel({
   async function store(value: Brand | null) {
     try {
       await kits.save({ brand: value })
-      notify(value ? 'Your default is saved for new projects.' : 'New projects will use neutral styling.')
+      notify(
+        value ? 'Your default is saved for new projects.' : 'New projects will use neutral styling.',
+      )
     } catch (e) {
       notify(message(e))
     }
@@ -257,10 +137,13 @@ export function BrandPanel({
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
-      {showAppearance && <Workspace kits={kits} notify={notify} />}
       <div
         className="brand-proof"
-        style={{ background: light ? b.paper : b.ink, color: light ? b.ink : b.paper, fontFamily: b.font }}
+        style={{
+          background: light ? b.paper : b.ink,
+          color: light ? b.ink : b.paper,
+          fontFamily: b.font,
+        }}
       >
         {b.logo && <img src={b.logo} alt="Logo proof" />}
         <strong style={{ fontFamily: b.heading ?? b.font }}>{b.name || 'Your name'}</strong>
@@ -358,7 +241,11 @@ export function BrandPanel({
       </label>
       {all && hasOverrides && (
         <label className="kit-check">
-          <input type="checkbox" checked={includeOverrides} onChange={(e) => overwrite(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={includeOverrides}
+            onChange={(e) => overwrite(e.target.checked)}
+          />
           Replace individual page themes
         </label>
       )}
@@ -450,10 +337,15 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
     }
   }
   async function rollback(pack: Pack) {
-    if (!pack.previous || !confirm('Restore the previous version? Saved designs will keep their artwork.'))
+    if (
+      !pack.previous ||
+      !confirm('Restore the previous version? Saved designs will keep their artwork.')
+    )
       return
     try {
-      await kits.save({ packs: packs.map((p) => (p.id === pack.id ? { id: p.id, ...pack.previous! } : p)) })
+      await kits.save({
+        packs: packs.map((p) => (p.id === pack.id ? { id: p.id, ...pack.previous! } : p)),
+      })
       explain('')
       notify('Previous version restored.')
     } catch (e) {
@@ -663,7 +555,8 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
         <>
           <div className="eyebrow">Available packs</div>
           <small>
-            Review price and payment on Freemius. Extract the purchased ZIP and import its JSON file here.
+            Review price and payment on Freemius. Extract the purchased ZIP and import its JSON file
+            here.
           </small>
           {catalog.map((o) => (
             <button key={o.name} className="lineBtn" onClick={() => void view(o.url)}>

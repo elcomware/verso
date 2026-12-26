@@ -39,6 +39,7 @@ import {
 import './media.css'
 
 type PickerProps = {
+  tab?: 'Saved'
   choose: (url: string, credit?: string) => void
   close: () => void
   workspace: string
@@ -85,7 +86,7 @@ function Browser({
   picker?: Omit<PickerProps, 'workspace'>
 }) {
   const [online, setOnline] = useState(false)
-  const [tab, visit] = useState<Tab>('On device')
+  const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
   const [local, save] = useState<Asset[]>([]),
     [packArt, setPacks] = useState<Asset[]>([])
   const [pref, update] = useState(() => preferences(workspace))

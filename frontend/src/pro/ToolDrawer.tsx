@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import type { Tool } from './types'
 import { ArrowLeft, X } from 'lucide-react'
 import './toolDrawer.css'
 
-const titles: Record<string, string> = {
+const titles: Record<Tool, string> = {
   Templates: 'Page templates',
   Brand: 'Brand settings',
   Photo: 'Photo backgrounds',
@@ -20,7 +21,7 @@ export function ToolDrawer({
   page,
   message,
 }: {
-  tool: string
+  tool: Tool
   close: () => void
   back: () => void
   children: ReactNode

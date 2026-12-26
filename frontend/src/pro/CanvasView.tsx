@@ -258,6 +258,11 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
         <Tool title="Undo" icon={Undo2} run={undo} disabled={!canUndo} />
         <Tool title="Redo" icon={Redo2} run={redo} disabled={!canRedo} />
         <span className="pe-drag" />
+        {x.dueCount > 0 && (
+          <Tool title="Open due reminders" icon={CalendarClock} run={x.schedule}>
+            <b>{x.dueCount} due</b>
+          </Tool>
+        )}
         <Tool title="Project notes" icon={MessageSquare} run={() => open('Project notes')} />
         <Tool title="Preview" icon={Play} run={preview} kind="outline">
           <b>Preview</b>
@@ -916,6 +921,27 @@ export function CanvasView(x: EditorProps) {
     inactive: false,
   })
   const { item, scene } = a
+  // Fold adjacent template elements in the outline without changing their paint order.
+  const visibleLayers = scene.items
+    .slice()
+    .reverse()
+    .filter(
+      ({ l, raw }) =>
+        !(l.kind === 'brand' && pg.logo === 'none') &&
+        (!search || (raw + ' ' + l.name).toLowerCase().includes(search.toLowerCase())),
+    )
+  const groups = { wordmark: 'Masthead', label: 'Masthead', arrow: 'Footer', footer: 'Footer' }
+  const outline: { name?: string; items: typeof visibleLayers }[] = []
+  for (const layer of visibleLayers) {
+    const id = layer.l.id
+    const name =
+      !search && layer.l.kind === 'text' && Object.hasOwn(groups, id)
+        ? groups[id as keyof typeof groups]
+        : undefined
+    const last = outline.at(-1)
+    if (last && last.name === name) last.items.push(layer)
+    else outline.push({ name, items: [layer] })
+  }
   useEffect(() => {
     const l = stack(pg).find((l) => l.field === 'title' && !l.hidden && !l.locked)
     if (l) a.select(l.id)
@@ -990,7 +1016,7 @@ export function CanvasView(x: EditorProps) {
       },
     ],
     ['Free images', Globe2, () => x.onlineImage((url) => a.add('image', url)), 'Find free images'],
-    ['Library', Images, () => x.media((url) => a.add('image', url)), 'Media library'],
+    ['Media', Images, () => x.media((url) => a.add('image', url)), 'Media library'],
     ['Brand', SwatchBook, () => openTool('Brand')],
     ['Layers', Layers3, () => menu('Layers')],
     ['More', Ellipsis, () => show('More tools')],
@@ -1080,18 +1106,13 @@ export function CanvasView(x: EditorProps) {
                 </button>
                 <div className="pe-tree">
                   {open &&
-                    scene.items
-                      .slice()
-                      .reverse()
-                      .filter(
-                        (it) =>
-                          !(it.l.kind === 'brand' && pg.logo === 'none') &&
-                          (!search ||
-                            (it.raw + ' ' + it.l.name).toLowerCase().includes(search.toLowerCase())),
-                      )
-                      .map(({ l, raw }) => {
+                    outline.map(({ name: heading, items }) => {
+                      const rows = items.map(({ l, raw }) => {
                         const Icon = layerIcons[l.kind],
-                          name = raw.trim() || l.name || typeNames[l.kind]
+                          name =
+                            (['wordmark', 'arrow'].includes(l.id) ? l.name : raw.trim()) ||
+                            l.name ||
+                            typeNames[l.kind]
                         return (
                           <div
                             key={l.id}
@@ -1119,7 +1140,19 @@ export function CanvasView(x: EditorProps) {
                             />
                           </div>
                         )
-                      })}
+                      })
+                      if (!heading || rows.length < 2) return rows
+                      return (
+                        <details key={pg.id + heading} open className="pe-group">
+                          <summary>
+                            <ChevronRight />
+                            <Group />
+                            {heading}
+                          </summary>
+                          {rows}
+                        </details>
+                      )
+                    })}
                   {open && pg.picture && !search && (
                     <button
                       className="pe-cover"

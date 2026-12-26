@@ -15,10 +15,23 @@ try {
   const tool = (title) => page.getByTitle(title, { exact: true })
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const api = async (path) => (await page.request.get(url + '/api/' + path)).json()
-  const saved = tool('Saved locally · Ctrl+S')
+  const board = $('.pe-board')
   const save = async () => {
-    await page.keyboard.press('Control+s')
-    await saved.waitFor()
+    await board.waitFor()
+    // A previous confirmation may still be visible. Trigger a different one so we
+    // wait for the current save before checking the server's revision and bytes.
+    const shortcut = await page.getByText('Saved locally', { exact: true }).isVisible()
+    if (shortcut) await page.keyboard.press('Control+s')
+    else await click('Save project')
+    await page.getByText(shortcut ? 'Project saved locally' : 'Saved locally', { exact: true }).waitFor()
+  }
+  const importDesign = async (input) => {
+    await click('Projects')
+    await click('Shared with me')
+    const choose = page.waitForEvent('filechooser')
+    await click('Import design')
+    await (await choose).setFiles(input)
+    await save()
   }
   const editTitle = async (text) => {
     await $('[data-layer="title"]').dblclick()
@@ -47,8 +60,9 @@ try {
       file('pack.json', Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data))),
     )
   const openPacks = async () => {
-    await tool('Backgrounds').click()
-    await tool('Packs').click()
+    await click('More')
+    await click('Background packs')
+    await page.getByRole('dialog', { name: 'Background packs' }).waitFor()
   }
   const exportPack = async () => {
     page.once('dialog', (d) => d.accept())
@@ -56,15 +70,17 @@ try {
   }
   const getPacks = async () => (await api('kits')).packs
   assert.deepEqual(await api('projects'), [])
-  await page.goto(url + '/#advanced')
-  await click('Announcement')
-  await click('Use template')
-  await saved.waitFor()
+  await page.goto(url + '/?start=post#canvas')
+  await save()
   const original = (await api('projects'))[0].id
   const master = () => api('projects/' + original)
+  await tool('Project options').click()
   await label('Project name').fill('Studio Riviera')
+  await click('Rename')
   await editTitle('Un matin à Lomé')
-  const neutral = (await master()).pages[0].brand
+  const initial = await master()
+  assert.equal(initial.pages[0].en.title, 'Un matin à Lomé')
+  const neutral = initial.pages[0].brand
   const art = await png()
   const image = async (name, colour) => ({
     name: name + '.png',
@@ -84,8 +100,8 @@ try {
   })
   const first = await image('Dawn', '#c3bdd4')
   const second = await image('Noon', '#399ba9')
-  // EW-117 and EW-118. Test the header and actual downloaded pixels separately.
-  assert.equal(await $('.studio').getAttribute('data-appearance'), 'neutral')
+  // EW-117 and EW-118. Test workspace identity and downloaded pixels separately.
+  assert.equal(neutral.name, 'Personal')
   await tool('Brand').click()
   await label('ink hex').fill('#faf9f6')
   await page.getByText(/Low contrast between/).waitFor()
@@ -96,50 +112,76 @@ try {
   await click('Neutral')
   for (const key of ['paper', 'ink', 'accent'])
     assert.equal(await label(key + ' hex').inputValue(), neutral[key])
-  await label('Workspace appearance').selectOption('forest')
-  await $('.studio-settings summary').click()
-  await label('Workspace wordmark').fill('Editorial Desk')
-  await label('Upload workspace logo').setInputFiles(first)
-  await $('img[alt="Workspace proof"]').waitFor()
-  await click('Save identity')
-  await $('.identity img.custom-mark').waitFor()
+  await click('Close tools')
+  // The unified workspace has a name and a separate profile photo.
+  // Neither is part of the project's brand or artwork.
+  await click('Return to workspace')
+  const identity = $('.steam')
+  const renameWorkspace = async (name) => {
+    await identity.click()
+    await click('Rename workspace')
+    await label('Workspace name').fill(name)
+    await click('Save changes')
+  }
+  const reopen = async () => {
+    await $('.ss-side').getByRole('button', { name: 'Projects', exact: true }).click()
+    await click('Options for Studio Riviera')
+    await click('Open design')
+    await board.waitFor()
+  }
+  await renameWorkspace('Editorial Desk')
+  await click('Account')
+  await click('Edit profile')
+  const choose = page.waitForEvent('filechooser')
+  await click('Choose photo')
+  await (await choose).setFiles(first)
+  await $('img[alt="Profile preview"]').waitFor()
+  await click('Save changes')
+  await $('.sprofile img').waitFor()
   await page.reload()
-  await $('.studio[data-appearance=forest] .identity img.custom-mark').waitFor()
-  assert.equal(await $('.identity b').textContent(), 'Editorial Desk')
-  const ratio = await $('.identity').evaluate((el) => {
+  await $('.sprofile img').waitFor()
+  assert.equal(await $('.steam strong').textContent(), 'Editorial Desk')
+  const ratio = await identity.evaluate((el) => {
     const lum = (rgb) =>
       rgb
         .match(/[0-9]+/g)
         .slice(0, 3)
         .reduce((a, k, i) => {
           const c = Number(k) / 255
-          return a + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+          return (
+            a + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+          )
         }, 0)
-    return (
-      (lum(getComputedStyle(el).color) + 0.05) /
-      (lum(getComputedStyle(el.parentElement).backgroundColor) + 0.05)
-    )
+    const foreground = lum(getComputedStyle(el.querySelector('strong')).color)
+    const background = lum(getComputedStyle(el).backgroundColor)
+    return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
   })
   assert.ok(ratio >= 4.5)
-  await label('Project name').focus()
+  await $('.studio-menu .snav').first().focus()
   await page.keyboard.press('Shift+Tab')
   assert.equal(
-    await $('.identity').evaluate(
+    await identity.evaluate(
       (el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'solid',
     ),
     true,
   )
+  await reopen()
   assert.ok(art.equals(await png()), 'Workspace identity changed export')
-  await tool('Brand').click()
-  await $('.studio-settings summary').click()
-  await click('Reset workspace')
-  await $('.studio[data-appearance=neutral] .identity b[title="Social Studio"]').waitFor()
+  await click('Return to workspace')
+  await renameWorkspace('')
+  await click('Account')
+  await click('Edit profile')
+  await click('Remove')
+  await click('Save changes')
   await page.reload()
-  await $('.studio[data-appearance=neutral] .identity b[title="Social Studio"]').waitFor()
+  await identity.waitFor()
+  assert.equal(await $('.steam strong').textContent(), 'My studio')
+  assert.equal(await $('.sprofile img').count(), 0)
+  await reopen()
   assert.equal((await api('kits')).studio, undefined)
   assert.ok(art.equals(await png()))
   console.log(
-    'EW-117/118 neutral reset, contrast warning, header focus, persistence, and PNG parity passed.',
+    'EW-117/118 neutral reset, contrast warning, workspace focus, persistence, and PNG parity passed.',
   )
   // EW-128/129. Add a collection, preview and upgrade it, then roll back.
   await openPacks()
@@ -150,6 +192,7 @@ try {
   const pinned = (await master()).pages[0].background
   const pinnedPng = await png()
   assert.ok(!pinnedPng.equals(art))
+  await openPacks()
   const originalPack = await exportPack()
   assert.equal(originalPack.version, 1)
   assert.equal(originalPack.backgrounds[0].src, pinned.src)
@@ -174,6 +217,7 @@ try {
   assert.equal(upgraded.id, originalPack.id)
   assert.equal(upgraded.version, 2)
   assert.equal(upgraded.previous, undefined)
+  await click('Close tools')
   assert.ok((await png()).equals(pinnedPng))
   await page.reload()
   await openPacks()
@@ -219,21 +263,28 @@ try {
     assert.deepEqual(await api('kits'), library)
   }
   await page.reload()
-  await saved.waitFor()
+  await board.waitFor()
   assert.deepEqual(await master(), before)
   assert.ok((await png()).equals(pinnedPng))
   console.log(
     'EW-130 aborted write, duplicate, incompatible, damaged and oversized transfers preserved library and every saved design.',
   )
   // EW-126. Verify independent revision state and portable, editable artwork.
-  await tool('Projects').click()
-  await tool('Preview Studio Riviera as template').click()
-  await $('.master-preview canvas[width="702"]').waitFor()
-  const exported = await download(() => click('Export template'))
+  await click('Export')
+  await page.getByRole('button', { name: /^Editable project/ }).click()
+  const exported = await download(() => click('Save JSON'))
   assert.deepEqual(JSON.parse(exported), before)
-  await tool('Close template preview').click()
-  await tool('Use Studio Riviera as template').click()
-  await saved.waitFor()
+  await click('Projects')
+  await click('Templates')
+  await click('My templates')
+  await $('.sh-open').filter({ hasText: 'Studio Riviera' }).click()
+  await click('Expand preview')
+  await $('.sh-expanded canvas').waitFor()
+  await page
+    .getByRole('dialog', { name: 'Studio Riviera' })
+    .getByRole('button', { name: 'Use template' })
+    .click()
+  await save()
   const copy = (await api('projects')).find((p) => p.id !== original)
   assert.equal(copy.revision, 1)
   assert.deepEqual((await api('projects/' + copy.id)).pages, before.pages)
@@ -246,19 +297,12 @@ try {
     before.pages[0].layers.map((l) => l.id),
   )
   await page.reload()
-  await tool('Projects').click()
-  await $('.saved')
-    .filter({ has: tool('Use Studio Riviera as template') })
-    .locator('button')
-    .first()
-    .click()
-  await saved.waitFor()
-  assert.equal(await label('Project name').inputValue(), 'Studio Riviera')
+  await click('Return to workspace')
+  await reopen()
+  assert.equal(await $('.pe-title b').textContent(), 'Studio Riviera')
   assert.deepEqual(await master(), before)
   assert.ok(pinnedPng.equals(await png()))
-  await tool('Projects').click()
-  await page.getByLabel('Import project').setInputFiles(file('master.json', exported))
-  await saved.waitFor()
+  await importDesign(file('master.json', exported))
   assert.equal((await api('projects')).length, 3)
   assert.ok(pinnedPng.equals(await png()))
   console.log(
@@ -284,11 +328,7 @@ try {
   const headline = (pg) => pg.layers.find((l) => l.field === 'title')
   Object.assign(headline(pageOne), { ink: '#194c46', face: 'LiberationSerif' })
   older.pages.push({ ...pageOne, id: 'anotherpage' })
-  await tool('Projects').click()
-  await page
-    .getByLabel('Import project')
-    .setInputFiles(file('legacy.json', Buffer.from(JSON.stringify(older))))
-  await saved.waitFor()
+  await importDesign(file('legacy.json', Buffer.from(JSON.stringify(older))))
   const oldId = (await api('projects')).find((p) => p.name.startsWith('Older project')).id
   const pages = async () => (await api('projects/' + oldId)).pages
   assert.deepEqual(await pages(), older.pages)
@@ -302,9 +342,12 @@ try {
     pageOne.brand.logo,
   )
   await click('Save as default')
-  await page.getByText(/Your default is saved/).waitFor()
+  await page
+    .getByRole('dialog', { name: 'Brand settings' })
+    .getByText(/Your default is saved/)
+    .waitFor()
   await page.reload()
-  await saved.waitFor()
+  await board.waitFor()
   assert.deepEqual(await pages(), older.pages)
   await tool('Brand').click()
   await click('Load default')
@@ -336,7 +379,7 @@ try {
   await tool('Undo').click()
   await save()
   await page.reload()
-  await saved.waitFor()
+  await board.waitFor()
   assert.deepEqual(await pages(), older.pages)
   console.log(
     'EW-120 legacy bilingual logo, layer overrides, one-page and all-page application, and undo passed.',

@@ -366,7 +366,7 @@ export function MotionView(x: EditorProps) {
     else x.media(newImageScene)
   }
   const actions: RailAction[] = [
-    ['Library', Images, () => browseImages(false), 'Media library'],
+    ['Media', Images, () => browseImages(false), 'Media library'],
     ['Free images', Globe2, () => browseImages(true), 'Find free images'],
     ['Text', Type, () => x.canvas()],
     ['Audio', AudioLines, () => open('Audio')],
@@ -440,12 +440,17 @@ export function MotionView(x: EditorProps) {
             </Tool>
           </div>
           <div className="pm-tabs">
-            {['Project', 'Built-in'].map((n) => (
+            {['Project', 'Stock', 'Saved', 'Built-in'].map((n) => (
               <Tool
                 title={n}
                 active={bin === n}
                 key={n}
                 run={() => {
+                  if (n === 'Stock') return browseImages(true)
+                  if (n === 'Saved') {
+                    play(false)
+                    return x.media(newImageScene, 'Saved')
+                  }
                   switchBin(n)
                   query('')
                 }}
@@ -936,7 +941,7 @@ export function MotionView(x: EditorProps) {
             {dialog === 'Help & shortcuts' ? (
               <>
                 <p>
-                  Use Free images to add an online photo as a scene. Library opens built-in images and
+                  Use Free images to add an online photo as a scene. Media opens built-in images and
                   uploads. Import a short video or photo as a new scene. Select a clip to scrub. The
                   space bar toggles playback. Move the playhead between seconds to split a clip. Use a
                   diamond to set the zoom scale at a keyframe.

@@ -801,10 +801,6 @@
   }
 }
 
-.pe-root .pe-rail .pe-btn[title='Find free images'] {
-  color: #ae3b19;
-  font-weight: 600;
-}
 @media (min-width: 811px) and (max-height: 790px) {
   .pe-root .pe-rail {
     padding: 8px 0;
@@ -884,4 +880,34 @@
     padding: 0 4px;
     gap: 3px;
   }
+}
+
+.pe-group > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  min-height: 36px;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+}
+.pe-group > summary::-webkit-details-marker {
+  display: none;
+}
+.pe-group > summary > svg:first-child {
+  width: 14px;
+}
+.pe-group[open] > summary > svg:first-child {
+  transform: rotate(90deg);
+}
+.pe-root .pe-group .pe-layer {
+  margin-left: 18px;
+}
+.pe-root .pe-group .pe-layer button:first-child {
+  padding-left: 1px;
+}
+.pe-root .pe-group .pe-layer span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

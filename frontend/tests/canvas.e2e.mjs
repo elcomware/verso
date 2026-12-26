@@ -25,20 +25,26 @@ try {
   page.on('pageerror', (error) => errors.push(error.message))
   const $ = (selector) => page.locator(selector)
   const tool = (title) => page.getByTitle(title, { exact: true })
-  const saved = tool('Saved locally · Ctrl+S')
+  const rail = page.getByRole('navigation', { name: 'Editor tools' })
   const save = async () => {
+    const confirmation = page.getByText('Project saved locally', { exact: true })
+    await confirmation.waitFor({ state: 'hidden' })
     await page.keyboard.press('Control+s')
-    await saved.waitFor({ state: 'attached' })
+    await confirmation.waitFor()
   }
-  await page.goto(url + '/#advanced')
-  await page.getByRole('button', { name: 'Announcement', exact: true }).click()
-  await page.getByRole('button', { name: 'Use template', exact: true }).click()
-  const canvas = $('canvas[aria-label][width="1080"]')
+  await page.goto(url + '/#canvas')
+  const canvas = $('.pe-board canvas[width="1080"]')
   await canvas.waitFor()
-  await saved.waitFor()
+  await rail.getByRole('button', { name: 'Templates', exact: true }).click()
+  const templates = page.getByRole('dialog', { name: 'Page templates' })
+  await templates.getByRole('button', { name: 'Announcement', exact: true }).click()
+  await templates.waitFor({ state: 'detached' })
+  await tool('Save project').click()
+  await page.getByText('Saved locally', { exact: true }).waitFor()
   const project = 'projects/' + (await api('projects'))[0].id
   const firstPage = async () => (await api(project)).pages[0]
   const originalFrench = (await firstPage()).fr.title
+  assert.ok(originalFrench, 'The template must have a French headline to preserve')
 
   const title = $('[data-layer="title"]')
   const editor = $('.direct-copy')
@@ -87,12 +93,12 @@ try {
   await tool('Finish editing').click()
   await page.setViewportSize({ width: 1410, height: 870 })
 
-  await tool('Objects').click()
+  await rail.getByRole('button', { name: 'Insert', exact: true }).click()
   await tool('Add rectangle').click()
   const shape = $('.hit.picked[aria-label="Rectangle"]')
   await shape.waitFor()
   const id = await shape.getAttribute('data-layer')
-  const field = (name) => $('.right').getByLabel(name, { exact: true })
+  const field = (name) => $('.pe-inspect').getByLabel(name, { exact: true })
   const bounds = async () =>
     Promise.all(['X', 'Y', 'Width', 'Height'].map(async (name) => Number(await field(name).inputValue())))
   const [x, y, width, height] = await bounds()
@@ -112,7 +118,7 @@ try {
   assert.deepEqual(await bounds(), moved)
   await tool('Redo').click()
   assert.deepEqual(await bounds(), resized)
-  await tool('Lock selected object').click()
+  await tool('Lock').click()
   assert.ok(await field('X').isDisabled())
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('Delete')

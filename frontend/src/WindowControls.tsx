@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Minus, Square, Copy, X, CalendarClock } from 'lucide-react'
+import { CalendarClock } from 'lucide-react'
 import { studioFetch, type WindowPort } from './platform'
 
 interface Props {
@@ -71,16 +71,23 @@ export default function WindowControls({ host, save, busy, warn }: Props) {
     <>
       <div className="win-controls" role="group" aria-label="Window controls">
         <button title="Minimise window" onClick={() => void host.minimise().catch(failure)}>
-          <Minus />
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5h11" /></svg>
         </button>
         <button
           title={large ? 'Restore window' : 'Maximise window'}
           onClick={() => void toggle().catch(failure)}
         >
-          {large ? <Copy /> : <Square />}
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            {large ? (
+              <>
+                <rect x="2.5" y="5.5" width="8" height="8" rx="1" />
+                <path d="M5.5 3.5v-.25a.75.75 0 0 1 .75-.75h6.5a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-.75.75h-.25" />
+              </>
+            ) : <rect x="3" y="3" width="10" height="10" rx="1" />}
+          </svg>
         </button>
         <button title="Close window" className="win-close" onClick={() => void request.current()}>
-          <X />
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.25 3.25 9.5 9.5m0-9.5-9.5 9.5" /></svg>
         </button>
       </div>
       <dialog ref={dialog} className="win-confirm" aria-labelledby="exit-title">

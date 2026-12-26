@@ -58,6 +58,9 @@ import { MotionView } from './pro/MotionView'
 import { buildDesign, jpegSource } from './pro/catalog'
 import type { View, Tool, EditorProps } from './pro/types'
 import { localNamespace, projectSaveMessage } from './platform'
+import './pro/titlebar.css'
+
+if (desktop) document.documentElement.dataset.host = 'desktop'
 const routes: View[] = [
   'landing',
   'home',
@@ -870,7 +873,7 @@ function Studio() {
       {view === 'landing' ? (
         <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
       ) : view === 'canvas' ? (
-        <CanvasView {...common} />
+        <CanvasView {...common} sheetOpen={drawer && !pick} />
       ) : view === 'motion' ? (
         <MotionView {...common} />
       ) : (

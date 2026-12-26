@@ -152,13 +152,6 @@
   .pe-root.pe-root .pe-summary {
     min-height: 40px;
   }
-  .pe-root.pe-root .pe-work button.pe-dismiss {
-    position: absolute;
-    inset: 0;
-    z-index: 20;
-    background: #15223344;
-    border-radius: 0;
-  }
   .pe-root.pe-root .pe-rail {
     z-index: 21;
   }
@@ -322,9 +315,6 @@
   }
   .pe-root.pe-root .pe-work .pe-inspect {
     bottom: 0;
-  }
-  .pe-root.pe-root .pe-work .pe-dismiss {
-    left: 94px;
   }
   .pe-root.pe-root .pe-head button.pe-btn b {
     display: inline;
@@ -578,9 +568,6 @@
   .pe-root.pe-root .pe-popup .pe-mobile-action {
     display: inline-flex;
   }
-  .pe-root.pe-root .pe-work .pe-dismiss {
-    bottom: 106px;
-  }
   .pe-root.pe-root.pe-writing .pe-work :is(.pe-pages, .pe-rail) {
     display: none;
   }
@@ -763,10 +750,6 @@
     top: 0;
     bottom: 0;
     border-radius: 0;
-  }
-  .pe-root.pe-root:not(.pm-root) .pe-work .pe-dismiss {
-    left: 86px;
-    bottom: 0;
   }
   .pe-root.pe-root:not(.pm-root) .pe-work :is(.pe-layers, .pe-inspect) {
     max-height: none;
@@ -1067,5 +1050,85 @@
       linear-gradient(#27334a1c, transparent) top/100% 12px no-repeat,
       linear-gradient(transparent, #27334a1c) bottom/100% 12px no-repeat,
       var(--ea);
+  }
+}
+
+/* The live artboard and its panel have separate cells. ResizeObserver fits
+   the board to its cell, even during rotation or with the keyboard open. */
+.pe-root[data-layout='split'] .pe-work .pe-centre,
+.pe-root[data-layout='sheet'] .pe-work .pe-centre {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.pe-root[data-layout='split'] .pe-work .pe-centre > :is(.pe-pages,.pe-text-tools,.pe-tools,.pe-alert),
+.pe-root[data-layout='sheet'] .pe-work :is(.pe-pages,.pe-text-tools,.pe-alert,.pe-tools,.pe-layers,.pe-inspect,.pe-rail) {
+  display: none !important;
+}
+.pe-root[data-layout='split'] .pe-work :is(.pe-layers,.pe-inspect) {
+  position: static;
+  flex: none;
+  max-height: none;
+  width: clamp(284px, 38vw, 340px);
+  border-radius: 0;
+  box-shadow: none;
+  background: white;
+  overflow: auto;
+}
+.pe-root[data-layout='split'] .pe-work .pe-layers .pe-tree {
+  flex: 1 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+.pe-root[data-layout='split'] .pe-work :is(.pe-layers,.pe-inspect) > * {flex-shrink: 0}
+.pe-root[data-layout='split'] .pe-work .pe-heading {
+  top: 0;
+  position: sticky;
+  background: #fff;
+  z-index: 3;
+  padding-inline: 16px 10px;
+}
+.pe-root[data-layout='split'] .pe-work .pe-layer {height: 44px}
+.pe-root[data-layout='split'] .pe-work .pe-layer button.pe-btn {min-width: 36px; opacity: 1}
+.pe-root[data-layout='split'] .pe-work .pe-commands button,
+.pe-root[data-layout='split'] .pe-work .pe-section :is(button,select,.pe-num) {min-height: 40px}
+.pe-root[data-layout='split'] .pe-work .pe-align {justify-content: space-between}
+.pe-root[data-layout='split'] .pe-work .pe-centre .pe-stage,
+.pe-root[data-layout='sheet'] .pe-work .pe-centre .pe-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.pe-root[data-layout='sheet'] .pe-work {margin-right: var(--tool-side)}
+@media (max-width: 680px) and (min-height: 531px), (max-width: 559px) {
+  .pe-root[data-layout='split'] .pe-work {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pe-root[data-layout='split'] .pe-work .pe-rail {display:none !important}
+  .pe-root[data-layout='split'] .pe-work .pe-centre {grid-area: 1 / 1}
+  .pe-root[data-layout='split'] .pe-work :is(.pe-layers,.pe-inspect) {
+    grid-area: 2 / 1;
+    width: 100%;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -2px 14px #14191b15;
+  }
+  .pe-root[data-layout='split'] .pe-work .pe-section {padding:12px 16px}
+  .pe-root[data-layout='split'] .pe-work .pe-align button {flex:1}
+  .pe-root[data-layout='sheet'] .pe-work {
+    margin-right: 0;
+    margin-bottom: var(--tool-bottom);
+  }
+}
+@media (min-width: 560px) and (max-height: 530px) {
+  .pe-root[data-layout='split'] .pe-work .pe-rail {display:none !important}
+  .pe-root[data-layout='split'] .pe-work .pe-centre,
+  .pe-root[data-layout='sheet'] .pe-work .pe-centre {display:flex}
+  .pe-root[data-layout='split'] .pe-work :is(.pe-layers,.pe-inspect) {
+    width: min(46vw, 340px);
+    border-radius: 0;
   }
 }

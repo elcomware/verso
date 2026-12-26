@@ -1,0 +1,160 @@
+/* A single title row in the Wails workspace, canvas and motion editor.
+   Web and touch navigation keep their independent hit areas. */
+:root[data-host=desktop] {--title-height:42px}
+.ss.s-shell:not(.ws-compact) {--bar:var(--title-height,52px)}
+.ss.s-shell:not(.ws-compact) .ws-stage {
+  display:grid;
+  grid-template-rows:var(--bar) minmax(0,1fr);
+  min-height:0;
+}
+.ss.s-shell:not(.ws-compact) .ss-body {height:auto; min-height:0}
+.ss.s-shell:not(.ws-compact) .ss-side .slogo {
+  height:var(--bar);
+  padding-left:18px!important;
+  border-color:var(--line);
+  background:#fff;
+  --wails-draggable:no-drag;
+}
+.ss.s-shell .slogo .smark {letter-spacing:-.045em;gap:9px}
+.ss.s-shell:not(.ws-compact) .ss-header {
+  background:#fff;
+  height:var(--bar);
+  gap:9px;
+  padding:0 14px;
+  color:#575d65;
+  font:500 13px/1.3 DM,sans-serif;
+  letter-spacing:-.012em;
+  user-select:none;
+  min-width:0;
+}
+.ss.s-shell .ss-header .ws-drag {
+  min-width:32px;
+  align-self:stretch;
+  --wails-draggable:drag;
+}
+.ss.s-shell:not(.ws-compact) .ss-header > i {display:none}
+.ss.s-shell:not(.ws-compact) .ss-header > b {letter-spacing:-.02em}
+.ss.s-shell:not(.ws-compact) .ss-header .iconbtn {color:#525862;height:30px;width:30px}
+.ss.s-shell:not(.ws-compact) .ss-header .iconbtn svg {width:17px;height:17px}
+.ss.s-shell:not(.ws-compact) .ss-header .lucide-chevron-right {color:#a1a5a9;width:13px}
+.ss.s-shell:not(.ws-compact) .ss-header button.ssearch {
+  width:clamp(210px,22vw,384px);
+  justify-content:flex-start;
+  gap:9px;
+  height:29px;
+  padding:0 7px 0 10px;
+  border-radius:7px;
+  border:1px solid #e4e6e7;
+  background:#f6f7f8;
+  font:400 12.5px DM,sans-serif;
+  color:#62676e;
+}
+.ss.s-shell:not(.ws-compact) .ss-header .ssearch > small {
+  font:500 10.5px/1.25 Inter,sans-serif;
+  letter-spacing:0;
+  color:#656b71;
+  padding:2px 5px;
+  border:1px solid #e1e3e4;
+  border-bottom-color:#d4d7da;
+  border-radius:4px;
+}
+.ss.s-shell:not(.ws-compact) .ss-header button.ssearch:hover {background:#fff;border-color:#bfc5ca}
+.ss.s-shell:not(.ws-compact) .ss-header .show-plans {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:29px;
+  padding:0 9px;
+  font:600 12px DM,sans-serif;
+  border-radius:6px;
+  border:1px solid #dae7e1;
+  color:#224f42;
+  background:#f1f7f4;
+}
+.ss.s-shell:not(.ws-compact) .ss-header .show-plans:hover {background:#e2f0ea}
+[data-host=desktop] .ss.s-shell .ss-header {padding-right:4px}
+[data-host=desktop] .pe-root .pe-head {
+  min-height:0;
+  height:var(--title-height);
+  padding:0 4px 0 14px;
+  gap:7px;
+  user-select:none;
+}
+[data-host=desktop] .pe-root .pe-head .pe-product img {width:23px;height:23px}
+[data-host=desktop] .pe-root .pe-head button.pe-btn {
+  height:29px;
+  font-size:12.5px;
+  padding-inline:8px;
+  gap:6px;
+  border-radius:6px;
+}
+[data-host=desktop] .pe-root .pe-head button[title='Projects'],
+[data-host=desktop] .pe-root .pe-head button[title='Back to canvas'] {
+  background:transparent;
+  border:0;
+}
+[data-host=desktop] .pe-root .pe-head .pe-btn svg {width:16px;height:16px}
+[data-host=desktop] .pe-root .pe-head .pe-title {font-size:13.5px;max-width:23vw}
+[data-host=desktop] .pe-root .pe-head .pe-breadcrumb {font:500 13px DM;max-width:12vw}
+[data-host=desktop] .pe-root .pe-head .pe-drag {display:block; min-width:48px}
+[data-host=desktop] .pe-root .pe-head .pe-sep {height:16px}
+[data-host=desktop] :is(.pe-head,.ss-header) .win-controls {
+  display:flex;
+  align-items:center;
+  gap:1px;
+  padding:0;
+  margin:0;
+  height:100%;
+  flex:none;
+  --wails-draggable:no-drag;
+}
+[data-host=desktop] .win-controls::before {
+  content:'';
+  display:block;
+  width:1px;
+  height:16px;
+  margin:0 6px 0 3px;
+  background:currentColor;
+  opacity:.18;
+}
+[data-host=desktop] :is(.pe-head,.ss-header) .win-controls button {
+  display:grid;
+  place-items:center;
+  width:37px;
+  height:32px;
+  padding:0;
+  color:inherit;
+  border:0;
+  background:transparent;
+  border-radius:6px;
+  --wails-draggable:no-drag;
+}
+[data-host=desktop] :is(.pe-head,.ss-header) .win-controls svg {
+  width:16px;
+  height:16px;
+  stroke:currentColor;
+  stroke-width:1.35;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+  fill:none;
+  pointer-events:none;
+}
+[data-host=desktop] :is(.pe-head,.ss-header) .win-controls button:focus-visible {
+  outline:2px solid #6589df;
+  outline-offset:-3px;
+}
+[data-host=desktop] :is(.pe-head,.ss-header) .win-controls button:hover:enabled {background:#8d949d28}
+[data-host=desktop] :is(.pe-head,.ss-header) .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
+@media(max-width:1180px) {
+  [data-host=desktop] .ss.s-shell .ss-header {gap:6px}
+  [data-host=desktop] .ss.s-shell .ss-header .ws-crumb {max-width:85px}
+  [data-host=desktop] .pe-root .pe-head {gap:4px;padding-left:9px}
+  [data-host=desktop] .pe-root .pe-head .pe-breadcrumb,
+  [data-host=desktop] .pe-root .pe-head .pe-sep {display:none}
+  [data-host=desktop] .pe-root .pe-head .pe-title {max-width:18vw}
+}
+@media(max-width:1030px) {
+  [data-host=desktop] .pe-root .pe-head button.pe-btn b {display:none}
+  [data-host=desktop] .pe-root .pe-head button.pe-btn {min-width:0;width:32px;padding:0;justify-content:center}
+  [data-host=desktop] .pe-root .pe-head .pe-btn svg.lucide-chevron-down {display:none}
+}

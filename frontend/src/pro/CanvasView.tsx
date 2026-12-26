@@ -945,7 +945,7 @@ function Inspector({
     </div>
   )
 }
-export function CanvasView(x: EditorProps) {
+export function CanvasView(x: EditorProps & { sheetOpen?: boolean }) {
   const { p, edit, select, openTool, notify } = x,
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
@@ -1116,7 +1116,21 @@ export function CanvasView(x: EditorProps) {
     ...(x.motion ? [['Video', Film, x.motion, 'Video editor'] as RailAction] : []),
     ['More', Ellipsis, () => show('More tools')],
   ]
-  const width = fit * zoom
+  const split = !!(docked && !focus && (panel || inspect))
+  // Temporarily fit the artwork while a panel is open. Restore the chosen zoom on close.
+  const width = fit * (split || x.sheetOpen ? 1 : zoom)
+  useEffect(() => {
+    if (!split) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]') ||
+          (event.target as HTMLElement)?.matches('input,textarea,select,[contenteditable]')) return
+      event.preventDefault()
+      setInspect(false)
+      setPanel('')
+    }
+    window.addEventListener('keydown', dismiss, true)
+    return () => window.removeEventListener('keydown', dismiss, true)
+  }, [split])
   const brand = pg.brand
   const swatches = brand
     ? [
@@ -1200,20 +1214,13 @@ export function CanvasView(x: EditorProps) {
       })
   }, [docked, i, collapsed, focus])
   return (
-    <div className={'pe-root' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}>
+    <div
+      className={'pe-root' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}
+      data-layout={x.sheetOpen ? 'sheet' : split ? 'split' : 'canvas'}
+    >
       <EditorHead x={x} preview={() => show('Preview')} />
       <div className="pe-work">
         <Rail items={rail} active={active} help={() => show('Help & shortcuts')} />
-        {docked && !focus && (panel || inspect) && (
-          <button
-            className="pe-dismiss"
-            aria-label="Dismiss panel"
-            onClick={() => {
-              setInspect(false)
-              setPanel('')
-            }}
-          />
-        )}
         {panel && (
           <div className="pe-layers">
             <div className="pe-heading">
@@ -1229,7 +1236,7 @@ export function CanvasView(x: EditorProps) {
                   icon={Search}
                 />
               )}
-              <Tool title="Collapse panel" run={() => setPanel('')} icon={PanelLeftClose} />
+              <Tool title="Collapse panel" run={() => setPanel('')} icon={docked ? X : PanelLeftClose} />
             </div>
             {panel === 'Insert' ? (
               <>

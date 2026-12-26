@@ -254,26 +254,6 @@
 .ss .srow > b {
   font-size: 14px;
 }
-.ss .win-controls {
-  display: flex;
-  margin: 0;
-  gap: 12px;
-  height: 100%;
-  align-items: center;
-}
-.ss .win-controls button {
-  width: 30px;
-  height: 35px;
-  background: transparent;
-  color: inherit;
-}
-.ss .win-controls button:hover {
-  background: #0001;
-}
-.ss .win-controls button.win-close:hover {
-  background: #c42927;
-  color: white;
-}
 .ss .particle {
   display: inline-flex;
   width: var(--sz);

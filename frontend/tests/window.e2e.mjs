@@ -54,11 +54,27 @@ try {
   await page.locator('.pe-head').waitFor()
   assert.equal(new URL(page.url()).hash, '#canvas')
   await page.waitForFunction(() => window.calls.includes('saved'))
+  const checkTitlebar = async (selector) => {
+    const bar = page.locator(selector)
+    const stats = await bar.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      const drag = el.querySelector('.pe-drag,.ws-drag')
+      const controls = Array.from(el.querySelectorAll('.win-controls button')).map(button => {
+        const r = button.getBoundingClientRect()
+        return r.left >= rect.left && r.right <= rect.right + 1 && r.top >= rect.top && r.bottom <= rect.bottom + 1 &&
+          r.width >= 30 && r.height >= 28 && getComputedStyle(button).getPropertyValue('--wails-draggable').trim() === 'no-drag'
+      })
+      return [rect.height, el.scrollWidth <= el.clientWidth + 1, drag.offsetWidth >= 32, ...controls]
+    })
+    assert.deepEqual(stats, [42, true, true, true, true, true], 'Title bar and window controls at ' + page.viewportSize().width)
+  }
+  await checkTitlebar('.pe-head')
   await page.screenshot({ path: work + '/window.png' })
   await button('Minimise window').click()
   await button('Maximise window').click()
   await button('Restore window').click()
   await page.setViewportSize({ width: 820, height: 530 })
+  await checkTitlebar('.pe-head')
   await page.screenshot({ path: work + '/compact.png' })
   assert.equal(await page.locator('.pe-head').evaluate((el) => el.scrollWidth === el.clientWidth), true)
   assert.equal(
@@ -95,6 +111,11 @@ try {
   await page.setViewportSize({ width: 1380, height: 900 })
   await page.goto('https://wails.localhost/?host=desktop')
   await page.locator('.sh-home').waitFor()
+  for (const [width, height] of [[820,530], [1280,720], [1920,1080], [2560,1440], [1380,900]]) {
+    await page.setViewportSize({width, height})
+    await checkTitlebar('.ss-header')
+    if (width > 950) assert.equal((await page.locator('.slogo').boundingBox()).height, 42)
+  }
   assert.equal(new URL(page.url()).hash, '#home')
   assert.equal(await page.locator('.launch').count(), 0)
   assert.equal(await page.locator('.win-controls').count(), 1)

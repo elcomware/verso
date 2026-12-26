@@ -711,28 +711,6 @@ h2 {
   max-height: 54px;
   overflow: hidden;
 }
-.win-controls {
-  display: flex;
-  align-items: center;
-  padding-left: 10px;
-  margin-left: 10px;
-  border-left: 1px solid #465060;
-}
-.win-controls button {
-  width: 39px;
-  height: 36px;
-  padding: 0;
-  color: #f6f7fb;
-  border-radius: 6px;
-}
-.win-controls svg {
-  width: 15px;
-  height: 15px;
-}
-.win-controls .win-close:hover:enabled {
-  background: #c93837;
-  color: white;
-}
 .win-confirm {
   color: var(--navy);
   width: min(400px, 96vw);

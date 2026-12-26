@@ -18,6 +18,21 @@
   margin-bottom: 16px;
   font: 600 15px DM;
 }
+.editorial-set header select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  font: 500 14px DM, sans-serif;
+  background-color: #fff;
+  color: #22262b;
+  border: 1px solid #c6cbd1;
+  border-radius: 7px;
+  padding: 0 10px;
+}
+.editorial-set :is(button, select, summary):focus-visible {
+  outline: 2px solid #245da8;
+  outline-offset: 2px;
+}
 .editorial-set header div {
   background: #f2f3f5;
   padding: 3px;
@@ -80,6 +95,23 @@
   font: 500 12px/1.38 DM;
   color: #814611;
   margin-top: 6px;
+}
+.editorial-set button.editorial-series {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  margin-top: 8px;
+  border: 1px solid #ced1d5;
+  border-radius: 7px;
+  padding: 7px;
+  font: 600 13px/1.25 DM, sans-serif;
+  background: #f5f6f8;
+  color: #22262b;
+  white-space: normal;
+}
+.editorial-set button.editorial-series:hover {
+  background: #e6e9ee;
 }
 .editorial-set summary {
   cursor: pointer;

@@ -2,7 +2,7 @@
 
 ## Private source checkpoint after alpha.10
 
-**66 of 135 stories complete · 280 of 575 points.** The [board](backlog.json) records 52 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**67 of 135 stories complete · 285 of 575 points.** The [board](backlog.json) records 51 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
@@ -21,7 +21,7 @@
 | EW-015 | Canvas Preview checked visible logo width and clearance, low contrast, layer selection and reversible corrections. Local Chromium tests passed at four widths. |
 | EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |
 | EW-017, EW-018, EW-099 | Saved treatments, size overrides, layered contrast protection and sampled backgrounds passed browser checks. |
-| EW-019, EW-124 | Eight editorial layouts passed bilingual copy, tone, size and overlap checks. |
+| EW-019, EW-029, EW-124 | Verified 24 editorial layouts across 672 combinations of language, tone and size. Saved all three groups of eight and the linked two-slide map. Existing photo clearance remains open. |
 | EW-031 | Legacy projects use 30 fps. Mixed scene rates, split layers, saved timing, layer visibility and decoded export timestamps passed local checks. |
 | EW-039, EW-040 | Subtitle round trips, burned caption frames, six new video starters and two retained films passed. |
 | EW-069 | Persistent cooldowns, duplicate holds, manual reconciliation and planner checks passed against provider fixtures. |

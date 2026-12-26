@@ -4,6 +4,12 @@
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 
+## Editorial gallery
+
+New design and the Canvas template picker share a category selector, English and French copy, light and dark artwork and searchable descriptions. Case studies, data stories, checklists, events, recruitment, product demos, carousels and vertical covers each add two structures. The portrait check disregards colours, typefaces, words and photograph identity when comparing layer geometry. All 24 had unique arrangements. The first render pass exposed collisions between type and ink circles in two wide formats and the portrait rings on a square. The corrected set passed. A single diagram can have many editable shapes. Changing a text value does not recalculate a bar or a dot count.
+
+The touch simulation covered 320, 360, 768, 1280 and 1920 pixel widths. A French dark design retained its Pinterest format after saving. Starting the illustrated walking route together at 320 pixels saved two distinct pages in the expected order. Canvas kept single-page replacement. Data and vacancy cards carry pre-publication notices. All reused photographs remain provisional.
+
 ## Desktop window and close protection
 
 The shared title bar uses the account language. The close warning puts keyboard focus on keeping the window open. Enter and Escape kept the editor open with a pending delivery. A failed queue read after saving produced a separate warning. Repeating the operating system close request did not trigger a second confirmation or mutate the queue. The French prompt fit an 820 × 530 window. These checks used the Chromium mock window adapter. The phone and browser continue to use their system controls.
@@ -64,7 +70,7 @@ The names in the evidence column refer to the browser suites in `frontend/tests`
 The workspace and editor pass captured **102 views** across 320 × 640, 360 × 806, 806 × 360, 768 × 1024, 1280 × 720, 1440 × 900 and 1920 × 1080 CSS pixels. The desktop inspector shares the canvas view. The smaller layouts also have a separate open-inspector capture. The shell, editor and content suites include additional 1024 and 2560 widths. Horizontal scrolling is intentional for recent work and long timelines. The test matrix checks reachable controls, and separate content proofs check artwork at export dimensions.
 
 - Eight graphic components were checked in 672 combinations of destination size, placement, theme and language. The result is a group of ordinary editable layers. Updating a label after insertion does not recalculate a chart.
-- The eight editorial layouts produced 224 bilingual light and dark proofs across seven sizes. Checks cover text and image bounds, both copies, blank fields, saving and resizing. Content is illustrative. Check sample dates, commercial terms, names and image rights before publishing.
+- The 24 editorial layouts produced 672 bilingual light and dark proofs across seven sizes. Checks cover text and image bounds, both copies, blank fields, saving and resizing. Content is illustrative. Check sample dates, commercial terms, names and image rights before publishing.
 - Twenty-four background choices produced 192 proofs across four sizes and two languages. No sampled contrast or overflow checks failed. These samples provide no guarantee for other fonts, colours or images.
 - Two caption exports were decoded and checked across 120 frames. The film starter check also covered 42 scene and language combinations, closing actions, cover export and reopening a saved film.
 - All payment and delivery tests used controlled fixtures. No account activation, messages, live charges or social posts were requested from external providers.

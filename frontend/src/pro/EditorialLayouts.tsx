@@ -1,33 +1,66 @@
-import {usePolicy} from '../Policy'
+import { usePolicy } from '../Policy'
 import { useMemo, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import type { Format, Locale, Page } from '../model'
 import { Preview } from '../Preview'
-import { categoryName, editorialMatches, editorialNotice, editorialPage } from './EditorialData'
+import {
+  campaigns,
+  categories,
+  categoryName,
+  editorialMatches,
+  editorialNotice,
+  editorialPage,
+} from './EditorialData'
 import './editorialLayouts.css'
 export function EditorialLayouts({
   format,
   locale,
   term,
   apply,
+  createSeries,
 }: {
   format: Format
   locale: Locale
   term: string
   apply: (page: Page) => void
+  createSeries?: (pages: Page[]) => void
 }) {
-  const rights=usePolicy()
+  const rights = usePolicy()
   const [light, setLight] = useState(true)
+  const [selection, select] = useState({ term, category: -1 })
+  // A previous category choice should never mask matches from a new search.
+  const current = selection.term === term ? selection.category : -1
+  const matches = useMemo(() => editorialMatches(term), [term])
   const cards = useMemo(
-    () => editorialMatches(term).map((c) => ({ c, p: editorialPage(c, format, light) })),
-    [term, format, light],
+    () =>
+      matches
+        .filter((c) => current < 0 || c.category === current)
+        .map((c) => ({ c, p: editorialPage(c, format, light) })),
+    [matches, current, format, light],
   )
-  if (!cards.length||!rights.enabled('collection.editorial')||!rights.enabled('tool.templates')) return null
+  if (!cards.length || !rights.enabled('collection.editorial') || !rights.enabled('tool.templates'))
+    return null
   const fr = locale === 'fr'
   return (
     <section className="editorial-set" aria-label={fr ? 'Campagnes' : 'Editorial layouts'}>
       <header>
         <strong>{fr ? 'Campagnes' : 'Editorial layouts'}</strong>
+        <select
+          aria-label={fr ? 'Type de campagne' : 'Editorial category'}
+          value={current}
+          onChange={(e) => select({ term, category: Number(e.target.value) })}
+        >
+          <option value={-1}>
+            {fr ? 'Toutes les catégories' : 'All categories'} ({matches.length})
+          </option>
+          {categories.map((category, i) =>
+            matches.some((c) => c.category === i) ? (
+              <option key={i} value={i}>
+                {category[locale]}
+              </option>
+            ) : null,
+          )}
+        </select>
         <div role="group" aria-label={fr ? 'Tonalité' : 'Layout tone'}>
           {[true, false].map((t) => (
             <button key={String(t)} type="button" aria-pressed={light === t} onClick={() => setLight(t)}>
@@ -41,6 +74,7 @@ export function EditorialLayouts({
         {cards.map(({ c, p }) => {
           const copy = p[locale],
             note = editorialNotice(p, locale)
+          const series = c.series ? campaigns.filter((item) => item.series === c.series) : []
           return (
             <article key={c.id}>
               <button
@@ -54,6 +88,15 @@ export function EditorialLayouts({
                 <b>{copy.title}</b>
                 {note && <span>{note}</span>}
               </button>
+              {createSeries && series.length > 1 && series[0] === c && series.length <= rights.pages && (
+                <button
+                  type="button"
+                  className="editorial-series"
+                  onClick={() => createSeries(series.map((item) => editorialPage(item, format, light)))}
+                >
+                  {fr ? 'Utiliser le carrousel complet' : 'Use full carousel'} · {series.length}
+                </button>
+              )}
               <details>
                 <summary>{fr ? 'Texte et description' : 'Caption & alt text'}</summary>
                 <p>{copy.caption}</p>

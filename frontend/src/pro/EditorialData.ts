@@ -1,36 +1,26 @@
+import { copy, type Campaign } from './EditorialTypes'
+import { fieldCampaigns, fieldLayout } from './FieldEditorial'
+import { studioCampaigns, studioLayout } from './StudioEditorial'
 import { layoutFormat } from '../formats'
 import { neutral } from '../brand'
 import { photos } from '../editions'
 import type { Layer, Field } from '../layers'
-import { blankPage, type Copy, type Page, type Format, type Locale } from '../model'
+import { blankPage, type Page, type Format, type Locale } from '../model'
 
-const categories = [
+export const categories = [
   { en: 'Educational tips', fr: 'Conseils pratiques' },
   { en: 'Founder notes', fr: 'Paroles de fondateurs' },
   { en: 'Announcements', fr: 'Annonces' },
   { en: 'Service spotlights', fr: 'Nos services' },
+  { en: 'Case studies', fr: 'Études de cas' },
+  { en: 'Data stories', fr: 'Données en images' },
+  { en: 'Checklists', fr: 'Listes de contrôle' },
+  { en: 'Events', fr: 'Événements' },
+  { en: 'Recruitment', fr: 'Recrutement' },
+  { en: 'Product demos', fr: 'Démonstrations de produits' },
+  { en: 'Carousels', fr: 'Carrousels' },
+  { en: 'Vertical covers', fr: 'Couvertures verticales' },
 ]
-type Campaign = {
-  id: string
-  category: number
-  palette: [string, string, string]
-  face: NonNullable<Layer['face']>
-  photo?: number
-  review?: 'date' | 'offer'
-  en: Copy
-  fr: Copy
-}
-function copy(
-  label: string,
-  title: string,
-  body: string,
-  footer: string,
-  caption: string,
-  alt: string,
-): Copy {
-  return { label, title, body, footer, caption, alt }
-}
-
 export const campaigns: Campaign[] = [
   {
     id: 'horizon',
@@ -217,11 +207,27 @@ export const campaigns: Campaign[] = [
       'Une assiette de poisson illustre un service de chef à domicile pour huit personnes et trois plats.',
     ),
   },
+  ...fieldCampaigns,
+  ...studioCampaigns,
 ]
 
+const extendedLayouts = new Map([
+  ...fieldCampaigns.map(c => [c.id, fieldLayout] as const),
+  ...studioCampaigns.map(c => [c.id, studioLayout] as const),
+])
+
 export function editorialNotice(page: Pick<Page, 'edition'>, lang: Locale) {
-  const review = campaigns.find((c) => 'editorial-' + c.id === page.edition)?.review
+  const campaign = campaigns.find((c) => 'editorial-' + c.id === page.edition)
+  if (campaign?.category === 8)
+    return lang === 'en'
+      ? 'Confirm the vacancy and application details before posting.'
+      : 'Confirmez le poste et les modalités de candidature avant publication.'
+  const review = campaign?.review
   if (!review) return ''
+  if (review === 'figures')
+    return lang === 'en'
+      ? 'Check the sample figures and their source before posting.'
+      : 'Vérifiez les chiffres donnés en exemple et leur source avant publication.'
   return review === 'date'
     ? lang === 'en'
       ? 'Confirm sample date and hours before posting.'
@@ -312,10 +318,10 @@ export function editorialPage(c: Campaign, format: Format, light: boolean): Page
   }
   const rule = (x: number, y: number, w: number, h = 0.003) =>
     layers.push({ kind: 'box', name: 'Accent line', id: 'line-' + layers.length, x, y, w, h, ink: accent })
-  const word = (x: number, y: number, w: number, size: number, en: string, fr: string) =>
+  const word = (x: number, y: number, w: number, size: number, en: string, fr: string, id = 'display') =>
     layers.push({
       kind: 'text',
-      id: 'display',
+      id,
       name: 'Feature type',
       en,
       fr,
@@ -329,6 +335,11 @@ export function editorialPage(c: Campaign, format: Format, light: boolean): Page
       tracking: -1,
     })
   const row = format === 'cover' || format === 'landscape' || format === 'wide'
+  const draw = extendedLayouts.get(c.id)
+  if (draw) {
+    draw({ c, row, format, text, rule, word, image, layers, accent })
+    return p
+  }
   if (row) {
     const reverse = c.id === 'room' || c.id === 'doors'
     const photo = c.photo !== undefined

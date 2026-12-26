@@ -664,6 +664,15 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
   const [w, h] = formatInfo(format)
   const includeEditorial = !only && (tab === 0 || editorialOnly) && !category &&
     (genre === 'All formats' || genre === 'Image') && editorialMatches(term).length > 0
+  const createEditorial = (pages: Project['pages']) =>
+    open({
+      ...createProject(),
+      pages,
+      name: pages[0][locale].title.replaceAll('\n', ' ').slice(0, 78),
+      platform: editorialOnly ? platform : 'Instagram',
+      format: editorialOnly ? format : 'portrait',
+      locale,
+    })
   const targetPicker = (
     <div className="sh-target">
     <label className="sx">
@@ -893,9 +902,13 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
             </div>
           )}
           {includeEditorial && index === 0 && (
-            <EditorialLayouts term={term} format={editorialOnly ? format : 'portrait'} locale={locale}
-              apply={page => open({...createProject(), pages:[page],name:page[locale].title.replaceAll('\n',' ').slice(0,78),
-                platform:editorialOnly ? platform : 'Instagram',format:editorialOnly ? format : 'portrait',locale})} />
+            <EditorialLayouts
+              term={term}
+              format={editorialOnly ? format : 'portrait'}
+              locale={locale}
+              apply={(page) => createEditorial([page])}
+              createSeries={createEditorial}
+            />
           )}
         </div>
         {current && (

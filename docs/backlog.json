@@ -589,8 +589,9 @@
       "points": 5,
       "dependencies": "EW-019, EW-023",
       "acceptance": "Add 16 layouts for case studies, data, checklists, events, recruitment, product demos, carousels and vertical covers. Count unique structures only.",
-      "status": "Backlog",
-      "evidence": "The additional 16 distinct layout structures are absent."
+      "status": "Done",
+      "evidence": "Added 16 English and French structures in eight categories to the original eight. All 24 portrait layer geometries are distinct after excluding copy, colours, font choice and photograph identity. Verified 672 light and dark renders, SQLite round trips in three batches, resizing with retained edits and single-page reuse. A 320 px emulated touch workflow saved both illustrated carousel pages as one project. Existing photographs remain subject to rights review.",
+      "verification": "frontend/tests/editorial.e2e.mjs and collection.e2e.mjs, docs/screen-audit.md"
     },
     {
       "id": "EW-030",
@@ -2198,13 +2199,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 52,
+        "Backlog": 51,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 66
+        "Done": 67
       },
-      "donePoints": 280
+      "donePoints": 285
     },
     "beforeLinux": {
       "sprints": 27,

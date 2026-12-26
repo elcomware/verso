@@ -10,6 +10,8 @@ const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWS
 const mock = `
 let large = false
 window.calls = []
+window.queue=[{id:'one',auto:true,status:'queued'}]
+window.queueWrites=0
 export const Events = {On:(name,cb)=>{ window.onSystemClose=cb;return ()=>{} }}
 export const Window = {
  Minimise:async()=>window.calls.push('minimise'),
@@ -20,7 +22,8 @@ export const Window = {
 export const Call = {ByName:async(name,method,path)=>{
  if(name==='main.Bridge.SetCloseGuard') {window.calls.push('guard-'+method);return}
  if(method==='PUT') window.calls.push('saved')
- const rows = path==='/api/kits'?{brand:null,packs:[]}:path==='/api/billing'?{tier:'free',configured:false,preview:true}:path==='/api/deliveries' ? [{auto:true,status:'queued'}] : method==='GET' ? [] : {revision:1}
+ if(path.startsWith('/api/deliveries') && method!=='GET')window.queueWrites++
+ const rows = path==='/api/kits'?{brand:null,packs:[]}:path==='/api/billing'?{tier:'free',configured:false,preview:true}:path==='/api/deliveries' ? window.queue : method==='GET' ? [] : {revision:1}
  return {status:200,headers:{},body:JSON.stringify(rows)}
 }}
 `
@@ -58,6 +61,10 @@ try {
   await page.getByLabel('Project name').fill('December')
   await button('Close window').click()
   await page.getByText('Keep open', { exact: true }).click()
+  assert.equal(await page.getByLabel('Project name').inputValue(),'December')
+  assert.equal(await page.evaluate(()=>window.queueWrites),0)
+  assert.deepEqual(await page.evaluate(()=>window.queue),[{id:'one',auto:true,status:'queued'}])
+  assert.equal(await page.evaluate(()=>window.calls.includes('close')),false)
   await page.evaluate(() => window.onSystemClose())
   await page.getByText('Close anyway', { exact: true }).click()
   await page.waitForFunction(() => window.calls.at(-1) === 'close')

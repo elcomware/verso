@@ -282,8 +282,9 @@
       "points": 5,
       "dependencies": "EW-006",
       "acceptance": "Test interrupted SQLite saves and reopen the last valid revision. Desktop close warns about pending posts. Cancelling keeps edits and the queue intact.",
-      "status": "Backlog",
-      "evidence": "Save failure, cancellation, retry and full server restart passed. Test SQLite interruption and OS close with an actual pending queue."
+      "status": "Done",
+      "evidence": "Interrupted a SQLite write in a child process. Reopen recovered the last committed bilingual revision and accepted a new save. The mock Wails close prompt retained edits and left the pending queue unchanged on cancel. Real window-manager review is separate.",
+      "verification": "internal/adapters/sqlite/recovery_test.go, frontend/tests/window.e2e.mjs and TestRestartAndCancellation"
     },
     {
       "id": "EW-008",
@@ -2156,13 +2157,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 88,
+        "Backlog": 87,
         "Active": 0,
         "Review": 1,
         "Blocked": 9,
-        "Done": 37
+        "Done": 38
       },
-      "donePoints": 155
+      "donePoints": 160
     },
     "beforeLinux": {
       "sprints": 27,

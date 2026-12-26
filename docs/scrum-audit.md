@@ -2,20 +2,20 @@
 
 **26 December 2026 · 1.0.0-alpha.4 · Linux testing**
 
-Engineering has verified **37 of 135 stories** (155 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.
+Engineering has verified **38 of 135 stories** (160 of 575 points). No sprint or release has been signed off. The plan retains all 27 sprints and every original acceptance criterion.
 
 | Snapshot | Backlog | Active | Review | Blocked | Done |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Before this audit | 62 | 70 | 3 | 0 | 0 |
-| Current | 88 | 0 | 1 | 9 | 37 |
+| Current | 87 | 0 | 1 | 9 | 38 |
 
-Of the 70 originally active stories, **33 passed, 31 were paused and 6 were blocked**. Two stories passed from Review and two passed from Backlog. Three more backlog stories needed external prerequisites. All IDs, criteria, estimates, dependencies and sprint assignments were compared against the [previous board](https://github.com/elcomware/social-studio/blob/80943a5f6c6df31259cb8377ce62f86042139f02/docs/backlog.json).
+Of the 70 originally active stories, **34 passed, 30 were paused and 6 were blocked**. Two stories passed from Review and two passed from Backlog. Three more backlog stories needed external prerequisites. All IDs, criteria, estimates, dependencies and sprint assignments were compared against the [previous board](https://github.com/elcomware/social-studio/blob/80943a5f6c6df31259cb8377ce62f86042139f02/docs/backlog.json).
 
 The previous board counted any partial implementation as active, including work that had stopped. It also waited for team confirmation before closing stories. This made the active count grow across several milestones without showing what worked. Paused stories are back in the backlog with their original evidence. Only work being implemented or tested is active. A story closes after an engineering review checks its original criteria against the listed evidence. Sprint reviews, physical device checks, distribution rights and live provider trials remain separate.
 
 ## Next work
 
-Finish failure recovery and window close checks (EW-007), then the remaining command review and native launch journey (EW-113 and EW-115). Use [the Linux test record](linux-acceptance.md) as the baseline. Review and reconcile throttled or uncertain provider deliveries before automatic retry (EW-069). Do not restart every partial story at once.
+Focus on the remaining command review and native launch journey (EW-113 and EW-115), including a live window-manager check of the close prompt. Use [the Linux test record](linux-acceptance.md) as the baseline. Review and reconcile throttled or uncertain provider deliveries before automatic retry (EW-069). Do not restart every partial story at once.
 
 ## Verified work
 
@@ -24,6 +24,7 @@ Finish failure recovery and window close checks (EW-007), then the remaining com
 | EW-001 | Measured tip PNG, five-page carousel ZIP and five-second clip against the extracted Linux bundle. Recorded timings, file sizes, ports and implementation boundaries. | docs/linux-acceptance.md and frontend/tests/workflows.e2e.mjs |
 | EW-002 | Recounted 89 files, including 16 SVGs with embedded bitmaps and no installable font files. Lockups include no tagline, HARDWARE & SOFTWARE TOOLS and TOOLS FOR WORK. PDF and workbook present. Rights approval remains separate. | docs/elcomware_brand_assets.zip, specification p.3 and workbook EW-002 |
 | EW-006 | Fake storage round-tripped both schemas. Invalid writes and reads, stale revisions and infrastructure imports are covered by Go tests. | internal/application/studio_test.go and architecture_test.go |
+| EW-007 | A process stopped before SQLite commit. The original document reopened and accepted a new edit. Cancelling the simulated desktop close warning preserved edits and left the queue untouched. | internal/adapters/sqlite/recovery_test.go and frontend/tests/window.e2e.mjs |
 | EW-009 | Imported the optional branded example. Touch emulation and keyboard changed French title, detail, CTA and photo. Undo, redo, save, reload and logo, locale and geometry checks passed. | frontend/tests/workflows.e2e.mjs with STUDIO_EXAMPLE |
 | EW-010 | Verified a clean 1080 × 1350 guest export and single-image Facebook Pages, LinkedIn, Mastodon and Bluesky simulations, consent, clock and cancellation. No live writes. | frontend/tests/carousel.e2e.mjs, internal/publishing/schedule_test.go and publishing_test.go |
 | EW-023 | Made and named five pages, duplicated, dragged and checked numbering. Applied a local theme and shared theme, verified the individual override survived and restored both edits with undo. | frontend/tests/carousel.e2e.mjs |

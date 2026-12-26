@@ -6,6 +6,8 @@ This is an engineering checkpoint. GitHub Actions ran the Wails window on Ubuntu
 
 The full Linux workflow run passed all twelve suites. A separate test started the extracted server, created English and French projects, stopped the process and restarted it on the same data directory. The stored bilingual document matched byte for byte. Opening the French project and exporting a 1080 × 1350 PNG passed. All bundle checksums and executable permissions passed. The optional account demonstration started both editor clients and the account service on loopback.
 
+A separate storage test exited a writer process after SQLite accepted an update and before it committed. Reopening preserved both languages and the earlier revision. The next save succeeded. The window test used a mock Wails port and confirmed that cancelling close preserved the edited project name, made no queue changes and never called Close.
+
 ## Three measured workflows
 
 The following figures come from one automated run of the extracted Linux x86-64 bundle on a shared host. The editor was open, assets were local and the test prevented internet requests. Time includes user-interface interactions, saves and file creation. Do not treat this as a measure of a person's design speed or a guaranteed latency.

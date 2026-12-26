@@ -56,7 +56,8 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
-	ApprovedCopy ApprovedCopy `json:"approvedCopy,omitempty"`
+	ReviewComments ReviewComments `json:"reviewComments,omitempty"`
+	ApprovedCopy   ApprovedCopy   `json:"approvedCopy,omitempty"`
 
 	Schema        int       `json:"schema"`
 	ID            string    `json:"id"`
@@ -82,6 +83,9 @@ type Summary struct {
 func ValidID(id string) bool { return validID.MatchString(id) }
 func (p Project) Validate() error {
 	if !p.CaptionsFr.valid() || !p.Captions.valid() || !ValidID(p.ID) || p.Schema != 1 && p.Schema != 2 || p.Revision < 0 || len(p.Pages) < 1 || len(p.Pages) > 20 || len(p.Name) > 400 || strings.TrimSpace(p.Name) == "" || p.Locale != "en" && p.Locale != "fr" {
+		return ErrInvalid
+	}
+	if p.ReviewComments != nil && (p.Schema != 2 || !p.ReviewComments.valid()) {
 		return ErrInvalid
 	}
 	if p.ApprovedCopy != nil && (p.Schema != 2 || !p.ApprovedCopy.valid()) {

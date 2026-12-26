@@ -956,8 +956,9 @@
       "points": 5,
       "dependencies": "EW-054",
       "acceptance": "Add, resolve and reopen a note on page three and at 00:08. Retain its connection to the correct revision after a reorder.",
-      "status": "Backlog",
-      "evidence": "No revision-bound comments on pages or timeline positions."
+      "status": "Done",
+      "evidence": "Added, resolved and reopened comments on page 3 and at 00:08. Reordering moved their targets to page 1 and 00:13 without changing the saved local revision. A failed save followed by a retry created one note. Private scratch notes stayed separate.",
+      "verification": "review-comments.e2e.mjs and review-comments.test.mjs, review_comments_test.go, Go race, vet and core import checks. Chromium with SQLite in English and French at 320×640, 806×360, 768×1024 and 1440×900. Carousel, video editor and scene clock regressions passed."
     },
     {
       "id": "EW-057",
@@ -2204,13 +2205,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 50,
+        "Backlog": 49,
         "Active": 0,
         "Review": 8,
         "Blocked": 9,
-        "Done": 68
+        "Done": 69
       },
-      "donePoints": 290
+      "donePoints": 295
     },
     "beforeLinux": {
       "sprints": 27,

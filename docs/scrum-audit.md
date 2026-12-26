@@ -2,10 +2,11 @@
 
 ## Private source checkpoint after alpha.10
 
-**68 of 135 stories complete · 290 of 575 points.** The [board](backlog.json) records 50 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**69 of 135 stories complete · 295 of 575 points.** The [board](backlog.json) records 49 backlog, eight review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-056 | Added, resolved and reopened comments on page 3 and at 00:08. Reordering moved their targets to page 1 and 00:13 without changing the saved local revision. A failed save followed by a retry created one note. Private scratch notes stayed separate. |
 | EW-003, EW-045, EW-100 | Actual Wails on virtual Linux resized, saved an edited headline, reopened revision 2 and wrote a 1080 × 1350 PNG through GTK. Simulated EN/FR guards passed. See the test-host exception and missing desktop checks in the screen review. |
 | EW-034, EW-035 | A Linux adapter test cancelled halfway, preserved the target and verified all 450 frames on retry. Installation, end-to-end integration and another OS remain open. |
 | EW-022 | Custom dimensions, versioned Studio placement guides, expiry warnings, size overrides, video and ZIP handoff passed. Native previews remain separate. |

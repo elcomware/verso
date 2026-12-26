@@ -633,6 +633,9 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
       className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
       <EditorHead
+        playhead={time}
+        seekNote={seek}
+        pauseNotes={() => play(false)}
         x={{
           ...x,
           sourcesChanged: () => {play(false);setMissing('');reloaded(n=>n+1)},

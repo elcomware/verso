@@ -144,7 +144,7 @@ function Studio() {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit, cancelEdit, save, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit, cancelEdit, save, lastRevision, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
@@ -755,6 +755,7 @@ function Studio() {
     edit(patch, remember, group)
   }
   const common: EditorProps = {
+    lastRevision,
     browserStorage: !native && workspace === 'social-studio.device' && !access.status.accountEnabled &&
       !access.status.configured && !access.status.matrix && !access.status.signedIn
       ? () => show('browser-drafts') : undefined,

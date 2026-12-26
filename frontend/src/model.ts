@@ -1,3 +1,4 @@
+import { validComments, type ReviewComment } from './reviewComments.ts'
 import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from './postCopy.ts'
 import { validCopyOverrides, type CopyOverrides } from './copyVariants.ts'
 import { validFormat, type Format } from './formats.ts'
@@ -52,6 +53,7 @@ export const platforms = [
 ] as const
 export type Platform = (typeof platforms)[number]
 export type Project = Summary & {
+  reviewComments?: ReviewComment[]
   approvedCopy?: ApprovedTerm[]
   schema: 1 | 2
   locale: Locale
@@ -224,6 +226,7 @@ export function importProject(text: string): Project {
     typeof p.name !== 'string' ||
     !validFormat(p.format) ||
     (p.presetVersion !== undefined && p.presetVersion !== 1) ||
+    (p.reviewComments !== undefined && (p.schema !== 2 || !validComments(p.reviewComments))) ||
     (p.approvedCopy !== undefined && (p.schema !== 2 || !validApprovedCopy(p.approvedCopy))) ||
     (p.captionsFr !== undefined && !validTrack(p.captionsFr)) ||
     (p.captions !== undefined && !validTrack(p.captions)) ||

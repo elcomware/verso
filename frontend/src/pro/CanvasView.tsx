@@ -9,6 +9,7 @@ import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
 import { PhotoControls, FeatherAction } from './PhotoControls'
 
+import { ProjectNotes, type ReviewClock } from './ProjectNotes'
 import { ProjectSync } from './ProjectSync'
 import { Cloud } from 'lucide-react'
 import { PaintField } from './PaintField'
@@ -196,7 +197,7 @@ export function Rail({
     </nav>
   )
 }
-export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void }) {
+export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: ReviewClock & { x: EditorProps; preview: () => void }) {
   const { p, i, edit, canUndo, canRedo, undo, redo } = x
   const pg = p.pages[i] || p.pages[0]
   const [modal, set] = useState(''),
@@ -206,8 +207,11 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
     rename(p.name)
     set(label)
   }
-  const [notes, note] = useState(() => localStorage.getItem('studio:notes:' + p.id) || '')
-  const [feedback, msg] = useState('')
+  const notesTitle = p.locale === 'fr' ? 'Notes du projet' : 'Project notes'
+  const openNotes = () => {
+    pauseNotes?.()
+    open('Project notes')
+  }
   return (
     <>
       <div className="pe-head">
@@ -270,7 +274,7 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
             <b>Sync</b>
           </Tool>
         )}
-        <Tool title="Project notes" icon={MessageSquare} run={() => open('Project notes')} />
+        <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
         <Tool title="Preview" icon={Play} run={preview} kind="outline">
           <b>Preview</b>
         </Tool>
@@ -281,36 +285,11 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
         {x.windows}
       </div>
       {modal && (
-        <Popup title={modal} close={close}>
+        <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
           {modal === 'Sync project' ? (
             <ProjectSync x={x} close={close} />
           ) : modal === 'Project notes' ? (
-            <>
-              <small>Stored on this device for this project.</small>
-              <textarea
-                aria-label="Notes"
-                placeholder="Add a review note…"
-                rows={6}
-                value={notes}
-                onChange={(e) => note(e.target.value)}
-                maxLength={5000}
-              />
-              <Tool
-                title="Save note"
-                kind="black"
-                run={() => {
-                  try {
-                    localStorage.setItem('studio:notes:' + p.id, notes)
-                    close()
-                  } catch {
-                    msg('Storage is full. Copy your note before closing.')
-                  }
-                }}
-              >
-                Save note
-              </Tool>
-              {feedback}
-            </>
+            <ProjectNotes key={p.id} x={x} playhead={playhead} seekNote={seekNote} close={close} />
           ) : (
             <>
               <form
@@ -361,8 +340,8 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
               >
                 Projects
               </button>
-              <button className="pe-small-header" onClick={() => open('Project notes')}>
-                Project notes
+              <button type="button" onClick={openNotes}>
+                {notesTitle}
               </button>
               <Tool
                 title="Edit caption"

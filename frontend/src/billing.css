@@ -122,3 +122,18 @@ dialog.billing[open] {
 .billing .account-unlink button:last-child {
   color: #92281f;
 }
+.billing .server-settings {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.billing .server-settings strong,
+.billing .server-settings button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+.billing .server-settings input[type='url'] {
+  font-size: 16px;
+}

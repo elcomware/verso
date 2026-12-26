@@ -96,7 +96,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
     const nominal = l.size ?? { label: 23, title: p.size, body: 36, footer: 25 }[f ?? 'title']
     const legacy = !p.brand && p.style < 6
     const size = Math.max(
-      f === 'title' ? 8 : legacy && (f === 'label' || f === 'body') ? 15 : 14,
+      l.size !== undefined ? 1 : f === 'title' ? 8 : legacy && (f === 'label' || f === 'body') ? 15 : 14,
       // Typeset explicit poster slots against their portrait reference height.
       nominal *
         (p.edition && f && h >= 900 ? Math.min(1, h / 1350) : f === 'title' && banner ? 0.36 : k),
@@ -146,7 +146,14 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
           : align === 'center'
             ? w * 0.83
             : available
-    const bw = l.w === undefined ? baseWidth : l.w * w
+    // Positioned text with no fixed width hugs its longest line. Its x
+    // coordinate is the alignment anchor, so edits grow in the right direction.
+    // Unpositioned template slots keep their original responsive margins.
+    const hug = l.kind === 'text' && l.x !== undefined && l.w === undefined
+    const anchor = align === 'center' ? 0.5 : align === 'right' ? 1 : 0
+    const room = anchor === 0.5 ? 2 * Math.min(x, w - x) : anchor ? x : w - x
+    const bw = hug ? Math.max(0.01 * w, room) : l.w === undefined ? baseWidth : l.w * w
+
     const bh =
       l.kind === 'brand'
         ? bw * (p.brand?.logo ? 0.36 : p.logo === 'mark' ? 226 / 445 : 250 / 1573)
@@ -172,7 +179,13 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       bold: l.bold ?? f !== 'body',
       rows: [],
     }
-    if (l.kind === 'text') typeset(item, lang, banner && !!f)
+    if (l.kind === 'text') {
+      typeset(item, lang, banner && !!f)
+      if (hug) {
+        item.w = Math.min(bw, Math.max(w * 0.01, ...item.rows.map((row) => Math.ceil(row.width + 0.5))))
+        item.x = Math.max(0, Math.min(w - item.w, x - item.w * anchor))
+      }
+    }
     return item
   })
   let cursor = (h * p.y) / 100 + 10 * t * k
@@ -247,6 +260,10 @@ export async function drawScene(
       c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
       c.fill()
     } else if (l.kind === 'text') {
+      if (l.textBackground) {
+        c.fillStyle = l.textBackground
+        c.fillRect(0, 0, w, h)
+      }
       if (l.field === 'footer' && item.raw && x > 80) {
         c.fillStyle = p.brand?.accent ?? accents[p.accent]
         c.fillRect(-68, item.size * 0.52, 50, item.size * 0.2)

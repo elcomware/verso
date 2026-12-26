@@ -41,6 +41,24 @@ export function localNamespace() {
 let bootstrap: Promise<Response> | undefined
 let initialPlan = true
 let stale = false
+let lastSync = 'local'
+const perProject = new Map<string, string>()
+let lastProject = ''
+export function projectSaveMessage(id = lastProject) {
+  switch (perProject.get(id)) {
+    case 'synced':
+      return 'Saved and synced'
+    case 'conflict':
+      return 'Saved locally · Sync from Account to keep both versions'
+    case 'pending':
+      return 'Saved locally · Sync pending'
+    default:
+      return 'Saved locally'
+  }
+}
+export function projectSyncState() {
+  return lastSync
+}
 
 async function openWorkspace() {
   const first = await rawStudioFetch('/api/billing', { cache: 'no-store' })
@@ -50,11 +68,25 @@ async function openWorkspace() {
   // Use the stable profile ID for local data and the original device namespace
   // for guests, including people who used Studio before accounts were enabled.
   if (plan?.accountEnabled === true && first.headers.has(workspaceHeader)) {
-    if (plan.signedIn === true && typeof plan.accountId === 'string' && /^[a-f0-9]{32}$/.test(plan.accountId))
-      scope = 'account.' + plan.accountId
+    if (
+      plan.signedIn === true &&
+      typeof plan.accountId === 'string' &&
+      /^[a-f0-9]{32}$/.test(plan.accountId)
+    )
+      scope =
+        'account.' +
+        plan.accountId +
+        (first.headers.get('X-Studio-Server')
+          ? '@' + encodeURIComponent(first.headers.get('X-Studio-Server')!)
+          : '')
     else if (plan.signedIn === false && !plan.accountId) scope = 'device'
     else throw Error('Could not identify the workspace. Reload to try again.')
-  } else if (!first.headers.has(workspaceHeader) && !plan?.accountEnabled && !plan?.signedIn && !plan?.accountId)
+  } else if (
+    !first.headers.has(workspaceHeader) &&
+    !plan?.accountEnabled &&
+    !plan?.signedIn &&
+    !plan?.accountId
+  )
     scope = 'device'
   else throw Error('Could not identify the workspace. Reload to try again.')
   return first
@@ -73,6 +105,15 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
   const headers = new Headers(init.headers)
   headers.set(workspaceHeader, workspace)
   const result = await rawStudioFetch(path, { ...init, headers })
+  const sync = result.headers.get('X-Studio-Sync')
+  if (sync && result.ok) {
+    const id = path.match(/^\/api\/(?:projects|project-sync)\/([\w-]+)$/)?.[1]
+    if (id) {
+      perProject.set(id, sync)
+      lastProject = id
+    }
+    if (sync !== 'local' && (!id || init.method === 'PUT' || init.method === 'POST')) lastSync = sync
+  }
   if (result.status === 409 && !stale) {
     const conflict = await result
       .clone()

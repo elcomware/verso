@@ -2,42 +2,25 @@ import type { Page, Project } from '../model'
 import { formats } from '../model'
 import { paint } from '../render'
 import { compose, drawScene } from '../scene'
-export interface Motion {
-  effect: 'None' | 'Fade' | 'Rise' | 'Zoom'
-  phase: 'In' | 'Out' | 'Loop'
-  seconds: number
-  scale: number
-  ease: 'Linear' | 'Ease in' | 'Ease out' | 'Ease in-out'
-  contrast: number
-  brightness: number
-  saturation: number
-  speed: number
-  video?: string
-  start: number
-  keys: { time: number; scale: number }[]
-}
-export const defaults: Motion = {
-  effect: 'Zoom',
-  phase: 'In',
-  seconds: 0.8,
-  scale: 110,
-  ease: 'Ease in-out',
-  brightness: 100,
-  saturation: 100,
-  contrast: 100,
-  speed: 1,
-  start: 0,
-  keys: [],
-}
-const key = (project: string, page: string) => 'studio:motion:v1:' + project + ':' + page
-export function retrieve(proj: string, id: string): Motion | undefined {
+import { localNamespace } from '../platform'
+import { defaults, validTiming, type Timing } from '../timing'
+export { defaults }
+export type Motion = Timing
+
+// The asset ID associates cuts. Storage remains scoped to a device profile
+// and project, even when a portable copy retains the same logical asset.
+export const clipKey = (project: string, asset: string) =>
+  localNamespace() + ':video:' + project + ':' + asset
+export class MissingClip extends Error {}
+export function retrieve(proj: string, page: Page): Motion | undefined {
+  if (page.timing) return page.timing
   try {
-    const s = localStorage.getItem(key(proj, id))
-    if (s) return { ...defaults, ...JSON.parse(s) }
+    const raw = localStorage.getItem('studio:motion:v1:' + proj + ':' + page.id)
+    if (raw) {
+      const settings = { ...defaults, ...JSON.parse(raw) }
+      if (validTiming(settings, page.duration)) return settings
+    }
   } catch {}
-}
-export function record(project: string, page: string, options: Motion) {
-  localStorage.setItem(key(project, page), JSON.stringify(options))
 }
 export function saveClip(id: string, file?: File): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
@@ -122,7 +105,9 @@ export function effectAt(m: Motion, time: number, d: number) {
   if (m.keys.length) {
     const l = m.keys.filter((k) => k.time <= time).at(-1) || { time: 0, scale: 100 },
       r = m.keys.find((k) => k.time > time)
-    scale = r ? (l.scale + ((r.scale - l.scale) * (time - l.time)) / (r.time - l.time)) / 100 : l.scale / 100
+    scale = r
+      ? (l.scale + ((r.scale - l.scale) * (time - l.time)) / (r.time - l.time)) / 100
+      : l.scale / 100
   }
   return { opacity: m.effect === 'Fade' ? v : 1, rise: m.effect === 'Rise' ? 0.12 * (1 - v) : 0, scale }
 }
@@ -145,16 +130,19 @@ export function renderer() {
   }
   async function draw(dst: HTMLCanvasElement, p: Project, g: Page, time: number, m: Motion, factor = 1) {
     let overflow = false
-    if (m.video) {
-      if (!videos.has(m.video))
+    if (m.source) {
+      const address = clipKey(p.id, m.source.asset)
+      if (!videos.has(address))
         videos.set(
-          m.video,
-          saveClip(m.video).then((f) => {
-            if (!f) throw Error('Re-import the original video on this device.')
+          address,
+          saveClip(address).then((f) => {
+            if (!f) throw new MissingClip('Relink the original video in Video settings on this device.')
             return localVideo(f)
           }),
         )
-      const v = await videos.get(m.video)!
+      const v = await videos.get(address)!
+      if (m.start + g.duration * m.speed > v.duration + 1e-6)
+        throw new MissingClip('Relink the source video. Its duration does not cover this cut.')
       const sought = Math.min(v.duration - 0.001, Math.max(0, m.start + time * m.speed))
       if (Math.abs(v.currentTime - sought) > 0.001) {
         const wait = ready(v, 'seeked')
@@ -187,7 +175,8 @@ export function renderer() {
     const e = effectAt(m, time, g.duration)
     c.fillStyle = '#111'
     c.fillRect(0, 0, w, h)
-    c.filter = 'brightness(' + m.brightness + '%) saturate(' + m.saturation + '%) contrast(' + m.contrast + '%)'
+    c.filter =
+      'brightness(' + m.brightness + '%) saturate(' + m.saturation + '%) contrast(' + m.contrast + '%)'
     c.globalAlpha = e.opacity
     c.drawImage(raw, (w * (1 - e.scale)) / 2, h * ((1 - e.scale) / 2 + e.rise), w * e.scale, h * e.scale)
     return overflow

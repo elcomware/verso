@@ -1,0 +1,104 @@
+.pe-root .pe-commands {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1.2fr repeat(3, 1fr);
+  padding: 5px;
+  gap: 2px;
+  border-bottom: 1px solid var(--el);
+}
+.pe-root.pe-root .pe-commands button {
+  flex-direction: column;
+  font: 500 11px Inter;
+  gap: 4px;
+  min-height: 46px;
+  padding: 4px 0;
+}
+.pe-root .pe-folder-editor {
+  display: grid;
+  width: min(345px, 94vw - 40px);
+  gap: 12px;
+}
+.pe-root .pe-folder-editor > label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.pe-root .pe-folder-editor .pe-folder-choices {
+  overflow-y: auto;
+  max-height: clamp(118px, 38dvh, 360px);
+  border: 1px solid var(--el);
+  border-radius: 8px;
+}
+.pe-root .pe-folder-choices label {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  gap: 10px;
+  font-size: 13px;
+  min-height: 43px;
+  cursor: pointer;
+}
+.pe-root .pe-folder-choices label:has(:checked) {
+  background: #eff3ff;
+  color: #265dce;
+}
+.pe-root .pe-folder-choices label + label {
+  border-top: 1px solid var(--el);
+}
+.pe-root .pe-folder-choices span,
+.pe-root .pe-folder-heading summary span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-root.pe-root .pe-folder-choices input[type='checkbox'] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: #265dce;
+  margin: 0;
+  flex: none;
+}
+.pe-root .pe-folder-heading > summary {
+  padding-left: 2px;
+  min-height: 40px;
+}
+.pe-root.pe-root .pe-folder-heading > summary button.pe-btn {
+  color: var(--em);
+  width: 36px;
+  height: 36px;
+}
+.pe-root .hit.folder-peer {
+  outline: calc(1px / var(--scale, 0.5)) dashed #4077db;
+}
+.pe-root .pe-layers:has(.pe-commands) .pe-tree {
+  min-height: 120px;
+  overscroll-behavior: contain;
+}
+.pe-root.pe-root .pe-layers:has(.pe-commands) .pe-cover {
+  padding: 12px 15px;
+}
+.pe-root .pe-folder-lock {
+  color: var(--em);
+  font-size: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--el);
+}
+.pe-root.pe-root .pe-image-tools button.pe-btn {
+  width: auto;
+  padding: 0 8px;
+}
+@media (max-width: 1100px) {
+  .pe-root .pe-layers:has(.pe-commands) {
+    width: min(310px, 100%);
+  }
+  .pe-root .pe-layers:has(.pe-commands) .pe-layer {
+    height: 45px;
+  }
+  .pe-root.pe-root .pe-layers:has(.pe-commands) .pe-layer button.pe-btn {
+    width: 35px;
+    height: 38px;
+    opacity: 0.85;
+  }
+}

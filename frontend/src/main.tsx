@@ -1,6 +1,7 @@
 import { Preview } from './Preview'
 import { BrandPanel, PackPanel } from './Kits'
-import { neutral, withBrand, type Brand } from './brand'
+import { PaintField } from './pro/PaintField'
+import { contrast, neutral, withBrand, type Brand } from './brand'
 import { useAccess, PlanDialog } from './Billing'
 import { revise, stack } from './layers'
 import WindowControls from './WindowControls'
@@ -54,7 +55,7 @@ import { CanvasView } from './pro/CanvasView'
 import { MotionView } from './pro/MotionView'
 import { buildDesign, jpegSource } from './pro/catalog'
 import type { View, Tool, EditorProps } from './pro/types'
-import { localNamespace } from './platform'
+import { localNamespace, projectSaveMessage } from './platform'
 const routes: View[] = [
   'landing',
   'home',
@@ -263,6 +264,7 @@ function Studio() {
   function loadTemplate(idx: number) {
     change({
       background: undefined,
+      fill: undefined,
       layers: undefined,
       edition: undefined,
       ...(idx < 0
@@ -292,7 +294,7 @@ function Studio() {
       if (e.key.toLowerCase() === 's') {
         e.preventDefault()
         void save()
-          .then(() => notify('Project saved locally'))
+          .then(() => notify(projectSaveMessage(p.id)))
           .catch((e) => notify(errMsg(e)))
       } else if (
         e.key.toLowerCase() === 'z' &&
@@ -339,6 +341,43 @@ function Studio() {
       </label>
     )
   }
+  // Some templates use editable cover layers above the page background.
+  // Hide those layers reversibly so a selected background is immediately visible.
+  const coverOf = (page: Page) =>
+    page.layers?.find(
+      (l) =>
+        ((l.id === 'photograph' && l.kind === 'image') || (l.id === 'paper' && l.kind === 'box')) &&
+        !l.angle &&
+        (l.x ?? 0) === 0 &&
+        (l.y ?? 0) === 0 &&
+        l.w === 1 &&
+        l.h === 1,
+    )
+  const cover = coverOf(pg)
+  function backdrop(page: Page, visible = false): Partial<Page> {
+    const cover = coverOf(page)
+    return cover
+      ? {
+          layers: page.layers?.map((l) =>
+            l === cover || l.id === 'wash' ? { ...l, hidden: !visible } : l,
+          ),
+        }
+      : {}
+  }
+  const solidPaint = (page: Page, fill: string): Page => {
+    const theme = page.brand ?? neutral
+    const light = contrast(fill, theme.ink) >= contrast(fill, theme.paper)
+    return {
+      ...page,
+      ...backdrop(page),
+      fill,
+      light,
+      style: 12,
+      picture: '',
+      background: undefined,
+      shade: 0,
+    }
+  }
   function colors() {
     return (
       <>
@@ -347,7 +386,7 @@ function Studio() {
             <button
               key={String(v)}
               className={pg.light === v ? 'on' : ''}
-              onClick={() => change({ light: v })}
+              onClick={() => change({ light: v, fill: undefined })}
             >
               {v ? <Sun /> : <Moon />}
               {v ? 'Light' : 'Dark'}
@@ -386,7 +425,7 @@ function Studio() {
   }
   async function takeFile(file: File) {
     try {
-      change({ picture: await photo(file), background: undefined })
+      change({ ...backdrop(pg), picture: await photo(file), background: undefined })
     } catch (e) {
       notify(errMsg(e))
     }
@@ -421,7 +460,7 @@ function Studio() {
                 16 * 1024 * 1024
               )
                 return notify('Choose a smaller background for this project.')
-              change({ background, picture: '', shade: 30 })
+              change({ ...backdrop(pg), background, picture: '', shade: 30 })
               open(false)
             }}
           />
@@ -458,7 +497,40 @@ function Studio() {
       case 'Backgrounds':
         return (
           <>
-            {colors()}
+            {cover && (
+              <div className="cover-switch">
+                <span>
+                  {cover.hidden
+                    ? 'Template cover hidden'
+                    : 'New backgrounds will hide the template cover.'}
+                </span>
+                <button onClick={() => change(backdrop(pg, !!cover.hidden))}>
+                  {cover.hidden ? 'Restore cover' : 'Hide cover'}
+                </button>
+              </div>
+            )}
+            <PaintField
+              name="Page colour"
+              value={
+                pg.style === 12 && !pg.picture && !pg.background
+                  ? (pg.fill ?? (pg.light ? chosen.paper : chosen.ink))
+                  : undefined
+              }
+              palette={[chosen.ink, chosen.paper, chosen.accent]}
+              change={(fill) => change(solidPaint(pg, fill))}
+            />
+            {p.pages.length > 1 && pg.fill && pg.style === 12 && !pg.picture && !pg.background && (
+              <button
+                className="lineBtn"
+                onClick={() => {
+                  edit({ pages: p.pages.map((v) => solidPaint(v, pg.fill!)) })
+                  notify('Background applied to all pages. Undo to restore.')
+                }}
+              >
+                <Copy />
+                Apply colour to all {p.pages.length} pages
+              </button>
+            )}
             <button className="lineBtn" onClick={() => selectTool('Photo')}>
               <ImagePlus />
               Photo backgrounds
@@ -467,6 +539,8 @@ function Studio() {
               <PackageOpen />
               My background packs
             </button>
+            <div className="eyebrow">Pattern colours</div>
+            {colors()}
             {pg.background && (
               <>
                 <small>From your library · {pg.background.name}</small>
@@ -485,9 +559,11 @@ function Studio() {
                 <button
                   className={'tile ' + (!pg.picture && !pg.background && pg.style === j ? 'chosen' : '')}
                   key={j}
-                  onClick={() => change({ style: j, picture: '', background: undefined })}
+                  onClick={() =>
+                    change({ ...backdrop(pg), style: j, picture: '', background: undefined })
+                  }
                 >
-                  <Preview p={{ ...pg, style: j }} blank />
+                  <Preview p={{ ...pg, style: j, picture: '', background: undefined }} blank />
                   <span>{families[j]}</span>
                 </button>
               ))}
@@ -514,7 +590,15 @@ function Studio() {
                   choose: (url) => {
                     creditedEdit({
                       pages: p.pages.map((page, index) =>
-                        index === i ? { ...page, picture: url, background: undefined, shade: 38 } : page,
+                        index === i
+                          ? {
+                              ...page,
+                              ...backdrop(page),
+                              picture: url,
+                              background: undefined,
+                              shade: 38,
+                            }
+                          : page,
                       ),
                     })
                     open(false)
@@ -546,7 +630,9 @@ function Studio() {
                 <button
                   className="tile"
                   key={name}
-                  onClick={() => change({ picture: src, background: undefined, shade: 38 })}
+                  onClick={() =>
+                    change({ ...backdrop(pg), picture: src, background: undefined, shade: 38 })
+                  }
                 >
                   <img src={src} alt="" />
                   <span>{name}</span>
@@ -735,6 +821,10 @@ function Studio() {
     edit(patch, remember, group)
   }
   const common: EditorProps = {
+    signedIn: access.status.signedIn,
+    accountEmail: access.status.email,
+    accountSettings: () => plan(),
+    inVideo: view === 'motion',
     p,
     i,
     select,

@@ -43,7 +43,17 @@ import { EditorHead, FormatPicker, Popup, Rail, Tool, limit, type RailAction } f
 import { clonePage, blankPage, id, formats, type Page } from '../model'
 import { stack } from '../layers'
 import { photo } from '../render'
-import { defaults, record, renderer, retrieve, localVideo, saveClip, type Motion } from './motion'
+import {
+  defaults,
+  clipKey,
+  MissingClip,
+  renderer,
+  retrieve,
+  localVideo,
+  saveClip,
+  type Motion,
+} from './motion'
+import { available, splitTiming, tenths, trim } from '../timing'
 import './motion.css'
 import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
@@ -102,26 +112,31 @@ export function MotionView(x: EditorProps) {
     [safe, guide] = useState(true),
     [full, expand] = useState(false),
     [repeat, loop] = useState(false),
-    [tab, open] = useState('Motion'),
+    [tab, setTab] = useState('Motion'),
+    [panelOpen, showOptions] = useState(false),
     [search, query] = useState(''),
     [bin, switchBin] = useState('Project'),
     [dialog, show] = useState(''),
     [zoom, Z] = useState(1)
-  const [settings, set] = useState<Record<string, Motion>>(() =>
-    Object.fromEntries(p.pages.map((g) => [g.id, retrieve(p.id, g.id) || defaults])),
-  )
-  const m = settings[pg.id] || defaults
-  useEffect(() => {
-    for (const g of p.pages) {
-      if (!retrieve(p.id, g.id))
-        try {
-          record(p.id, g.id, defaults)
-        } catch {
-          notify('Cannot store motion settings on this device.')
-          break
-        }
+  function open(label: string) {
+    setTab(label)
+    if (window.matchMedia('(max-width:810px)').matches) {
+      expand(false)
+      showOptions(true)
     }
-  }, [p.id, p.pages])
+  }
+  const m = retrieve(p.id, pg) || defaults
+  const [missing, setMissing] = useState('')
+  const [revision, reloaded] = useState(0)
+  const linkInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    // Keep preview and MP4 on the same settings across devices.
+    if (p.pages.some((g) => !g.timing))
+      edit(
+        { pages: p.pages.map((g) => (g.timing ? g : { ...g, timing: retrieve(p.id, g) ?? defaults })) },
+        false,
+      )
+  }, [p.id])
   const soundtrack = useMotionAudio(p.id, notify)
   const { sound, busy, mix, choose, failure } = soundtrack
   const muted = sound?.muted ?? false,
@@ -130,7 +145,7 @@ export function MotionView(x: EditorProps) {
   const canvas = useRef<HTMLCanvasElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     audioInput = useRef<HTMLInputElement>(null)
-  const engine = useMemo(() => renderer(), [p.id])
+  const engine = useMemo(() => renderer(), [p.id, revision])
   useEffect(() => () => engine.dispose(), [engine])
   let duration = 0
   const starts = p.pages.map((g) => {
@@ -170,16 +185,21 @@ export function MotionView(x: EditorProps) {
     current.current = t
     T(t)
   }
-  function commit(next: Record<string, Motion>) {
-    try {
-      for (const [page, data] of Object.entries(next)) record(p.id, page, data)
-      set((s) => ({ ...s, ...next }))
-    } catch {
-      notify('Local storage is full. Motion settings could not be saved.')
-    }
+  function updateScene(next: Partial<Page>) {
+    edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, ...next } : g)) })
   }
   function patch(d: Partial<Motion>) {
-    commit({ [pg.id]: { ...m, ...d } })
+    updateScene({ timing: { ...m, ...d } })
+  }
+  function cut(value: Parameters<typeof trim>[2]) {
+    play(false)
+    try {
+      const next = trim(m, pg.duration, value)
+      updateScene(next)
+      T(starts[i] + (value.start !== undefined ? 0 : Math.min(offset, next.duration)))
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Check this video trim.')
+    }
   }
   useEffect(() => {
     if (!playing) {
@@ -214,7 +234,22 @@ export function MotionView(x: EditorProps) {
     queue.current = queue.current
       .then(async () => {
         if (!live || !canvas.current) return
-        await engine.draw(canvas.current, p, pg, offset, m, Math.min(1, 900 / h))
+        try {
+          await engine.draw(canvas.current, p, pg, offset, m, Math.min(1, 900 / h))
+          if (live) setMissing('')
+        } catch (error) {
+          if (!(error instanceof MissingClip) || !live) throw error
+          play(false)
+          setMissing(pg.id)
+          await engine.draw(
+            canvas.current,
+            p,
+            pg,
+            offset,
+            { ...m, source: undefined },
+            Math.min(1, 900 / h),
+          )
+        }
       })
       .catch((err) => {
         if (live) {
@@ -227,8 +262,13 @@ export function MotionView(x: EditorProps) {
     }
   }, [pg, p.locale, p.format, offset, m, engine])
   function toggle() {
+    if (missing === pg.id) {
+      open('Video')
+      return notify('Relink this video to play it on this device.')
+    }
     if (busy) return notify('Please wait for the audio track to load.')
     if (time >= duration) seek(0)
+    if (!playing) showOptions(false)
     if (!playing) clock.current = soundtrack.start(current.current)
     play(!playing)
   }
@@ -252,23 +292,21 @@ export function MotionView(x: EditorProps) {
     if (p.pages.length >= (x.pro ? 20 : 5))
       return notify(x.pro ? 'Each design supports 20 scenes.' : 'Free designs support five pages.')
     const pages = p.pages.slice()
-    pages.splice(i + 1, 0, g)
+    pages.splice(i + 1, 0, { ...g, timing: option })
     edit({ pages })
-    commit({ [g.id]: option })
     play(false)
     select(i + 1)
     T(starts[i] + pg.duration)
   }
   function split() {
     if (p.pages.length >= (x.pro ? 20 : 5)) return notify('Scene limit reached.')
-    const span = Math.round(offset)
-    if (span < 1 || span >= pg.duration)
+    const span = m.source ? Math.round(offset * 10) / 10 : Math.round(offset)
+    if (span < 1 || span > pg.duration - 1 + 1e-6)
       return notify('Move the playhead at least one second inside the clip.')
-    const pages = p.pages.slice(),
-      right = { ...clonePage(pg), duration: pg.duration - span }
-    pages.splice(i, 1, { ...pg, duration: span }, right)
+    const pages = p.pages.slice()
+    const [left, right] = splitTiming(m, span, pg.duration)
+    pages.splice(i, 1, { ...pg, ...left }, { ...clonePage(pg), ...right })
     edit({ pages })
-    commit({ [right.id]: { ...m, start: m.start + span * m.speed } })
     select(i + 1)
     play(false)
     T(starts[i] + span)
@@ -280,7 +318,8 @@ export function MotionView(x: EditorProps) {
     select(Math.min(i, p.pages.length - 2))
     T(i < p.pages.length - 1 ? starts[i] : starts[i - 1])
   }
-  async function source(file: File) {
+  async function source(file: File, relink = false) {
+    play(false)
     try {
       if (file.type.startsWith('audio/')) {
         play(false)
@@ -295,13 +334,31 @@ export function MotionView(x: EditorProps) {
         const el = await localVideo(file),
           cv = document.createElement('canvas')
         try {
-          cv.width = Math.min(1280, el.videoWidth)
-          cv.height = (cv.width * el.videoHeight) / el.videoWidth
+          if (el.duration < 1 || el.duration > 86400)
+            throw Error('Choose a video at least one second long and no longer than 24 hours.')
+          if (relink) {
+            if (
+              !m.source ||
+              Math.abs(m.source.seconds - el.duration) > 0.05 ||
+              m.source.seconds > el.duration + 1e-6
+            )
+              throw Error('Choose the original clip. The duration differs from the saved source.')
+            await saveClip(clipKey(p.id, m.source.asset), file)
+            reloaded((n) => n + 1)
+            setMissing('')
+            notify('Video relinked for all cuts from this source.')
+            return
+          }
+          const ratio = Math.min(1, 1280 / Math.max(el.videoWidth, el.videoHeight))
+          cv.width = Math.max(1, Math.round(ratio * el.videoWidth))
+          cv.height = Math.max(1, Math.round(ratio * el.videoHeight))
           cv.getContext('2d')!.drawImage(el, 0, 0, cv.width, cv.height)
           g.picture = cv.toDataURL('image/jpeg', 0.84)
-          g.duration = limit(Math.round(el.duration), 1, 15)
-          opts.video = id()
-          await saveClip(opts.video, file)
+          g.duration = limit(tenths(el.duration), 1, 15)
+          opts.source = { asset: id(), seconds: el.duration }
+          opts.effect = 'None'
+          await saveClip(clipKey(p.id, opts.source.asset), file)
+          open('Video')
         } finally {
           URL.revokeObjectURL(el.src)
         }
@@ -378,6 +435,7 @@ export function MotionView(x: EditorProps) {
   const tick = duration <= 18 ? 1 : duration <= 50 ? 5 : 10
   const keyNow = m.keys.findIndex((k) => Math.abs(k.time - offset) < 0.05)
   function keyFrame() {
+    if (keyNow < 0 && m.keys.length >= 128) return notify('Remove a keyframe before adding another.')
     patch({
       keys:
         keyNow >= 0
@@ -386,10 +444,14 @@ export function MotionView(x: EditorProps) {
     })
   }
   return (
-    <div className={'pe-root pm-root ' + (full ? 'pm-full' : '')}>
+    <div className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}>
       <EditorHead
         x={{
           ...x,
+          canvas: () => {
+            play(false)
+            x.canvas()
+          },
           exportDesign: () => {
             play(false)
             if (busy || failure) {
@@ -400,11 +462,34 @@ export function MotionView(x: EditorProps) {
           },
         }}
         preview={() => {
-          expand(!full)
+          if (full) {
+            play(false)
+            expand(false)
+            return
+          }
+          if (missing === pg.id) {
+            open('Video')
+            return
+          }
+          expand(true)
+          showOptions(false)
           if (!playing) toggle()
         }}
       />
       <input
+        aria-label="Relink original video"
+        ref={linkInput}
+        hidden
+        type="file"
+        accept="video/mp4,video/webm"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file && file.type.startsWith('video/')) void source(file, true)
+        }}
+      />
+      <input
+        aria-label="Import clip"
         ref={fileInput}
         hidden
         type="file"
@@ -475,7 +560,7 @@ export function MotionView(x: EditorProps) {
                     (describe(g, n) + ' ' + title(g)).toLowerCase().includes(search.toLowerCase()) && (
                       <button key={g.id} aria-pressed={n === i} onClick={() => seek(starts[n])}>
                         <div style={{ backgroundImage: pic(g) ? 'url(' + pic(g) + ')' : undefined }}>
-                          <small>▷ 0:{('0' + g.duration).slice(-2)}</small>
+                          <small>▷ {timer(g.duration)}</small>
                         </div>
                         <span>
                           <Film />
@@ -517,6 +602,14 @@ export function MotionView(x: EditorProps) {
           <div className="pe-tools">
             <FormatPicker p={p} edit={edit} />
             <span />
+            <button
+              type="button"
+              className="pm-import-mobile"
+              onClick={() => fileInput.current?.click()}
+            >
+              <Upload />
+              Import video
+            </button>
             <Tool title="Safe area" active={safe} run={() => guide(!safe)} icon={ScanLine}>
               Safe area
             </Tool>
@@ -527,7 +620,12 @@ export function MotionView(x: EditorProps) {
             </Tool>
             <Tool title="Focus preview" run={() => expand(!full)} icon={Maximize} />
           </div>
-          <div className="pm-screen">
+          {missing === pg.id && (
+            <button className="pe-btn outline" onClick={() => linkInput.current?.click()}>
+              Original video missing · Relink video
+            </button>
+          )}
+          <div className="pm-screen" onClick={() => panelOpen && showOptions(false)}>
             <div style={{ aspectRatio: w / h, width: 'min(94cqw,' + (100 * w) / h + 'cqh)' }}>
               <canvas ref={canvas} aria-label="Video preview" />
               {safe && <div />}
@@ -535,16 +633,19 @@ export function MotionView(x: EditorProps) {
           </div>
         </div>
 
-        <div className="pm-options">
+        <div className="pm-options" key={tab}>
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
             <div>
               <b>{describe(pg, i)}</b>
               <small>
-                {m.video ? 'Video' : 'Scene'} · {pg.duration}.0 s
+                {m.source ? 'Video' : 'Scene'} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />
+            <button type="button" className="pm-options-close" onClick={() => showOptions(false)}>
+              Done
+            </button>
             <Tool title="Clip tools" icon={Clapperboard} run={() => show('Clip tools')} />
           </div>
           <div className="pm-tabs">
@@ -563,7 +664,16 @@ export function MotionView(x: EditorProps) {
                   <Tool
                     title="Reset animation"
                     icon={RotateCcw}
-                    run={() => patch({ ...defaults, video: m.video })}
+                    run={() =>
+                      patch({
+                        effect: defaults.effect,
+                        phase: defaults.phase,
+                        seconds: defaults.seconds,
+                        ease: defaults.ease,
+                        scale: defaults.scale,
+                        keys: [],
+                      })
+                    }
                   />
                 </div>
                 <div className="pm-segments">
@@ -726,34 +836,54 @@ export function MotionView(x: EditorProps) {
             </div>
           ) : (
             <div className="pe-section">
+              {m.source && (
+                <>
+                  <b>Trim video</b>
+                  <small>
+                    Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} of{' '}
+                    {timer(m.source.seconds)}
+                  </small>
+                  <Slider
+                    label="Trim start"
+                    min={0}
+                    max={tenths(m.source.seconds - m.speed)}
+                    n={Number(m.start.toFixed(3))}
+                    step={0.1}
+                    unit=" s"
+                    change={(start) => cut({ start })}
+                  />
+                </>
+              )}
               <Slider
                 label="Clip length"
                 n={pg.duration}
                 min={1}
-                max={15}
-                change={(duration) =>
-                  edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, duration } : g)) })
-                }
+                max={available(m)}
+                step={m.source ? 0.1 : 1}
+                change={(duration) => cut({ duration })}
                 unit=" s"
               />
-              {m.video && (
-                <Slider
-                  label="Speed"
-                  min={0.25}
-                  max={3}
-                  step={0.25}
-                  n={m.speed}
-                  change={(speed) => patch({ speed })}
-                  unit="×"
-                />
+              {m.source && (
+                <>
+                  <Slider
+                    label="Speed"
+                    min={0.25}
+                    max={Math.min(3, Math.floor((m.source.seconds - m.start + 1e-6) * 4) / 4)}
+                    step={0.25}
+                    n={m.speed}
+                    change={(speed) => cut({ speed })}
+                    unit="×"
+                  />
+                  <button onClick={() => linkInput.current?.click()}>Relink video</button>
+                </>
               )}
               <Tool title="Split at playhead" icon={Scissors} run={split}>
                 Split at playhead
               </Tool>
               <button onClick={() => x.canvas()}>Edit text and layers</button>
               <small>
-                Imported video and animation settings are stored on this device. Editable JSON includes
-                poster frames only.
+                Timing, effects and a poster travel with the project. Relink the original video on each
+                device. The soundtrack stays local.
               </small>
             </div>
           )}
@@ -947,9 +1077,9 @@ export function MotionView(x: EditorProps) {
                   diamond to set the zoom scale at a keyframe.
                 </p>
                 <p>
-                  Motion settings, clips and the soundtrack stay on this device. MP4 includes your visual
-                  effects and the selected soundtrack. Video clips are imported without their embedded
-                  audio. Editable JSON includes poster frames only.
+                  The project saves trim points, speed, animation, colour settings and poster frames.
+                  Relink original videos on another device. MP4 includes visual effects and the selected
+                  local soundtrack. Video imports omit embedded audio.
                 </p>
               </>
             ) : (

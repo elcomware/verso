@@ -526,3 +526,197 @@
   gap: clamp(8px, 1.2vw, 19px);
   flex-wrap: wrap;
 }
+
+/* On phones the inspector opens from four persistent tabs, leaving the preview unobstructed. */
+.pe-root.pm-root button.pm-options-close,
+.pe-root.pm-root button.pm-import-mobile {
+  display: none;
+}
+.pe-root.pm-root .pm-options > .pe-section > button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 35px;
+}
+@media (max-width: 1000px) {
+  .pe-root.pm-root button.pm-import-mobile {
+    display: flex;
+    gap: 6px;
+    padding: 8px 11px;
+    background: #35373d;
+    border: 1px solid #45474c;
+    font-weight: 600;
+    font-size: 12px;
+    min-height: 34px;
+  }
+}
+@media (max-width: 810px) {
+  .pm-root .pm-monitor {
+    min-height: 0;
+  }
+  .pm-root .pm-monitor .pe-tools {
+    height: 46px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .pm-root .pm-monitor .pe-format {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .pm-root .pm-monitor .pe-format b {
+    max-width: 110px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .pm-root .pe-tools button[title='Fit preview'] {
+    display: none;
+  }
+  .pm-root .pm-monitor .pe-tools button[title='Safe area'] {
+    font-size: 0;
+    gap: 0;
+    width: 32px;
+  }
+  .pm-root:not(.pm-full) .pm-screen,
+  .pm-root.pm-full .pm-screen {
+    margin: 8px 4px 10px;
+  }
+  .pm-root .pm-options {
+    position: static;
+    width: 100%;
+    flex: none;
+    max-height: none;
+    border: 0;
+    border-top: 1px solid var(--el);
+    overflow: auto;
+  }
+  .pm-root.pm-root:not(.pm-sheet-open) .pm-options > :not(.pm-tabs) {
+    display: none;
+  }
+  .pm-root.pm-root .pm-options .pm-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 12px;
+    gap: 12px;
+    overflow: visible;
+    min-height: 40px;
+    align-items: stretch;
+  }
+  .pm-root.pm-root .pm-options .pm-tabs .pe-btn {
+    height: 40px;
+    min-width: 0;
+    font: 600 12px Inter;
+  }
+  .pm-root.pm-root:not(.pm-sheet-open) .pm-options .pm-tabs .pe-btn {
+    border-bottom: 0;
+    color: #e5e7eb;
+  }
+  .pm-root.pm-sheet-open:not(.pm-full) .pm-options {
+    position: absolute;
+    left: 0;
+    top: auto;
+    bottom: 0;
+    max-height: min(74%, 370px);
+    box-shadow: 0 -6px 22px #14151870;
+    background: #26272c;
+    border-radius: 12px 12px 0 0;
+    z-index: 20;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .pm-root.pm-sheet-open .pm-options > .pe-row {
+    position: sticky;
+    top: 0;
+    background: #26272c;
+    z-index: 1;
+    padding: 7px 12px;
+  }
+  .pm-root.pm-sheet-open .pm-options > .pe-row small {
+    margin: 0 0 0 8px;
+    display: inline;
+  }
+  .pm-root.pm-sheet-open .pm-options > .pe-row > img {
+    width: 23px;
+    height: 27px;
+  }
+  .pm-root.pm-root.pm-sheet-open .pm-options button.pm-options-close {
+    display: inline-flex;
+    order: 6;
+    background: #f4f5f7;
+    padding: 7px 14px;
+    color: #181a1e;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .pm-root.pm-root .pm-options > .pe-section {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .pm-root.pm-root .pm-options .pm-presets {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .pm-root.pm-root .pm-options .pm-presets button {
+    width: 22%;
+    padding: 0;
+  }
+  .pm-root.pm-root .pm-options .pm-presets svg {
+    width: 100%;
+    max-width: 55px;
+  }
+  .pm-root .pm-options .pm-slider input {
+    min-width: 0;
+    flex: 1;
+  }
+  .pm-root.pm-root .pm-rail {
+    height: 54px;
+  }
+  .pm-root .pm-timeline {
+    height: clamp(158px, 27dvh, 228px);
+  }
+  .pm-root .pm-controls {
+    scrollbar-width: thin;
+  }
+  .pm-root .pm-controls .pe-row:nth-child(2) {
+    position: sticky;
+    left: 0;
+    background: var(--ep);
+    padding-right: 4px;
+    border-right: 1px solid var(--el);
+    z-index: 1;
+  }
+  .pm-root .pm-controls .pe-row:nth-child(2) code {
+    font-size: 11px;
+    padding-right: 3px;
+  }
+  .pm-root.pm-full .pm-controls {
+    min-height: 40px;
+  }
+  .pm-root .pm-controls .pe-row:first-child {
+    order: 0;
+  }
+  .pm-root.pm-root .pm-controls .pe-row:nth-child(2) {
+    order: -1;
+  }
+  .pm-root .pm-controls .pe-row {
+    gap: 1px;
+  }
+  .pm-root .pm-controls .pe-row button[title='Add clip'] {
+    order: -1;
+  }
+}
+@media (max-height: 530px) and (max-width: 810px) {
+  .pm-root .pm-timeline {
+    min-height: 100px;
+    height: 110px;
+  }
+  .pm-root.pm-root .pe-rail {
+    height: 42px;
+  }
+  .pm-root .pm-screen {
+    margin: 2px;
+  }
+  .pm-root.pm-root.pm-full .pm-timeline {
+    height: 38px;
+    min-height: 38px;
+  }
+}

@@ -911,3 +911,308 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* Keep the file controls in one place in the canvas and the video editor. */
+.pe-root.pe-root .pe-head button[title='Projects'],
+.pe-root.pe-root .pe-head button[title='Back to canvas'],
+.tool-sheet > header button[aria-label='Back to backgrounds'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--ea, #f7f7f6);
+  border: 1px solid var(--el, #e4e4e2);
+  border-radius: 8px;
+  color: var(--ei, #202226);
+  font: 600 13px Inter;
+}
+.pe-root.pe-root .pe-head button[title='Projects'] svg {
+  display: block;
+}
+.pe-root.pe-root .pe-head button[title='Projects']:hover,
+.pe-root.pe-root .pe-head button[title='Back to canvas']:hover {
+  background: var(--el);
+}
+.pe-root.pe-root .pe-title,
+.pe-root .pe-popup > div > button,
+.pe-root.pe-root .pe-inspect .pe-section > .pe-btn,
+.pe-root .pe-kit button,
+.pe-root.pe-root .pe-layers .pe-commands + button,
+.tool-sheet .tool-body .lineBtn {
+  justify-content: flex-start;
+  text-align: left;
+}
+.pe-root .pe-popup > div > button:not(.black) {
+  padding: 9px 10px;
+  min-height: 36px;
+}
+.pe-root .pe-popup > div > .pe-row:first-child {
+  border-bottom: 1px solid var(--el);
+  padding-bottom: 8px;
+}
+.pe-root.pe-root .pe-pages .pe-row button[title='Delete current page']:enabled {
+  color: #ad4036;
+  background: #fdf2ef;
+}
+.pe-root.pe-root .pe-pages .pe-row button[title='Delete current page']:enabled:hover {
+  background: #f9dcd7;
+}
+.pe-root .pe-pages .pe-row {
+  gap: 4px;
+}
+.pe-root .pe-pages .pe-thumbs {
+  flex: 1;
+  justify-content: flex-start;
+}
+.pe-root .pe-frame-colour {
+  border: 1px solid var(--el);
+  border-radius: 4px;
+}
+.pe-root .pe-frame-colour svg {
+  filter: drop-shadow(0 0 1px white);
+}
+.pe-root .pe-text-tools {
+  max-width: calc(100vw - 12px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pe-root.pe-root .pe-inspect .paint-field .paint-entry input[type='text'] {
+  border: none;
+  background: none;
+  padding: 2px;
+  min-width: 5ch;
+}
+.pe-root .pe-inspect .paint-field {
+  flex: none;
+}
+@media (min-width: 811px) {
+  .pe-root.pe-root .pe-rail {
+    width: 132px;
+    padding: 10px 7px;
+    gap: 3px;
+    align-items: stretch;
+    scrollbar-width: thin;
+  }
+  .pe-root.pe-root .pe-rail .pe-btn[title] {
+    flex-direction: row;
+    font: 500 12px Inter;
+    justify-content: flex-start;
+    text-align: left;
+    width: 100%;
+    height: clamp(37px, 5.3dvh, 49px);
+    padding: 0 8px;
+    gap: 7px;
+  }
+  .pe-root .pe-rail .pe-btn svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .pe-root .pe-rail button[title='Help & shortcuts']::after {
+    content: 'Shortcuts';
+  }
+  .pe-root.pe-root .pe-rail button[title='Video editor'] {
+    color: #1b5a51;
+    background: #e2f0eb;
+  }
+  .pe-root.pe-root .pe-rail button[title='Video editor']:hover {
+    background: #cce6df;
+  }
+  .pe-root .pe-layers {
+    left: 132px;
+  }
+}
+@media (max-width: 810px) {
+  .pe-root.pe-root .pe-head {
+    height: 54px;
+    gap: 3px;
+    min-height: 50px;
+    scrollbar-width: none;
+  }
+  .pe-root.pe-root .pe-head :is(button[title='Projects'], button[title='Back to canvas']) {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .pe-root.pe-root .pe-head button.pe-product {
+    display: none;
+  }
+  .pe-root.pe-root .pe-head .pe-title {
+    min-width: 38px;
+    max-width: 42vw;
+    flex: auto;
+    gap: 2px;
+    text-align: left;
+  }
+  .pe-root .pe-head .pe-title svg {
+    flex: none;
+  }
+  .pe-root .pe-head .pe-drag {
+    display: none;
+  }
+  .pe-root .pe-head .pe-title b {
+    font-size: 13px;
+  }
+  .pe-root .pe-popup button.pe-small-header {
+    display: none !important;
+  }
+  .pe-root .pe-pages .pe-row {
+    gap: 0;
+    flex: none;
+  }
+  .pe-root .pe-pages .pe-row button {
+    min-width: 31px;
+  }
+  .pe-root.pe-root .pe-rail button.pe-btn {
+    min-height: 42px;
+    font-size: 11px;
+  }
+  .pe-root .pe-rail {
+    scrollbar-width: none;
+  }
+  .pe-root .pe-rail .pe-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pe-root .pe-rail .pe-btn[title='Video editor'] {
+    color: #126453;
+  }
+}
+@media (max-width: 650px) {
+  .pe-root.pe-root:not(.pm-root) .pe-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1px;
+    padding: 3px 4px;
+    height: 90px;
+    border-top: 1px solid var(--el);
+    background: var(--ep);
+    overflow: hidden;
+  }
+  .pe-root.pe-root:not(.pm-root)
+    .pe-rail
+    :is([title='Templates'], [title='Brand'], [title='Help & shortcuts'], span) {
+    display: none;
+  }
+  .pe-root.pe-root:not(.pm-root) .pe-rail button.pe-btn {
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    font: 500 10.5px Inter;
+    gap: 2px;
+  }
+  .pe-root:not(.pm-root) :is(.pe-inspect, .pe-layers) {
+    bottom: 90px;
+  }
+  .pe-root.pe-root .pe-rail button[title='Video editor'] {
+    background: #edf6f3;
+  }
+  .pe-root.pe-root .pe-popup .pe-mobile-action {
+    display: inline-flex;
+  }
+  .pe-root.pe-root .pe-pages:not(.mini) {
+    height: 70px;
+  }
+  .pe-root.pe-root .pe-pages .pe-tile {
+    height: 48px;
+    width: 40px;
+  }
+  .pe-root .pe-pages > button:first-child {
+    gap: 2px;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .pe-root .pe-pages > button:first-child svg {
+    display: none;
+  }
+  .pe-root .pe-pages .pe-row button.pe-btn {
+    padding: 0 7px;
+  }
+  .pe-root .pe-thumbs {
+    padding: 7px;
+    gap: 9px;
+  }
+}
+@media (max-height: 530px) and (max-width: 810px) {
+  .pe-root.pe-root:not(.pm-root) .pe-rail {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    height: 48px;
+  }
+  .pe-root:not(.pm-root) :is(.pe-inspect, .pe-layers) {
+    bottom: 48px;
+  }
+  .pe-root.pe-root .pe-pages:not(.mini) {
+    height: 48px;
+  }
+  .pe-root.pe-root .pe-pages .pe-tile {
+    height: 30px;
+    width: 28px;
+  }
+}
+.pe-root.pe-root .pe-text-tools .pe-color {
+  flex: none;
+  position: relative;
+  min-width: 26px;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.pe-root.pe-root .pe-text-tools .pe-color input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pe-root.pe-root .pe-text-tools .pe-format {
+  min-width: 30px;
+  flex: none;
+  gap: 0;
+}
+.pe-root.pe-root .pe-text-tools .pe-color:not(.pe-frame-colour) {
+  border-bottom: 3px solid var(--type-ink, #222);
+}
+.pe-root.pe-root .pe-text-tools .pe-frame-colour {
+  margin: 0 1px;
+}
+@media (max-width: 500px) {
+  .pe-root.pe-root .pe-text-tools {
+    padding: 0 6px;
+  }
+  .pe-root.pe-root .pe-text-tools button.pe-btn {
+    width: 27px;
+  }
+  .pe-root.pe-root .pe-text-tools .pe-sep {
+    display: none;
+  }
+  .pe-root.pe-root .pe-text-tools > select {
+    min-width: 94px;
+  }
+  .pe-root.pe-root .pe-text-tools .pe-format > select {
+    min-width: 0;
+  }
+}
+@media (max-width:500px) {
+ .pe-root.pe-root .pe-board .pe-text-tools {
+   display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,34px);
+   width:min(390px,100vw - 20px);height:auto;gap:2px; padding:5px;
+   overflow:visible;justify-items:center;border:1px solid #e0e1e2;
+ }
+ .pe-root.pe-root .pe-board .pe-text-tools>select {
+   grid-column:span 5;max-width:none;width:100%;min-width:0;background:#f4f5f5
+ }
+ .pe-root.pe-root .pe-board .pe-text-tools:has([title="Cancel edits"])>select{grid-column:span 4}
+ .pe-root .pe-board .pe-text-tools button[title="Cancel edits"]{grid-row:1;grid-column:8}
+ .pe-root.pe-root .pe-board .pe-text-tools button.pe-btn{height:33px;width:100%}
+ .pe-root .pe-board .pe-text-tools .pe-num{width:100%}
+ .pe-root .pe-board .pe-text-tools .pe-num input{padding:0;width:100%}
+ .pe-root.pe-root .pe-board .pe-text-tools .pe-color{width:30px}
+}

@@ -1,0 +1,42 @@
+.ps-consent {
+  display: grid;
+  gap: 13px;
+  width: min(365px, 100vw - 84px);
+  line-height: 1.45;
+}
+.ps-consent .ps-name,
+.pe-root.pe-root .ps-consent button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 34px;
+  text-align: left;
+}
+.ps-consent .ps-name b {
+  overflow-wrap: anywhere;
+}
+.ps-consent .ps-name svg {
+  flex: none;
+}
+.pe-root .ps-consent p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.54;
+}
+.pe-root.pe-root .ps-consent button {
+  padding: 9px 11px;
+  background: var(--ef);
+  border-radius: 7px;
+}
+.pe-root.pe-root .ps-consent button.ps-allow {
+  background: var(--ei);
+  color: var(--ep);
+  font-weight: 600;
+}
+.pe-root.pe-root .ps-consent button:hover {
+  box-shadow: inset 0 0 0 1px var(--em);
+}
+.pe-root .ps-consent p[role='alert'] {
+  color: #cb513d;
+}

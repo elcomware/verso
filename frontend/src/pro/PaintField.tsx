@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react'
+import { Check, Eraser } from 'lucide-react'
+import { localNamespace } from '../platform'
+import './paintField.css'
+
+const recentKey = () => localNamespace() + '.recent-paints'
+const valid = /^#[a-f0-9]{6}$/i
+function readRecent(): string[] {
+  try {
+    const values: unknown = JSON.parse(localStorage.getItem(recentKey()) || '[]')
+    if (Array.isArray(values))
+      return values.filter((c) => typeof c === 'string' && valid.test(c)).slice(0, 7)
+  } catch {}
+  return []
+}
+export function PaintField({
+  name,
+  value,
+  change,
+  clear,
+  palette = [],
+}: {
+  name: string
+  value?: string
+  change: (hex: string) => void
+  clear?: () => void
+  palette?: string[]
+}) {
+  const [text, setText] = useState(value?.toUpperCase() ?? '')
+  const [recent, setRecent] = useState(readRecent)
+  useEffect(() => setText(value?.toUpperCase() ?? ''), [value])
+  useEffect(() => {
+    const update = () => setRecent(readRecent())
+    window.addEventListener('studio:paints', update)
+    return () => window.removeEventListener('studio:paints', update)
+  }, [])
+  const hex = text.startsWith('#') ? text : '#' + text
+  function apply(col: string) {
+    if (!valid.test(col)) return
+    const clean = col.toUpperCase()
+    change(clean)
+    setText(clean)
+    const list = [clean, ...readRecent().filter((c) => c !== clean)].slice(0, 7)
+    try {
+      localStorage.setItem(recentKey(), JSON.stringify(list))
+      window.dispatchEvent(new Event('studio:paints'))
+    } catch {
+      setRecent(list)
+    }
+  }
+  const colours = Array.from(
+    new Set(
+      [...palette, ...recent, '#202226', '#FFFFFF', '#F3EDE1', '#B85237', '#254964', '#277069'].map(
+        (c) => c.toUpperCase(),
+      ),
+    ),
+  ).slice(0, 7)
+  return (
+    <div className="paint-field" role="group" aria-label={name + ' controls'}>
+      <span>{name}</span>
+      <div className="paint-entry">
+        <label
+          title={'Choose ' + name.toLowerCase()}
+          className={'paint-chip' + (!value ? ' clear' : '')}
+          style={{ backgroundColor: value }}
+        >
+          <input
+            aria-label={name}
+            type="color"
+            value={value || '#ffffff'}
+            onChange={(e) => apply(e.target.value)}
+          />
+        </label>
+        <input
+          type="text"
+          aria-label={name + ' hex'}
+          value={text}
+          placeholder={clear ? 'None' : '#RRGGBB'}
+          spellCheck={false}
+          maxLength={7}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              apply(hex)
+            }
+          }}
+          aria-invalid={!!text && !valid.test(hex)}
+          onChange={(e) => setText(e.target.value.trim().toUpperCase())}
+        />
+        <button
+          type="button"
+          aria-label={'Apply ' + name.toLowerCase()}
+          title="Apply colour"
+          disabled={!valid.test(hex)}
+          onClick={() => apply(hex)}
+        >
+          <Check size={16} />
+        </button>
+        {clear && (
+          <button
+            type="button"
+            aria-label={'Clear ' + name.toLowerCase()}
+            title="Clear colour"
+            onClick={clear}
+            disabled={!value}
+          >
+            <Eraser size={16} />
+          </button>
+        )}
+      </div>
+      <div className="paint-palette">
+        {colours.map((c) => (
+          <button
+            key={c}
+            aria-label={name + ' ' + c}
+            title={c}
+            aria-pressed={c === value?.toUpperCase()}
+            style={{ backgroundColor: c }}
+            onClick={() => apply(c)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}

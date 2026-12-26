@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { BadgeCheck, X } from 'lucide-react'
-import { studioFetch, native, desktop, openCheckout, validCheckout } from './platform'
+import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
+import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from './platform'
 import './billing.css'
 type Status = {
   accountEnabled?: boolean
+  server?: string
+  editableServer?: boolean
   signedIn?: boolean
   email?: string
   device?: string
@@ -67,7 +69,11 @@ export function useAccess() {
         location.reload()
         return true
       }
-      set(data)
+      set({
+        ...data,
+        server: result.headers.get('X-Studio-Server') ?? undefined,
+        editableServer: result.headers.get('X-Studio-Server-Editable') === 'true',
+      })
       return result.ok
     } catch {
       set((current) => ({
@@ -127,6 +133,47 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const direct = (!native || desktop) && !/^(android|ios)$/i.test(s.device ?? '')
   const [checkoutError, fail] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [message, inform] = useState('')
+  const [origin, setOrigin] = useState('')
+  async function connect(target?: string) {
+    if (busy || pending) return
+    setBusy(true)
+    inform('')
+    try {
+      await save()
+      const result = await studioFetch(
+        target === undefined ? '/api/project-sync' : '/api/account/server',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(target === undefined ? {} : { origin: target.trim() }),
+        },
+      )
+      if (!result.ok)
+        throw Error(
+          target === undefined
+            ? 'Could not sync. Check your account and connection.'
+            : 'Use a trusted HTTPS address without a path, credentials or query.',
+        )
+      const data = await result.json()
+      if (target === undefined && data.state !== 'synced') {
+        inform(
+          data.state === 'conflict'
+            ? 'Another device is editing this project. Try again to keep both versions.'
+            : 'Sync pending. Your local projects are safe. Retry when connected.',
+        )
+        return
+      }
+      if (target !== undefined && !data.saved) throw Error('Could not save the server setting.')
+      if (target === undefined) location.hash = 'projects'
+      location.reload()
+    } catch (e) {
+      inform((e as Error).message || 'Could not complete the request. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
   useEffect(() => {
     const node = dialog.current!
     node.showModal()
@@ -139,12 +186,12 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       aria-label="Studio plan"
       onCancel={(e) => {
         e.preventDefault()
-        if (!pending) close()
+        if (!pending && !busy) close()
       }}
     >
       <div className="section">
         <h2>{s.accountEnabled ? 'Account and plan' : 'Studio plan'}</h2>
-        <button disabled={pending} title="Close plan" onClick={close}>
+        <button disabled={pending || busy} title="Close plan" onClick={close}>
           <X />
         </button>
       </div>
@@ -155,17 +202,87 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         {s.expiresAt && <span>Until {new Date(s.expiresAt).toLocaleDateString()}</span>}
       </div>
       {reason && <div>{reason}</div>}
+      {s.editableServer && !s.signedIn && (
+        <section className="studio-account server-settings" aria-label="Account server">
+          <div className="account-identity">
+            <strong>
+              <Server size={15} /> Account server
+            </strong>
+            {s.server && (
+              <button className="lineBtn" disabled={busy || pending} onClick={() => void connect('')}>
+                Disconnect
+              </button>
+            )}
+          </div>
+          {s.server ? (
+            <small>{s.server}</small>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (origin.trim()) void connect(origin)
+              }}
+            >
+              <small>
+                Use the same trusted Social Studio server on your phone and computer. Your email and
+                selected projects will go to that server.
+              </small>
+              <label className="field">
+                Server address
+                <input
+                  type="url"
+                  required
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  placeholder="https://studio.example.org"
+                  value={origin}
+                  onChange={(e) => setOrigin(e.target.value)}
+                />
+              </label>
+              <button disabled={busy || pending || !origin.trim()} className="lineBtn gold">
+                {busy ? 'Saving…' : 'Use this server'}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+      {message && <small role="status">{message}</small>}
       {s.accountEnabled && (
         <section className="studio-account" aria-label="Studio account">
           {s.signedIn ? (
             <>
               <div className="account-identity">
                 <strong>{s.email}</strong>
-                <button className="lineBtn" disabled={pending} onClick={() => void check('logout', {}, save)}>
+                <button
+                  className="lineBtn"
+                  disabled={pending || busy}
+                  onClick={() => void check('logout', {}, save)}
+                >
                   Sign out on this device
                 </button>
               </div>
-              <small>Signing out returns to your guest projects. Your subscription stays linked.</small>
+              <div className="server-settings">
+                <div className="account-identity">
+                  <strong>
+                    <Cloud size={16} /> Project sync
+                  </strong>
+                  <button className="lineBtn" disabled={busy || pending} onClick={() => void connect()}>
+                    <RefreshCw size={15} />
+                    {busy ? 'Syncing…' : 'Sync now'}
+                  </button>
+                </div>
+                {s.server && <small>{s.server}</small>}
+                <small>
+                  {projectSyncState() === 'pending'
+                    ? 'Changes are waiting for a connection. '
+                    : projectSyncState() === 'conflict'
+                      ? 'Two versions are waiting. '
+                      : ''}
+                  Sync now opens Projects and keeps both versions if another device edited the same
+                  design.
+                </small>
+              </div>
             </>
           ) : (
             <form
@@ -236,8 +353,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             </form>
           )}
           <small>
-            Your account carries your plan across devices. Projects stay on this device.
-            Guest projects stay separate from signed-in projects.
+            Your plan and projects you choose to sync follow your account. Guest projects stay on this
+            device and reappear when you sign out.
           </small>
         </section>
       )}
@@ -322,7 +439,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               <button
                 className="lineBtn"
                 disabled={pending}
-                onClick={() => s.accountEnabled ? confirmUnlink(true) : void check('deactivate')}
+                onClick={() => (s.accountEnabled ? confirmUnlink(true) : void check('deactivate'))}
               >
                 {s.accountEnabled ? 'Unlink licence on all devices' : 'Deactivate this installation'}
               </button>
@@ -355,7 +472,11 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}
               </small>
               <button className="lineBtn gold" disabled={pending || !key.trim()}>
-                {pending ? 'Checking…' : s.accountEnabled ? 'Link licence to account' : 'Activate licence'}
+                {pending
+                  ? 'Checking…'
+                  : s.accountEnabled
+                    ? 'Link licence to account'
+                    : 'Activate licence'}
               </button>
             </form>
           )}

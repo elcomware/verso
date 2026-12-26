@@ -52,6 +52,8 @@ type Service struct {
 	Local  Local
 	Remote Remote
 	mu     sync.Mutex
+	// Derived UI hint only. Every sync re-checks revisions even after restart.
+	conflicts sync.Map
 }
 
 func (s *Service) Info(ctx context.Context, id string) (Info, error) {
@@ -71,6 +73,9 @@ func (s *Service) Info(ctx context.Context, id string) (Info, error) {
 		status = Synced
 		if v.Current != v.Local {
 			status = Pending
+			if _, seen := s.conflicts.Load(id); seen {
+				status = Conflict
+			}
 		}
 	}
 	return Info{v.Enabled, v.Bytes, status, v.Current}, nil
@@ -85,6 +90,9 @@ func (s *Service) Set(ctx context.Context, id string, rev int64, enabled bool) (
 		return Info{}, err
 	}
 	info, err := s.Info(ctx, id)
+	if !enabled {
+		s.conflicts.Delete(id)
+	}
 	if err == nil && enabled {
 		info.State = s.sync(ctx, id, false)
 	}
@@ -113,7 +121,7 @@ func (s *Service) sync(ctx context.Context, id string, keepBoth bool) Status {
 		if !states[id].Enabled {
 			return LocalOnly
 		}
-		return s.push(ctx, id, states[id])
+		return s.remember(id, s.push(ctx, id, states[id]))
 	}
 	index, err := s.Remote.Index(ctx)
 	if err != nil {
@@ -151,12 +159,23 @@ func (s *Service) sync(ctx context.Context, id string, keepBoth bool) Status {
 		case before.Current != before.Local:
 			next = s.push(ctx, id, before)
 		}
+		s.remember(id, next)
 		if next == Conflict || next == Pending && status == Synced {
 			status = next
 		}
 	}
 	return status
 }
+func (s *Service) remember(id string, status Status) Status {
+	switch status {
+	case Conflict:
+		s.conflicts.Store(id, true)
+	case Synced, LocalOnly:
+		s.conflicts.Delete(id)
+	}
+	return status
+}
+
 func (s *Service) push(ctx context.Context, id string, before State) Status {
 	if before.Current == before.Local {
 		return Synced

@@ -221,6 +221,54 @@ async function testKitTransfer(desktop, other) {
   await plan(other)
 }
 
+async function testProjectHandoff(desktop, phone) {
+  const editName = async (page, name) => {
+    await page.locator('.pe-title').click()
+    await page.getByLabel('Project name', { exact: true }).fill(name)
+    await button(page, 'Rename').click()
+  }
+  const openConsent = async (page) => {
+    await page.locator('.pe-title').click()
+    await button(page, 'Sync project').click()
+    return page.getByRole('region', { name: 'Project storage' })
+  }
+  const name = 'Made on mobile · Lomé'
+  const continued = 'Finished on desktop'
+  await phone.getByTitle('Close plan').click()
+  await route(phone, 'canvas')
+  await editName(phone, name)
+  const panel = await openConsent(phone)
+  await panel.getByText(/This project is local/).waitFor()
+  await button(panel, 'Cancel').click()
+  const local = (await snapshot(phone, 'projects')).find((row) => row.name === name)
+  assert.ok(local)
+  assert.equal(
+    (await snapshot(desktop, 'projects')).some((row) => row.id === local.id),
+    false,
+  )
+  await openConsent(phone)
+  await button(panel, 'Enable sync').click()
+  await phone.getByText('Saved and synced', { exact: true }).waitFor()
+  await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sync now').click()])
+  await desktop.locator('.ss-projects').waitFor()
+  const recipient = (await snapshot(desktop, 'projects')).find((row) => row.id === local.id)
+  assert.equal(recipient.name, name)
+  await desktop.getByText(name, { exact: true }).first().click()
+  await desktop.locator('.pe-board').waitFor()
+  await editName(desktop, continued)
+  await button(desktop, 'Save project').click()
+  await desktop.getByText('Saved and synced', { exact: true }).waitFor()
+  await plan(phone)
+  await Promise.all([phone.waitForEvent('load'), button(phone, 'Sync now').click()])
+  await phone.locator('.ss-projects').waitFor()
+  await phone.getByText(continued, { exact: true }).first().waitFor()
+  assert.equal((await snapshot(phone, 'projects/' + local.id)).name, continued)
+  assert.equal((await snapshot(phone, 'projects')).length, 1)
+  await plan(desktop)
+  await plan(phone)
+  console.log('Consent cancellation, opt-in, mobile to desktop edits and return sync passed.')
+}
+
 let browser
 try {
   const accounts = build('accounts', './cmd/accounts')
@@ -239,6 +287,7 @@ try {
   await checkIdentity(desktop, 'Creator studio', 'Local creator', true)
   await checkIdentity(other, 'My studio', 'Your profile')
   await testKitTransfer(desktop, other)
+  await testProjectHandoff(desktop, other)
   await checkIdentity(desktop, 'Creator studio', 'Local creator')
   // Another tab on this installation stays pinned to the preceding generation.
   const stale = await browser.newPage()

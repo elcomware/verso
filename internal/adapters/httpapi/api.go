@@ -62,6 +62,14 @@ func Mount(mux *http.ServeMux, service application.Projects, syncer *projectsync
 			reply(w, info, err)
 		})
 		mux.HandleFunc("POST /api/project-sync", func(w http.ResponseWriter, r *http.Request) {
+			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+			d.DisallowUnknownFields()
+			var v *struct{}
+			if err != nil || media != "application/json" || d.Decode(&v) != nil || v == nil || d.Decode(new(any)) != io.EOF {
+				reply(w, nil, project.ErrInvalid)
+				return
+			}
 			state := syncer.Sync(r.Context(), "", true)
 			w.Header().Set("X-Studio-Sync", string(state))
 			reply(w, map[string]projectsync.Status{"state": state}, nil)
@@ -77,6 +85,11 @@ func Mount(mux *http.ServeMux, service application.Projects, syncer *projectsync
 	})
 	mux.HandleFunc("GET /api/projects/{id}", func(w http.ResponseWriter, r *http.Request) {
 		item, e := service.Load(r.Context(), r.PathValue("id"))
+		if e == nil && syncer != nil {
+			if info, err := syncer.Info(r.Context(), item.ID); err == nil {
+				w.Header().Set("X-Studio-Sync", string(info.State))
+			}
+		}
 		reply(w, item, e)
 	})
 	mux.HandleFunc("PUT /api/projects/{id}", func(w http.ResponseWriter, r *http.Request) {

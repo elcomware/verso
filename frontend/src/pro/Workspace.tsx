@@ -78,7 +78,13 @@ export type WorkProps = {
   openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
   importFile: (file: File) => void
-  accountStatus: { accountEnabled?: boolean; signedIn?: boolean; email?: string; preview?: boolean }
+  accountStatus: {
+    editableServer?: boolean
+    accountEnabled?: boolean
+    signedIn?: boolean
+    email?: string
+    preview?: boolean
+  }
   stockSearch: (query?: string, source?: string) => void
 }
 const navs = [
@@ -1177,9 +1183,11 @@ function Settings({
               </span>
             </div>
             <p>
-              {native
-                ? 'Projects and media stay on this device.'
-                : 'Projects stay on this server. Your media library and preferences stay in this browser.'}{' '}
+              {status.signedIn
+                ? 'Projects sync only when you enable Sync project under the design title. Media files and preferences stay local.'
+                : native
+                  ? 'Projects and media stay on this device.'
+                  : 'Projects stay on this server. Your media library and preferences stay in this browser.'}{' '}
               Renaming your workspace keeps your designs in place and leaves your profile unchanged.
             </p>
             <button className="sb" onClick={() => T('Account')}>
@@ -1208,14 +1216,14 @@ function Settings({
               <h2>Sign-in</h2>
               <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
                 {status.signedIn
-                  ? 'Your account carries your plan between devices. You can sign out from Manage account.'
+                  ? 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project. Use Manage account to refresh or sign out.'
                   : status.accountEnabled
                     ? 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.'
-                    : 'This installation uses a local profile. Online sign-in is not configured.'}
+                    : 'This installation uses a local profile. Connect your account server to continue a design on another device.'}
               </p>
-              {status.accountEnabled && (
+              {(status.accountEnabled || status.editableServer) && (
                 <button className="sb" onClick={x.account}>
-                  <UserRound /> {accountLabel}
+                  <UserRound /> {status.accountEnabled ? accountLabel : 'Connect account server'}
                 </button>
               )}
             </div>

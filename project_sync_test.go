@@ -163,6 +163,11 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	}
 	offline.Store(false)
 	list(phone, "synced")
+	list(phone, "synced")
+	var replayRev int64
+	if err = db.QueryRow("SELECT revision FROM account_projects WHERE id='post'").Scan(&replayRev); err != nil || replayRev != 3 {
+		t.Fatalf("replayed twice, expected one new revision: %v / %v", replayRev, err)
+	}
 	if list(web, "synced")[0].Name != v.Name {
 		t.Fatal("offline edit never arrived")
 	}
@@ -179,6 +184,10 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	if list(web, "conflict")[0].Name != stale.Name {
 		t.Fatal("lost conflict")
 	}
+	if meta := decodeSync[projectsync.Info](t, web.call("GET", "project-sync/post", "", 200)); meta.State != "conflict" {
+		t.Fatal("conflict not visible in project settings")
+	}
+	web.call("POST", "project-sync", `{"overwrite":true}`, 400)
 	web.transfer("POST", "project-sync", "{}", "synced", 0)
 	all := list(linux, "synced")
 	if len(all) != 2 || load(linux).Name != v.Name || !strings.Contains(wire(t, all), "Concurrent web (conflict copy)") {
@@ -209,6 +218,16 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	consent(other, 1, true, "synced")
 	if len(list(web, "synced")) != 1 || load(other).Name != doc.Name {
 		t.Fatal("owner identity lost")
+	}
+	if _, err = db.Exec("DELETE FROM sessions WHERE account=(SELECT id FROM accounts WHERE email='other@example.org')"); err != nil {
+		t.Fatal(err)
+	}
+	draft := load(other)
+	draft.Name = "Revoked"
+	save(other, draft, "pending")
+	other.call("GET", "billing", "", 409)
+	if err = db.QueryRow("SELECT revision FROM account_projects p JOIN accounts a ON a.id=p.account WHERE a.email='other@example.org' AND p.id='post'").Scan(&replayRev); err != nil || replayRev != 1 {
+		t.Fatalf("revoked session changed cloud document: %v / %v", replayRev, err)
 	}
 }
 

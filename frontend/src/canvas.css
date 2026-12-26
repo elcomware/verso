@@ -9,7 +9,8 @@
     0 2px 5px #0e172322,
     0 12px 30px #17271b1d;
   flex: none;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 10px;
 }
 .artboard > canvas {
   width: 100%;
@@ -46,36 +47,99 @@
   outline: 3px solid #427de7;
   outline-offset: 3px;
 }
-.anchor {
-  display: block;
-  width: 19px;
-  height: 19px;
-  border: 3px solid #427de7;
-  background: #fff;
+.grip-frame {
+  position: absolute;
+  pointer-events: none;
+  z-index: 105;
+}
+.layer-surface .grip-frame button.resize-anchor,
+.layer-surface .grip-frame button.resize-anchor:hover:enabled {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+}
+.grip-frame .anchor::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: white;
+  border: 1.5px solid #346fda;
   border-radius: 2px;
+  box-shadow: 0 1px 2px #132a5625;
+}
+.grip-frame .anchor:is(:hover, :focus-visible)::after {
+  background: #316ddc;
+  border-color: white;
+}
+.hit.crop-frame {
+  cursor: grab;
+  box-shadow: 0 0 0 5000px #12151b68;
+  outline-color: white;
+  outline-offset: -2px;
+}
+.hit.crop-frame:active {
+  cursor: grabbing;
+}
+.crop-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 2px), #fffb 0) 0 0 / 33.33333% 100%,
+    linear-gradient(transparent calc(100% - 2px), #fffb 0) 0 0 / 100% 33.33333%;
   pointer-events: none;
 }
-.top-anchor {
-  left: -12px;
-  top: -12px;
+.artboard .crop-controls {
+  position: absolute;
+  z-index: 120;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 12px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  color: #24252a;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px #10141940;
+  font:
+    600 12px DM,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow-x: auto;
 }
-.left-anchor {
-  bottom: -12px;
-  left: -12px;
-}
-.right-anchor {
-  top: -12px;
-  right: -12px;
-}
-button.resize-anchor {
-  bottom: -19px;
-  right: -19px;
-  width: 32px;
+.crop-controls input[type='range'] {
+  flex: 1 1 98px;
+  width: 98px;
+  min-width: 45px;
   height: 32px;
-  padding: 0;
-  cursor: nwse-resize;
-  pointer-events: auto;
-  z-index: 5;
+  margin: 0;
+  accent-color: #272932;
+}
+.crop-controls output {
+  min-width: 34px;
+}
+.artboard .crop-controls button {
+  width: 34px;
+  height: 34px;
+}
+.artboard .crop-controls button:last-child,
+.artboard .crop-controls button:last-child:hover:enabled {
+  color: #fff;
+  background: #24252a;
+}
+@container (max-width: 412px) {
+  .crop-controls > span {
+    display: none;
+  }
 }
 .direct-copy {
   position: absolute;
@@ -380,15 +444,14 @@ button.resize-anchor {
   .add-grid button {
     min-height: 40px;
   }
-  .anchor {
-    width: 25px;
-    height: 25px;
+  .layer-surface .grip-frame button.resize-anchor,
+  .layer-surface .grip-frame button.resize-anchor:hover:enabled {
+    width: 28px;
+    height: 28px;
   }
-  button.resize-anchor {
-    width: 44px;
-    height: 44px;
-    bottom: -22px;
-    right: -22px;
+  .grip-frame .anchor::after {
+    width: 11px;
+    height: 11px;
   }
   .toolbar button {
     padding-inline: 5px;

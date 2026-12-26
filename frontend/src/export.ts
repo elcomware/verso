@@ -13,7 +13,9 @@ export async function jpeg(p: Project, i: number) {
 }
 async function video(p: Project, progress: (t: string) => void) {
   if (typeof VideoEncoder === 'undefined')
-    throw Error('MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.')
+    throw Error(
+      'MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.',
+    )
   const [width, height] = formats[p.format],
     fps = 30
   const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: fps }
@@ -49,8 +51,8 @@ async function video(p: Project, progress: (t: string) => void) {
     const canvas = document.createElement('canvas')
     let frameIndex = 0
     for (const [i, page] of p.pages.entries()) {
-      const settings = retrieve(p.id, page.id)
-      for (let j = 0; j < fps * page.duration; j++) {
+      const settings = retrieve(p.id, page)
+      for (let j = 0; j < Math.round(fps * page.duration); j++) {
         if (err) throw err
         if (j % fps === 0)
           progress('Rendering page ' + (i + 1) + ' · ' + (j / fps + 1) + ' of ' + page.duration + ' s')
@@ -82,7 +84,12 @@ async function video(p: Project, progress: (t: string) => void) {
     if (encoder.state !== 'closed') encoder.close()
   }
 }
-export async function deliver(p: Project, selected: number, kind: string, progress: (t: string) => void) {
+export async function deliver(
+  p: Project,
+  selected: number,
+  kind: string,
+  progress: (t: string) => void,
+) {
   const title =
     p.name
       .trim()

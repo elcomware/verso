@@ -136,6 +136,7 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
         lineHeight: item.leading,
         letterSpacing: item.tracking + 'px',
         textAlign: item.align,
+        backgroundColor: l.textBackground,
         color: item.ink,
         caretColor: item.ink,
       }}

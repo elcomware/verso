@@ -23,12 +23,17 @@ import {
   X,
   Pencil,
   Settings2,
+  RotateCcw,
+  Move,
   Scan,
 } from 'lucide-react'
 import { type Page, type Locale, type Format, id, formats, accents } from './model'
 import { compose, type Item } from './scene'
-import { photo, fonts } from './render'
-import { revise, update, stack, mark, inkAt, content, type Layer, type Emphasis } from './layers'
+import { photo, fonts, load } from './render'
+import { grips, cursorFor, dragSize, sizeFromGrip, panCrop, type Grip } from './geometry'
+import { moveFolder } from './layerFolders'
+import { useLayerActions } from './layerActions'
+import { revise, update, stack, mark, inkAt, type Layer, type Emphasis } from './layers'
 import { Inline, type RangePair } from './Inline'
 import './canvas.css'
 
@@ -56,7 +61,8 @@ type Grab = {
   x: number
   y: number
   start: Item
-  resize: boolean
+  resize?: Grip
+  pointer: number
   dragged: boolean
   scale: number
   secondTap: boolean
@@ -72,6 +78,8 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     [guides, toggle] = useState(false),
     [snap, guide] = useState([false, false])
   const [sheet, setSheet] = useState(false)
+  const [crop, setCrop] = useState<symbol>()
+  const original = useRef<HTMLImageElement | null>(null)
   const frame = useRef<HTMLDivElement>(null),
     drag = useRef<Grab | null>(null)
   useEffect(() => {
@@ -85,12 +93,42 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
   const [pixelWidth, pixelHeight] = formats[format]
   const selected = !!item && !inactive
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
+  const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
   const session = React.useMemo(() => Symbol(), [selection, editing, p.id, format, lang])
   const cancel = () => {
     cancelEdit(session)
     type(false)
   }
+  function beginCrop() {
+    if (!l?.photo || l.locked || l.hidden || cropping) return
+    type(false)
+    closePanel()
+    setCrop(Symbol())
+  }
+  function stopCrop(cancel = false) {
+    if (cancel && crop) cancelEdit(crop)
+    setCrop(undefined)
+  }
+  useEffect(() => {
+    original.current = null
+    if (!cropping || !l?.photo) return
+    let mounted = true
+    void load(l.photo)
+      .then((image) => {
+        if (mounted) original.current = image
+      })
+      .catch(() => {
+        if (mounted) {
+          setCrop(undefined)
+          notify('Could not load this photo for cropping.')
+        }
+      })
+    return () => {
+      mounted = false
+    }
+  }, [cropping, l?.photo])
   const select = (value = '', edit = false) => {
+    setCrop(undefined)
     pick(value)
     type(edit)
     setRange([0, 0])
@@ -109,7 +147,34 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     return () => observer.disconnect()
   }, [w, inactive])
   function patch(value: Partial<Layer>, record = true) {
-    if (l) change(update(p, l, value), record, editing ? session : undefined)
+    if (!l || !item) return
+    if (l.kind === 'text' && l.w === undefined && l.x !== undefined) {
+      // Auto-width anchors follow alignment. Numeric X and fixed-width
+      // conversion continue to refer to the displayed frame's left edge.
+      const anchor = item.align === 'left' ? 0 : item.align === 'right' ? 1 : 0.5
+      if (value.w !== undefined && value.x === undefined) value = { ...value, x: item.x / w }
+      else if (value.w === undefined && value.x !== undefined)
+        value = { ...value, x: clamp(value.x + (anchor * item.w) / w) }
+      else if (value.align && value.align !== item.align)
+        value = { ...value, x: value.align === 'left' ? 0 : value.align === 'center' ? 0.5 : 1 }
+    }
+    change(update(p, l, value), record, editing ? session : cropping ? crop : undefined)
+  }
+  function autoWidth() {
+    if (!item || !l || l.locked || l.kind !== 'text') return
+    const fraction = item.align === 'left' ? 0 : item.align === 'right' ? 1 : 0.5
+    change(
+      update(p, l, { x: clamp((item.x + item.w * fraction) / w), w: undefined }),
+      true,
+      editing ? session : undefined,
+    )
+  }
+  function resize(width?: number, height?: number) {
+    if (!item || l?.locked) return
+    const dw = width === undefined ? 0 : (width * w) / pixelWidth - item.w
+    const dh = height === undefined ? 0 : (height * h) / pixelHeight - item.h
+    const grip = width === undefined ? grips[5] : height === undefined ? grips[3] : grips[4]
+    patch(sizeFromGrip(item, grip, dw, dh, w, h))
   }
   const ink = l ? inkAt(l, lang, editing ? range[0] : -1) : {}
   const apply = (props: Emphasis) => {
@@ -149,47 +214,16 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       notify(e instanceof Error ? e.message : 'Cannot read image.')
     }
   }
-  function reorder(delta: number) {
-    if (z < 0 || l?.locked) return
-    const layers = stack(p).slice(),
-      [one] = layers.splice(z, 1)
-    layers.splice(clamp(z + delta, 0, layers.length), 0, one)
-    change({ layers })
-  }
-  function duplicate() {
-    if (!item || !l || stack(p).length >= 64) return notify('This page already has 64 layers.')
-    const copy: Layer = {
-      ...l,
-      id: id(),
-      field: undefined,
-      name: (l.name ?? labels[l.kind]) + ' copy',
-      x: clamp((item.x + 22) / w, 0, Math.max(0, 1 - item.w / w)),
-      y: clamp((item.y + item.h + 12) / h, 0, Math.max(0, 1 - item.h / h)),
-      w: item.w / w,
-      locked: false,
-      hidden: false,
-    }
-    if (l.kind === 'text')
-      Object.assign(copy, {
-        en: content(p, l, 'en'),
-        fr: content(p, l, 'fr'),
-        bold: item.bold,
-        face: item.face,
-        size: item.nominal,
-        ink: item.ink,
-        leading: item.leading,
-        tracking: item.tracking,
-        align: item.align,
-      })
-    change({ layers: [...stack(p), copy] })
-    select(copy.id)
-  }
-  function remove() {
-    if (!l || l.locked) return
-    if (l.field || l.kind === 'brand') patch({ hidden: true })
-    else change({ layers: stack(p).filter((x) => x.id !== l.id) })
-    reset()
-  }
+  const layerTools = useLayerActions({
+    p,
+    scene,
+    selection,
+    select,
+    change,
+    notify,
+    disabled: inactive || editing || cropping,
+  })
+  const { duplicate, remove, reorder } = layerTools
   function position(it: Item, x: number, y: number, sticky = false) {
     const sx = sticky && Math.abs(x + it.w / 2 - w / 2) < 8 / scale,
       sy = sticky && Math.abs(y + it.h / 2 - h / 2) < 8 / scale
@@ -200,10 +234,10 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       w: clamp(it.w / w, 0.01),
     }
   }
-  function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize = false) {
+  function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize?: Grip) {
     e.stopPropagation()
-    if (it.l.locked) return
-    if (it.l.id !== selection || !typing) select(it.l.id)
+    if (it.l.locked || !e.isPrimary || e.button !== 0) return
+    if (it.l.id !== selection || (!typing && !cropping)) select(it.l.id)
     if (typing && selection === it.l.id && !resize) return
     if (resize) type(false)
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -212,36 +246,35 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       y: e.clientY,
       start: it,
       resize,
+      pointer: e.pointerId,
       dragged: false,
       scale,
-      secondTap: e.pointerType === 'touch' && it.l.kind === 'text' && selection === it.l.id && !resize,
+      secondTap: e.pointerType === 'touch' && selection === it.l.id && !resize && !cropping,
     }
   }
   function move(e: React.PointerEvent) {
     const d = drag.current
-    if (!d) return
+    if (!d || d.pointer !== e.pointerId) return
     const dx = (e.clientX - d.x) / d.scale,
       dy = (e.clientY - d.y) / d.scale
     if (!d.dragged && Math.abs(dx) + Math.abs(dy) < 3 / d.scale) return
     const it = d.start
-    const ax = it.x / w,
-      ay = it.y / h
-    const patch = d.resize
-      ? {
-          x: ax,
-          y: ay,
-          w: clamp((it.w + dx) / w, 0.035, 1 - ax),
-          ...(it.l.kind === 'text' || it.l.kind === 'brand'
-            ? {}
-            : { h: clamp((it.h + dy) / h, 0.002, 1 - ay) }),
-        }
-      : position(it, it.x + dx, it.y + dy, !e.altKey)
-    change(update(p, it.l, patch), !d.dragged)
+    if (cropping) {
+      if (original.current) patch(panCrop(it, original.current, dx, dy))
+    } else if (d.resize) {
+      change(update(p, it.l, dragSize(it, d.resize, dx, dy, w, h, e.shiftKey)), !d.dragged)
+    } else {
+      change(moveFolder(p, scene, it, position(it, it.x + dx, it.y + dy, !e.altKey)), !d.dragged)
+    }
     d.dragged = true
   }
   function release(e: React.PointerEvent) {
     const d = drag.current
-    if (e.type === 'pointerup' && d?.secondTap && !d.dragged) select(d.start.l.id, true)
+    if (d && d.pointer !== e.pointerId) return
+    if (e.type === 'pointerup' && d?.secondTap && !d.dragged) {
+      if (d.start.l.kind === 'image') beginCrop()
+      if (d.start.l.kind === 'text') select(d.start.l.id, true)
+    }
     drag.current = null
     guide([false, false])
   }
@@ -259,21 +292,35 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
       const el = e.target as HTMLElement
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (e.key === 'Escape') {
-        if (editing) cancel()
+        if (cropping) stopCrop(true)
+        else if (editing) cancel()
         else reset()
         return
       }
       if (l.locked || editing) return
       const step = e.shiftKey ? 10 : 1
-      if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (cropping) {
+        if (e.key === 'Enter' && el.tagName !== 'BUTTON') stopCrop()
+        else if (e.key.startsWith('Arrow') && original.current) {
+          const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
+          const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
+          patch(
+            panCrop(item, original.current, (step * dx * w) / pixelWidth, (step * dy * h) / pixelHeight),
+          )
+        } else return
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
         remove()
       } else if (e.key === 'Enter' && l.kind === 'text' && el.tagName !== 'BUTTON') select(l.id, true)
-      else if (e.key.toLowerCase() === 'd' && (e.ctrlKey || e.metaKey)) duplicate()
       else if (e.key.startsWith('Arrow')) {
         const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
         const y = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
-        patch(
-          position(item, item.x + (step * x * w) / pixelWidth, item.y + (step * y * h) / pixelHeight),
+        change(
+          moveFolder(
+            p,
+            scene,
+            item,
+            position(item, item.x + (step * x * w) / pixelWidth, item.y + (step * y * h) / pixelHeight),
+          ),
         )
       } else return
       e.preventDefault()
@@ -282,99 +329,171 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     return () => window.removeEventListener('keydown', key)
   })
   const overlay = (
-    <div
-      className="layer-surface"
-      style={{ width: w, height: h, transform: 'scale(' + scale + ')' }}
-      onPointerDown={reset}
-      onPointerMove={move}
-      onPointerUp={release}
-      onPointerCancel={release}
-    >
-      {scene.items.map((it) => {
-        const obj = it.l,
-          active = obj.id === selection
-        if (
-          obj.hidden ||
-          (obj.kind === 'brand' && p.logo === 'none') ||
-          (!it.raw && obj.kind === 'text' && !active)
-        )
-          return null
-        const edit = () => {
-          if (!obj.locked) select(obj.id, obj.kind === 'text')
-        }
-        return (
-          <div
-            key={obj.id}
-            data-layer={obj.id}
-            tabIndex={obj.locked ? -1 : 0}
-            role="group"
-            aria-label={obj.name ?? labels[obj.kind]}
-            className={'hit ' + (active ? 'picked ' : '') + (obj.locked ? 'frozen' : '')}
-            style={{
-              left: it.x,
-              top: it.y,
-              width: it.w,
-              height: it.h,
-              transform: 'rotate(' + (obj.angle ?? 0) + 'deg)',
-              zIndex: active && editing ? 100 : undefined,
-            }}
-            onPointerDown={(e) => grab(e, it)}
-            onDoubleClick={(e) => {
-              if (e.target === e.currentTarget) edit()
-            }}
-            onKeyDown={(e) => {
-              if (e.target === e.currentTarget && e.key === 'Enter') {
-                e.preventDefault()
-                edit()
+    <>
+      <div
+        className="layer-surface"
+        style={{ width: w, height: h, transform: 'scale(' + scale + ')' }}
+        onPointerDown={reset}
+        onPointerMove={move}
+        onPointerUp={release}
+        onPointerCancel={release}
+      >
+        {scene.items.map((it) => {
+          const obj = it.l,
+            active = obj.id === selection
+          if (
+            obj.hidden ||
+            (obj.kind === 'brand' && p.logo === 'none') ||
+            (!it.raw && obj.kind === 'text' && !active)
+          )
+            return null
+          const edit = () => {
+            if (obj.locked) return
+            if (obj.kind === 'image' && active) beginCrop()
+            else select(obj.id, obj.kind === 'text')
+          }
+          return (
+            <div
+              key={obj.id}
+              data-layer={obj.id}
+              tabIndex={obj.locked ? -1 : 0}
+              role="group"
+              aria-label={obj.name ?? labels[obj.kind]}
+              className={
+                'hit ' +
+                (active ? 'picked ' : '') +
+                (active && cropping ? 'crop-frame ' : '') +
+                (!active && obj.folderId && obj.folderId === l?.folderId ? 'folder-peer ' : '') +
+                (obj.locked ? 'frozen' : '')
               }
-            }}
-            onFocus={(e) => {
-              if (e.target === e.currentTarget && !active) pick(obj.id)
+              style={{
+                left: it.x,
+                top: it.y,
+                width: it.w,
+                height: it.h,
+                transform: 'rotate(' + (obj.angle ?? 0) + 'deg)',
+                zIndex: active && (editing || cropping) ? 100 : undefined,
+              }}
+              onPointerDown={(e) => grab(e, it)}
+              onDoubleClick={(e) => {
+                if (e.target === e.currentTarget) edit()
+              }}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && e.key === 'Enter') {
+                  e.preventDefault()
+                  edit()
+                }
+              }}
+              onFocus={(e) => {
+                if (e.target === e.currentTarget && !active) pick(obj.id)
+              }}
+            >
+              {active && editing && (
+                <Inline
+                  item={it}
+                  lang={lang}
+                  range={range}
+                  setRange={setRange}
+                  cancel={cancel}
+                  finish={() => type(false)}
+                  format={formatKey}
+                  write={(v) => change(revise(p, obj, lang, v), true, session)}
+                />
+              )}
+            </div>
+          )
+        })}
+        {item && l && !editing && !cropping && !l.locked && !l.hidden && (
+          <div
+            className="grip-frame"
+            style={{
+              left: item.x,
+              top: item.y,
+              width: item.w,
+              height: item.h,
+              transform: 'rotate(' + (l.angle ?? 0) + 'deg)',
             }}
           >
-            {active && editing && (
-              <Inline
-                item={it}
-                lang={lang}
-                range={range}
-                setRange={setRange}
-                cancel={cancel}
-                finish={() => type(false)}
-                format={formatKey}
-                write={(v) => change(revise(p, obj, lang, v), true, session)}
-              />
-            )}
-            {active && !editing && !obj.locked && (
-              <>
-                <span className="anchor top-anchor" />
-                <span className="anchor left-anchor" />
-                <span className="anchor right-anchor" />
+            {grips.map((grip) => {
+              const [direction, sx, sy, label] = grip
+              // Keep targets reachable on thin lines and through editor zoom.
+              const ox = Math.max(0, 17 / scale - item.w / 2)
+              const oy = Math.max(0, 17 / scale - item.h / 2)
+              return (
                 <button
-                  title="Resize layer"
+                  key={direction}
+                  type="button"
+                  title={direction === 'se' ? 'Resize layer' : 'Resize ' + label}
+                  aria-label={'Resize ' + label}
+                  data-grip={direction}
                   className="anchor resize-anchor"
-                  onPointerDown={(e) => grab(e, it, true)}
+                  style={{
+                    left: (item.w * (1 + sx)) / 2 + sx * ox,
+                    top: (item.h * (1 + sy)) / 2 + sy * oy,
+                    transform: 'translate(-50%, -50%) scale(' + 1 / scale + ')',
+                    cursor: cursorFor(grip, l.angle ?? 0),
+                  }}
+                  onPointerDown={(e) => grab(e, item, grip)}
                   onKeyDown={(e) => {
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                      e.preventDefault()
-                      patch({
-                        w: clamp(
-                          it.w / w + (e.key === 'ArrowRight' ? 0.01 : -0.01),
-                          0.035,
-                          1 - it.x / w,
-                        ),
-                      })
-                    }
+                    if (!e.key.startsWith('Arrow')) return
+                    e.preventDefault()
+                    const step = e.shiftKey ? 10 : 1
+                    const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
+                    const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
+                    patch(
+                      dragSize(
+                        item,
+                        grip,
+                        (step * dx * w) / pixelWidth,
+                        (step * dy * h) / pixelHeight,
+                        w,
+                        h,
+                      ),
+                    )
                   }}
                 />
-              </>
-            )}
+              )
+            })}
           </div>
-        )
-      })}
-      {guides && <div className="safe-guide" />}
-      {snap[0] && <div className="snap vertical" />}
-      {snap[1] && <div className="snap horizontal" />}
-    </div>
+        )}
+        {guides && <div className="safe-guide" />}
+        {snap[0] && <div className="snap vertical" />}
+        {snap[1] && <div className="snap horizontal" />}
+      </div>
+      {cropping && item && l && (
+        <div
+          className="crop-controls"
+          role="toolbar"
+          aria-label="Live crop"
+          style={item.y > (h - item.h) / 2 ? { top: 8 } : { bottom: 8 }}
+        >
+          <Move aria-hidden />
+          <span>Drag photo</span>
+          <input
+            aria-label="Crop zoom"
+            type="range"
+            min={100}
+            max={400}
+            value={Math.round((l.zoom ?? 1) * 100)}
+            onChange={(e) => patch({ zoom: Number(e.target.value) / 100 })}
+          />
+          <output>{Math.round((l.zoom ?? 1) * 100)}%</output>
+          <button
+            title="Reset crop"
+            aria-label="Reset crop"
+            onClick={() => patch({ cropX: 0.5, cropY: 0.5, zoom: 1 })}
+          >
+            <RotateCcw />
+          </button>
+          <button title="Cancel crop" aria-label="Cancel crop" onClick={() => stopCrop(true)}>
+            <X />
+          </button>
+          <button title="Apply crop" aria-label="Apply crop" onClick={() => stopCrop()}>
+            <Check />
+          </button>
+        </div>
+      )}
+    </>
   )
   const addPanel = (
     <div className="object-panel">
@@ -731,20 +850,14 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
               patch(position(item, item.x, (n * h) / pixelHeight)),
             )}
             {num('Width', (item.w / w) * pixelWidth, Math.ceil(0.01 * pixelWidth), pixelWidth, (n) =>
-              patch({ w: clamp(n / pixelWidth, 0.01, 1 - item.x / w) }),
+              resize(n),
             )}
-            {l.kind === 'text' || l.kind === 'brand' ? (
-              <label className="num">
-                Height<output>{Math.round((item.h / h) * pixelHeight)} · Auto</output>
-              </label>
-            ) : (
-              num(
-                'Height',
-                (item.h / h) * pixelHeight,
-                Math.ceil(0.001 * pixelHeight),
-                pixelHeight,
-                (n) => patch({ h: clamp(n / pixelHeight, 0.001, 1 - item.y / h) }),
-              )
+            {num(
+              'Height',
+              (item.h / h) * pixelHeight,
+              Math.ceil(0.001 * pixelHeight),
+              pixelHeight,
+              (n) => resize(undefined, n),
             )}
             {num('Rotation °', l.angle ?? 0, -180, 180, (n) => patch({ angle: n }))}
             {num('Opacity %', (l.opacity ?? 1) * 100, 0, 100, (n) => patch({ opacity: n / 100 }))}
@@ -774,6 +887,11 @@ export function useCanvas({ p, lang, format, change, cancelEdit, closePanel, not
     selection,
     item,
     scene,
+    cropping,
+    beginCrop,
+    resize,
+    autoWidth,
+    layerTools,
     ink,
     patch,
     apply,

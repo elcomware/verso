@@ -1,3 +1,4 @@
+import { type Timing, validTiming } from './timing.ts'
 import { neutral, withBrand, validBrand, validBackground, type Brand, type Background } from './brand.ts'
 import { validLayers, type Layer } from './layers.ts'
 import { artNames } from './art.ts'
@@ -29,6 +30,7 @@ export type Page = {
   align: 'left' | 'center'
   logo: 'full' | 'mark' | 'none'
   duration: number
+  timing?: Timing
   en: Copy
   fr: Copy
 }
@@ -45,7 +47,16 @@ export const formats = {
   pin: [1000, 1500, 'Pin', 'Pinterest'],
   cover: [1584, 396, 'Cover', 'LinkedIn profile'],
 } as const
-export const families = ['Interlock', 'Contour', 'Grid', 'Orbit', 'Panels', 'Horizon', ...artNames, 'Solid']
+export const families = [
+  'Interlock',
+  'Contour',
+  'Grid',
+  'Orbit',
+  'Panels',
+  'Horizon',
+  ...artNames,
+  'Solid',
+]
 export const accents = { gold: '#D4A853', silver: '#C4CBD4', bronze: '#B88746' }
 export function id() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
@@ -213,7 +224,10 @@ export function importProject(text: string): Project {
       (pg.background !== undefined && !validBackground(pg.background))
     )
       throw Error('Invalid embedded theme or background.')
-    if (pg.edition !== undefined && (typeof pg.edition !== 'string' || !/^[a-z-]{1,50}$/.test(pg.edition)))
+    if (
+      pg.edition !== undefined &&
+      (typeof pg.edition !== 'string' || !/^[a-z-]{1,50}$/.test(pg.edition))
+    )
       throw Error('Invalid starter name.')
     if (!validLayers(pg)) throw Error('Invalid text formatting or layer geometry.')
     if (
@@ -231,7 +245,8 @@ export function importProject(text: string): Project {
       pg.size > 150 ||
       pg.zoom < 50 ||
       pg.zoom > 160 ||
-      !Number.isInteger(pg.duration) ||
+      (pg.timing !== undefined && (p.schema === 1 || !validTiming(pg.timing, pg.duration))) ||
+      !Number.isInteger(pg.duration * (pg.timing?.source ? 10 : 1)) ||
       pg.duration < 1 ||
       pg.duration > 15 ||
       pg.shade < 0 ||

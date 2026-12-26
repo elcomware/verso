@@ -45,7 +45,8 @@ type Page struct {
 	Size       float64     `json:"size"`
 	Align      string      `json:"align"`
 	Logo       string      `json:"logo"`
-	Duration   int         `json:"duration"`
+	Duration   float64     `json:"duration"`
+	Timing     *Timing     `json:"timing,omitempty"`
 	EN         Copy        `json:"en"`
 	FR         Copy        `json:"fr"`
 }
@@ -88,6 +89,9 @@ func (p Project) Validate() error {
 			return ErrInvalid
 		}
 		if v.Picture != "" && !strings.HasPrefix(v.Picture, "data:image/jpeg;base64,") {
+			return ErrInvalid
+		}
+		if !validTiming(v.Timing, v.Duration) || (p.Schema == 1 && v.Timing != nil) {
 			return ErrInvalid
 		}
 		if v.Fill != "" && !hexInk.MatchString(v.Fill) {

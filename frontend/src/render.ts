@@ -4,7 +4,7 @@ import { compose, drawScene } from './scene'
 import { type Format, type Page, type Locale, formats, accents } from './model'
 type Ctx = CanvasRenderingContext2D
 const images = new Map<string, Promise<HTMLImageElement>>()
-function load(src: string) {
+export function load(src: string) {
   let img = images.get(src)
   if (!img) {
     const el = new Image()
@@ -50,7 +50,7 @@ function gradient(c: Ctx, x: number, y: number, u: number, v: number, ...colors:
 }
 export function pattern(c: Ctx, p: Page, w: number, h: number, t = 0) {
   if (p.style === 12) {
-    c.fillStyle = p.light ? (p.brand?.paper ?? '#ffffff') : (p.brand?.ink ?? '#101820')
+    c.fillStyle = p.fill ?? (p.light ? (p.brand?.paper ?? '#ffffff') : (p.brand?.ink ?? '#101820'))
     c.fillRect(0, 0, w, h)
     return
   }

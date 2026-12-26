@@ -1,3 +1,6 @@
+import { ProjectSync } from './ProjectSync'
+import { Cloud } from 'lucide-react'
+import { PaintField } from './PaintField'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AlignStartHorizontal,
@@ -27,6 +30,11 @@ import {
   CloudCheck,
   Copy,
   CopyPlus,
+  Crop,
+  Film,
+  Folder,
+  FolderCog,
+  PanelsTopLeft,
   Download,
   Ellipsis,
   Eye,
@@ -75,7 +83,10 @@ import { type Layer, stack, update, revise } from '../layers'
 import { type Page, type Format, formats, clonePage, blankPage } from '../model'
 import { paint } from '../render'
 import { Preview } from '../Preview'
+import { projectSaveMessage } from '../platform'
 import './editors.css'
+import { LayerCommands, LayerFolderEditor } from './LayerPanel'
+import { layerTitle } from '../layerFolders'
 
 export const limit = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 export function Tool({
@@ -230,9 +241,15 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
           <img alt="Social Studio" src="/studio.svg" />
         </button>
         <i className="pe-sep" />
-        <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')}>
-          <b>Projects</b>
-        </Tool>
+        {x.inVideo ? (
+          <Tool title="Back to canvas" icon={ArrowLeft} run={x.canvas}>
+            <b>Canvas</b>
+          </Tool>
+        ) : (
+          <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')}>
+            <b>Projects</b>
+          </Tool>
+        )}
         <i className="pe-sep" />
         {pg.brand?.name && (
           <span className="pe-breadcrumb" title="Project brand">
@@ -250,7 +267,7 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
           run={() =>
             void x
               .save()
-              .then(() => x.notify('Saved locally'))
+              .then(() => x.notify(projectSaveMessage(p.id)))
               .catch((e) => x.notify(e.message))
           }
         />
@@ -261,6 +278,11 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
         {x.dueCount > 0 && (
           <Tool title="Open due reminders" icon={CalendarClock} run={x.schedule}>
             <b>{x.dueCount} due</b>
+          </Tool>
+        )}
+        {x.signedIn && (
+          <Tool title="Project sync settings" icon={Cloud} run={() => open('Sync project')}>
+            <b>Sync</b>
           </Tool>
         )}
         <Tool title="Project notes" icon={MessageSquare} run={() => open('Project notes')} />
@@ -275,7 +297,9 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
       </div>
       {modal && (
         <Popup title={modal} close={close}>
-          {modal === 'Project notes' ? (
+          {modal === 'Sync project' ? (
+            <ProjectSync x={x} close={close} />
+          ) : modal === 'Project notes' ? (
             <>
               <small>Stored on this device for this project.</small>
               <textarea
@@ -323,6 +347,9 @@ export function EditorHead({ x, preview }: { x: EditorProps; preview: () => void
                 />
                 <button type="submit">Rename</button>
               </form>
+              <Tool title="Sync project" icon={Cloud} run={() => open('Sync project')}>
+                Sync project
+              </Tool>
               <Tool
                 title="Schedule post"
                 icon={CalendarClock}
@@ -466,6 +493,7 @@ const fonts: Record<string, string> = {
 function TextTools({ a, more }: { a: Engine; more: () => void }) {
   const it = a.item
   if (!it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
+  const textBar = innerWidth <= 500 ? 92 : 64
   const al = ['left', 'center', 'right'] as const
   const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
   return (
@@ -475,9 +503,9 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
       role="toolbar"
       style={{
         top:
-          it.y * a.scale > 67
-            ? it.y * a.scale - 64
-            : Math.min(a.scene.h * a.scale - 42, (it.y + it.h) * a.scale + 12),
+          it.y * a.scale > textBar + 3
+            ? it.y * a.scale - textBar
+            : Math.min(a.scene.h * a.scale - textBar + 22, (it.y + it.h) * a.scale + 12),
       }}
       onMouseDown={(e) => {
         if ((e.target as HTMLElement).closest('button')) e.preventDefault()
@@ -542,13 +570,26 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
         </select>
       </label>
       <i className="pe-sep" />
-      <label className="pe-color" title="Text colour">
+      <label className="pe-color" title="Text colour" style={{ borderBottomColor: a.ink.ink ?? it.ink }}>
         A
         <input
           type="color"
           aria-label="Text colour"
           value={a.ink.ink ?? it.ink}
           onChange={(e) => a.apply({ ink: e.target.value })}
+        />
+      </label>
+      <label
+        className="pe-color pe-frame-colour"
+        title="Text background colour"
+        style={{ backgroundColor: it.l.textBackground }}
+      >
+        <PanelsTopLeft size={16} />
+        <input
+          type="color"
+          aria-label="Text frame fill"
+          value={it.l.textBackground ?? '#ffffff'}
+          onChange={(e) => a.patch({ textBackground: e.target.value })}
         />
       </label>
       <Tool title="More typography settings" icon={Ellipsis} run={more} />
@@ -588,6 +629,10 @@ function Inspector({
           <Tool title="Close panel" run={hide} icon={X} />
         </div>
         <Section title="Background">
+          <button className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
+            <PanelsTopLeft />
+            Colour and pattern
+          </button>
           <button
             className="pe-btn outline"
             onClick={() => x.media((picture) => change({ picture, background: undefined, shade: 0 }))}
@@ -602,9 +647,7 @@ function Inspector({
           >
             <Globe2 /> Find a free background
           </button>
-          <button className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
-            Backgrounds
-          </button>
+
           {(pg.picture || pg.background) && (
             <>
               <Num
@@ -661,6 +704,9 @@ function Inspector({
         />
         <Tool title="Close inspector" icon={X} run={hide} />
       </div>
+      {a.layerTools.lockedFolder && (
+        <div className="pe-folder-lock">Unlock all members of {l.folderName} to move this folder.</div>
+      )}
       <fieldset disabled={l.locked}>
         <Section title="Position">
           <div className="pe-align">
@@ -698,20 +744,14 @@ function Inspector({
           <div className="pe-pair">
             {field('X', left, pw - width, (v) => a.patch({ x: v / pw }))}
             {field('Y', top, Math.max(0, ph - height), (v) => a.patch({ y: v / ph }))}
-            {field('Width', width, pw - left, (v) => a.patch({ w: v / pw }), Math.ceil(pw * 0.01), 'W')}
-            {l.kind === 'text' || l.kind === 'brand' ? (
-              <label className="pe-num">
-                H <b>{Math.round(height)}</b> Auto
-              </label>
-            ) : (
-              field(
-                'Height',
-                height,
-                ph - top,
-                (v) => a.patch({ h: v / ph }),
-                Math.ceil(ph * 0.001),
-                'H',
-              )
+            {field('Width', width, pw - left, (v) => a.resize(v), Math.ceil(pw * 0.01), 'W')}
+            {field(
+              'Height',
+              height,
+              ph - top,
+              (v) => a.resize(undefined, v),
+              Math.ceil(ph * 0.001),
+              'H',
             )}
             {field(
               'Rotation',
@@ -768,7 +808,7 @@ function Inspector({
             <div className="pe-row">
               <small>Text box</small>
               <span />
-              <Tool title="Auto width" active={l.w === undefined} run={() => a.patch({ w: undefined })}>
+              <Tool title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
                 Auto
               </Tool>
               <Tool title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
@@ -779,6 +819,18 @@ function Inspector({
         )}
         {l.kind === 'image' ? (
           <Section title="Crop">
+            <Tool
+              title="Live crop"
+              icon={Crop}
+              active={a.cropping}
+              disabled={a.cropping || l.hidden}
+              run={() => {
+                a.beginCrop()
+                if (innerWidth <= 1100) hide()
+              }}
+            >
+              Live crop
+            </Tool>
             <Tool title="Replace image" icon={Images} run={() => x.media((photo) => a.patch({ photo }))}>
               Replace from library
             </Tool>
@@ -804,18 +856,23 @@ function Inspector({
         ) : (
           l.kind !== 'brand' && (
             <Section title="Fill">
+              <PaintField
+                name="Layer colour"
+                value={ink}
+                change={(ink) => a.apply({ ink })}
+                palette={pg.brand ? [pg.brand.ink, pg.brand.paper, pg.brand.accent] : []}
+              />
+              {l.kind === 'text' && (
+                <PaintField
+                  name="Text background"
+                  value={l.textBackground}
+                  change={(textBackground) => a.patch({ textBackground })}
+                  clear={() => a.patch({ textBackground: undefined })}
+                />
+              )}
               <div className="pe-row">
-                <label className="pe-num">
-                  <input
-                    type="color"
-                    aria-label="Layer colour"
-                    value={ink}
-                    onChange={(e) => a.apply({ ink: e.target.value })}
-                  />
-                  {ink.toUpperCase()}
-                  <span />
-                  {Math.round(opacity)}%
-                </label>
+                <small>Opacity {Math.round(opacity)}%</small>
+                <span />
                 <Tool
                   title={l.hidden ? 'Show layer' : 'Hide layer'}
                   icon={l.hidden ? EyeOff : Eye}
@@ -851,14 +908,20 @@ function Inspector({
           </div>
         </Section>
         <Section title="Animation" open={false}>
-          {field(
-            'Duration',
-            pg.duration,
-            15,
-            (n) => change({ duration: Math.round(n) }),
-            1,
-            undefined,
-            's',
+          {pg.timing?.source ? (
+            <div className="pe-num">
+              Clip duration <b>{pg.duration.toFixed(1)} s</b>
+            </div>
+          ) : (
+            field(
+              'Duration',
+              pg.duration,
+              15,
+              (n) => change({ duration: Math.round(n) }),
+              1,
+              undefined,
+              's',
+            )
           )}
           {x.motion && (
             <Tool title="Edit motion" icon={Play} run={x.motion}>
@@ -932,18 +995,29 @@ export function CanvasView(x: EditorProps) {
     .filter(
       ({ l, raw }) =>
         !(l.kind === 'brand' && pg.logo === 'none') &&
-        (!search || (raw + ' ' + l.name).toLowerCase().includes(search.toLowerCase())),
+        (!search || [raw, l.name, l.folderName].join(' ').toLowerCase().includes(search.toLowerCase())),
     )
   const groups = { wordmark: 'Masthead', label: 'Masthead', arrow: 'Footer', footer: 'Footer' }
-  const outline: { name?: string; items: typeof visibleLayers }[] = []
+  type Branch = { name?: string; folderId?: string; items: typeof visibleLayers }
+  const outline: Branch[] = []
+  const folders = new Map<string, Branch>()
   for (const layer of visibleLayers) {
-    const id = layer.l.id
+    const { id, folderId, folderName } = layer.l
+    if (folderId) {
+      if (!folders.has(folderId)) {
+        const branch: Branch = { name: folderName, folderId, items: [] }
+        folders.set(folderId, branch)
+        outline.push(branch)
+      }
+      folders.get(folderId)!.items.push(layer)
+      continue
+    }
     const name =
       !search && layer.l.kind === 'text' && Object.hasOwn(groups, id)
         ? groups[id as keyof typeof groups]
         : undefined
     const last = outline.at(-1)
-    if (last && last.name === name) last.items.push(layer)
+    if (last && !last.folderId && last.name === name) last.items.push(layer)
     else outline.push({ name, items: [layer] })
   }
   useEffect(() => {
@@ -1021,8 +1095,10 @@ export function CanvasView(x: EditorProps) {
     ],
     ['Free images', Globe2, () => x.onlineImage((url) => a.add('image', url)), 'Find free images'],
     ['Media', Images, () => x.media((url) => a.add('image', url)), 'Media library'],
+    ['Backgrounds', PanelsTopLeft, () => openTool('Backgrounds')],
     ['Brand', SwatchBook, () => openTool('Brand')],
     ['Layers', Layers3, () => menu('Layers')],
+    ...(x.motion ? [['Video', Film, x.motion, 'Video editor'] as RailAction] : []),
     ['More', Ellipsis, () => show('More tools')],
   ]
   const width = fit * zoom
@@ -1093,6 +1169,7 @@ export function CanvasView(x: EditorProps) {
               </>
             ) : (
               <>
+                <LayerCommands a={a} />
                 {find && (
                   <input
                     type="search"
@@ -1110,13 +1187,10 @@ export function CanvasView(x: EditorProps) {
                 </button>
                 <div className="pe-tree">
                   {open &&
-                    outline.map(({ name: heading, items }) => {
+                    outline.map(({ name: heading, folderId, items }) => {
                       const rows = items.map(({ l, raw }) => {
                         const Icon = layerIcons[l.kind],
-                          name =
-                            (['wordmark', 'arrow'].includes(l.id) ? l.name : raw.trim()) ||
-                            l.name ||
-                            typeNames[l.kind]
+                          name = layerTitle(l, raw) || typeNames[l.kind]
                         return (
                           <div
                             key={l.id}
@@ -1124,7 +1198,17 @@ export function CanvasView(x: EditorProps) {
                           >
                             <button
                               title={'Select ' + name}
-                              onClick={() => {
+                              onClick={(e) => {
+                                if (
+                                  (e.shiftKey || e.ctrlKey || e.metaKey) &&
+                                  item &&
+                                  !item.l.folderId &&
+                                  !l.folderId &&
+                                  item.l.id !== l.id
+                                ) {
+                                  a.layerTools.editFolder(item.l, l.id)
+                                  return
+                                }
                                 a.select(l.id)
                                 if (innerWidth <= 1100) setPanel('')
                               }}
@@ -1145,13 +1229,24 @@ export function CanvasView(x: EditorProps) {
                           </div>
                         )
                       })
-                      if (!heading || rows.length < 2) return rows
+                      if (!heading || (!folderId && rows.length < 2)) return rows
                       return (
-                        <details key={pg.id + heading} open className="pe-group">
+                        <details
+                          key={pg.id + (folderId || heading) + (folderId ? '' : items[0].l.id)}
+                          open
+                          className={'pe-group' + (folderId ? ' pe-folder-heading' : '')}
+                        >
                           <summary>
                             <ChevronRight />
-                            <Group />
-                            {heading}
+                            {folderId ? <Folder /> : <Group />}
+                            <span>{heading}</span>
+                            {folderId && (
+                              <Tool
+                                title={'Manage folder ' + heading}
+                                icon={FolderCog}
+                                run={() => a.layerTools.editFolder(items[0].l)}
+                              />
+                            )}
                           </summary>
                           {rows}
                         </details>
@@ -1241,6 +1336,27 @@ export function CanvasView(x: EditorProps) {
                 {a.overlay}
               </div>
               <TextTools a={a} more={() => show('Text settings')} />
+              {item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
+                <div
+                  className="pe-text-tools pe-image-tools"
+                  role="toolbar"
+                  aria-label="Image actions"
+                  style={{
+                    top:
+                      item.y * a.scale > 67
+                        ? item.y * a.scale - 64
+                        : Math.min(a.scene.h * a.scale - 48, (item.y + item.h) * a.scale + 12),
+                  }}
+                >
+                  <Tool title="Crop on canvas" icon={Crop} run={a.beginCrop}>
+                    Crop
+                  </Tool>
+                  <Tool title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
+                    Duplicate
+                  </Tool>
+                  <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
+                </div>
+              )}
             </div>
           </div>
           {bad && (
@@ -1266,6 +1382,12 @@ export function CanvasView(x: EditorProps) {
             )}
             <div className="pe-row">
               <Tool title="Duplicate page" icon={CopyPlus} run={() => append(true)} />
+              <Tool
+                title="Delete current page"
+                icon={Trash2}
+                disabled={p.pages.length < 2}
+                run={() => show('Delete page ' + (i + 1) + '?')}
+              />
               <Tool title="Page overview" icon={LayoutGrid} run={() => show('Pages')} />
               <Tool
                 title={collapsed ? 'Expand pages' : 'Collapse pages'}
@@ -1277,8 +1399,30 @@ export function CanvasView(x: EditorProps) {
         </div>
         {inspect && <Inspector a={a} x={x} change={change} hide={() => setInspect(false)} />}
       </div>
+      {a.layerTools.folderDialog && (
+        <Popup
+          title={a.layerTools.folderDialog.folder ? 'Edit folder' : 'Group layers'}
+          close={a.layerTools.closeFolder}
+        >
+          <LayerFolderEditor a={a} page={pg} change={change} />
+        </Popup>
+      )}
       {modal && (
         <Popup title={modal} close={close}>
+          {modal.startsWith('Delete page ') && (
+            <>
+              <p>This removes the page and its layers. You can undo this change.</p>
+              <div className="pe-row">
+                <Tool title="Cancel" run={close}>
+                  Cancel
+                </Tool>
+                <span />
+                <Tool title="Delete page" kind="black" icon={Trash2} run={pageDelete}>
+                  Delete page
+                </Tool>
+              </div>
+            </>
+          )}
           {modal === 'Preview' && (
             <>
               <Preview p={pg} format={p.format} lang={p.locale} scale={1} />
@@ -1330,9 +1474,12 @@ export function CanvasView(x: EditorProps) {
           {modal === 'Help & shortcuts' && (
             <p>
               Use Free images to search online or Library for built-in images and uploads. Double-click
-              text to edit it. Drag the lower-right handle to resize a layer. Use the arrow keys for
-              small adjustments or hold Shift to move ten pixels. Drag pages to reorder them. Ctrl+B,
-              Ctrl+I and Ctrl+U format selected words. Escape cancels an inline edit.
+              text to edit it. Drag any handle to resize. Double-tap an image to crop it. In Layers, use
+              Group to organise and move layers together. Ctrl+C copies a layer or folder, Ctrl+V pastes
+              it on this or another page, and Ctrl+D duplicates it. Ctrl+G opens the folder settings.
+              Ctrl+Shift+G ungroups. Use the arrow keys to nudge, or hold Shift to move ten pixels. Drag
+              pages to reorder them. Ctrl+B, Ctrl+I and Ctrl+U format selected words. On Mac, use Command
+              instead of Ctrl. Escape cancels an inline edit.
             </p>
           )}
           {modal === 'Text settings' && a.inspector}

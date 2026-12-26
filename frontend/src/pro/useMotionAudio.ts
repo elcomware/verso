@@ -1,22 +1,65 @@
 import { useState, useRef, useEffect } from 'react'
-import { discardTrack, importTrack, loadTrack, saveMix, type Soundtrack } from './motionAudio'
+import type { Page } from '../model'
+import {
+  clipSegments,
+  clipSources,
+  decodeClips,
+  discardTrack,
+  importTrack,
+  loadTrack,
+  saveMix,
+  type Soundtrack,
+} from './motionAudio'
 
-export function useMotionAudio(project: string, notify: (text: string) => void) {
+export function useMotionAudio(
+  project: string,
+  notify: (text: string) => void,
+  pages: Page[],
+  reload: number,
+) {
   const [sound, set] = useState<Soundtrack>(),
     [busy, wait] = useState(false),
     [failure, problem] = useState('')
   const context = useRef<AudioContext | null>(null),
     gainNode = useRef<GainNode | null>(null)
-  const voice = useRef<AudioBufferSourceNode | null>(null)
+  const voices = useRef<AudioBufferSourceNode[]>([])
+  const [buffers, setBuffers] = useState(new Map<string, AudioBuffer>())
+  const [clipFailure, report] = useState('')
+  const [decoding, loading] = useState(false)
+  const assetList = JSON.stringify([...clipSources(pages)].sort())
   const revision = useRef(0)
   const silence = () => {
-    const node = voice.current
-    voice.current = null
-    if (node) {
+    for (const node of voices.current) {
       node.stop()
       node.disconnect()
     }
+    voices.current = []
   }
+  useEffect(() => {
+    let live = true
+    report('')
+    setBuffers(new Map())
+    const assets = new Map<string, number>(JSON.parse(assetList))
+    loading(!!assets.size)
+    if (assets.size) {
+      void decodeClips(project, assets)
+        .then((result) => {
+          if (live) setBuffers(result)
+        })
+        .catch((err: Error) => {
+          if (live) {
+            report(err.message)
+            notify(err.message)
+          }
+        })
+        .finally(() => {
+          if (live) loading(false)
+        })
+    }
+    return () => {
+      live = false
+    }
+  }, [project, assetList, reload])
   const warn = (e: unknown) => {
     const text = e instanceof Error ? e.message : 'Could not access the local soundtrack.'
     problem(text)
@@ -51,7 +94,9 @@ export function useMotionAudio(project: string, notify: (text: string) => void) 
     wait(true)
     problem('')
     try {
-      const next = file ? await importTrack(project, file) : await discardTrack(project).then(() => undefined)
+      const next = file
+        ? await importTrack(project, file)
+        : await discardTrack(project).then(() => undefined)
       if (version === revision.current) set(next)
     } catch (e) {
       if (version === revision.current) {
@@ -86,7 +131,7 @@ export function useMotionAudio(project: string, notify: (text: string) => void) 
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function start(offset: number) {
     silence()
-    if (!sound) return undefined
+    if (!sound && !buffers.size) return undefined
     try {
       const c = context.current ?? new AudioContext()
       context.current = c
@@ -97,20 +142,37 @@ export function useMotionAudio(project: string, notify: (text: string) => void) 
         gainNode.current.connect(c.destination)
       }
       const gain = gainNode.current
-      gain.gain.value = sound.muted ? 0 : sound.gain
+      gain.gain.value = !sound || sound.muted ? 0 : sound.gain
       const initial = c.currentTime
-      if (offset < sound.buffer.duration) {
+      if (sound && offset < sound.buffer.duration) {
         const src = c.createBufferSource()
         src.buffer = sound.buffer
         src.connect(gain)
         src.start(initial, Math.max(0, offset))
-        voice.current = src
+        voices.current.push(src)
+      }
+      for (const cut of clipSegments(pages, buffers)) {
+        if (offset >= cut.end) continue
+        const sourceOffset = cut.source + Math.max(0, offset - cut.at) * cut.speed
+        if (sourceOffset >= cut.buffer.duration) continue
+        const level = c.createGain()
+        level.gain.value = cut.gain
+        level.connect(c.destination)
+        const node = c.createBufferSource()
+        node.buffer = cut.buffer
+        node.playbackRate.value = cut.speed
+        node.connect(level)
+        node.onended = () => level.disconnect()
+        node.start(initial + Math.max(0, cut.at - offset), sourceOffset)
+        node.stop(initial + cut.end - offset)
+        voices.current.push(node)
       }
       return () => offset + c.currentTime - initial
     } catch {
+      silence()
       notify('Cannot play audio here. The saved track remains available for export.')
       return undefined
     }
   }
-  return { sound, busy, failure, choose, mix, start, silence }
+  return { sound, busy: busy || decoding, failure, clipFailure, choose, mix, start, silence }
 }

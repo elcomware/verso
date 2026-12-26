@@ -1,3 +1,6 @@
+import type { Page } from '../model'
+import { localNamespace } from '../platform'
+import { clipKey, saveClip } from './motion'
 import type { Muxer, ArrayBufferTarget } from 'mp4-muxer'
 
 // One soundtrack per local document. The original file and playback controls
@@ -5,6 +8,13 @@ import type { Muxer, ArrayBufferTarget } from 'mp4-muxer'
 type Controls = { gain: number; muted: boolean }
 export type Soundtrack = Controls & { file: File; buffer: AudioBuffer }
 const rate = 48000
+
+// Leave legacy guest IDs intact. An account may have the same project ID as
+// another local profile, but must never inherit that profile's soundtrack.
+function trackKey(id: string) {
+  const scope = localNamespace()
+  return scope.startsWith('social-studio.account.') ? scope + ':' + id : id
+}
 const limit = 50 * 1024 * 1024
 const pending = new Map<string, Promise<unknown>>()
 function ordered<T>(id: string, run: () => Promise<T>): Promise<T> {
@@ -64,8 +74,11 @@ export function importTrack(project: string, file: File) {
     const buffer = await decodeTrack(file)
     const controls: Controls = { gain: 0.7, muted: false }
     await transaction<void>('readwrite', (store) => {
-      store.put({ blob: new Blob([file], { type: file.type }), name: file.name }, 'file:' + project)
-      store.put(controls, 'controls:' + project)
+      store.put(
+        { blob: new Blob([file], { type: file.type }), name: file.name },
+        'file:' + trackKey(project),
+      )
+      store.put(controls, 'controls:' + trackKey(project))
     })
     return { file, buffer, ...controls }
   })
@@ -74,12 +87,12 @@ export function loadTrack(project: string): Promise<Soundtrack | undefined> {
   return ordered(project, async () => {
     const entry = await transaction<{ file?: File; controls?: Controls }>('readonly', (store, out) => {
       const result: { file?: File; controls?: Controls } = {}
-      const asset = store.get('file:' + project)
+      const asset = store.get('file:' + trackKey(project))
       asset.onsuccess = () => {
         if (asset.result)
           result.file = new File([asset.result.blob], asset.result.name, { type: asset.result.blob.type })
       }
-      const prefs = store.get('controls:' + project)
+      const prefs = store.get('controls:' + trackKey(project))
       prefs.onsuccess = () => {
         result.controls = prefs.result
       }
@@ -102,13 +115,13 @@ export function loadTrack(project: string): Promise<Soundtrack | undefined> {
 export function saveMix(project: string, controls: Controls) {
   return ordered(project, () =>
     transaction<void>('readwrite', (store) => {
-      const asset = store.getKey('file:' + project)
+      const asset = store.getKey('file:' + trackKey(project))
       asset.onsuccess = () => {
         if (!asset.result) {
           store.transaction.abort()
           return
         }
-        store.put(controls, 'controls:' + project)
+        store.put(controls, 'controls:' + trackKey(project))
       }
     }),
   )
@@ -116,8 +129,8 @@ export function saveMix(project: string, controls: Controls) {
 export function discardTrack(project: string) {
   return ordered(project, () =>
     transaction<void>('readwrite', (store) => {
-      store.delete('file:' + project)
-      store.delete('controls:' + project)
+      store.delete('file:' + trackKey(project))
+      store.delete('controls:' + trackKey(project))
     }),
   )
 }
@@ -161,10 +174,75 @@ export function shoreline() {
   }
   return new File([bytes], 'Shoreline.wav', { type: 'audio/wav' })
 }
-export async function prepareTrack(project: string) {
-  const track = await loadTrack(project)
-  if (!track || track.muted || track.gain === 0) return
-  const channels = track.buffer.numberOfChannels
+// A cut opts into the original recording independently of the project-wide
+// soundtrack. Split scenes reference one decoded source. Bound memory before
+// loading a video file into Web Audio, especially on mobile devices.
+export function clipSources(pages: Page[]) {
+  const assets = new Map<string, number>()
+  for (const { timing } of pages) {
+    if (timing?.source && timing.clipGain) assets.set(timing.source.asset, timing.source.seconds)
+  }
+  return assets
+}
+
+export async function decodeClips(project: string, assets: Map<string, number>) {
+  const buffers = new Map<string, AudioBuffer>()
+  if ([...assets.values()].reduce((a, b) => a + b, 0) > 120)
+    throw Error(
+      'Clip audio supports up to two minutes of original files. Mute a clip or import a soundtrack.',
+    )
+  for (const [asset, seconds] of assets) {
+    const file = await saveClip(clipKey(project, asset))
+    if (!file) throw Error('Relink the original video or mute its clip sound.')
+    if (file.size > limit)
+      throw Error('Clip sound needs a source under 50 MB. Mute it or add a soundtrack.')
+    const buffer = await decodeTrack(file).catch(() => {
+      throw Error('No readable sound in this video. Mute its clip sound or add a separate track.')
+    })
+    if (buffer.duration > seconds + 0.5)
+      throw Error('The recording is longer than its video. Mute it or add a separate track.')
+    buffers.set(asset, buffer)
+  }
+  return buffers
+}
+
+export function clipSegments(pages: Page[], buffers: Map<string, AudioBuffer>) {
+  let at = 0
+  const segments: {
+    at: number
+    end: number
+    source: number
+    speed: number
+    gain: number
+    buffer: AudioBuffer
+  }[] = []
+  for (const { timing, duration } of pages) {
+    if (timing?.source && timing.clipGain) {
+      const buffer = buffers.get(timing.source.asset)
+      if (!buffer) throw Error('Please wait for the original recording to load.')
+      segments.push({
+        at,
+        end: at + duration,
+        source: timing.start,
+        speed: timing.speed,
+        gain: timing.clipGain,
+        buffer,
+      })
+    }
+    at += duration
+  }
+  return segments
+}
+
+export async function prepareTrack(project: string, pages: Page[] = []) {
+  const sound = await loadTrack(project)
+  const track = sound && !sound.muted && sound.gain > 0 ? sound : undefined
+  const segments = clipSegments(pages, await decodeClips(project, clipSources(pages)))
+  if (!track && !segments.length) return
+  const channels = Math.max(
+    track?.buffer.numberOfChannels ?? 0,
+    ...segments.map((s) => s.buffer.numberOfChannels),
+  )
   if (typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     for (const codec of ['mp4a.40.2', 'opus'] as const) {
       const config = { codec, sampleRate: rate, numberOfChannels: channels, bitrate: 128000 }
@@ -178,7 +256,7 @@ export async function prepareTrack(project: string) {
           numberOfChannels: channels,
           sampleRate: rate,
         }
-        return { audio, config, track }
+        return { audio, config, track, segments }
       }
     }
   }
@@ -192,10 +270,18 @@ export async function encodeTrack(
   seconds: number,
   mux: Muxer<ArrayBufferTarget>,
 ) {
-  const { config, track } = plan,
+  const { config, track, segments } = plan,
     total = Math.round(seconds * rate),
     channels = config.numberOfChannels
-  const data = Array.from({ length: channels }, (_, channel) => track.buffer.getChannelData(channel))
+  const planes = (buffer: AudioBuffer) =>
+    Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
+  const data = track ? planes(track.buffer) : []
+  const audios = segments.map((s) => ({
+    ...s,
+    samples: planes(s.buffer),
+    from: Math.round(s.at * rate),
+    until: Math.round(s.end * rate),
+  }))
   let lastError: Error | undefined,
     first: number | undefined,
     end = 0
@@ -224,9 +310,27 @@ export async function encodeTrack(
       const n = Math.min(block, total - frame)
       // Truncate at the end of the timeline and pad shorter tracks with silence.
       const plane = new Float32Array(channels * n)
-      for (let c = 0; c < channels; c++)
-        for (let j = 0; j < n && frame + j < data[c].length; j++)
-          plane[c * n + j] = data[c][frame + j] * track.gain
+      if (track)
+        for (let c = 0; c < channels; c++)
+          for (let j = 0; j < n && frame + j < data[c].length; j++)
+            plane[c * n + j] = data[c][frame + j] * track.gain
+      // Mix only the source samples inside this encoder block. The preview
+      // uses the same cut boundaries, source offset and playback speed.
+      for (const segment of audios) {
+        const begin = Math.max(0, segment.from - frame)
+        const stop = Math.min(n, segment.until - frame)
+        for (let j = begin; j < stop; j++) {
+          const position = segment.source * rate + (frame + j - segment.from) * segment.speed
+          const left = Math.floor(position)
+          const fraction = position - left
+          for (let c = 0; c < channels; c++) {
+            const source = segment.samples[c]
+            const sample = (source[left] ?? 0) * (1 - fraction) + (source[left + 1] ?? 0) * fraction
+            const index = c * n + j
+            plane[index] = Math.min(1, Math.max(-1, plane[index] + segment.gain * sample))
+          }
+        }
+      }
       const chunk = new AudioData({
         format: 'f32-planar',
         sampleRate: rate,

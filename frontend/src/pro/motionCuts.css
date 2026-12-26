@@ -1,0 +1,169 @@
+/* Video controls follow available editing space. The touch sheet replaces
+   the timeline while active so the cropped frame stays fully visible. */
+.pm-root .pm-step,
+.pm-root .pm-action-pair {
+  display: grid;
+  gap: 6px;
+  align-items: center;
+}
+.pm-root .pm-step {
+  grid-template-columns: 42px 1fr 42px;
+  text-align: center;
+  font:
+    12px Mono,
+    monospace;
+}
+.pm-root .pm-action-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pm-root .pm-source-sound {
+  display: grid;
+  gap: 9px;
+  border-block: 1px solid var(--el);
+  padding: 12px 0;
+}
+.pm-root.pm-root .pm-options :is(.pm-source-sound, .pm-action-pair, .pm-step) button {
+  min-height: 38px;
+  background: var(--ef);
+  font:
+    600 13px DM,
+    sans-serif;
+}
+.pm-root.pm-root .pm-options .pm-source-sound button {
+  justify-content: flex-start;
+  gap: 9px;
+  padding-inline: 12px;
+}
+.pm-root.pm-root .pm-source-sound button[aria-pressed='true'] {
+  background: #20483f;
+  color: #b9f5e1;
+}
+.pm-root .pm-source-sound small[role='alert'] {
+  color: #ffbea7;
+}
+.pm-root .pm-options .pm-cuts {
+  gap: 12px;
+}
+.pm-root.pm-root .pm-options .pm-cuts .pm-slider {
+  display: grid;
+  grid-template-columns: 75px minmax(0, 1fr) 62px;
+  gap: 7px;
+}
+.pm-root.pm-root .pm-options .pm-cuts .pm-slider input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+}
+.pm-root.pm-root .pm-options .pm-cuts .pm-slider output {
+  padding: 7px 3px;
+}
+.pm-root.pm-root .pm-options .pm-cuts .pm-slider span {
+  width: auto;
+}
+.pm-root.pm-root .pm-options .pm-cuts .pm-segments button {
+  min-height: 36px;
+}
+.pm-root.pm-root .pm-options .pm-cuts small {
+  line-height: 1.45;
+  margin: 0;
+}
+@media (min-width: 811px) {
+  .pe-root.pm-root .pm-options > .pm-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ep);
+  }
+}
+@media (min-width: 1101px) and (max-height: 820px) {
+  .pe-root.pm-root .pm-timeline {
+    height: clamp(192px, 31vh, 248px);
+  }
+  .pe-root.pm-root.pm-full .pm-timeline {
+    height: 54px;
+  }
+  .pe-root.pm-root .pm-monitor .pm-screen {
+    margin: 6px 0 14px;
+  }
+  .pe-root.pm-root .pm-options > .pe-row {
+    padding: 10px 16px;
+  }
+  .pe-root.pm-root .pm-options > .pe-section {
+    padding: 12px 16px;
+    gap: 9px;
+  }
+  .pe-root.pm-root .pm-bin {
+    width: clamp(245px, 21vw, 305px);
+    padding: 14px;
+    gap: 12px;
+  }
+  .pe-root.pm-root .pm-bin .pm-assets button > div {
+    aspect-ratio: 1.5;
+  }
+}
+@media (min-width: 1800px) and (min-height: 930px) {
+  .pe-root.pm-root .pm-bin {
+    width: clamp(365px, 21vw, 460px);
+  }
+  .pe-root.pm-root .pm-bin .pm-assets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pe-root.pm-root .pm-options {
+    width: clamp(342px, 19vw, 400px);
+  }
+  .pe-root.pm-root .pm-options .pm-tabs {
+    justify-content: space-between;
+  }
+  .pe-root.pm-root:not(.pm-full) .pm-timeline {
+    height: clamp(310px, 28vh, 404px);
+  }
+}
+@media (max-width: 810px) and (min-height: 531px), (max-width: 559px) {
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-timeline {
+    display: none;
+  }
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-options {
+    position: static;
+    height: clamp(225px, 44dvh, 445px);
+    max-height: 55%;
+    width: 100%;
+    border-radius: 0;
+    overflow-y: auto;
+    scroll-padding-top: 56px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-options .pm-tabs {
+    min-height: 44px;
+  }
+  .pe-root.pm-root.pm-sheet-open .pm-options > .pe-row {
+    min-height: 52px;
+  }
+  .pe-root.pm-root.pm-sheet-open .pm-options > .pe-row button.pm-options-close {
+    min-height: 40px;
+  }
+  .pe-root.pm-root.pm-sheet-open .pm-options .pm-step button,
+  .pe-root.pm-root.pm-sheet-open .pm-options .pm-action-pair button,
+  .pe-root.pm-root.pm-sheet-open .pm-options .pm-source-sound button {
+    min-height: 42px;
+  }
+}
+@media (min-width: 681px) and (max-width: 810px) and (min-height: 531px) {
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-options {
+    max-height: none;
+  }
+}
+@media (min-width: 560px) and (max-width: 1100px) and (max-height: 530px) {
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-options {
+    scroll-padding-top: 56px;
+  }
+  .pe-root.pm-root.pm-sheet-open:not(.pm-full) .pm-options > .pe-row {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    background: var(--ep);
+  }
+}
+.pm-root .pm-ruler:focus-visible {
+  outline: 2px solid #ff9e78;
+  outline-offset: -2px;
+}

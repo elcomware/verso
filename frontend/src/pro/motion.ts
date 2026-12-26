@@ -128,44 +128,78 @@ export function renderer() {
     }
     return images.get(src)!
   }
-  async function draw(dst: HTMLCanvasElement, p: Project, g: Page, time: number, m: Motion, factor = 1) {
+  async function videoFrame(
+    dst: HTMLCanvasElement,
+    p: Project,
+    g: Page,
+    time: number,
+    m: Motion,
+    factor: number,
+  ) {
+    if (!m.source) throw new MissingClip('Select a video before choosing a cover.')
+    const address = clipKey(p.id, m.source.asset)
+    if (!videos.has(address))
+      videos.set(
+        address,
+        saveClip(address).then((f) => {
+          if (!f) throw new MissingClip('Relink the original video in Video settings on this device.')
+          return localVideo(f)
+        }),
+      )
+    const v = await videos.get(address)!
+    if (m.start + g.duration * m.speed > v.duration + 1e-6)
+      throw new MissingClip('Relink the source video. Its duration does not cover this cut.')
+    const sought = Math.min(v.duration - 0.001, Math.max(0, m.start + time * m.speed))
+    if (Math.abs(v.currentTime - sought) > 0.001) {
+      const wait = ready(v, 'seeked')
+      v.currentTime = sought
+      await wait
+    }
+    const [w, h] = formats[p.format]
+    dst.width = w * factor
+    dst.height = h * factor
+    const ctx = dst.getContext('2d')!,
+      k = Math.max(dst.width / v.videoWidth, dst.height / v.videoHeight) * (m.crop?.zoom ?? 1)
+    ctx.drawImage(
+      v,
+      (dst.width - v.videoWidth * k) * (m.crop?.x ?? 0.5),
+      (dst.height - v.videoHeight * k) * (m.crop?.y ?? 0.5),
+      v.videoWidth * k,
+      v.videoHeight * k,
+    )
+  }
+  async function poster(p: Project, g: Page, time: number, m: Motion) {
+    // The canvas editor draws the live layers above this still. Never bake them in twice.
+    const cover = document.createElement('canvas')
+    await videoFrame(
+      cover,
+      p,
+      g,
+      time,
+      m,
+      Math.min(1, 1280 / Math.max(formats[p.format][0], formats[p.format][1])),
+    )
+    return cover.toDataURL('image/jpeg', 0.84)
+  }
+  async function drawCut(
+    dst: HTMLCanvasElement,
+    p: Project,
+    g: Page,
+    time: number,
+    m: Motion,
+    factor: number,
+  ) {
     let overflow = false
     if (m.source) {
-      const address = clipKey(p.id, m.source.asset)
-      if (!videos.has(address))
-        videos.set(
-          address,
-          saveClip(address).then((f) => {
-            if (!f) throw new MissingClip('Relink the original video in Video settings on this device.')
-            return localVideo(f)
-          }),
-        )
-      const v = await videos.get(address)!
-      if (m.start + g.duration * m.speed > v.duration + 1e-6)
-        throw new MissingClip('Relink the source video. Its duration does not cover this cut.')
-      const sought = Math.min(v.duration - 0.001, Math.max(0, m.start + time * m.speed))
-      if (Math.abs(v.currentTime - sought) > 0.001) {
-        const wait = ready(v, 'seeked')
-        v.currentTime = sought
-        await wait
+      await videoFrame(raw, p, g, time, m, factor)
+      if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
+        const scene = compose(g, p.format, p.locale),
+          ctx = raw.getContext('2d')!
+        ctx.scale(raw.width / scene.w, raw.height / scene.h)
+        const logo = g.brand?.logo ? await load(g.brand.logo) : null
+        await drawScene(ctx, scene, g, logo, load, '')
+        overflow = scene.overflow
       }
-      const [w, h] = formats[p.format]
-      raw.width = w * factor
-      raw.height = h * factor
-      const ctx = raw.getContext('2d')!,
-        k = Math.max(raw.width / v.videoWidth, raw.height / v.videoHeight)
-      ctx.drawImage(
-        v,
-        (raw.width - v.videoWidth * k) / 2,
-        (raw.height - v.videoHeight * k) / 2,
-        v.videoWidth * k,
-        v.videoHeight * k,
-      )
-      const scene = compose(g, p.format, p.locale)
-      ctx.scale(raw.width / scene.w, raw.height / scene.h)
-      const logo = g.brand?.logo ? await load(g.brand.logo) : null
-      await drawScene(ctx, scene, g, logo, load, '')
-      overflow = scene.overflow
     } else overflow = await paint(raw, g, p.format, p.locale, factor)
     dst.width = raw.width
     dst.height = raw.height
@@ -181,8 +215,42 @@ export function renderer() {
     c.drawImage(raw, (w * (1 - e.scale)) / 2, h * ((1 - e.scale) / 2 + e.rise), w * e.scale, h * e.scale)
     return overflow
   }
+  // Cross-dissolve from the last frame of the preceding cut, without changing
+  // scene lengths or the audio clock. Cache the outgoing still while scrubbing.
+  const outgoing = document.createElement('canvas')
+  let cached: { page: Page; format: string; locale: string; factor: number } | undefined
+  async function draw(dst: HTMLCanvasElement, p: Project, g: Page, time: number, m: Motion, factor = 1) {
+    const frame = Math.max(0, Math.min(g.duration - 1 / 30, time))
+    const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.indexOf(g) - 1] : undefined
+    if (prev && m.dissolve) {
+      if (
+        cached?.page !== prev ||
+        cached.format !== p.format ||
+        cached.locale !== p.locale ||
+        cached.factor !== factor
+      ) {
+        try {
+          await drawCut(outgoing, p, prev, prev.duration - 1 / 30, retrieve(p.id, prev) || defaults, factor)
+        } catch (error) {
+          if (error instanceof MissingClip)
+            throw Error('Relink the preceding video to preview the dissolve.')
+          throw error
+        }
+        cached = { page: prev, format: p.format, locale: p.locale, factor }
+      }
+    }
+    const overflow = await drawCut(dst, p, g, frame, m, factor)
+    if (prev && m.dissolve) {
+      const ctx = dst.getContext('2d')!
+      ctx.filter = 'none'
+      ctx.globalAlpha = 1 - frame / m.dissolve
+      ctx.drawImage(outgoing, 0, 0)
+    }
+    return overflow
+  }
   return {
     draw,
+    poster,
     dispose() {
       videos.forEach(
         (v) =>

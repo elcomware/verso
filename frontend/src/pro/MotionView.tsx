@@ -60,11 +60,11 @@ import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
 import './motionAudio.css'
 import './responsiveEditor.css'
+import './motionCuts.css'
 
 const timer = (t: number) =>
   String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0')
-const pic = (g: Page) =>
-  stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
+const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.picture || g.background?.src
 const describe = (g: Page, n: number) =>
   String(n + 1).padStart(2, '0') +
   ' • ' +
@@ -127,6 +127,7 @@ export function MotionView(x: EditorProps) {
       showOptions(true)
     }
   }
+  const [cutTool, editCut] = useState('Cut')
   const [timelineTools, showTimelineTools] = useState(false)
   const timeline = useRef<HTMLDivElement>(null)
   // Scroll when the active clip changes rather than fighting a manual pan.
@@ -149,10 +150,12 @@ export function MotionView(x: EditorProps) {
         false,
       )
   }, [p.id])
-  const soundtrack = useMotionAudio(p.id, notify)
-  const { sound, busy, mix, choose, failure } = soundtrack
+  const soundtrack = useMotionAudio(p.id, notify, p.pages, revision)
+  const { sound, busy, mix, choose, failure, clipFailure } = soundtrack
   const muted = sound?.muted ?? false,
     gain = sound?.gain ?? 0.7
+  const crop = m.crop || { x: 0.5, y: 0.5, zoom: 1 }
+  const overlay = m.overlay || { start: 0, end: pg.duration }
   const clock = useRef<(() => number) | undefined>(undefined)
   // Physical WebViews can lack container units. Observe the real monitor
   // bounds so the preview fits after rotating or collapsing the timeline.
@@ -174,7 +177,7 @@ export function MotionView(x: EditorProps) {
   let duration = 0
   const starts = p.pages.map((g) => {
     const start = duration
-    duration += g.duration
+    duration = Math.round((duration + g.duration) * 30) / 30
     return start
   })
   const wave = useMemo(() => {
@@ -183,11 +186,7 @@ export function MotionView(x: EditorProps) {
       span = duration * sound.buffer.sampleRate
     return Array.from({ length: 400 }, (_, j) => {
       let peak = 0
-      for (
-        let n = Math.floor((j * span) / 400);
-        n < Math.min(data.length, ((j + 1) * span) / 400);
-        n += 12
-      )
+      for (let n = Math.floor((j * span) / 400); n < Math.min(data.length, ((j + 1) * span) / 400); n += 12)
         peak = Math.max(peak, Math.abs(data[n]))
       return peak
     })
@@ -209,10 +208,39 @@ export function MotionView(x: EditorProps) {
     current.current = t
     T(t)
   }
+  const exactFrame = (n: number) => seek(Math.round(n * 30) / 30)
+  const step = (by: number) => exactFrame(time + by / 30)
+  function move(by: number) {
+    const target = i + by
+    if (target < 0 || target >= p.pages.length) return
+    play(false)
+    const pages = p.pages.slice()
+    pages.splice(i, 1)
+    pages.splice(target, 0, pg)
+    edit({ pages })
+    select(target)
+    T(pages.slice(0, target).reduce((t, page) => t + page.duration, 0) + offset)
+  }
+  const latest = useRef(p)
+  latest.current = p
+  function captureCover() {
+    play(false)
+    queue.current = queue.current.then(async () => {
+      try {
+        const picture = await engine.poster(p, pg, Math.min(pg.duration - 1 / 30, offset), m)
+        if (latest.current !== p) return notify('The cut changed. Choose a frame again.')
+        updateScene({ picture })
+        notify('Cover saved for this clip.')
+      } catch (e) {
+        notify(e instanceof Error ? e.message : 'Unable to set the cover.')
+      }
+    })
+  }
   function updateScene(next: Partial<Page>) {
     edit({ pages: p.pages.map((g, n) => (n === i ? { ...g, ...next } : g)) })
   }
   function patch(d: Partial<Motion>) {
+    if ('clipGain' in d) play(false)
     updateScene({ timing: { ...m, ...d } })
   }
   function cut(value: Parameters<typeof trim>[2]) {
@@ -270,7 +298,7 @@ export function MotionView(x: EditorProps) {
             p,
             pg,
             offset,
-            { ...m, source: undefined },
+            { ...m, source: undefined, dissolve: undefined },
             Math.min(1, 900 / h),
           )
         }
@@ -286,15 +314,23 @@ export function MotionView(x: EditorProps) {
     }
   }, [pg, p.locale, p.format, offset, m, engine])
   function toggle() {
+    if (playing) {
+      exactFrame(current.current)
+      return
+    }
     if (missing === pg.id) {
       open('Video')
       return notify('Relink this video to play it on this device.')
     }
+    if (clipFailure) {
+      open('Audio')
+      return notify(clipFailure)
+    }
     if (busy) return notify('Please wait for the audio track to load.')
     if (time >= duration) seek(0)
-    if (!playing) showOptions(false)
-    if (!playing) clock.current = soundtrack.start(current.current)
-    play(!playing)
+    showOptions(false)
+    clock.current = soundtrack.start(current.current)
+    play(true)
   }
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
@@ -307,7 +343,13 @@ export function MotionView(x: EditorProps) {
       if (e.key === ' ') {
         e.preventDefault()
         toggle()
-      } else if (e.key === 'Escape') expand(false)
+      } else if (e.key === 'Escape') {
+        expand(false)
+        showOptions(false)
+      } else if (e.key === ',' || e.key === '.') {
+        e.preventDefault()
+        step(e.key === ',' ? -1 : 1)
+      }
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
@@ -315,9 +357,7 @@ export function MotionView(x: EditorProps) {
   function insert(g: Page, option: Motion = defaults) {
     if (p.pages.length >= pageLimit(x.currentPlan))
       return notify(
-        x.currentPlan !== 'Free'
-          ? 'Each design supports 20 scenes.'
-          : 'Free designs support five pages.',
+        x.currentPlan !== 'Free' ? 'Each design supports 20 scenes.' : 'Free designs support five pages.',
       )
     const pages = p.pages.slice()
     pages.splice(i + 1, 0, { ...g, timing: option })
@@ -385,6 +425,7 @@ export function MotionView(x: EditorProps) {
           g.duration = limit(tenths(el.duration), 1, 15)
           opts.source = { asset: id(), seconds: el.duration }
           opts.effect = 'None'
+          editCut('Cut')
           await saveClip(clipKey(p.id, opts.source.asset), file)
           open('Video')
         } finally {
@@ -397,8 +438,7 @@ export function MotionView(x: EditorProps) {
       notify(e instanceof Error ? e.message : 'Cannot import media.')
     }
   }
-  const title = (g: Page) =>
-    g[p.locale].title || stack(g).find((l) => l.kind === 'text')?.[p.locale] || ''
+  const title = (g: Page) => g[p.locale].title || stack(g).find((l) => l.kind === 'text')?.[p.locale] || ''
   const audio = () => {
     play(false)
     open('Audio')
@@ -435,10 +475,35 @@ export function MotionView(x: EditorProps) {
       ? 'Check audio storage'
       : sound
         ? muted || gain === 0
-          ? 'Muted · silent export'
+          ? 'Soundtrack muted'
           : 'Included in MP4'
         : 'Import or add ocean ambience'
 
+  const clipSound = m.source && (
+    <div className="pm-source-sound">
+      <button
+        type="button"
+        aria-pressed={!!m.clipGain}
+        onClick={() => patch({ clipGain: m.clipGain ? 0 : 1 })}
+      >
+        {m.clipGain ? <Volume2 /> : <VolumeX />}
+        {m.clipGain ? 'Mute clip sound' : 'Include clip sound'}
+      </button>
+      {m.clipGain ? (
+        <Slider
+          label="Clip volume"
+          min={0}
+          max={100}
+          n={Math.round(m.clipGain * 100)}
+          change={(v) => patch({ clipGain: v / 100 })}
+          unit="%"
+        />
+      ) : (
+        <small>Include only recordings you have permission to use.</small>
+      )}
+      {clipFailure && <small role="alert">{clipFailure}</small>}
+    </div>
+  )
   const newImageScene = (url: string) => {
     switchBin('Project')
     query('')
@@ -649,11 +714,7 @@ export function MotionView(x: EditorProps) {
           <div className="pe-tools">
             <FormatPicker p={p} edit={edit} />
             <span />
-            <button
-              type="button"
-              className="pm-import-mobile"
-              onClick={() => fileInput.current?.click()}
-            >
+            <button type="button" className="pm-import-mobile" onClick={() => fileInput.current?.click()}>
               <Upload />
               Import video
             </button>
@@ -844,6 +905,8 @@ export function MotionView(x: EditorProps) {
             </div>
           ) : tab === 'Audio' ? (
             <div className="pe-section">
+              {clipSound}
+              <b>Project soundtrack</b>
               {audioActions}
               {sound && (
                 <>
@@ -865,8 +928,8 @@ export function MotionView(x: EditorProps) {
                 </>
               )}
               <small>
-                Audio starts at 0:00, ends at the last scene and stays local to this device. Shorter
-                tracks play once.
+                Audio starts at 0:00, ends at the last scene and stays local to this device. Shorter tracks
+                play once.
               </small>
               {failure && <small role="alert">{failure}</small>}
               {(sound || failure) && (
@@ -882,56 +945,174 @@ export function MotionView(x: EditorProps) {
               )}
             </div>
           ) : (
-            <div className="pe-section">
+            <div className="pe-section pm-cuts">
+              <div className="pm-step">
+                <Tool title="Previous frame" icon={ChevronLeft} disabled={time <= 0} run={() => step(-1)} />
+                <code>
+                  {timer(offset)} · {Math.min(Math.round(pg.duration * 30), Math.floor(offset * 30) + 1)}f
+                </code>
+                <Tool
+                  title="Next frame"
+                  icon={ChevronRight}
+                  disabled={time >= duration}
+                  run={() => step(1)}
+                />
+              </div>
               {m.source && (
+                <div className="pm-segments">
+                  {['Cut', 'Crop', 'Layers'].map((part) => (
+                    <Tool
+                      key={part}
+                      title={part === 'Layers' ? 'Video layers' : part + ' video'}
+                      active={cutTool === part}
+                      run={() => editCut(part)}
+                    >
+                      {part}
+                    </Tool>
+                  ))}
+                </div>
+              )}
+              {m.source && cutTool === 'Crop' ? (
                 <>
-                  <b>Trim video</b>
+                  <Slider
+                    label="Zoom"
+                    min={100}
+                    max={300}
+                    n={Math.round(crop.zoom * 100)}
+                    unit="%"
+                    change={(v) => patch({ crop: { ...crop, zoom: v / 100 } })}
+                  />
+                  {(['x', 'y'] as const).map((axis) => (
+                    <Slider
+                      key={axis}
+                      label={axis === 'x' ? 'Horizontal' : 'Vertical'}
+                      min={0}
+                      max={100}
+                      n={Math.round(crop[axis] * 100)}
+                      unit="%"
+                      change={(v) => patch({ crop: { ...crop, [axis]: v / 100 } })}
+                    />
+                  ))}
+                  <div className="pm-action-pair">
+                    <button onClick={() => patch({ crop: undefined })}>Reset crop</button>
+                    <button onClick={captureCover}>Set cover</button>
+                  </div>
                   <small>
-                    Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} of{' '}
-                    {timer(m.source.seconds)}
+                    Zoom in to move the frame in both directions. Set cover saves this view for the canvas
+                    and timeline.
                   </small>
-                  <Slider
-                    label="Trim start"
-                    min={0}
-                    max={tenths(m.source.seconds - m.speed)}
-                    n={Number(m.start.toFixed(3))}
-                    step={0.1}
-                    unit=" s"
-                    change={(start) => cut({ start })}
-                  />
                 </>
-              )}
-              <Slider
-                label="Clip length"
-                n={pg.duration}
-                min={1}
-                max={available(m)}
-                step={m.source ? 0.1 : 1}
-                change={(duration) => cut({ duration })}
-                unit=" s"
-              />
-              {m.source && (
+              ) : m.source && cutTool === 'Layers' ? (
                 <>
+                  <b>Artwork visibility</b>
                   <Slider
-                    label="Speed"
-                    min={0.25}
-                    max={Math.min(3, Math.floor((m.source.seconds - m.start + 1e-6) * 4) / 4)}
-                    step={0.25}
-                    n={m.speed}
-                    change={(speed) => cut({ speed })}
-                    unit="×"
+                    label="Show at"
+                    min={0}
+                    max={overlay.end}
+                    step={0.1}
+                    n={Number(overlay.start.toFixed(2))}
+                    unit=" s"
+                    change={(start) => {
+                      play(false)
+                      patch({ overlay: { ...overlay, start } })
+                      T(starts[i] + start)
+                    }}
                   />
-                  <button onClick={() => linkInput.current?.click()}>Relink video</button>
+                  <Slider
+                    label="Hide at"
+                    min={overlay.start}
+                    max={pg.duration}
+                    step={0.1}
+                    n={Number(overlay.end.toFixed(2))}
+                    unit=" s"
+                    change={(end) => {
+                      play(false)
+                      patch({ overlay: { ...overlay, end } })
+                      T(starts[i] + end)
+                    }}
+                  />
+                  <small>
+                    {overlay.start === overlay.end
+                      ? 'Layers hidden for this cut.'
+                      : 'Applies to the text, logo and graphic layers on this clip.'}
+                  </small>
+                  <button onClick={() => patch({ overlay: undefined })}>Show for whole clip</button>
+                  <button onClick={() => x.canvas()}>Edit text and layers</button>
+                </>
+              ) : (
+                <>
+                  {m.source && (
+                    <>
+                      <small>
+                        Source {timer(m.start)} – {timer(m.start + pg.duration * m.speed)} of{' '}
+                        {timer(m.source.seconds)}
+                      </small>
+                      <Slider
+                        label="Trim start"
+                        min={0}
+                        max={tenths(m.source.seconds - m.speed)}
+                        n={Number(m.start.toFixed(3))}
+                        step={0.1}
+                        unit=" s"
+                        change={(start) => cut({ start })}
+                      />
+                    </>
+                  )}
+                  <Slider
+                    label="Clip length"
+                    n={pg.duration}
+                    min={1}
+                    max={available(m)}
+                    step={m.source ? 0.1 : 1}
+                    change={(duration) => cut({ duration })}
+                    unit=" s"
+                  />
+                  {m.source && (
+                    <Slider
+                      label="Speed"
+                      min={0.25}
+                      max={Math.min(3, Math.floor((m.source.seconds - m.start + 1e-6) * 4) / 4)}
+                      step={0.25}
+                      n={m.speed}
+                      change={(speed) => cut({ speed })}
+                      unit="×"
+                    />
+                  )}
+                  {i > 0 && (
+                    <Slider
+                      label="Dissolve"
+                      min={0}
+                      max={1}
+                      step={0.1}
+                      unit=" s"
+                      n={m.dissolve ?? 0}
+                      change={(dissolve) => {
+                        play(false)
+                        patch({ dissolve })
+                        T(starts[i] + dissolve / 2)
+                      }}
+                    />
+                  )}
+                  <div className="pm-action-pair">
+                    <Tool title="Move clip earlier" disabled={!i} icon={ChevronLeft} run={() => move(-1)}>
+                      Earlier
+                    </Tool>
+                    <Tool title="Move clip later" disabled={i + 1 === p.pages.length} run={() => move(1)}>
+                      Later <ChevronRight />
+                    </Tool>
+                  </div>
+                  <Tool title="Split at playhead" icon={Scissors} run={split}>
+                    Split at playhead
+                  </Tool>
+                  {clipSound}
+                  {m.source && <button onClick={() => linkInput.current?.click()}>Relink video</button>}
+                  <button onClick={() => x.canvas()}>Edit text and layers</button>
+                  <small>
+                    Timing, effects and the cover travel with the project. Relink original videos on each
+                    device. The soundtrack stays local.
+                  </small>
                 </>
               )}
-              <Tool title="Split at playhead" icon={Scissors} run={split}>
-                Split at playhead
-              </Tool>
-              <button onClick={() => x.canvas()}>Edit text and layers</button>
-              <small>
-                Timing, effects and a poster travel with the project. Relink the original video on each
-                device. The soundtrack stays local.
-              </small>
             </div>
           )}
         </div>
@@ -1016,15 +1197,37 @@ export function MotionView(x: EditorProps) {
             >
               <div
                 className="pm-ruler"
+                tabIndex={0}
+                role="slider"
+                aria-label="Timeline playhead"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(duration * 30)}
+                aria-valuenow={Math.round(time * 30)}
+                aria-valuetext={timer(time) + ' of ' + timer(duration)}
+                onKeyDown={(e) => {
+                  const deltas: Record<string, number> = {
+                    ArrowLeft: -1,
+                    ArrowDown: -1,
+                    ArrowRight: 1,
+                    ArrowUp: 1,
+                    PageDown: -30,
+                    PageUp: 30,
+                  }
+                  if (e.key === 'Home') seek(0)
+                  else if (e.key === 'End') seek(duration)
+                  else if (Object.hasOwn(deltas, e.key)) step(deltas[e.key])
+                  else return
+                  e.preventDefault()
+                }}
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId)
                   const r = e.currentTarget.getBoundingClientRect()
-                  seek(((e.clientX - r.x) / r.width) * duration)
+                  exactFrame(((e.clientX - r.x) / r.width) * duration)
                 }}
                 onPointerMove={(e) => {
                   if (e.buttons === 1) {
                     const r = e.currentTarget.getBoundingClientRect()
-                    seek(((e.clientX - r.x) / r.width) * duration)
+                    exactFrame(((e.clientX - r.x) / r.width) * duration)
                   }
                 }}
               >
@@ -1065,10 +1268,10 @@ export function MotionView(x: EditorProps) {
                     }}
                     onClick={(e) => {
                       const r = e.currentTarget.getBoundingClientRect()
-                      seek(starts[n] + ((e.clientX - r.x) / r.width) * g.duration)
+                      exactFrame(starts[n] + (e.detail ? ((e.clientX - r.x) / r.width) * g.duration : 0))
                     }}
                   >
-                    <Film />
+                    {g.timing?.clipGain ? <Volume2 /> : <Film />}
                     {describe(g, n)} · {g.duration} s
                   </button>
                 ))}
@@ -1083,11 +1286,7 @@ export function MotionView(x: EditorProps) {
                 <AudioLines />
                 {sound?.file.name || 'Add audio'}
                 {wave.length > 0 && (
-                  <svg
-                    style={{ opacity: muted ? 0.3 : 1 }}
-                    viewBox="0 0 800 40"
-                    preserveAspectRatio="none"
-                  >
+                  <svg style={{ opacity: muted ? 0.3 : 1 }} viewBox="0 0 800 40" preserveAspectRatio="none">
                     <path
                       d={wave
                         .map((v, k) => 'M' + k * 2 + ' ' + (20 - v * 20) + 'v' + Math.max(1, v * 40))
@@ -1130,14 +1329,16 @@ export function MotionView(x: EditorProps) {
               <>
                 <p>
                   Use Free images to add an online photo as a scene. Media opens built-in images and
-                  uploads. Import a short video or photo as a new scene. Select a clip to scrub. The
-                  space bar toggles playback. Move the playhead between seconds to split a clip. Use a
-                  diamond to set the zoom scale at a keyframe.
+                  uploads. Import a short video or photo as a new scene. Select a clip to scrub. The space
+                  bar toggles playback. The ruler supports arrow keys for single frames and Page Up or Page
+                  Down for seconds. Move the playhead between seconds to split a clip. Use a diamond to set
+                  the zoom scale at a keyframe.
                 </p>
                 <p>
-                  The project saves trim points, speed, animation, colour settings and poster frames.
-                  Relink original videos on another device. MP4 includes visual effects and the selected
-                  local soundtrack. Video imports omit embedded audio.
+                  The project saves trim points, speed, animation, colour settings and poster frames. Relink
+                  original videos on another device. MP4 includes visual effects and the selected local
+                  soundtrack. In Audio, choose Include clip sound to mix the original recording. Use comma
+                  and period to step through frames. In Video, use Crop to set the cover.
                 </p>
               </>
             ) : (

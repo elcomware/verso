@@ -47,3 +47,37 @@ test('source bounds, speed changes, fractional split and keyframe rebasing', () 
   assert.equal(r.timing.keys[1].time, 1.5)
   for (const clip of [l, r]) assert.ok(validTiming(clip.timing, clip.duration))
 })
+
+test('video settings survive split and trim, respecting cut boundaries', () => {
+  const timing = {
+    ...original,
+    overlay: { start: 1, end: 4 },
+    crop: { x: 0.3, y: 0.2, zoom: 2 },
+    clipGain: 0.8,
+    dissolve: 0.4,
+  }
+  assert.ok(validTiming(timing, 5))
+  for (const patch of [
+    { clipGain: -0.01 },
+    { clipGain: 5 },
+    { crop: null },
+    { dissolve: 2 },
+    { crop: { x: 0, y: 0, zoom: 0 } },
+    { crop: { ...timing.crop, x: 1.1 } },
+    { overlay: { start: 2, end: 6 } },
+    { overlay: { start: 3, end: 1 } },
+    { source: undefined },
+  ])
+    assert.equal(validTiming({ ...timing, ...patch }, 5), false)
+  const [l, r] = splitTiming(timing, 2.5, 5)
+  assert.deepEqual(l.timing.overlay, { start: 1, end: 2.5 })
+  assert.deepEqual(r.timing.overlay, { start: 0, end: 1.5 })
+  assert.equal(l.timing.dissolve, 0.4)
+  assert.equal(r.timing.dissolve, undefined)
+  for (const v of [l, r]) {
+    assert.ok(validTiming(v.timing, v.duration))
+    assert.equal(v.timing.clipGain, 0.8)
+    assert.deepEqual(v.timing.crop, timing.crop)
+  }
+  assert.equal(trim(timing, 5, { duration: 1.6 }).timing.overlay.end, 1.6)
+})

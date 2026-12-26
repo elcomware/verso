@@ -23,7 +23,7 @@ async function video(p: Project, progress: (t: string) => void) {
     throw Error('H.264 encoding is unavailable at this size on your device.')
   const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
   const { prepareTrack, encodeTrack } = await import('./pro/motionAudio')
-  const audio = await prepareTrack(p.id)
+  const audio = await prepareTrack(p.id, p.pages)
   const target = new ArrayBufferTarget()
   const mux = new Muxer({
     target,

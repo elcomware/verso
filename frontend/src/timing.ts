@@ -10,6 +10,11 @@ export interface Timing {
   speed: number
   source?: { asset: string; seconds: number }
   start: number
+  // Optional fields keep pre-audio edits silent and centred.
+  clipGain?: number
+  crop?: { x: number; y: number; zoom: number }
+  overlay?: { start: number; end: number }
+  dissolve?: number
   keys: { time: number; scale: number }[]
 }
 export const defaults: Timing = {
@@ -30,7 +35,10 @@ export function validTiming(t: Timing, duration: number) {
   if (
     !t ||
     typeof t !== 'object' ||
-    Object.keys(t).some((k) => k !== 'source' && !Object.hasOwn(defaults, k))
+    Object.keys(t).some(
+      (k) =>
+        !['source', 'clipGain', 'crop', 'overlay', 'dissolve'].includes(k) && !Object.hasOwn(defaults, k),
+    )
   )
     return false
   if (
@@ -54,7 +62,33 @@ export function validTiming(t: Timing, duration: number) {
     )
   )
     return false
-  if (t.source === undefined) return t.start === 0 && t.speed === 1
+  if (t.dissolve !== undefined && !between(t.dissolve, 0, 1)) return false
+  if (t.source === undefined)
+    return (
+      t.start === 0 &&
+      t.speed === 1 &&
+      t.clipGain === undefined &&
+      t.crop === undefined &&
+      t.overlay === undefined
+    )
+  if (t.clipGain !== undefined && !between(t.clipGain, 0, 1)) return false
+  if (
+    t.crop !== undefined &&
+    (!t.crop ||
+      Object.keys(t.crop).length !== 3 ||
+      !between(t.crop.x, 0, 1) ||
+      !between(t.crop.y, 0, 1) ||
+      !between(t.crop.zoom, 1, 3))
+  )
+    return false
+  if (
+    t.overlay !== undefined &&
+    (!t.overlay ||
+      Object.keys(t.overlay).length !== 2 ||
+      !between(t.overlay.start, 0, duration) ||
+      !between(t.overlay.end, t.overlay.start, duration))
+  )
+    return false
   return (
     !!t.source &&
     Object.keys(t.source).length === 2 &&
@@ -80,6 +114,11 @@ export function trim(
   // corresponds to three output frames at the editor's 30 fps.
   const wanted = change.duration ?? tenths((duration * t.speed) / speed)
   const length = Math.min(available(next), Math.max(1, wanted))
+  if (t.overlay)
+    next.overlay = {
+      start: Math.min(t.overlay.start, length),
+      end: t.overlay.end === duration ? length : Math.min(t.overlay.end, length),
+    }
   if (length < 1 || !validTiming(next, length)) throw Error('Keep at least one second of video.')
   return {
     duration: length,
@@ -104,12 +143,32 @@ export function splitTiming(t: Timing, span: number, total: number) {
     if (t.keys.some((k) => k.time <= span)) right.unshift({ time: 0, scale })
   }
   return [
-    { duration: span, timing: { ...t, keys: left, seconds: Math.min(span, t.seconds) } },
+    {
+      duration: span,
+      timing: {
+        ...t,
+        ...(t.overlay
+          ? { overlay: { start: Math.min(t.overlay.start, span), end: Math.min(t.overlay.end, span) } }
+          : {}),
+        keys: left,
+        seconds: Math.min(span, t.seconds),
+      },
+    },
     {
       duration: rightLength,
       timing: {
         ...t,
         keys: right,
+        // The second half continues the cut instead of starting another transition.
+        dissolve: undefined,
+        ...(t.overlay
+          ? {
+              overlay: {
+                start: Math.max(0, Math.min(rightLength, t.overlay.start - span)),
+                end: Math.max(0, Math.min(rightLength, t.overlay.end - span)),
+              },
+            }
+          : {}),
         start: t.source ? t.start + span * t.speed : 0,
         seconds: Math.min(rightLength, t.seconds),
       },

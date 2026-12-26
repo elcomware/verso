@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { saveBlob, studioFetch } from './platform'
 import { id as newId } from './model'
+import { checkQueueReceipt } from './plannerReceipt'
 import './planner.css'
 
 type PlannerProps = {
@@ -38,7 +39,8 @@ type Delivery = {
   verifiedAt?: string
   confirmedAt?: string
   replacedBy?: string
-  status: 'confirmed' | 'queued' | 'sending' | 'published' | 'failed' | 'unknown' | 'cancelled' | 'manual'
+  status:
+    'confirmed' | 'queued' | 'sending' | 'published' | 'failed' | 'unknown' | 'cancelled' | 'manual'
   receipt: string
   error: string
   caption: string
@@ -70,7 +72,6 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || 'The planner could not complete the request.')
   }
-  if (options.method) return undefined as T
   return response.json()
 }
 
@@ -189,7 +190,10 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
   const manual = selected.length - automatic.length
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const due = queue?.filter((item) => item.status === 'manual') || []
-  const counts = [automatic.length ? automatic.length + ' automatic' : '', manual ? manual + ' manual' : '']
+  const counts = [
+    automatic.length ? automatic.length + ' automatic' : '',
+    manual ? manual + ' manual' : '',
+  ]
     .filter(Boolean)
     .join(' · ')
 
@@ -245,7 +249,9 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     if (selection.includes(channel.id)) updateVariant(channel.id)
     setNotice(undefined)
     setSelection((current) =>
-      current.includes(channel.id) ? current.filter((key) => key !== channel.id) : [...current, channel.id],
+      current.includes(channel.id)
+        ? current.filter((key) => key !== channel.id)
+        : [...current, channel.id],
     )
     setApprovals((current) => ({ ...current, [channel.id]: '' }))
   }
@@ -295,31 +301,36 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     for (const { channel, date, auto, caption, alt, media } of submissions) {
       if (!date) continue
       try {
-        await request('/api/deliveries', {
+        const job = {
+          id: newId(),
+          project: name,
+          channel: channel.id,
+          scheduledAt: date.toISOString(),
+          auto,
+          account: auto ? channel.account : '',
+          caption,
+          alt,
+          image: media.url,
+          localTime: localTime(date),
+          timeZone: zone,
+        }
+        const receipt = await request('/api/deliveries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: newId(),
-            project: name,
-            channel: channel.id,
-            scheduledAt: date.toISOString(),
-            auto,
-            account: auto ? channel.account : '',
-            caption,
-            alt,
-            image: media.url,
-            localTime: localTime(date),
-            timeZone: zone,
-          }),
+          body: JSON.stringify(job),
         })
+        checkQueueReceipt(receipt, job)
       } catch (error) {
         failedIds.push(channel.id)
         failures.push(channel.name + ' — ' + describe(error))
       }
     }
-    setVariants((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.includes(id))))
+    setVariants((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.includes(id))),
+    )
     setSelection(failedIds)
     setApprovals({})
+    window.dispatchEvent(new Event('studio:queuechange'))
     await loadQueue()
     setBusy(false)
     if (failures.length) {
@@ -352,11 +363,12 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
               auto: item.auto,
             }
           : { posted: true }
-      await request('/api/deliveries/' + encodeURIComponent(item.id) + '/' + action, {
+      const receipt = await request('/api/deliveries/' + encodeURIComponent(item.id) + '/' + action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
+      checkQueueReceipt(receipt, body.id ? { ...body, channel: item.channel } : 'confirmed')
       setChange(undefined)
       setNotice({
         text: action === 'confirm' ? 'Manual publication recorded.' : 'New delivery time saved.',
@@ -364,6 +376,7 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     } catch (error) {
       setNotice({ error: true, text: describe(error) })
     } finally {
+      window.dispatchEvent(new Event('studio:queuechange'))
       await loadQueue()
       setBusy(false)
     }
@@ -373,11 +386,15 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
     setBusy(true)
     setConfirm('')
     try {
-      await request('/api/deliveries/' + encodeURIComponent(item.id), { method: 'DELETE' })
+      const receipt = await request('/api/deliveries/' + encodeURIComponent(item.id), {
+        method: 'DELETE',
+      })
+      checkQueueReceipt(receipt, 'cancelled')
       setNotice({ text: 'Delivery cancelled.' })
     } catch (error) {
       setNotice({ error: true, text: describe(error) })
     } finally {
+      window.dispatchEvent(new Event('studio:queuechange'))
       await loadQueue()
       setBusy(false)
     }
@@ -390,8 +407,11 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
       const prefix = (item.project + '-' + item.channel).replace(/[^\p{L}\p{N} _-]+/gu, '').trim()
       const file = media
         ? mediaBlob(
-            (await request<{ image: string }>('/api/deliveries/' + encodeURIComponent(item.id) + '/media'))
-              .image,
+            (
+              await request<{ image: string }>(
+                '/api/deliveries/' + encodeURIComponent(item.id) + '/media',
+              )
+            ).image,
           )
         : new Blob([item.caption], { type: 'text/plain;charset=utf-8' })
       const result = await saveBlob(
@@ -442,7 +462,12 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
             >
               Compose
             </button>
-            <button type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={showQueue}
+              onClick={() => switchView(true)}
+            >
               Queue
               {!!queue?.length && <span>{queue.length}</span>}
             </button>
@@ -634,7 +659,9 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                                 setConfirm('')
                                 setChange({
                                   id: item.id,
-                                  when: localTime(new Date(Math.max(time.getTime(), Date.now() + 3600000))),
+                                  when: localTime(
+                                    new Date(Math.max(time.getTime(), Date.now() + 3600000)),
+                                  ),
                                   approved: false,
                                 })
                               }}
@@ -867,7 +894,9 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                                 <textarea
                                   rows={2}
                                   value={variant.copy}
-                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
+                                  onChange={(e) =>
+                                    updateVariant(key, { ...variant, copy: e.target.value })
+                                  }
                                 />
                               </label>
                               <label>
@@ -888,7 +917,11 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      updateVariant(key, { ...variant, image: undefined, alt: description })
+                                      updateVariant(key, {
+                                        ...variant,
+                                        image: undefined,
+                                        alt: description,
+                                      })
                                     }
                                   >
                                     Use original image
@@ -902,7 +935,9 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                                 <textarea
                                   rows={2}
                                   value={variant.alt}
-                                  onChange={(e) => updateVariant(key, { ...variant, alt: e.target.value })}
+                                  onChange={(e) =>
+                                    updateVariant(key, { ...variant, alt: e.target.value })
+                                  }
                                 />
                               </label>
                               <label>
@@ -910,7 +945,9 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                                 <input
                                   type="datetime-local"
                                   value={variant.when}
-                                  onChange={(e) => updateVariant(key, { ...variant, when: e.target.value })}
+                                  onChange={(e) =>
+                                    updateVariant(key, { ...variant, when: e.target.value })
+                                  }
                                 />
                               </label>
                               <small>Leave blank to follow the shared delivery time.</small>
@@ -923,7 +960,8 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                 )}
                 {connected.length > 0 && !allowAutomatic && (
                   <p className="ep-note">
-                    Automatic publishing requires Ultimate. You can queue this post and share it manually.
+                    Automatic publishing requires Ultimate. You can queue this post and share it
+                    manually.
                   </p>
                 )}
                 {connected.length > 0 && allowAutomatic && (
@@ -942,13 +980,14 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
                           }
                         />
                         <span>
-                          Publish this post publicly on {channel.name} as <strong>{channel.account}</strong>
+                          Publish this post publicly on {channel.name} as{' '}
+                          <strong>{channel.account}</strong>
                         </span>
                       </label>
                     ))}
                     <p className="ep-note">
-                      Keep this app or its server running at delivery time. Unchecked accounts get a manual
-                      handoff.
+                      Keep this app or its server running at delivery time. Unchecked accounts get a
+                      manual handoff.
                     </p>
                   </fieldset>
                 )}
@@ -956,7 +995,11 @@ export default function Planner({ allowAutomatic, close, name, caption, alt, ima
             </div>
             <footer className="ep-footer">
               <span>{counts || 'Select at least one destination'}</span>
-              <button type="submit" className="ep-primary" disabled={busy || !selected.length || !preview}>
+              <button
+                type="submit"
+                className="ep-primary"
+                disabled={busy || !selected.length || !preview}
+              >
                 {busy ? (
                   <LoaderCircle className="ep-spin" size={16} />
                 ) : scheduled ? (

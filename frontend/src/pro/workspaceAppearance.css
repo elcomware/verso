@@ -1,0 +1,123 @@
+/* Workspace identity belongs to local navigation only. Design rendering never
+   consumes these variables, even when a saved look is active. */
+.ss .ws-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+  padding: 3px;
+  min-width: 0;
+  min-height: 0;
+}
+.ss[data-custom-look] .ss-side button.steam > b,
+.ss[data-custom-look] .ws-settings .ws-identity i,
+.ss .ws-look-example > b {
+  background: var(--ws-mark-bg);
+  color: var(--ws-mark-fg);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex-shrink: 0;
+}
+.ss[data-custom-look] .steam small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss[data-custom-look] .studio-menu button.snav.on,
+.ss[data-custom-look] .ws-dock button[aria-current],
+.ss .ws-look-example > div {
+  background: var(--ws-current-bg);
+  color: var(--ws-current-fg);
+}
+.ss[data-custom-look] .ws-dock button[aria-current]::before {
+  background: var(--ws-current-fg);
+}
+.ss .ws-identity-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ss .ws-identity-actions button.sb {
+  padding-inline: 12px;
+  min-height: 42px;
+}
+.ss .ws-look {
+  display: grid;
+  gap: 15px;
+  text-align: start;
+}
+.ss .ws-look p {margin: 0}
+.ss .ws-look-example {
+  padding: 14px;
+  background: #f8f8f6;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 38px minmax(0, 1fr);
+  border-radius: 9px;
+  gap: 12px;
+}
+.ss .ws-look-example > b {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  font: italic 24px Coral;
+  border-radius: 6px;
+}
+.ss .ws-look-example > strong {
+  font: 700 17px DM;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss .ws-look-example > div {
+  grid-column: 1 / -1;
+  padding: 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 15px DM;
+}
+.ss .ws-look label {
+  display: grid;
+  gap: 7px;
+  font: 600 14px DM;
+}
+.ss .ws-look-palette {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ss .ws-look-palette > div > div {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  margin-top: 7px;
+  gap: 6px;
+}
+.ss .ws-look-palette input[type=color] {
+  width: 42px;
+  height: 42px;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.ss .ws-look-palette input:last-child {
+  font: 14px Mono;
+  padding-inline: 7px;
+}
+.ss .ws-look [role=alert] {color: #a22520}
+.ss .ws-look .ws-identity-actions:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+  justify-content: space-between;
+}
+@media (max-width: 520px) {
+  .ss .ws-identity-actions {width: 100%}
+  .ss .ws-identity-actions button.sb {font-size: 13px; padding-inline: 8px; flex: auto; min-height: 44px; gap: 6px}
+  .ss .ws-look-palette {grid-template-columns: 1fr}
+  .ss .ws-look-palette > div {display: grid; grid-template-columns: minmax(0, 1fr) 137px; gap: 7px; align-items: center}
+  .ss .ws-look-palette > div > div {margin-top: 0}
+  .ss .ws-look > label input {font-size: 16px; min-height: 44px}
+}

@@ -29,11 +29,18 @@ import {
 } from 'lucide-react'
 import { id as newId, type Summary } from '../model'
 import { saveBlob, studioFetch } from '../platform'
+import { checkQueueReceipt } from '../plannerReceipt'
 import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
 import './agenda.css'
 
-type Props = { schedule: () => void; open: (id: string) => void; projects: Summary[]; workspace: string }
+type Props = {
+  schedule: () => void
+  open: (id: string) => void
+  projects: Summary[]
+  workspace: string
+  allowAutomatic: boolean
+}
 type Channel = { id: string; name: string; account: string; connected: boolean }
 type Job = {
   id: string
@@ -57,6 +64,8 @@ type Job = {
   error?: string
   replacedBy?: string
   receipt?: string
+  verifiedAt?: string
+  confirmedAt?: string
   example?: string
   format?: string
 }
@@ -90,8 +99,28 @@ const states = {
   failed: 'Failed',
   draft: 'Draft',
 }
+const statusFilters: Record<string, string> = {
+  scheduled: 'Scheduled',
+  ready: 'Ready to post',
+  attention: 'Needs review',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+}
+function phase(row: Job) {
+  if (row.replacedBy || row.status === 'cancelled') return 'cancelled'
+  if (row.status === 'queued' || row.status === 'sending') return 'scheduled'
+  if (row.status === 'manual') return 'ready'
+  if (row.status === 'confirmed' || row.status === 'published') return 'completed'
+  return 'attention'
+}
 const label = (row: Job) =>
-  row.status === 'queued' ? (row.auto ? 'Auto-publish' : 'Reminder') : states[row.status]
+  row.replacedBy
+    ? 'Rescheduled'
+    : row.status === 'queued'
+      ? row.auto
+        ? 'Auto-publish'
+        : 'Reminder'
+      : states[row.status]
 const endpoint = (entry: Job) => '/api/deliveries/' + encodeURIComponent(entry.id)
 const pad = (n: number) => String(n).padStart(2, '0')
 const key = (d: Date) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-')
@@ -354,7 +383,9 @@ function Post({ row, workspace }: { row: Job; workspace: string }) {
   )
 }
 
-export function Agenda({ schedule, open, projects, workspace }: Props) {
+export function Agenda({ schedule, open, projects, workspace, allowAutomatic }: Props) {
+  const agenda = useRef<HTMLDivElement>(null)
+  const [status, setStatus] = useState('')
   const [zone, setZone] = useState(localZone)
   const [now, setNow] = useState(new Date())
   const today = zoned(now, zone)
@@ -384,6 +415,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
         const data = await read<Job[]>('/api/deliveries')
         if (!active) return
         setQueue(data)
+        if (data.length) setDemo(false)
         setNow(new Date())
         setError('')
       } catch (e) {
@@ -402,22 +434,37 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
     void reload()
     const timer = window.setInterval(reload, 8000)
     window.addEventListener('focus', reload)
+    window.addEventListener('studio:queuechange', reload)
     document.addEventListener('visibilitychange', reload)
     return () => {
       active = false
       clearInterval(timer)
       window.removeEventListener('focus', reload)
+      window.removeEventListener('studio:queuechange', reload)
       document.removeEventListener('visibilitychange', reload)
     }
   }, [refresh])
 
   const example = queue?.length === 0 && demo && !error
+  const accounts = useMemo(() => {
+    const available = new Map<string, string>()
+    for (const row of queue || []) {
+      if (row.account)
+        available.set(row.channel + ':' + row.account, names[row.channel] + ' · ' + row.account)
+    }
+    return available
+  }, [queue])
+  const filterName = accounts.get(filter) || names[filter] || 'All channels'
   const items = useMemo(
     () =>
       [...(example ? examples(today, zone) : queue || [])]
-        .filter((r) => !filter || r.channel === filter)
+        .filter(
+          (r) =>
+            (!filter || r.channel === filter || r.channel + ':' + r.account === filter) &&
+            (!status || phase(r) === status),
+        )
         .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)),
-    [example, key(today), zone, queue, filter],
+    [example, key(today), zone, queue, filter, status],
   )
   const start = focus || dateOfFirst(items, today, zone)
   const month = new Date(start.getFullYear(), start.getMonth(), 1, 12)
@@ -431,7 +478,43 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
   }
   const rows = (d: Date) => byDay.get(key(d)) || []
   const visible = [...rows(start), ...rows(next)]
-  const active = visible.find((row) => row.id === selected) || visible[0]
+  // A background refresh can reorder or remove rows. A pending confirmation
+  // must never fall through to a different post, even when dates change.
+  const active = dialog
+    ? items.find((row) => row.id === selected)
+    : visible.find((row) => row.id === selected) || visible[0]
+  const moveable =
+    !!active &&
+    !active.example &&
+    !active.replacedBy &&
+    ['queued', 'manual', 'failed'].includes(active.status) &&
+    (!active.auto ||
+      (allowAutomatic &&
+        channels.some((c) => c.connected && c.id === active.channel && c.account === active.account)))
+  const cancellable =
+    !!active && !active.example && !active.replacedBy && ['queued', 'manual'].includes(active.status)
+  useEffect(() => {
+    if (!dialog || busy) return
+    if (
+      !active ||
+      (dialog === 'time' && !moveable) ||
+      (dialog === 'cancel' && !cancellable) ||
+      (dialog === 'confirm' && active.status !== 'manual')
+    ) {
+      setDialog('')
+      setApproved(false)
+      setNotice('This delivery changed. Check its current status before continuing.')
+    }
+  }, [dialog, busy, active, moveable, cancellable])
+  const days = [...byDay.keys()]
+  const previousDay = !example && days.filter((d) => d < key(start)).at(-1)
+  const laterDay = !example && days.find((d) => d > key(next))
+  const resetView = () => {
+    setFocus(null)
+    setSelected('')
+    setClosed(false)
+    setNotice('')
+  }
   const go = (d: Date) => {
     setFocus(d)
     setSelected('')
@@ -448,19 +531,26 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
         : when(d, { weekday: 'long' })
   const matching = projects.filter((p) => p.name === active?.project)
   const editId = active?.example || (matching.length === 1 ? matching[0].id : '')
-  const select = (row: Job, menu = false) => {
+  const select = (row: Job, view: 'preview' | 'actions' | '' = '') => {
     setSelected(row.id)
     setClosed(false)
     setNotice('')
-    setDialog(menu ? 'actions' : '')
+    setDialog(view)
   }
   const openTime = () => {
+    if (!active || !moveable) return
     setTime(wall(new Date(Math.max(Date.now() + 60 * 60 * 1000, Date.parse(active.scheduledAt)))))
     setApproved(false)
     setDialog('time')
   }
   const act = async (action: 'cancel' | 'confirm' | 'time' | 'caption' | 'image') => {
     if (busy || !active || active.example) return
+    if (
+      (action === 'cancel' && !cancellable) ||
+      (action === 'time' && !moveable) ||
+      (action === 'confirm' && active.status !== 'manual')
+    )
+      return
     setBusy(true)
     setNotice('')
     try {
@@ -489,8 +579,9 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
         )
         return
       }
-      if (action === 'cancel') await read(endpoint(active), { method: 'DELETE' })
-      else {
+      if (action === 'cancel') {
+        checkQueueReceipt(await read(endpoint(active), { method: 'DELETE' }), 'cancelled')
+      } else {
         const date = new Date(time)
         if (
           action === 'time' &&
@@ -511,16 +602,18 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                 account: active.account,
               }
             : { posted: true }
-        await read(endpoint(active) + (action === 'time' ? '/replace' : '/confirm'), {
+        const receipt = await read(endpoint(active) + (action === 'time' ? '/replace' : '/confirm'), {
           method: 'POST',
           body: JSON.stringify(body),
           headers: { 'Content-Type': 'application/json' },
         })
-        if (action === 'time') {
+        if (body.id) {
+          checkQueueReceipt(receipt, { ...body, channel: active.channel })
           setFocus(zoned(date, zone))
-          setSelected((body as { id: string }).id)
-        }
+          setSelected(body.id)
+        } else checkQueueReceipt(receipt, 'confirmed')
       }
+      setStatus('')
       setNotice(
         action === 'confirm'
           ? 'Manual publication recorded.'
@@ -550,7 +643,8 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
         type="button"
         key={key(d)}
         className={'ag-day' + (d.getMonth() !== month.getMonth() && calendar ? ' ag-dim' : '')}
-        aria-label={longDay(d) + ', ' + jobs.length + ' posts'}
+        aria-label={longDay(d) + ', ' + jobs.length + (jobs.length === 1 ? ' post' : ' posts')}
+        aria-current={key(d) === key(today) ? 'date' : undefined}
         aria-pressed={picked}
         onClick={() => go(d)}
       >
@@ -583,7 +677,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
           </code>
         </div>
         {jobs.length === 0 ? (
-          <div className="ag-empty">No posts for this date{filter ? ' on ' + names[filter] : ''}.</div>
+          <div className="ag-empty">No posts for this date{filter ? ' on ' + filterName : ''}.</div>
         ) : (
           jobs.map((r) => (
             <div className={'ag-job' + (active?.id === r.id && !closed ? ' selected' : '')} key={r.id}>
@@ -591,11 +685,12 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                 className="ag-pick"
                 aria-pressed={active?.id === r.id && !closed}
                 onClick={() => {
-                  select(r)
-                  if (window.innerWidth < 1100) setDialog('preview')
+                  select(r, (agenda.current?.clientWidth ?? 0) <= 865 ? 'preview' : '')
                 }}
               >
-                <time>{clock(r, zone)}</time>
+                <time dateTime={r.scheduledAt} title={zone}>
+                  {clock(r, zone)}
+                </time>
                 <span className="ag-thumb">
                   <JobImage row={r} />
                 </span>
@@ -603,7 +698,10 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                   <strong>{r.project}</strong>
                   <span>{r.format || 'Image'}</span>
                 </span>
-                <span className="ag-channel">
+                <span
+                  className="ag-channel"
+                  title={[names[r.channel], r.account].filter(Boolean).join(' · ')}
+                >
                   <Network id={channelCodes[r.channel] || r.channel} />
                   <span>{r.account || names[r.channel] || r.channel}</span>
                 </span>
@@ -612,7 +710,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
               <button
                 className="iconbtn"
                 aria-label={'Actions for ' + r.project}
-                onClick={() => select(r, true)}
+                onClick={() => select(r, 'actions')}
               >
                 <Ellipsis size={18} />
               </button>
@@ -638,15 +736,15 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
           <Pencil size={15} /> Edit post
         </button>
       ) : (
-        <button className="sb small" onClick={() => setDialog('actions')}>
+        <button className="sb small" onClick={() => select(active, 'actions')}>
           <Settings2 size={15} /> Manage
         </button>
       )}
     </div>
   )
   return (
-    <div className="agenda">
-      <div className="ag-head">
+    <div className="agenda" ref={agenda}>
+      <div className="ag-head" data-live={!!queue?.length}>
         <h1>Planner</h1>
         {example && (
           <button
@@ -663,19 +761,26 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
         <div className="spacer" />
         <label className="ag-filter">
           <ListFilter size={16} />
-          <span>{filter ? names[filter] : 'All channels'}</span>
+          <span title={filterName}>{filterName}</span>
           <ChevronDown size={15} />
           <select
             aria-label="Channel"
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value)
-              setFocus(null)
-              setSelected('')
-              setClosed(false)
+              resetView()
             }}
           >
             <option value="">All channels</option>
+            {accounts.size > 0 && (
+              <optgroup label="Accounts">
+                {[...accounts].map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             {Object.entries(names).map(([c, name]) => (
               <option key={c} value={c}>
                 {name}
@@ -683,6 +788,27 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
             ))}
           </select>
         </label>
+        {!!queue?.length && (
+          <label className="ag-filter ag-status">
+            <span>{statusFilters[status] || 'All statuses'}</span>
+            <ChevronDown size={15} />
+            <select
+              aria-label="Delivery status"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value)
+                resetView()
+              }}
+            >
+              <option value="">All statuses</option>
+              {Object.entries(statusFilters).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button className="sb dark" onClick={schedule}>
           <Plus size={17} /> Schedule post
         </button>
@@ -706,7 +832,19 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
       <div className="ag-layout">
         <div className="ag-main">
           <div className="ag-tools">
-            <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
+            <label className="ag-date">
+              <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
+              <ChevronDown size={16} />
+              <input
+                aria-label="Go to date"
+                type="date"
+                value={key(start)}
+                onChange={(e) => {
+                  const date = new Date(e.target.value + 'T12:00')
+                  if (Number.isFinite(+date)) go(date)
+                }}
+              />
+            </label>
             <button
               aria-label={calendar ? 'Previous month' : 'Previous week'}
               className="iconbtn"
@@ -737,14 +875,48 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
             </div>
           </div>
           <div className={'ag-week' + (calendar ? ' monthly' : '')}>
+            {calendar &&
+              Array.from({ length: 7 }, (_, i) => (
+                <span className="ag-weekday" aria-hidden key={i}>
+                  {when(add(week, i), { weekday: 'short' })}
+                </span>
+              ))}
             {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
           </div>
-          {queue === null && !error ? (
-            <p aria-live="polite">Loading posts…</p>
+          {queue === null ? (
+            !error && <p aria-live="polite">Loading posts…</p>
+          ) : !items.length && (status || filter) ? (
+            <div className="ag-empty ag-no-match">
+              No posts match these filters.
+              <button
+                className="sb"
+                onClick={() => {
+                  setFilter('')
+                  setStatus('')
+                  resetView()
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <>
               {group(start)}
               {group(next)}
+              {(previousDay || laterDay) && (
+                <div className="ag-jump">
+                  {previousDay && (
+                    <button className="sb small" onClick={() => go(new Date(previousDay + 'T12:00'))}>
+                      <ChevronLeft size={15} /> Earlier posts
+                    </button>
+                  )}
+                  {laterDay && (
+                    <button className="sb small" onClick={() => go(new Date(laterDay + 'T12:00'))}>
+                      Later posts <ChevronRight size={15} />
+                    </button>
+                  )}
+                </div>
+              )}
             </>
           )}
           <div className="ag-foot">
@@ -800,7 +972,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
               <button
                 className="iconbtn"
                 aria-label="Expand preview"
-                onClick={() => setDialog('preview')}
+                onClick={() => select(active, 'preview')}
               >
                 <Maximize2 size={17} />
               </button>
@@ -855,6 +1027,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
       )}
       {active && dialog && (
         <Dialog
+          key={active.id + dialog}
           title={dialog === 'preview' ? 'Post preview' : active.project}
           close={() => {
             if (!busy) setDialog('')
@@ -870,7 +1043,20 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
             <>
               <div className="ag-summary">
                 <Network id={channelCodes[active.channel] || active.channel} />
-                {names[active.channel]} · {longDay(dateOf(active, zone))} · {clock(active, zone)}
+                <div>
+                  <strong>
+                    {names[active.channel] || active.channel}
+                    {active.account && ' · ' + active.account}
+                  </strong>
+                  <time dateTime={active.scheduledAt}>
+                    {longDay(dateOf(active, zone))} · {clock(active, zone)} · {zone}
+                  </time>
+                  {zone !== localZone && (
+                    <time dateTime={active.scheduledAt}>
+                      On this device · {longDay(dateOf(active, localZone))} · {clock(active, localZone)}
+                    </time>
+                  )}
+                </div>
                 <Badge row={active} />
               </div>
               {active.example ? (
@@ -884,6 +1070,23 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                     <p>Check the destination before posting again. Delivery has not been confirmed.</p>
                   )}
                   {active.receipt && <p>Receipt · {active.receipt}</p>}
+                  {active.verifiedAt && (
+                    <p>Verified by provider · {new Date(active.verifiedAt).toLocaleString()}</p>
+                  )}
+                  {active.confirmedAt && (
+                    <p>Confirmed by you · {new Date(active.confirmedAt).toLocaleString()}</p>
+                  )}
+                  {active.replacedBy && <p>This post was moved to a new delivery.</p>}
+                  {active.auto &&
+                    !moveable &&
+                    !active.replacedBy &&
+                    ['queued', 'failed'].includes(active.status) && (
+                      <p>
+                        {allowAutomatic
+                          ? 'Reconnect the same account to reschedule this automatic post.'
+                          : 'Automatic rescheduling requires Ultimate.'}
+                      </p>
+                    )}
                   {editId && !active.example && (
                     <p>Editing the original leaves this scheduled copy unchanged.</p>
                   )}
@@ -920,13 +1123,12 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                             Mark as posted
                           </button>
                         )}
-                        {!active.replacedBy &&
-                          ['manual', 'failed', 'queued'].includes(active.status) && (
-                            <button className="sb" disabled={busy} onClick={openTime}>
-                              Reschedule
-                            </button>
-                          )}
-                        {!active.replacedBy && ['manual', 'queued'].includes(active.status) && (
+                        {moveable && (
+                          <button className="sb" disabled={busy} onClick={openTime}>
+                            Reschedule
+                          </button>
+                        )}
+                        {cancellable && (
                           <button className="sb" disabled={busy} onClick={() => setDialog('cancel')}>
                             Cancel delivery
                           </button>
@@ -944,6 +1146,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                         New date and time in {localZone}
                         <input
                           type="datetime-local"
+                          disabled={busy}
                           value={time}
                           onChange={(e) => {
                             setTime(e.target.value)
@@ -955,6 +1158,7 @@ export function Agenda({ schedule, open, projects, workspace }: Props) {
                         <label>
                           <input
                             type="checkbox"
+                            disabled={busy}
                             checked={approved}
                             onChange={(e) => setApproved(e.target.checked)}
                           />{' '}

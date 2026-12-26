@@ -90,6 +90,153 @@ try {
   await click('Confirm cancellation', dialog)
   await dialog.getByText('Delivery cancelled.').waitFor()
   assert.equal((await api('deliveries')).filter((j) => j.status === 'cancelled').length, 2)
+  // Reopen the saved queue from the workspace on a touch screen, independently
+  // of the editor. Use real local Go responses and a separate job per action.
+  const phone = await browser.newPage({ hasTouch: true, isMobile: true, timezoneId: 'Africa/Lome' })
+  phone.setDefaultTimeout(8500)
+  phone.on('pageerror', (e) => errors.push(e.message))
+  const scheduleLocal = async (id, project, scheduledAt) => {
+    const result = await context.request.post(url + '/api/deliveries', {
+      data: {
+        id,
+        project,
+        channel: 'linkedin',
+        scheduledAt,
+        caption: 'From the workspace',
+        alt: 'Poster',
+        image: await media(linkedin),
+        timeZone: 'Africa/Lome',
+        auto: false,
+      },
+    })
+    assert.ok(result.ok())
+  }
+  await scheduleLocal('planner-later', 'Evening workshop', '2038-09-14T17:15:00Z')
+  await scheduleLocal('planner-now', 'Lunch break', '')
+  const choose = (field, value) => phone.getByLabel(field, { exact: true }).selectOption(value)
+  const see = (name) => phone.getByText(name, { exact: true }).first().waitFor()
+  const sheet = phone.getByRole('dialog')
+  await phone.setViewportSize({ width: 360, height: 806 })
+  await phone.goto(url + '/#planner')
+  await see('Lunch break')
+  await choose('Channel', 'linkedin')
+  await choose('Delivery status', 'scheduled')
+  await see('Evening workshop')
+  await click('Calendar', phone)
+  assert.equal(await phone.locator('.ag-day').count(), 42)
+  await click('Previous month', phone)
+  await click('Next month', phone)
+  await phone.getByLabel('Go to date').fill('2038-09-14')
+  await click('Agenda', phone)
+  assert.equal(await phone.locator('.ag-job').count(), 1)
+  for (const [width, height] of [
+    [320, 650],
+    [360, 806],
+    [768, 1024],
+    [806, 360],
+    [1024, 768],
+    [1250, 720],
+    [1366, 768],
+    [1600, 1000],
+    [1920, 1080],
+  ]) {
+    await phone.setViewportSize({ width, height })
+    await phone.waitForFunction(() => document.fonts.status === 'loaded')
+    const queue = phone.locator('.agenda')
+    const useSheet = (await queue.boundingBox()).width <= 865
+    assert.equal(await phone.locator('.ag-preview').isVisible(), !useSheet, 'Preview at ' + width)
+    assert.equal(
+      await queue.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      true,
+      'Queue fits at ' + width,
+    )
+    assert.equal(await phone.locator('.ag-pick time').innerText(), '17:15')
+    assert.equal(await phone.locator('.ag-pick .ag-channel span:last-child').isVisible(), true)
+    await phone.locator('.ag-pick').tap()
+    if (useSheet) {
+      await sheet.waitFor()
+      assert.ok(
+        await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        'Sheet fits at ' + width,
+      )
+      await click('Close', sheet)
+    } else await phone.locator('.ag-preview img').waitFor()
+  }
+  await phone.setViewportSize({ width: 360, height: 806 })
+  await choose('Display time zone', 'Asia/Tokyo')
+  assert.equal(await phone.locator('.ag-pick time').innerText(), '02:15')
+  await click('Actions for Evening workshop', phone)
+  await sheet.getByText(/On this device.*17:15/).waitFor()
+  await click('Reschedule', sheet)
+  await sheet.getByLabel(/New date and time in Africa/).fill('2038-09-20T17:30')
+  await click('Save time', sheet)
+  await see('New delivery time saved.')
+  const next = (await api('deliveries')).find((d) => d.id === 'planner-later').replacedBy
+  assert.ok(next)
+  assert.equal((await api('deliveries')).find((d) => d.id === next).localTime, '2038-09-20T17:30')
+  await choose('Delivery status', 'scheduled')
+  await click('Actions for Evening workshop', phone)
+  await click('Cancel delivery', sheet)
+  await click('Confirm cancellation', sheet)
+  await see('Delivery cancelled.')
+  assert.equal((await api('deliveries')).find((d) => d.id === next).status, 'cancelled')
+  await choose('Delivery status', 'ready')
+  await click('Actions for Lunch break', phone)
+  await click('Mark as posted', sheet)
+  await click('I posted this', sheet)
+  await see('Manual publication recorded.')
+  assert.ok((await api('deliveries')).find((d) => d.id === 'planner-now').confirmedAt)
+  await choose('Delivery status', 'scheduled')
+  await click('Clear filters', phone)
+  // Cross-client updates and malformed responses must not lead to a second
+  // change or a false success. These routes never contact a provider.
+  let rows = [
+    { ...linkedin, id: 'active', project: 'Green', auto: true, account: 'Studio team' },
+    { ...linkedin, id: 'sibling', project: 'Blue', auto: true, account: 'Other account' },
+  ]
+  const writes = []
+  await phone.route('**/api/channels', (r) =>
+    r.fulfill({
+      json: [{ id: 'linkedin', name: 'LinkedIn', connected: true, account: 'Studio team' }],
+    }),
+  )
+  await phone.route('**/api/deliveries**', async (route) => {
+    const req = route.request()
+    if (req.method() === 'GET') {
+      if (req.url().endsWith('/media')) return route.fulfill({ json: { image: await media(linkedin) } })
+      return route.fulfill({ json: rows })
+    }
+    writes.push(new URL(req.url()).pathname)
+    await route.fulfill({ json: { status: 'queued', id: 'unrelated-job' } })
+  })
+  await phone.reload()
+  await phone.getByText('Studio team', { exact: true }).first().waitFor()
+  await choose('Channel', 'linkedin:Other account')
+  assert.equal(await phone.locator('.ag-job').count(), 1)
+  await click('Actions for Blue', phone)
+  assert.equal(await sheet.getByText('Reschedule', { exact: true }).count(), 0)
+  await click('Close', sheet)
+  await choose('Channel', 'linkedin')
+  await click('Actions for Green', phone)
+  await click('Reschedule', sheet)
+  const consent = sheet.getByLabel('I approve automatic posting to Studio team at this time.')
+  const save = sheet.getByRole('button', { name: 'Save time' })
+  assert.ok(await save.isDisabled())
+  await consent.check()
+  await sheet.getByLabel(/New date and time/).fill('2038-01-02T12:00')
+  assert.ok(await save.isDisabled())
+  await consent.check()
+  await save.tap()
+  await sheet.getByText(/change was not confirmed/).waitFor()
+  await click('Close', sheet)
+  await click('Actions for Green', phone)
+  await click('Cancel delivery', sheet)
+  rows = rows.slice(1)
+  await phone.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await phone.getByText(/delivery changed/).waitFor()
+  assert.equal(await sheet.count(), 0)
+  assert.deepEqual(writes, ['/api/deliveries/active/replace'])
+  await phone.close()
   // Keep every automatic request in the browser. The Go integration test
   // exercises the four adapters against its own in-memory transports.
   await page.keyboard.press('Escape')
@@ -130,7 +277,8 @@ try {
     const req = route.request()
     if (req.method() === 'GET') return route.fulfill({ json: mixed })
     mutations.push({ path: new URL(req.url()).pathname, body: req.postDataJSON() })
-    await route.fulfill({ json: {} })
+    const { id, account, auto, scheduledAt, channel = 'facebook' } = req.postDataJSON()
+    await route.fulfill({ json: { id, account, auto, scheduledAt, channel, status: 'queued' } })
   })
   await page.setViewportSize({ width: 1280, height: 800 })
   await schedule()
@@ -173,7 +321,7 @@ try {
   assert.equal(mutations[2].body.account, channels[1].account)
   assert.deepEqual(errors, [])
   console.log(
-    'Lomé schedule, per-channel media, reminder, downloads, confirmation, move and cancellation passed',
+    'Lomé schedule, touch layouts, account filters, receipts, stale updates and manual queue actions passed',
   )
 } finally {
   await browser.close()

@@ -18,6 +18,7 @@ import {
   Smartphone,
   UserRound,
   Bell,
+  Layers2,
   Bookmark,
   CalendarDays,
   ChevronRight,
@@ -58,6 +59,7 @@ import { Agenda } from './Agenda'
 import { Home, Templates } from './Home'
 import { Guided } from './Guided'
 import { BrandView } from './BrandView'
+import { useWorkspaceLook, WorkspaceAppearance } from './WorkspaceAppearance'
 import { Create } from './Create'
 import FindTool from './FindTool'
 import { Media } from './Media'
@@ -137,6 +139,7 @@ function useStored<T>(key: string, def: T) {
 }
 export function Workspace(x: WorkProps) {
   const { p, kits, view, go, workspace, open, windows, notify, start, currentPlan } = x
+  const look = useWorkspaceLook(workspace)
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
   const portable = overlay && !desktop
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -263,7 +266,7 @@ export function Workspace(x: WorkProps) {
   const sidebar = (
     <aside className="ss-side" aria-label="Studio navigation" id="studio-navigation">
       <button className="slogo" title="Home" onClick={() => visit('home')}>
-        <Mark />
+        <Mark size={desktop ? 23 : 26} />
       </button>
       {drawer && (
         <button ref={closeMenu} type="button" className="ws-dismiss" aria-label="Close menu" onClick={() => D(false)}>
@@ -277,10 +280,10 @@ export function Workspace(x: WorkProps) {
           aria-label={'Workspace settings · ' + teamName}
           onClick={() => visit('settings')}
         >
-          <b>{teamName[0].toUpperCase()}</b>
+          <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
           <span>
-            <strong>{teamName}</strong>
-            <small>Workspace</small>
+            <strong>{look.wordmark || teamName}</strong>
+            <small>{look.wordmark ? teamName : 'Workspace'}</small>
           </span>
           <Settings2 size={16} />
         </button>
@@ -347,7 +350,7 @@ export function Workspace(x: WorkProps) {
           )}
         </>
       )}
-      <span className="spacer" />
+      <span className="spacer ws-drag" />
       <button
         className="ssearch"
         aria-label="Search studio Ctrl K"
@@ -355,11 +358,12 @@ export function Workspace(x: WorkProps) {
         onClick={() => S('Search studio')}
       >
         <Search size={16} />
-        <span>Find tools and designs</span>
-        <small>Ctrl K</small>
+        <span>{portable ? 'Find tools and designs' : 'Search studio'}</span>
+        <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
+      {!portable && <span className="spacer ws-drag" />}
       <button className="show-plans" type="button" onClick={x.account} aria-label="View plans">
-        Plans
+        {!portable && <Layers2 aria-hidden size={15} />} Plans
       </button>
       {!portable && (
         <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
@@ -380,7 +384,7 @@ export function Workspace(x: WorkProps) {
     importFile: () => file.current?.click(),
   }
   return (
-    <div className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
+    <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
@@ -400,7 +404,7 @@ export function Workspace(x: WorkProps) {
           {view === 'templates' && <Templates {...common} />}
           {view === 'create' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && (
-            <Agenda schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
+            <Agenda allowAutomatic={x.currentPlan === 'Ultimate'} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}
@@ -465,6 +469,7 @@ export function Workspace(x: WorkProps) {
                 A(pic)
               }}
               saveTeam={W}
+              look={look}
             />
           )}
           {view === 'help' && (
@@ -1102,6 +1107,7 @@ function Settings({
   avatar,
   saveProfile,
   saveTeam,
+  look,
 }: {
   x: WorkProps
   initialTab?: string
@@ -1113,6 +1119,7 @@ function Settings({
   avatar: string
   saveProfile: (s: string, pic: string) => void
   saveTeam: (s: string) => void
+  look: ReturnType<typeof useWorkspaceLook>
 }) {
   const [tab, T] = useState(initialTab),
     [modal, M] = useState(''),
@@ -1137,15 +1144,18 @@ function Settings({
     <>
       <h2>Workspace name</h2>
       <div className="sx ws-identity">
-        <i>{workspaceName[0]}</i>
+        <i>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || workspaceName)[0]}</i>
         <span>
           <strong>{workspaceName}</strong>
           <small>Projects, media and brand kits</small>
         </span>
-        <button className="sb" onClick={() => edit(false)}>
-          <Pencil size={16} />
-          Rename workspace
-        </button>
+        <div className="ws-identity-actions">
+          <button className="sb" onClick={() => edit(false)}>
+            <Pencil size={16} />
+            Rename workspace
+          </button>
+          <WorkspaceAppearance look={look} name={workspaceName} />
+        </div>
       </div>
     </>
   )

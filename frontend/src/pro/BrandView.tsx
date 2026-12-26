@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Eye,
   Ellipsis,
   ImagePlus,
   Maximize2,
@@ -42,6 +43,7 @@ type Modal =
   | 'name'
   | 'theme'
   | 'apply'
+  | 'pages'
   | 'share'
   | 'logo'
   | 'colour'
@@ -176,6 +178,8 @@ function proof(page: Page, kit: Kit) {
   const sample = covers.includes(page.edition ?? '') || page.brand?.name === maison.name
   const fill = page.light ? b.ink : b.paper
   const plain = sample && page.edition === 'final'
+  // A title edited by the creator is copy, even on the sample's closing page.
+  const replacesTitle = plain && page.en.title === 'ORA' && page.fr.title === 'ORA'
   const layers = stack(base).map((item): Layer => {
     const l = { ...item }
     if (plain && l.field === 'footer') {
@@ -199,8 +203,10 @@ function proof(page: Page, kit: Kit) {
       l.bold = style.bold
       l.ink = fill
       if (l.field === 'title' && plain) {
-        l.runs = undefined
-        l.size = Math.max(15, Math.min(335, Math.floor(1070 / Math.max(1, wordmark.length))))
+        if (replacesTitle) {
+          l.runs = undefined
+          l.size = Math.max(15, Math.min(335, Math.floor(1070 / Math.max(1, wordmark.length))))
+        }
         l.tracking = -1
         l.align = 'center'
         l.ink = contrast(b.accent, b.ink) > contrast(b.accent, b.paper) ? b.ink : b.paper
@@ -208,27 +214,101 @@ function proof(page: Page, kit: Kit) {
     }
     return l
   })
-  if (b.logo && !layers.some((l) => l.kind === 'brand') && !plain) {
+  if (b.logo && !layers.some((l) => l.kind === 'brand')) {
     let logoId = 'kit-logo'
     while (layers.some((l) => l.id === logoId)) logoId += '1'
     layers.push({ id: logoId, name: 'Logo', kind: 'brand', x: 0.065, y: 0.048, w: 0.22 })
   }
   base.layers = layers
-  if (plain) {
+  if (replacesTitle) {
     base.en = { ...base.en, title: wordmark }
     base.fr = { ...base.fr, title: wordmark }
   }
   return base
 }
-function apply(kit: Kit, source: Project, preserve: boolean): Project {
+function apply(kit: Kit, source: Project, preserve: boolean, selection?: Set<string>): Project {
   return {
     ...source,
     id: id(),
     revision: 0,
     updated: new Date().toISOString(),
     name: (source.name + ' · ' + kit.brand.name).slice(0, 80),
-    pages: source.pages.map((page) => (preserve && page.ownTheme ? page : proof(page, kit))),
+    pages: source.pages.map((page) => {
+      if ((preserve && page.ownTheme) || (selection && !selection.has(page.id))) return page
+      const custom = selection && selection.size < source.pages.length
+      return { ...proof(page, kit), ownTheme: custom || undefined }
+    }),
   }
+}
+function PagePicker({
+  source, kit, preserve, toggle, back, start,
+}: {
+  source: Project
+  kit: Kit
+  preserve: boolean
+  toggle: (value: boolean) => void
+  back: () => void
+  start: (selection: Set<string>) => void
+}) {
+  const [selected, setSelected] = useState(() => new Set<string>())
+  const pages = useMemo(() => source.pages.map((page) => proof(page, kit)), [source, kit])
+  const eligible = source.pages.filter((page) => !preserve || !page.ownTheme)
+  const chosen = new Set(eligible.filter((page) => selected.has(page.id)).map((page) => page.id))
+  const all = chosen.size === eligible.length && eligible.length > 0
+  return (
+    <div className="bv-picker">
+      <div className="bv-picker-tools">
+        <b title={source.name}>{source.name}</b>
+        <button
+          className="bv-link"
+          disabled={!eligible.length}
+          onClick={() => setSelected(new Set(all ? [] : eligible.map((page) => page.id)))}
+        >
+          {all ? 'Clear selection' : 'Select all'}
+        </button>
+      </div>
+      {source.pages.some((page) => page.ownTheme) && (
+        <label className="bv-keep">
+          <input type="checkbox" checked={preserve} onChange={(event) => toggle(event.target.checked)} />
+          Keep pages with custom themes
+        </label>
+      )}
+      <div className="bv-picker-grid" role="group" aria-label="Pages to style">
+        {source.pages.map((page, i) => {
+          const active = chosen.has(page.id)
+          const locked = preserve && page.ownTheme
+          return (
+            <button
+              key={page.id}
+              aria-label={'Page ' + (i + 1) + (locked ? ' · protected' : '')}
+              aria-pressed={active}
+              disabled={locked}
+              onClick={() => {
+                const next = new Set(chosen)
+                if (active) next.delete(page.id)
+                else next.add(page.id)
+                setSelected(next)
+              }}
+            >
+              <span className="bv-page-proof">
+                <Preview p={active ? pages[i] : page} format={source.format} lang={source.locale} scale={0.14} />
+              </span>
+              <span>
+                <b>Page {i + 1}</b>
+                {locked ? <ShieldCheck aria-hidden /> : <i>{active && <Check aria-hidden />}</i>}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="bv-picker-foot">
+        <button className="sb" onClick={back}><ChevronLeft /> Back</button>
+        <button className="sb dark" disabled={!chosen.size} onClick={() => start(chosen)}>
+          {chosen.size ? 'Apply to ' + chosen.size + (chosen.size === 1 ? ' page' : ' pages') : 'Select pages'}
+        </button>
+      </div>
+    </div>
+  )
 }
 export function BrandView(props: Props) {
   return <BrandWorkspace key={props.workspace} {...props} />
@@ -241,6 +321,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   const [panel, tab] = useState<Panel>('Brand assets'),
     [index, select] = useState(1),
     [modal, show] = useState<Modal>(null)
+  const [pageSource, setPageSource] = useState<Project | null>(null)
   const [campaign, load] = useState<Project | null>(null),
     [problem, report] = useState(''),
     [busy, wait] = useState(false),
@@ -418,8 +499,10 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     styles[editing] = { ...font, name: font.name.trim() }
     patch({ styles, brand: { ...b, heading: systemFace(styles[0].face), font: systemFace(styles[1].face) } })
   }
-  function start(source: Project) {
-    const proj = apply(kit, source, preserve)
+  function start(source: Project, selection?: Set<string>) {
+    const proj = apply(kit, source, preserve, selection)
+    if (proj.pages.every((page, i) => page === source.pages[i]))
+      return report('All pages have custom themes. Turn off protection to include them.')
     if (proj.pages.some((pg) => (pg.layers?.length ?? 0) > 64))
       return report('Remove a layer before adding the logo to this design.')
     if (new Blob([JSON.stringify(proj)]).size > 16 * 1024 * 1024)
@@ -427,30 +510,57 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     close()
     open(proj)
   }
-  const header = (
-    <div className="sx bv-heading">
-      <button className="bv-name" onClick={rename} aria-label="Edit kit name">
-        <h1>{b.name}</h1>
-        <ChevronDown />
+  const target = (source: Project, label: string) => (
+    <div className="bv-target">
+      <button className="sb" onClick={() => start(source)}>
+        <span>{label}</span>
+        <ArrowRight />
       </button>
-      <span className="bv-badge">{sample ? 'Example kit' : dirty ? 'Unsaved' : 'My kit'}</span>
-      {spacer}
-      {dirty && (
-        <button className="sb" onClick={() => launch('theme')}>
-          Save kit
+      {source.pages.length > 1 && (
+        <button
+          className="sb"
+          aria-label={'Choose pages in ' + label}
+          onClick={() => {
+            setPageSource(source)
+            launch('pages')
+          }}
+        >
+          Choose pages
         </button>
       )}
-      <button className="sb bv-more" aria-label="Kit settings" onClick={() => launch('options')}>
-        <Ellipsis />
-      </button>
-      <button className="sb" onClick={() => launch('share')}>
-        <Share2 />
-        Share kit
-      </button>
-      <button className="sb dark" onClick={() => launch('apply')}>
-        Apply to design
-        <ChevronDown />
-      </button>
+    </div>
+  )
+  const header = (
+    <div className="sx bv-heading">
+      <div className="sx bv-id">
+        <button className="bv-name" onClick={rename} aria-label="Edit kit name">
+          <h1>{b.name}</h1>
+          <ChevronDown />
+        </button>
+        <span className="bv-badge">{sample ? 'Example kit' : dirty ? 'Unsaved' : 'My kit'}</span>
+        {spacer}
+        <button className="sb bv-more" aria-label="Kit settings" onClick={() => launch('options')}>
+          <Ellipsis />
+        </button>
+      </div>
+      <div className="sx bv-actions">
+        {dirty && (
+          <button className="sb" onClick={() => launch('theme')}>
+            Save kit
+          </button>
+        )}
+        <button className="sb bv-show" onClick={() => launch('zoom')} aria-label="Preview the kit">
+          <Eye />
+        </button>
+        <button className="sb bv-share" aria-label="Share kit" onClick={() => launch('share')}>
+          <Share2 />
+          <span>Share kit</span>
+        </button>
+        <button className="sb dark" onClick={() => launch('apply')}>
+          Apply to design
+          <ChevronDown />
+        </button>
+      </div>
     </div>
   )
   const display = (j: number) => {
@@ -473,7 +583,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
           <span
             style={{
               fontStyle: icon ? 'italic' : 'normal',
-              fontSize: icon ? 70 : 'min(68px,' + Math.max(4, Math.round(142 / kit.wordmark.length)) + 'cqw)',
+              fontSize: icon ? 'min(70px, 75cqw)' : 'min(68px,' + Math.max(4, Math.round(120 / kit.wordmark.length)) + 'cqw)',
             }}
           >
             {mark}
@@ -678,6 +788,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     theme: 'Save kit as default?',
     name: 'Brand identity',
     apply: 'Apply to a design',
+    pages: 'Choose pages',
     share: 'Share kit',
     logo: 'Logo artwork',
     colour: 'Colour details',
@@ -701,7 +812,12 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         {proofPanel}
       </div>
       {modal && (
-        <Dialog title={titles[modal]} close={close} width={modal === 'zoom' ? 700 : 520}>
+        <Dialog
+          key={modal}
+          title={titles[modal]}
+          close={close}
+          width={modal === 'zoom' || modal === 'pages' ? 700 : 520}
+        >
           <div className="bv-form">
             {modal === 'options' && (
               <>
@@ -777,20 +893,26 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             )}
             {modal === 'apply' && (
               <>
-                <p>Choose a design to open a new editable copy. The original stays in your projects.</p>
-                <label className="sx">
-                  <input type="checkbox" checked={preserve} onChange={(e) => toggle(e.target.checked)} />
-                  Keep pages with custom themes
-                </label>
-                <button className="sb" onClick={() => start(p)}>
-                  <span>Current · {p.name}</span>
-                  <ArrowRight />
-                </button>
-                <button className="sb dark" disabled={!campaign} onClick={() => campaign && start(campaign)}>
-                  Sample · Coastal Forms
-                  <ArrowRight />
-                </button>
+                <p>Open a new copy with this kit on all pages or choose individual pages. Your original stays unchanged.</p>
+                {p.pages.some((page) => page.ownTheme) && (
+                  <label className="bv-keep">
+                    <input type="checkbox" checked={preserve} onChange={(e) => toggle(e.target.checked)} />
+                    Keep pages with custom themes
+                  </label>
+                )}
+                {target(p, 'Current · ' + p.name)}
+                {campaign && target(campaign, 'Sample · Coastal Forms')}
               </>
+            )}
+            {modal === 'pages' && pageSource && (
+              <PagePicker
+                source={pageSource}
+                kit={kit}
+                preserve={preserve}
+                toggle={toggle}
+                back={() => launch('apply')}
+                start={(selection) => start(pageSource, selection)}
+              />
             )}
             {modal === 'share' && (
               <>

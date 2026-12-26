@@ -94,7 +94,7 @@ function edition(
       ink,
       paper,
       accent,
-      heading: layers.find((l) => l.field === 'title')?.face,
+      heading: layers.find((l) => l.field === 'title')?.face as typeof neutral.heading,
     }),
     edition: name.toLowerCase().replaceAll(' ', '-'),
     light,

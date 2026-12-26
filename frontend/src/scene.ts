@@ -263,7 +263,7 @@ export async function drawScene(
           left += run.width
         }
       })
-    } else c.fillRect(0, 0, w, h)
+    } else if(l.id==='wash' && l.kind==='box'){const gradient=c.createLinearGradient(0,h,0,h*.46);gradient.addColorStop(0,item.ink);gradient.addColorStop(1,item.ink+'00');c.fillStyle=gradient;c.fillRect(0,0,w,h)} else c.fillRect(0, 0, w, h)
     c.restore()
   }
 }

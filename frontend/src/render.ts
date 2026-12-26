@@ -16,6 +16,7 @@ function load(src: string) {
   return img
 }
 export const fonts = Promise.all([
+  ...["400 40px CormorantGaramond","italic 400 40px CormorantGaramond","400 40px Display","700 40px DM","400 40px DM","700 40px Narrow"].map(f=>document.fonts.load(f)),
   document.fonts.load('400 40px LiberationSerif'),
   document.fonts.load('700 40px Montserrat'),
   document.fonts.load('400 40px Montserrat'),

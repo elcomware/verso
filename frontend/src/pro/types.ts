@@ -1,0 +1,4 @@
+import type { Project } from '../model'
+export type EditorProps={motion?:()=>void,canvas?:()=>void,p:Project, i:number, select:(n:number)=>void, edit:(patch:Partial<Project>,remember?:boolean,group?:symbol)=>void, cancelEdit?:(group:symbol)=>void,save:()=>Promise<void>,undo:()=>void,redo:()=>void,canUndo:boolean,canRedo:boolean,home:()=>void,advanced:(tool?:string)=>void,exportDesign:()=>void,schedule:()=>void, windows:React.ReactNode, notify:(msg:string)=>void, media:(fn:(url:string)=>void)=>void, pro:boolean}
+export type View='create'|'landing'|'home'|'projects'|'templates'|'brand'|'media'|'planner'|'settings'|'trash'|'help'|'quick'|'info'|'packs'|'canvas'|'motion'|'advanced'
+export type Nav=(v:View)=>void

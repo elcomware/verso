@@ -53,7 +53,7 @@ const holdProject = `
  END;`
 
 func initApprovals(tx *sql.Tx) error {
-	if _, err := tx.Exec(approvalTables); err != nil {
+	if _, err := tx.Exec(approvalTables + threadTable); err != nil {
 		return err
 	}
 	var projects bool

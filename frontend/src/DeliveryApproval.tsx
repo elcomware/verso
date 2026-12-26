@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ReviewNotes, fetchThread, type CampaignPosition } from './pro/ReviewNotes'
 import { studioFetch } from './platform'
 import './deliveryApproval.css'
 
@@ -17,31 +18,78 @@ export type Approval = ApprovalSource & {
 }
 type Props = {
   item: { id: string; caption: string; alt: string; status: string; approval?: Approval }
-  refresh: () => void
+  refresh?: () => void
   fr?: boolean
+  position?: CampaignPosition
+  onApproved?: () => void
 }
 
-export function DeliveryApproval({ item, refresh, fr }: Props) {
+export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Props) {
   const [open, show] = useState(false)
   const [withdrawing, confirmWithdrawal] = useState(false)
   const [image, preview] = useState('')
   const [name, rename] = useState('')
   const [reviewed, review] = useState(false)
+  const [drafting, setDrafting] = useState(false)
+  const blocked = drafting || position?.available === false
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
+  const pending = item.status === 'awaiting'
+  const [offline, disconnected] = useState(!navigator.onLine)
+  const [stale, requireReview] = useState(!navigator.onLine)
+  const connection = useRef(0)
+  // Discard confirmation and in-flight previews on disconnect. No approval
+  // request is ever queued for background submission or automatically retried.
+  function discard() {
+    connection.current++
+    show(false)
+    review(false)
+    preview('')
+    requireReview(true)
+  }
+  useEffect(() => {
+    if (!pending) return
+    const offline = () => {
+      disconnected(true)
+      discard()
+    }
+    const online = () => {
+      disconnected(false)
+      window.dispatchEvent(new Event('studio:queuechange'))
+    }
+    window.addEventListener('offline', offline)
+    window.addEventListener('online', online)
+    return () => {
+      window.removeEventListener('offline', offline)
+      window.removeEventListener('online', online)
+    }
+  }, [pending])
   const a = item.approval
   if (!a) return null
   const t = (en: string, french: string) => (fr ? french : en)
   const url = '/api/deliveries/' + encodeURIComponent(item.id)
-  const pending = item.status === 'awaiting'
   const eligible = ['queued', 'manual'].includes(item.status)
   const audience = a.audience === 'public' ? t('Public', 'Public') : t('Limited audience', 'Public restreint')
   async function inspect() {
+    if (!a || blocked || !navigator.onLine) return
+    position?.pause()
+    const epoch = connection.current
     fail('')
     wait(true)
     review(false)
     show(true)
     try {
+      if (stale) {
+        const thread = await fetchThread({
+          delivery: item.id,
+          fingerprint: a.fingerprint,
+          revision: a.revision,
+        })
+        if (thread.status !== 'awaiting') {
+          window.dispatchEvent(new Event('studio:queuechange'))
+          throw Error()
+        }
+      }
       const r = await studioFetch(url + '/media', { cache: 'no-store' })
       if (!r.ok) throw Error()
       const { image } = await r.json()
@@ -49,6 +97,8 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
       const photo = new Image()
       photo.src = image
       await photo.decode()
+      if (epoch !== connection.current || !navigator.onLine) return
+      requireReview(false)
       preview(image)
     } catch {
       fail(t('The saved image is unavailable. Refresh the queue.', 'Image indisponible. Actualisez la file.'))
@@ -57,7 +107,12 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
     }
   }
   async function decide(action: 'approve' | 'withdraw') {
-    if (!a || busy || (action === 'approve' && (!image || !name.trim() || !reviewed))) return
+    if (
+      !a ||
+      busy ||
+      (action === 'approve' && (blocked || !image || !name.trim() || !reviewed || stale || !navigator.onLine))
+    )
+      return
     fail('')
     wait(true)
     try {
@@ -70,14 +125,21 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
         }),
       })
       const data = await r.json()
-      if (!r.ok || !(action === 'approve' ? ['queued', 'manual'] : ['held']).includes(data.status))
+      if (
+        !r.ok ||
+        data.id !== item.id ||
+        data.fingerprint !== a.fingerprint ||
+        !(action === 'approve' ? ['queued', 'manual'] : ['held']).includes(data.status)
+      )
         throw Error()
       show(false)
       confirmWithdrawal(false)
       preview('')
       review(false)
       rename('')
+      if (action === 'approve') onApproved?.()
     } catch {
+      if (action === 'approve') discard()
       fail(
         t(
           'Decision not confirmed. Check the project, schedule and queue before trying again.',
@@ -87,7 +149,7 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
     } finally {
       wait(false)
       window.dispatchEvent(new Event('studio:queuechange'))
-      refresh()
+      refresh?.()
     }
   }
   const stamp = (date: string) => new Date(date).toLocaleString(fr ? 'fr' : 'en')
@@ -114,8 +176,41 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
           {t('Review invalidated', 'Validation annulée')} · {stamp(a.invalidatedAt)}
         </span>
       )}
+      <ReviewNotes
+        delivery={item.id}
+        fingerprint={a.fingerprint}
+        revision={a.revision}
+        fr={fr}
+        position={position}
+        disabled={busy || position?.available === false}
+        drafting={(editing) => {
+          if (editing) review(false)
+          setDrafting(editing)
+        }}
+      />
+      {position && (
+        <small>
+          {t(
+            'Comments refer to the campaign. Approval covers the saved image, text, audience and destination.',
+            'Les commentaires concernent la campagne. Vous validez l’image enregistrée, le texte, le public et la destination.',
+          )}
+        </small>
+      )}
+      {pending && stale && (
+        <span role="status">
+          {offline
+            ? t(
+                'Offline. Reconnect to review and confirm this delivery.',
+                'Hors ligne. Reconnectez-vous pour vérifier et confirmer cet envoi.',
+              )
+            : t(
+                'Review the saved output again and reconfirm before approval.',
+                'Vérifiez à nouveau le contenu et confirmez votre approbation.',
+              )}
+        </span>
+      )}
       {pending && !open && (
-        <button type="button" className="sb" onClick={inspect}>
+        <button type="button" className="sb" disabled={offline || busy || blocked} onClick={inspect}>
           {t('Review saved output', 'Examiner le contenu enregistré')}
         </button>
       )}
@@ -150,7 +245,7 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
             <input
               type="checkbox"
               checked={reviewed}
-              disabled={busy || !image || !name.trim()}
+              disabled={busy || blocked || !image || !name.trim()}
               onChange={(e) => review(e.target.checked)}
             />
             {a.auto
@@ -167,7 +262,7 @@ export function DeliveryApproval({ item, refresh, fr }: Props) {
             <button
               type="button"
               className="sb dark"
-              disabled={busy || !reviewed}
+              disabled={busy || blocked || !reviewed}
               onClick={() => void decide('approve')}
             >
               {t('Approve delivery', 'Approuver l’envoi')}

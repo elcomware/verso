@@ -15,12 +15,12 @@ trap 'cleanup; rm -rf "$base"' EXIT
 export STUDIO_PORT="${STUDIO_PORT:-7891}"
 results="${STUDIO_RESULTS:-$PWD/frontend/test-results}"
 if [[ $# == 0 ]]; then
-  set -- public unified android responsive phone-paint geometry photo folders creation destinations custom-size copy-variants personal-template post-copy export-queue timing scene-clock review-comments brand-motion clip-edit clip-preview audio-mix video-editor captions film-starters artwork page-layouts glyphs brand-checks editorial collection precision pack-store campaigns pack-proofs legacy-marks pack-offers pack-recovery media-library sources guided desk carousel portable portable-offline browser-drafts access studio editor-acceptance pack-acceptance planner delivery-approval review-inbox canvas kits brand-selection window layouts accounts workflows motion-audio
+  set -- public unified android responsive phone-paint geometry photo folders creation destinations custom-size copy-variants personal-template post-copy export-queue timing scene-clock review-comments brand-motion clip-edit clip-preview audio-mix video-editor captions film-starters artwork page-layouts glyphs brand-checks editorial collection precision pack-store campaigns pack-proofs legacy-marks pack-offers pack-recovery media-library sources guided desk carousel portable portable-offline browser-drafts access studio editor-acceptance pack-acceptance planner delivery-approval review-inbox touch-approval offline-review canvas kits brand-selection window layouts accounts workflows motion-audio
 fi
 for suite in "$@"; do
   echo "Checking $suite"
   case "$suite" in
-    accounts|window|layouts|motion-audio|portable-offline) ;;
+    accounts|offline-review|window|layouts|motion-audio|portable-offline) ;;
     *)
       if curl --connect-timeout 1 --max-time 1 -s "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null; then
         echo "Port $STUDIO_PORT is already in use. Set STUDIO_PORT to an unused port." >&2

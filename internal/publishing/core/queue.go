@@ -88,6 +88,7 @@ type Channel struct {
 }
 
 type Store interface {
+	Threads
 	ForHandoff(context.Context, string, time.Time) (Snapshot, error)
 	CheckClaim(context.Context, Snapshot, time.Time) error
 	Decide(context.Context, string, string, string, time.Time) (string, error)

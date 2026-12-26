@@ -2,10 +2,12 @@
 
 ## Private source checkpoint after alpha.10
 
-**77 of 135 stories complete · 331 of 575 points.** The [board](backlog.json) records 40 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**79 of 135 stories complete · 339 of 575 points.** The [board](backlog.json) records 38 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-083 | The account pilot stopped during a phone edit. After restart, the conflicting desktop and phone documents remained independently editable. The new copy stayed local until opt-in. Three stale approval attempts returned 409. Only a fresh review released the exact offline JPEG to the manual queue. |
+| EW-078 | A touch comment at 00:08 preserved the painted page, language, time, revision and destination. The local reviewer confirmed the saved image. Reconnection required fresh confirmation and an intervening edit held the old request. Review threads remain separate from project files. |
 | EW-047 | Versioned project, revision, asset and job routes reuse the installed Go services. The editor opens version history against the authenticated workspace. Each request checks the workspace generation, account identity and availability. Only personal workspaces are enrolled. Team permissions remain in EW-048. |
 | EW-077 | Opened a due local request and used touch and keyboard to review ordered pages and captioned MP4 playback. EN/FR preview changes left the stored project unmodified. Changed source revisions held the job and removed the preview. Landscape controls stayed visible. |
 | EW-066 | Private dispatch checks the account, permission evidence, approval, consent, media, plan, scheduling and retry rules before upload and again before writing. Missing or expired host evidence leaves automatic publishing unavailable. A definite refusal can create a manual handoff without retrying an uncertain delivery. |

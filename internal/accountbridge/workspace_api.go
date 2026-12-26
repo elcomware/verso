@@ -130,6 +130,9 @@ func workspaceOperation(method string, parts []string) string {
 			return "deliveries/" + parts[1]
 		}
 		if len(parts) == 3 {
+			if (get || post) && parts[2] == "comments" {
+				return "deliveries/" + parts[1] + "/comments"
+			}
 			if get && parts[2] == "media" {
 				return "deliveries/" + parts[1] + "/media"
 			}

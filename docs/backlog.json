@@ -1259,8 +1259,9 @@
       "points": 5,
       "dependencies": "EW-058, EW-077",
       "acceptance": "Place a time-based comment and approve an exact revision. A stale offline approval requires reconfirmation on reconnection.",
-      "status": "Backlog",
-      "evidence": "No mobile comments, exact-revision approval or stale approval reconfirmation."
+      "status": "Done",
+      "evidence": "A touch comment at 00:08 preserved the painted page, language, time, revision and destination. The local reviewer confirmed the saved image. Reconnection required fresh confirmation and an intervening edit held the old request. Review threads remain separate from project files.",
+      "verification": "touch-approval.e2e.mjs, review-inbox, delivery-approval, review_notes_test.go, Go race and vet. Simulated touch, offline and reconnect with Chromium and SQLite. Includes lost acknowledgements, retries, focus, length and comment-count limits. Local reviewer names are self-declared."
     },
     {
       "id": "EW-079",
@@ -1324,8 +1325,9 @@
       "points": 3,
       "dependencies": "EW-053, EW-078, EW-082",
       "acceptance": "Reconnect a phone-edited draft, preserve both revisions on conflict and show that the old approval cannot release the new artwork.",
-      "status": "Backlog",
-      "evidence": "No phone-to-server reconciliation or stale approval prevention after an offline edit."
+      "status": "Done",
+      "evidence": "The account pilot stopped during a phone edit. After restart, the conflicting desktop and phone documents remained independently editable. The new copy stayed local until opt-in. Three stale approval attempts returned 409. Only a fresh review released the exact offline JPEG to the manual queue.",
+      "verification": "offline-review.e2e.mjs using private Go services, SQLite, 360 px phone and 1366 px desktop Chromium profiles. Simulated phone and interrupted connectivity, no live delivery."
     },
     {
       "id": "EW-084",
@@ -2212,13 +2214,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 40,
+        "Backlog": 38,
         "Active": 0,
         "Review": 9,
         "Blocked": 9,
-        "Done": 77
+        "Done": 79
       },
-      "donePoints": 331
+      "donePoints": 339
     },
     "beforeLinux": {
       "sprints": 27,

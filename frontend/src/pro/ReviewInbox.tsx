@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Inbox, Pause, Play } from 'lucide-react'
-import type { Approval } from '../DeliveryApproval'
+import { DeliveryApproval, type Approval } from '../DeliveryApproval'
 import { formatInfo, type Locale, type Project } from '../model'
 import { request } from '../project'
 import { frameClock } from '../timing'
@@ -14,6 +14,8 @@ type Row = {
   project: string
   scheduledAt: string
   status: string
+  caption: string
+  alt: string
   channel: string
   account: string
   approval?: Approval
@@ -23,6 +25,7 @@ type Entry = Row & {approval: Approval}
 export function ReviewInbox({rows, now, lang}: {rows: Row[]; now: Date; lang: Locale}) {
   const [open, show] = useState(false)
   const [selected, select] = useState<Entry>()
+  const [approved, record] = useState('')
   const fr = lang === 'fr'
   const title = fr ? 'À relire' : 'Review inbox'
   const waiting = rows.filter((r): r is Entry =>
@@ -46,7 +49,12 @@ export function ReviewInbox({rows, now, lang}: {rows: Row[]; now: Date; lang: Lo
     {open && <Dialog title={title} close={close} width={588}>
       {selected ? <>
         <button className="ri-back" onClick={() => select(undefined)}><ArrowLeft size={16}/>{fr ? 'Toutes les demandes' : 'All requests'}</button>
-        {current ? <ReadOnly key={current.approval.fingerprint} row={current} fr={fr}/>
+        {approved === selected.approval.fingerprint ? (
+          <p role="status">{fr ? 'Approbation enregistrée pour la révision locale ' : 'Approved local revision '}
+            {selected.approval.revision} · {selected.channel} · {selected.project}
+          </p>
+        ) : current ? <ReadOnly key={current.approval.fingerprint} row={current} fr={fr}
+          done={() => record(current.approval.fingerprint)} />
           : <p role="alert">{fr ? 'Cette demande a changé.' : 'This request has changed.'}</p>}
       </> : <div className="ri-requests">
         {!waiting.length && <p>{fr ? 'Aucune demande en attente.' : 'No outstanding requests.'}</p>}
@@ -63,7 +71,9 @@ export function ReviewInbox({rows, now, lang}: {rows: Row[]; now: Date; lang: Lo
   </>
 }
 
-function ReadOnly({row, fr}: {row: Entry; fr: boolean}) {
+type RequestProps = {row: Entry; fr: boolean; done: () => void}
+
+function ReadOnly({row, fr, done}: RequestProps) {
   const [doc, set] = useState<Project>()
   const [error, fail] = useState(false)
   const {projectId, revision, pageId} = row.approval
@@ -78,15 +88,19 @@ function ReadOnly({row, fr}: {row: Entry; fr: boolean}) {
   }, [projectId, revision, pageId])
   if (error) return <p role="alert">{fr ? 'Cette version est indisponible. Actualisez le planning.' : 'This version is unavailable. Refresh the planner.'}</p>
   if (!doc) return <p role="status">{fr ? 'Chargement…' : 'Loading…'}</p>
-  return <Campaign doc={doc} pageId={pageId} fr={fr}/>
+  return <Campaign doc={doc} row={row} fr={fr} done={done}/>
 }
 
-function Campaign({doc, pageId, fr}: {doc: Project; pageId: string; fr: boolean}) {
+function Campaign({doc, row, fr, done}: RequestProps & {doc: Project}) {
+  const pageId = row.approval.pageId
   const [lang, language] = useState(doc.locale)
   const [playing, play] = useState(false)
   const [error, fail] = useState('')
   const [time, seek] = useState(0)
   const target = useRef<HTMLCanvasElement>(null)
+  // A seek can finish after the next touch. Pin the image actually painted
+  // on screen, including the language it was rendered in.
+  const [painted, setPainted] = useState<{pageId:string; locale: Locale; frame:number}>()
   const touch = useRef<{x:number; y:number; id:number} | undefined>(undefined)
   const clock = useMemo(() => frameClock(doc.pages), [doc])
   const frame = Math.min(clock.frames - 1, clock.indexAt(time))
@@ -117,6 +131,7 @@ function Campaign({doc, pageId, fr}: {doc: Project; pageId: string; fr: boolean}
       dst.dataset.page = page.id
       dst.dataset.language = lang
       dst.dataset.frame = String(frame)
+      setPainted({pageId: page.id, locale: lang, frame})
       fail('')
     }
     queue.current = queue.current.then(draw).catch(e => {
@@ -159,7 +174,8 @@ function Campaign({doc, pageId, fr}: {doc: Project; pageId: string; fr: boolean}
   }
   const pageName = 'Page ' + (index+1) + ' / ' + doc.pages.length
   const label = (en:string, french:string) => fr ? french : en
-  return <section className="ri-film" aria-label={label('Campaign preview','Aperçu de la campagne')}>
+  return <>
+  <section className="ri-film" aria-label={label('Campaign preview','Aperçu de la campagne')}>
     <div className="ri-meta">
       <strong>{doc.name}</strong>
       <small>#{doc.revision} · {label('Read only','Lecture seule')}</small>
@@ -207,4 +223,25 @@ function Campaign({doc, pageId, fr}: {doc: Project; pageId: string; fr: boolean}
       <span>{displayMoment(Math.floor(time)*1000)}<small>{label('Muted','Sans son')}</small></span>
     </div>
   </section>
+  {painted && <DeliveryApproval item={row} fr={fr} onApproved={done}
+    position={{
+      available: !error,
+      locale: painted.locale,
+      pageId: painted.pageId,
+      atMs: Math.round(1000 * clock.timeAt(painted.frame)),
+      pause: () => {
+        play(false)
+        language(painted.locale)
+        seek(clock.timeAt(painted.frame))
+      },
+      jump: (ms, locale) => {
+        play(false)
+        language(locale)
+        seek(clock.nearest(ms / 1000))
+        target.current?.parentElement?.focus({preventScroll:true})
+        target.current?.scrollIntoView({block:'center'})
+      },
+    }}
+  />}
+  </>
 }

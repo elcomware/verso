@@ -1,0 +1,52 @@
+.ri-notes {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.ri-notes div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ri-notes p {
+  width: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+}
+.ri-notes label textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  resize: vertical;
+  border: 1px solid #aebfba;
+  border-radius: 6px;
+  background: white;
+  color: #202124;
+  font: inherit;
+}
+.ri-notes .sb {
+  justify-self: start;
+}
+.ss .ri-film + .delivery-approval {
+  margin-top: 14px;
+}
+.ss .delivery-approval.delivery-approval :is(button, input[type='text']) {
+  min-height: 44px;
+  max-width: 100%;
+}
+.ss .delivery-approval.delivery-approval input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+}
+.ss .delivery-approval p {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+.ss .delivery-approval label {
+  font: inherit;
+  color: inherit;
+}

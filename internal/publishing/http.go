@@ -106,6 +106,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 }
 
 func register(mux *http.ServeMux, q core.Queue) {
+	registerThreads(mux, q)
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, q.Channels(), nil)
 	})
@@ -178,7 +179,7 @@ func register(mux *http.ServeMux, q core.Queue) {
 			return
 		}
 		status, err := q.Approve(r.Context(), r.PathValue("id"), body.Fingerprint, body.Approver, body.Reviewed)
-		reply(w, map[string]string{"status": status}, err)
+		reply(w, map[string]string{"status": status, "id": r.PathValue("id"), "fingerprint": body.Fingerprint}, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/withdraw", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ Fingerprint string }
@@ -187,7 +188,7 @@ func register(mux *http.ServeMux, q core.Queue) {
 			return
 		}
 		status, err := q.Withdraw(r.Context(), r.PathValue("id"), body.Fingerprint)
-		reply(w, map[string]string{"status": status}, err)
+		reply(w, map[string]string{"status": status, "id": r.PathValue("id"), "fingerprint": body.Fingerprint}, err)
 	})
 	mux.HandleFunc("POST /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {

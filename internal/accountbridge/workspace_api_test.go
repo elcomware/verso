@@ -11,6 +11,8 @@ func TestWorkspaceAllowedActions(t *testing.T) {
 		{"GET", "projects/p/revisions/12", "project-sync/p/versions/12"},
 		{"GET", "projects/p/assets/audio/-1", "project-sources/p/audio/-1"},
 		{"POST", "jobs/id/withdraw", "deliveries/id/withdraw"},
+		{"GET", "jobs/id/comments", "deliveries/id/comments"},
+		{"POST", "jobs/id/comments", "deliveries/id/comments"},
 		{"POST", "projects/p/resolve", "project-sync/p/resolve"},
 		{"PUT", "projects/p/assets/audio/-1", ""},
 		{"POST", "projects/p/revisions/12", ""},

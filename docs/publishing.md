@@ -151,3 +151,9 @@ Use `auto: false` for manual delivery. For automatic posting, the explicit autho
 Run `go test -tags server ./internal/publishing/...`. The suite covers approval checks, exact media and text, SQLite restart, simultaneous claims, cancellation, missed times, provider receipts, rate limits and unconfirmed requests. For a live acceptance test, record the approved destination, scheduled UTC time, observed posting time and matching provider receipt. Never record app passwords or tokens.
 
 Provider references include [Mastodon accounts](https://docs.joinmastodon.org/methods/accounts/), [media](https://docs.joinmastodon.org/methods/media/), [statuses](https://docs.joinmastodon.org/methods/statuses/) and [Bluesky posts](https://docs.bsky.app/docs/advanced-guides/posts).
+
+## Review an outstanding request on a phone
+
+Open Planner → Review inbox. Choose a request, swipe to the page or play the film. Switch between English and French to check the appropriate caption. Start a comment to pause the frame on screen. Saving the comment pins the page, language and playhead position to that destination and revision. The thread stays in the local review database and is separate from comments in an editable project backup.
+
+Check the actual saved output before approving a destination. Finish or discard a comment draft first. The name entered is a local acknowledgement. Losing connectivity clears the confirmation, so reconnect and review the output again. An edit to the project holds the old request. After resolving a conflict, use **Prepare for review** on the version you intend to release. The new request has its own output and decision.

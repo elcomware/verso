@@ -10,12 +10,14 @@ The host constructs a fixed destination for the product, plan, licence quantity,
 
 ### Private merchant artwork
 
-From a private checkout on Linux, run `bash packaging/merchant-icons.sh` with ImageMagick, unzip and sha256sum installed. An optional first argument names a separate copy of the approved archive. The script checks both original 1024 px marks and writes two 300 × 300 PNGs to a new owner-only temporary directory outside the source tree. Keep the files private.
+For manual upload, open the [private merchant icons](merchant/) and use **Download raw file** on each PNG. The company mark belongs to the store and the Studio mark to the product. These files are excluded from client builds.
+
+To regenerate them from a private checkout on Linux, run `bash packaging/merchant-icons.sh` with ImageMagick, unzip and sha256sum installed. An optional first argument names a separate copy of the approved archive. The script checks both original 1024 px marks and writes two 300 × 300 PNGs to a new owner-only temporary directory outside the source tree. Keep the files private.
 
 | File | Dashboard destination |
 | --- | --- |
-| store.png | Elcomware store 24808 |
-| studio.png | Elcomware Social Studio product 51113 |
+| [Elcomware-Store-300x300.png](merchant/Elcomware-Store-300x300.png) | Elcomware store 24808 |
+| [Social-Studio-Product-300x300.png](merchant/Social-Studio-Product-300x300.png) | Elcomware Social Studio product 51113 |
 
 Preparation is local. Upload only to the corresponding settings page, check the preview before saving, then reload to verify. No app or release build runs this script.
 

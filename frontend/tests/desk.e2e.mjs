@@ -56,11 +56,32 @@ try {
   await page.getByLabel('Replace image').setInputFiles('src/photographs/facade.jpg')
   await page.waitForFunction(() => document.querySelector('.state')?.title.startsWith('Unsaved'))
   await page.getByTitle('Saved locally · Ctrl+S').waitFor()
+  await page.getByLabel('Vertical %').fill('30')
+  await page.getByLabel('Vertical %').blur()
+  await page.getByLabel('Image zoom').press('ArrowRight')
+  await page.keyboard.press('Control+s')
+  await page.getByTitle('Saved locally · Ctrl+S').waitFor()
   const doc = await api('/' + (await api(''))[0].id)
   assert.ok(doc.pages[0].layers.find((l) => l.kind === 'image').photo.startsWith('data:image/jpeg;'))
+  const layer = doc.pages[0].layers.find((l) => l.kind === 'image')
+  assert.equal(layer.cropY, 0.3)
+  assert.equal(layer.zoom, 1.01)
   await page.reload()
   await $('[data-layer=photograph]').waitFor()
   await page.screenshot({ path: out + '/changed.png' })
+  // A failed write must leave the project on screen.
+  await page.route('**/api/projects/*', (r) =>
+    r.request().method() === 'PUT'
+      ? r.fulfill({ status: 503, json: { error: 'Test write refused' } })
+      : r.continue(),
+  )
+  await page.getByLabel('Project name').fill('My unsaved project')
+  await button('Open projects').click()
+  await page.getByText('Test write refused', { exact: true }).waitFor()
+  assert.equal(await page.getByLabel('Project name').inputValue(), 'My unsaved project')
+  await page.unroute('**/api/projects/*')
+  await button('Open projects').click()
+  await $('.project-desk').waitFor()
   assert.deepEqual(errors, [])
   console.log(
     'Desk, 14 templates, mobile filters, bilingual creation, direct editing, image replacement and reopen passed.',

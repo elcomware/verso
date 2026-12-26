@@ -64,6 +64,7 @@ test('new projects are neutral and personal kit snapshots keep projects independ
     { brand: { ...neutral, logo: 'https://invalid.tld/logo.png' } },
     { background: { name: 'x', src: 'data:image/svg+xml,<svg/>' } },
     { brand: { ...neutral, font: 'remote' } },
+    { brand: { ...neutral, heading: 'unsupported' } },
   ]) {
     const doc = createProject()
     Object.assign(doc.pages[0], patch)

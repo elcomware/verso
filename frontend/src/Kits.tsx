@@ -76,6 +76,7 @@ export function BrandPanel({
   const [b, set] = useState(page.brand ?? kits.data.brand ?? neutral)
   const [loading, wait] = useState(false)
   const [all, toggle] = useState(true)
+  const [light, previewLight] = useState(false)
   const edit = (props: Partial<Brand>) => set((old) => ({ ...old, ...props }))
   async function choose(file: File) {
     wait(true)
@@ -98,6 +99,42 @@ export function BrandPanel({
       notify(message(e))
     }
   }
+  async function exportKit() {
+    try {
+      await saveBlob(
+        new Blob([JSON.stringify({ format: 'studio-brand-v1', brand: patch })], {
+          type: 'application/json',
+        }),
+        'studio-brand.json',
+      )
+    } catch (e) {
+      notify(message(e))
+    }
+  }
+  async function importKit(file: File) {
+    wait(true)
+    try {
+      if (file.size > 700000) throw Error('Choose a brand file under 700 kB.')
+      const input = JSON.parse(await file.text())
+      if (input?.format !== 'studio-brand-v1' || !validBrand(input.brand))
+        throw Error('Choose a valid Studio brand file.')
+      const { name, logo, ink, paper, accent, font, heading } = input.brand as Brand
+      if (logo) {
+        if (logo.length > 600000) throw Error('Logo is too large.')
+        const image = new Image()
+        image.src = logo
+        await image.decode()
+        if (image.naturalWidth > 640 || image.naturalHeight > 640)
+          throw Error('Choose a Studio logo up to 640 pixels.')
+      }
+      set({ name, logo, ink, paper, accent, font, heading })
+      notify('Preview loaded. Choose Apply theme or Save as default to keep it.')
+    } catch (e) {
+      notify(message(e))
+    } finally {
+      wait(false)
+    }
+  }
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
@@ -115,10 +152,21 @@ export function BrandPanel({
           <option value="classic">Classic gold</option>
         </select>
       </label>
-      <div className="brand-proof" style={{ background: b.ink, color: b.paper, fontFamily: b.font }}>
+      <div
+        className="brand-proof"
+        style={{ background: light ? b.paper : b.ink, color: light ? b.ink : b.paper, fontFamily: b.font }}
+      >
         {b.logo && <img src={b.logo} alt="Logo proof" />}
-        <strong>{b.name || 'Your name'}</strong>
-        <span style={{ color: readable(b, false) }}>Aa &nbsp; 0123456789</span>
+        <strong style={{ fontFamily: b.heading ?? b.font }}>{b.name || 'Your name'}</strong>
+        <span style={{ color: readable(b, light) }}>Aa &nbsp; 0123456789</span>
+        <button
+          type="button"
+          className="proof-toggle"
+          aria-pressed={light}
+          onClick={() => previewLight(!light)}
+        >
+          {light ? 'Dark preview' : 'Light preview'}
+        </button>
         <i style={{ background: b.accent }} />
       </div>
       <label className="field">
@@ -179,10 +227,23 @@ export function BrandPanel({
         )
       )}
       <label className="field">
-        Typeface
+        Heading font
+        <select
+          value={b.heading ?? ''}
+          onChange={(e) => edit({ heading: (e.target.value || undefined) as Brand['heading'] })}
+        >
+          <option value="">Match body</option>
+          <option>Inter</option>
+          <option>Montserrat</option>
+          <option value="LiberationSerif">Liberation Serif</option>
+        </select>
+      </label>
+      <label className="field">
+        Body font
         <select value={b.font} onChange={(e) => edit({ font: e.target.value as Brand['font'] })}>
           <option>Inter</option>
           <option>Montserrat</option>
+          <option value="LiberationSerif">Liberation Serif</option>
         </select>
       </label>
       <label className="kit-check">
@@ -212,6 +273,28 @@ export function BrandPanel({
             </button>
           </>
         )}
+      </div>
+      <div className="kit-actions">
+        <label className="lineBtn">
+          <Upload />
+          Import kit
+          <input
+            aria-label="Import brand kit"
+            hidden
+            type="file"
+            accept=".json"
+            disabled={loading}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void importKit(file)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <button className="lineBtn" disabled={!ready} onClick={() => void exportKit()}>
+          <Download />
+          Export kit
+        </button>
       </div>
     </div>
   )

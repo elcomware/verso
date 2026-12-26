@@ -13,12 +13,13 @@ import (
 // Brand and Background are page snapshots. A portable project needs no
 // reference to a user's local asset library to render the same design.
 type Brand struct {
-	Name   string `json:"name"`
-	Logo   string `json:"logo"`
-	Accent string `json:"accent"`
-	Ink    string `json:"ink"`
-	Paper  string `json:"paper"`
-	Font   string `json:"font"`
+	Name    string `json:"name"`
+	Logo    string `json:"logo"`
+	Accent  string `json:"accent"`
+	Ink     string `json:"ink"`
+	Paper   string `json:"paper"`
+	Heading string `json:"heading,omitempty"`
+	Font    string `json:"font"`
 }
 
 type Background struct {
@@ -27,8 +28,8 @@ type Background struct {
 }
 
 func (b Brand) valid() bool {
-	return validAssetName(b.Name) && (b.Font == "Inter" || b.Font == "Montserrat") &&
-		hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
+	return validAssetName(b.Name) && (b.Font == "Inter" || b.Font == "Montserrat" || b.Font == "LiberationSerif") &&
+		(b.Heading == "" || b.Heading == "Inter" || b.Heading == "Montserrat" || b.Heading == "LiberationSerif") && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
 		(b.Logo == "" || validRaster(b.Logo, "png"))
 }
 

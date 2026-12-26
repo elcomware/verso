@@ -27,7 +27,7 @@ var (
 	color     = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
 	validID   = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 	errFormat = errors.New("Provide a brand or null and a list of background packs.")
-	errBrand  = errors.New("Check the brand name, PNG logo, three hex colors and Inter or Montserrat font.")
+	errBrand  = errors.New("Check the brand name, PNG logo, three hex colors and supported typefaces.")
 	errPack   = errors.New("Use unique pack IDs and up to 20 named JPEG backgrounds per pack.")
 	errSize   = errors.New("The entire library must fit within 14 MiB.")
 )
@@ -38,12 +38,13 @@ type library struct {
 }
 
 type brand struct {
-	Name   string  `json:"name"`
-	Logo   *string `json:"logo"`
-	Accent string  `json:"accent"`
-	Ink    string  `json:"ink"`
-	Paper  string  `json:"paper"`
-	Font   string  `json:"font"`
+	Name    string  `json:"name"`
+	Logo    *string `json:"logo"`
+	Accent  string  `json:"accent"`
+	Ink     string  `json:"ink"`
+	Paper   string  `json:"paper"`
+	Heading string  `json:"heading,omitempty"`
+	Font    string  `json:"font"`
 }
 
 type pack struct {
@@ -99,8 +100,8 @@ func validate(raw []byte) ([]byte, error) {
 	if !bytes.Equal(lib.Brand, []byte("null")) {
 		var b brand
 		if !decode(lib.Brand, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
-			!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || (b.Font != "Inter" && b.Font != "Montserrat") ||
-			b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
+			!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || (b.Font != "Inter" && b.Font != "Montserrat" && b.Font != "LiberationSerif") ||
+			(b.Heading != "" && b.Heading != "Inter" && b.Heading != "Montserrat" && b.Heading != "LiberationSerif") || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
 			return nil, errBrand
 		}
 		lib.Brand, _ = json.Marshal(b)

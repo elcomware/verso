@@ -89,12 +89,21 @@ function edition(
   logoY = 0.04,
 ) {
   const page: Page = {
-    ...blankPage({ ...neutral, ink, paper, accent }),
+    ...blankPage({
+      ...neutral,
+      ink,
+      paper,
+      accent,
+      heading: layers.find((l) => l.field === 'title')?.face,
+    }),
     edition: name.toLowerCase().replaceAll(' ', '-'),
     light,
     en,
     fr,
-    layers: [...layers, { id: 'brand', kind: 'brand', name: 'Logo', x: 0.772, y: logoY, w: 0.17 }],
+    layers: [
+      ...layers.map((l) => (l.field === 'title' ? { ...l, face: undefined } : l)),
+      { id: 'brand', kind: 'brand', name: 'Logo', x: 0.772, y: logoY, w: 0.17 },
+    ],
   }
   return { name, category, page }
 }

@@ -157,7 +157,11 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       w: bw,
       h: bh,
       raw: content(p, l, lang),
-      face: l.face ?? p.brand?.font ?? (f === 'title' ? 'Montserrat' : 'Inter'),
+      face:
+        l.face ??
+        (f === 'title' ? p.brand?.heading : undefined) ??
+        p.brand?.font ??
+        (f === 'title' ? 'Montserrat' : 'Inter'),
       size,
       nominal,
       align,

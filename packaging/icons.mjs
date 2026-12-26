@@ -44,6 +44,12 @@ edit('/* End PBXNativeTarget section */', `/* End PBXNativeTarget section */
     };`)
 edit('/* Sources */,', '/* Sources */, A50000000000000000000005 /* Resources */,')
 edit('INFOPLIST_FILE = main/Info.plist;', 'INFOPLIST_FILE = main/Info.plist; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;')
+// Match the command-line host when a developer opens the generated project.
+const origin = process.env.STUDIO_ACCOUNT_URL || ''
+if (origin && (!/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._/-]*)?$/.test(origin) || origin.includes('..'))) throw Error('Invalid public account origin')
+const tags = process.env.STUDIO_COMMERCIAL === 'true' ? 'production,ios,commercial' : 'production,ios'
+const link = origin ? ' -ldflags=-X=main.accountURL=' + origin : ''
+edit('go build -buildmode=c-archive', 'go build -tags=' + tags + link + ' -buildmode=c-archive')
 writeFileSync(project, src)
 
 // Use the same privacy descriptions and product identity as the CLI bundle.

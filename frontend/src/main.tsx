@@ -194,19 +194,21 @@ function Studio() {
   const selectTool = (t: Tool) => {
     if (t !== 'Layers') editor.reset()
     focus(false)
-    choose(t)
-    open(true)
     if (t === 'Projects') {
       animate(false)
       open(false)
-      desk(true)
-      void refresh()
+      void refresh(true)
+      return
     }
+    choose(t)
+    open(true)
   }
-  const refresh = async () => {
+  const refresh = async (leaveEditor = false) => {
     try {
       await save()
-      library(await request<Summary[]>(''))
+      const entries = await request<Summary[]>('')
+      library(entries)
+      if (leaveEditor) desk(true)
     } catch (e) {
       notify(errMsg(e))
     }

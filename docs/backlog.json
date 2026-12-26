@@ -2184,5 +2184,158 @@
       "record": "docs/linux-acceptance.md",
       "zipSHA256": "150a0f0ae50c3a276f877bfce562ae4b7871cdf08933e1dfcc786d4dd1c9ed53"
     }
+  },
+  "proSprint": {
+    "date": "2026-12-26",
+    "goal": "Turn the seven approved designs into a working Linux and web edition with editable projects, guided creation and reusable images.",
+    "referenceScreens": [
+      "01-Landing.png",
+      "02-Home.png",
+      "03-Templates.png",
+      "04-Canvas.png",
+      "05-Motion.png",
+      "06-Brand-Kit.png",
+      "07-Planner.png"
+    ],
+    "supplementalMockups": [
+      "Projects.png",
+      "Media.png",
+      "Settings.png",
+      "Create-New.png",
+      "Quick-Create.png",
+      "Infographics.png",
+      "Industry-Packs.png",
+      "Account.png",
+      "Collections.png",
+      "Confirm.png",
+      "Export.png",
+      "Help.png",
+      "Import.png",
+      "Notes.png",
+      "Plans.png",
+      "Preview.png",
+      "Publish.png",
+      "Search.png",
+      "Stock.png",
+      "Trash.png"
+    ],
+    "createNew": {
+      "starters": [
+        "Blank",
+        "Genogram",
+        "Flowchart",
+        "Org Chart",
+        "Mind Map",
+        "Brainstorming",
+        "Kanban",
+        "Gantt Chart",
+        "Monthly Timeline",
+        "SWOT Analysis"
+      ],
+      "additional": [
+        "Infographic",
+        "Carousel"
+      ],
+      "categories": [
+        "Popular",
+        "Operations & Process",
+        "People & Org",
+        "IT & Cloud",
+        "Risk & Compliance",
+        "Clinical & Care",
+        "Strategy & Planning",
+        "Projects & Ideation"
+      ]
+    },
+    "stories": [
+      {
+        "id": "UX-01",
+        "title": "Design references",
+        "status": "Done",
+        "acceptance": "Restore seven approved screens and render the 20 supporting views and dialogs before building each feature.",
+        "evidence": "Seven 3200 × 2000 originals and 20 supplemental PNGs inventoried. See design-input.md for the design study.",
+        "verification": "Counted the PNG files in the reference, supporting view, guided creation and dialog sets."
+      },
+      {
+        "id": "UX-02",
+        "title": "Public landing page",
+        "status": "Review",
+        "acceptance": "Check the tour, navigation, keyboard access and editable campaign against 01-Landing at 1600 × 1000 and on mobile.",
+        "evidence": "Desktop and mobile navigation, tour scrubbing and round-trip import of 14 designs passed. Visual review remains open."
+      },
+      {
+        "id": "UX-03",
+        "title": "Home and templates",
+        "status": "Active",
+        "acceptance": "Find a template, favourite it, import artwork and save a project. Reopen it after restart and compare with 02-Home and 03-Templates.",
+        "evidence": "Home, projects, templates and media views are in development. Verify saved state in the packaged app."
+      },
+      {
+        "id": "UX-04",
+        "title": "Canvas and carousels",
+        "status": "Active",
+        "acceptance": "Select and move layers, edit text in place, reorder pages, undo changes and export a carousel. Compare with 04-Canvas.",
+        "evidence": "CanvasView is implemented. Verify the editing sequence and every exported page in the integrated app."
+      },
+      {
+        "id": "UX-05",
+        "title": "Motion editor",
+        "status": "Active",
+        "acceptance": "Trim a clip, edit titles, adjust audio and compare timing, sound and output with the 05-Motion preview.",
+        "evidence": "MotionView and timeline controls are present. Export and playback checks remain open."
+      },
+      {
+        "id": "UX-06",
+        "title": "Reusable brand kits",
+        "status": "Active",
+        "acceptance": "Apply a logo, colours and type to selected pages. Check the result against 06-Brand-Kit and verify neutral defaults in blank projects.",
+        "evidence": "BrandView is present. Verify that changes persist after restart and leave unselected pages intact."
+      },
+      {
+        "id": "UX-07",
+        "title": "Planner and reminders",
+        "status": "Review",
+        "acceptance": "Compare 07-Planner, preview by channel, switch dates and filters, reschedule, cancel and confirm a manual handoff. Require approval before posting.",
+        "evidence": "Isolated browser checks passed for date views, filtering and reminder actions with simulated data. No live posts sent."
+      },
+      {
+        "id": "UX-08",
+        "title": "Guided creation and packs",
+        "status": "Active",
+        "acceptance": "Try 10 starters, 8 categories, Infographic and Carousel. Turn steps into editable procedures and workflows. Filter packs by industry and speciality.",
+        "evidence": "Create New and guided layouts are in development. Check the admissions example in design-input.md, including edits, order and saved content."
+      },
+      {
+        "id": "UX-09",
+        "title": "Stock image imports",
+        "status": "Review",
+        "acceptance": "Search by licence and orientation. Check credit, import an offline copy and handle unavailable providers. Verify credits after reopening.",
+        "evidence": "Go race tests and isolated picker checks passed. Openverse returned a live 1024 × 768 CC BY image. Other providers used fixtures."
+      },
+      {
+        "id": "UX-10",
+        "title": "Shared subscription access",
+        "status": "Blocked",
+        "acceptance": "Check Free, Starter and Pro pack access on desktop, web and mobile with one account. Confirm access after downgrade.",
+        "evidence": "Starter requires an approved provider plan and entitlement mapping. Live billing and cross-client access remain unverified."
+      },
+      {
+        "id": "UX-11",
+        "title": "Linux and web acceptance",
+        "status": "Active",
+        "acceptance": "Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences.",
+        "evidence": "Integrated checks, Linux package verification and visual approval remain open. Track each result separately from the previous alpha."
+      }
+    ],
+    "summary": {
+      "stories": 11,
+      "byStatus": {
+        "Backlog": 0,
+        "Active": 6,
+        "Review": 3,
+        "Blocked": 1,
+        "Done": 1
+      }
+    }
   }
 }

@@ -1,4 +1,4 @@
-"""Refresh or verify sprint totals, backlog statuses and existing formula caches."""
+"""Sync the backlog workbook and Pro sprint report from backlog.json, or verify with --check."""
 from collections import Counter
 from pathlib import Path
 import json
@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 docs = Path(__file__).resolve().parents[1] / 'docs'
 book = docs / 'Elcomware-Social-Studio-Backlog.xlsx'
 plan = docs / 'backlog.json'
+report = docs / 'pro-sprint.md'
 data = json.loads(plan.read_text())
 stories = data['stories']
 index = {s['id']: s for s in stories}
@@ -37,6 +38,60 @@ if check:
     assert data['audit']['current'] == total
 data['audit']['current'] = total
 print(total)
+
+
+# The follow-up sprint has independent review evidence and no point estimates.
+# Do not fold it into the 135-story audit or its historic Linux test record.
+pro = data['proSprint']
+ux = pro['stories']
+create = pro['createNew']
+fields = ['id', 'title', 'status', 'acceptance', 'evidence']
+assert [s['id'] for s in ux] == [f'UX-{n:02}' for n in range(1, 12)]
+for story in ux:
+    assert story['status'] in states and all(story[k].strip() for k in fields), story['id']
+    if story['status'] == 'Done':
+        assert story.get('verification', '').strip(), story['id']
+for items, size in [(pro['referenceScreens'], 7), (pro['supplementalMockups'], 20),
+                    (create['starters'], 10), (create['additional'], 2), (create['categories'], 8)]:
+    assert len(items) == len(set(items)) == size and all(i.strip() for i in items)
+counts = Counter(s['status'] for s in ux)
+summary = dict(stories=len(ux), byStatus={state: counts[state] for state in states})
+if check:
+    assert pro['summary'] == summary, 'Outdated Pro sprint summary'
+pro['summary'] = summary
+print('Pro sprint', summary)
+
+
+def sprint_report():
+    def row(items):
+        return '| ' + ' | '.join(v.replace('|', r'\|').replace('\n', ' ') for v in items) + ' |'
+
+    lines = [
+        f"# Public edition sprint · {pro['date']}", '', pro['goal'], '',
+        'These checks extend the [135-story baseline](scrum-audit.md). '
+        'Product review and engineering checks are separate. Linux x64 is the test package for this sprint.', '',
+        row(['Story', 'Deliverable', 'State', 'Acceptance criteria', 'Evidence and remaining checks']),
+        row(['---'] * len(fields)),
+        *(row([s[k] for k in fields]) for s in ux), '',
+        '## Create New', '',
+        row(['Group', 'Options']), row(['---', '---']),
+        row(['10 starters', ', '.join(create['starters'])]),
+        row(['Additional formats', ', '.join(create['additional'])]),
+        row(['8 categories', ', '.join(create['categories'])]), '',
+        '## Design references', '',
+        'The original artwork uses two generated photo sheets made for this project. '
+        'The other local photographs are from the existing gallery. Font licence files are distributed with '
+        'the local fonts. No user branding belongs on a new blank document.', '',
+        'See the [design study](design-input.md) and [image provider tests](online-media.md). '
+        'Update `proSprint` in [backlog.json](backlog.json), '
+        'run `python3 packaging/scrum.py` to refresh this report and the workbook, '
+        'then run `python3 packaging/scrum.py --check`.', ''
+    ]
+    return '\n'.join(lines)
+
+
+if check:
+    assert report.read_text() == sprint_report(), 'Outdated pro-sprint.md'
 
 
 def sync(name, raw):
@@ -74,11 +129,28 @@ def sync(name, raw):
                 put(f'{col}{n}', index[key][field])
     if name in ('sheet4','sheet5','sheet6'):
         put('B2',value('B2').split(' for 1.0.0-')[0]+' for '+data['edition'])
+    if name == 'sheet7':
+        put('B3', f"Pro sprint   /   {pro['date']}   /   Linux x64 and web")
+        put('B5', pro['goal'] + '   See docs/pro-sprint.md.')
+        for n, story in enumerate(ux, 8):
+            for col, field in zip('BCDEF', fields):
+                put(f'{col}{n}', story[field])
+        for col, state in zip('BCDEF', states):
+            put(f'{col}20', state)
+            ref = f'{col}21'
+            formula = cells[ref].findtext(f'{{{ns}}}f')
+            assert formula == f'COUNTIF($D$8:$D$18,{col}20)', (name, ref, formula)
+            put(ref, counts[state])
+        for n, key in enumerate(('starters', 'additional', 'categories'), 24):
+            put(f'C{n}', ' · '.join(create[key]))
     return ET.tostring(tree,encoding='utf-8',xml_declaration=True)
 
 
 tmp = book.with_suffix('.tmp')
 with zipfile.ZipFile(book) as source:
+    workbook = ET.fromstring(source.read('xl/workbook.xml'))
+    assert workbook.find(f".//{{{ns}}}sheet[@name='Pro sprint'][@sheetId='7']") is not None
+    assert 'xl/worksheets/sheet7.xml' in source.namelist()
     files = [(i,source.read(i)) for i in source.infolist()]
 for n,(entry,raw) in enumerate(files):
     if entry.filename.startswith('xl/worksheets/sheet') and entry.filename.endswith('.xml'):
@@ -89,4 +161,5 @@ if not check:
             output.writestr(entry,raw)
     tmp.replace(book)
     plan.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
+    report.write_text(sprint_report())
 

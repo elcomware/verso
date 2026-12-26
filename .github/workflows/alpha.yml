@@ -3,6 +3,7 @@ name: Test and package Social Studio
 on:
   push:
     branches: [main]
+    paths-ignore: ["README.md", "docs/*.md", "docs/*.pdf", "docs/*.xlsx", "docs/backlog.json"]
     tags: ['v*']
   pull_request:
   workflow_dispatch:

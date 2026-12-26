@@ -76,3 +76,13 @@ func TestWailsBridge(t *testing.T) {
 		t.Fatalf("exported %q (%v)", b, err)
 	}
 }
+
+func TestDesktopUsesStudioFrameOnly(t *testing.T) {
+	d, m := windowOptions(false), windowOptions(true)
+	if !d.Frameless || d.URL != "/?host=desktop" || d.DisableResize || d.MinWidth < 800 {
+		t.Fatalf("desktop window options %+v", d)
+	}
+	if m.Frameless || m.URL != "/" || m.MinWidth != 0 {
+		t.Fatal("desktop controls leaked into mobile")
+	}
+}

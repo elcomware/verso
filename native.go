@@ -13,9 +13,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 
 	"github.com/elcomware/social-studio/internal/adapters/native"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 //go:embed packaging/icon.png
@@ -26,6 +28,7 @@ var icon []byte
 type Bridge struct {
 	api    http.Handler
 	output native.Exporter
+	guard  atomic.Bool
 }
 
 func (b *Bridge) Request(ctx context.Context, method, path, body string, headers map[string]string) (native.Reply, error) {
@@ -35,6 +38,22 @@ func (b *Bridge) Begin(name string, size int64) (bool, error) { return b.output.
 func (b *Bridge) Append(offset int64, chunk string) error     { return b.output.Append(offset, chunk) }
 func (b *Bridge) Finish() (string, error)                     { return b.output.Finish() }
 func (b *Bridge) Abort()                                      { b.output.Abort() }
+
+// The webview arms this hook only after its save handler is listening.
+func (b *Bridge) SetCloseGuard(active bool) { b.guard.Store(active) }
+
+func windowOptions(mobile bool) application.WebviewWindowOptions {
+	o := application.WebviewWindowOptions{
+		Title: "Elcomware Social Studio", URL: "/", Width: 1380, Height: 900,
+		BackgroundColour: application.NewRGB(19, 27, 40),
+	}
+	if !mobile {
+		o.URL = "/?host=desktop"
+		o.Frameless = true
+		o.MinWidth, o.MinHeight = 820, 530
+	}
+	return o
+}
 
 const phone = runtime.GOOS == "android" || runtime.GOOS == "ios"
 
@@ -87,10 +106,15 @@ func main() {
 		IOS:                         application.IOSOptions{DisableBounce: true, EnableInlineMediaPlayback: true, DisableLinkPreview: true},
 		DisableDefaultSignalHandler: phone,
 	})
-	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "Elcomware Social Studio", URL: "/", Width: 1380, Height: 900,
-		BackgroundColour: application.NewRGB(15, 19, 27),
-	})
+	window := app.Window.NewWithOptions(windowOptions(phone))
+	if !phone {
+		window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+			if bridge.guard.Load() {
+				e.Cancel()
+				window.EmitEvent("studio:request-close")
+			}
+		})
+	}
 	if phone {
 		bridge.output.Choose = native.ShareFolder(dir)
 		bridge.output.Share = shareFile

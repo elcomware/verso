@@ -1,3 +1,5 @@
+import WindowControls from './WindowControls'
+import {desktop,desktopWindow} from './platform'
 import {createRoot} from 'react-dom/client'
 import React,{useEffect,useRef,useState} from 'react'
 import {LayoutTemplate,Layers3,FolderOpen,Type,ImagePlus,Check,Undo2,Redo2,ChevronDown,CopyPlus,Trash2,Plus,FileDown,CalendarClock,Upload,Download,ArrowLeft,ArrowRight,Monitor,Smartphone,Square,Play,Pause,X,CheckCircle2,Save,FilePlus2,Sun,Moon,AlignLeft,AlignCenter,Copy,Maximize,Minimize,Languages,MessageCircle,LoaderCircle,AlertCircle} from 'lucide-react'
@@ -104,13 +106,14 @@ function Studio(){
  }
  if(!ready)return <div className="boot">Opening Elcomware Social Studio…</div>
  return <main className={full?'studio focus':'studio'}>
-  <header className="top">
+  <header className={desktop?'top native':'top'}>
    <button className="identity" onClick={()=>selectTool('Projects')} title="Open projects"><img src="/assets/ew.png" alt="Elcomware"/><b>Social Studio</b></button>
    <input className="projectTitle" aria-label="Project name" value={p.name} onBlur={()=>{if(!p.name.trim())edit({name:'Untitled post'})}} onChange={e=>edit({name:e.target.value.slice(0,85)})}/>
    <button title={status+' · Ctrl+S'} className={status.startsWith('Save failed')?'state bad':'state'} onClick={()=>void save().then(()=>notify('Saved locally')).catch(e=>notify(errMsg(e)))}>{status==='Saved locally'?<CheckCircle2/>:<Save/>}<span>{status}</span></button>
    <div className="grow"/><button className="undo" title="Undo" disabled={!canUndo} onClick={undo}><Undo2/></button><button className="undo" title="Redo" disabled={!canRedo} onClick={redo}><Redo2/></button>
    <button className="schedule" aria-label="Schedule" onClick={()=>show('planner')}><CalendarClock/><span>Schedule</span></button>
    <button className="gold" onClick={()=>{warn('');show('export')}}><Download/>Export</button>
+   {desktop&&<WindowControls host={desktopWindow} save={save} busy={!!busy} warn={notify}/>}
   </header>
   <nav>{tools.map(([name,Icon])=><button key={name} title={name} className={tool===name?'current':''} onClick={()=>selectTool(name)}><Icon/>{name}</button>)}</nav>
   <aside className={'left '+(drawer?'visible':'')}><div className="section"><h2>{tool}</h2><button aria-label="Close tools" className="mobile" onClick={()=>open(false)}><X/></button></div>{panel()}</aside>

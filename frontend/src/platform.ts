@@ -60,3 +60,37 @@ export async function saveBlob(blob: Blob, filename: string): Promise<Handoff> {
     throw error
   }
 }
+
+export const desktop = native && new URLSearchParams(location.search).get('host') === 'desktop'
+
+export interface WindowPort {
+  minimise(): Promise<void>
+  toggle(): Promise<void>
+  maximised(): Promise<boolean>
+  listen(close: () => void): Promise<() => void>
+  close(): Promise<void>
+}
+
+async function currentWindow() {
+  if (!runtime || !desktop) throw Error('The desktop window is unavailable.')
+  return (await runtime).Window
+}
+
+export const desktopWindow: WindowPort = {
+  minimise: async () => (await currentWindow()).Minimise(),
+  toggle: async () => (await currentWindow()).ToggleMaximise(),
+  maximised: async () => (await currentWindow()).IsMaximised(),
+  async listen(close) {
+    if (!runtime || !desktop) return () => {}
+    const off = (await runtime).Events.On('studio:request-close', close)
+    try { await invoke('SetCloseGuard', true) } catch (error) { off(); throw error }
+    return off
+  },
+  async close() {
+    const win = await currentWindow()
+    await invoke('SetCloseGuard', false)
+    try { await win.Close() }
+    catch (error) { await invoke('SetCloseGuard', true); throw error }
+  }
+}
+

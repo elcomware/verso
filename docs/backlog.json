@@ -15,6 +15,20 @@
       "gate": "Release each tested target with its build ID and repeatable evidence. Keep untested targets pending. Block a build that loses edits or misrenders."
     },
     {
+      "id": "S02A",
+      "phase": "Canvas",
+      "goal": "Edit text directly with contextual tools",
+      "demo": "Open an older project, select a headline, edit one French word on the canvas, undo it and return to English without changing its copy.",
+      "gate": "Check selection, caret, keyboard focus and toolbar visibility. Reopen an older and a new project. Demonstrate equivalent actions without a pointer."
+    },
+    {
+      "id": "S02B",
+      "phase": "Canvas",
+      "goal": "Compose with layers and restrained artwork",
+      "demo": "Style one word, layer a photo, line and text on an Elcomware background, then reopen and compare a PNG, PDF and motion frame.",
+      "gate": "Check both languages, overlap, locks, undo and export parity. Record screenshots, timing, device results and design review before closing."
+    },
+    {
       "id": "S03",
       "phase": "Studio",
       "goal": "Give creators precise layout and media tools",
@@ -137,7 +151,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "None",
-      "acceptance": "Record time and files for a tip, carousel and clip. Specify the pure Go use cases, input ports and storage, media and export interfaces."
+      "acceptance": "Record time and files for a tip, carousel and clip. Specify the pure Go use cases, input ports and storage, media and export interfaces.",
+      "status": "Active",
+      "evidence": "The specification and Go ports describe the architecture. Timed tip, carousel and clip trials are missing."
     },
     {
       "id": "EW-002",
@@ -148,7 +164,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "None",
-      "acceptance": "Record 89 files, 16 bitmap-backed SVGs, missing fonts and tagline options. Check the original ZIP, specification and workbook in docs."
+      "acceptance": "Record 89 files, 16 bitmap-backed SVGs, missing fonts and tagline options. Check the original ZIP, specification and workbook in docs.",
+      "status": "Review",
+      "evidence": "The original archive, specification and workbook are present. The specification inventories 89 files, 16 raster-backed SVGs, missing fonts and tagline choices. Await owner confirmation."
     },
     {
       "id": "EW-003",
@@ -159,7 +177,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-001",
-      "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets."
+      "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets.",
+      "status": "Active",
+      "evidence": "The frameless Wails shell, React controls, host simulation and build workflow exist. Record real window behaviour and all six target builds."
     },
     {
       "id": "EW-004",
@@ -170,7 +190,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-002, EW-003",
-      "acceptance": "Render EN and FR at 1080 × 1350 in React and TypeScript. Check text and fallback rendering via shared Go use cases on web, desktop, Android and iOS."
+      "acceptance": "Render EN and FR at 1080 × 1350 in React and TypeScript. Check text and fallback rendering via shared Go use cases on web, desktop, Android and iOS.",
+      "status": "Active",
+      "evidence": "Chromium exercises portrait layouts in both languages. Verify installed fonts, fallback and output on the remaining targets."
     },
     {
       "id": "EW-005",
@@ -181,7 +203,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-003",
-      "acceptance": "Stream 150 portrait frames at 30 fps through the encoder port. Record time, peak memory, dropped frames and licensing questions. Confirm cancellation."
+      "acceptance": "Stream 150 portrait frames at 30 fps through the encoder port. Record time, peak memory, dropped frames and licensing questions. Confirm cancellation.",
+      "status": "Active",
+      "evidence": "A silent browser MP4 demonstrates encoding. Measure the 150-frame desktop port, resources, dropped frames and cancellation."
     },
     {
       "id": "EW-006",
@@ -192,7 +216,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-001, EW-003, EW-004",
-      "acceptance": "Round-trip a versioned project using fake storage. Reject unknown schemas. CI blocks Wails, HTTP, SQL and platform imports in domain and use cases."
+      "acceptance": "Round-trip a versioned project using fake storage. Reject unknown schemas. CI blocks Wails, HTTP, SQL and platform imports in domain and use cases.",
+      "status": "Active",
+      "evidence": "architecture_test.go checks import boundaries. The model checks versions. Add the specified fake-store round trip and confirm the CI run."
     },
     {
       "id": "EW-007",
@@ -203,7 +229,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-006",
-      "acceptance": "Test interrupted SQLite saves and reopen the last valid revision. Desktop close warns about pending posts. Cancelling keeps edits and the queue intact."
+      "acceptance": "Test interrupted SQLite saves and reopen the last valid revision. Desktop close warns about pending posts. Cancelling keeps edits and the queue intact.",
+      "status": "Active",
+      "evidence": "SQLite reopen and simulated pending-close tests exist. Exercise interrupted writes, cancelled close and durable queue recovery together."
     },
     {
       "id": "EW-008",
@@ -214,7 +242,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-002",
-      "acceptance": "Select a no-tagline mark, approved font files and licence records. Set colour roles and size rules. Label raster-only sources with safe limits."
+      "acceptance": "Select a no-tagline mark, approved font files and licence records. Set colour roles and size rules. Label raster-only sources with safe limits.",
+      "status": "Active",
+      "evidence": "The mark, palette and two licensed font families ship locally. Record kit approval, minimum sizes and raster limits."
     },
     {
       "id": "EW-009",
@@ -225,7 +255,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-006, EW-007, EW-008",
-      "acceptance": "Replace title, subtitle, CTA and image. Undo, redo, save by button or Ctrl+S and reopen with layout, locale and logo intact. Test touch and keyboard."
+      "acceptance": "Replace title, subtitle, CTA and image. Undo, redo, save by button or Ctrl+S and reopen with layout, locale and logo intact. Test touch and keyboard.",
+      "status": "Active",
+      "evidence": "The editor supports bilingual copy, photos, undo, save and reload. Verify all fields and shortcuts with touch and keyboard on each target."
     },
     {
       "id": "EW-010",
@@ -236,7 +268,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-003, EW-009",
-      "acceptance": "Check a clean 1080 × 1350 PNG. Simulate one image to Facebook Pages, LinkedIn, Mastodon and Bluesky. Verify consent, timing, cancellation and fallback."
+      "acceptance": "Check a clean 1080 × 1350 PNG. Simulate one image to Facebook Pages, LinkedIn, Mastodon and Bluesky. Verify consent, timing, cancellation and fallback.",
+      "status": "Active",
+      "evidence": "Chromium exports a portrait PNG. Four local provider fixtures exercise immediate uploads. Run scheduled, cancelled, no-consent and mixed outcomes per adapter."
     },
     {
       "id": "EW-011",
@@ -247,7 +281,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-009",
-      "acceptance": "Move, rotate, align, distribute, lock and group objects. Keyboard nudging and numeric position fields agree after undo and redo."
+      "acceptance": "Move, rotate, align, distribute, lock and group objects. Keyboard nudging and numeric position fields agree after undo and redo.",
+      "status": "Backlog",
+      "evidence": "The page-level copy offset cannot demonstrate independent transforms, grouping or numeric and keyboard parity."
     },
     {
       "id": "EW-012",
@@ -258,7 +294,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-009",
-      "acceptance": "Set size, tracking, weight, spacing and alignment. EN and FR labels switch without losing text. Warn on missing glyphs and overset text."
+      "acceptance": "Set size, tracking, weight, spacing and alignment. EN and FR labels switch without losing text. Warn on missing glyphs and overset text.",
+      "status": "Active",
+      "evidence": "Size, alignment, overflow and separate EN/FR fields exist. Complete tracking, line spacing, weight and missing-glyph warnings."
     },
     {
       "id": "EW-013",
@@ -269,7 +307,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-007",
-      "acceptance": "Import PNG, JPEG, WebP and sanitised SVG, tag and search by rights and source, deduplicate copies, and relink a missing original."
+      "acceptance": "Import PNG, JPEG, WebP and sanitised SVG, tag and search by rights and source, deduplicate copies, and relink a missing original.",
+      "status": "Active",
+      "evidence": "Page photos support raster imports. Add safe SVG handling, source and rights records, search, deduplication and relinking."
     },
     {
       "id": "EW-014",
@@ -280,7 +320,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-011, EW-013",
-      "acceptance": "Fit, fill, mask, pan, flip and set a focal point. Reset restores the original. A low-resolution crop raises a warning."
+      "acceptance": "Fit, fill, mask, pan, flip and set a focal point. Reset restores the original. A low-resolution crop raises a warning.",
+      "status": "Backlog",
+      "evidence": "Automatic background fitting lacks manual crop, mask, focal point, reset and effective-resolution checks."
     },
     {
       "id": "EW-015",
@@ -291,7 +333,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-008, EW-012",
-      "acceptance": "Catch a mark under 16 px, a lockup under 140 px and a gap below 25% of visible mark height. Flag low contrast and supply a correction."
+      "acceptance": "Catch a mark under 16 px, a lockup under 140 px and a gap below 25% of visible mark height. Flag low contrast and supply a correction.",
+      "status": "Backlog",
+      "evidence": "Text-fit checks do not cover logo size, clearance or contrast correction."
     },
     {
       "id": "EW-016",
@@ -302,7 +346,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-001, EW-008",
-      "acceptance": "Document purpose, focal area, copy zone and prohibited uses for each family. Supply editable shapes, masks and one reference per family."
+      "acceptance": "Document purpose, focal area, copy zone and prohibited uses for each family. Supply editable shapes, masks and one reference per family.",
+      "status": "Active",
+      "evidence": "The renderer has named procedural designs. Supply editable masks, copy zones, usage rules and approved references for each family."
     },
     {
       "id": "EW-017",
@@ -313,7 +359,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-011, EW-016",
-      "acceptance": "Change geometry, colour role, scale, intensity, anchor and seed. A saved seed reproduces the same layers after restart and export."
+      "acceptance": "Change geometry, colour role, scale, intensity, anchor and seed. A saved seed reproduces the same layers after restart and export.",
+      "status": "Active",
+      "evidence": "Saved pattern, tone and scale control repeatable renders. Add geometry, intensity, anchor and seed controls with restart tests."
     },
     {
       "id": "EW-018",
@@ -324,7 +372,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-015, EW-017",
-      "acceptance": "Move or fade decoration behind copy. A photo overlay and a contrast warning respond to the final crop. Preserve any deliberate per-size override."
+      "acceptance": "Move or fade decoration behind copy. A photo overlay and a contrast warning respond to the final crop. Preserve any deliberate per-size override.",
+      "status": "Active",
+      "evidence": "A photo overlay exists. Add crop-aware contrast, copy avoidance and saved per-format overrides."
     },
     {
       "id": "EW-019",
@@ -335,7 +385,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-016, EW-017",
-      "acceptance": "Ship two layouts each for educational tips, founder notes, announcements and service spotlights. Each offers light and dark previews."
+      "acceptance": "Ship two layouts each for educational tips, founder notes, announcements and service spotlights. Each offers light and dark previews.",
+      "status": "Active",
+      "evidence": "Six starter templates exist. Confirm eight distinct layouts across all four categories and previews in both tones."
     },
     {
       "id": "EW-020",
@@ -346,7 +398,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-018, EW-019",
-      "acceptance": "Render 24 options across four ratios and two languages. Inspect 192 proofs for clipping and contrast, then compare selected samples on all targets."
+      "acceptance": "Render 24 options across four ratios and two languages. Inspect 192 proofs for clipping and contrast, then compare selected samples on all targets.",
+      "status": "Active",
+      "evidence": "Existing layout sweeps cover shorter starter examples. Produce all 192 family, composition, tone, ratio and language proofs and review on devices."
     },
     {
       "id": "EW-021",
@@ -357,7 +411,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-012, EW-018",
-      "acceptance": "Changing a master headline updates two linked sizes. A local French edit survives. Resetting its override restores the linked value."
+      "acceptance": "Changing a master headline updates two linked sizes. A local French edit survives. Resetting its override restores the linked value.",
+      "status": "Backlog",
+      "evidence": "No linked campaign master or locale-specific size overrides with reset."
     },
     {
       "id": "EW-022",
@@ -368,7 +424,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-015",
-      "acceptance": "Store channel, placement, route, dimensions, safe zones, source and check date. An expired rule shows a warning and a custom size remains possible."
+      "acceptance": "Store channel, placement, route, dimensions, safe zones, source and check date. An expired rule shows a warning and a custom size remains possible.",
+      "status": "Active",
+      "evidence": "Seven fixed presets are present. Add placement metadata, dated rule sources, expiry, safe zones and custom dimensions."
     },
     {
       "id": "EW-023",
@@ -379,7 +437,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-019, EW-021",
-      "acceptance": "Create cover, body and closing pages, duplicate, drag to reorder and renumber five pages. Global edits respect page overrides."
+      "acceptance": "Create cover, body and closing pages, duplicate, drag to reorder and renumber five pages. Global edits respect page overrides.",
+      "status": "Active",
+      "evidence": "Duplicate and reorder controls work at page level. Add drag ordering and inheritance with local overrides for a five-page set."
     },
     {
       "id": "EW-024",
@@ -390,7 +450,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-010, EW-023",
-      "acceptance": "Inspect a five-page PDF and reopen a ZIP with 01–05 JPEGs, PNGs, caption text, alt text and manifest. Check image dimensions, size and order."
+      "acceptance": "Inspect a five-page PDF and reopen a ZIP with 01–05 JPEGs, PNGs, caption text, alt text and manifest. Check image dimensions, size and order.",
+      "status": "Active",
+      "evidence": "Two-page PDF and ZIP exports are evidenced. Inspect a five-page set with both image types, captions, alt text and a manifest."
     },
     {
       "id": "EW-025",
@@ -401,7 +463,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-024",
-      "acceptance": "Queue three sizes, cancel one and retry one failed job without duplicates. WebP is available for web use and marked where a channel needs JPEG."
+      "acceptance": "Queue three sizes, cancel one and retry one failed job without duplicates. WebP is available for web use and marked where a channel needs JPEG.",
+      "status": "Active",
+      "evidence": "WebP export exists. Add three-size jobs, cancellation, isolated retry and channel guidance."
     },
     {
       "id": "EW-026",
@@ -412,7 +476,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-021, EW-022",
-      "acceptance": "Store channel-specific captions, approved hashtags, mentions, alt text per page and links. Count characters against each selected rule."
+      "acceptance": "Store channel-specific captions, approved hashtags, mentions, alt text per page and links. Count characters against each selected rule.",
+      "status": "Active",
+      "evidence": "Captions and alt text persist by page. Add channel variants, approved reusable terms and rule-based counts."
     },
     {
       "id": "EW-027",
@@ -423,7 +489,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-026",
-      "acceptance": "Move a post in Africa/Lome time. Keep export and manual publication distinct. Require an active host and operator-configured accounts for automatic delivery."
+      "acceptance": "Move a post in Africa/Lome time. Keep export and manual publication distinct. Require an active host and operator-configured accounts for automatic delivery.",
+      "status": "Active",
+      "evidence": "The local planner distinguishes manual and automatic jobs. Verify calendar moves in Africa/Lome and job rescheduling."
     },
     {
       "id": "EW-028",
@@ -434,7 +502,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-007, EW-024",
-      "acceptance": "Create a portable archive with relative paths and allowed assets. Import offline on another OS, identify restricted fonts, and verify corrupt-file recovery."
+      "acceptance": "Create a portable archive with relative paths and allowed assets. Import offline on another OS, identify restricted fonts, and verify corrupt-file recovery.",
+      "status": "Active",
+      "evidence": "Editable JSON is portable. Package permitted media and font metadata, then rehearse cross-OS restore and a corrupt import."
     },
     {
       "id": "EW-029",
@@ -445,7 +515,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-019, EW-023",
-      "acceptance": "Add 16 layouts for case studies, data, checklists, events, recruitment, product demos, carousels and vertical covers. Count unique structures only."
+      "acceptance": "Add 16 layouts for case studies, data, checklists, events, recruitment, product demos, carousels and vertical covers. Count unique structures only.",
+      "status": "Backlog",
+      "evidence": "The additional 16 distinct layout structures are absent."
     },
     {
       "id": "EW-030",
@@ -456,7 +528,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-020, EW-024, EW-026, EW-027, EW-028, EW-029",
-      "acceptance": "Three new users each make a post and five-page set. Check touch and keyboard, phone layouts, light and dark UI, file dimensions and task times."
+      "acceptance": "Three new users each make a post and five-page set. Check touch and keyboard, phone layouts, light and dark UI, file dimensions and task times.",
+      "status": "Active",
+      "evidence": "Chromium and a narrow viewport cover some flows. Observe three first-time users with five pages, both input modes and measured tasks."
     },
     {
       "id": "EW-031",
@@ -467,7 +541,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-006, EW-023",
-      "acceptance": "Load older projects with default timing. A scene stores duration, layer start and end, transition, easing and frame rate without losing page order."
+      "acceptance": "Load older projects with default timing. A scene stores duration, layer start and end, transition, easing and frame rate without losing page order.",
+      "status": "Active",
+      "evidence": "Page timing and order persist. Add layer ranges, transitions, easing, frame rate and legacy timing tests."
     },
     {
       "id": "EW-032",
@@ -478,7 +554,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-031",
-      "acceptance": "Convert five pages to timed scenes, scrub, split, change duration and reorder. Pause on an exact frame and support a static preview."
+      "acceptance": "Convert five pages to timed scenes, scrub, split, change duration and reorder. Pause on an exact frame and support a static preview.",
+      "status": "Active",
+      "evidence": "The editor previews and reorders timed pages. Add exact frame pause, splitting and scrubbing on a five-page storyboard."
     },
     {
       "id": "EW-033",
@@ -489,7 +567,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-017, EW-032",
-      "acceptance": "Provide fade, line reveal, slide, focus shift and a still option. No animation distorts an EW mark or makes body copy move while being read."
+      "acceptance": "Provide fade, line reveal, slide, focus shift and a still option. No animation distorts an EW mark or makes body copy move while being read.",
+      "status": "Active",
+      "evidence": "A basic motion treatment renders. Supply all five choices and verify logo geometry and reading stability."
     },
     {
       "id": "EW-034",
@@ -500,7 +580,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-005, EW-031",
-      "acceptance": "Install the matching FFmpeg pack per desktop. Encode 450 frames as a 15-second vertical MP4. Stills remain usable with the encoder absent."
+      "acceptance": "Install the matching FFmpeg pack per desktop. Encode 450 frames as a 15-second vertical MP4. Stills remain usable with the encoder absent.",
+      "status": "Backlog",
+      "evidence": "Browser encoding does not exercise an optional desktop FFmpeg pack or a 450-frame export."
     },
     {
       "id": "EW-035",
@@ -511,7 +593,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-032, EW-034",
-      "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems."
+      "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems.",
+      "status": "Backlog",
+      "evidence": "No cross-system reference frame, cancellation cleanup or restart test."
     },
     {
       "id": "EW-036",
@@ -522,7 +606,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-013, EW-034",
-      "acceptance": "Import a supported phone clip with rotation metadata, preview via a proxy and export from the original. Give a useful error for an unsupported codec."
+      "acceptance": "Import a supported phone clip with rotation metadata, preview via a proxy and export from the original. Give a useful error for an unsupported codec.",
+      "status": "Backlog",
+      "evidence": "No phone clip ingestion, rotation handling or proxy pipeline."
     },
     {
       "id": "EW-037",
@@ -533,7 +619,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-032, EW-036",
-      "acceptance": "Trim, split, crop and reorder clips. Set overlay timing, transition and cover frame. On reopening, every cut remains in place."
+      "acceptance": "Trim, split, crop and reorder clips. Set overlay timing, transition and cover frame. On reopening, every cut remains in place.",
+      "status": "Backlog",
+      "evidence": "No persisted trim, split, overlay and cover-frame controls for source clips."
     },
     {
       "id": "EW-038",
@@ -544,7 +632,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-034, EW-036",
-      "acceptance": "Set gain, mute, trim and fade two authorised tracks. Block an unapproved source from the release package. Export AAC when sound is present."
+      "acceptance": "Set gain, mute, trim and fade two authorised tracks. Block an unapproved source from the release package. Export AAC when sound is present.",
+      "status": "Backlog",
+      "evidence": "The demonstrated output is silent. Licensed two-track editing and AAC export are outstanding."
     },
     {
       "id": "EW-039",
@@ -555,7 +645,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-012, EW-037",
-      "acceptance": "Import and export SRT and VTT. Correct timing, warn on overlaps, check the safe area and allow either burned-in captions or a separate file."
+      "acceptance": "Import and export SRT and VTT. Correct timing, warn on overlaps, check the safe area and allow either burned-in captions or a separate file.",
+      "status": "Backlog",
+      "evidence": "No timed subtitle import, overlap checks or burned and separate outputs."
     },
     {
       "id": "EW-040",
@@ -566,7 +658,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-033, EW-037",
-      "acceptance": "Provide a tip, demo, testimonial, event, before/after and service sequence. Each supports a cover frame, silent viewing and an editable closing action."
+      "acceptance": "Provide a tip, demo, testimonial, event, before/after and service sequence. Each supports a cover frame, silent viewing and an editable closing action.",
+      "status": "Backlog",
+      "evidence": "The still layouts do not provide the six editable motion sequences."
     },
     {
       "id": "EW-041",
@@ -577,7 +671,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-030, EW-035, EW-038, EW-039",
-      "acceptance": "Record start time, RAM, edit latency, PNG, PDF and video timings by device. Compare against budgets and retest regressions."
+      "acceptance": "Record start time, RAM, edit latency, PNG, PDF and video timings by device. Compare against budgets and retest regressions.",
+      "status": "Backlog",
+      "evidence": "No device-by-device measurements against the agreed performance budgets."
     },
     {
       "id": "EW-042",
@@ -588,7 +684,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-028, EW-034",
-      "acceptance": "Test Linux AppImage or deb, Windows installer and macOS app. Check signatures, failed upgrade recovery and user data retention per target."
+      "acceptance": "Test Linux AppImage or deb, Windows installer and macOS app. Check signatures, failed upgrade recovery and user data retention per target.",
+      "status": "Active",
+      "evidence": "Desktop build outputs are a starting point. Verify signed installers, failed upgrades and retained user data."
     },
     {
       "id": "EW-043",
@@ -599,7 +697,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-037, EW-038, EW-039",
-      "acceptance": "Compare A/V sync, poster, captions, muted playback and crop on two phones. Test disk-full, invalid media and missing-encoder recovery."
+      "acceptance": "Compare A/V sync, poster, captions, muted playback and crop on two phones. Test disk-full, invalid media and missing-encoder recovery.",
+      "status": "Backlog",
+      "evidence": "Two-phone playback, audio sync and media fault trials are missing."
     },
     {
       "id": "EW-044",
@@ -610,7 +710,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-008, EW-034, EW-038",
-      "acceptance": "Record brand approvals, font redistribution terms, exact codec build, notices and decisions for every shipped pack. Exclude unapproved items."
+      "acceptance": "Record brand approvals, font redistribution terms, exact codec build, notices and decisions for every shipped pack. Exclude unapproved items.",
+      "status": "Active",
+      "evidence": "Local font licence files exist. Record distribution decisions for the complete brand, codec and media packs."
     },
     {
       "id": "EW-045",
@@ -621,7 +723,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-041, EW-042, EW-043, EW-044",
-      "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide."
+      "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide.",
+      "status": "Backlog",
+      "evidence": "No three-campaign offline and post-upgrade trial on each desktop OS."
     },
     {
       "id": "EW-046",
@@ -632,7 +736,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-003, EW-007, EW-028",
-      "acceptance": "Open a draft offline after first load. Simulate quota exhaustion, test recovery, warn if browser storage is temporary and allow a portable backup."
+      "acceptance": "Open a draft offline after first load. Simulate quota exhaustion, test recovery, warn if browser storage is temporary and allow a portable backup.",
+      "status": "Backlog",
+      "evidence": "Loopback persistence assumes a running Go service. Browser-only offline recovery, quota and backup tests remain."
     },
     {
       "id": "EW-047",
@@ -643,7 +749,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-003, EW-006",
-      "acceptance": "Version project, revision, asset and job endpoints with net/http. Reuse the Go ports. Desktop, browser and mobile pass the same API contract tests."
+      "acceptance": "Version project, revision, asset and job endpoints with net/http. Reuse the Go ports. Desktop, browser and mobile pass the same API contract tests.",
+      "status": "Active",
+      "evidence": "Local HTTP and native adapters call Go services. Add versioned team resources and shared contract tests across targets."
     },
     {
       "id": "EW-048",
@@ -654,7 +762,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-047",
-      "acceptance": "Check membership, resource actions and workspace ID on every server request. Reject cross-workspace IDs and hide unavailable actions."
+      "acceptance": "Check membership, resource actions and workspace ID on every server request. Reject cross-workspace IDs and hide unavailable actions.",
+      "status": "Backlog",
+      "evidence": "The local server has no workspace membership checks or cross-workspace isolation tests."
     },
     {
       "id": "EW-049",
@@ -665,7 +775,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-046",
-      "acceptance": "Compare EN and FR layouts and software fallback on Chromium, Firefox and Safari. Report blocking font or export differences by browser."
+      "acceptance": "Compare EN and FR layouts and software fallback on Chromium, Firefox and Safari. Report blocking font or export differences by browser.",
+      "status": "Active",
+      "evidence": "Chromium has a bilingual smoke test. Compare Firefox and Safari, including software rendering."
     },
     {
       "id": "EW-050",
@@ -676,7 +788,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-047, EW-048",
-      "acceptance": "Run the server with a PostgreSQL adapter, a durable job queue and private media. Verify restore and record CPU, memory and disk use."
+      "acceptance": "Run the server with a PostgreSQL adapter, a durable job queue and private media. Verify restore and record CPU, memory and disk use.",
+      "status": "Backlog",
+      "evidence": "No constrained host, PostgreSQL, private media deployment or measured restore."
     },
     {
       "id": "EW-051",
@@ -687,7 +801,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-046, EW-048",
-      "acceptance": "Create local-only and shared campaigns. Explain which assets will upload, estimate bytes and allow a user to cancel before transmission."
+      "acceptance": "Create local-only and shared campaigns. Explain which assets will upload, estimate bytes and allow a user to cancel before transmission.",
+      "status": "Backlog",
+      "evidence": "No explicit opt-in sync with upload inventory, size estimate and cancellation."
     },
     {
       "id": "EW-052",
@@ -698,7 +814,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-050, EW-051",
-      "acceptance": "Resume a paused large upload using checked chunks, deduplicate within the workspace and verify integrity before marking the asset available."
+      "acceptance": "Resume a paused large upload using checked chunks, deduplicate within the workspace and verify integrity before marking the asset available.",
+      "status": "Backlog",
+      "evidence": "No resumable upload, integrity or workspace deduplication workflow."
     },
     {
       "id": "EW-053",
@@ -709,7 +827,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-047, EW-052",
-      "acceptance": "Replay offline edits twice without duplicate versions. A stale base revision returns a conflict and never silently replaces server work."
+      "acceptance": "Replay offline edits twice without duplicate versions. A stale base revision returns a conflict and never silently replaces server work.",
+      "status": "Active",
+      "evidence": "The store rejects stale revisions. Implement and replay a durable offline outbox twice."
     },
     {
       "id": "EW-054",
@@ -720,7 +840,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-053",
-      "acceptance": "Show author, preview and timestamp for two conflicting drafts. Allow keep-both, restore or explicit replacement and preserve revision history."
+      "acceptance": "Show author, preview and timestamp for two conflicting drafts. Allow keep-both, restore or explicit replacement and preserve revision history.",
+      "status": "Backlog",
+      "evidence": "No two-draft comparison, keep-both choice or version history restoration."
     },
     {
       "id": "EW-055",
@@ -731,7 +853,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-051, EW-054",
-      "acceptance": "Interrupt a sync, exhaust storage and revoke access. Verify clear errors, no new uploads after revocation and successful private backup restore."
+      "acceptance": "Interrupt a sync, exhaust storage and revoke access. Verify clear errors, no new uploads after revocation and successful private backup restore.",
+      "status": "Backlog",
+      "evidence": "No multi-client fault trial covering quota, access revocation, recovery and backup."
     },
     {
       "id": "EW-056",
@@ -742,7 +866,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-054",
-      "acceptance": "Add, resolve and reopen a note on page three and at 00:08. Retain its connection to the correct revision after a reorder."
+      "acceptance": "Add, resolve and reopen a note on page three and at 00:08. Retain its connection to the correct revision after a reorder.",
+      "status": "Backlog",
+      "evidence": "No revision-bound comments on pages or timeline positions."
     },
     {
       "id": "EW-057",
@@ -753,7 +879,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-048, EW-053",
-      "acceptance": "An expiring invite grants one project and selected previews. Revocation blocks further server access and original downloads remain separately controlled."
+      "acceptance": "An expiring invite grants one project and selected previews. Revocation blocks further server access and original downloads remain separately controlled.",
+      "status": "Backlog",
+      "evidence": "No scoped, expiring project invite or separate original download policy."
     },
     {
       "id": "EW-058",
@@ -764,7 +892,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-056, EW-057",
-      "acceptance": "Record approver, revision, destination and outputs. Changing art, copy, audience or destination invalidates approval and holds pending jobs."
+      "acceptance": "Record approver, revision, destination and outputs. Changing art, copy, audience or destination invalidates approval and holds pending jobs.",
+      "status": "Active",
+      "evidence": "Local jobs snapshot content and require explicit consent. Bind named approval to a team revision and invalidate it on relevant changes."
     },
     {
       "id": "EW-059",
@@ -775,7 +905,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-029, EW-054",
-      "acceptance": "Only brand managers publish new kit versions. Existing projects retain old versions, preview differences and can revert a migration."
+      "acceptance": "Only brand managers publish new kit versions. Existing projects retain old versions, preview differences and can revert a migration.",
+      "status": "Backlog",
+      "evidence": "No role-controlled kit releases or reversible migrations."
     },
     {
       "id": "EW-060",
@@ -786,7 +918,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-048",
-      "acceptance": "Record company versus personal identity, eligibility, required permissions, costs and test accounts per service. No external application is sent automatically."
+      "acceptance": "Record company versus personal identity, eligibility, required permissions, costs and test accounts per service. No external application is sent automatically.",
+      "status": "Active",
+      "evidence": "publishing.md lists configuration and access needs. Record cost, eligibility and authorised test accounts per route."
     },
     {
       "id": "EW-061",
@@ -797,7 +931,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-027, EW-058",
-      "acceptance": "Select time, caption, media and automatic or manual mode per account. Store local time, zone and UTC. Test rescheduling, cancellation and clock changes."
+      "acceptance": "Select time, caption, media and automatic or manual mode per account. Store local time, zone and UTC. Test rescheduling, cancellation and clock changes.",
+      "status": "Active",
+      "evidence": "One schedule can target several accounts. Store zone and wall time and permit independent caption, media, mode and rescheduling."
     },
     {
       "id": "EW-062",
@@ -808,7 +944,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-050, EW-058, EW-061",
-      "acceptance": "Queue one job per approved revision, destination and time. Test with all clients closed. Survive restart and stop on withdrawn consent or approval."
+      "acceptance": "Queue one job per approved revision, destination and time. Test with all clients closed. Survive restart and stop on withdrawn consent or approval.",
+      "status": "Active",
+      "evidence": "The local worker polls stored jobs. Exercise an always-on host with clients closed, then revoke approval and restart."
     },
     {
       "id": "EW-063",
@@ -819,7 +957,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-034, EW-049, EW-052",
-      "acceptance": "Test a supported browser encode and mux or a separately budgeted worker. Otherwise open the desktop export path. No heavy job runs on the API host."
+      "acceptance": "Test a supported browser encode and mux or a separately budgeted worker. Otherwise open the desktop export path. No heavy job runs on the API host.",
+      "status": "Active",
+      "evidence": "The browser encodes and muxes a silent MP4. Add a supported desktop fallback and test an incompatible browser."
     },
     {
       "id": "EW-064",
@@ -830,7 +970,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-024, EW-062",
-      "acceptance": "Without access or consent, keep automatic posting off. Offer a due reminder, files and caption. Store manual confirmation apart from provider receipts."
+      "acceptance": "Without access or consent, keep automatic posting off. Offer a due reminder, files and caption. Store manual confirmation apart from provider receipts.",
+      "status": "Active",
+      "evidence": "Manual files and copy remain available. Add timed reminders and separate confirmation of manual publication."
     },
     {
       "id": "EW-065",
@@ -841,7 +983,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-055, EW-058, EW-063, EW-064",
-      "acceptance": "Simulate all four alpha adapters with clients closed. Test host recovery, missed times, cancellation, rate limits and rollback. Keep live writes off."
+      "acceptance": "Simulate all four alpha adapters with clients closed. Test host recovery, missed times, cancellation, rate limits and rollback. Keep live writes off.",
+      "status": "Active",
+      "evidence": "Local fixtures cover immediate sends and shared queue behaviour. Test every adapter with clients closed, missed times, throttling and rollback."
     },
     {
       "id": "EW-066",
@@ -852,7 +996,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-060, EW-062",
-      "acceptance": "Check the account, granted rights, media limits, approval, consent and retry policy for each route at dispatch. Offer manual handoff if unsupported."
+      "acceptance": "Check the account, granted rights, media limits, approval, consent and retry policy for each route at dispatch. Offer manual handoff if unsupported.",
+      "status": "Active",
+      "evidence": "Configuration and account checks exist. At dispatch validate granted roles, consent, approval, media rules and retry eligibility."
     },
     {
       "id": "EW-067",
@@ -863,7 +1009,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-048, EW-066",
-      "acceptance": "Use approved OAuth flows. Show account and granted scopes, keep credentials server-side and stop queued deliveries when authorisation is revoked."
+      "acceptance": "Use approved OAuth flows. Show account and granted scopes, keep credentials server-side and stop queued deliveries when authorisation is revoked.",
+      "status": "Backlog",
+      "evidence": "Operator credentials are configured manually. Add scoped account connection and revocation with queued-job holds."
     },
     {
       "id": "EW-068",
@@ -874,7 +1022,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-024, EW-067",
-      "acceptance": "Extend the single-image adapter to an approved PDF or ordered images. Validate media limits. Exercise a timed send with fixtures before a permitted trial."
+      "acceptance": "Extend the single-image adapter to an approved PDF or ordered images. Validate media limits. Exercise a timed send with fixtures before a permitted trial.",
+      "status": "Backlog",
+      "evidence": "LinkedIn currently handles one image. Add ordered image sets, PDF validation and a timed fixture."
     },
     {
       "id": "EW-069",
@@ -885,7 +1035,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-062, EW-066",
-      "acceptance": "Deduplicate each job. Back off on throttling. After a timeout, reconcile with the provider before any retry or manual handoff. Record the outcome."
+      "acceptance": "Deduplicate each job. Back off on throttling. After a timeout, reconcile with the provider before any retry or manual handoff. Record the outcome.",
+      "status": "Active",
+      "evidence": "Atomic claims limit duplicate sends. Add provider reconciliation after ambiguous failures and tested retry backoff."
     },
     {
       "id": "EW-070",
@@ -896,7 +1048,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-058, EW-068, EW-069",
-      "acceptance": "Use an authorised test account. Match the provider’s post ID to the intended account and revision. If access is missing, simulate and keep live status pending."
+      "acceptance": "Use an authorised test account. Match the provider’s post ID to the intended account and revision. If access is missing, simulate and keep live status pending.",
+      "status": "Backlog",
+      "evidence": "Immediate LinkedIn fixtures do not prove a scheduled delivery. Test the full timed path with fixtures before an authorised trial."
     },
     {
       "id": "EW-071",
@@ -907,7 +1061,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-066, EW-067, EW-069",
-      "acceptance": "For an eligible account, validate media, wait for processing, publish on schedule and verify the remote post ID. Remove temporary upload access."
+      "acceptance": "For an eligible account, validate media, wait for processing, publish on schedule and verify the remote post ID. Remove temporary upload access.",
+      "status": "Backlog",
+      "evidence": "No automatic Instagram processing, scheduled carousel delivery or cleanup."
     },
     {
       "id": "EW-072",
@@ -918,7 +1074,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-067, EW-069",
-      "acceptance": "Verify Page identity, consent, roles and media on the existing single-image route. Run separately from Instagram. Record a provider ID or specific failure."
+      "acceptance": "Verify Page identity, consent, roles and media on the existing single-image route. Run separately from Instagram. Record a provider ID or specific failure.",
+      "status": "Active",
+      "evidence": "A Page ID and mocked image receipt are checked. Verify role, consent, media eligibility and isolated team results."
     },
     {
       "id": "EW-073",
@@ -929,7 +1087,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-022, EW-064",
-      "acceptance": "Check TikTok, YouTube, Pinterest, X, Threads and WhatsApp Status files in native previews where available. Mark untested rules and record dates."
+      "acceptance": "Check TikTok, YouTube, Pinterest, X, Threads and WhatsApp Status files in native previews where available. Mark untested rules and record dates.",
+      "status": "Backlog",
+      "evidence": "Manual export options have no dated, device-specific native preview evidence."
     },
     {
       "id": "EW-074",
@@ -940,7 +1100,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-068, EW-069, EW-071, EW-072",
-      "acceptance": "Display account, due time, status, provider ID and verification time per job. Confirm mixed results. Retrying one failure leaves successful posts untouched."
+      "acceptance": "Display account, due time, status, provider ID and verification time per job. Confirm mixed results. Retrying one failure leaves successful posts untouched.",
+      "status": "Active",
+      "evidence": "The local queue reports per-account outcomes. Add verification times and prove isolated failure retry on mixed results."
     },
     {
       "id": "EW-075",
@@ -951,7 +1113,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-060, EW-070, EW-073, EW-074",
-      "acceptance": "Record access, owner, cost, account consent and live test evidence per network. Disable unapproved routes. Show manual fallback and a review date."
+      "acceptance": "Record access, owner, cost, account consent and live test evidence per network. Disable unapproved routes. Show manual fallback and a review date.",
+      "status": "Backlog",
+      "evidence": "No per-channel live authorisation record, reviewer and matching receipt. Keep live routes off by default."
     },
     {
       "id": "EW-076",
@@ -962,7 +1126,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-003, EW-010, EW-049, EW-065",
-      "acceptance": "Check launch, memory, offline recovery, playback and native sharing on Android and iOS devices. Compare browser behaviour on the same hardware."
+      "acceptance": "Check launch, memory, offline recovery, playback and native sharing on Android and iOS devices. Compare browser behaviour on the same hardware.",
+      "status": "Backlog",
+      "evidence": "Build wiring and a narrow browser preview leave physical Android and iOS trials outstanding."
     },
     {
       "id": "EW-077",
@@ -973,7 +1139,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-056, EW-076",
-      "acceptance": "Open a due item, swipe ordered pages, play the clip with captions and switch language without accidentally changing the design."
+      "acceptance": "Open a due item, swipe ordered pages, play the clip with captions and switch language without accidentally changing the design.",
+      "status": "Backlog",
+      "evidence": "No tested phone review inbox with ordered previews, captioned playback and protected language switching."
     },
     {
       "id": "EW-078",
@@ -984,7 +1152,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-058, EW-077",
-      "acceptance": "Place a time-based comment and approve an exact revision. A stale offline approval requires reconfirmation on reconnection."
+      "acceptance": "Place a time-based comment and approve an exact revision. A stale offline approval requires reconfirmation on reconnection.",
+      "status": "Backlog",
+      "evidence": "No mobile comments, exact-revision approval or stale approval reconfirmation."
     },
     {
       "id": "EW-079",
@@ -995,7 +1165,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-055, EW-076",
-      "acceptance": "Opt into cached previews, bound storage, clear local copies on sign-out and handle denied permissions without losing server work."
+      "acceptance": "Opt into cached previews, bound storage, clear local copies on sign-out and handle denied permissions without losing server work.",
+      "status": "Backlog",
+      "evidence": "No bounded phone cache, sign-out cleanup or permissions recovery tests."
     },
     {
       "id": "EW-080",
@@ -1006,7 +1178,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-078, EW-079",
-      "acceptance": "Verify VoiceOver and TalkBack labels, focus, large text, interrupted playback and resumed sync on named test devices."
+      "acceptance": "Verify VoiceOver and TalkBack labels, focus, large text, interrupted playback and resumed sync on named test devices.",
+      "status": "Backlog",
+      "evidence": "No VoiceOver, TalkBack, large text and interrupted sync evidence on named devices."
     },
     {
       "id": "EW-081",
@@ -1017,7 +1191,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-029, EW-077",
-      "acceptance": "Select a template and ratio, edit copy and switch its approved background. Locked brand elements remain protected with touch controls."
+      "acceptance": "Select a template and ratio, edit copy and switch its approved background. Locked brand elements remain protected with touch controls.",
+      "status": "Backlog",
+      "evidence": "A responsive web view is insufficient to verify protected template editing with native touch controls."
     },
     {
       "id": "EW-082",
@@ -1028,7 +1204,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-079, EW-081",
-      "acceptance": "Handle orientation, permission denial and low storage. Set a focal point, remove location data by default and keep the selected original private."
+      "acceptance": "Handle orientation, permission denial and low storage. Set a focal point, remove location data by default and keep the selected original private.",
+      "status": "Backlog",
+      "evidence": "No device tests covering camera selection, orientation, metadata removal and permission denial."
     },
     {
       "id": "EW-083",
@@ -1039,7 +1217,9 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-053, EW-078, EW-082",
-      "acceptance": "Reconnect a phone-edited draft, preserve both revisions on conflict and show that the old approval cannot release the new artwork."
+      "acceptance": "Reconnect a phone-edited draft, preserve both revisions on conflict and show that the old approval cannot release the new artwork.",
+      "status": "Backlog",
+      "evidence": "No phone-to-server reconciliation or stale approval prevention after an offline edit."
     },
     {
       "id": "EW-084",
@@ -1050,7 +1230,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-076, EW-083",
-      "acceptance": "Create a JPEG or PNG locally and open the native share sheet. Distinguish cancelled, handed off and manually confirmed publication states."
+      "acceptance": "Create a JPEG or PNG locally and open the native share sheet. Distinguish cancelled, handed off and manually confirmed publication states.",
+      "status": "Active",
+      "evidence": "A share path is wired. Check real share sheets and separate cancellation, handoff and manual confirmation."
     },
     {
       "id": "EW-085",
@@ -1061,7 +1243,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-061, EW-077",
-      "acceptance": "Show local time and delivery status per account. An authorised editor can reschedule or cancel one job and verify server confirmation. Reviewers cannot."
+      "acceptance": "Show local time and delivery status per account. An authorised editor can reschedule or cancel one job and verify server confirmation. Reviewers cannot.",
+      "status": "Backlog",
+      "evidence": "No phone role checks or confirmed server rescheduling by account."
     },
     {
       "id": "EW-086",
@@ -1072,7 +1256,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-063, EW-076, EW-084",
-      "acceptance": "Share a previously rendered MP4 offline. Test native encoding or approved worker rendering for edits. Queue or defer gracefully on unsupported devices."
+      "acceptance": "Share a previously rendered MP4 offline. Test native encoding or approved worker rendering for edits. Queue or defer gracefully on unsupported devices.",
+      "status": "Backlog",
+      "evidence": "No offline MP4 sharing or documented device encoder and worker fallback tests."
     },
     {
       "id": "EW-087",
@@ -1083,7 +1269,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-080, EW-083, EW-084, EW-086",
-      "acceptance": "Check text, page order, versions, approvals, access, media and receipts across the Go server, Wails desktops and both native phone builds."
+      "acceptance": "Check text, page order, versions, approvals, access, media and receipts across the Go server, Wails desktops and both native phone builds.",
+      "status": "Backlog",
+      "evidence": "No end-to-end campaign with consistent revisions, access and receipts on all six targets."
     },
     {
       "id": "EW-088",
@@ -1094,7 +1282,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-079, EW-087",
-      "acceptance": "Use GitHub Actions to test Android and iOS upgrades. Verify signatures, privacy declarations and recovery. Record store review separately."
+      "acceptance": "Use GitHub Actions to test Android and iOS upgrades. Verify signatures, privacy declarations and recovery. Record store review separately.",
+      "status": "Backlog",
+      "evidence": "The build workflow lacks signed mobile upgrade, privacy and recovery evidence."
     },
     {
       "id": "EW-089",
@@ -1105,7 +1295,9 @@
       "priority": "Should",
       "points": 3,
       "dependencies": "EW-064, EW-087",
-      "acceptance": "A new team member completes the reference brief from the guide. Capture time, correction count and unresolved support issues."
+      "acceptance": "A new team member completes the reference brief from the guide. Capture time, correction count and unresolved support issues.",
+      "status": "Backlog",
+      "evidence": "The technical handover lacks a measured onboarding trial with a marketing user."
     },
     {
       "id": "EW-090",
@@ -1116,7 +1308,139 @@
       "priority": "Must",
       "points": 3,
       "dependencies": "EW-087, EW-088",
-      "acceptance": "Record release decisions by surface and channel, assign monthly rule checks and rerank additional features using adoption and failure data."
+      "acceptance": "Record release decisions by surface and channel, assign monthly rule checks and rerank additional features using adoption and failure data.",
+      "status": "Backlog",
+      "evidence": "No per-surface launch approvals, assigned recurring checks or product usage review."
+    },
+    {
+      "id": "EW-091",
+      "sprint": "S02A",
+      "epic": "Research",
+      "title": "Compare production and publishing tools",
+      "owner": "Product owner",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-001",
+      "acceptance": "Compare 12 tools using first-party sources. Review Studiora workflows. Map each useful interaction and limitation to a design test.",
+      "status": "Review",
+      "evidence": "competitive-research.md compares twelve tools. Review the proposed mitigations and their fit with Studiora."
+    },
+    {
+      "id": "EW-092",
+      "sprint": "S02A",
+      "epic": "Workspace",
+      "title": "Refine the studio workspace",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-003, EW-091",
+      "acceptance": "Use a quiet neutral workspace, clear type and one accent. At 1280 × 720 and phone width, open and dismiss tools without covering the selected object.",
+      "status": "Active",
+      "evidence": "Workspace redesign in progress. Check density, keyboard focus, mobile panels and the custom desktop frame."
+    },
+    {
+      "id": "EW-093",
+      "sprint": "S02A",
+      "epic": "Persistence",
+      "title": "Save and reopen independent layers",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-006, EW-007",
+      "acceptance": "Preserve legacy pages, both locales, object IDs, order and text ranges through save and import. Reject invalid data without replacing the open project.",
+      "status": "Active",
+      "evidence": "The layer model is under development. Check older documents, validation, SQLite and JSON round trips."
+    },
+    {
+      "id": "EW-094",
+      "sprint": "S02A",
+      "epic": "Text",
+      "title": "Edit copy on the canvas",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-009, EW-093",
+      "acceptance": "Enter editing by double-click, keyboard or touch. Insert accented text and line breaks, cancel, commit and undo. Preserve the other language.",
+      "status": "Active",
+      "evidence": "Direct editing is in scope for this build. Check caret placement, accents, undo and touch."
+    },
+    {
+      "id": "EW-095",
+      "sprint": "S02A",
+      "epic": "Text",
+      "title": "Show tools for the current selection",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-092, EW-094",
+      "acceptance": "On text selection show face, size, weight, colour, alignment and spacing. Keep the selected range through toolbar use. Hide text tools for shapes.",
+      "status": "Active",
+      "evidence": "Selection controls are in progress. Verify range retention, accessible names and keyboard return to text."
+    },
+    {
+      "id": "EW-096",
+      "sprint": "S02B",
+      "epic": "Text",
+      "title": "Format words and preserve exports",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-095",
+      "acceptance": "Apply bold, italic, underline and colour only to “Lomé”. Ignore pasted markup. Reopen and match the styling in PNG, PDF and a video frame.",
+      "status": "Active",
+      "evidence": "The model defines emphasis by locale and range. Verify paste, editing across a range boundary and output parity."
+    },
+    {
+      "id": "EW-097",
+      "sprint": "S02B",
+      "epic": "Objects",
+      "title": "Insert and transform design objects",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-092, EW-093",
+      "acceptance": "Add text, a box, an ellipse, a line and a photo. Move, resize, duplicate and delete each independently. Undo restores its position and size.",
+      "status": "Active",
+      "evidence": "The layer schema describes these object types. Exercise creation, transforms and complete undo sequences."
+    },
+    {
+      "id": "EW-098",
+      "sprint": "S02B",
+      "epic": "Objects",
+      "title": "Navigate and reorder overlapping layers",
+      "owner": "Editor engineer",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-097",
+      "acceptance": "Select a covered object from a named list. Move it above another, hide, lock and unlock it. Check order, visibility and locks after reload.",
+      "status": "Active",
+      "evidence": "Order and visibility are represented in the model. Test selection, protected edits and saved order."
+    },
+    {
+      "id": "EW-099",
+      "sprint": "S02B",
+      "epic": "Art direction",
+      "title": "Review restrained branded backgrounds",
+      "owner": "Designer",
+      "priority": "Must",
+      "points": 5,
+      "dependencies": "EW-008, EW-091",
+      "acceptance": "Compare six original treatments in both tones with bilingual headlines, a photo and a logo. Reject busy copy areas and misplaced highlights at thumbnail size.",
+      "status": "Active",
+      "evidence": "art.ts introduces new geometry. Inspect light and dark samples and record an art-direction decision."
+    },
+    {
+      "id": "EW-100",
+      "sprint": "S02B",
+      "epic": "Verification",
+      "title": "Test the complete editing workflow",
+      "owner": "QA lead",
+      "priority": "Must",
+      "points": 3,
+      "dependencies": "EW-096, EW-098, EW-099",
+      "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
+      "status": "Backlog",
+      "evidence": "Record repeatable tests, timings and exact builds. Keep untested targets pending."
     }
   ],
   "edition": "1.0.0-alpha.1",
@@ -1130,7 +1454,7 @@
     "iOS"
   ],
   "architecture": "Wails 3.2.0, pure Go ports and adapters, React and TypeScript",
-  "tracking": "The workbook records progress. This JSON file contains the planned scope and baseline estimates.",
+  "tracking": "The JSON records scope, estimates and the audit snapshot. Use the workbook for daily status and separate review, platform and account decisions. Keep stable IDs when reprioritising.",
   "alphaAcceptance": {
     "desktopWindow": {
       "stories": [
@@ -1199,5 +1523,56 @@
       "simulation": "With network writes disabled, test one approved image now and later, cancellation, manual fallback without consent and independent results per account.",
       "liveEvidence": "Only an authorised test with a matching account, provider receipt and named reviewer can verify a live result. Keep simulations separate."
     }
+  },
+  "audit": {
+    "date": "2026-12-26",
+    "foundationCommit": "3ae5347",
+    "basis": "EW-001 through EW-090 use the foundation snapshot. EW-091 through EW-100 record the subsequent editor work in progress. Reaudit the original scope against the next tested build.",
+    "statuses": {
+      "Backlog": "No evidence for the core deliverable yet.",
+      "Active": "Partial implementation or follow-up work underway. This is not a staffing count.",
+      "Review": "Evidence assembled for team review.",
+      "Blocked": "Explicit impediment recorded.",
+      "Done": "All acceptance criteria met and confirmed by the team."
+    },
+    "foundation": {
+      "sprints": 18,
+      "stories": 90,
+      "points": 382,
+      "byStatus": {
+        "Backlog": 45,
+        "Active": 44,
+        "Review": 1,
+        "Blocked": 0,
+        "Done": 0
+      }
+    },
+    "added": {
+      "sprints": 2,
+      "stories": 10,
+      "points": 42,
+      "byStatus": {
+        "Backlog": 1,
+        "Active": 8,
+        "Review": 1,
+        "Blocked": 0,
+        "Done": 0
+      }
+    },
+    "current": {
+      "sprints": 20,
+      "stories": 100,
+      "points": 424,
+      "byStatus": {
+        "Backlog": 46,
+        "Active": 52,
+        "Review": 2,
+        "Blocked": 0,
+        "Done": 0
+      }
+    },
+    "acceptedSprints": 0,
+    "acceptedTargets": 0,
+    "verifiedLiveAdapters": 0
   }
 }

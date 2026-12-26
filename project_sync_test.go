@@ -1,0 +1,263 @@
+//go:build !commercial
+
+package main
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"github.com/elcomware/social-studio/internal/accountbridge"
+	"github.com/elcomware/social-studio/internal/accounts"
+	"github.com/elcomware/social-studio/internal/adapters/native"
+	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/social-studio/internal/projectsync"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+func wire(t *testing.T, v any) string {
+	t.Helper()
+	data, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+func decodeSync[T any](t *testing.T, s string) T {
+	t.Helper()
+	var v T
+	if err := json.Unmarshal([]byte(s), &v); err != nil {
+		t.Fatalf("%v: %.140s", err, s)
+	}
+	return v
+}
+func (d *testDevice) transfer(method, path, body, state string, match int64) string {
+	d.t.Helper()
+	headers := map[string]string{"Content-Type": "application/json", generationHeader: d.generation}
+	if match > 0 {
+		headers["If-Match"] = strconv.FormatInt(match, 10)
+	}
+	r, err := native.Dispatch(context.Background(), d.h, method, "/api/"+path, body, headers)
+	expected := 200
+	if method == "DELETE" {
+		expected = 204
+	}
+	if err != nil || r.Status != expected || r.Headers["X-Studio-Sync"] != state {
+		d.t.Fatalf("%s %s expected %s: %v %d %v %.140s", method, path, state, err, r.Status, r.Headers, r.Body)
+	}
+	return r.Body
+}
+
+func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { db.Close() })
+	inbox := make(testInbox, 1)
+	host, err := accounts.New(db, inbox, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var offline, lostACK atomic.Bool
+	authority := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if offline.Load() {
+			w.WriteHeader(503)
+			return
+		}
+		if r.Method == "PUT" && lostACK.Swap(false) {
+			host.ServeHTTP(httptest.NewRecorder(), r)
+			w.WriteHeader(503)
+			return
+		}
+		host.ServeHTTP(w, r)
+	}))
+	t.Cleanup(authority.Close)
+	email := "owner@example.org"
+	launch := func(dir, name, user string) *testDevice {
+		t.Helper()
+		h, stop, err := accountbridge.New(accountbridge.Config{Open: openStudio, Mobile: name == "android", Origin: authority.URL, Directory: dir, Device: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(stop)
+		d := &testDevice{t, h, stop, ""}
+		d.call("GET", "billing", "", 200)
+		if user != "" {
+			d.login(user, inbox)
+		}
+		return d
+	}
+	phoneDir := t.TempDir()
+	phone := launch(phoneDir, "android", email)
+	linux := launch(t.TempDir(), "linux", email)
+	web := launch(t.TempDir(), "web", email)
+	other := launch(t.TempDir(), "web", "other@example.org")
+	guest := launch(t.TempDir(), "web", "")
+	doc := project.Project{ID: "post", Schema: 2, Name: "Android draft", Locale: "fr", Format: "portrait", Pages: []project.Page{{
+		ID: "cover", Duration: 5, Zoom: 100, Size: 82, Align: "left", Logo: "none", Accent: "silver",
+		EN: project.Copy{Title: "First"}, FR: project.Copy{Title: "Édition"},
+	}}}
+	list := func(d *testDevice, state string) []project.Summary {
+		return decodeSync[[]project.Summary](t, d.transfer("GET", "projects", "", state, 0))
+	}
+	load := func(d *testDevice) project.Project {
+		return decodeSync[project.Project](t, d.call("GET", "projects/post", "", 200))
+	}
+	save := func(d *testDevice, doc project.Project, state string) {
+		d.transfer("PUT", "projects/post", wire(t, doc), state, 0)
+	}
+	consent := func(d *testDevice, rev int64, enable bool, state string) {
+		ans := d.transfer("POST", "project-sync/post", fmt.Sprintf(`{"enabled":%t,"revision":%d}`, enable, rev), state, 0)
+		info := decodeSync[projectsync.Info](t, ans)
+		if info.Enabled != enable || string(info.State) != state || info.Revision != rev {
+			t.Fatal(ans)
+		}
+	}
+	save(phone, doc, "local")
+	info := decodeSync[projectsync.Info](t, phone.call("GET", "project-sync/post", "", 200))
+	if info.Bytes <= 0 || info.Revision != 1 || info.Enabled || info.State != "local" {
+		t.Fatalf("bad local inventory %+v", info)
+	}
+	phone.call("POST", "project-sync/post", `{"enabled":true,"revision":2}`, 409)
+	phone.call("POST", "project-sync/post", `{"enabled":true}`, 400)
+	guest.call("POST", "project-sync/post", `{"revision":1,"enabled":true}`, 404)
+	if len(list(linux, "synced")) != 0 {
+		t.Fatal("transferred local-only project")
+	}
+	consent(phone, 1, true, "synced")
+	if len(list(other, "synced")) != 0 {
+		t.Fatal("another account saw a project")
+	}
+	other.call("GET", "projects/post", "", 404)
+	if len(list(linux, "synced")) != 1 {
+		t.Fatal("missing Linux project")
+	}
+	v := load(linux)
+	if v.Pages[0].FR.Title != "Édition" {
+		t.Fatal("content missing")
+	}
+	v.Name = "Linux edit"
+	save(linux, v, "synced")
+	if len(list(web, "synced")) != 1 || load(web).Name != v.Name {
+		t.Fatal("web did not resume Linux edit")
+	}
+	if list(phone, "synced")[0].Name != v.Name {
+		t.Fatal("phone did not resume Linux edit")
+	}
+	// A failed connection must leave a locally durable draft, including after restart.
+	offline.Store(true)
+	v = load(phone)
+	v.Name = "Phone offline"
+	save(phone, v, "pending")
+	phone.stop()
+	phone = launch(phoneDir, "android", "")
+	if load(phone).Name != v.Name {
+		t.Fatal("lost offline edit")
+	}
+	offline.Store(false)
+	list(phone, "synced")
+	if list(web, "synced")[0].Name != v.Name {
+		t.Fatal("offline edit never arrived")
+	}
+	stale := load(web)
+	v = load(phone)
+	v.Name = "Current phone"
+	lostACK.Store(true)
+	save(phone, v, "pending")
+	if len(list(phone, "synced")) != 1 {
+		t.Fatal("lost ACK created duplicate")
+	}
+	stale.Name = "Concurrent web"
+	save(web, stale, "conflict")
+	if list(web, "conflict")[0].Name != stale.Name {
+		t.Fatal("lost conflict")
+	}
+	web.transfer("POST", "project-sync", "{}", "synced", 0)
+	all := list(linux, "synced")
+	if len(all) != 2 || load(linux).Name != v.Name || !strings.Contains(wire(t, all), "Concurrent web (conflict copy)") {
+		t.Fatal(all)
+	}
+	v = load(phone)
+	consent(phone, v.Revision, false, "local")
+	v.Name = "Personal copy"
+	save(phone, v, "local")
+	if list(phone, "synced")[0].Name != "Personal copy" {
+		t.Fatal("paused project overwritten")
+	}
+	list(linux, "synced")
+	if load(linux).Name == v.Name {
+		t.Fatal("paused project uploaded")
+	}
+	linux.transfer("DELETE", "projects/post", "", "synced", load(linux).Revision)
+	if len(list(web, "synced")) != 1 {
+		t.Fatal("delete not synced")
+	}
+	web.call("GET", "projects/post", "", 404)
+	if load(phone).Name != v.Name {
+		t.Fatal("deleted paused project")
+	}
+	// Same project ID in another account remains independent.
+	doc.Name = "Private"
+	save(other, doc, "local")
+	consent(other, 1, true, "synced")
+	if len(list(web, "synced")) != 1 || load(other).Name != doc.Name {
+		t.Fatal("owner identity lost")
+	}
+}
+
+func TestAlphaServerSettingRetainsGuestAndRejectsOldGeneration(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("STUDIO_ACCOUNT_URL", "")
+	t.Setenv("STUDIO_PUBLISHER_ACCOUNT_ID", "")
+	t.Setenv("STUDIO_FREEMIUS_PRODUCT_ID", "")
+	t.Setenv("STUDIO_FREEMIUS_PRO_PLAN_IDS", "")
+	launch := func() *testDevice {
+		h, stop, err := studioHandler(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(stop)
+		return &testDevice{t, h, stop, ""}
+	}
+	d := launch()
+	call := func(method, path, body string, want int) native.Reply {
+		t.Helper()
+		r, err := native.Dispatch(t.Context(), d.h, method, "/api/"+path, body, map[string]string{"Content-Type": "application/json", generationHeader: d.generation})
+		if err != nil || r.Status != want {
+			t.Fatalf("%s %s %d: %v %.180s", method, path, r.Status, err, r.Body)
+		}
+		return r
+	}
+	doc := project.Project{ID: "guest", Schema: 2, Name: "Never upload", Locale: "en", Format: "square", Pages: []project.Page{{
+		ID: "page", Duration: 3, Zoom: 100, Size: 88, Align: "left", Logo: "none", Accent: "silver",
+	}}}
+	call("PUT", "projects/guest", wire(t, doc), 200)
+	for _, value := range []string{"http://127.0.0.1:7892", "https://user@example.org", "https://host.invalid?x=1", "https://host.invalid/other", "https://host.invalid/#test", "not a host"} {
+		call("POST", "account/server", wire(t, map[string]string{"origin": value}), 400)
+	}
+	const origin = "https://accounts.example.org"
+	call("POST", "account/server", `{"origin":"https://accounts.example.org/"}`, 200)
+	d.stop()
+	d = launch()
+	settings := call("GET", "billing", "", 200)
+	d.generation = settings.Headers[generationHeader]
+	if d.generation == "" || settings.Headers["X-Studio-Server"] != origin || !strings.Contains(settings.Body, `"signedIn":false`) {
+		t.Fatalf("account settings missing: %+v", settings)
+	}
+	if !strings.Contains(call("GET", "projects", "", 200).Body, "Never upload") {
+		t.Fatal("lost original guest data")
+	}
+	call("POST", "account/server", `{"origin":""}`, 200)
+	call("GET", "projects", "", 409)
+	d.generation = ""
+	if !strings.Contains(call("GET", "projects", "", 200).Body, "Never upload") {
+		t.Fatal("disconnected guest not restored")
+	}
+}

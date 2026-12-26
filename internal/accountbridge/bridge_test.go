@@ -3,6 +3,7 @@ package accountbridge
 import (
 	"context"
 	"encoding/json"
+	"github.com/elcomware/social-studio/internal/projectsync"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -116,7 +117,7 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	var canPost func(context.Context) bool
-	open := func(path string, connected bool, access func(context.Context) bool) (http.Handler, func(), error) {
+	open := func(path string, connected bool, access func(context.Context) bool, _ projectsync.Remote) (http.Handler, func(), error) {
 		canPost = access
 		if !connected || filepath.Base(path) != "profile-"+user {
 			t.Fatal("wrong profile")
@@ -161,7 +162,7 @@ func TestExpiredProfileBootstrapsGuestEvenIfServiceOffline(t *testing.T) {
 	if err := storeSession(dir, saved); err != nil {
 		t.Fatal(err)
 	}
-	open := func(path string, _ bool, _ func(context.Context) bool) (http.Handler, func(), error) {
+	open := func(path string, _ bool, _ func(context.Context) bool, _ projectsync.Remote) (http.Handler, func(), error) {
 		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			if path != root {
 				t.Error("expired user profile remained open")

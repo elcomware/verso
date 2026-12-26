@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"github.com/elcomware/social-studio/internal/projectsync"
 	"io/fs"
 	"net/http"
 	"os"
@@ -44,14 +45,18 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 	}
 	var api http.Handler
 	var stop func()
-	if endpoint == "" {
-		api, stop, err = openStudio(dataDir, true, nil)
-	} else {
-		api, stop, err = accountbridge.New(accountbridge.Config{
-			Origin: endpoint, Directory: dataDir, Device: deviceName,
-			PublisherID: strings.TrimSpace(os.Getenv("STUDIO_PUBLISHER_ACCOUNT_ID")),
-			Mobile:      mobile, Commercial: !allowPreview, Open: openStudio,
-		})
+	config := accountbridge.Config{
+		Origin: endpoint, Directory: dataDir, Device: deviceName,
+		PublisherID: strings.TrimSpace(os.Getenv("STUDIO_PUBLISHER_ACCOUNT_ID")),
+		Mobile:      mobile, Commercial: !allowPreview, Open: openStudio,
+	}
+	switch {
+	case endpoint != "":
+		api, stop, err = accountbridge.New(config)
+	case allowPreview && os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") == "" && os.Getenv("STUDIO_FREEMIUS_PRO_PLAN_IDS") == "" && config.PublisherID == "":
+		api, stop, err = accountbridge.Configurable(config)
+	default:
+		api, stop, err = openStudio(dataDir, true, nil, nil)
 	}
 	if err != nil {
 		return nil, nil, err
@@ -62,7 +67,7 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 	return mux, stop, nil
 }
 
-func openStudio(dataDir string, connected bool, access func(context.Context) bool) (http.Handler, func(), error) {
+func openStudio(dataDir string, connected bool, access func(context.Context) bool, cloud projectsync.Remote) (http.Handler, func(), error) {
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		return nil, nil, err
 	}
@@ -71,7 +76,11 @@ func openStudio(dataDir string, connected bool, access func(context.Context) boo
 		return nil, nil, err
 	}
 	mux := http.NewServeMux()
-	httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now})
+	var syncer *projectsync.Service
+	if cloud != nil {
+		syncer = &projectsync.Service{Local: repo, Remote: cloud}
+	}
+	httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now}, syncer)
 	media.Mount(mux)
 	if err := kit.Mount(mux, repo.DB); err != nil {
 		repo.DB.Close()

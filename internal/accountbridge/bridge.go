@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"github.com/elcomware/social-studio/internal/projectsync"
 	"io"
 	"mime"
 	"net/http"
@@ -18,7 +19,7 @@ const workspaceHeader = "X-Studio-Workspace"
 
 // OpenWorkspace assembles an isolated data store and its queue. Its stop
 // function joins the workers and closes the database before another user edits.
-type OpenWorkspace func(directory string, connected bool, canPost func(context.Context) bool) (http.Handler, func(), error)
+type OpenWorkspace func(directory string, connected bool, canPost func(context.Context) bool, cloud projectsync.Remote) (http.Handler, func(), error)
 
 type Config struct {
 	Origin, Directory, Device, PublisherID string
@@ -89,7 +90,11 @@ func (b *bridge) switchTo(s session) error {
 		v, status := b.remote.status(ctx, s, "me", nil)
 		return status == 200 && v.entitled(time.Now())
 	}
-	api, stop, err := b.config.Open(path, connected, canPost)
+	var cloud projectsync.Remote
+	if s.Token != "" {
+		cloud = projectClient{b.remote, s}
+	}
+	api, stop, err := b.config.Open(path, connected, canPost, cloud)
 	if err != nil {
 		return err
 	}

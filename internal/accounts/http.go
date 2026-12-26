@@ -102,6 +102,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		invalid()
 		return
 	}
+	projectRoute := r.URL.Path == "/v1/projects" || strings.HasPrefix(r.URL.Path, "/v1/projects/")
 	route := r.Method + " " + r.URL.Path
 	switch route {
 	case "POST /v1/auth/request":
@@ -122,8 +123,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/deactivate":
 	default:
-		fail(404, "Unknown account route.")
-		return
+		if !projectRoute {
+			fail(404, "Unknown account route.")
+			return
+		}
 	}
 	if len(r.Header.Values("Authorization")) != 1 {
 		reply(nil, errSession)
@@ -132,6 +135,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	u, hash, err := s.authenticate(ctx, r.Header.Get("Authorization"))
 	if err != nil {
 		reply(nil, err)
+		return
+	}
+	if projectRoute {
+		s.projects(w, r, u, fail)
 		return
 	}
 	switch route {

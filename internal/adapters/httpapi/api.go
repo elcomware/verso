@@ -5,7 +5,9 @@ import (
 	"errors"
 	"github.com/elcomware/social-studio/internal/application"
 	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/social-studio/internal/projectsync"
 	"io"
+	"mime"
 	"net/http"
 	"strconv"
 )
@@ -30,11 +32,46 @@ func reply(w http.ResponseWriter, value any, e error) {
 	}
 	json.NewEncoder(w).Encode(value)
 }
-func Mount(mux *http.ServeMux, service application.Projects) {
+func Mount(mux *http.ServeMux, service application.Projects, syncer *projectsync.Service) {
+	sync := func(w http.ResponseWriter, r *http.Request, id string) {
+		if syncer != nil {
+			w.Header().Set("X-Studio-Sync", string(syncer.Sync(r.Context(), id, false)))
+		}
+	}
+	if syncer != nil {
+		mux.HandleFunc("GET /api/project-sync/{id}", func(w http.ResponseWriter, r *http.Request) {
+			info, err := syncer.Info(r.Context(), r.PathValue("id"))
+			reply(w, info, err)
+		})
+		mux.HandleFunc("POST /api/project-sync/{id}", func(w http.ResponseWriter, r *http.Request) {
+			var in struct {
+				Revision int64 `json:"revision"`
+				Enabled  *bool `json:"enabled"`
+			}
+			d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+			d.DisallowUnknownFields()
+			media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || media != "application/json" || d.Decode(&in) != nil || d.Decode(new(any)) != io.EOF || in.Enabled == nil {
+				reply(w, nil, project.ErrInvalid)
+				return
+			}
+			info, err := syncer.Set(r.Context(), r.PathValue("id"), in.Revision, *in.Enabled)
+			if err == nil {
+				w.Header().Set("X-Studio-Sync", string(info.State))
+			}
+			reply(w, info, err)
+		})
+		mux.HandleFunc("POST /api/project-sync", func(w http.ResponseWriter, r *http.Request) {
+			state := syncer.Sync(r.Context(), "", true)
+			w.Header().Set("X-Studio-Sync", string(state))
+			reply(w, map[string]projectsync.Status{"state": state}, nil)
+		})
+	}
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, map[string]string{"version": project.Version}, nil)
 	})
 	mux.HandleFunc("GET /api/projects", func(w http.ResponseWriter, r *http.Request) {
+		sync(w, r, "")
 		items, e := service.List(r.Context())
 		reply(w, items, e)
 	})
@@ -51,6 +88,9 @@ func Mount(mux *http.ServeMux, service application.Projects) {
 			return
 		}
 		next, e := service.Save(r.Context(), item)
+		if e == nil {
+			sync(w, r, item.ID)
+		}
 		reply(w, next, e)
 	})
 	mux.HandleFunc("DELETE /api/projects/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +100,7 @@ func Mount(mux *http.ServeMux, service application.Projects) {
 			reply(w, nil, e)
 			return
 		}
+		sync(w, r, r.PathValue("id"))
 		w.WriteHeader(204)
 	})
 }

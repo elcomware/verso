@@ -86,6 +86,9 @@ func New(db *sql.DB, sender Sender, provider Provider) (http.Handler, error) {
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(digest BLOB PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), device TEXT NOT NULL, until INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS session_lifetime ON sessions(until);
+ CREATE TABLE IF NOT EXISTS account_projects(
+  account TEXT NOT NULL REFERENCES accounts(id), id TEXT NOT NULL, revision INTEGER NOT NULL,
+  document BLOB, PRIMARY KEY(account,id));
  CREATE TABLE IF NOT EXISTS grants(scope TEXT NOT NULL, account TEXT NOT NULL REFERENCES accounts(id), reference TEXT NOT NULL, PRIMARY KEY(scope,account), UNIQUE(scope,reference));`)
 	if err != nil {
 		return nil, err

@@ -1,0 +1,58 @@
+.pe-root .pe-popup .pe-checks {
+  width: min(400px, 82vw);
+  max-width: 100%;
+  align-self: center;
+  color: var(--ei);
+  font:
+    400 13px/1.45 DM,
+    sans-serif;
+}
+.pe-root .pe-checks strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #823c0f;
+  background: #fff1df;
+  padding: 9px;
+  border-radius: 6px;
+}
+.pe-root .pe-checks > div {
+  border-bottom: 1px solid var(--el);
+  padding: 5px 0;
+}
+.pe-root.pe-root .pe-checks button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  padding: 6px 8px;
+}
+.pe-root .pe-checks button b {
+  display: block;
+}
+.pe-root .pe-checks svg {
+  flex: none;
+}
+.pe-root.pe-root .pe-checks button.pe-correct {
+  justify-content: flex-start;
+  font-weight: 600;
+  border: 1px solid var(--el);
+}
+.pe-root .pe-checks i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 4px;
+  border: 1px solid #8888;
+}
+.pe-root .pe-popup[aria-label='Preview'] > div > .pe-row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ep);
+}
+.pe-root .pe-popup[aria-label='Preview'] {
+  scroll-padding-top: 48px;
+}

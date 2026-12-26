@@ -88,6 +88,7 @@ export function measureCopy(canvas: HTMLCanvasElement, scene: Scene) {
   return scene.items
     .filter(({ l, raw }) => l.kind === 'text' && !l.hidden && l.opacity !== 0 && raw.trim())
     .map((item) => ({
+      id: item.l.id,
       name: item.l.name || item.l.field || 'Text',
       ratio: sampleItem(item, width, height, scene, pixels),
       goal: item.size >= 66 ? 3 : 4.5,

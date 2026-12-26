@@ -392,8 +392,9 @@
       "points": 5,
       "dependencies": "EW-008, EW-012",
       "acceptance": "Catch a mark under 16 px, a lockup under 140 px and a gap below 25% of visible mark height. Flag low contrast and supply a correction.",
-      "status": "Backlog",
-      "evidence": "Text-fit checks do not cover logo size, clearance or contrast correction."
+      "status": "Done",
+      "evidence": "Canvas Preview now measures visible artwork at export size. It flags marks below 16 px, lockups below 140 px, clear space below 25% of visible height and sampled contrast risks. Layer jumps and undoable contrast fixes passed four widths, duplicate names and rich emphasis. Contrast is sampled and object bounds are conservative. Brand approval and device checks remain separate.",
+      "verification": "frontend/tests/brandChecks.test.mjs, brand-checks.e2e.mjs and glyphs.e2e.mjs"
     },
     {
       "id": "EW-016",
@@ -2186,13 +2187,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 63,
+        "Backlog": 62,
         "Active": 0,
         "Review": 7,
         "Blocked": 9,
-        "Done": 56
+        "Done": 57
       },
-      "donePoints": 240
+      "donePoints": 245
     },
     "beforeLinux": {
       "sprints": 27,

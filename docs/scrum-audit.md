@@ -2,11 +2,12 @@
 
 ## Private source checkpoint after alpha.10
 
-**56 of 135 stories complete · 240 of 575 points.** The [board](backlog.json) records 63 backlog, seven review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**57 of 135 stories complete · 245 of 575 points.** The [board](backlog.json) records 62 backlog, seven review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
 | EW-052 | Verified upload resume across database restart, account-scoped deduplication, integrity and cleanup in the private SQLite host. EW-050 staging is separate and pending. |
+| EW-015 | Canvas Preview checked visible logo width and clearance, low contrast, layer selection and reversible corrections. Local Chromium tests passed at four widths. |
 | EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |
 | EW-017, EW-018, EW-099 | Saved treatments, size overrides, layered contrast protection and sampled backgrounds passed browser checks. |
 | EW-019, EW-124 | Eight editorial layouts passed bilingual copy, tone, size and overlap checks. |

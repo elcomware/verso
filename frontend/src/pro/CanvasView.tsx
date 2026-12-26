@@ -1,5 +1,6 @@
 import {usePolicy} from '../Policy'
 import { TypeWarning, GlyphHelp } from './TypeWarning'
+import { BrandChecks } from './BrandChecks'
 import { fontNames as fonts } from '../glyphs'
 import { VisualObjects } from './VisualObjects'
 import { Num } from './NumberField'
@@ -1420,6 +1421,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   Schedule
                 </Tool>
               </div>
+              <BrandChecks page={pg} format={p.format} locale={p.locale} inspect={inspectText} change={change} />
             </>
           )}
           {modal === 'Pages' && (

@@ -1,3 +1,5 @@
+import { TypeWarning, GlyphHelp } from './TypeWarning'
+import { fontNames as fonts } from '../glyphs'
 import { VisualObjects } from './VisualObjects'
 import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
@@ -404,15 +406,6 @@ const typeNames = {
   box: 'Rectangle',
   image: 'Image',
 }
-const fonts: Record<string, string> = {
-  CormorantGaramond: 'Cormorant Garamond',
-  Inter: 'Inter',
-  Montserrat: 'Montserrat',
-  LiberationSerif: 'Liberation Serif',
-  Display: 'Bodoni Moda',
-  DM: 'DM Sans',
-  Narrow: 'Barlow Condensed',
-}
 function TextTools({ a, more }: { a: Engine; more: () => void }) {
   const it = a.item
   if (!it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
@@ -631,6 +624,7 @@ function Inspector({
         <div className="pe-folder-lock">Unlock all members of {l.folderName} to move this folder.</div>
       )}
       <fieldset disabled={l.locked}>
+        <GlyphHelp item={it} change={a.patch} />
         <Section title="Position">
           <div className="pe-align">
             {[
@@ -876,8 +870,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const [search, query] = useState(''),
     [find, toggle] = useState(false),
     [open, expand] = useState(true)
-  const [fit, resize] = useState(450),
-    [bad, overflow] = useState(false)
+  const [fit, resize] = useState(450)
   const cv = useRef<HTMLCanvasElement>(null),
     stage = useRef<HTMLDivElement>(null)
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
@@ -938,13 +931,12 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     const tmp = document.createElement('canvas')
     let live = true
     void paint(tmp, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '')
-      .then((warn) => {
+      .then(() => {
         const c = cv.current
         if (live && c) {
           c.width = tmp.width
           c.height = tmp.height
           c.getContext('2d')!.drawImage(tmp, 0, 0)
-          overflow(warn)
         }
       })
       .catch(() => {
@@ -1000,6 +992,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     F(false)
     setInspect(true)
     if (innerWidth <= 1100) setPanel('')
+  }
+  const inspectText = (id: string) => {
+    close()
+    a.select(id)
+    details()
   }
   const active = panel
   const rail: RailAction[] = [
@@ -1334,11 +1331,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             </div>
           </div>
           {docked && selectionTools}
-          {bad && (
-            <button className="pe-alert" onClick={details}>
-              Text extends beyond this page. Adjust the text box.
-            </button>
-          )}
+          <TypeWarning scene={scene} inspect={inspectText} />
           <div className={'pe-pages ' + (collapsed ? 'mini' : '')}>
             <button onClick={() => show('Pages')}>
               <GalleryHorizontalEnd />
@@ -1401,6 +1394,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           {modal === 'Preview' && (
             <>
               <Preview p={pg} format={p.format} lang={p.locale} scale={1} />
+              <TypeWarning scene={scene} inspect={inspectText} />
               <div className="pe-row">
                 <Tool title="Previous" icon={ChevronLeft} disabled={!i} run={() => select(i - 1)} />
                 {i + 1} / {p.pages.length}

@@ -13,7 +13,7 @@ export type Item = {
   h: number
   raw: string
   align: 'left' | 'center' | 'right'
-  face: string
+  face: NonNullable<Layer['face']>
   size: number
   nominal: number
   leading: number
@@ -22,7 +22,14 @@ export type Item = {
   bold: boolean
   rows: Row[]
 }
-export type Scene = { w: number; h: number; items: Item[]; overflow: boolean; motion: number }
+export type Scene = {
+  w: number
+  h: number
+  items: Item[]
+  overflow: boolean
+  overflowLayer?: string
+  motion: number
+}
 let ruler: Ctx
 function setFont(c: Ctx, item: Item, part: Emphasis) {
   c.font =
@@ -199,7 +206,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
   }
   const visible = items.filter(({ l }) => !l.hidden && !(l.kind === 'brand' && p.logo === 'none'))
   const hasFooter = visible.some((it) => it.l.field === 'footer' && it.l.y === undefined && it.raw)
-  const overflow = visible.some(
+  const overset = visible.find(
     (it) =>
       it.l.kind === 'text' &&
       it.raw &&
@@ -212,7 +219,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
           hasFooter &&
           it.y + it.h > h * 0.893 - 7)),
   )
-  return { w, h, items, overflow, motion: t }
+  return { w, h, items, overflow: !!overset, overflowLayer: overset?.l.id, motion: t }
 }
 
 export async function drawScene(

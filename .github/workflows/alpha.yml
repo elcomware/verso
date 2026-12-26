@@ -92,6 +92,11 @@ jobs:
           mkdir -p bin
           CGO_ENABLED=0 go build -buildvcs=false -tags server,production -trimpath -ldflags="-s -w" -o bin/social-studio-server .
           tar -C bin -czf social-studio-server-linux-amd64.tar.gz social-studio-server
+      - name: Exercise phone touch, local save and PNG export with a simulated Android bridge
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[android-alpha]')
+        run: |
+          export STUDIO_BROWSER="$(command -v google-chrome)"
+          bash packaging/acceptance.sh android
       - name: Exercise Linux creator and publishing workflows
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[linux-alpha]')
         run: |
@@ -155,18 +160,9 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - name: Package app
         run: bash packaging/native.sh ${{ matrix.target }}
-      - name: Verify Android test signing
+      - name: Verify Android signing, permissions, native libraries and version
         if: matrix.target == 'android'
-        run: |
-          set -euo pipefail
-          tools="$ANDROID_HOME/build-tools/36.0.0"
-          "$tools/apksigner" verify --verbose --print-certs bin/social-studio.apk
-          "$tools/aapt" dump badging bin/social-studio.apk > "$RUNNER_TEMP/android.txt"
-          grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:|launchable-activity:)' "$RUNNER_TEMP/android.txt"
-          grep -q "^package: name='com.elcomware.socialstudio'.*versionName='1.0.0-alpha.6'" "$RUNNER_TEMP/android.txt"
-          grep -q "^application-label:'Social Studio'" "$RUNNER_TEMP/android.txt"
-          sha256sum bin/social-studio.apk
-          go list -m github.com/wailsapp/wails/v3 | grep -Fx 'github.com/wailsapp/wails/v3 v3.2.0'
+        run: bash packaging/verify-android.sh bin/social-studio.apk
       - name: Verify the Linux editor can save through Wails
         if: matrix.target == 'linux'
         run: |

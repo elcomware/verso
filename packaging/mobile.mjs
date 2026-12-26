@@ -21,6 +21,12 @@ change(main + 'res/values/strings.xml', '>Wails App<', '>Social Studio<')
 const manifest = main + 'AndroidManifest.xml'
 change(manifest, 'android:allowBackup="true"', 'android:allowBackup="false" android:usesCleartextTraffic="false"')
 change(manifest, / +<uses-permission android:name="android.permission.(?!INTERNET|ACCESS_NETWORK_STATE)[A-Z_]+" \/>\n/g, '')
+// AndroidX Biometric contributes these permissions during manifest merging.
+// Social Studio never invokes biometric authentication.
+change(manifest, '    <application', `    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+
+    <application`)
 change(manifest, /    <queries>[\s\S]*?<\/queries>\n/, '')
 change(manifest, /        <service[\s\S]*?\/>\n/, '')
 change(main + 'res/xml/file_paths.xml', '</paths>', '    <files-path name="studio_exports" path="exports/" />\n</paths>')

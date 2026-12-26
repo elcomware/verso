@@ -231,7 +231,16 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	}
 }
 
+type offlineTransport struct{}
+
+func (offlineTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, fmt.Errorf("offline fixture")
+}
+
 func TestAlphaServerSettingRetainsGuestAndRejectsOldGeneration(t *testing.T) {
+	previous := http.DefaultTransport
+	http.DefaultTransport = offlineTransport{}
+	t.Cleanup(func() { http.DefaultTransport = previous })
 	dir := t.TempDir()
 	t.Setenv("STUDIO_ACCOUNT_URL", "")
 	t.Setenv("STUDIO_PUBLISHER_ACCOUNT_ID", "")

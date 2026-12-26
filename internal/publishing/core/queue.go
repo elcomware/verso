@@ -28,7 +28,7 @@ const (
 )
 
 var (
-	ErrAccess   = errors.New("automatic publishing requires verified Ultimate access. Choose manual handoff or check your plan")
+	ErrAccess   = errors.New("check the plan, destination, queue capacity and scheduling permissions before posting")
 	ErrPending  = errors.New("check the existing delivery with the provider before posting or handing off this design again")
 	ErrCooldown = errors.New("provider rate limit in effect. Check the delivery for the earliest retry time")
 	ErrReview   = errors.New("review the provider post and supply its matching account and receipt")
@@ -44,6 +44,8 @@ var (
 // Snapshot is immutable once scheduled. An edit requires cancelling the old
 // delivery and explicitly approving a replacement with a new ID.
 type Snapshot struct {
+	Later                bool `json:"-"`
+	QueueLimit           int  `json:"-"`
 	ID, Channel, Project string
 	ScheduledAt          time.Time
 	TimeZone, LocalTime  string
@@ -129,6 +131,8 @@ type Publisher interface {
 }
 
 type Queue struct {
+	// A zero allowance denies admission. The store enforces capacity atomically.
+	Allowance   func(context.Context, string, bool, bool) int
 	CanAutomate func(context.Context) bool
 	Store       Store
 	Providers   map[string]Publisher
@@ -205,6 +209,13 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 		s.ScheduledAt = now
 	}
 	s.ScheduledAt = s.ScheduledAt.UTC().Truncate(time.Millisecond)
+	s.Later = s.ScheduledAt.After(now)
+	if q.Allowance != nil {
+		s.QueueLimit = q.Allowance(ctx, s.Channel, s.Auto, s.Later)
+		if s.QueueLimit < 1 {
+			return Delivery{}, ErrAccess
+		}
+	}
 	if s.ScheduledAt.Before(now.Add(-LateLimit)) || s.ScheduledAt.Year() > 9999 {
 		return Delivery{}, ErrTime
 	}
@@ -275,7 +286,7 @@ func (q Queue) Dispatch(ctx context.Context, channel string) error {
 	}
 	result := Outcome{Status: Failed, Error: "Account unavailable or changed. Review and schedule again."}
 	p := q.Providers[s.Channel]
-	if s.Auto && q.CanAutomate != nil && !q.CanAutomate(ctx) {
+	if s.Auto && (q.CanAutomate != nil && !q.CanAutomate(ctx) || q.Allowance != nil && q.Allowance(ctx, s.Channel, true, s.Later) < 1) {
 		result.Error = ErrAccess.Error()
 	} else if s.Auto && s.Account != "" && p != nil && s.Account == p.Account() {
 		kind, data, err := imageData(s.Image)

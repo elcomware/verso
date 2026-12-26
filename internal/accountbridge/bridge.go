@@ -1,10 +1,10 @@
 package accountbridge
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/projectsync"
 	"io"
 	"mime"
@@ -19,7 +19,7 @@ const workspaceHeader = "X-Studio-Workspace"
 
 // OpenWorkspace assembles an isolated data store and its queue. Its stop
 // function joins the workers and closes the database before another user edits.
-type OpenWorkspace func(directory string, connected bool, canPost func(context.Context) bool, cloud projectsync.Remote) (http.Handler, func(), error)
+type OpenWorkspace func(directory string, connected bool, canPost plans.Source, cloud projectsync.Remote) (http.Handler, func(), error)
 
 type Config struct {
 	Origin, Directory, Device, PublisherID string
@@ -28,6 +28,7 @@ type Config struct {
 }
 
 type workspace struct {
+	lease editorLease
 	session
 	generation string
 	api        http.Handler
@@ -83,13 +84,7 @@ func (b *bridge) switchTo(s session) error {
 		path = filepath.Join(b.dir, "profile-"+s.AccountID)
 	}
 	connected := s.AccountID != "" && s.AccountID == b.config.PublisherID
-	canPost := func(ctx context.Context) bool {
-		if !connected {
-			return false
-		}
-		v, status := b.remote.status(ctx, s, "me", nil)
-		return status == 200 && v.entitled(time.Now()) && v.Tier.CanPublish()
-	}
+	canPost := b.decisions(s, connected)
 	var cloud projectsync.Remote
 	if s.Token != "" {
 		cloud = projectClient{b.remote, s}
@@ -107,7 +102,7 @@ func (b *bridge) switchTo(s session) error {
 	if b.active != nil {
 		b.active.stop()
 	}
-	b.active = &workspace{s, rand.Text(), api, stop}
+	b.active = &workspace{session: s, generation: rand.Text(), api: api, stop: stop}
 	return nil
 }
 
@@ -133,10 +128,18 @@ func fail(w http.ResponseWriter, status int) {
 
 func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 	s := b.active.session
+	b.active.lease.remember(v, time.Now())
 	out := map[string]any{
 		"accountEnabled": true, "signedIn": s.Token != "", "accountId": s.AccountID,
 		"email": s.Email, "device": b.config.Device, "tier": "free",
 		"sandbox": v.Sandbox, "configured": v.Configured, "activated": v.Activated, "needsKey": false,
+	}
+	if v.Matrix != nil {
+		out["matrix"] = v.Matrix
+		out["policyVersion"] = v.Version
+	}
+	if v.Owner && s.Token != "" {
+		out["planOwner"] = true
 	}
 	if v.entitled(time.Now()) {
 		out["tier"] = v.Tier
@@ -181,6 +184,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
 		return
 	}
+	if path == "/api/account/policy" {
+		b.policy(w, r)
+		return
+	}
 	if !account {
 		if active.Token != "" && !active.Expiry.After(time.Now()) {
 			reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Session expired. Reload to continue."})
@@ -191,7 +198,8 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if bootstrap {
 		if active.Token == "" {
-			b.report(w, result{}, "")
+			free, _ := b.remote.call(r.Context(), "free", "", nil)
+			b.report(w, result{Matrix: free.Matrix, Version: free.Version}, "")
 			return
 		}
 		v, code := b.remote.status(r.Context(), active.session, "me", nil)
@@ -213,7 +221,13 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			b.report(w, result{}, "Sign in again to open your account workspace.")
 		default:
-			b.report(w, result{}, "Could not check your subscription. Paid features are paused.")
+			lease := active.lease
+			if cached := lease.offline(active.session, time.Now()); code == 503 && cached.Activated {
+				b.report(w, cached, "Offline. Temporary editing access ends at the displayed expiry.")
+				active.lease = lease
+			} else {
+				b.report(w, result{}, "Could not check your subscription. Paid features are paused.")
+			}
 		}
 		return
 	}

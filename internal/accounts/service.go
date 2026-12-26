@@ -52,6 +52,7 @@ type challenge struct {
 	remaining   int
 }
 type service struct {
+	owner    string
 	db       *sql.DB
 	sender   Sender
 	provider Provider
@@ -68,7 +69,10 @@ type identity struct {
 	SessionExpiresAt time.Time `json:"sessionExpiresAt"`
 }
 type status struct {
-	Checkout string `json:"checkout,omitempty"`
+	Matrix   plans.Matrix `json:"matrix"`
+	Version  int64        `json:"policyVersion"`
+	Owner    bool         `json:"planOwner,omitempty"`
+	Checkout string       `json:"checkout,omitempty"`
 	identity
 	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
 	Tier         plans.Tier `json:"tier"`
@@ -83,6 +87,10 @@ type status struct {
 // New creates tables in an operator-owned SQLite database. A nil provider
 // allows email sign-in while paid features stay unavailable.
 func New(db *sql.DB, sender Sender, provider Provider) (http.Handler, error) {
+	return NewWithOwner(db, sender, provider, "")
+}
+
+func NewWithOwner(db *sql.DB, sender Sender, provider Provider, owner string) (http.Handler, error) {
 	if db == nil || sender == nil {
 		return nil, errors.New("account database and mail delivery required")
 	}
@@ -97,7 +105,10 @@ func New(db *sql.DB, sender Sender, provider Provider) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &service{db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
+	if err := initPolicy(db, owner); err != nil {
+		return nil, err
+	}
+	s := &service{owner: owner, db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
 	return s, nil
 }
 
@@ -217,7 +228,11 @@ func (s *service) authenticate(ctx context.Context, bearer string) (identity, []
 }
 
 func (s *service) plan(ctx context.Context, u identity, action, key string) (status, error) {
-	st := status{identity: u, Tier: plans.Free}
+	policy, version, loadErr := s.snapshot(ctx, 0)
+	if loadErr != nil {
+		return status{}, loadErr
+	}
+	st := status{identity: u, Tier: plans.Free, Version: version, Matrix: policy.Matrix, Owner: u.AccountID != "" && u.AccountID == s.owner}
 	p := s.provider
 	if p == nil {
 		if action != "" {

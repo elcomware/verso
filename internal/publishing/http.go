@@ -15,6 +15,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/publishing/core"
 )
 
@@ -26,11 +27,23 @@ func Mount(mux *http.ServeMux, db *sql.DB, access func(context.Context) bool) (s
 // MountScoped only makes installation-wide channel credentials available to
 // the signed-in owner. Other profiles have independent manual queues.
 func MountScoped(mux *http.ServeMux, db *sql.DB, access func(context.Context) bool, connected bool) (stop func(), err error) {
+	return MountPolicy(mux, db, access, connected, nil)
+}
+func MountPolicy(mux *http.ServeMux, db *sql.DB, access func(context.Context) bool, connected bool, source plans.Source) (stop func(), err error) {
 	s := store{db}
 	if err = s.init(); err != nil {
 		return nil, err
 	}
 	q := core.Queue{Store: s, CanAutomate: access, Now: time.Now}
+	if source != nil {
+		q.Allowance = func(ctx context.Context, channel string, auto, later bool) int {
+			r := source(ctx)
+			if !r.Allow(channel, auto, later) {
+				return 0
+			}
+			return r["queue"]
+		}
+	}
 	if connected {
 		q.Providers = configured()
 	}

@@ -98,6 +98,15 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 			return err
 		}
 	}
+	if v.QueueLimit > 0 {
+		var count int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM deliveries WHERE status IN ('queued','sending','manual')").Scan(&count); err != nil {
+			return err
+		}
+		if count >= v.QueueLimit {
+			return core.ErrAccess
+		}
+	}
 	// The insert and these checks share one transaction. An uncertain send
 	// cannot be retried by changing only the time, project label or handoff mode.
 	var pending, duplicate, limited bool
@@ -217,9 +226,9 @@ func (s store) Claim(ctx context.Context, channel string, now time.Time) (core.S
  AND NOT `+pendingTwin+` AND NOT EXISTS(
  SELECT 1 FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND l.until_ms>?)
  ORDER BY scheduled,id LIMIT 1)
- RETURNING id,channel,project,scheduled,caption,alt,image,auto,account`,
+ RETURNING id,channel,project,scheduled,caption,alt,image,auto,account,scheduled>consent_at`,
 		now.UnixMilli(), channel, now.Add(-core.LateLimit).UnixMilli(), now.UnixMilli(), now.UnixMilli()).Scan(
-		&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account)
+		&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account, &v.Later)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, core.ErrMissing
 	}

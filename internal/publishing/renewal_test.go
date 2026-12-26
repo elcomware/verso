@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/publishing/core"
 )
 
@@ -44,4 +45,43 @@ func TestRenewalNeedsFreshApproval(t *testing.T) {
 	now = next.ScheduledAt
 	dispatch(1)
 	dispatch(1)
+}
+
+func TestPolicyRecheckedAtDispatch(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	provider := &fake{account: "@fixture"}
+	rules := plans.Default().Matrix[plans.Ultimate]
+	q := core.Queue{Store: store{database(t, ":memory:")}, Now: func() time.Time { return now }, Providers: map[string]core.Publisher{"mastodon": provider},
+		Allowance: func(ctx context.Context, ch string, auto, later bool) int {
+			if rules.Allow(ch, auto, later) {
+				return 1
+			}
+			return 0
+		}}
+	v := core.Snapshot{ID: "one", Project: "Test", Channel: "mastodon", Auto: true, Account: provider.Account(), Image: photo(t, "jpeg")}
+	ctx := t.Context()
+	rules["publish.now"] = 0
+	if _, err := q.Schedule(ctx, v); err != core.ErrAccess {
+		t.Fatal("posted now")
+	}
+	v.ScheduledAt = now.Add(time.Minute)
+	if _, err := q.Schedule(ctx, v); err != nil {
+		t.Fatal(err)
+	}
+	v.ID = "two"
+	v.Caption = "other"
+	if _, err := q.Schedule(ctx, v); err != core.ErrAccess {
+		t.Fatal("queue limit")
+	}
+	rules["publish.now"] = 1
+	rules["publish.schedule"] = 0
+	now = v.ScheduledAt
+	if err := q.Dispatch(ctx, v.Channel); err != nil || provider.sends.Load() != 0 {
+		t.Fatal("ignored scheduled revocation")
+	}
+	v.Auto = false
+	rules["network.mastodon"] = 0
+	if _, err := q.Schedule(ctx, v); err != core.ErrAccess {
+		t.Fatal("network denied")
+	}
 }

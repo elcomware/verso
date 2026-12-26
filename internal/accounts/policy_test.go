@@ -1,0 +1,105 @@
+package accounts
+
+import (
+	"encoding/json"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/elcomware/social-studio/internal/plans"
+)
+
+func TestPlanAdministration(t *testing.T) {
+	f := setup(t)
+	owner := f.login("alice@example.org", "desktop")
+	other := f.login("other@example.org", "phone")
+	call := func(token, body string, want int) string {
+		t.Helper()
+		method := "POST"
+		if body == "" {
+			method = "GET"
+		}
+		r := httptest.NewRequest(method, "/v1/policy", strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		f.s.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("got %d, want %d: %.200s", w.Code, want, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	call("", "", 401)
+	call(owner.Token, "", 403)
+	f.s.owner = owner.AccountID
+	call(other.Token, "", 403)
+	call(other.Token, `{"planOwner":true}`, 403)
+	call(owner.Token, `{"base":1,"base":1,"restore":1}`, 400)
+	call(owner.Token, `{"base":1,"restore":1,"url":"untrusted"}`, 400)
+	p := plans.Default()
+	p.Matrix[plans.Free]["control.size"] = 0
+	p.Matrix[plans.Free]["network.linkedin"] = 0
+	p.Offers["mini"] = plans.Offer{Product: 42, Plan: 12, Price: 14, AnnualMinor: 400, Currency: "USD"}
+	e := edit{Base: 1, Draft: &p, Preview: true}
+	send := func(code int) string { t.Helper(); b, _ := json.Marshal(e); return call(owner.Token, string(b), code) }
+	if !strings.Contains(send(200), "network.linkedin") {
+		t.Fatal("incomplete preview")
+	}
+	if f.call("me", other.Token, "", 200).Version != 1 {
+		t.Fatal("preview published")
+	}
+	e.Preview = false
+	send(422)
+	e.ApplyToExisting = true
+	send(200)
+	send(409)
+	st := f.call("me", other.Token, "", 200)
+	r := st.Matrix[plans.Free]
+	if st.Owner || st.Version != 2 || r["control.size"] != 0 || r.Allow("linkedin", false, false) || !r.Allow("mastodon", false, false) {
+		t.Fatal("incorrect subscriber policy")
+	}
+	if !f.call("me", owner.Token, "", 200).Owner {
+		t.Fatal("missing owner")
+	}
+	e = edit{Base: 2, Restore: 1, ApplyToExisting: true}
+	send(200)
+	saved := call(owner.Token, "", 200)
+	if !strings.Contains(saved, owner.AccountID) || !strings.Contains(saved, `"restored":1`) {
+		t.Fatal("missing audit trail")
+	}
+	if err := initPolicy(f.s.db, f.s.owner); err != nil {
+		t.Fatal(err)
+	}
+	restored, v, err := f.s.snapshot(t.Context(), 0)
+	if err != nil || v != 3 || len(restored.Changes(plans.Default())) > 0 {
+		t.Fatal("rollback did not survive restart")
+	}
+}
+
+func TestPolicyValidation(t *testing.T) {
+	for name, mutate := range map[string]func(plans.Policy){
+		"missing tier":       func(p plans.Policy) { delete(p.Matrix, plans.Max) },
+		"blank":              func(p plans.Policy) { delete(p.Matrix[plans.Free], "control.size") },
+		"quota":              func(p plans.Policy) { p.Matrix[plans.Free]["pages"] = 0 },
+		"unsupported length": func(p plans.Policy) { p.Matrix[plans.Max]["pages"] = 21 },
+		"inconsistent":       func(p plans.Policy) { p.Matrix[plans.Max]["pages"] = 10 },
+		"invalid switch":     func(p plans.Policy) { p.Matrix[plans.Max]["video.audio"] = 3 },
+		"unknown":            func(p plans.Policy) { p.Matrix[plans.Mini]["premium"] = 1 },
+		"free sample":        func(p plans.Policy) { p.Matrix[plans.Free]["pack.Studio collection"] = 0 },
+		"ambiguous offer": func(p plans.Policy) {
+			o := plans.Offer{Product: 1, Plan: 2, Price: 3, AnnualMinor: 4, Currency: "USD"}
+			p.Offers["mini"] = o
+			p.Offers["pack.Campus life"] = o
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := plans.Default()
+			mutate(p)
+			if p.Validate() == nil {
+				t.Fatal("accepted invalid policy")
+			}
+		})
+	}
+}

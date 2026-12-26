@@ -162,7 +162,7 @@ func run() error {
 	if _, err = db.Exec("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL"); err != nil {
 		return err
 	}
-	h, err := accounts.New(db, sender, provider)
+	h, err := accounts.NewWithOwner(db, sender, provider, os.Getenv("STUDIO_ACCOUNTS_PLAN_OWNER_ID"))
 	if err != nil {
 		return err
 	}

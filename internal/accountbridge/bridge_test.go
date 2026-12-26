@@ -127,8 +127,8 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	var canPost func(context.Context) bool
-	open := func(path string, connected bool, access func(context.Context) bool, _ projectsync.Remote) (http.Handler, func(), error) {
-		canPost = access
+	open := func(path string, connected bool, access plans.Source, _ projectsync.Remote) (http.Handler, func(), error) {
+		canPost = func(ctx context.Context) bool { return access(ctx).Allow("mastodon", true, true) }
 		if !connected || filepath.Base(path) != "profile-"+user {
 			t.Fatal("wrong profile")
 		}
@@ -175,7 +175,12 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 }
 
 func TestExpiredProfileBootstrapsGuestEvenIfServiceOffline(t *testing.T) {
-	const origin = "https://accounts.example.org"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("expired account contacted the host")
+		w.WriteHeader(401)
+	}))
+	defer server.Close()
+	origin := server.URL
 	root := t.TempDir()
 	dir, err := originDir(root, origin)
 	if err != nil {
@@ -185,7 +190,7 @@ func TestExpiredProfileBootstrapsGuestEvenIfServiceOffline(t *testing.T) {
 	if err := storeSession(dir, saved); err != nil {
 		t.Fatal(err)
 	}
-	open := func(path string, _ bool, _ func(context.Context) bool, _ projectsync.Remote) (http.Handler, func(), error) {
+	open := func(path string, _ bool, _ plans.Source, _ projectsync.Remote) (http.Handler, func(), error) {
 		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			if path != root {
 				t.Error("expired user profile remained open")
@@ -237,5 +242,30 @@ func TestCheckoutVisibility(t *testing.T) {
 		if strings.Contains(w.Body.String(), `"checkout"`) != tc.want || strings.Contains(w.Body.String(), `"checkoutTier":"max"`) != tc.want {
 			t.Errorf("checkout visibility failed %+v", tc)
 		}
+	}
+}
+
+func TestEditorLeaseBounds(t *testing.T) {
+	now := time.Now()
+	s := session{strings.Repeat("a", 32), "editor@example.test", now.Add(time.Hour), "fixture"}
+	v := result{AccountID: s.AccountID, Email: s.Email, SessionExpiry: s.Expiry, Configured: true, Activated: true, Tier: plans.Max, Matrix: plans.Default().Matrix, Version: 3, Owner: true}
+	var l editorLease
+	l.remember(v, now)
+	if held := l.offline(s, now); held.Owner || held.Tier != plans.Max || !held.entitled(now) {
+		t.Fatal("invalid lease")
+	}
+	if l.offline(s, now.Add(15*time.Minute)).Activated {
+		t.Fatal("stale lease")
+	}
+	expiry := now.Add(time.Minute)
+	v.Expires = &expiry
+	l.remember(v, now)
+	if l.offline(s, expiry).Activated {
+		t.Fatal("past licence expiry")
+	}
+	v.Activated = false
+	l.remember(v, now)
+	if l.offline(s, now).Activated {
+		t.Fatal("revocation ignored")
 	}
 }

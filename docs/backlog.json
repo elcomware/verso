@@ -2564,8 +2564,8 @@
         "id": "M27",
         "title": "Owner-managed plan settings",
         "stories": "EW-101, EW-103, EW-104",
-        "status": "Backlog",
-        "check": "Edit Free, Mini, Max and Ultimate tools, controls, limits, packs, destinations, posting and schedules without a code change. Validate, preview, publish and roll back policy with audit history. Check server enforcement, role isolation and offline fallback."
+        "status": "Active",
+        "check": "Edit Free, Mini, Max and Ultimate tools, controls, limits, packs, destinations, posting and schedules without a code change. Validate, preview, publish and roll back policy with audit history. Check server enforcement, role isolation and offline fallback. Account host now stores validated revisions and annual mappings. Private Go fixtures cover owner isolation, preview, stale writes, rollback, offline editing expiry, queue capacity and scheduled revocation. Owner UI and end-to-end verification pending."
       },
       {
         "id": "M28",

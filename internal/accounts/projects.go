@@ -69,6 +69,7 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		return
 	}
 	var payload []byte
+	var capacity int
 	switch r.Method {
 	case "PUT":
 		media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -82,6 +83,22 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		if decoder.Decode(&p) != nil || decoder.Decode(new(any)) != io.EOF || p.ID != id || p.Validate() != nil {
 			invalid()
 			return
+		}
+		st, err := s.plan(ctx, user, "", "")
+		if err != nil {
+			unavailable()
+			return
+		}
+		rules := st.Matrix[st.Tier.Public()]
+		capacity = rules["projects"]
+		// Downgrades never truncate an existing document. Only block new growth.
+		if len(p.Pages) > rules["pages"] {
+			var before []byte
+			var old project.Project
+			if expected == 0 || s.db.QueryRowContext(ctx, "SELECT document FROM account_projects WHERE account=? AND id=? AND revision=?", user.AccountID, id, expected).Scan(&before) != nil || json.Unmarshal(before, &old) != nil || len(p.Pages) > len(old.Pages) {
+				fail(403, "Project exceeds the plan page limit.")
+				return
+			}
 		}
 		p.Revision = expected + 1
 		p.Updated = s.now().UTC()
@@ -101,7 +118,7 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 	}
 	var result sql.Result
 	if expected == 0 {
-		result, err = s.db.ExecContext(ctx, "INSERT INTO account_projects(account,id,revision,document) VALUES(?,?,1,?) ON CONFLICT DO NOTHING", user.AccountID, id, payload)
+		result, err = s.db.ExecContext(ctx, "INSERT INTO account_projects(account,id,revision,document) SELECT ?,?,1,? WHERE (SELECT COUNT(*) FROM account_projects WHERE account=? AND document IS NOT NULL)<? ON CONFLICT DO NOTHING", user.AccountID, id, payload, user.AccountID, capacity)
 	} else {
 		// Retain the revision after deletion so an offline client cannot revive it.
 		result, err = s.db.ExecContext(ctx, "UPDATE account_projects SET revision=revision+1,document=? WHERE account=? AND id=? AND revision=? AND document IS NOT NULL", payload, user.AccountID, id, expected)
@@ -116,6 +133,13 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 		return
 	}
 	if count != 1 {
+		if expected == 0 {
+			var existing bool
+			if s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM account_projects WHERE account=? AND id=?)", user.AccountID, id).Scan(&existing) == nil && !existing {
+				fail(403, "Synced project limit reached.")
+				return
+			}
+		}
 		fail(409, "This project changed on another device.")
 		return
 	}

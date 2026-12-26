@@ -43,19 +43,22 @@ type remote struct {
 }
 
 type result struct {
-	Token         string     `json:"token"`
-	AccountID     string     `json:"accountId"`
-	Email         string     `json:"email"`
-	CheckoutTier  plans.Tier `json:"checkoutTier"`
-	Tier          plans.Tier `json:"tier"`
-	Activated     bool       `json:"activated"`
-	Sandbox       bool       `json:"sandbox"`
-	Configured    bool       `json:"configured"`
-	Expires       *time.Time `json:"expiresAt"`
-	SessionExpiry time.Time  `json:"sessionExpiresAt"`
-	Checkout      string     `json:"checkout"`
-	Sent          bool       `json:"sent"`
-	OK            bool       `json:"ok"`
+	Matrix        plans.Matrix `json:"matrix"`
+	Version       int64        `json:"policyVersion"`
+	Owner         bool         `json:"planOwner"`
+	Token         string       `json:"token"`
+	AccountID     string       `json:"accountId"`
+	Email         string       `json:"email"`
+	CheckoutTier  plans.Tier   `json:"checkoutTier"`
+	Tier          plans.Tier   `json:"tier"`
+	Activated     bool         `json:"activated"`
+	Sandbox       bool         `json:"sandbox"`
+	Configured    bool         `json:"configured"`
+	Expires       *time.Time   `json:"expiresAt"`
+	SessionExpiry time.Time    `json:"sessionExpiresAt"`
+	Checkout      string       `json:"checkout"`
+	Sent          bool         `json:"sent"`
+	OK            bool         `json:"ok"`
 }
 
 func (v result) valid(now time.Time) bool {
@@ -100,7 +103,7 @@ func (r remote) call(ctx context.Context, path, token string, fields map[string]
 		return empty, 503
 	}
 	// Never relay raw errors, tokens, cookies, or unrecognised identity fields.
-	const limit = 16 << 10
+	const limit = 64 << 10
 	payload, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	var v result
 	if err != nil || len(payload) > limit || json.Unmarshal(payload, &v) != nil {

@@ -22,6 +22,7 @@ import (
 	"github.com/elcomware/social-studio/internal/billing"
 	"github.com/elcomware/social-studio/internal/kit"
 	"github.com/elcomware/social-studio/internal/media"
+	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/publishing"
 )
 
@@ -71,7 +72,7 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 	return mux, stop, nil
 }
 
-func openStudio(dataDir string, connected bool, access func(context.Context) bool, cloud projectsync.Remote) (http.Handler, func(), error) {
+func openStudio(dataDir string, connected bool, source plans.Source, cloud projectsync.Remote) (http.Handler, func(), error) {
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		return nil, nil, err
 	}
@@ -85,12 +86,25 @@ func openStudio(dataDir string, connected bool, access func(context.Context) boo
 		syncer = &projectsync.Service{Local: repo, Remote: cloud}
 	}
 	httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now}, syncer)
-	media.Mount(mux)
+	if source == nil {
+		media.Mount(mux)
+	} else {
+		mediaMux := http.NewServeMux()
+		media.Mount(mediaMux)
+		mux.HandleFunc("/api/media/", func(w http.ResponseWriter, r *http.Request) {
+			if source(r.Context())["assets.online"] != 1 {
+				http.Error(w, `{"error":"Online media unavailable for this plan."}`, 403)
+				return
+			}
+			mediaMux.ServeHTTP(w, r)
+		})
+	}
 	if err := kit.Mount(mux, repo.DB); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	if access == nil {
+	var access func(context.Context) bool
+	if source == nil {
 		access, err = studioAccess(mux, repo.DB)
 	} else {
 		err = mountCatalog(mux)
@@ -99,7 +113,7 @@ func openStudio(dataDir string, connected bool, access func(context.Context) boo
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	stop, err := publishing.MountScoped(mux, repo.DB, access, connected)
+	stop, err := publishing.MountPolicy(mux, repo.DB, access, connected, source)
 	if err != nil {
 		repo.DB.Close()
 		return nil, nil, err

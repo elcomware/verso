@@ -17,13 +17,21 @@ test('every bilingual starter survives a portable project round trip', () => {
 })
 
 test('all formats have even-sized frames suitable for H.264', () => {
-  for (const [width,height] of Object.values(formats)) {
+  for (const [width, height] of Object.values(formats)) {
     assert.ok(width > 0 && height > 0 && !(width % 2 || height % 2))
   }
 })
 
 test('unsafe or incompatible project data fails before entering the editor', () => {
-  for (const mutation of [{ duration: 0 },{duration: 9000},{style:99},{logo:'old'},{picture:'https://example.org'},{x:-4},{fr:null}]) {
+  for (const mutation of [
+    { duration: 0 },
+    { duration: 9000 },
+    { style: 99 },
+    { logo: 'old' },
+    { picture: 'https://example.org' },
+    { x: -4 },
+    { fr: null },
+  ]) {
     const project = createProject()
     Object.assign(project.pages[0], mutation)
     assert.throws(() => importProject(JSON.stringify(project)))

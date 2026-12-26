@@ -1,68 +1,105 @@
-import {formats,type Project} from './model'
-import {paint,renderBlob} from './render'
-import {saveBlob} from './platform'
+import { formats, type Project } from './model'
+import { paint, renderBlob } from './render'
+import { saveBlob } from './platform'
 
-async function frame(project:Project,i:number){
- const canvas=document.createElement('canvas')
- if(await paint(canvas,project.pages[i],project.format,project.locale))throw Error('Adjust text size or position on page '+(i+1)+' before exporting.')
- return canvas
+async function frame(project: Project, i: number) {
+  const canvas = document.createElement('canvas')
+  if (await paint(canvas, project.pages[i], project.format, project.locale))
+    throw Error('Adjust text size or position on page ' + (i + 1) + ' before exporting.')
+  return canvas
 }
-export async function jpeg(p:Project,i:number){return (await frame(p,i)).toDataURL('image/jpeg',.9)}
-async function video(p:Project,progress:(t:string)=>void){
- if(typeof VideoEncoder==='undefined')throw Error('MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.')
- const [width,height]=formats[p.format],fps=30
- const config={codec:'avc1.42002a',width,height,bitrate:5_000_000,framerate:fps}
- if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('H.264 encoding is unavailable at this size on your device.')
- const {Muxer,ArrayBufferTarget}=await import('mp4-muxer')
- const target=new ArrayBufferTarget()
- const mux=new Muxer({target,video:{codec:'avc',width,height,frameRate:fps},fastStart:'in-memory'})
- let err:Error|undefined
- const encoder=new VideoEncoder({output:(chunk,meta)=>mux.addVideoChunk(chunk,meta),error:e=>err=e})
- try{
- encoder.configure(config)
- const canvas=document.createElement('canvas')
- let frameIndex=0
- for(const [i,page] of p.pages.entries()){
-  for(let j=0;j<fps*page.duration;j++){
-   if(err)throw err
-   if(j%fps===0)progress('Rendering page '+(i+1)+' · '+(j/fps+1)+' of '+page.duration+' s')
-   if(await paint(canvas,page,p.format,p.locale,1,j/(fps*page.duration)))throw Error('Adjust the text on page '+(i+1))
-   const vf=new VideoFrame(canvas,{timestamp:Math.round(frameIndex*1e6/fps),duration:Math.round(1e6/fps)})
-   try{encoder.encode(vf,{keyFrame:j%60===0})}finally{vf.close()}
-   if(encoder.encodeQueueSize>=3)await encoder.flush()
-   frameIndex++
-  }
- }
- await encoder.flush();if(err)throw err;mux.finalize()
- return new Blob([target.buffer],{type:'video/mp4'})
- }finally{if(encoder.state!=='closed')encoder.close()}
+export async function jpeg(p: Project, i: number) {
+  return (await frame(p, i)).toDataURL('image/jpeg', 0.9)
 }
-export async function deliver(p:Project,selected:number,kind:string,progress:(t:string)=>void){
- const title=p.name.trim().replace(/[^a-z0-9-]+/gi,'-').slice(0,65)||'studio'
- const stem=title+'-'+p.locale+'-'+p.format
- let blob:Blob;let filename=stem+'.'+kind
- if(kind==='json')blob=new Blob([JSON.stringify(p)],{type:'application/json'})
- else if(kind==='zip'){
-  const {zipSync,strToU8}=await import('fflate')
-  const files:Record<string,Uint8Array>={}
-  for(let i=0;i<p.pages.length;i++){
-   const item=p.pages[i][p.locale],name=String(i+1).padStart(2,'0')
-   files[name+'.jpg']=new Uint8Array(await (await renderBlob(await frame(p,i),'image/jpeg')).arrayBuffer())
-   files[name+'.txt']=strToU8(item.caption+'\n\nAlt text\n'+item.alt)
+async function video(p: Project, progress: (t: string) => void) {
+  if (typeof VideoEncoder === 'undefined')
+    throw Error('MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.')
+  const [width, height] = formats[p.format],
+    fps = 30
+  const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: fps }
+  if (!(await VideoEncoder.isConfigSupported(config)).supported)
+    throw Error('H.264 encoding is unavailable at this size on your device.')
+  const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
+  const target = new ArrayBufferTarget()
+  const mux = new Muxer({
+    target,
+    video: { codec: 'avc', width, height, frameRate: fps },
+    fastStart: 'in-memory',
+  })
+  let err: Error | undefined
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
+    error: (e) => (err = e),
+  })
+  try {
+    encoder.configure(config)
+    const canvas = document.createElement('canvas')
+    let frameIndex = 0
+    for (const [i, page] of p.pages.entries()) {
+      for (let j = 0; j < fps * page.duration; j++) {
+        if (err) throw err
+        if (j % fps === 0)
+          progress('Rendering page ' + (i + 1) + ' · ' + (j / fps + 1) + ' of ' + page.duration + ' s')
+        if (await paint(canvas, page, p.format, p.locale, 1, j / (fps * page.duration)))
+          throw Error('Adjust the text on page ' + (i + 1))
+        const vf = new VideoFrame(canvas, {
+          timestamp: Math.round((frameIndex * 1e6) / fps),
+          duration: Math.round(1e6 / fps),
+        })
+        try {
+          encoder.encode(vf, { keyFrame: j % 60 === 0 })
+        } finally {
+          vf.close()
+        }
+        if (encoder.encodeQueueSize >= 3) await encoder.flush()
+        frameIndex++
+      }
+    }
+    await encoder.flush()
+    if (err) throw err
+    mux.finalize()
+    return new Blob([target.buffer], { type: 'video/mp4' })
+  } finally {
+    if (encoder.state !== 'closed') encoder.close()
   }
-  blob=new Blob([new Uint8Array(zipSync(files,{level:0}))],{type:'application/zip'})
- }else if(kind==='pdf'){
-  const {PDFDocument}=await import('pdf-lib');const doc=await PDFDocument.create()
-  for(let i=0;i<p.pages.length;i++){
-   const cv=await frame(p,i);const page=doc.addPage([cv.width,cv.height])
-   const image=await doc.embedJpg(await (await renderBlob(cv,'image/jpeg',.96)).arrayBuffer())
-   page.drawImage(image,{x:0,y:0,width:cv.width,height:cv.height})
+}
+export async function deliver(p: Project, selected: number, kind: string, progress: (t: string) => void) {
+  const title =
+    p.name
+      .trim()
+      .replace(/[^a-z0-9-]+/gi, '-')
+      .slice(0, 65) || 'studio'
+  const stem = title + '-' + p.locale + '-' + p.format
+  let blob: Blob
+  let filename = stem + '.' + kind
+  if (kind === 'json') blob = new Blob([JSON.stringify(p)], { type: 'application/json' })
+  else if (kind === 'zip') {
+    const { zipSync, strToU8 } = await import('fflate')
+    const files: Record<string, Uint8Array> = {}
+    for (let i = 0; i < p.pages.length; i++) {
+      const item = p.pages[i][p.locale],
+        name = String(i + 1).padStart(2, '0')
+      files[name + '.jpg'] = new Uint8Array(
+        await (await renderBlob(await frame(p, i), 'image/jpeg')).arrayBuffer(),
+      )
+      files[name + '.txt'] = strToU8(item.caption + '\n\nAlt text\n' + item.alt)
+    }
+    blob = new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/zip' })
+  } else if (kind === 'pdf') {
+    const { PDFDocument } = await import('pdf-lib')
+    const doc = await PDFDocument.create()
+    for (let i = 0; i < p.pages.length; i++) {
+      const cv = await frame(p, i)
+      const page = doc.addPage([cv.width, cv.height])
+      const image = await doc.embedJpg(await (await renderBlob(cv, 'image/jpeg', 0.96)).arrayBuffer())
+      page.drawImage(image, { x: 0, y: 0, width: cv.width, height: cv.height })
+    }
+    blob = new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' })
+  } else if (kind === 'mp4') blob = await video(p, progress)
+  else {
+    const cv = await frame(p, selected)
+    blob = await renderBlob(cv, 'image/' + (kind === 'jpg' ? 'jpeg' : kind))
+    filename = stem + '-' + String(selected + 1).padStart(2, '0') + '.' + kind
   }
-  blob=new Blob([new Uint8Array(await doc.save())],{type:'application/pdf'})
- }else if(kind==='mp4')blob=await video(p,progress)
- else{
-  const cv=await frame(p,selected);blob=await renderBlob(cv,'image/'+(kind==='jpg'?'jpeg':kind))
-  filename=stem+'-'+String(selected+1).padStart(2,'0')+'.'+kind
- }
- return saveBlob(blob,filename)
+  return saveBlob(blob, filename)
 }

@@ -1,6 +1,8 @@
 // Browser builds use the same endpoints as native installations. Wails on
 // Android serves assets with a GET-only loader, so send mutations over IPC.
-export const native = typeof location !== 'undefined' && (location.protocol === 'wails:' || location.hostname === 'wails.localhost')
+export const native =
+  typeof location !== 'undefined' &&
+  (location.protocol === 'wails:' || location.hostname === 'wails.localhost')
 
 const runtime = native ? import('@wailsio/runtime') : null
 
@@ -15,8 +17,16 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
   if (init.signal?.aborted) throw init.signal.reason
   if (init.body != null && typeof init.body !== 'string') throw new Error('Expected a JSON request.')
   const { status, headers, body } = await invoke<{
-    status: number; headers: Record<string, string>; body: string
-  }>('Request', init.method ?? 'GET', path, init.body ?? '', Object.fromEntries(new Headers(init.headers).entries()))
+    status: number
+    headers: Record<string, string>
+    body: string
+  }>(
+    'Request',
+    init.method ?? 'GET',
+    path,
+    init.body ?? '',
+    Object.fromEntries(new Headers(init.headers).entries()),
+  )
   return new Response([204, 205, 304].includes(status) ? null : body, { status, headers })
 }
 
@@ -48,7 +58,7 @@ export async function saveBlob(blob: Blob, filename: string): Promise<Handoff> {
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
     return 'saved'
   }
-  if (!await invoke<boolean>('Begin', filename, blob.size)) return 'cancelled'
+  if (!(await invoke<boolean>('Begin', filename, blob.size))) return 'cancelled'
   try {
     for (let offset = 0; offset < blob.size; offset += chunkSize) {
       const data = await base64(blob.slice(offset, offset + chunkSize))
@@ -83,14 +93,22 @@ export const desktopWindow: WindowPort = {
   async listen(close) {
     if (!runtime || !desktop) return () => {}
     const off = (await runtime).Events.On('studio:request-close', close)
-    try { await invoke('SetCloseGuard', true) } catch (error) { off(); throw error }
+    try {
+      await invoke('SetCloseGuard', true)
+    } catch (error) {
+      off()
+      throw error
+    }
     return off
   },
   async close() {
     const win = await currentWindow()
     await invoke('SetCloseGuard', false)
-    try { await win.Close() }
-    catch (error) { await invoke('SetCloseGuard', true); throw error }
-  }
+    try {
+      await win.Close()
+    } catch (error) {
+      await invoke('SetCloseGuard', true)
+      throw error
+    }
+  },
 }
-

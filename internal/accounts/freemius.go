@@ -1,0 +1,165 @@
+package accounts
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Freemius uses a product-scoped API token stored only on the account host.
+// Retain the immutable licence reference after proof, never a customer key.
+type freemius struct {
+	product, token, env, checkout string
+	plans                         map[string]bool
+	client                        *http.Client
+}
+
+func positive(s string) bool {
+	n, err := strconv.ParseInt(s, 10, 64)
+	return err == nil && n > 0 && strconv.FormatInt(n, 10) == s
+}
+
+func NewFreemius(product, plans, token, checkoutPlan string, sandbox bool) (Provider, error) {
+	if product == "" && plans == "" && token == "" && checkoutPlan == "" {
+		return nil, nil
+	}
+	bad := errors.New("configure a numeric Freemius product, Pro plans and account-host API token together")
+	if !positive(product) || strings.TrimSpace(token) == "" || strings.ContainsAny(token, "\r\n") {
+		return nil, bad
+	}
+	f := &freemius{product: product, plans: map[string]bool{}, token: token, env: "0", client: &http.Client{
+		Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
+	if sandbox {
+		f.env = "1"
+	}
+	for p := range strings.SplitSeq(plans, ",") {
+		p = strings.TrimSpace(p)
+		if !positive(p) {
+			return nil, bad
+		}
+		f.plans[p] = true
+	}
+	if checkoutPlan != "" {
+		if sandbox || !f.plans[checkoutPlan] {
+			return nil, errors.New("checkout requires an allowed production plan")
+		}
+		f.checkout = "https://checkout.freemius.com/product/" + product + "/plan/" + checkoutPlan + "/"
+	}
+	return f, nil
+}
+func (f *freemius) Scope() string { return "freemius:" + f.product + ":" + f.env }
+func (f *freemius) Sandbox() bool { return f.env == "1" }
+
+func (f *freemius) get(ctx context.Context, route string, params url.Values, v any) error {
+	endpoint := "https://api.freemius.com/v1/products/" + f.product + "/" + route + "?" + params.Encode()
+	req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
+	if err != nil {
+		return errProvider
+	}
+	req.Header.Set("Authorization", "Bearer "+f.token)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Cache-Control", "no-store")
+	response, err := f.client.Do(req)
+	if err != nil {
+		return errProvider
+	}
+	defer response.Body.Close()
+	if response.StatusCode == 404 {
+		return ErrIneligible
+	}
+	if response.StatusCode != http.StatusOK {
+		return errProvider
+	}
+	const limit = 512 << 10
+	data, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
+	if err != nil || len(data) > limit || json.Unmarshal(data, v) != nil {
+		return errProvider
+	}
+	return nil
+}
+
+type license struct {
+	ID          json.Number     `json:"id"`
+	Product     json.Number     `json:"plugin_id"`
+	Plan        json.Number     `json:"plan_id"`
+	Owner       json.Number     `json:"user_id"`
+	Environment json.Number     `json:"environment"`
+	Cancelled   *bool           `json:"is_cancelled"`
+	Expiration  json.RawMessage `json:"expiration"`
+	Key         string          `json:"secret_key"`
+}
+
+const fieldsLicense = "id,plugin_id,plan_id,user_id,environment,is_cancelled,expiration"
+
+func (f *freemius) Verify(ctx context.Context, email, key string) (Grant, error) {
+	var found struct {
+		Licenses []license `json:"licenses"`
+	}
+	err := f.get(ctx, "licenses.json", url.Values{"search": {key}, "fields": {fieldsLicense + ",secret_key"}}, &found)
+	if err != nil {
+		return Grant{}, err
+	}
+	for _, l := range found.Licenses {
+		// Search may also match partial keys and numeric IDs.
+		if subtle.ConstantTimeCompare([]byte(l.Key), []byte(key)) == 1 {
+			return f.owner(ctx, email, l)
+		}
+	}
+	return Grant{}, ErrIneligible
+}
+func (f *freemius) Refresh(ctx context.Context, email, id string) (Grant, error) {
+	if !positive(id) {
+		return Grant{}, ErrIneligible
+	}
+	var l license
+	if err := f.get(ctx, "licenses/"+id+".json", url.Values{"fields": {fieldsLicense}}, &l); err != nil {
+		return Grant{}, err
+	}
+	if l.ID.String() != id {
+		return Grant{}, ErrIneligible
+	}
+	return f.owner(ctx, email, l)
+}
+
+func (f *freemius) owner(ctx context.Context, email string, l license) (Grant, error) {
+	if !positive(l.ID.String()) || !positive(l.Owner.String()) || l.Product.String() != f.product || !f.plans[l.Plan.String()] || l.Environment.String() != f.env || l.Cancelled == nil || *l.Cancelled {
+		return Grant{}, ErrIneligible
+	}
+	g := Grant{ID: l.ID.String()}
+	if string(l.Expiration) != "null" {
+		var val string
+		if json.Unmarshal(l.Expiration, &val) != nil {
+			return Grant{}, ErrIneligible
+		}
+		end, err := time.Parse(time.DateTime, val)
+		if err != nil {
+			end, err = time.Parse(time.RFC3339, val)
+		}
+		if err != nil || end.IsZero() {
+			return Grant{}, ErrIneligible
+		}
+		g.ExpiresAt = end.UTC()
+	}
+	var owner struct {
+		ID    json.Number `json:"id"`
+		Email string      `json:"email"`
+	}
+	path := fmt.Sprintf("users/%s.json", l.Owner)
+	if err := f.get(ctx, path, url.Values{"fields": {"id,email"}}, &owner); err != nil {
+		return Grant{}, err
+	}
+	if owner.ID != l.Owner || canonical(owner.Email) != email {
+		return Grant{}, ErrIneligible
+	}
+	return g, nil
+}
+func (f *freemius) Checkout() string { return f.checkout }

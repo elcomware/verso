@@ -1,0 +1,159 @@
+package accounts
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"net/mail"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+var otp = regexp.MustCompile(`^[0-9]{8}$`)
+
+func canonical(raw string) string {
+	email := strings.ToLower(strings.TrimSpace(raw))
+	a, err := mail.ParseAddress(email)
+	if err != nil || len(email) > 254 || a.Address != email || a.Name != "" || strings.ContainsAny(email, " <>\r\n") {
+		return ""
+	}
+	return email
+}
+
+// Accept only flat objects with exactly the named string fields. Reject
+// duplicates, trailing values and unknown properties before any side effect.
+func fields(w http.ResponseWriter, r *http.Request, names ...string) (map[string]string, bool) {
+	kind, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || kind != "application/json" || r.Header.Get("Content-Encoding") != "" {
+		return nil, false
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
+	if err != nil || !utf8.Valid(raw) {
+		return nil, false
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if t, e := dec.Token(); e != nil || t != json.Delim('{') {
+		return nil, false
+	}
+	values := make(map[string]string)
+	for dec.More() {
+		k, err := dec.Token()
+		key, ok := k.(string)
+		if err != nil || !ok || !slices.Contains(names, key) {
+			return nil, false
+		}
+		if _, exists := values[key]; exists {
+			return nil, false
+		}
+		v, err := dec.Token()
+		value, ok := v.(string)
+		if err != nil || !ok || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+			return nil, false
+		}
+		values[key] = strings.TrimSpace(value)
+	}
+	if t, e := dec.Token(); e != nil || t != json.Delim('}') || len(values) != len(names) || dec.Decode(new(any)) != io.EOF {
+		return nil, false
+	}
+	return values, true
+}
+
+func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	fail := func(code int, message string) {
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+	}
+	reply := func(v any, err error) {
+		switch {
+		case err == nil:
+			_ = json.NewEncoder(w).Encode(v)
+		case errors.Is(err, errLimit):
+			fail(429, "Please wait before requesting another code.")
+		case errors.Is(err, errCode):
+			fail(401, "That code is invalid or expired.")
+		case errors.Is(err, errSession):
+			fail(401, "Sign in again.")
+		case errors.Is(err, ErrIneligible):
+			fail(422, "Check the licence key, billing email and plan.")
+		case errors.Is(err, errConflict):
+			fail(409, "Resolve the existing subscription link before switching.")
+		case errors.Is(err, errDisabled):
+			fail(503, "Subscription linking is unavailable.")
+		case errors.Is(err, errProvider):
+			fail(503, "Could not verify your subscription. Retry shortly.")
+		case errors.Is(err, errMail):
+			fail(503, "Could not deliver a sign-in code. Retry shortly.")
+		default:
+			fail(500, "Cannot access your account at the moment.")
+		}
+	}
+	invalid := func() { fail(400, "Check the request fields.") }
+	ctx := r.Context()
+	if r.URL.RawQuery != "" || r.Header.Get("Origin") != "" {
+		invalid()
+		return
+	}
+	route := r.Method + " " + r.URL.Path
+	switch route {
+	case "POST /v1/auth/request":
+		v, ok := fields(w, r, "email")
+		if !ok || canonical(v["email"]) == "" {
+			invalid()
+			return
+		}
+		reply(map[string]bool{"sent": true}, s.issue(ctx, canonical(v["email"])))
+		return
+	case "POST /v1/auth/verify":
+		v, ok := fields(w, r, "email", "code", "device")
+		if !ok || canonical(v["email"]) == "" || !otp.MatchString(v["code"]) || v["device"] == "" || utf8.RuneCountInString(v["device"]) > 80 {
+			invalid()
+			return
+		}
+		reply(s.login(ctx, canonical(v["email"]), v["code"], v["device"]))
+		return
+	case "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/deactivate":
+	default:
+		fail(404, "Unknown account route.")
+		return
+	}
+	if len(r.Header.Values("Authorization")) != 1 {
+		reply(nil, errSession)
+		return
+	}
+	u, hash, err := s.authenticate(ctx, r.Header.Get("Authorization"))
+	if err != nil {
+		reply(nil, err)
+		return
+	}
+	switch route {
+	case "GET /v1/me":
+		reply(s.plan(ctx, u, "", ""))
+	case "POST /v1/activate":
+		v, ok := fields(w, r, "key")
+		if !ok || v["key"] == "" || len(v["key"]) > 1024 {
+			invalid()
+			return
+		}
+		reply(s.plan(ctx, u, "activate", v["key"]))
+	default:
+		if _, ok := fields(w, r); !ok {
+			invalid()
+			return
+		}
+		if route == "POST /v1/deactivate" {
+			reply(s.plan(ctx, u, "deactivate", ""))
+			return
+		}
+		_, err = s.db.ExecContext(ctx, "DELETE FROM sessions WHERE digest=?", hash)
+		reply(map[string]bool{"ok": true}, err)
+	}
+}

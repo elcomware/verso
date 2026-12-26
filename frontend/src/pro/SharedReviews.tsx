@@ -7,6 +7,7 @@ import { paint } from '../render'
 import { usePolicy } from '../Policy'
 import { Dialog } from './UI'
 import type { EditorProps } from './types'
+import { observeAccountChange, ReviewPreviews } from './reviewPreviews'
 import './sharedReviews.css'
 
 const api = '/api/account/reviews'
@@ -112,6 +113,9 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
 }
 
 export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
+  const [cache] = useState(() => new ReviewPreviews())
+  const grants = useRef<string[]>([])
+  const [remember, optIn] = useState(false)
   const [items, set] = useState<Item[]>([])
   const [selected, choose] = useState('')
   const [confirm, ask] = useState('')
@@ -127,6 +131,24 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
   const base = active && current ? api+'/'+encodeURIComponent(active.id)+'/'+encodeURIComponent(current.id) : ''
 
   useEffect(() => {
+    function reset() {
+      cache.clear()
+      set([])
+      show(undefined)
+      choose('')
+      ask('')
+      optIn(false)
+    }
+    const stop = observeAccountChange(reset)
+    window.addEventListener('pagehide', reset)
+    return () => {
+      stop()
+      cache.clear()
+      window.removeEventListener('pagehide', reset)
+    }
+  },[cache,email])
+
+  useEffect(() => {
     let live=true
     let request = 0
     async function update() {
@@ -135,8 +157,10 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
         const r=await studioFetch(api,{cache:'no-store'})
         if (!r.ok) throw Error()
         const rows: Item[] = await r.json()
-        if (!live || id!==request) return
+        if (!live || id!==request || document.hidden) return
         const open=rows.filter(r=>Date.parse(r.expiresAt)>Date.now())
+        if (grants.current.some(id=>!open.some(r=>r.id===id))) cache.clear()
+        grants.current=open.map(r=>r.id)
         set(open)
         if (selected && !open.some(r=>r.id===selected)) {
           choose('')
@@ -144,6 +168,7 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
         }
       } catch {
         if (live && id===request) {
+          cache.clear()
           set([])
           choose('')
           show(undefined)
@@ -154,7 +179,7 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
     void update()
     const timer = setInterval(()=>{if (!document.hidden) void update()},20000)
     function visible() {
-      if (document.hidden) {choose('');show(undefined)}
+      if (document.hidden) {++request;cache.clear();set([]);choose('');show(undefined)}
       else void update()
     }
     document.addEventListener('visibilitychange',visible)
@@ -164,6 +189,7 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
     if (!items.length) return
     const until=Math.min(...items.map(r=>Date.parse(r.expiresAt)))
     const timer=setTimeout(()=>{
+      cache.clear()
       set(old=>old.filter(r=>Date.parse(r.expiresAt)>Date.now()))
       show(undefined)
       refresh(k=>k+1)
@@ -171,24 +197,39 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
     return ()=>clearTimeout(timer)
   },[items])
   useEffect(()=>{
-    if (!base) return
+    if (!base || !active || !current || document.hidden) return
     let live=true
-    async function load(){
+    const until = Date.parse(active.expiresAt)
+    async function allowed() {
+      const response = await studioFetch(api,{cache:'no-store'})
+      if (!response.ok) return false
+      const rows: Item[] = await response.json()
+      return rows.some(row => row.id===active!.id && row.revision===active!.revision &&
+        row.recipient===email && Date.parse(row.expiresAt)>Date.now() &&
+        row.pages.some(p=>p.id===current!.id))
+    }
+    async function requestImage(): Promise<string> {
       const r=await studioFetch(base+'/preview',{cache:'no-store'})
-      if(!r.ok)throw Error()
+      if(!r.ok) throw Error()
       const data=await r.json()
       if(!data.image.startsWith('data:image/jpeg;base64,'))throw Error()
-      if(live)show({key:base,src:data.image})
+      return data.image
     }
-    load().catch(()=>{if(live) {show(undefined);fail(unavailable)}})
+    async function load() {
+      const src = remember ? await cache.read(base,allowed,requestImage) : await requestImage()
+      if (Date.now()>=until || document.hidden) throw Error()
+      if (live) show({key:base,src})
+    }
+    load().catch(()=>{if(live) {cache.clear();show(undefined);fail(unavailable)}})
     return ()=>{live=false}
-  },[base,epoch])
+  },[base,epoch,remember,email])
 
   async function revoke(id:string) {
     wait(true)
     try {
       const r=await studioFetch(api+'/'+encodeURIComponent(id),{method:'DELETE'})
       if(!r.ok)throw Error()
+      cache.clear()
       set(old=>old.filter(r=>r.id!==id))
       ask('')
       refresh(k=>k+1)
@@ -205,10 +246,11 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
       if(!image.startsWith('data:image/jpeg;base64,')) throw Error()
       const data=Uint8Array.from(atob(image.split(',')[1]), c=>c.charCodeAt(0))
       await saveBlob(new Blob([data],{type:'image/jpeg'}),'Review-page-'+current.number+'.jpg')
-    } catch {fail(unavailable)}
+    } catch {cache.clear(); show(undefined);fail(unavailable)}
     finally {wait(false)}
   }
   const reload=()=>{
+    cache.clear()
     fail('')
     show(undefined)
     refresh(k=>k+1)
@@ -216,6 +258,14 @@ export function SharedReviews({email,fr}: {email: string;fr: boolean}) {
   const refreshButton=<button className="sb" disabled={busy} onClick={reload}><RefreshCw size={15}/>{t('Refresh reviews','Actualiser les partages')}</button>
   return <section className="shared-reviews">
     <div className="sx"><h2>{t('Private reviews','Partages privés')}</h2>{refreshButton}</div>
+    <label className="review-memory">
+      <input type="checkbox" checked={remember} onChange={e=>{
+        cache.clear()
+        optIn(e.target.checked)
+      }}/>
+      <span>{t('Keep previews in memory','Garder les aperçus en mémoire')}
+      <small>{t('Up to 4 previews · 2 MiB. Requires a connection. Cleared when you leave this view.', 'Jusqu’à 4 aperçus · 2 Mio. Connexion requise. Effacés en quittant cette vue.')}</small></span>
+    </label>
     {error && !active && <p role="alert">{error}</p>}
     {items.map(r=>{
       const owner = r.owner===email

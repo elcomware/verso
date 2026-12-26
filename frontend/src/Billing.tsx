@@ -1,3 +1,4 @@
+import { closeOtherReviews } from './pro/reviewPreviews'
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
 import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from './platform'
@@ -168,6 +169,7 @@ export function useAccess() {
         return false
       }
       if (switching && result.ok) {
+        closeOtherReviews()
         if (data.error) window.alert(data.error)
         location.reload()
         return true

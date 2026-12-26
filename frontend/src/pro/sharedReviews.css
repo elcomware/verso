@@ -17,3 +17,6 @@
 .shared-proof {display:grid;gap:12px}
 .shared-proof img {width:100%;height:auto;max-height:50dvh;object-fit:contain}
 .shared-reviews .sb,.shared-proof .sb {min-height:42px;height:auto}
+.review-memory {display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;cursor:pointer}
+.review-memory input {flex:none;width:18px;height:18px}
+.review-memory small {display:block;margin-top:4px;line-height:1.4}

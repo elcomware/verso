@@ -2,10 +2,11 @@
 
 ## Private source checkpoint after alpha.10
 
-**80 of 135 stories complete · 344 of 575 points.** The [board](backlog.json) records 37 backlog, nine review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**80 of 135 stories complete · 344 of 575 points.** The [board](backlog.json) records 36 backlog, 10 review, nine blocked and zero active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-079 | Preview caching is opt-in and limited to four images and 2 MiB in memory. Permission denial, offline checks, expiry, hiding, sign-out, refresh and opt-out discard copies. No downloads enter this cache. Native WebView lifecycle review remains. |
 | EW-057 | Two signed-in accounts shared selected pages of one synced revision. The creator controls full-size JPEG downloads page by page. The service strips metadata, checks current export permission and ends access on revocation, expiry, deletion or replacement. Private brand projects are excluded. |
 | EW-083 | The account pilot stopped during a phone edit. After restart, the conflicting desktop and phone documents remained independently editable. The new copy stayed local until opt-in. Three stale approval attempts returned 409. Only a fresh review released the exact offline JPEG to the manual queue. |
 | EW-078 | A touch comment at 00:08 preserved the painted page, language, time, revision and destination. The local reviewer confirmed the saved image. Reconnection required fresh confirmation and an intervening edit held the old request. Review threads remain separate from project files. |

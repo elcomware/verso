@@ -131,3 +131,9 @@ Codes are single-use, expire after ten minutes and allow five attempts. Outstand
 ## Verification before release
 
 Run `go test -race ./internal/accounts ./cmd/accounts` for simulated device sessions, mailbox proof, provider reconciliation, licence isolation, checkout gating and outbox handling. Tests substitute a local HTTP transport for Freemius. No live charges or emails are sent. Before rollout, validate SMTP delivery and sandbox purchase, restore, expiration, revocation and renewal using real devices. Confirm privacy and data retention procedures, provider rate limits and store purchase rules before public distribution.
+
+### Temporary preview storage
+
+In **Projects → Shared with me**, **Keep previews in memory** is off by default. Turning it on reuses up to four previews, with a total limit of 2 MiB for the encoded image strings. Full-size downloads never enter this cache. An oversized preview can be displayed without being retained. Every reuse requires confirmation of the named recipient, page, revision and live grant from the private account service.
+
+Refresh, access loss, expiry, opt-out, hiding the document and leaving the view clear cached images. Signing out reloads the view and tells other tabs on the same origin to clear their copies where cross-tab messaging is supported. A network error removes the local preview. Once access returns, refresh to fetch it again. The creator's project and saved review remain on the private server.

@@ -1274,8 +1274,9 @@
       "points": 3,
       "dependencies": "EW-055, EW-076",
       "acceptance": "Opt into cached previews, bound storage, clear local copies on sign-out and handle denied permissions without losing server work.",
-      "status": "Backlog",
-      "evidence": "No bounded phone cache, sign-out cleanup or permissions recovery tests."
+      "status": "Review",
+      "evidence": "Preview caching is opt-in and limited to four images and 2 MiB in memory. Permission denial, offline checks, expiry, hiding, sign-out, refresh and opt-out discard copies. No downloads enter this cache. Native WebView lifecycle review remains.",
+      "verification": "70 frontend tests passed. The private-reviews browser suite at 360 px reused a preview after a fresh permission check, recovered after a simulated 403, then cleared it when another tab signed out. The owner retained the project. Server race, commercial, vet and pure Go native adapter checks passed."
     },
     {
       "id": "EW-080",
@@ -2215,9 +2216,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 37,
+        "Backlog": 36,
         "Active": 0,
-        "Review": 9,
+        "Review": 10,
         "Blocked": 9,
         "Done": 80
       },

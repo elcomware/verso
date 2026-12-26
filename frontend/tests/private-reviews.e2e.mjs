@@ -238,6 +238,51 @@ function checkPixel(pixel, colour) {
   assert.ok(rgb.every((value, index) => Math.abs(value - pixel[index]) < 8))
 }
 
+async function checkMemory(reader, scope) {
+  const {page} = reader
+  const checkbox = page.getByRole('checkbox',{name:/Keep previews in memory/})
+  const close = () => click(page.getByRole('dialog',{name:title}), 'Close')
+  const reopen = async () => {
+    await click(page, 'Review ' + title)
+    await scope.preview.waitFor()
+  }
+  let reads = 0
+  page.on('request', req => {
+    if (req.url().endsWith('/'+scope.path+'/preview')) ++reads
+  })
+  await close()
+  assert.equal(await checkbox.isChecked(),false)
+  await reopen()
+  assert.equal(reads,1)
+  await close()
+  await checkbox.check()
+  await reopen()
+  assert.equal(reads,2)
+  await close()
+  const revalidated=page.waitForResponse(r=>r.url().endsWith('/api/'+reviews))
+  await reopen()
+  assert.equal((await revalidated).status(),200)
+  assert.equal(reads,2)
+  await close()
+  // Deny the live grant check. A cached preview cannot be used offline.
+  const list='**/api/'+reviews
+  await page.route(list,route=>route.fulfill({status:403,json:{}}))
+  await click(page, 'Review '+title)
+  await page.getByRole('alert').filter({hasText:'Access unavailable'}).first().waitFor()
+  await page.getByRole('dialog',{name:title}).waitFor({state:'detached'})
+  assert.equal(await scope.preview.count(),0)
+  assert.equal(reads,2)
+  await page.unroute(list)
+  await click(page,'Refresh reviews')
+  await reopen()
+  assert.equal(reads,3)
+  await close()
+  await checkbox.uncheck()
+  await reopen()
+  assert.equal(reads,4)
+  console.log('Opt-in preview reuse, live grant check, permission loss, recovery and opt-out passed.')
+}
+
 async function revoke(owner, reader, scope) {
   await shared(owner)
   await click(owner.page, 'Revoke access')
@@ -271,6 +316,7 @@ try {
   await reader.api(first.path + '/original', true)
   await reader.api('projects/' + project.id, true)
 
+  await checkMemory(reader,first)
   await revoke(owner, reader, first)
   await owner.page.goto(owner.url + '/?start=post#canvas')
   await owner.page.locator('.pe-board').waitFor()
@@ -310,11 +356,45 @@ try {
     [second.id],
   )
   await revoke(owner, reader, second)
+  // Continue on a fresh view with the real clock for the sign-out check.
+  await reader.page.close()
+  const context = await browser.newContext({viewport:{width:360,height:820},hasTouch:true})
+  reader.page = await context.newPage()
+  reader.page.on('pageerror', error=>errors.push(error.message))
   assert.equal(
     (await readdir(outbox)).filter((f) => f.endsWith('.json')).length,
     2,
     'Only the two sign-in messages are expected',
   )
+  await owner.page.goto(owner.url + '/?start=post#canvas')
+  await owner.page.locator('.pe-board').waitFor()
+  await invite(owner.page, 1)
+  await shared(reader)
+  const memory = reader.page.getByRole('checkbox',{name:/Keep previews in memory/})
+  await memory.check()
+  await click(reader.page,'Review '+title)
+  const preview = reader.page.getByRole('img',{name:'Page 1',exact:true})
+  await preview.waitFor()
+  const settings = await reader.page.context().newPage()
+  await settings.setViewportSize({width:1366,height:820})
+  settings.on('pageerror',error=>errors.push(error.message))
+  await settings.goto(reader.url + '/#settings')
+  await click(settings.locator('.ws-settings'), 'Account')
+  await click(settings.locator('.ws-settings'), 'Manage account')
+  const [logout]=await Promise.all([
+    settings.waitForResponse(r=>r.url().endsWith('/api/account/logout')),
+    click(settings,'Sign out on this device'),
+  ])
+  assert.equal(logout.status(),200)
+  await preview.waitFor({state:'detached'})
+  assert.equal(await memory.isChecked(),false)
+  assert.equal((await owner.api(reviews)).length,1)
+  await shared(owner)
+  await click(owner.page,'Revoke access')
+  await click(owner.page,'Confirm revocation')
+  await button(owner.page,'Confirm revocation').waitFor({state:'hidden'})
+  assert.deepEqual(await owner.api(reviews),[])
+  console.log('Signing out from another tab cleared the preview without changing the owner’s project.')
   assert.deepEqual(errors, [])
   console.log('Two private accounts, page-only preview, revoked links and explicit page 2 download passed.')
 } finally {

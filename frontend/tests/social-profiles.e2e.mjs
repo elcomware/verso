@@ -22,6 +22,9 @@ const screenshot = (name) => page.screenshot({ path: out + '/' + name + '.png' }
 const fits = async (el) => assert.ok(await el.evaluate((n) => n.scrollWidth <= n.clientWidth + 1))
 try {
   await page.goto(url + '/?start=post#canvas')
+  // The navigation event precedes React's canvas mount on a cold start.
+  // Send Ctrl+S only once the initial artwork is visible to the operator.
+  await page.locator('.pe-board canvas[width="1080"]').first().waitFor()
   await saveLocal(page)
   assert.ok((await get('channels')).every((c) => !c.connected))
   await page.getByTitle('Project options').click()

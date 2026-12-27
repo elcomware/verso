@@ -1,0 +1,102 @@
+Social Studio    /    1.0.0-alpha.12    /    Linux x86-64
+Private owner test • 27 December 2026
+
+1   Start on Linux
+
+    Extract the entire ZIP into a fresh directory. Open a terminal in the
+    extracted Social-Studio directory. Use your ordinary Linux account.
+
+        sha256sum -c SHA256SUMS
+        ./start-test
+
+    If the extractor removed execute permissions, first run
+
+        chmod +x start-test social-studio social-studio-server
+
+    The desktop requires a graphical session, Bash, GNU coreutils, GTK 4 and
+    WebKitGTK 6.0. Ubuntu 24.04 package names are libgtk-4-1 and
+    libwebkitgtk-6.0-4. For silent MP4 export on desktops without a usable
+    WebCodecs encoder, Studio can use a system FFmpeg with libx264. FFmpeg is
+    optional and separate. Codec support varies with the local installation.
+    This archive is an unsigned development build. No system install is needed.
+
+2   Keep earlier work separate
+
+    Start with ./start-test each time. Choose a local display name or continue
+    as a guest. Keep this test in its isolated profile
+
+        ~/Social-Studio-alpha12-test/desktop/
+
+    The launcher separates the project files, WebKit data and settings from
+    previous installations. Running the desktop executable directly would
+    select the ordinary profile instead. Close any earlier Studio window first.
+    Keep your originals. To try an existing project, export an editable copy
+    from its original installation and import that copy here. Keep any linked
+    footage, font files and media accessible. Back up the test folder while
+    Studio is closed.
+
+    If GTK or WebKit is missing, use the optional local browser editor
+
+        ./start-test --web
+
+    Visit http://127.0.0.1:7812/#home in a current browser on this computer.
+    Stop the server with Ctrl+C. The browser edition uses a separate profile
+
+        ~/Social-Studio-alpha12-test/web/
+
+    Browser storage also depends on the browser profile and the address.
+    Project changes do not automatically transfer between the two editions.
+
+3   Try a video
+
+    Choose New design → Video → Blank video. Open Samples in Media on the
+    right, or More → Sample clips. On smaller screens, use Clips → Samples.
+    Play Crossing, Orbit or Relay for a three-second preview. Choose Add clip
+    to insert the sample after the current scene. Add another clip and remove
+    any unwanted starter scene. Try Video settings → Cut to trim. Check the
+    thumbnails and timings. Try Export → MP4 motion → Save MP4 where
+    supported.
+
+    Samples are silent and bundled locally. Playback needs an H.264 decoder
+    in WebKitGTK through GStreamer or in your browser. If playback fails on
+    your desktop, try the local browser editor. Keep FFmpeg available for
+    native export on computers without an MP4 encoder in the web view.
+
+4   Try a book
+
+    Open New design → Books. Select the writing language. Pick Brand guide,
+    Icon guide, School code or Magazine. In Write, edit a chapter.
+    In Properties, adjust the paper, columns and colours. Use Chapters
+    to navigate. Check the numbered articles and points in School code.
+    Check the two- and three-column spreads in Magazine.
+
+    Choose Cover to edit the front, spine and back. Check Preview. Save the
+    book, choose Export book ZIP and extract that ZIP. Open book.html in a
+    browser to use the contents and bookmarks or print the interior to PDF.
+    Open cover.html separately for the full spread. Check the actual paper
+    size and spine measurement before printing. Keep article.json for
+    editable import. Book drafts stay in Books. Try a separate shorter
+    draft under New design → Articles.
+
+5   Check the rest of the editor
+
+    Try a carousel with a photo and a list. Edit part of a headline. Resize
+    the inspector on the left and the page and layer outline on the right.
+    Save, close and reopen the same project. Compare English and French PNGs.
+    From Projects, move a saved design to Trash, then restore it. Scheduled
+    items stay in place. Use fictional details and media you may use.
+
+    See studio-quickstart.md or studio-quickstart-fr.md for more exercises.
+
+6   Private test limits
+
+    All nine editor modules are built in. Optional cloud tools require
+    configuration. A preview badge grants no paid access. No account server,
+    external service credentials, private company kit or personal data are
+    supplied. Keep live publishing, sign-in, purchases and paid providers off.
+    Retain the notices. The included sample material still requires review
+    before wider testing or redistribution. Keep this copy private.
+
+    To report an issue, include the build ID from BUILD.txt, Linux version,
+    desktop environment, language, window size, steps, expected behaviour
+    and actual result. Remove private details from screenshots and logs.

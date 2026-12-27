@@ -42,6 +42,9 @@ async function approve(row, name) {
 }
 try {
   await page.goto(url + '/?start=post#canvas')
+  // The navigation event precedes React's canvas mount on a cold start.
+  // Send Ctrl+S only once the initial artwork is visible to the operator.
+  await page.locator('.pe-board canvas[width="1080"]').first().waitFor()
   await saveLocal(page)
   const [project] = await api('projects')
   assert.ok((await api('channels')).every((c) => !c.connected))

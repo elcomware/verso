@@ -15,12 +15,12 @@ trap 'cleanup; rm -rf "$base"' EXIT
 export STUDIO_PORT="${STUDIO_PORT:-7891}"
 results="${STUDIO_RESULTS:-$PWD/frontend/test-results}"
 if [[ $# == 0 ]]; then
-  set -- public unified android desktop-video responsive phone-paint geometry photo photo-proofs folders creation destinations custom-size copy-variants personal-template post-copy export-queue watermarks timing scene-clock review-comments brand-motion clip-edit clip-preview audio-mix video-editor captions film-starters artwork page-layouts glyphs brand-checks editorial collection precision pack-store pack-media campaigns pack-proofs legacy-marks pack-offers pack-recovery media-library sources generation provider-fr guided desk carousel portable portable-offline browser-drafts access studio editor-acceptance editor-keyboard pack-acceptance planner social-profiles articles article-rich delivery-approval review-inbox touch-approval offline-review private-reviews workspace-actions organisations preferences display-mode google-account installed-google web-google drive-files canvas lettering kits brand-selection brand-guards phone-image window layouts accounts workflows motion-audio
+  set -- public unified android desktop-video responsive phone-paint geometry photo photo-proofs folders creation destinations custom-size copy-variants personal-template post-copy export-queue watermarks timing scene-clock review-comments brand-motion clip-edit clip-preview audio-mix video-editor captions film-starters artwork page-layouts glyphs brand-checks editorial collection precision pack-store pack-media campaigns pack-proofs legacy-marks pack-offers pack-recovery media-library sources generation provider-fr guided desk carousel portable portable-offline browser-drafts access studio editor-acceptance editor-keyboard pack-acceptance planner social-profiles articles article-rich delivery-approval review-inbox touch-approval offline-review private-reviews review-lifecycle workspace-actions organisations preferences display-mode google-account installed-google web-google drive-files canvas lettering kits brand-selection brand-guards phone-image window layouts accounts workflows motion-audio
 fi
 for suite in "$@"; do
   echo "Checking $suite"
   case "$suite" in
-    accounts|offline-review|private-reviews|workspace-actions|organisations|preferences|window|desktop-video|layouts|motion-audio|portable-offline) ;;
+    accounts|offline-review|private-reviews|review-lifecycle|workspace-actions|organisations|preferences|window|desktop-video|layouts|motion-audio|portable-offline) ;;
     *)
       if curl --connect-timeout 1 --max-time 1 -s "http://127.0.0.1:$STUDIO_PORT/" -o /dev/null; then
         echo "Port $STUDIO_PORT is already in use. Set STUDIO_PORT to an unused port." >&2

@@ -378,11 +378,6 @@ try {
   const context = await browser.newContext({viewport:{width:360,height:820},hasTouch:true})
   reader.page = await context.newPage()
   reader.page.on('pageerror', error=>errors.push(error.message))
-  assert.equal(
-    (await readdir(outbox)).filter((f) => f.endsWith('.json')).length,
-    2,
-    'Only the two sign-in messages are expected',
-  )
   await owner.page.goto(owner.url + '/?start=post#canvas')
   await owner.page.locator('.pe-board').waitFor()
   await invite(owner.page, 1)

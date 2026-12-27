@@ -14,13 +14,13 @@ export class ReviewPreviews {
     ++this.generation
     this.entries.clear()
   }
-  async read(key: string, allowed: () => Promise<boolean>, download: () => Promise<string>) {
+  async read(key: string, allowed: () => Promise<boolean>, download: () => Promise<string>, signal?: AbortSignal) {
     const generation = this.generation
     const hit = this.entries.get(key)
     try {
       if (hit && !await allowed()) throw Error('Review access unavailable')
       const src = hit || await download()
-      if (this.generation !== generation || !src.startsWith('data:image/jpeg;base64,')) throw Error('Preview unavailable')
+      if (signal?.aborted || this.generation !== generation || !src.startsWith('data:image/jpeg;base64,')) throw Error('Preview unavailable')
       const budget = 2 * 1024 * 1024
       if (src.length * 2 <= budget) {
         this.entries.delete(key)
@@ -31,9 +31,34 @@ export class ReviewPreviews {
       }
       return src
     } catch (e) {
-      if (this.generation === generation) this.clear()
+      if (!signal?.aborted && this.generation === generation) this.clear()
       throw e
     }
+  }
+}
+
+// Wails requests can finish after cancellation. Check the returned signal
+// before displaying, caching or saving the response, even after a 200.
+type RequestKind = 'list' | 'preview' | 'action'
+
+export class ReviewRequests {
+  private pending = new Map<RequestKind, AbortController>()
+
+  begin(kind: RequestKind) {
+    this.pending.get(kind)?.abort()
+    const request = new AbortController()
+    this.pending.set(kind, request)
+    return request.signal
+  }
+
+  cancel(kind: RequestKind) {
+    this.pending.get(kind)?.abort()
+    this.pending.delete(kind)
+  }
+
+  clear() {
+    for (const request of this.pending.values()) request.abort()
+    this.pending.clear()
   }
 }
 

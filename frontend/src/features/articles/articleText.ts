@@ -1,8 +1,10 @@
+import type { PrintBlock } from './bookDesign.ts'
 import { validRichStyle, type RichRun } from '../../richStyle.ts'
 import { displayMath } from './articleMath.ts'
 import { id } from '../../model.ts'
 
 export type Block = {
+  print?: PrintBlock
   id: string
   kind: 'paragraph' | 'h2' | 'h3' | 'list' | 'quote' | 'image' | 'button'
     | 'ordered' | 'callout' | 'table' | 'equation' | 'divider' | 'pagebreak' | 'video' | 'audio'
@@ -26,6 +28,7 @@ export type Block = {
 export const articleKinds: Block['kind'][] = ['paragraph', 'h2', 'h3', 'list', 'ordered', 'quote', 'callout',
   'image', 'video', 'audio', 'table', 'equation', 'button', 'divider', 'pagebreak']
 export const articleLimit = 200
+export const bookLimit = 1200
 export const makeBlock = (kind: Block['kind']): Block => ({
   id: id(), kind, text: '',
   ...(kind === 'table' && { cells: Array.from({ length: 3 }, () => ['', '', '']) }),
@@ -85,10 +88,11 @@ export function articleSpans(value: string): Span[] {
   return spans
 }
 
-export function articleIssue(blocks: Block[], fr: boolean): string {
+export function articleIssue(blocks: Block[], fr: boolean, book=false): string {
   const t = (en: string, french: string) => fr ? french : en
   if (!blocks.length) return t('Add a block to the article.', 'Ajoutez un bloc à l’article.')
-  if (blocks.length > articleLimit) return t('Use up to 200 blocks.', 'Limitez l’article à 200 blocs.')
+  const limit=book?bookLimit:articleLimit
+  if (blocks.length > limit) return t('Use up to '+limit+' blocks.', 'Limitez le document à '+limit+' blocs.')
   const ids = new Set<string>()
   for (const [index, block] of blocks.entries()) {
     const prefix = t('Block ', 'Bloc ') + (index + 1) + ' · '

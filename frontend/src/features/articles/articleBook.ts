@@ -1,3 +1,6 @@
+import { bookCoverHTML } from './bookCover.ts'
+import { defaultLayout } from './bookDesign.ts'
+import { designedPages, bookStyles } from './bookPages.ts'
 import { articleIssue, articleSpans, htmlBody, markdownBody, photoName, textBody } from './articleText.ts'
 import { articleFile, type Article } from './articlePlan.ts'
 
@@ -43,6 +46,7 @@ const bookStyle = `
 `
 
 function readingBody(a: Article, french: boolean) {
+  if (a.kind==='book' && (a.layout||a.blocks.some(b=>b.print))) return designedPages(a,french)
   const chapters = a.blocks.flatMap((b, i) => b.kind === 'h2' ? [i] : [])
   if (a.kind !== 'book' || chapters.length < 2) return htmlBody(a.blocks, 'book')
   // Use structural anchors, never a title or an imported ID as markup. A
@@ -62,11 +66,12 @@ function readingBody(a: Article, french: boolean) {
 }
 
 export function articleBook(a: Article, fr: boolean) {
-  const issue = articleIssue(a.blocks, fr)
+  const issue = articleIssue(a.blocks, fr, a.kind==='book')
   if (issue) throw new Error(issue)
   const french = a.locale ? a.locale === 'fr' : fr
   const title = escapeText(a.title.trim() || (french ? 'Sans titre' : 'Untitled'))
   const excerpt = a.excerpt.trim()
+  const design = a.kind==='book' && (a.layout||a.blocks.some(b=>b.print)) ? (a.layout||defaultLayout) : undefined
   return `<!doctype html>
 <html lang="${french ? 'fr' : 'en'}">
 <head>
@@ -76,11 +81,11 @@ export function articleBook(a: Article, fr: boolean) {
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<style>${bookStyle}</style>
+<style>${bookStyle}${design?bookStyles(design):''}</style>
 </head>
 <body>
 <article>
-<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}</header>
+<header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}${design?.author?'<span class="byline">'+escapeText(design.author)+'</span>':''}</header>
 ${readingBody(a, french)}
 </article>
 </body>
@@ -93,13 +98,17 @@ export function articleBundle(a: Article, fr: boolean) {
   const photos = a.blocks.filter(b => b.kind === 'image' && b.src)
   const cover = a.blocks.find(b => b.kind === 'image' && b.featured)
   const guide = (a.kind === 'book' ? [
-    t('Open book.html offline to read or print on A4 paper. Linked media appears as text.',
-      'Ouvrez book.html hors ligne pour lire ou imprimer au format A4. Les médias en ligne apparaissent sous forme de texte.'),
+    a.layout?.cover && t('Print cover.html separately at actual size. Confirm the paper, spine and trim dimensions with your printer.',
+      'Imprimez cover.html séparément à taille réelle. Confirmez le papier, le dos et le format avec votre imprimeur.'),
+    t('Open book.html offline to read or print. Linked media appears as text.',
+      'Ouvrez book.html hors ligne pour lire ou imprimer. Les médias en ligne apparaissent sous forme de texte.'),
     t('Import article.json in Books to edit a new copy. The chapter list comes from the main headings.',
       'Importez article.json dans Livres pour modifier une copie. Les titres principaux composent le sommaire.'),
     t('The body files include the text and references to any local photos. Keep the JPEGs beside them.',
       'Les fichiers body contiennent le texte et les références aux éventuelles photos locales. Conservez les JPEG à côté.'),
   ] : [
+    a.layout?.cover && t('Print cover.html separately at actual size. Confirm the paper, spine and trim dimensions with your printer.',
+      'Imprimez cover.html séparément à taille réelle. Confirmez le papier, le dos et le format avec votre imprimeur.'),
     t('Open book.html offline to read the article or print it on A4 paper. Linked media appears as text.',
       'Ouvrez book.html hors ligne pour lire l’article ou l’imprimer au format A4. Les médias en ligne apparaissent sous forme de texte.'),
     t('Import article.json in Studio to review a new draft. No approval transfers.',
@@ -128,6 +137,9 @@ export function articleBundle(a: Article, fr: boolean) {
     'body.html': utf8.encode(htmlBody(a.blocks, 'package')),
     'body.md': utf8.encode(markdownBody(a.blocks, 'package')),
     'body.txt': utf8.encode(textBody(a.blocks, 'package')),
+  }
+  if (a.kind==='book' && a.layout?.cover) {
+    files['cover.html']=utf8.encode(bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper))
   }
   // articleBook validates all block IDs, unique filenames and JPEG data URLs
   // before a user-supplied value can be used as an archive entry.

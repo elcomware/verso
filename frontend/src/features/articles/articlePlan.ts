@@ -1,6 +1,7 @@
+import { validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
 import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
 import { id } from '../../model.ts'
-import { makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
+import { articleLimit, bookLimit, makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 
 export type ArticleKind = 'article' | 'book'
 export type ArticleLocale = 'en' | 'fr'
@@ -8,6 +9,7 @@ export type Article = {
   id: string
   revision: number
   // Older drafts in the SQLite store and v1 files predate both fields.
+  layout?: BookLayout
   kind?: ArticleKind
   locale?: ArticleLocale
   title: string
@@ -138,7 +140,8 @@ export function articleSite(site: string): boolean {
 }
 
 function validDocument(a: ArticleRow) {
-  return (a.kind === undefined || a.kind === 'article' || a.kind === 'book') &&
+  return (a.layout===undefined || (a.kind==='book' && validBookLayout(a.layout))) &&
+    (a.kind === undefined || a.kind === 'article' || a.kind === 'book') &&
     (a.locale === undefined || a.locale === 'en' || a.locale === 'fr') &&
     (a.kind !== 'book' || (a.cms === 'manual' && !a.site && !a.scheduledAt && !a.slug))
 }
@@ -146,11 +149,12 @@ function validDocument(a: ArticleRow) {
 // Only carry the editable material to a different installation. Approval
 // and queue state belong to the originating workspace and never transfer.
 export function articleFile(a: Article) {
-  if (!validDocument(a)) throw Error('Invalid document')
+  if (!validDocument(a) || a.blocks.some(b=>b.print!==undefined && (a.kind!=='book'||!validPrint(b.print)))) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
     format: 'social-studio.article.v1',
     kind: a.kind,
+    layout: a.layout,
     locale: a.locale,
     title: a.title,
     excerpt: a.excerpt,
@@ -179,7 +183,7 @@ export function readArticleFile(source: string): Article {
     !validDocument(doc) ||
     !Array.isArray(doc.blocks) ||
     !doc.blocks.length ||
-    doc.blocks.length > 200 ||
+    doc.blocks.length > (doc.kind==='book'?bookLimit:articleLimit) ||
     !Object.hasOwn(cmsNames, doc.cms) ||
     typeof doc.cms !== 'string'
   )
@@ -188,6 +192,7 @@ export function readArticleFile(source: string): Article {
   if (!zone || zone === 'Local') throw Error()
   new Intl.DateTimeFormat('en', { timeZone: zone })
   const next = newArticle(zone, doc.locale, doc.kind)
+  if (doc.layout) next.layout = doc.layout
   next.cms = doc.cms
   next.site = line(doc.site, 2048)
   if (next.site && !articleSite(next.site)) throw Error()
@@ -205,6 +210,10 @@ export function readArticleFile(source: string): Article {
   next.blocks = doc.blocks.map((block: Block) => {
     if (!articleKinds.includes(block?.kind)) throw Error()
     const row = makeBlock(block.kind)
+    if (block.print!==undefined) {
+      if (doc.kind!=='book'||!validPrint(block.print)) throw Error()
+      row.print=block.print
+    }
     row.text = line(block.text, 16000, true)
     if (['image','button','audio','video'].includes(row.kind)) row.url = line(block.url ?? '', 2048)
     if (['image','video','audio'].includes(row.kind)) {
@@ -216,6 +225,6 @@ export function readArticleFile(source: string): Article {
     }
     return row
   })
-  if (articleIssue(next.blocks, false)) throw Error()
+  if (articleIssue(next.blocks, false, next.kind==='book')) throw Error()
   return next
 }

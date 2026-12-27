@@ -14,41 +14,43 @@ import (
 )
 
 type block struct {
-	ID        string     `json:"id"`
-	Kind      string     `json:"kind"`
-	Text      string     `json:"text"`
-	URL       string     `json:"url,omitempty"`
-	Alt       string     `json:"alt,omitempty"`
-	Caption   string     `json:"caption,omitempty"`
-	Rich      bool       `json:"rich,omitempty"`
-	Runs      []run      `json:"runs,omitempty"`
-	Align     string     `json:"align,omitempty"`
-	Font      string     `json:"font,omitempty"`
-	Size      *int       `json:"size,omitempty"`
-	Leading   *int       `json:"leading,omitempty"`
-	Tone      string     `json:"tone,omitempty"`
-	Cells     [][]string `json:"cells,omitempty"`
-	Featured  bool       `json:"featured,omitempty"`
-	Placement string     `json:"placement,omitempty"`
-	Src       string     `json:"src,omitempty"`
+	Print     *printBlock `json:"print,omitempty"`
+	ID        string      `json:"id"`
+	Kind      string      `json:"kind"`
+	Text      string      `json:"text"`
+	URL       string      `json:"url,omitempty"`
+	Alt       string      `json:"alt,omitempty"`
+	Caption   string      `json:"caption,omitempty"`
+	Rich      bool        `json:"rich,omitempty"`
+	Runs      []run       `json:"runs,omitempty"`
+	Align     string      `json:"align,omitempty"`
+	Font      string      `json:"font,omitempty"`
+	Size      *int        `json:"size,omitempty"`
+	Leading   *int        `json:"leading,omitempty"`
+	Tone      string      `json:"tone,omitempty"`
+	Cells     [][]string  `json:"cells,omitempty"`
+	Featured  bool        `json:"featured,omitempty"`
+	Placement string      `json:"placement,omitempty"`
+	Src       string      `json:"src,omitempty"`
 }
 
 type summary struct {
-	ID          string `json:"id"`
-	Revision    int64  `json:"revision"`
-	Kind        string `json:"kind,omitempty"` // An absent kind is a legacy article.
-	Locale      string `json:"locale,omitempty"`
-	Title       string `json:"title"`
-	Excerpt     string `json:"excerpt"`
-	Slug        string `json:"slug"`
-	Site        string `json:"site"`
-	CMS         string `json:"cms"`
-	ScheduledAt string `json:"scheduledAt"`
-	Zone        string `json:"zone"`
-	Status      string `json:"status"`
-	Updated     string `json:"updated"`
-	By          string `json:"by,omitempty"`
-	Receipt     string `json:"receipt,omitempty"`
+	Layout      *bookLayout `json:"layout,omitempty"`
+	ID          string      `json:"id"`
+	Revision    int64       `json:"revision"`
+	Kind        string      `json:"kind,omitempty"` // An absent kind is a legacy article.
+	Locale      string      `json:"locale,omitempty"`
+	Title       string      `json:"title"`
+	Excerpt     string      `json:"excerpt"`
+	Slug        string      `json:"slug"`
+	Site        string      `json:"site"`
+	CMS         string      `json:"cms"`
+	ScheduledAt string      `json:"scheduledAt"`
+	Zone        string      `json:"zone"`
+	Status      string      `json:"status"`
+	Updated     string      `json:"updated"`
+	By          string      `json:"by,omitempty"`
+	Receipt     string      `json:"receipt,omitempty"`
 }
 
 type article struct {
@@ -118,6 +120,9 @@ func address(s string, site bool) (*url.URL, bool) {
 // Drafts may be incomplete. Only the stricter submission pass can admit an
 // article to review. All operations use the server's saved body and time.
 func (a *article) validate(complete bool) error {
+	if a.Layout != nil && (a.Kind != "book" || !a.Layout.valid()) {
+		return invalid
+	}
 	if a.Kind != "" && a.Kind != "article" && a.Kind != "book" ||
 		a.Locale != "" && a.Locale != "en" && a.Locale != "fr" {
 		return invalid
@@ -127,9 +132,13 @@ func (a *article) validate(complete bool) error {
 	if a.Kind == "book" && (complete || a.CMS != "manual" || a.Site != "" || a.Slug != "" || a.ScheduledAt != "") {
 		return invalid
 	}
+	blockLimit := 200
+	if a.Kind == "book" {
+		blockLimit = 1200
+	}
 	if !validID.MatchString(a.ID) || a.Revision < 0 || (a.CMS != "manual" && a.CMS != "wordpress" && a.CMS != "ghost") ||
 		!short(a.Title, 300, false) || !short(a.Excerpt, 1000, true) || !short(a.Slug, 180, false) ||
-		len(a.Site) > 2048 || !short(a.Site, 2048, false) || len(a.Zone) > 100 || len(a.Blocks) > 200 || a.Blocks == nil {
+		len(a.Site) > 2048 || !short(a.Site, 2048, false) || len(a.Zone) > 100 || len(a.Blocks) > blockLimit || a.Blocks == nil {
 		return invalid
 	}
 	if strings.ContainsAny(a.Site, "@?#") {
@@ -164,6 +173,9 @@ func (a *article) validate(complete bool) error {
 	seen := make(map[string]bool, len(a.Blocks))
 	featured := false
 	for _, b := range a.Blocks {
+		if b.Print != nil && (a.Kind != "book" || !b.Print.valid()) {
+			return contentError
+		}
 		if !validID.MatchString(b.ID) || seen[b.ID] || (b.Featured && featured) || !b.valid(complete) {
 			return contentError
 		}

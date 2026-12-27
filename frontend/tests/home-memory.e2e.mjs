@@ -13,6 +13,31 @@ await measure(async (page) => {
     [...document.fonts].some((face) => face.family === 'Caveat' && face.status === 'loaded'))
   assert.equal(await loaded(), false, 'Empty Home should not preload all artwork typefaces')
 
+  // The test host includes Go and generates responsive gallery JPEGs at
+  // build time. Only these public samples may enter the offline shell.
+  const worker = await (await page.request.get(url + '/offline/worker.js')).text()
+  const previews = worker.match(/\/studio\/card-[a-z]+-[0-9a-f]{16}\.jpg/g) ?? []
+  assert.equal(new Set(previews).size, 15)
+  const sample = page.locator('.sh-home img[data-sample="hero"]').first()
+  await sample.waitFor({ state: 'attached' })
+  const resize = async (pixels, small) => {
+    await sample.evaluate((el, size) => {
+      el.loading = 'eager'
+      el.style.width = el.style.height = size + 'px'
+    }, pixels)
+    await page.waitForFunction((wantSmall) => {
+      const img = document.querySelector('.sh-home img[data-sample="hero"]')
+      return img?.complete && img.naturalWidth === (wantSmall ? 320 : 641)
+    }, small)
+    const path = await sample.evaluate(el => new URL(el.currentSrc).pathname)
+    if (small) assert.ok(previews.includes(path))
+    else assert.equal(path, '/studio/hero.jpg')
+  }
+  await resize(100,true)
+  await resize(500,false)
+  await resize(100,true)
+  console.log('Gallery uses a 320 px preview, restores the 641 px original when enlarged, and shrinks again.')
+
   const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
   assert.deepEqual(await api(), [])
   for (let i = 0; i < 5; i++) {

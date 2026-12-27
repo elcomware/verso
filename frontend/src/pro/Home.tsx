@@ -12,8 +12,8 @@ import {
   Bookmark,
   Check,
   Globe2,
-  Network as DiagramIcon,
-  ChartNoAxesCombined,
+  FilePenLine,
+  ClipboardPaste,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -32,7 +32,7 @@ import {
   Upload,
 } from 'lucide-react'
 import type { Nav } from './types'
-import { Art, gallery, covers, stock } from './Art'
+import { Art, gallery, covers, cardPreview } from './Art'
 import { Network, Dialog } from './UI'
 import { type Summary, type Project, type Platform, type Format, type Locale, formats, formatInfo } from '../model'
 import { request } from '../project'
@@ -44,9 +44,12 @@ import { EditorialLayouts } from './EditorialLayouts'
 import { editorialMatches, reflowEditorial } from './EditorialData'
 import { Badge, suggestedFormat, targetOf } from './PlatformPicker'
 import { Stock } from './Stock'
+import { GalleryBar, ModeLinks, type Modes } from './CreationModes'
 import './home.css'
 
 type Props = {
+  modes: Modes
+  write?: () => void
   defaultLocale?: Locale
   newBlank: () => void
   go: Nav
@@ -189,7 +192,7 @@ function Picture({ job }: { job: QueueItem }) {
   }, [job.id])
   return (
     <div className="sh-thumb">
-      {job.example || src ? <img alt="" src={job.example ? stock[job.example] : src} /> : <Image />}
+      {job.example || src ? <img alt="" src={job.example ? cardPreview(job.example) : src} /> : <Image />}
       <Network id={job.channel} member={!!job.target} />
     </div>
   )
@@ -232,6 +235,8 @@ export function Home({
   username,
   notify,
   stockSearch,
+  write,
+  modes,
   showSamples,
 }: Props) {
   const { fr } = usePolicy()
@@ -330,7 +335,7 @@ export function Home({
       <div className="sx sh-top">
         <div>
           <div className="slabel">
-            {date.toLocaleDateString('en-GB', {
+            {date.toLocaleDateString(fr?'fr-FR':'en-GB', {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
@@ -338,18 +343,21 @@ export function Home({
             })}
           </div>
           <h1>
-            Good {date.getHours() < 12 ? 'morning' : date.getHours() < 18 ? 'afternoon' : 'evening'}
+            {fr?(date.getHours() < 18?'Bonjour':'Bonsoir'):'Good '+(date.getHours() < 12 ? 'morning' : date.getHours() < 18 ? 'afternoon' : 'evening')}
             {username ? ', ' + username.split(' ')[0] : ''}
           </h1>
         </div>
         <span className="spacer" />
-        <button className="sb" onClick={importFile}>
+        {write && <button className="sb sv-write" title={fr?'Rédiger':'Write'} type="button" onClick={write}>
+          <FilePenLine/> {fr?'Rédiger':'Write'}
+        </button>}
+        <button className="sb" title={fr?'Importer':'Import'} onClick={importFile}>
           <Upload />
-          Import
+          {fr?'Importer':'Import'}
         </button>
         <button className="sb dark" onClick={() => go('create')}>
           <Plus />
-          New design
+          {fr?'Nouveau design':'New design'}
         </button>
       </div>
       {switchWorkspace && (
@@ -370,36 +378,7 @@ export function Home({
           </button>
         </div>
       )}
-      <div className="sh-quick" role="group" aria-label="Start creating">
-        <button onClick={() => go('quick')}>
-          <GalleryHorizontalEnd />
-          <span>
-            <b>Carousel</b>
-            <small>Start with text</small>
-          </span>
-        </button>
-        <button onClick={() => go('info')}>
-          <ChartNoAxesCombined />
-          <span>
-            <b>Infographic</b>
-            <small>Steps, data or workflows</small>
-          </span>
-        </button>
-        <button onClick={() => go('diagrams')}>
-          <DiagramIcon />
-          <span>
-            <b>Diagrams</b>
-            <small>Charts and maps</small>
-          </span>
-        </button>
-        <button aria-label="Find free images" onClick={() => stockSearch()}>
-          <Globe2 />
-          <span>
-            <b>Find free images</b>
-            <small>Openverse and more</small>
-          </span>
-        </button>
-      </div>
+      <ModeLinks modes={modes} go={go} fr={fr} stock={()=>stockSearch()} />
       <div className="sh-pair" style={features.planner ? undefined : { gridTemplateColumns: '1fr' }}>
         {sample && !showSamples ? (
           <div className="sh-hero sh-start">
@@ -606,7 +585,7 @@ library.splice(4,0,patterned[1])
 library.push(...patterned.slice(2))
 const available = [...new Set(library.map((c) => c.category))]
 const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial', 'Patterns']
-export function Templates({ projects = [], open, start, workspace, notify, defaultLocale = 'en' }: Props) {
+export function Templates({ projects = [], open, start, workspace, notify, defaultLocale = 'en', carouselOnly, builder }: Props & {carouselOnly?:boolean; builder?:()=>void}) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -641,6 +620,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
         : library
   const all = source.filter(
     (c) =>
+      (!carouselOnly || c.kind === 'Carousel') &&
       (genre === 'All formats' || c.kind === genre) &&
       (!category || c.category === category) &&
       (
@@ -742,7 +722,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
       }
   }
   const [w, h] = formatInfo(format)
-  const includeEditorial = !only && (tab === 0 || editorialOnly) && !category &&
+  const includeEditorial = !carouselOnly && !only && (tab === 0 || editorialOnly) && !category &&
     (genre === 'All formats' || genre === 'Image') && editorialMatches(term).length > 0
   const createEditorial = (pages: Project['pages']) =>
     open({
@@ -816,9 +796,14 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
   )
   return (
     <div className="sh-templates">
+      <GalleryBar title={carouselOnly?(rights.fr?'Modèles de carrousel':'Carousel templates'):(rights.fr?'Bibliothèque de modèles':'Template library')}>
+        {builder && <button type="button" className="sb sv-build" onClick={builder}>
+          <ClipboardPaste size={17}/> {rights.fr?'À partir du texte':'Build from text'}
+        </button>}
+      </GalleryBar>
       <div className={current ? "sh-body" : "sh-body sh-full"}>
         <div className="sh-results">
-          <div className="sx sh-find">
+          <div className="sx sh-find" data-compact={carouselOnly}>
             <label className="sx">
               <Search />
               <input
@@ -832,11 +817,11 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
                 }}
               />
             </label>
-              <select aria-label="Template collection" value={tab}
+              {!carouselOnly && <select aria-label="Template collection" value={tab}
                 onChange={e => { clear(); star(false); select(+e.target.value) }}>
                 {tabs.map((name,n) => <option key={name} value={n}>{name}</option>)}
-              </select>
-            {editorialOnly ? (
+              </select>}
+            {!carouselOnly && (editorialOnly ? (
               <select aria-label="Layout language" value={locale} onChange={e=>language(e.target.value as Locale)}>
                 <option value="en">English</option><option value="fr">Français</option>
               </select>
@@ -856,7 +841,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               ].map((k) => (
                 <option key={k}>{k}</option>
               ))}
-            </select>}
+            </select>)}
             <button className="sb sh-bookmarks" title="Saved templates" aria-label="Saved" aria-pressed={only}
               onClick={() => { clear(); star(!only) }}>
               <Bookmark fill={only ? 'currentColor' : 'none'} />
@@ -1072,7 +1057,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               }}
             >
               <option value="">All subjects</option>
-              {[...available, ...(master.length ? ['My designs'] : [])].map((n) => (
+              {(carouselOnly ? [...new Set(library.filter(c=>c.kind==='Carousel').map(c=>c.category))] : [...available, ...(master.length ? ['My designs'] : [])]).map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </select>

@@ -11,6 +11,28 @@ export const stock: Record<string, string> = {
     ]),
   ),
 }
+// Generated previews are strictly for display. Keep stock unchanged as the
+// authoritative full-size source for all editable and exported artwork.
+declare const __STUDIO_CARDS__: Record<string, { url: string; width: number; height: number }>
+const previews = typeof __STUDIO_CARDS__ === 'undefined' ? {} : __STUDIO_CARDS__
+export const cardPreview = (key: string) => previews[key]?.url ?? stock[key]
+// Chromium may prefer a large data URL over a smaller srcset candidate
+// because it considers inline images cached. Choose by the actual card box.
+function sizePhoto(image: HTMLImageElement | null) {
+  if (!image || typeof ResizeObserver === 'undefined') return
+  const key = image.dataset.sample!
+  const card = previews[key]
+  if (!card) return
+  const observer = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
+    const density = window.devicePixelRatio || 1
+    const url = width * density > card.width || height * density > card.height ? stock[key] : card.url
+    if (image.getAttribute('src') !== url) image.src = url
+  })
+  observer.observe(image)
+  return () => observer.disconnect()
+}
+
 export const covers = ['coast', 'casa', 'detail', 'offer', 'final']
 export const gallery = [
   ['coast', 'Coastal Forms', 'Fashion', 5, 'hero'],
@@ -64,7 +86,8 @@ export function Art({
     ora = covers.includes(id) || id === 'film'
   return (
     <div className={'ssart art-' + id} style={style} aria-hidden="true">
-      {img && <img src={stock[img]} alt="" />}
+      {img && <img key={img} ref={sizePhoto} data-sample={img} loading="lazy"
+        decoding="async" src={cardPreview(img)} alt="" />}
       <div className="veil" />
       {ora && id !== 'final' && <div className="by">ORA</div>}
       <div className="covertext">

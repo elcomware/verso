@@ -1,6 +1,8 @@
+import { GalleryBar } from '../../pro/CreationModes'
+import { usePolicy } from '../../Policy'
 import { features } from '../release'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Download, Languages, Pause, Play, VolumeX } from 'lucide-react'
+import { ArrowRight, Download, Languages, Pause, Play } from 'lucide-react'
 import type { Locale, Project } from '../../model'
 import { saveBlob } from '../../platform'
 import { renderBlob } from '../../render'
@@ -242,29 +244,30 @@ export function FilmStarters(props: Open) {
 function VideoTemplates({ open, defaultLocale = 'en' }: Open) {
   const [locale, language] = useState<Locale>(defaultLocale)
   const [selected, preview] = useState<Project>()
+  const {fr}=usePolicy()
+  const [term,search]=useState('')
+  const visible=starterKeys.filter(key=>{
+    const {name,kind}=starterLabel(key,locale)
+    return (name+' '+kind).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
+  })
   return (
     <section className="fs-gallery" aria-label="Video templates">
       <div className="fs-heading">
-        <div>
-          <h2>Video templates</h2>
-          <small>
-            <VolumeX size={16} /> Silent · 9:16 · Editable scenes
-          </small>
-        </div>
-        <label>
-          <Languages size={17} />
-          <select
-            aria-label="Template language"
-            value={locale}
-            onChange={(e) => language(e.target.value as Locale)}
-          >
-            <option value="en">English</option>
-            <option value="fr">Français</option>
-          </select>
-        </label>
+        <GalleryBar title={fr?'Modèles vidéo':'Video templates'}
+          search={{label:fr?'Rechercher une vidéo':'Search videos',term,set:search}}>
+          <label className="sv-language">
+            <Languages size={16} />
+            <select aria-label="Template language" value={locale}
+              onChange={(e) => language(e.target.value as Locale)}>
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+            </select>
+          </label>
+        </GalleryBar>
       </div>
+      {!visible.length&&<p>{fr?'Aucun modèle trouvé.':'No matching templates.'}</p>}
       <div className="fs-grid">
-        {starterKeys.map((key) => (
+        {visible.map((key) => (
           <FilmCard key={key} starter={key} locale={locale} preview={preview} open={open} />
         ))}
       </div>

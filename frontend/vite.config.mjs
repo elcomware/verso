@@ -2,9 +2,32 @@ import { audioAssets } from './audioAssets.mjs'
 import { planned } from '../packaging/release.mjs'
 import { featureModules } from './featureModules.mjs'
 import { defineConfig, loadEnv } from 'vite'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+
+// Limit gallery decoding without changing any originals used by the editor,
+// portable documents or exports. Cross-compiles still run this tool locally.
+function cardPreviews() {
+  const env = { ...process.env }
+  for (const key of ['GOOS', 'GOARCH', 'GOARM', 'GOAMD64', 'GOFLAGS']) delete env[key]
+  let data
+  try {
+    data = JSON.parse(execFileSync('go', ['run', '../packaging/cardpreviews/main.go'],
+      { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }))
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    console.warn('Go unavailable. Showing original gallery photos at every size.')
+    return []
+  }
+  return Object.entries(data).map(([id, { width, height, data }]) => {
+    const source = Buffer.from(data, 'base64')
+    const hash = createHash('sha256').update(source).digest('hex').slice(0, 16)
+    const fileName = 'studio/card-' + id + '-' + hash + '.jpg'
+    return { id, source, fileName, meta: { width, height, url: '/' + fileName } }
+  })
+}
 
 // Ship the same editor under a separate service-worker scope. Only public,
 // build-known assets belong in Cache Storage. Project contents use IndexedDB.
@@ -13,8 +36,12 @@ export default defineConfig(({ command, mode }) => {
   // always uses the tracked decisions, even in a shell left over from a trial.
   const trial = command === 'serve' ? loadEnv(mode, process.cwd(), 'STUDIO_').STUDIO_DISABLED_FEATURES : ''
   const { disabled } = planned(trial)
+  const cards = command === 'build' ? cardPreviews() : []
   return {
-    define: { __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')) },
+    define: {
+      __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')),
+      __STUDIO_CARDS__: JSON.stringify(Object.fromEntries(cards.map(card => [card.id, card.meta]))),
+    },
     plugins: [
       featureModules(disabled),
       audioAssets(),
@@ -24,6 +51,7 @@ export default defineConfig(({ command, mode }) => {
         enforce: 'post',
         generateBundle(_, bundle) {
           this.emitFile({ type: 'asset', fileName: 'features.json', source: JSON.stringify({disabled}) })
+          for (const { fileName, source } of cards) this.emitFile({ type: 'asset', fileName, source })
           const html = bundle['index.html']
           if (!html || html.type !== 'asset') throw Error('Missing Studio entry point.')
           const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
@@ -35,6 +63,7 @@ export default defineConfig(({ command, mode }) => {
           const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2)$/.test(path))
           const assets = [
             '/offline/studio.html',
+            ...cards.map(card => card.meta.url),
             ...[...new Set([...files, ...publicFiles])].sort().map((path) => '/' + path),
           ]
           const version = createHash('sha256').update(shell).update(JSON.stringify(assets))

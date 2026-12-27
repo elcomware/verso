@@ -171,10 +171,14 @@ export async function makePreview(file: File, cut: PreviewCut, signal: AbortSign
     if (!(await VideoEncoder.isConfigSupported(config)).supported) return
     const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
     signal.throwIfAborted()
+    const n = frameCount(cut.duration, cut.fps)
+    const constant = Math.abs(n - cut.duration * cut.fps) < 1e-8
+    const timeAt = (i: number) => Math.round((i === n ? cut.duration : i / cut.fps) * 1e6)
     const target = new ArrayBufferTarget()
     const mux = new Muxer({
       target,
-      video: { codec: 'avc', width, height, frameRate: cut.fps },
+      // A partial final frame needs a finer timescale than one tick per frame.
+      video: { codec: 'avc', width, height, ...(constant ? { frameRate: cut.fps } : {}) },
       fastStart: 'in-memory',
     })
     const canvas = document.createElement('canvas')
@@ -203,13 +207,15 @@ export async function makePreview(file: File, cut: PreviewCut, signal: AbortSign
       },
     })
     encoder.configure(config)
-    const n = frameCount(cut.duration, cut.fps)
     for (let i = 0; i < n; i++) {
       if (failed) return
       await seekVideo(original, cut.start + (i / cut.fps) * cut.speed, 'en', signal)
       signal.throwIfAborted()
       ctx.drawImage(original, 0, 0, width, height)
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((1e6 * i) / cut.fps) })
+      // WebCodecs can emit a null chunk duration unless the input supplies it.
+      // The MP4 muxer requires a duration, including on the last sample.
+      const timestamp = timeAt(i)
+      const frame = new VideoFrame(canvas, { timestamp, duration: timeAt(i + 1) - timestamp })
       try {
         // Independent frames for backwards scrubbing. Keep the queue bounded.
         encoder.encode(frame, { keyFrame: true })

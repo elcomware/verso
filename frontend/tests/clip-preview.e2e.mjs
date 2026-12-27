@@ -63,6 +63,29 @@ const assertPortrait = (pixels, bottom) => {
   assert.ok(pixels[0][2] > 180 && pixels[0][0] < 70, JSON.stringify(pixels))
   assert.ok(pixels[1][bottom] > 180 && pixels[1][2] < 70, JSON.stringify(pixels))
 }
+async function checkProxy(fps, seconds) {
+  // Inspect the actual temporary MP4, including its last sample. The quality
+  // label alone cannot tell whether the proxy runs past the cut.
+  const bytes = await page.evaluate(async () => {
+    const [file] = window.proxies.values()
+    return Array.from(new Uint8Array(await file.arrayBuffer()))
+  })
+  const { streams, packets } = JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error', '-show_entries', 'stream=codec_name,width,height,duration:packet=pts_time,duration_time',
+    '-of', 'json', 'pipe:0',
+  ], { input: Buffer.from(bytes) }))
+  assert.equal(streams.length, 1)
+  const [stream] = streams
+  assert.deepEqual([stream.codec_name, stream.width, stream.height], ['h264', 270, 480])
+  assert.ok(Math.abs(Number(stream.duration) - seconds) < 0.0001)
+  assert.equal(packets.length, Math.ceil(fps * seconds))
+  for (const [i, packet] of packets.entries()) {
+    const start = i / fps
+    const end = Math.min((i + 1) / fps, seconds)
+    assert.ok(Math.abs(Number(packet.pts_time) - start) < 0.0001, 'Wrong proxy PTS at ' + i)
+    assert.ok(Math.abs(Number(packet.duration_time) - (end - start)) < 0.0001, 'Wrong proxy duration at ' + i)
+  }
+}
 async function screen(bottom) {
   // drawImage first paints an offscreen surface. Sample the visible monitor
   // only after it presents the requested trim, including a second decode.
@@ -83,12 +106,12 @@ async function screen(bottom) {
 try {
   await page.addInitScript(() => {
     window.draws = []
-    window.proxies = new Set()
+    window.proxies = new Map()
     const createURL = URL.createObjectURL.bind(URL)
     const revokeURL = URL.revokeObjectURL.bind(URL)
     URL.createObjectURL = (file) => {
       const url = createURL(file)
-      if (file.name === 'preview.mp4') window.proxies.add(url)
+      if (file.name === 'preview.mp4') window.proxies.set(url, file)
       return url
     }
     URL.revokeObjectURL = (url) => {
@@ -128,6 +151,7 @@ try {
   assertPortrait(await screen(0), 0)
   await page.evaluate(() => (window.draws = []))
   assert.equal(await page.evaluate(() => window.proxies.size), 1)
+  await checkProxy(30, 2)
   await quality.selectOption('original')
   await waitForDraw(540)
   assertPortrait(await screen(0), 0)
@@ -181,6 +205,15 @@ try {
 
   await page.reload()
   await click('Video settings')
+  await waitForQuality('270 × 480')
+  // A 1.1 s cut at 24 fps needs 26 full frames and a short 27th.
+  await label('Clip length').fill('1.1')
+  const rate = page.getByRole('combobox', { name: 'Scene frame rate', exact: true })
+  await rate.selectOption('24')
+  await waitForQuality('270 × 480')
+  await checkProxy(24, 1.1)
+  await rate.selectOption('30')
+  await label('Clip length').fill('2')
   await waitForQuality('270 × 480')
   await page.evaluate(() => (window.draws = []))
   await label('Trim start').fill('1')

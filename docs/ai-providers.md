@@ -17,9 +17,9 @@ The Studio app does not submit a hosted inference request or receive an API key,
 | Provider | Options in Studio | Offer shown by the provider at review | Check before use |
 | --- | --- | --- | --- |
 | [Adobe Firefly](https://www.adobe.com/products/firefly/) | Image, video, [effects](https://helpx.adobe.com/firefly/web/work-with-audio-and-video/work-with-audio/text-to-sound-effects.html), [speech](https://helpx.adobe.com/firefly/web/work-with-audio-and-video/work-with-audio/generate-speech-from-text.html) | Limited free daily image and video generation | Availability, audio credits, selected model and partner terms |
-| [Leonardo.Ai](https://leonardo.ai/pricing) | Image | 150 Fast Tokens daily on Free | [Ownership and use](https://intercom.help/leonardo-ai/en/articles/8044018-commercial-use-and-ownership) and generation visibility |
+| [Leonardo.Ai](https://leonardo.ai/pricing) | Image | 150 Fast Tokens daily on Free | [Ownership and use](https://intercom.help/leonardo-ai/en/articles/8044018-commercial-use-and-ownership) and public visibility of free generations. Exclude confidential material |
 | [Runway](https://help.runwayml.com/hc/en-us/articles/50404627334547-Free-plan-details) | Image and video | 125 introductory credits, once | Check available models, watermarks, source-image needs and [usage rights](https://help.runwayml.com/hc/en-us/articles/18927776141715-Usage-rights) |
-| [ElevenLabs](https://elevenlabs.io/pricing) | Sound effects and speech | 10,000 credits monthly on Free | Use Free for personal work. For client work, generate under a plan with commercial rights and check the selected voice and tool. |
+| [ElevenLabs](https://elevenlabs.io/pricing) | Sound effects and speech | 10,000 credits monthly on Free | Free is personal only. [Credit ElevenLabs](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform) in the title on publication. Client work needs commercial rights. Check the voice and tool. |
 
 The figures describe the provider websites. Studio does not read balances or guarantee eligibility, availability or API quotas. [Hugging Face Inference Providers](https://huggingface.co/docs/inference-providers/pricing) currently lists no included credits for free accounts. Do not advertise a monthly free allowance for its hosted API.
 

@@ -146,7 +146,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
       : {
           draft: t('Draft', 'Brouillon'),
           awaiting: t('In review', 'À valider'),
-          queued: t('Scheduled', 'Programmé'),
+          queued: t('Reminder set', 'Rappel prévu'),
           confirmed: t('Marked published', 'Publication déclarée'),
           cancelled: t('Cancelled', 'Annulé'),
         }[r.status]
@@ -186,12 +186,23 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
     'Vérifiez vos droits et le stockage local.',
   )
   async function api<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
-    const response = await studioFetch(endpoint + path, {
-      method,
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    let response: Response
+    try {
+      response = await studioFetch(endpoint + path, {
+        method,
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e
+      throw Error(
+        t(
+          'Studio could not confirm the result. Keep this window open and check your connection before retrying.',
+          'Résultat non confirmé. Gardez cette fenêtre ouverte et vérifiez la connexion avant de réessayer.',
+        ),
+      )
+    }
     const data = await response.json().catch(() => null)
     if (!response.ok || !data) {
       const codes: Record<string, string> = {
@@ -468,7 +479,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
         e.stopPropagation()
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
           e.preventDefault()
-          if (!busy && draft && write) save()
+          if (!busy && !discard && draft && write && changed) save()
         }
       }}
     >
@@ -540,7 +551,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                       )
                     : t('Discard unsaved changes?', 'Abandonner les modifications ?')}
             </span>
-            <button onClick={() => ask('')}>{t('Keep working', 'Continuer')}</button>
+            <button autoFocus onClick={() => ask('')}>{t('Keep working', 'Continuer')}</button>
             {confirmAction ? (
               <button onClick={() => act(discard as Act)}>{t('Confirm', 'Confirmer')}</button>
             ) : (

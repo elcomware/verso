@@ -32,8 +32,8 @@ export function providers(fr: boolean): Provider[] {
       pricing: 'https://leonardo.ai/pricing',
       kinds: ['image'],
       allowance: t('Free plan · 150 Fast Tokens a day', 'Formule gratuite · 150 Fast Tokens par jour'),
-      guidance: t('Check image visibility, ownership and permitted uses before creating client work.',
-        'Vérifiez la visibilité de l’image, sa propriété et les usages autorisés pour chaque client.'),
+      guidance: t('Free creations are public. Keep private client material out of prompts and uploads.',
+        'Les créations gratuites sont publiques. Évitez toute donnée confidentielle dans vos textes et fichiers.'),
     },
     {
       id: 'runway',
@@ -52,8 +52,8 @@ export function providers(fr: boolean): Provider[] {
       pricing: 'https://elevenlabs.io/pricing',
       kinds: ['voice','audio'],
       allowance: t('Free plan · 10,000 credits a month', 'Formule gratuite · 10 000 crédits par mois'),
-      guidance: t('Free for personal use. For client or commercial work, generate under a plan with commercial rights.',
-        'Gratuit pour un usage personnel. Pour un client ou un usage commercial, créez le fichier avec une licence commerciale.'),
+      guidance: t('Free for personal use. Credit elevenlabs.io in the title when publishing. Client work requires commercial rights.',
+        'Usage personnel gratuit. Citez elevenlabs.io dans le titre publié. Pour un client, une licence commerciale est requise.'),
     },
   ]
 }

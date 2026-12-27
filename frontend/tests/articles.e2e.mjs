@@ -34,6 +34,8 @@ const shot = async (n) => {
 const list = async () => await (await page.request.get(base + '/api/articles')).json()
 const open = async () => {
   await page.goto(base + '/#planner')
+  await button('Articles', page).waitFor()
+  await shot('planner')
   await click('Articles', page)
   await dialog.waitFor()
 }
@@ -76,8 +78,18 @@ try {
   await label('Paragraph 3').fill(
     'Follow a design from the first pencil line to the final pull. [Reserve a place](https://example.org/visit) or come to watch.',
   )
+  // A dropped response must leave the author in control of the draft.
+  await page.route('**/api/articles/*', async (route) => {
+    if (route.request().method() === 'PUT') return route.abort('internetdisconnected')
+    return route.fallback()
+  })
+  await label('Paragraph 3').press('Control+s')
+  await dialog.getByText(/Studio could not confirm/).waitFor()
+  assert.equal(await dialog.getByRole('textbox', { name: 'Headline', exact: true }).inputValue(), title)
+  assert.equal((await list()).length, 0)
+  await page.unroute('**/api/articles/*')
   await label('Site address').fill('example.org')
-  await click('Save draft')
+  await label('Site address').press('Control+s')
   await dialog.getByText(/Draft saved/).waitFor()
   await click('Preview')
   await dialog.getByText(/Enter a complete HTTPS site address/).waitFor()
@@ -117,6 +129,7 @@ try {
   assert.match(wp.url, /journal\/wp-json\/wp\/v2\/posts$/)
   assert.match(wp.body.content, /<strong>nine<\/strong>/)
   assert.equal((await list())[0].status, 'queued')
+  await dialog.locator('.ar-scroll').evaluate((el) => (el.scrollTop = 0))
   await shot('wordpress')
   assert.equal(JSON.parse(strFromU8(exported['article.json'])).title, title)
   for (const width of [320, 360, 768, 1024]) {
@@ -155,7 +168,8 @@ try {
   await dialog.getByRole('textbox', { name: 'Headline', exact: true }).waitFor()
   await dialog.getByRole('textbox', { name: 'Headline', exact: true }).fill('A new draft')
   await click('All articles')
-  await click('Keep working')
+  assert.ok(await button('Keep working').evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Enter')
   await click('Save draft')
   await dialog.getByText(/Draft saved/).waitFor()
   await click('All articles')

@@ -27,6 +27,8 @@ try{
  await button('Runway · Video',gen).waitFor()
  await button('ElevenLabs · Voice',gen).waitFor()
  await button('Leonardo.Ai · Image',gen).waitFor()
+ await gen.getByText(/Free creations are public/).waitFor()
+ await gen.getByText(/Credit elevenlabs.io in the title/).waitFor()
  await shot('providers')
  await action('Back')
  await action('Ocean')

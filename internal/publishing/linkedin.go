@@ -133,33 +133,42 @@ func (p linkedin) Publish(ctx context.Context, s core.Snapshot, kind string, dat
 	if utf8.RuneCountInString(s.Alt) > 4086 {
 		return core.Outcome{Status: core.Failed, Error: "Shorten LinkedIn alt text to 4,086 characters or fewer."}
 	}
+	urn, target, response := p.registerImage(ctx)
+	if response.code != 200 || !imageURN.MatchString(urn) || !validUpload(target) {
+		return failure("LinkedIn author or image registration", response, false)
+	}
+	response, _ = p.request(ctx, http.MethodPut, target, kind, data, nil)
+	if response.code < 200 || response.code >= 300 {
+		return failure("LinkedIn image upload", response, false)
+	}
+	if readyStatus, ok := p.ready(ctx, urn); !ok {
+		return failure("LinkedIn image processing", readyStatus, false)
+	}
+
+	media := map[string]string{"id": urn}
+	if s.Alt != "" {
+		media["altText"] = s.Alt
+	}
+	return p.postContent(ctx, s, urn, map[string]any{"media": media})
+}
+
+func (p linkedin) registerImage(ctx context.Context) (string, string, providerStatus) {
 	init, _ := json.Marshal(map[string]any{"initializeUploadRequest": map[string]string{"owner": p.author}})
 	var upload struct {
 		Value struct{ Image, UploadURL string }
 	}
 	response, _ := p.request(ctx, http.MethodPost, linkedinAPI+"images?action=initializeUpload", "application/json", init, &upload)
-	if response.code != 200 || !imageURN.MatchString(upload.Value.Image) || !validUpload(upload.Value.UploadURL) {
-		return failure("LinkedIn author or image registration", response, false)
-	}
-	response, _ = p.request(ctx, http.MethodPut, upload.Value.UploadURL, kind, data, nil)
-	if response.code < 200 || response.code >= 300 {
-		return failure("LinkedIn image upload", response, false)
-	}
-	if readyStatus, ok := p.ready(ctx, upload.Value.Image); !ok {
-		return failure("LinkedIn image processing", readyStatus, false)
-	}
+	return upload.Value.Image, upload.Value.UploadURL, response
+}
 
-	media := map[string]string{"id": upload.Value.Image}
-	if s.Alt != "" {
-		media["altText"] = s.Alt
-	}
+func (p linkedin) postContent(ctx context.Context, s core.Snapshot, evidence string, content any) core.Outcome {
 	payload, _ := json.Marshal(map[string]any{
 		"author": p.author, "commentary": commentary(s.Caption),
 		"visibility": "PUBLIC", "lifecycleState": "PUBLISHED",
 		"distribution": map[string]any{"feedDistribution": "MAIN_FEED", "targetEntities": []string{}, "thirdPartyDistributionChannels": []string{}},
-		"content":      map[string]any{"media": media}, "isReshareDisabledByAuthor": false,
+		"content":      content, "isReshareDisabledByAuthor": false,
 	})
-	if s.RecordAttempt != nil && s.RecordAttempt(ctx, p.author, upload.Value.Image) != nil {
+	if s.RecordAttempt != nil && s.RecordAttempt(ctx, p.author, evidence) != nil {
 		return failure("Saving delivery details", providerStatus{}, false)
 	}
 	response, id := p.request(ctx, http.MethodPost, linkedinAPI+"posts", "application/json", payload, nil)

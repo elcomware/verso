@@ -1,6 +1,6 @@
 # Continuation guide · 1.0.0-alpha.12 private development
 
-**Resume from the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository.** The last tested code and harness revision is `9fb8783450c831e5bc81f005497a3f7c62c5f1f6`. Subsequent SS4 audit commits record evidence. Compare the remote tip and preserve newer work. Read [current tests, holds and reproduction](alpha12-verification.md), [reference adaptations](FROM-STUDIORA.md) and [the board](backlog.json).
+**Resume from the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository.** The Linux owner ZIP uses `60f04101613bda5a1ece5b68e4581e5a2fc4c283`. Later evidence and packaging commits retain that source. Verify the latest tip, preserve newer work and read the [Linux owner record](alpha12-linux-verification.md), [performance results](performance.md), [SS4 record](alpha12-verification.md), [reference adaptations](FROM-STUDIORA.md) and [board](backlog.json).
 
 New design includes Articles and Books. Keep desktop properties on the left, pages and structure on the right and the selected tools above the artwork. Preserve the local, reversible Trash and both export paths. The previous recovery point remains on `handoff/alpha12-canvas-video-20261227`. The owner-only artwork is separate. Keep real services, release automation, invitations, distribution and merging on hold pending owner approval.
 

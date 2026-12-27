@@ -1,5 +1,9 @@
 # Social Studio Scrum audit
 
+## Private Linux test · 27 December 2026
+
+The [extracted Linux package](alpha12-linux-verification.md) adds real footage, print and native desktop evidence. Dragging now defers automatic writes. Full-browser idle RSS and the minimum drag rate remain outside budget. Keep the counts below unchanged until acceptance. Keep the private company artwork separate from both the browser and desktop products.
+
 ## SS4 evidence · 27 December 2026
 
 The [SS4 verification record](alpha12-verification.md) adds editor, native Linux, export, client isolation, account and recovery evidence. The [performance measurements](performance.md) keep memory and drag speed in review. Evidence fields were updated without moving any acceptance gate. The regenerated workbook retained the same contents because neither status, points nor the public sprint changed.

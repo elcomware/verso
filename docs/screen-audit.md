@@ -1,5 +1,23 @@
 # Social Studio screen review
 
+## Linux owner build · 27 December 2026
+
+The [verification record](alpha12-linux-verification.md) covers the integrated sweep and targeted checks against the application revision used for the ZIP. The 433 workspace cases cover 17 routes and 19 secondary views at representative sizes from 320 to 1920 px. They exercise fit and navigation. Native hardware, assistive technology and human visual acceptance are separate checks.
+
+| Screen | Change or verification |
+| --- | --- |
+| Landing and Home | Checked the entry path and project grid. Reopen a full four-page 4096 px project from a bounded thumbnail. |
+| New design and Quick create | Templates, Carousel, Infographic, Diagrams, Video, Articles and Books in order with the full feature set. Narrow layouts keep the active choice accessible. |
+| Infographic and Diagrams | Check starter grids, toolbar actions and element editing. Visual editor properties remain on the left and the structure stays on the right. |
+| Video | Show a single accent on the selected scene. Fit the index, contained thumbnail, title and time in 44 px. Desktop uses 172–194 px of timeline space. Keep save messages off the tracks. Restore Clips at tablet sizes. |
+| Articles and Books | Check writing language, templates, writing controls, responsive outline, print preview and wraparound cover panels. Numbering includes articles, laws, points and sections. |
+| Projects and Trash | Check filters, saved designs, move to Trash, empty state, restoration and client isolation. The list contains only hidden saved projects in the local workspace. |
+| Media and Brand | Check uploads, saved items, collections, backgrounds, voice, permissions and usage rules. The Samples picker supports local MP4 files in video projects. |
+| Packs and Planner | Check storage, purchases, media packs and the calendar using local data. Real transactions remain off. |
+| Settings and Help | Check account, preferences, publishing settings and help navigation without a live provider. |
+
+Editor fit ran at 22 sizes each for Canvas, Video, Articles and Books. Additional book checks covered 33 manuscript layouts and 76 cover panel configurations. The native School code journey included 1380 × 900 and 820 × 530 windows. Neither the two school references nor owner-only assets are part of the samples.
+
 ## SS4 editing and recovery · 27 December 2026
 
 The [current verification record](alpha12-verification.md) supersedes the editor positions in older comparisons. The owner put the inspector on the left, the pages or scenes and structure on the right, and the most common actions above the desktop canvas. Video keeps its timeline. A phone uses a compact tool rail. The writing view uses the same panel directions with block, chapter and publishing actions appropriate to the document.

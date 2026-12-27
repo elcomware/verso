@@ -1,5 +1,32 @@
 # EW-041 · Browser measurements
 
+## Linux owner package · 27 December 2026
+
+[Application revision 60f0410](alpha12-linux-verification.md) ran on the same shared x64 host, Chromium 158.0.8127.0 with GPU and accelerated video encoding disabled. These are browser processes at 1440 × 950 and 360 × 806, with scale factors 1 and 2. The phone layout uses touch emulation. Startup and idle samples overlapped other local verification. The final editor benchmarks ran sequentially after the focused regression sweep.
+
+| Measurement | Laptop layout | Phone layout |
+| --- | ---: | ---: |
+| Home p95 over 20 starts | 1.038 s | 1.030 s |
+| Browser RSS after 60 s | 420.1 MB | 407.3 MB |
+| Empty browser RSS after 60 s | 308.3 MB | 305.9 MB |
+| Renderer RSS | 181.3 MB | 174.7 MB |
+| Total proportional set size | 163.0 MB | 148.7 MB |
+| Private memory | 103.0 MB | 95.8 MB |
+| Edit p95 over 100 edits | 32.8 ms | 26.6 ms |
+| Drag median over ten runs | 57.5 fps | 53.1 fps |
+| Drag minimum to maximum | 32.9–60 fps | 34.5–53.1 fps |
+| Passes at or above 50 fps | 7 of 10 | 8 of 10 |
+| Verified PNG | 0.246 s | 0.200 s |
+| Verified ten-page PDF | 0.654 s | 0.525 s |
+| Thirty-second MP4 | 6.129 s | 7.166 s |
+| Maximum voice offset | 0.1 ms | 0.1 ms |
+
+The eight large-project preview surfaces now allocate about 14.6 MB of RGBA buffers compared with 134.2 MB before resizing. This calculation covers the thumbnail pixels only. Home opens the complete project on selection. Lazy font loading, shared image decodes, bounded caches and buffer disposal reduce duplicate work.
+
+An independent trace found automatic writes during long drags. A regression held a live preview for 870 ms, exceeding the normal 650 ms debounce. The old build submitted one write during the gesture. The current build submitted none, then saved the prior edit exactly once after Escape. On release a new document revision starts its own debounce. Explicit saves stay available. The display-sized buffer coalesces moves, reuses the underlay for a top vector and skips stationary text layout. Final output and undo use the full-resolution project.
+
+**EW-041 stays in review.** The 250 MB whole-browser RSS limit was exceeded even in the empty control. RSS can count shared pages multiple times. The table retains the original budget metric alongside separate diagnostics. Five of 20 drag passes fell below 50 fps. A separate instrumented run under load recorded gaps in touch input delivery even when animation frames continued and no automatic write ran. Recheck physical mouse and touch devices, including native WebKit, before signing off.
+
 ## SS4 measurements · 27 December 2026
 
 These are independent runs on a shared Linux x64 host using Chromium 158.0.8127.0 with GPU and hardware video encoding disabled. The two profiles used 1440 × 950 at scale 1 and 360 × 806 at scale 2. Their CPU and memory came from the same host. Some measurements overlapped other acceptance work. Treat them as engineering observations. The hardware budget still requires a controlled comparison on the named targets.

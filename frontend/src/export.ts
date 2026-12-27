@@ -1,3 +1,5 @@
+import { prepareWatermark, type PaintMark } from './watermark'
+import type { Plan } from './plans'
 import { channelFor, channels } from './postCopy'
 import { copyForSize } from './copyVariants'
 import { ruleFor, targetOf } from './placement'
@@ -8,16 +10,17 @@ import { formatInfo, type Project } from './model'
 import { paint, renderBlob } from './render'
 import { saveBlob, native, desktop, encodeDesktopVideo } from './platform'
 
-async function frame(project: Project, i: number) {
+async function frame(project: Project, i: number, mark: PaintMark) {
   const canvas = document.createElement('canvas')
   if (await paint(canvas, project.pages[i], project.format, project.locale))
     throw Error('Adjust text size or position on page ' + (i + 1) + ' before exporting.')
+  mark(canvas)
   return canvas
 }
-export async function jpeg(p: Project, i: number) {
-  return (await frame(await prepareMarks(p, i), i)).toDataURL('image/jpeg', 0.9)
+export async function jpeg(p: Project, i: number, plan: Plan = 'Free') {
+  return (await frame(await prepareMarks(p, i), i, await prepareWatermark(plan, p.id))).toDataURL('image/jpeg', 0.9)
 }
-async function video(p: Project, progress: (t: string) => void, filename: string, signal?: AbortSignal) {
+async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal) {
   const unavailable = () => Error(p.locale === 'fr'
     ? 'Cet appareil ne peut pas encoder cette vidéo. Conservez le projet et exportez-le sur un appareil compatible H.264.'
     : 'This device cannot encode this video. Keep your project and export it on a device with H.264 support.')
@@ -66,6 +69,7 @@ async function video(p: Project, progress: (t: string) => void, filename: string
           const at = clock.timeAt(first + j)
           const timestamp = Math.round(at * 1e6)
           if (!settings) drawCaptions(canvas, captions, at)
+          mark(canvas)
           await send(canvas, first + j, timestamp, j % (2 * fps) === 0)
         }
       }
@@ -127,9 +131,9 @@ function fileStem(p: Project) {
   return [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
 }
 
-export async function imageFile(p: Project, selected: number, kind: string) {
+export async function imageFile(p: Project, selected: number, kind: string, plan: Plan = 'Free') {
   if (!['png', 'jpg', 'webp'].includes(kind)) throw Error('Unsupported image format.')
-  const cv = await frame(await prepareMarks(p, selected), selected)
+  const cv = await frame(await prepareMarks(p, selected), selected, await prepareWatermark(plan, p.id))
   const blob = await renderBlob(cv, 'image/' + (kind === 'jpg' ? 'jpeg' : kind))
   const filename = fileStem(p) + '-' + String(selected + 1).padStart(2, '0') + '.' + kind
   return { blob, filename }
@@ -140,12 +144,14 @@ export async function deliver(
   selected: number,
   kind: string,
   progress: (t: string) => void,
+  plan: Plan = 'Free',
   signal?: AbortSignal,
 ) {
   if (!['zip', 'pdf', 'mp4', 'json'].includes(kind)) {
-    const file = await imageFile(p, selected, kind)
+    const file = await imageFile(p, selected, kind, plan)
     return saveBlob(file.blob, file.filename)
   }
+  const mark = kind === 'json' ? () => {} : await prepareWatermark(plan, p.id)
   if (kind !== 'json') p = await prepareMarks(p)
   const stem = fileStem(p)
   let blob: Blob
@@ -159,7 +165,7 @@ export async function deliver(
       progress('Preparing page ' + (i + 1) + ' of ' + p.pages.length)
       const item = copyForSize(p.pages[i], p.format, p.locale),
         name = String(i + 1).padStart(2, '0')
-      const canvas = await frame(p, i)
+      const canvas = await frame(p, i, mark)
       const jpeg = name + '.jpg',
         png = name + '.png',
         copy = name + '.txt'
@@ -202,14 +208,14 @@ export async function deliver(
     const { PDFDocument } = await import('pdf-lib')
     const doc = await PDFDocument.create()
     for (let i = 0; i < p.pages.length; i++) {
-      const cv = await frame(p, i)
+      const cv = await frame(p, i, mark)
       const page = doc.addPage([cv.width, cv.height])
       const image = await doc.embedJpg(await (await renderBlob(cv, 'image/jpeg', 0.96)).arrayBuffer())
       page.drawImage(image, { x: 0, y: 0, width: cv.width, height: cv.height })
     }
     blob = new Blob([new Uint8Array(await doc.save())], { type: 'application/pdf' })
   } else {
-    const output = await video(p, progress, filename, signal)
+    const output = await video(p, progress, filename, mark, signal)
     if (typeof output === 'string') return output
     if (signal?.aborted) return 'cancelled'
     blob = output

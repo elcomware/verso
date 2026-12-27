@@ -153,7 +153,7 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
           format: size,
           pages: project.pages.map((p, i) => (i === page ? pages.get(size)! : p)),
         }
-        const file = await imageFile(doc, page, kind)
+        const file = await imageFile(doc, page, kind, rightsRef.current.plan)
         check()
         return file
       },

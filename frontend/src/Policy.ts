@@ -42,6 +42,7 @@ export function policy(
   const exportPlans = (kind: string, count: number) =>
     plans.filter((p) => policy(p, matrix).exportable(kind, count)).join(', ') || 'Unavailable'
   return {
+    plan,
     base,
     owned: Object.fromEntries(owned),
     annual,

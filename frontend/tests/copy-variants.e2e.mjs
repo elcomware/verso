@@ -1,3 +1,4 @@
+import { cleanDesign } from './clean-design.mjs'
 // EW-021. Run against a fresh local profile with no other projects.
 import { chromium } from 'playwright'
 import { readFile, mkdir } from 'node:fs/promises'
@@ -72,6 +73,7 @@ async function exportZip(caption, alt) {
   return delivered
 }
 try {
+  await cleanDesign(page, url)
   await page.goto(url + '/#projects')
   const doc = createProject()
   doc.locale = 'fr'

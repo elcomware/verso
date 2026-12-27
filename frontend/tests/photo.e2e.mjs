@@ -1,3 +1,4 @@
+import { cleanDesign } from './clean-design.mjs'
 import { saveLocal } from './save-local.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -62,6 +63,7 @@ const drag = async (node, startX, endX, touch = false) => {
   }
 }
 try {
+  await cleanDesign(page, url)
   await page.goto(url + '/#canvas')
   await page.evaluate(() => document.fonts.ready)
   await board.waitFor()

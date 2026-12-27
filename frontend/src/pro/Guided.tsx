@@ -377,7 +377,7 @@ function Workspace({
     }
     working(true)
     try {
-      const result = await deliver(project, pick, kind, message)
+      const result = await deliver(project, pick, kind, message, rights.plan)
       show(null)
       message(result === 'cancelled' ? 'Export cancelled.' : 'Export complete.')
     } catch (e) {

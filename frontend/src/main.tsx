@@ -45,6 +45,7 @@ import {
   type Locale,
 } from './model'
 import { photo } from './render'
+import { Watermarks } from './pro/Watermarks'
 import { deliver, jpeg } from './export'
 import { ExportQueue, WebHint } from './ExportQueue'
 import { request, useProjects } from './project'
@@ -398,7 +399,7 @@ function EditorStudio({ access, can }: {
     try {
       const out = mode === 'ewstudio'
         ? await (await import('./portable')).downloadBackup(p)
-        : await deliver(p, i, mode, loading, controller?.signal)
+        : await deliver(p, i, mode, loading, rights.plan, controller?.signal)
       if (out !== 'cancelled') {
         show('')
         notify(out === 'shared'
@@ -932,7 +933,7 @@ function EditorStudio({ access, can }: {
           channelCaptions={pg.channelCaptions?.[lang]}
           locale={lang}
           alt={copy.alt}
-          image={() => jpeg(p, i)}
+          image={() => jpeg(p, i, rights.plan)}
         />
       )}
       {modal === 'export' && (
@@ -990,6 +991,9 @@ function EditorStudio({ access, can }: {
             ))}
             <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
           </div>
+          {mode !== 'json' && mode !== 'ewstudio' && (
+            <Watermarks project={p} page={i} current disabled={!!busy} />
+          )}
           {mode === 'webp' && <WebHint project={p} />}
           {native && !desktop && mode === 'mp4' && !restricted('mp4') &&
             <RenderedVideo key={p.id} fr={lang === 'fr'} busy={!!busy} loading={loading}

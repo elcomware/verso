@@ -1,3 +1,4 @@
+import { cleanDesign } from './clean-design.mjs'
 import { saveLocal } from './save-local.mjs'
 // Linux workflow proofs against the locally packaged server.
 import { chromium } from 'playwright'
@@ -88,6 +89,7 @@ try {
       ? r.continue()
       : r.abort(),
   )
+  await cleanDesign(page, url)
   await page.goto(url + '/#projects')
   if (process.env.STUDIO_EXAMPLE) {
     await button('Shared with me').click()

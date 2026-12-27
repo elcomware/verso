@@ -74,6 +74,7 @@ import { Agenda } from './Agenda'
 import { Home, Templates } from './Home'
 import { Guided } from './Guided'
 import { BrandView } from './BrandView'
+import { Watermarks } from './Watermarks'
 import { useWorkspaceLook, WorkspaceAppearance } from './WorkspaceAppearance'
 import { Create } from './Create'
 import FindTool from './FindTool'
@@ -1419,6 +1420,7 @@ function Settings({
       {tab === 'Preferences' && (
         <div className="ws-pane">
           <DisplayMode fr={fr} />
+          <Watermarks project={x.p} />
           <h2>{fr ? 'Préférences du projet' : 'Project preferences'}</h2>
           {status.signedIn && currentRights.can('projects.read') && (
             <PreferenceSync workspace={x.workspace} prefs={prefs} username={username} fr={fr}

@@ -1,7 +1,12 @@
 import { blankPage, createProject, id } from '../model'
 import { studioFetch } from '../platform'
 
-export type Original = {
+type Discovery = {
+  category?: string
+  categoryFr?: string
+  tags?: string[]
+}
+export type Original = Discovery & {
   id: string
   name: string
   french: string
@@ -13,7 +18,7 @@ export type Original = {
   requires?: string[]
   pinned?: string
 }
-export type Release = {
+export type Release = Discovery & {
   id: string
   revision: string
   version: number

@@ -15,6 +15,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/project"
@@ -28,23 +30,29 @@ const (
 )
 
 type item struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	French   string   `json:"french"`
-	Mime     string   `json:"mime"`
-	Bytes    int64    `json:"bytes"`
-	Digest   string   `json:"digest"`
-	Preview  string   `json:"preview"`
-	Requires []string `json:"requires,omitempty"`
+	Category   string   `json:"category,omitempty"`
+	CategoryFr string   `json:"categoryFr,omitempty"`
+	Tags       []string `json:"tags,omitempty"`
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	French     string   `json:"french"`
+	Mime       string   `json:"mime"`
+	Bytes      int64    `json:"bytes"`
+	Digest     string   `json:"digest"`
+	Preview    string   `json:"preview"`
+	Requires   []string `json:"requires,omitempty"`
 }
 type manifest struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	French   string `json:"french"`
-	Version  int    `json:"version"`
-	Rule     string `json:"rule"`
-	Rights   string `json:"rights"`
-	RightsFr string `json:"rightsFr"`
+	Category   string   `json:"category,omitempty"`
+	CategoryFr string   `json:"categoryFr,omitempty"`
+	Tags       []string `json:"tags,omitempty"`
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	French     string   `json:"french"`
+	Version    int      `json:"version"`
+	Rule       string   `json:"rule"`
+	Rights     string   `json:"rights"`
+	RightsFr   string   `json:"rightsFr"`
 	// The supported editor deliberately embeds copies in local projects and
 	// their backups. Never accept a release that prohibits those copies.
 	MinEditor          int    `json:"minEditor"`
@@ -70,7 +78,38 @@ func text(s string, n int) bool { return strings.TrimSpace(s) != "" && len(s) <=
 
 var errInvalid = errors.New("invalid pack release")
 
+// Categories and multilingual search tags are display metadata only. They
+// never identify a collection, its access rule, or the original media bytes.
+func validDiscovery(category, french string, tags []string) bool {
+	label := func(value string, limit int) bool {
+		if len(value) == 0 || len(value) > limit || !utf8.ValidString(value) || strings.TrimSpace(value) != value {
+			return false
+		}
+		for _, r := range value {
+			if !unicode.IsPrint(r) || r == unicode.ReplacementChar {
+				return false
+			}
+		}
+		return true
+	}
+	if category != "" && !label(category, 80) || french != "" && (category == "" || !label(french, 100)) || len(tags) > 16 {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, tag := range tags {
+		key := strings.ToLower(tag)
+		if !label(tag, 48) || seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return true
+}
+
 func (m manifest) valid() bool {
+	if !validDiscovery(m.Category, m.CategoryFr, m.Tags) {
+		return false
+	}
 	if !project.ValidID(m.ID) || !text(m.Name, 90) || !text(m.French, 120) || m.Version < 1 || m.Version > 1000000 ||
 		!strings.HasPrefix(m.Rule, "pack.") || !text(m.Rights, 600) || !text(m.RightsFr, 600) || m.MinEditor != 1 || !m.AllowDelivery || !m.AllowEditing || !m.AllowExports || !m.AllowProjectCopies || !m.PreviewCleared || len(m.Items) == 0 || len(m.Items) > 250 {
 		return false
@@ -81,7 +120,7 @@ func (m manifest) valid() bool {
 	seen := map[string]bool{}
 	blobs := map[string]bool{}
 	for _, a := range m.Items {
-		if !project.ValidID(a.ID) || !text(a.Name, 120) || !text(a.French, 150) || seen[a.ID] || blobs[a.Digest] || a.Bytes < 1 || a.Bytes > maxItem || !digest(a.Digest) || !digest(a.Preview) || a.Preview == a.Digest {
+		if !validDiscovery(a.Category, a.CategoryFr, a.Tags) || !project.ValidID(a.ID) || !text(a.Name, 120) || !text(a.French, 150) || seen[a.ID] || blobs[a.Digest] || a.Bytes < 1 || a.Bytes > maxItem || !digest(a.Digest) || !digest(a.Preview) || a.Preview == a.Digest {
 			return false
 		}
 		switch a.Mime {

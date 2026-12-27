@@ -1,3 +1,4 @@
+import { matchesWords } from './packDiscovery'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronLeft, ChevronRight, CircleAlert, Download,
@@ -95,18 +96,32 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   const browse = mode === 'media', storage = mode === 'storage', install = mode === 'purchases'
   const releases = (catalogue?.packs ?? []).filter(p => !p.archived || storage)
   const pack = releases.find(p => p.revision === revision) || releases[0]
-  const current = pack?.items.find(a => a.id === selected) || pack?.items[0]
   const local = pack?.id === localPaper
   const owned = restored ?? rights.owned
   const editable = rights.can('projects.write')
   const mediaType = (mime: string) => mime === 'image/jpeg' ? t('Images','Images') :
     mime === 'video/mp4' ? t('Clips','Vidéos') : t('Audio','Sons')
   const choices = pack?.items.filter(a => storage ? a.received : true) ?? []
-  const visible = choices.filter(a => (!kind || a.mime === kind) &&
-    title(a).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const category = (a: Release | Original) => (fr && a.categoryFr) || a.category
+  const fields = (a: Release | Original) => [a.name, a.french, a.category ?? '', a.categoryFr ?? '', ...(a.tags ?? [])]
+  const matches = (p: Release, a: Original) => (!kind || a.mime === kind) &&
+    matchesWords(query, ...fields(p), ...fields(a), a.mime,
+      a.mime === 'video/mp4' ? 'clips vidéos' : a.mime === 'audio/wav' ? 'sons' : 'images photos jpg')
+  const visible = choices.filter(a => matches(pack, a))
+  const elsewhere = browse && query.trim()
+    ? releases.filter(p => p !== pack && p.items.some(a => matches(p, a))) : []
   const pageSize = browse ? 6 : 5
   const activePage = Math.max(0, Math.min(Math.ceil(visible.length / pageSize) - 1, page))
   const rows = visible.slice(activePage * pageSize, (activePage + 1) * pageSize)
+  const current = (browse && rows.length ? rows.find(a => a.id === selected) || rows[0] :
+    pack?.items.find(a => a.id === selected) || pack?.items[0])
+  const previewItems = visible.length ? visible : pack?.items ?? []
+  const previewIndex = previewItems.indexOf(current)
+  function previewAt(index: number) {
+    if (!previewItems[index]) return
+    turn(Math.floor(index / pageSize))
+    select(previewItems[index].id)
+  }
   const selectedItems = choices.filter(a => checked.includes(a.id) && (storage ? !a.pinned : !a.installed))
   const chosen = pack && !storage ? expanded(pack, selectedItems.map(a => a.id)).filter(a => !a.installed) : selectedItems
   const amount = sum(chosen,'bytes')
@@ -279,8 +294,13 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
           <span>{size(sum(choices,'received'))}</span>
         </div>}
         <label className="pd-search"><Search /><input type="search" value={query}
-          placeholder={t('Search items','Rechercher un élément')} aria-label={t('Search items','Rechercher un élément')}
+          placeholder={t('Names, categories, tags or formats','Noms, catégories, mots-clés ou formats')} aria-label={t('Search items','Rechercher un élément')}
           onChange={e=>{search(e.target.value);turn(0)}} /></label>
+        {!!elsewhere.length && <div className="pd-row pd-filters">
+          <small>{t('Also found in','Autres collections')}</small>
+          {elsewhere.map(p => <button key={p.revision} className="sb" disabled={!!busy}
+            onClick={() => { chooseRelease(p.revision); search(query); filter(kind) }}>{title(p)}</button>)}
+        </div>}
         {rows.length ? browse ? <div className="pd-grid">
           {rows.map(a=><button key={a.id} className="pd-tile" aria-pressed={a.id===current.id}
             onClick={()=>select(a.id)} aria-label={title(a)}>
@@ -331,6 +351,10 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
           <div className="pd-hero"><Sample item={current} pack={pack} playable /></div>
           <div className="pd-between"><b>{title(current)}</b><button className="sb" onClick={()=>show('preview')}
             aria-label={t('Open full preview','Agrandir l’aperçu')}><Maximize2/></button></div>
+          {(category(pack) || category(current)) && <p style={{overflowWrap:'anywhere'}}>
+            {[category(pack), category(current)].filter(Boolean).join(' · ')}
+          </p>}
+          {!!current.tags?.length && <small style={{overflowWrap:'anywhere'}}>{current.tags.join(' · ')}</small>}
           <dl>
             <dt>{t('Access','Accès')}</dt><dd>{licence}</dd>
             <dt>{t('Full pack','Pack complet')}</dt><dd>{size(sum(pack.items,'bytes'))}</dd>
@@ -386,11 +410,11 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
         <div className="pd-dialog">
           {dialog==='preview' && <><div className="pd-zoom"><Sample item={current} pack={pack} playable /></div>
             <div className="pd-between">
-              <button className="sb" aria-label={t('Previous item','Élément précédent')} disabled={current===pack.items[0]}
-                onClick={()=>select(pack.items[pack.items.indexOf(current)-1].id)}><ChevronLeft/></button>
-              {pack.items.indexOf(current)+1} / {pack.items.length}
-              <button className="sb" aria-label={t('Next item','Élément suivant')} disabled={current===pack.items.at(-1)}
-                onClick={()=>select(pack.items[pack.items.indexOf(current)+1].id)}><ChevronRight/></button>
+              <button className="sb" aria-label={t('Previous item','Élément précédent')} disabled={previewIndex <= 0}
+                onClick={()=>previewAt(previewIndex - 1)}><ChevronLeft/></button>
+              {previewIndex + 1} / {previewItems.length}
+              <button className="sb" aria-label={t('Next item','Élément suivant')} disabled={previewIndex + 1 >= previewItems.length}
+                onClick={()=>previewAt(previewIndex + 1)}><ChevronRight/></button>
             </div></>}
           {dialog==='terms' && <>
             <h3>{title(pack)} · {licence}</h3>

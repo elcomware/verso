@@ -152,9 +152,31 @@ func paperJPEG(i int, preview bool) []byte {
 //go:embed paper.json
 var paperIndex []byte
 
+// Search annotations are separate from the immutable byte index so existing
+// installations and resumable downloads keep their original revision.
+var paperTags = map[string][]string{
+	"horizon": {"sunset", "coucher de soleil", "ochre", "ocre"},
+	"arches":  {"arches", "arcades", "architecture"},
+	"orbital": {"circles", "cercles", "orbit", "orbite"},
+	"steps":   {"stairs", "escalier", "architecture"},
+	"dunes":   {"desert", "désert", "indigo"},
+	"halo":    {"rings", "anneaux", "apricot", "abricot"},
+	"forms":   {"still life", "nature morte"},
+	"tide":    {"waves", "vagues", "sea", "mer"},
+}
+
 func paperRelease() *release {
 	var m manifest
-	if json.Unmarshal(paperIndex, &m) != nil || !m.valid() {
+	if json.Unmarshal(paperIndex, &m) != nil {
+		panic("invalid paper index")
+	}
+	m.Category, m.CategoryFr = "Paper textures", "Textures de papier"
+	m.Tags = []string{"backgrounds", "fonds", "abstract", "abstrait"}
+	for i, a := range m.Items {
+		m.Items[i].Category, m.Items[i].CategoryFr = "Geometric art", "Art géométrique"
+		m.Items[i].Tags = slices.Clone(paperTags[a.ID])
+	}
+	if !m.valid() {
 		panic("invalid paper index")
 	}
 	return &release{m, hash(paperIndex), func(a item, preview bool, off, n int64) ([]byte, error) {

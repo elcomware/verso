@@ -4,7 +4,9 @@ The [design brief](media-pack-downloads.md) remains a release checklist. This bu
 
 ## Try it locally
 
-Open **Pack store**. **Built-in styles** still uses the 13 bundled packs. Pinning or unpinning one changes a shelf preference and cannot reclaim its bundled bytes.
+Open **Pack store**. **Built-in styles** offers 15 collections under 13 plan rules. Search by format or subject in English or French, or choose Education, NGO, Christian or Business. Open a collection to inspect its editable designs and short video preview. Sunday fellowship uses the Summit series grant. Business briefing uses the Product pulse grant. Neither edition is a separate purchase. Pinning a built-in style changes a shelf preference and cannot reclaim bundled bytes.
+
+**Media packs** holds optional original files. Item search includes the collection name, category, tags and format. Matching collections appear alongside the current results. Full-size previews step through the filtered results, including across pages.
 
 1. In **Media packs**, browse all eight **Studio paper** images. Search, page through the collection or open an enlarged preview. Check **View licence & renewal**.
 2. Choose an image, add other items or select **Full pack**. **Download later** leaves the originals uninstalled. A small recipe in the app generates a 300 × 375 preview or a selected 1200 × 1500 original on demand. No network or account is needed for these originals.
@@ -18,7 +20,7 @@ Leave both environment settings unset for the default installation. A private te
 
 Each directory named after its pack ID contains these files.
 
-- **manifest.json** uses the exact [paper index fields](../internal/packmedia/paper.json). Reserve `studio-paper` for the built-in recipe. Choose an existing `pack.` policy rule. Both languages and all five rights approvals are mandatory. The current editor compatibility level is 1. List each item's dependencies by ID in an optional `requires` array, before the dependent in inventory order.
+- **manifest.json** uses the exact [paper index fields](../internal/packmedia/paper.json). Optional fields on a collection or item are `category` (up to 80 UTF-8 bytes), `categoryFr` (up to 100 bytes, requires `category`) and `tags` (up to 16 unique, printable strings of up to 48 bytes each). Include these fields in the signed manifest. Existing inventories without them remain valid. Reserve `studio-paper` for the built-in recipe. Choose an existing `pack.` policy rule. Both languages and all five rights approvals are mandatory. The current editor compatibility level is 1. List each item's dependencies by ID in an optional `requires` array, before the dependent in inventory order.
 - **manifest.sig** is the raw 64-byte Ed25519 signature over the exact manifest bytes. The manifest digest identifies the release. Reopen the workspace after replacing a release. Retain earlier operator files to restore that version.
 - Store each original and its smaller cleared preview in separate files named by their lower-case SHA-256 digests. Both files have the same media type. Every preview is validated before listing the release. The catalogue accepts at most 40 directories, 250 items per release, 384 KiB per preview, 6 MiB per JPEG and 48 MiB per MP4 or WAV. Only content cleared for public preview, delivery, project copies including backups, editing and export is eligible.
 

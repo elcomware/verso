@@ -984,7 +984,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }
   useEditorTarget(x, pg, a)
   const [frames] = useState(frameBuffer)
-  useEffect(() => frames.clear, [frames])
+  useEffect(() => {
+    const mounted = cv.current
+    return () => {
+      frames.clear()
+      if (mounted) mounted.width = 0
+    }
+  }, [frames])
   useEffect(() => frames.submit(
     c => paint(c, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '', false, undefined, a.preparedScene),
     () => a.preview.current ? null : cv.current,

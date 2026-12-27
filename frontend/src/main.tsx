@@ -190,7 +190,7 @@ function EditorStudio({ access, can }: {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit, cancelEdit, save, lastRevision, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  const { kits, p, edit, cancelEdit, save, lastRevision, previewOf, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
   useDriveBackups(features.drive && ready && (!!access.status.localProfile ||
     (!!access.status.signedIn && access.status.workspace?.role === 'owner')))
   const [selected, select] = useState(0),
@@ -932,6 +932,7 @@ function EditorStudio({ access, can }: {
           {...common}
           media={media}
           workspace={workspace}
+          previewOf={rights.can('projects.read') ? previewOf : undefined}
           kits={kits}
           account={() => plan()}
           go={go}

@@ -9,6 +9,10 @@ export async function request<T>(url: string, opts: RequestInit = {}): Promise<T
   if (!r.ok) throw Error((await r.json()).error || 'Cannot open local project')
   return r.status === 204 ? (undefined as T) : await r.json()
 }
+// Read only for a thumbnail after a successful list response. Opening or
+// duplicating a design always goes back through the project endpoint.
+export type PreviewLookup = (row: Summary, workspace: string) => Project | undefined
+
 export function useProjects() {
   const kits = useKits()
   const [p, set] = useState<Project>(() => createProject())
@@ -19,6 +23,7 @@ export function useProjects() {
   const editGroup = useRef<symbol | undefined>(undefined)
   const current = useRef(p),
     saved = useRef<Project | null>(null),
+    stamp = useRef<{ workspace: string; updated: string } | null>(null),
     rev = useRef(0),
     lock = useRef(Promise.resolve())
   const update = (next: Project) => {
@@ -32,6 +37,7 @@ export function useProjects() {
     F([])
     rev.current = doc.revision
     saved.current = doc.revision ? doc : null
+    stamp.current = doc.revision ? { workspace: localNamespace(), updated: doc.updated } : null
     update(doc)
     show(doc.revision ? 'Saved locally' : 'Unsaved')
   }
@@ -49,6 +55,7 @@ export function useProjects() {
     const fn = async () => {
       const doc = current.current
       if (doc === saved.current) return
+      const workspace = localNamespace()
       show('Saving…')
       try {
         const body = JSON.stringify({ ...doc, revision: rev.current })
@@ -62,6 +69,9 @@ export function useProjects() {
         if (doc.id === current.current.id) {
           saved.current = doc
           rev.current = meta.revision
+          // The live editor retains its object identity after a PUT. Its
+          // embedded revision and timestamp can precede this receipt.
+          stamp.current = meta.id === doc.id ? { workspace, updated: meta.updated } : null
           show(doc === current.current ? 'Saved locally' : 'Saving…')
         }
       } catch (e) {
@@ -116,6 +126,15 @@ export function useProjects() {
       document.removeEventListener('visibilitychange', persist)
     }
   }, [ready, save])
+  const previewOf = useCallback<PreviewLookup>((row, workspace) => {
+    const doc = current.current
+    // SQLite list timestamps have millisecond precision, PUT receipts can include nanoseconds.
+    if (!row.updated || !stamp.current || stamp.current.workspace !== workspace ||
+        localNamespace() !== workspace || doc !== saved.current || doc.id !== row.id ||
+        doc.name !== row.name || !(row.revision > 0) || rev.current !== row.revision ||
+        Date.parse(stamp.current.updated) !== Date.parse(row.updated)) return undefined
+    return doc
+  }, [])
   // Inline changes still autosave. Group consecutive writes to the same
   // editing session so Undo and Cancel both return to the pre-edit text.
   function edit(patch: Partial<Project>, remember = true, group?: symbol) {
@@ -162,6 +181,7 @@ export function useProjects() {
     status,
     dirty: () => saved.current !== current.current,
     lastRevision: () => rev.current,
+    previewOf,
     canUndo: !!history.length,
     canRedo: !!future.length,
   }

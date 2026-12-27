@@ -20,6 +20,13 @@ export function Preview({
   const faces = useSyncExternalStore(observeFonts, localFaces)
   const r = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
+    // Release the detached bitmap immediately, even if a pending paint retains it.
+    const mounted = r.current
+    return () => {
+      if (mounted) mounted.width = 0
+    }
+  }, [])
+  useEffect(() => {
     const canvas = r.current!
     let live = true
     delete canvas.dataset.rendered

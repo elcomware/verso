@@ -65,7 +65,7 @@ import {
   createProject,
 } from '../model'
 import type { KitData } from '../Kits'
-import { request } from '../project'
+import { request, type PreviewLookup } from '../project'
 import { photo } from '../render'
 import { native, desktop } from '../platform'
 import { Art, gallery } from './Art'
@@ -92,6 +92,7 @@ export type WorkProps = {
   p: Project
   kits: KitData
   workspace: string
+  previewOf?: PreviewLookup
   open: (p: Project) => void
   start: (id: string, f?: Format, l?: Locale, platform?: Platform) => void
   windows: ReactNode
@@ -720,6 +721,7 @@ function Tabs({
 }
 function Projects({
   accountStatus,
+  previewOf,
   projects,
   workspace,
   go,
@@ -733,7 +735,7 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus'> & {
+}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus'> & {
   projects: Summary[]
   importFile: () => void
   stars: string[]
@@ -757,7 +759,8 @@ function Projects({
     [name, N] = useState(''),
     [target, A] = useState('')
   const [dims, cache] = useStored<Record<string, string>>(workspace + '.formats', {})
-  const [docs, D] = useState<Record<string, Project>>({}),
+  type Thumbnail = Pick<Project, 'format' | 'locale'> & { page: Project['pages'][number]; count: number }
+  const [docs, D] = useState<Record<string, Thumbnail>>({}),
     [indexing, indexingSet] = useState(false)
   const root = folders.find((f) => f.id === folder),
     edit = folders.find((f) => f.id === target)
@@ -820,7 +823,8 @@ function Projects({
   const pending = ordered.filter((v) => !dims[key(v)])
   // Project summaries omit the canvas format. Index lazily and retain only the visible thumbnails.
   useEffect(() => {
-    let live = true
+    const controller = new AbortController()
+    const { signal } = controller
     const items = current.filter((v) => v.updated)
     const index = { ...dims }
     async function load() {
@@ -830,17 +834,21 @@ function Projects({
         ...items,
         ...(format !== 'All formats' ? pending.filter((v) => !items.includes(v)) : []),
       ]) {
-        if (!live) return
+        if (signal.aborted) return
         try {
-          const doc = await request<Project>('/' + v.id)
-          if (!live) return
-          index[key(doc)] = doc.format
-          if (items.includes(v)) D((old) => ({ ...old, [v.id]: doc }))
+          const saved = previewOf?.(v, workspace)
+          const doc = saved ?? await request<Project>('/' + encodeURIComponent(v.id), { signal })
+          if (signal.aborted || doc.id !== v.id) continue
+          index[key(saved ? v : doc)] = doc.format
+          if (items.includes(v)) {
+            const cover = { page: doc.pages[0], count: doc.pages.length, format: doc.format, locale: doc.locale }
+            D((old) => ({ ...old, [key(v)]: cover }))
+          }
         } catch {
-          if (live) notify('Could not preview ' + v.name)
+          if (!signal.aborted) notify('Could not preview ' + v.name)
         }
       }
-      if (live) {
+      if (!signal.aborted) {
         indexingSet(false)
         if (Object.keys(index).length)
           cache(
@@ -854,10 +862,8 @@ function Projects({
       }
     }
     void load()
-    return () => {
-      live = false
-    }
-  }, [current.map(key).join(), format, projects.map(key).join(), query, tab, folder])
+    return () => controller.abort()
+  }, [current.map(key).join(), format, projects.map(v => key(v) + v.updated).join(), query, tab, folder, previewOf, workspace])
   function saveFolder() {
     if (!name.trim()) return
     if (edit) save(folders.map((f) => (f === edit ? { ...f, name: name.trim() } : f)))
@@ -1035,8 +1041,8 @@ function Projects({
           </div>
           <div className={'ws-designs ws-' + layout}>
             {current.map((v) => {
-              const d = docs[v.id],
-                n = d?.pages.length || gallery.find((g) => g[0] === v.id)?.[3] || 1
+              const d = docs[key(v)],
+                n = d?.count || gallery.find((g) => g[0] === v.id)?.[3] || 1
               return (
                 <div key={v.id}>
                   <button className="ws-open" onClick={() => openDoc(v)}>
@@ -1044,7 +1050,7 @@ function Projects({
                       {!v.updated ? (
                         <Art id={v.id} />
                       ) : d ? (
-                        <Preview p={d.pages[0]} format={d.format} lang={d.locale} />
+                        <Preview p={d.page} format={d.format} lang={d.locale} />
                       ) : (
                         <FolderClosed />
                       )}

@@ -35,7 +35,7 @@ import type { Nav } from './types'
 import { Art, gallery, covers, cardPreview } from './Art'
 import { Network, Dialog } from './UI'
 import { type Summary, type Project, type Platform, type Format, type Locale, formats, formatInfo } from '../model'
-import { request } from '../project'
+import { request, type PreviewLookup } from '../project'
 import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
 import { buildDesign } from './catalog'
@@ -54,6 +54,7 @@ type Props = {
   newBlank: () => void
   go: Nav
   projects: Summary[]
+  previewOf?: PreviewLookup
   open: (p: Project) => void
   start: (id: string, f?: Format, l?: Locale, platform?: Platform) => void
   importFile: () => void
@@ -133,10 +134,10 @@ type Cover = Pick<Project, 'locale' | 'format' | 'pages'> & {
   kind: string
   duration: number
 }
-function useRecent(inputs: Summary[], selected?: string, featured = false) {
+function useRecent(inputs: Summary[], selected?: string, featured = false, previewOf?: PreviewLookup, workspace = '') {
   const [docs, set] = useState<Record<string, Cover>>({})
   const [active, select] = useState<Project>()
-  const key = inputs.map((a) => a.id + ':' + a.revision).join(';')
+  const key = inputs.map((a) => a.id + ':' + a.revision + ':' + a.updated).join(';')
   const covers = useRef({ key, docs })
   useEffect(() => {
     const controller = new AbortController()
@@ -153,7 +154,8 @@ function useRecent(inputs: Summary[], selected?: string, featured = false) {
       while (!signal.aborted && pending.length) {
         const row = pending.shift()!
         try {
-          const p = await request<Project>('/' + encodeURIComponent(row.id), { signal })
+          const saved = row.id === selected ? undefined : previewOf?.(row, workspace)
+          const p = saved ?? await request<Project>('/' + encodeURIComponent(row.id), { signal })
           if (signal.aborted || p.id !== row.id) continue
           const cover = {
             locale: p.locale, format: p.format,
@@ -172,7 +174,7 @@ function useRecent(inputs: Summary[], selected?: string, featured = false) {
     void read()
     void read()
     return () => controller.abort()
-  }, [key, selected, featured])
+  }, [key, selected, featured, previewOf, workspace])
   return { docs, active: active?.id === selected ? active : undefined }
 }
 function Picture({ job }: { job: QueueItem }) {
@@ -225,6 +227,7 @@ function fmt(p: Project) {
 export function Home({
   go,
   projects = [],
+  previewOf,
   open,
   start,
   importFile,
@@ -244,7 +247,7 @@ export function Home({
   const [offline, O] = useState(false)
   const [action, A] = useState('')
   const { saved, toggle } = useSaved(workspace, notify)
-  const { docs } = useRecent(projects.slice(0, 5), undefined, true)
+  const { docs } = useRecent(projects.slice(0, 5), undefined, true, previewOf, workspace)
   const recent = projects[0],
     current = recent && docs[recent.id]
   const sample = !recent

@@ -772,8 +772,8 @@
       "points": 5,
       "dependencies": "EW-028, EW-034",
       "acceptance": "Test Linux AppImage or deb, Windows installer and macOS app. Check signatures, failed upgrade recovery and user data retention per target.",
-      "status": "Backlog",
-      "evidence": "Desktop build outputs are a starting point. Verify signed installers, failed upgrades and retained user data."
+      "status": "Review",
+      "evidence": "On Linux x64, two test versions of the same binary passed temporary signature checks, damaged-package refusal, private dpkg unpack, upgrade, rollback and removal. Project and media retention passed. See linux-upgrade.md. Real signatures, migration from a prior release, full system installation, Windows and macOS remain outstanding."
     },
     {
       "id": "EW-043",
@@ -799,7 +799,7 @@
       "dependencies": "EW-008, EW-034, EW-038",
       "acceptance": "Record brand approvals, font redistribution terms, exact codec build, notices and decisions for every shipped pack. Exclude unapproved items.",
       "status": "Blocked",
-      "evidence": "Local font licence files exist. Record distribution decisions for the complete brand, codec and media packs. Requires documented distribution approvals for brand, codec and each pack."
+      "evidence": "asset-review.md records source files, notices and image pools for 15 collections and a sample. The private build check compares public assets byte for byte, including 14 fonts and nine OFL files. Distribution approval for brand, fonts, encoder and each media pack remains outstanding."
     },
     {
       "id": "EW-045",
@@ -811,8 +811,8 @@
       "points": 3,
       "dependencies": "EW-041, EW-042, EW-043, EW-044",
       "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide.",
-      "status": "Backlog",
-      "evidence": "One local Linux x64 campaign in a disposable profile survived a normal close, reopen and native PNG export under Xvfb with a test-only WebKit exception. Three offline campaigns on each desktop, the upgrade trial and an offline guide remain pending.",
+      "status": "Review",
+      "evidence": "Three bilingual offline campaigns in separate virtual Linux GTK profiles passed editing, reopen, narrow preview, picker cancellation, window control and PNG export. Saved revisions and both titles survived test-package upgrade and rollback. See linux-upgrade.md for the offline guide and WebKit test exception. Full repeat after a real upgrade, physical Linux, Windows and macOS are pending.",
       "verification": "docs/screen-audit.md and packaging/smoke.py"
     },
     {
@@ -881,7 +881,7 @@
       "dependencies": "EW-047, EW-048",
       "acceptance": "Run the server with a PostgreSQL adapter, a durable job queue and private media. Verify restore and record CPU, memory and disk use.",
       "status": "Backlog",
-      "evidence": "No constrained host, PostgreSQL, private media deployment or measured restore."
+      "evidence": "The private Linux server passed a SQLite backup, restart and restore rehearsal with 25 bilingual drafts and 25 manual scheduled jobs. Media and revisions matched. See restore-rehearsal.md for CPU, memory, disk and timing. PostgreSQL and constrained staging remain pending."
     },
     {
       "id": "EW-051",
@@ -1118,7 +1118,7 @@
       "dependencies": "EW-048, EW-066",
       "acceptance": "Use approved OAuth flows. Show account and granted scopes, keep credentials server-side and stop queued deliveries when authorisation is revoked.",
       "status": "Backlog",
-      "evidence": "Manual profile management supports several handles per organisation and holds pending jobs on removal. A saved handle or Google sign-in cannot authorise publishing. Approved social OAuth connection and revocation remain open.",
+      "evidence": "Disconnect here persists the local owner decision for one approved social identity. Holds pending jobs and preserves unrelated accounts and existing receipts. Expiry and changed grants are rechecked. See social-profiles.md. Provider OAuth registration, live consent and remote revocation remain outstanding.",
       "verification": "Manual profile and job tests only. No live social accounts."
     },
     {
@@ -1173,8 +1173,8 @@
       "points": 5,
       "dependencies": "EW-066, EW-067, EW-069",
       "acceptance": "For an eligible account, validate media, wait for processing, publish on schedule and verify the remote post ID. Remove temporary upload access.",
-      "status": "Backlog",
-      "evidence": "An isolated Instagram carousel rehearsal now checks ordered JPEGs, account eligibility, approval, simulated processing, expiry, temporary access cleanup and receipt verification. Persistent jobs, real private hosting, approved delivery and recovery are still outstanding.",
+      "status": "Review",
+      "evidence": "A disposable SQLite queue retained scheduled polls and expiry across restart. Simulated eligibility, ordered JPEGs, staged-access cleanup, approval, duplicate holds and recovery of a missing receipt without resubmission passed. See instagram-carousel.md. The app remains manual. No live adapter, authorised host or real receipt is claimed.",
       "verification": "In-memory Instagram tests and publishing race checks. No real media host, authorisation or network delivery."
     },
     {
@@ -1229,7 +1229,7 @@
       "dependencies": "EW-060, EW-070, EW-073, EW-074",
       "acceptance": "Record access, owner, cost, account consent and live test evidence per network. Disable unapproved routes. Show manual fallback and a review date.",
       "status": "Backlog",
-      "evidence": "No per-channel live authorisation record, reviewer and matching receipt. Keep live routes off by default."
+      "evidence": "launch-review.md records manual fallbacks and unverified consent, cost and pilot evidence for 11 destinations. Real owner approval, cost, approved identities, reviewer and matching receipts are pending. Keep live publishing off."
     },
     {
       "id": "EW-076",
@@ -1437,7 +1437,7 @@
       "dependencies": "EW-087, EW-088",
       "acceptance": "Record release decisions by surface and channel, assign monthly rule checks and rerank additional features using adoption and failure data.",
       "status": "Backlog",
-      "evidence": "No per-surface launch approvals, assigned recurring checks or product usage review."
+      "evidence": "launch-review.md lists six surfaces, destination holds and proposed next review. No recurring check has been assigned. Product usage and failure data, release decisions and reprioritisation remain outstanding."
     },
     {
       "id": "EW-091",
@@ -1751,7 +1751,7 @@
       "dependencies": "EW-095, EW-111",
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
-      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55.",
+      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. Browser coverage now includes focus after inline edits and preview, disclosure state, page shortcuts and accessible descriptions in editor-keyboard.e2e.mjs.",
       "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs See packaging/linux-journey.py and docs/native.md."
     },
     {
@@ -1779,7 +1779,7 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
-      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55.",
+      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. English keyboard and French touch paths now cover edit, preview, return and PNG export. See screen-audit.md.",
       "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md."
     },
     {
@@ -1863,7 +1863,7 @@
       "dependencies": "EW-044",
       "acceptance": "Cover people, places, food, services, products and events. Record origin, permitted edits, distribution and release evidence per asset. Exclude uncleared private files.",
       "status": "Blocked",
-      "evidence": "Collect rights records for the chosen photographic set before public distribution. Requires distribution clearance for the source media."
+      "evidence": "The private inventory maps the eight catalogue source photos and seven public studio images. See asset-review.md. Original clearances, permitted uses and final photo approval remain outstanding."
     },
     {
       "id": "EW-122",
@@ -2015,8 +2015,8 @@
       "points": 5,
       "dependencies": "EW-107, EW-129, EW-131",
       "acceptance": "Verify a Freemius sandbox receipt for the account, product and pack version. Reject duplicate claims. A local pack ID or Pro plan alone cannot establish ownership.",
-      "status": "Backlog",
-      "evidence": "Synthetic provider tests cover ownership, product, plan, pricing, annual term, payment and account-bound reference replay. No dashboard sandbox receipt or package version has been verified."
+      "status": "Review",
+      "evidence": "Simulated Freemius responses now require the exact signed pack ID, version and manifest revision. Mismatched versions and other-account claims fail. See pack-download-implementation.md. An approved dashboard sandbox receipt for the mapped product and release is still needed."
     },
     {
       "id": "EW-133",
@@ -2028,8 +2028,8 @@
       "points": 5,
       "dependencies": "EW-119, EW-132",
       "acceptance": "Install a verified package. Retry an interrupted download and restore on a second device without repurchase. Retain the pack after Pro ends. Deny a different account.",
-      "status": "Backlog",
-      "evidence": "Annual sandbox fixtures restore a separately linked pack on a second session and retain it after plan expiry. Verified downloadable package installation and interruption recovery remain pending."
+      "status": "Review",
+      "evidence": "A signed test release resumed across restart including selected files not started. Two SQLite installations with simulated annual events recovered purchases separately from the plan. Other accounts were refused. Real store restoration, devices and provider-backed purchase remain unverified."
     },
     {
       "id": "EW-134",
@@ -2042,7 +2042,7 @@
       "dependencies": "EW-132, EW-133",
       "acceptance": "Replay a refund twice. Withdraw new use and restore rights for that pack only. Preserve existing work, unrelated packs and the Pro term. Explain recovery to the creator.",
       "status": "Review",
-      "evidence": "Two separate simulated packs and Mini restored on two sessions. Replayed one signed refund twice. The second pack and plan term remained available. Checked expiry, revocation, provider outage and recovery. Browser checks preserved the edited project, blocked new use, kept included access, displayed English and French recovery steps and restored the original grant after verification. Real provider replay and package version checks remain pending.",
+      "evidence": "Two separate simulated packs and Mini restored on two sessions. Replayed one signed refund twice. The second pack and plan term remained available. Checked expiry, revocation, provider outage and recovery. Browser checks preserved the edited project, blocked new use, kept included access, displayed English and French recovery steps and restored the original grant after verification. A version-bound test release also passed refund replay and recovery across two installations. Real provider replay is pending.",
       "verification": "TestIndependentPackRecovery, TestPackIssueFiltering and frontend/tests/pack-recovery.e2e.mjs"
     },
     {
@@ -2141,9 +2141,9 @@
     }
   },
   "audit": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "foundationCommit": "3ae5347",
-    "basis": "Private engineering checkpoint after alpha.10, 26 December 2026. Source checks are separate from hardware, sales and release approval. See docs/screen-audit.md.",
+    "basis": "Private engineering checkpoint after alpha.10, 27 December 2026. Source checks are separate from hardware, sales and release approval. See docs/screen-audit.md.",
     "statuses": {
       "Backlog": "Waiting, including paused work with evidence retained.",
       "Active": "Being implemented or tested in this checkpoint.",
@@ -2231,9 +2231,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 19,
+        "Backlog": 14,
         "Active": 0,
-        "Review": 24,
+        "Review": 29,
         "Blocked": 9,
         "Done": 83
       },
@@ -2260,7 +2260,7 @@
     }
   },
   "proSprint": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "goal": "Deliver one adaptive editor with direct native Home, a web landing page, guided creation, reliable photo imports and four account plans.",
     "referenceScreens": [
       "01-Landing.png",
@@ -2405,10 +2405,10 @@
       {
         "id": "UX-11",
         "title": "Linux and web acceptance",
-        "status": "Review",
+        "status": "Done",
         "acceptance": "Compare all seven screens at 1600 × 1000 and on small screens. Run the Linux x64 ZIP and web server, then record test results and remaining differences.",
-        "evidence": "Reviewed all seven 1600 × 1000 screens and small layouts. The extracted Linux app opened Home and its local server served the expected editor. 28 browser suites and 196 artwork cases passed. See alpha10-verification.md for visual differences. Owner approval and physical testing remain. Linux GTK keyboard, window controls, cancellation, bilingual save and reopen, preview and export passed at 39cc6f55 on a virtual display. See native.md. Final extracted package check remains on hold.",
-        "verification": "alpha10-verification.md, public.e2e.mjs, responsive.e2e.mjs, destinations.e2e.mjs and Linux launch"
+        "evidence": "Compared the seven source screens at 1600 × 1000 and 390 × 844. See screen-audit.md for differences. The private x64 ZIP passed integrity and byte checks. Its Wails executable reopened an offline campaign and exported both languages under Xvfb. The extracted loopback server restored 25 projects and 25 jobs. Physical acceptance and distribution remain separate.",
+        "verification": "screen-audit.md, public.e2e.mjs, display-mode.e2e.mjs, Linux x64 extracted application and restore-rehearsal.md"
       }
     ],
     "summary": {
@@ -2416,9 +2416,9 @@
       "byStatus": {
         "Backlog": 0,
         "Active": 0,
-        "Review": 1,
+        "Review": 0,
         "Blocked": 1,
-        "Done": 9
+        "Done": 10
       }
     }
   },
@@ -2612,15 +2612,15 @@
         "id": "M27",
         "title": "Owner-managed plan settings",
         "stories": "EW-101, EW-103, EW-104",
-        "status": "Review",
-        "check": "Edit Free, Mini, Max and Ultimate tools, controls, limits, packs, destinations, posting and schedules without a code change. Validate, preview, publish and roll back policy with audit history. Check server enforcement, role isolation and offline fallback. Account host now stores validated revisions and annual mappings. Private Go fixtures cover owner isolation, preview, stale writes, rollback, offline editing expiry, queue capacity and scheduled revocation. English and French operator settings, subscriber confirmation and history are wired into Account. Two local clients, five viewport widths, refusal of a disabled destination, editor control changes, annual ID mapping and rollback passed in accounts.e2e.mjs. Synced-project limits protect older drafts. See plan-policy.md. Verify final plan contents and pricing separately. Local files and standalone defaults remain available."
+        "status": "Done",
+        "check": "Edit Free, Mini, Max and Ultimate tools, controls, limits, packs, destinations, posting and schedules without a code change. Validate, preview, publish and roll back policy with audit history. Check server enforcement, role isolation and offline fallback. Account host now stores validated revisions and annual mappings. Private Go fixtures cover owner isolation, preview, stale writes, rollback, offline editing expiry, queue capacity and scheduled revocation. English and French operator settings, subscriber confirmation and history are wired into Account. Two local clients, five viewport widths, refusal of a disabled destination, editor control changes, annual ID mapping and rollback passed in accounts.e2e.mjs. Synced-project limits protect older drafts. See plan-policy.md. Verify final plan contents and pricing separately. Local files and standalone defaults remain available. Disabled online media was explained in the picker, library and canvas without provider requests. Server refusal and access after rollback passed. This closes engineering checks only."
       },
       {
         "id": "M28",
         "title": "Premium backgrounds and industry collections",
         "stories": "EW-016, EW-017, EW-020, EW-044, EW-099",
         "status": "Active",
-        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review all 15 industry collections with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. The original 13 packs were reviewed in pack-proofs.e2e.mjs (78 designs, 124 pages). Five repeated compositions replaced. Photo shading reduced 45 sampled contrast warnings to zero. See pack-review.md. The original 13 campaign series have individual editable diagrams, three-page bilingual projects, a sample cover and a silent 14-second variant. All 624 full-resolution PNGs passed in campaigns.e2e.mjs, including a correction to architecture line thickness and French punctuation. Photography, usage rights, native review and motion export checks remain open. All six families now include editable component and mask examples. Compared 576 default renders and checked edited PNGs in eight formats. Creative approval remains separate. 76f1c503 fixed French starter copy, two photo contrast failures and banner crops. Validated 192 full-resolution backgrounds, 112 bilingual photo PNGs, two six-page ZIPs and decoded MP4s. Checked 248 pack PNGs and 312 campaign frames. Native, rights and creative sign-off remain open. On 27 December, cf06cb94, fb13f87a and b9fadb84 expanded the catalogue to 15 collections under the existing 13 rules. Bilingual sector, tag and format searches and previews passed. Checked 90 editable designs, 142 pages, 284 page PNGs, 360 motion frames and 720 campaign PNGs. Creative, rights and device approval remain open."
+        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review all 15 industry collections with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. The original 13 packs were reviewed in pack-proofs.e2e.mjs (78 designs, 124 pages). Five repeated compositions replaced. Photo shading reduced 45 sampled contrast warnings to zero. See pack-review.md. The original 13 campaign series have individual editable diagrams, three-page bilingual projects, a sample cover and a silent 14-second variant. All 624 full-resolution PNGs passed in campaigns.e2e.mjs, including a correction to architecture line thickness and French punctuation. Photography, usage rights, native review and motion export checks remain open. All six families now include editable component and mask examples. Compared 576 default renders and checked edited PNGs in eight formats. Creative approval remains separate. 76f1c503 fixed French starter copy, two photo contrast failures and banner crops. Validated 192 full-resolution backgrounds, 112 bilingual photo PNGs, two six-page ZIPs and decoded MP4s. Checked 248 pack PNGs and 312 campaign frames. Native, rights and creative sign-off remain open. On 27 December, cf06cb94, fb13f87a and b9fadb84 expanded the catalogue to 15 collections under the existing 13 rules. Bilingual sector, tag and format searches and previews passed. Checked 90 editable designs, 142 pages, 284 page PNGs, 360 motion frames and 720 campaign PNGs. Creative, rights and device approval remain open. See asset-review.md for source image mapping and distribution holds."
       },
       {
         "id": "M29",
@@ -2641,7 +2641,7 @@
         "title": "Account activation and expiry",
         "stories": "EW-106, EW-107, EW-110, EW-132, EW-133, EW-134",
         "status": "Review",
-        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price, monthly and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Real sandbox delivery, email and purchases, durable offline restoration and physical devices remain pending."
+        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price, monthly and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Real sandbox delivery, email and purchases, durable offline restoration and physical devices remain pending. Signed pack release checks and restore on two isolated installations passed with simulated provider responses. Physical and provider trials remain outstanding."
       },
       {
         "id": "M32",

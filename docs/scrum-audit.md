@@ -1,12 +1,20 @@
 # Social Studio Scrum audit
 
-## Private source checkpoint after alpha.10
+## Private source checkpoint · 27 December 2026
 
-**83 of 135 stories complete · 355 of 575 points.** The [board](backlog.json) records 19 backlog, 24 review, 9 blocked and 0 active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**83 of 135 stories complete · 355 of 575 points.** The [board](backlog.json) records 14 backlog, 29 review, 9 blocked and 0 active. The separate public edition sprint has 10 of 11 complete. The product and device checklist has 23 of 33 complete. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
-| EW-051, 057, 119 | [Workspace storage](workspace-storage.md) covers opt-in personal Drive copies, restricted organisation reviews and explicit preference sync. Google is simulated. |
+| UX-11 | [Seven screen comparisons](screen-audit.md) and both extracted Linux x64 executables passed private engineering checks. The archive was never distributed. |
+| M27 | [Owner controls](plan-policy.md) passed policy revision, enforcement and rollback. Media search now explains an unavailable service before a request leaves the app. Price approval is separate. |
+| EW-042, EW-045 | [Linux packaging](linux-upgrade.md) passed a test upgrade, failed archive, rollback and three bilingual profiles. Signed release migration, Windows and macOS are pending. |
+| EW-044, EW-121 | [Asset inventory](asset-review.md) covers the image sources for 15 collections and a sample, 14 font files and provider notices. Clearance remains open. |
+| EW-050 | [SQLite recovery](restore-rehearsal.md) retained all 25 projects and manual jobs. PostgreSQL and constrained staging are outstanding. |
+| EW-067, EW-071 | [Disconnect here](social-profiles.md) holds affected deliveries locally. The [Instagram queue](instagram-carousel.md) recovers simulated receipts across restart. Live authorisation and posting remain off. |
+| EW-075, EW-090 | [Launch register](launch-review.md) lists the missing decisions and manual handoffs. No real posting trial or recurring reviewer is approved. |
+| EW-132, EW-133, EW-134 | [Signed pack tests](pack-download-implementation.md) bind a purchase to the exact release. Two installations passed interrupted restore and independent refund checks. Real sandbox and physical trials remain open. |
+| EW-051, 057, 119 | [Workspace storage](workspace-storage.md) covers opt-in personal Drive copies, restricted organisation reviews and explicit preference sync. Google consent and transfers were simulated. |
 | EW-061, 067, 068, 071 | Manual profiles and recurring dates work locally. The [LinkedIn](linkedin-images.md) and [Instagram](instagram-rehearsal.md) image-set rehearsals are isolated. Keep authorisation and provider trials open. |
 | EW-089 | [English](studio-quickstart.md) and [French](studio-quickstart-fr.md) guides have passed automated walkthroughs. The first independent operator trial is outstanding. |
 | EW-035, 131 | Frame timestamps, delayed decoding and selective pack files have local test coverage. Real device media comparisons and independent purchase checks remain open. |
@@ -54,7 +62,7 @@
 | EW-031 | Legacy projects use 30 fps. Mixed scene rates, split layers, saved timing, layer visibility and decoded export timestamps passed local checks. |
 | EW-039, EW-040 | Subtitle round trips, burned caption frames, six new video starters and two retained films passed. |
 | EW-069 | Persistent cooldowns, duplicate holds, manual reconciliation and planner checks passed against provider fixtures. |
-| EW-107, EW-134 | Signed sandbox event simulations and independent pack recovery passed. Dashboard delivery, receipt and pack version checks remain open. |
+| EW-107, EW-134 | Signed sandbox event simulations and independent pack recovery passed. Dashboard delivery and provider receipt checks remain open. Signed pack versions now have local coverage. |
 | EW-131 | Checkout information, eligibility and hidden-channel boundaries passed private tests. No live sale or ownership grant. |
 | EW-020, EW-060 | Browser proofs and service research are ready for review. Native comparisons and approved test identities remain outstanding. |
 

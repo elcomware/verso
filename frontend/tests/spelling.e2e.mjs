@@ -140,6 +140,8 @@ try {
   await button('More suggestions',shell).click()
   await page.waitForFunction(t=>document.querySelector('.cw-actions .cw-options button').textContent!==t,before[0])
   const chosen=await picks.first().locator('span').innerText()
+  await picks.last().scrollIntoViewIfNeeded()
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
   await shot('sentences')
   await picks.first().click()
   assert.equal(await action.inputValue(),chosen)

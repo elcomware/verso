@@ -8,6 +8,12 @@ Preserve the Verso folded V, seven New content formats, four stages, left outlin
 
 The original recovery branch is `handoff/alpha12-canvas-video-20261227`. Retain the [earlier Linux evidence](alpha12-linux-verification.md), [SS4 record](alpha12-verification.md) and [reference adaptations](FROM-STUDIORA.md). Keep the owner kit separate. Use small private commits with `[skip ci]`. Leave external services, invitations, commercial tests, release workflows, distribution and merging on hold pending specific approval.
 
+## After R5 · Verso Agent
+
+Keep R5 as the owner control. The development branch adds **New content → Content wizard**, the standalone [agent contract and example](verso-agent.md), and offline English and French spelling through F7. Review the [42-story wizard track](wizard-sprint.md) separately from the original 135 stories. Do not count device or provider eligibility tests as working model adapters. The content wizard cannot queue, publish, download a model or authorise a charge. Online media search remains a separate user action.
+
+Run the standalone package check and example before editing the UI. Build the frontend with the pinned development dependencies to include the language indexes and notices. Keep private words, team data, logos and original client assets out of every dictionary, demonstration and export.
+
 ## Earlier alpha.11 guide
 
 The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.

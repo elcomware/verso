@@ -1,4 +1,4 @@
-"""Sync the backlog workbook and Pro sprint report from backlog.json, or verify with --check."""
+"""Refresh the Scrum reports and workbook, use --wizard for the wizard track, or verify with --check."""
 from collections import Counter
 from pathlib import Path
 import json
@@ -10,11 +10,13 @@ docs = Path(__file__).resolve().parents[1] / 'docs'
 book = docs / 'Elcomware-Social-Studio-Backlog.xlsx'
 plan = docs / 'backlog.json'
 report = docs / 'pro-sprint.md'
+wizard_report = docs / 'wizard-sprint.md'
 data = json.loads(plan.read_text())
 stories = data['stories']
 index = {s['id']: s for s in stories}
 states = ['Backlog', 'Active', 'Review', 'Blocked', 'Done']
 check = '--check' in sys.argv
+wizard_only = '--wizard' in sys.argv
 ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 ET.register_namespace('x', ns)
 ET.register_namespace('r', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships')
@@ -34,7 +36,7 @@ for s in stories:
     assert s['status'] in states and s['acceptance'].strip()
     if s['status'] == 'Done':
         assert s.get('verification') and s.get('evidence'), s['id']
-if check:
+if check or wizard_only:
     assert data['audit']['current'] == total
 data['audit']['current'] = total
 print(total)
@@ -56,16 +58,17 @@ for items, size in [(pro['referenceScreens'], 7), (pro['supplementalMockups'], 2
     assert len(items) == len(set(items)) == size and all(i.strip() for i in items)
 counts = Counter(s['status'] for s in ux)
 summary = dict(stories=len(ux), byStatus={state: counts[state] for state in states})
-if check:
+if check or wizard_only:
     assert pro['summary'] == summary, 'Outdated Pro sprint summary'
 pro['summary'] = summary
 print('Pro sprint', summary)
 
 
-def sprint_report():
-    def row(items):
-        return '| ' + ' | '.join(v.replace('|', r'\|').replace('\n', ' ') for v in items) + ' |'
+def row(items):
+    return '| ' + ' | '.join(v.replace('|', r'\|').replace('\n', ' ') for v in items) + ' |'
 
+
+def sprint_report():
     lines = [
         f"# Public edition sprint · {pro['date']}", '', pro['goal'], '',
         'These checks extend the [135-story baseline](scrum-audit.md). '
@@ -97,6 +100,81 @@ def sprint_report():
 
 if check:
     assert report.read_text() == sprint_report(), 'Outdated pro-sprint.md'
+
+
+# Keep the original audit and workbook baselines comparable across releases.
+# Earlier prerequisites make dependency cycles impossible.
+wizard = data['wizardSprint']
+phases = wizard['phases']
+assert len(phases) == 11 and len({p['title'] for p in phases}) == len(phases)
+assert [mode['id'] for mode in wizard['modes']] == ['offline', 'local', 'connected']
+for mode in wizard['modes']:
+    assert all(mode[k].strip() for k in ('label', 'availability', 'behaviour')), mode['id']
+seen = set()
+activity = Counter()
+for phase in phases:
+    assert phase['title'].strip() and phase['stories']
+    for item in phase['stories']:
+        key = item['id']
+        assert key == f'CW-{len(seen) + 1:02}', key
+        assert item['title'].strip() and item['acceptance'].strip(), key
+        needs = item['dependsOn']
+        assert len(needs) == len(set(needs)) and set(needs) <= seen, key
+        assert item['status'] in states, key
+        if item['status'] in ('Done', 'Review', 'Blocked'):
+            assert item.get('evidence', '').strip(), key + ' needs evidence or a blocker'
+        if item['status'] == 'Done':
+            assert item.get('verification', '').strip(), key + ' needs verification'
+        seen.add(key)
+        activity[item['status']] += 1
+assert len(seen) == 42, 'Expected CW-01 through CW-42'
+wizard_total = dict(stories=len(seen), byStatus={state: activity[state] for state in states})
+if check:
+    assert wizard['summary'] == wizard_total, 'Outdated wizard sprint summary'
+wizard['summary'] = wizard_total
+print('Content Wizard', wizard_total)
+
+
+def wizard_markdown():
+    lines = [
+        f"# Verso Agent and Content Wizard · {wizard['date']}", '', wizard['goal'], '',
+        'The first release covers No AI. Local AI and Connected AI are optional follow-up work. '
+        'The wizard has its own story count alongside the [baseline audit](scrum-audit.md) '
+        'and [Pro sprint](pro-sprint.md). R5 remains the [comparison build](verso-r5-verification.md).', '',
+        row(['Stories', *states]), row(['---'] * (len(states) + 1)),
+        row([str(len(seen)), *(str(activity[state]) for state in states)]), '',
+        '## Intended operating modes', '',
+        row(['Mode', 'Availability', 'Author controls']), row(['---'] * 3),
+        *(row([m['label'], m['availability'], m['behaviour']]) for m in wizard['modes']), '',
+        '## Delivery plan', '',
+        'Dependencies identify the inputs to each story. Related work can proceed in parallel. '
+        'Use simulated accounts and disposable projects for tests. A completed story does not authorise a live post, charge or distribution.', '',
+    ]
+    for number, phase in enumerate(phases, 1):
+        lines.extend([f"### {number}. {phase['title']}", '',
+                      row(['Story', 'Deliverable', 'State', 'Depends on', 'Acceptance criteria']), row(['---'] * 5)])
+        for item in phase['stories']:
+            lines.append(row([item['id'], item['title'], item['status'],
+                              ', '.join(item['dependsOn']) or '—', item['acceptance']]))
+        lines.append('')
+        for item in phase['stories']:
+            if item.get('evidence'):
+                lines.extend([f"**{item['id']}** {item['evidence']} " + item.get('verification', ''), ''])
+    lines.extend([
+        '## Repeating the checks', '',
+        'From the repository root, run `node --test frontend/tests/wizard-*.test.mjs` for the current suites. '
+        'After building the editor and local server, run `bash packaging/acceptance.sh wizard wizard-documents wizard-fit wizard-lifecycle spelling spelling-rich` '
+        'with a disposable workspace. The browser checks cover visual formats, long documents, responsive layouts, draft recovery, both dictionaries and rich text corrections.', '',
+        '## Updating the board', '',
+        'Edit `wizardSprint` in [backlog.json](backlog.json). Record `evidence` for Review, Blocked and Done. '
+        'For Done, add the repeatable check in `verification`. Run `python3 packaging/scrum.py --wizard` '
+        'to refresh this report and its counts. Run `python3 packaging/scrum.py --check` to verify all tracks.', ''
+    ])
+    return '\n'.join(line.rstrip() for line in lines)
+
+
+if check:
+    assert wizard_report.read_text() == wizard_markdown(), 'Outdated wizard-sprint.md'
 
 
 def sync(name, raw):
@@ -160,11 +238,13 @@ with zipfile.ZipFile(book) as source:
 for n,(entry,raw) in enumerate(files):
     if entry.filename.startswith('xl/worksheets/sheet') and entry.filename.endswith('.xml'):
         files[n] = (entry,sync(Path(entry.filename).stem,raw))
-if not check:
+if not check and not wizard_only:
     with zipfile.ZipFile(tmp,'w') as output:
         for entry,raw in files:
             output.writestr(entry,raw)
     tmp.replace(book)
-    plan.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
     report.write_text(sprint_report())
+if not check:
+    plan.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
+    wizard_report.write_text(wizard_markdown())
 

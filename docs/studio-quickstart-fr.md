@@ -7,9 +7,9 @@ Utilisez Verso installé ou un serveur privé de test. L’éditeur hors ligne d
 ## Choisir son espace
 
 - **Sur cet appareil** — Sur ordinateur, choisissez **Créer un profil local**, indiquez le nom à afficher puis choisissez **Enregistrer et continuer**. Vous pouvez aussi choisir **Continuer en tant qu’invité**. Ces deux options ouvrent les mêmes projets locaux. Le nom affiché ne donne aucun droit supplémentaire. La connexion à un compte ouvre un profil distinct. Dans la version web privée, le serveur Verso conserve les projets.
-- **Avec un compte Studio** — Choisissez **Se connecter avec Google**. Suivez les instructions de Google et revenez dans Verso. Sur un serveur partagé, saisissez la confirmation affichée dans le navigateur uniquement dans la fenêtre de départ. Utilisez le même compte Google sur chaque appareil. L’accès à Drive reste facultatif.
+- **Avec un compte Verso** — Choisissez **Se connecter avec Google**. Suivez les instructions de Google et revenez dans Verso. Sur un serveur partagé, saisissez la confirmation affichée dans le navigateur uniquement dans la fenêtre de départ. Utilisez le même compte Google sur chaque appareil. L’accès à Drive reste facultatif.
 - **Pour un client** — Ouvrez **Changer d’espace → Créer une organisation**. Indiquez le nom, la langue et le fuseau horaire, puis choisissez **Créer et ouvrir**. Vérifiez l’espace avant chaque import ou planification. Choisissez **Espace personnel** pour retrouver vos projets. Si l’enregistrement échoue, corrigez l’erreur puis réessayez.
-- **Pour une équipe** — Les invitations nécessitent un service de comptes partagé. Le propriétaire peut choisir **Membres et paramètres → Inviter** pour un compte Studio existant. La personne choisit **Accepter** dans **Espaces de travail**. Les espaces clients locaux restent sur l’appareil.
+- **Pour une équipe** — Les invitations nécessitent un service de comptes partagé. Le propriétaire peut choisir **Membres et paramètres → Inviter** pour un compte Verso existant. La personne choisit **Accepter** dans **Espaces de travail**. Les espaces clients locaux restent sur l’appareil.
 
 ## Régler l’éditeur
 

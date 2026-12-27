@@ -103,7 +103,7 @@ func run() error {
 	defer stop()
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServe() }()
-	log.Printf("Studio accounts listening on %s", *listen)
+	log.Printf("Verso accounts listening on %s", *listen)
 	select {
 	case err := <-done:
 		return err

@@ -53,7 +53,7 @@ func (b *bridge) driveClient(ctx context.Context) (*drive.Client, int) {
 	return c, 200
 }
 
-// The disposable Google-only test service issues new Studio account IDs
+// The disposable Google-only test service issues new Verso account IDs
 // on every run. Use the installed profile's personal Drive namespace only
 // after the live owner and separate Drive grant checks above. An organisation
 // or a regular hosted account always retains its own Studio identifiers.

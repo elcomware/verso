@@ -26,7 +26,7 @@ var validCheckout = regexp.MustCompile(`^https://checkout\.freemius\.com/product
 // Only explicitly configured development instances may use loopback HTTP.
 func endpoint(raw string, development bool) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	invalid := errors.New("configure an HTTPS Studio account origin without credentials, query or fragment")
+	invalid := errors.New("configure an HTTPS Verso account origin without credentials, query or fragment")
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawPath != "" || strings.Contains(u.Path, "..") {
 		return "", invalid
 	}

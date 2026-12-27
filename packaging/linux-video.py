@@ -74,7 +74,7 @@ def start():
         sys.exit("Set STUDIO_TEST_X11=isolated and pass desktop, server and new proof directory")
     until("An EWMH window manager is required", lambda: "window id" in run("xprop", "-root", "_NET_SUPPORTING_WM_CHECK"))
     if search(helpers["APP_WINDOW"]):
-        sys.exit("Display already contains a Studio window")
+        sys.exit("Display already contains a Verso window")
     proofs = Path(sys.argv[3]).resolve()
     proofs.mkdir(mode=0o700)
     tmp = tempfile.TemporaryDirectory(prefix="studio-native-video-")

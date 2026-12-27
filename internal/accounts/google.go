@@ -335,7 +335,7 @@ func (s *service) finishGoogle(ctx context.Context, u identity, session, linked,
 	return s.plan(ctx, u, "", "")
 }
 
-// A verified email alone never merges with an existing Studio account. Once
+// A verified email alone never merges with an existing Verso account. Once
 // linked, the stable subject selects the account even if Google changes email.
 func (s *service) googleLogin(ctx context.Context, user googleUser, device string) (status, error) {
 	tx, err := s.db.BeginTx(ctx, nil)

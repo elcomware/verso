@@ -18,7 +18,7 @@ def verify(executable):
             deadline = time.monotonic() + 50
             while time.monotonic() < deadline:
                 if app.poll() is not None:
-                    raise RuntimeError(f"Studio exited with status {app.returncode}")
+                    raise RuntimeError(f"Verso exited with status {app.returncode}")
                 if db.exists():
                     conn = sqlite3.connect(f"{db.as_uri()}?mode=ro", uri=True, timeout=2)
                     try:

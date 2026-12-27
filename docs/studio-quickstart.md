@@ -7,9 +7,9 @@ Practise in an installed Verso workspace or a private Verso server preview. The 
 ## Choose where to work
 
 - **On this device** — On desktop, choose **Create local profile**, enter a display name and choose **Save and continue**. You can also choose **Continue on this device as a guest**. Both choices open the same local guest projects. Your display name gives you no extra access. Signing in opens a separate profile. In a private web preview, projects live on the Verso host.
-- **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Verso. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
-- **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Choose **Personal workspace** to return to your own work. If a save fails, resolve the error and retry the switch.
-- **For a shared team** — Invitations require a shared account service. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Local clients stay on the installation.
+- **With a Verso account** — Choose **Sign in with Google**. Follow the Google prompt and return to Verso. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
+- **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Choose **My workspace** to return to your own work. If a save fails, resolve the error and retry the switch.
+- **For a shared team** — Invitations require a shared account service. Owners can open **Members and settings → Invite** for an existing Verso account. The recipient chooses **Accept** in **Workspaces**. Local clients stay on the installation.
 
 ## Set up the editor
 

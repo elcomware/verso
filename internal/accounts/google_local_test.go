@@ -98,7 +98,7 @@ func (m *localTestGoogle) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
 }
 
-// Real SQLite service and Studio account bridge. Use a random loopback test
+// Real SQLite service and Verso account bridge. Use a random loopback test
 // port and model the configured Host so tests never claim the developer port.
 // Provider requests are handled in memory.
 func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {

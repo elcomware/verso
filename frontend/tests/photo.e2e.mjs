@@ -58,6 +58,9 @@ const drag = async (node, startX, endX, touch = false) => {
     })
     await send('touchStart', x)
     for (let i = 1; i <= 8; i++) await send('touchMove', x + (to - x) * i / 8)
+    // Hold at the target before lifting. An immediate release from CDP's
+    // rapid moves can register a fling and swallow the next button's click.
+    await page.waitForTimeout(150)
     await send('touchEnd')
     await cdp.detach()
   }
@@ -195,6 +198,7 @@ try {
   assert.ok(Math.abs(+await field('Horizontal').inputValue() - 72) <= 2)
   await shot('focus-touch')
   await tool('Close inspector').tap()
+  await tool('Close inspector').waitFor({ state: 'hidden' })
   await tool('Undo').tap()
   assert.deepEqual(await pixels(), cropped)
   await tool('Feather on canvas').tap()

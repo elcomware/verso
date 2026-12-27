@@ -15,7 +15,7 @@ from time import monotonic, sleep
 
 from PIL import Image, ImageChops, ImageStat
 
-APP_WINDOW = "[Ss]ivora|[Ss]ocial [Ss]tudio|com[.]elcomware[.]socialstudio"
+APP_WINDOW = "[Vv]erso|com[.]elcomware[.]socialstudio"
 
 
 def run(*args, check=True):
@@ -83,7 +83,7 @@ def artwork(views, export):
     # Default Free build, fresh profile. The dark fixture has no other
     # bright elements here. Check both the logo and the name on the plate.
     badge = export.crop((800, 1260, 1060, 1340)).convert("L").point(lambda v: 255 if v > 190 else 0)
-    if badge.histogram()[255] < 5000 or badge.getbbox() != (118, 10, 252, 62):
+    if badge.histogram()[255] < 5000 or badge.getbbox() != (123, 10, 252, 62):
         raise ValueError("Missing Verso export watermark")
     left, top, right, bottom = badge.getbbox()
     logo = badge.crop((left + 9, top + 8, left + 46, bottom - 8))
@@ -95,9 +95,9 @@ def artwork(views, export):
     # if the crop mostly shows a correctly coloured background.
     view = screen.convert('L')
     xline = [x for x in range(90, 537) if view.getpixel((x, 210)) < 100]
-    yline = [y for y in range(168, 530) if view.getpixel((192, y)) < 100]
+    yline = [y for y in range(138, 530) if view.getpixel((192, y)) < 100]
     bounds = (min(xline), min(yline), max(xline) + 1, max(yline) + 1)
-    if any(abs(a - b) > 2 for a, b in zip(bounds, (135, 180, 406, 520))):
+    if any(abs(a - b) > 2 for a, b in zip(bounds, (157, 145, 456, 519))):
         raise ValueError(f"Unexpected compact canvas bounds {bounds}")
     compare_art("Compact canvas", screen, bounds, export)
     compare_art("Preview", preview, (270, 95, 550, 444), export)
@@ -117,7 +117,7 @@ class Studio:
                    XDG_CONFIG_HOME=str(self.root / "config"), XDG_CACHE_HOME=str(self.root / "cache"),
                    XDG_DATA_HOME=str(self.root / "data"), LANG="C.UTF-8", LC_ALL="C.UTF-8")
         self.process = subprocess.Popen([self.exe], env=env, cwd=self.root)
-        self.win = until("No Studio window", lambda: search(APP_WINDOW), 40)[0]
+        self.win = until("No Verso window", lambda: search(APP_WINDOW), 40)[0]
         first = until("No autosave", lambda: project(self.db), 50)
         x("windowactivate", "--sync", self.win)
         # On restart the previous revision already exists in SQLite. The GTK
@@ -203,7 +203,7 @@ class Studio:
         self.size(820, 530)
         x("windowactivate", "--sync", self.win)
         self.shot(locale + "-before")
-        x("mousemove", "--window", self.win, 249, 319, "click", "--repeat", 2, 1)
+        x("mousemove", "--window", self.win, 250, 295, "click", "--repeat", 2, 1)
         sleep(1.0)
         key("ctrl+a")
         x("type", "--clearmodifiers", "--delay", 70, text)
@@ -220,7 +220,7 @@ class Studio:
     def french(self):
         self.size(1380, 900)
         self.shot("language")
-        self.click(152, 870)  # Language selector below the brand kit in the left sidebar.
+        self.click(214, 870)  # Language selector below the brand kit in the left sidebar.
         sleep(.4)
         key("End", "Return")
         until("French selection", lambda: (project(self.db) or (None,))[-1] == "fr")
@@ -317,7 +317,7 @@ if __name__ == "__main__":
     if width < 1760 or height < 1130:
         sys.exit("Run with a 1760x1130 display or larger")
     if search(APP_WINDOW):
-        sys.exit("Display already contains a Studio window")
+        sys.exit("Display already contains a Verso window")
     proofs = Path(sys.argv[2]).resolve()
     proofs.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory(prefix="studio-native-") as profile:

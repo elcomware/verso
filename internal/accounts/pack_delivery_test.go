@@ -236,7 +236,7 @@ func TestPurchasedPackAcrossInstallations(t *testing.T) {
 	defer closeOther()
 	other("pack-media/step", request, 403)
 	// Even a provider-side email change must not move this receipt to
-	// a second Studio account or replace the original owner.
+	// a second Verso account or replace the original owner.
 	other("billing/activate", purchase, 422)
 	originalOwner := f.owner
 	f.owner = "other@gmail.com"

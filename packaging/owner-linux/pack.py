@@ -8,7 +8,7 @@ dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
 revision = sys.argv[2] if len(sys.argv) > 2 else ''
-assert revision in ('', '-R2', '-R3', '-R4')
+assert revision in ('', '-R2', '-R3', '-R4', '-R5')
 outfile = work / f"Verso-{version}-Linux-x64{revision}.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())
@@ -72,7 +72,7 @@ files['licenses/software.txt'] = ('\n\n----------------------------------------\
 for f in [*sorted((dist / 'fonts').glob('*.txt')), dist / 'provider-notices.txt']:
     files['licenses/'+f.name] = f.read_bytes()
 for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
-    guide = (src/'docs'/name).read_text()
+    guide = (base.parents[1]/'docs'/name).read_text()
     guide = re.sub(r' See \[[^]]+\]\((?:cms-delivery|export-watermarks)\.md\)\.', '', guide)
     guide = re.sub(r'\[([^]]+)\]\(ai-providers\.md\)', r'\1', guide)
     note = ('Utilisez le profil local pour ce test privé. Ignorez les étapes qui demandent un compte ou un service externe.' if '-fr.' in name

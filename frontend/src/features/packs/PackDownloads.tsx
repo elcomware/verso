@@ -38,7 +38,15 @@ export function PackNavigation({ mode, chooseMode, disabled }: Nav) {
   </nav>
 }
 
-function Sample({ pack, item, playable = false }: { pack: Release; item: Original; playable?: boolean }) {
+type SampleProps = { pack: Release; item: Original; playable?: boolean }
+
+function Sample(props: SampleProps) {
+  // A new item must never render the previous item's blob, even before effect cleanup.
+  const { pack, item } = props
+  return <SampleContent key={JSON.stringify([pack.revision, item.id, item.mime])} {...props} />
+}
+
+function SampleContent({ pack, item, playable = false }: SampleProps) {
   const { fr } = usePolicy()
   const [url, set] = useState('')
   useEffect(() => {

@@ -150,6 +150,15 @@ try {
   })
   await page.evaluate(() => {
     window.released = []
+    window.videoSources = []
+    // Even a single render of the previous audio URL as video can abort play().
+    new MutationObserver(entries => {
+      for (const entry of entries) {
+        for (const element of entry.addedNodes) {
+          if (element instanceof HTMLVideoElement) window.videoSources.push(element.src)
+        }
+      }
+    }).observe(document.body, { subtree:true, childList:true })
     const revoke = URL.revokeObjectURL.bind(URL)
     URL.revokeObjectURL = url => { window.released.push(url); revoke(url) }
   })
@@ -165,6 +174,9 @@ try {
   const audio = await play('.pd-hero audio')
   assert.match(audio,/^blob:/)
   await tap('Sample video')
+  await page.locator('.pd-hero video').waitFor()
+  assert.equal(await page.evaluate(src => window.videoSources.includes(src), audio), false,
+    'A new video preview must never use the previous audio URL')
   const video = await play('.pd-hero video')
   assert.match(video,/^blob:/)
   await tap('Open full preview')

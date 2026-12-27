@@ -9,6 +9,10 @@ The private account host owns the four columns. A plan decides access to a capab
 3. Check changes, then explicitly confirm application to existing subscribers. Without this confirmation nothing is published. Publication applies at the next plan refresh, typically within a minute on a visible client. Concurrent updates require a reload. There is no automatic repricing or grandfathering.
 4. History shows the last 50 revisions. Restore loads a previous snapshot for review. Confirming it appends a revision with the operator ID, UTC time, source revision and changes. The database retains older snapshots.
 
+## Online media
+
+The editor checks `assets.online` at every search entry, including the template picker, canvas and media library. When the current plan excludes search, the notice names eligible plans from the active policy or explains that search is unavailable. The user can return to the template or explicitly open device storage. The server independently checks access. The account test covers a disabled policy, zero provider requests, a rejected direct request and access after restoring the previous revision.
+
 ## Boundaries
 
 - Background entries refer to persisted style IDs. Solid colour, existing document access and editable JSON backups stay available. Free retains at least five pages, PNG, manual sharing and a sample pack. Tier choices may be non-monotonic. Old Pro IDs read the Ultimate column.

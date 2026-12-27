@@ -33,7 +33,7 @@ import { Generate, type Mode } from '../features/ai/Generate'
 import { Sparkles } from 'lucide-react'
 import { type Creation, labelFor } from './recordingLibrary'
 import { usePolicy } from '../Policy'
-import { Stock } from './Stock'
+import { OnlineMediaNotice, Stock } from './Stock'
 import type { WorkProps } from './Workspace'
 import { jpegSource } from './catalog'
 import {
@@ -795,6 +795,8 @@ function Browser({
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
           initial={creativePrompt} initialKind={medium} insert={insertResult}
           saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
+      ) : online && !rights.enabled('assets.online') ? (
+        <OnlineMediaNotice inline close={() => setOnline(false)} onOffline={() => reset('On device')} />
       ) : online ? (<>
         {features.video && !picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
           {(['image','video','audio'] as const).map((v,n)=><button key={v} aria-pressed={v===medium} onClick={()=>showMedium(v)}>

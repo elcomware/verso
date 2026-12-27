@@ -13,6 +13,9 @@ import {
 } from 'lucide-react'
 import { desktop, studioFetch } from '../platform'
 import { Dialog } from './UI'
+import { usePolicy } from '../Policy'
+import { features } from '../features/release'
+import { plans } from '../features/plans/plans'
 import { stock } from './Art'
 import { included } from './mediaStore'
 import { jpegSource } from './catalog'
@@ -147,7 +150,38 @@ export function Reference({ href, children }: { href: string; children: ReactNod
   )
 }
 
-export function Stock({
+// Check access before mounting a provider picker. Policy changes while a
+// search is open must also hide the old results and stop new requests.
+export function OnlineMediaNotice({ close, onOffline, inline }: Pick<Props, 'close' | 'onOffline' | 'inline'>) {
+  const { fr, base } = usePolicy()
+  const available = features.plans && plans.filter((tier) => base?.[tier.toLowerCase()]?.['assets.online'] === 1).join(', ')
+  const title = fr ? 'Recherche de médias en ligne' : 'Online media search'
+  const body = (
+    <div className="sk-plan" lang={fr ? 'fr' : 'en'}>
+      <p role="status">
+        {available
+          ? fr ? 'La recherche en ligne est incluse dans les offres ' + available + '.'
+            : 'Online search is included with ' + available + '.'
+          : fr ? 'La recherche en ligne est indisponible.' : 'Online search is unavailable.'}
+      </p>
+      {onOffline
+        ? <button type="button" className="sb" onClick={onOffline}>
+            <HardDrive size={16} /> {fr ? 'Parcourir cet appareil' : 'Browse this device'}
+          </button>
+        : <button type="button" className="sb" onClick={close}>
+            {fr ? 'Retour au modèle' : 'Back to template'}
+          </button>}
+    </div>
+  )
+  return inline ? body : <Dialog title={title} close={close} width={460}>{body}</Dialog>
+}
+
+export function Stock(props: Props) {
+  const rights = usePolicy()
+  return rights.enabled('assets.online') ? <ImageSearch {...props} /> : <OnlineMediaNotice {...props} />
+}
+
+function ImageSearch({
   onPick,
   close,
   initialQuery = '',

@@ -529,3 +529,15 @@
   .ss .stock-picker .sk-grid button {min-width:0}
   .ss .stock-picker .sk-recovery {font-size:12px;gap:4px}
 }
+
+.ss .sk-plan {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding-block: 12px;
+}
+.ss .sk-plan p {
+  margin: 0;
+  max-width: 50ch;
+  line-height: 1.5;
+}

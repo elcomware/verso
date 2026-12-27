@@ -568,6 +568,7 @@ async function testPolicy(page, host, accounts, ownerID) {
     if (width === 320) await click('EN')
   }
   await setting('Size overrides').uncheck()
+  await setting('Online media').uncheck()
   await click('Publishing')
   await setting('LinkedIn').uncheck()
   await click('Limits')
@@ -629,7 +630,45 @@ async function testPolicy(page, host, accounts, ownerID) {
     return [res.status(), matrix.free['pack.Campus life']]
   }
   assert.deepEqual(await job(), [403, 1])
+  const sourceStatus = async () => {
+    const identity = await page.request.get(new URL('billing', base).href)
+    const response = await page.request.get(new URL('media/sources', base).href, {
+      headers: { [header]: identity.headers()[header] },
+    })
+    return response.status()
+  }
+  assert.equal(await sourceStatus(), 403)
+  const blockedRequests = []
+  const record = (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/media/')) blockedRequests.push(request.url())
+  }
+  page.on('request', record)
+  const notice = page.locator('.sk-plan')
+  const checkNotice = async () => {
+    await notice.getByRole('status').filter({ hasText: 'Mini, Max, Ultimate' }).waitFor()
+    assert.equal(await page.locator('.stock-picker').count(), 0)
+  }
+  await route(page, 'create')
+  await page.locator('.sh-details .sh-online').click()
+  await checkNotice()
+  await notice.getByRole('button').click()
+  await notice.waitFor({ state: 'detached' })
+  await route(page, 'media')
+  await page.locator('.ml-tabs .ml-online').click()
+  await checkNotice()
+  await notice.getByRole('button').click()
+  await page.locator('.ml-tabs button[aria-current="page"]').filter({ hasText: 'On device' }).waitFor()
   await route(page, 'canvas')
+  await button(page.locator('.pe-rail'), 'Find free images').click()
+  await checkNotice()
+  await notice.getByRole('button').click()
+  const picker = page.getByRole('dialog', { name: 'Choose an image' })
+  await picker.waitFor()
+  await button(picker, 'Close').click()
+  await picker.waitFor({ state: 'detached' })
+  page.off('request', record)
+  assert.deepEqual(blockedRequests, [], 'A restricted picker tried to contact a media source')
+
   await button(page, 'Backgrounds').click()
   await button(page, 'Soft').click()
   await button(page, 'Fold').click()
@@ -643,12 +682,17 @@ async function testPolicy(page, host, accounts, ownerID) {
   await click('Restore v1')
   await publish(3)
   assert.deepEqual(await job(), [200, 0])
+  assert.equal(await sourceStatus(), 200)
+  await route(page, 'media')
+  await page.locator('.ml-tabs .ml-online').click()
+  await page.locator('.stock-picker').waitFor()
+  assert.equal(await notice.count(), 0)
   await route(page, 'canvas')
   await button(page, 'Backgrounds').click()
   await local.waitFor()
   assert.ok(await local.isEnabled())
   console.log(
-    'M27 owner policy from review to editor, queue refusal, manual handoff and rollback passed.',
+    'M27 owner policy, online media restrictions, queue refusal, manual handoff and rollback passed.',
   )
 }
 

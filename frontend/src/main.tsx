@@ -904,9 +904,7 @@ function EditorStudio({ access, can }: {
           {panel()}
         </ToolDrawer>
       )}
-      {pick?.online && !rights.enabled('assets.online') ? (
-        <MediaPicker tab="Saved" workspace={workspace} choose={(url,credit)=>{void useImage(url,credit);setPick(null)}} close={()=>setPick(null)} />
-      ) : pick?.online ? (
+      {pick?.online ? (
         <Stock
           initialSource={pick.source}
           initialQuery={pick.query}

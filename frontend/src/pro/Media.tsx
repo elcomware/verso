@@ -765,7 +765,7 @@ function Browser({
           <HardDrive size={16} /> On device
         </button>
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
-          <Globe size={16} /> Find free images
+          <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
         <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
           <Sparkles size={16}/>{fr?'Générer':'Generate'}

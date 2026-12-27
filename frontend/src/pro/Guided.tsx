@@ -49,6 +49,7 @@ import {
   sampleBrand,
   procedureNames,
   canUse,
+  packRule,
   type Procedure,
   type Collection,
   type Entry,
@@ -250,7 +251,7 @@ function Workspace({
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
   const ready = canUse(pack, currentPlan,rights.matrix)
   const issue = !ready
-    ? 'This style requires ' + (rights.matrix?rights.unlock('pack.'+pack.name):pack.plan) + '.'
+    ? 'This style requires ' + (rights.matrix?rights.unlock(packRule(pack)):pack.plan) + '.'
     : !title.trim()
       ? 'Add a title.'
       : rows.some((r) => !r.label.trim())

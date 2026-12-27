@@ -136,7 +136,7 @@ try {
     await writeFile(out + '/' + key + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
   console.log(report.total, 'PNG exports, minimum sampled contrast', report.lowest)
   assert.deepEqual(report.issues, [])
-  assert.equal(report.total, 624)
+  assert.equal(report.total, 720)
   const click = (name) => btn(name).tap()
   const series = async (name) => {
     await click('Preview ' + name)

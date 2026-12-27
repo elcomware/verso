@@ -103,7 +103,7 @@ try{
    assert.equal(req.searchParams.get('q'),'wave')
    return route.fulfill({json:{items:[{id:'wave',sourceUrl:'https://commons.wikimedia.org/wiki/File:Wave.wav',title:'Wave',author:'Test artist',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',attribution:'Wave by Test artist (CC BY 4.0)'}]}})
  })
- await button('Find free images').click()
+ await button('Find media').click()
  await action('Audio')
  await page.getByRole('searchbox',{name:'Search recordings'}).fill('wave')
  assert.deepEqual(clips,[])

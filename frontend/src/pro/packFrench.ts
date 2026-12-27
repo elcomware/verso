@@ -146,4 +146,24 @@ export const packFrench: Record<string, PackCopy> = {
       ['Partagez vos résultats', 'Invitez votre équipe à consulter le rapport.'],
     ],
   },
+  'Sunday fellowship': {
+    title: 'Une place pour vous.',
+    copy: ['Célébrons ensemble', 'Prions en groupe', 'Partageons le repas'],
+    guide: 'Votre premier dimanche',
+    steps: [
+      ['Faites connaissance', 'Passez à la table d’accueil à l’entrée.'],
+      ['Participez au culte', 'Prenez un recueil de chants en entrant.'],
+      ['Restez pour le repas', 'Retrouvez vos voisins dans la grande salle.'],
+    ],
+  },
+  'Business briefing': {
+    title: 'Le prochain trimestre.',
+    copy: ['Bilan des résultats', 'Une seule priorité', 'Les prochaines étapes'],
+    guide: 'Faire le point en équipe',
+    steps: [
+      ['Réunir les faits', 'Partagez un résultat par équipe.'],
+      ['Fixer les priorités', 'Choisissez le but qui aura le plus d’effet.'],
+      ['Répartir le travail', 'Désignez un responsable et fixez une date.'],
+    ],
+  },
 }

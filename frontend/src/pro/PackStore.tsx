@@ -1,3 +1,5 @@
+import { PackMovie } from './PackMovie'
+import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
 import { PackRecovery } from '../PackRecovery'
 import { Organisation } from './Organisation'
 import { usePolicy } from '../Policy'
@@ -23,6 +25,7 @@ import {
   canUse,
   packs,
   packAssets,
+  packRule,
   packProject,
   type PackAsset,
   type Collection,
@@ -92,11 +95,18 @@ function proofStyle(pack: Collection) {
 
 function Proof({ pack, asset }: { pack: Collection; asset: PackAsset }) {
   const design = useMemo(() => packProject(pack, asset), [pack, asset])
-  return <Preview p={design.pages[0]} format={design.format} scale={0.21} />
+  const { fr } = usePolicy()
+  return <Preview p={design.pages[0]} format={design.format} lang={fr ? 'fr' : 'en'} scale={0.21} />
 }
 
 // Render the actual finished designs and defer off-screen canvases on phones.
-function Samples({ pack, asset }: { pack: Collection; asset: PackAsset }) {
+function SeriesProof({ name, fr }: { name: string; fr: boolean }) {
+  const series = useMemo(() => campaignProject(name, 'portrait', fr ? 'fr' : 'en'), [name, fr])
+  return <>{series.pages.map(p =>
+    <Preview key={p.id} p={p} format={series.format} lang={series.locale} scale={0.21} />)}</>
+}
+function Samples({ pack, asset }: { pack: Collection; asset: PackView }) {
+  const { fr } = usePolicy()
   const ref = useRef<HTMLSpanElement>(null)
   const [shown, show] = useState(false)
   useEffect(() => {
@@ -117,12 +127,15 @@ function Samples({ pack, asset }: { pack: Collection; asset: PackAsset }) {
     return () => observer.disconnect()
   }, [])
   const pair: PackAsset[] =
+    asset === 'Campaign series' || asset === 'Video' ? [] :
     asset === 'Carousel'
       ? ['Carousel', 'Artwork', 'Square post']
       : [asset, asset === 'Artwork' ? 'Infographic' : 'Artwork', 'Carousel']
   return (
     <span aria-hidden="true" ref={ref} className="pk-proof" style={proofStyle(pack)}>
-      {shown && pair.map((a) => <Proof pack={pack} asset={a} key={a} />)}
+      {shown && (pair.length ? pair.map((a) => <Proof pack={pack} asset={a} key={a} />) :
+        <SeriesProof name={pack.name} fr={fr} />)}
+      {asset === 'Video' && <span className="pk-film-label">▶ 14 s</span>}
     </span>
   )
 }
@@ -130,11 +143,13 @@ function Filter({
   label,
   value,
   options,
+  display = industryName,
   pick,
 }: {
   label: string
   value: string
   options: readonly string[]
+  display?: (name: string) => string
   pick: (s: string) => void
 }) {
   return (
@@ -142,7 +157,7 @@ function Filter({
       <select aria-label={label} value={value} onChange={(e) => pick(e.target.value)}>
         {options.map((v) => (
           <option key={v} value={v}>
-            {industryName(v)}
+            {display(v)}
           </option>
         ))}
       </select>
@@ -163,18 +178,23 @@ function PackDialog({
   shelf,
 }: Props & {
   item: Collection
-  initial: PackAsset
+  initial: PackView
   close: () => void
 }) {
   const rights = usePolicy()
-  const [asset, select] = useState(initial)
+  const campaign = initial === 'Video' || initial === 'Campaign series'
+  const [asset, select] = useState<PackAsset>(campaign ? 'Carousel' : initial)
+  const [film, watch] = useState(initial === 'Video')
+  const rule = packRule(item)
   const [index, page] = useState(0)
-  const [series, chooseSeries] = useState(false)
+  const [series, chooseSeries] = useState(campaign)
   const [inverse, tone] = useState(false)
   const [format, resize] = useState<Format>('portrait')
-  const [locale, language] = useState<Locale>('en')
+  const [locale, language] = useState<Locale>(rights.fr ? 'fr' : 'en')
   const design = useMemo(
-    () => (series ? campaignProject(item.name, format, locale, inverse) : packProject(item, asset)),
+    () => series
+      ? campaignProject(item.name, format, locale, inverse)
+      : { ...packProject(item, asset), locale },
     [item, asset, series, format, locale, inverse],
   )
   const [w, h] = formatInfo(design.format),
@@ -220,8 +240,9 @@ function PackDialog({
     <Dialog title={item.name} width={875} close={close}>
       <div className="pk-detail">
         <div className="pk-display" style={proofStyle(item)}>
-          <Preview p={design.pages[index]} format={design.format} lang={design.locale} scale={0.52} />
-          {total > 1 && (
+          {film ? <PackMovie design={design} /> :
+            <Preview p={design.pages[index]} format={design.format} lang={design.locale} scale={0.52} />}
+          {!film && total > 1 && (
             <div className="pk-flip">
               <button
                 aria-label="Previous preview"
@@ -257,27 +278,42 @@ function PackDialog({
               {saved ? 'Saved' : 'Save'}
             </button>
           </div>
-          <PackRecovery name={'pack.' + item.name} />
+          {rule !== 'pack.' + item.name &&
+            <small>{rights.fr ? 'Édition de ' : 'Edition of '}{rule.slice(5)}</small>}
+          <PackRecovery name={rule} />
           {campaigns[item.name] && (
             <div className="campaign-tabs">
               <button
                 aria-pressed={!series}
                 onClick={() => {
+                  watch(false)
                   chooseSeries(false)
                   page(0)
                 }}
               >
-                Pack contents
+                {rights.fr ? 'Contenu du pack' : 'Pack contents'}
               </button>
               <button
-                aria-pressed={series}
+                aria-pressed={series && !film}
                 onClick={() => {
+                  watch(false)
                   chooseSeries(true)
                   confirm(undefined)
                   page(0)
                 }}
               >
-                Campaign series
+                {rights.fr ? 'Campagne' : 'Campaign series'}
+              </button>
+              <button
+                aria-pressed={film}
+                onClick={() => {
+                  chooseSeries(true)
+                  watch(true)
+                  confirm(undefined)
+                  page(0)
+                }}
+              >
+                {rights.fr ? 'Vidéo' : 'Video'} · 14 s
               </button>
             </div>
           )}
@@ -312,9 +348,9 @@ function PackDialog({
               </div>
               <p>
                 {w} × {h} px · 3 {locale === 'fr' ? 'pages modifiables' : 'editable pages'} ·{' '}
-                {Math.ceil(new Blob([JSON.stringify(design)]).size / 1024)} KiB
+                {Math.ceil(new Blob([JSON.stringify(film ? campaignVideo(design) : design)]).size / 1024)} KiB
               </p>
-              <div className="campaign-thumbs">
+              {!film && <div className="campaign-thumbs">
                 {design.pages.map((p, i) => (
                   <button
                     key={p.id}
@@ -325,16 +361,17 @@ function PackDialog({
                     <Preview p={p} format={format} lang={locale} scale={0.16} />
                   </button>
                 ))}
-              </div>
+              </div>}
               <div className="pk-actions">
                 {permitted ? (
                   <>
-                    <button className="sb dark" onClick={() => begin(false)}>
-                      Use series
-                    </button>
-                    <button className="sb" onClick={() => begin(true)}>
-                      Edit as video · 14 s
-                    </button>
+                    {[film, !film].map((asVideo, i) => (
+                      <button key={String(asVideo)} className={i ? 'sb' : 'sb dark'} onClick={() => begin(asVideo)}>
+                        {asVideo
+                          ? rights.fr ? 'Modifier la vidéo · 14 s' : 'Edit as video · 14 s'
+                          : rights.fr ? 'Utiliser la série' : 'Use series'}
+                      </button>
+                    ))}
                   </>
                 ) : (
                   <button
@@ -379,7 +416,7 @@ function PackDialog({
                     }}
                   >
                     <Proof pack={item} asset={a} />
-                    <span>{a}</span>
+                    <span>{viewName(a, rights.fr)}</span>
                   </button>
                 ))}
               </div>
@@ -425,16 +462,16 @@ function PackDialog({
               <div className="pk-rights">
                 <strong>
                   {allowed
-                    ? rights.owned['pack.' + item.name]
+                    ? rights.owned[rule]
                       ? 'Annual pack · ' +
-                        new Date(rights.owned['pack.' + item.name]).toLocaleDateString()
+                        new Date(rights.owned[rule]).toLocaleDateString()
                       : canUse(item, 'Free', rights.matrix)
                         ? 'Free to use'
                         : previewPlan
                           ? 'Available in your ' + currentPlan + ' preview'
                           : 'Included in your ' + currentPlan + ' plan'
                     : rights.matrix
-                      ? 'Available plans · ' + rights.unlock('pack.' + item.name)
+                      ? 'Available plans · ' + rights.unlock(rule)
                       : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
                 </strong>
                 {active
@@ -445,9 +482,9 @@ function PackDialog({
                     ? 'Install pins this built-in style in Carousel and Infographic. No additional files are downloaded.'
                     : 'You can still preview and save the pack.'}
                 <span>
-                  {rights.owned['pack.' + item.name]
+                  {rights.owned[rule]
                     ? 'Separate annual licence. '
-                    : rights.annual?.['pack.' + item.name]
+                    : rights.annual?.[rule]
                       ? 'Available separately each year. '
                       : 'Built into Studio. '}
                   {item.sector === 'Technology'
@@ -470,7 +507,8 @@ export function PackStore(props: Props) {
   const [tier, plan] = useState('All plans')
   const [sector, industry] = useState('All industries')
   const [query, search] = useState('')
-  const [asset, choose] = useState<PackAsset>('Carousel')
+  const [asset, choose] = useState<PackView>('Carousel')
+  const { fr } = rights
   const [item, show] = useState<Collection | null>(null)
   const [sort, order] = useState('Featured')
   const selected = section === 'Installed' ? shelf.installed : section === 'Saved' ? shelf.saved : null
@@ -480,10 +518,7 @@ export function PackStore(props: Props) {
       (tier === 'All plans' ||
         (rights.matrix ? canUse(p, tier as Plan, rights.matrix) : p.plan === tier)) &&
       (sector === 'All industries' || p.sector === sector) &&
-      [p.name, industryName(p.sector), p.topic, p.title, p.brand, p.guide, ...p.copy]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
+      findStyle(p, query),
   )
   if (sort === 'A to Z') results.sort((a, b) => a.name.localeCompare(b.name))
   if (sort === 'Included first')
@@ -494,6 +529,7 @@ export function PackStore(props: Props) {
   const filtered = tier !== 'All plans' || sector !== 'All industries' || !!query
   function clear() {
     search('')
+    choose('Carousel')
     plan('All plans')
     industry('All industries')
   }
@@ -514,7 +550,8 @@ export function PackStore(props: Props) {
       <div className="pk-head">
         <div>
           <h1>Pack store</h1>
-          <p>Coordinated posts, carousels, infographics, artwork and backgrounds.</p>
+          <p>{fr ? 'Modèles de carrousels, infographies, publications, fonds et vidéos modifiables.' :
+            'Editable carousels, infographics, posts, artwork, backgrounds and short videos.'}</p>
         </div>
         <div className="pk-shelves" role="group" aria-label="Pack library">
           {shelves.map((tab) => (
@@ -544,15 +581,26 @@ export function PackStore(props: Props) {
         />
       )}
       {section === 'All packs' && !filtered && <PackOffers inspect={inspect} />}
+      <div className="pk-categories" role="group" aria-label={fr ? 'Catégories' : 'Pack categories'}>
+        {categories.map(([value,en,french]) =>
+          <button key={value} aria-pressed={sector === value} onClick={() => industry(value)}>
+            {fr ? french : en}
+          </button>)}
+      </div>
       <div className="pk-filters">
         <label className="pk-search">
           <Search />
           <input
             type="search"
-            aria-label="Search packs"
-            placeholder="Search packs or industries"
+            aria-label={fr ? 'Rechercher des packs' : 'Search packs'}
+            placeholder={fr ? 'Mots-clés, formats, secteurs…' : 'Tags, formats, industries…'}
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value
+              search(value)
+              const view = requestedView(value)
+              if (view) choose(view)
+            }}
           />
         </label>
         <Filter
@@ -569,10 +617,11 @@ export function PackStore(props: Props) {
           pick={order}
         />
         <Filter
-          label="Preview content"
+          label={fr ? 'Format de l’aperçu' : 'Preview content'}
+          display={(name) => viewName(name as PackView, fr)}
           value={asset}
-          options={packAssets}
-          pick={(a) => choose(a as PackAsset)}
+          options={[...packAssets, 'Campaign series', 'Video']}
+          pick={(a) => choose(a as PackView)}
         />
       </div>
       <div className="pk-summary">
@@ -580,7 +629,7 @@ export function PackStore(props: Props) {
           {results.length} {results.length === 1 ? 'pack' : 'packs'}
         </b>
         {filtered && <button onClick={clear}>Clear filters</button>}
-        <span>Viewing {asset.toLowerCase()} previews</span>
+        <span>{fr ? 'Aperçu · ' + viewName(asset, true) : 'Viewing ' + asset.toLowerCase() + ' previews'}</span>
       </div>
       <div className="pk-grid">
         {results.map((p) => {
@@ -595,10 +644,10 @@ export function PackStore(props: Props) {
                   <b>{p.name}</b>
                   <span className={'pk-tier ' + p.plan}>
                     {!allowed && <LockKeyhole />}
-                    {rights.owned['pack.' + p.name]
+                    {rights.owned[packRule(p)]
                       ? 'Annual licence'
                       : rights.matrix
-                        ? rights.unlock('pack.' + p.name)
+                        ? rights.unlock(packRule(p))
                         : p.plan}
                   </span>
                 </span>
@@ -606,7 +655,7 @@ export function PackStore(props: Props) {
                   {industryName(p.sector)} · {p.topic}
                 </small>
                 <small>
-                  {packAssets.length} designs
+                  {packAssets.length} {fr ? 'modèles + vidéo de 14 s' : 'designs + 14 s video'}
                   {installed && (
                     <span className="pk-installed">
                       <Check />
@@ -614,6 +663,7 @@ export function PackStore(props: Props) {
                     </span>
                   )}
                 </small>
+                <span className="pk-tags">{tagLine(p, fr)}</span>
               </button>
               <button
                 className="pk-bookmark"

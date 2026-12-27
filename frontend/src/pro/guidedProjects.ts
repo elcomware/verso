@@ -243,6 +243,32 @@ export const packs = [
     'Create a dashboard',
     'Select a project | Open the workspace you want to track.~Add a metric | Choose active users, signups or sessions.~Set the time range | Compare this week with the previous one.~Share your view | Invite teammates to read the report.',
   ),
+  pack(
+    'Sunday fellowship',
+    'Christian',
+    'Church & ministry',
+    'Free',
+    'Grace Chapel',
+    '#443052',
+    [7, 6, 1],
+    'A seat for you.',
+    ['Worship with us', 'Join a prayer group', 'Stay for lunch'],
+    'Your first Sunday',
+    'Meet the hosts | Look for the welcome table at the door.~Join the service | Pick up a songbook as you come in.~Stay for lunch | Meet your neighbours in the hall.',
+  ),
+  pack(
+    'Business briefing',
+    'Business',
+    'Teams & operations',
+    'Mini',
+    'Cedar Works',
+    '#173c47',
+    [5, 7, 2],
+    'Our next quarter.',
+    ['Review results', 'Pick one priority', 'Agree on next steps'],
+    'Run a team review',
+    'Gather the facts | Share one result from each team.~Discuss priorities | Choose the goal with the biggest impact.~Assign the work | Name a lead and agree on a date.',
+  ),
 ]
 // The free sample has its own copy. Paid packages have independent content and proof sheets.
 export const editorial: Collection = {
@@ -293,9 +319,15 @@ export function shot(pack: Collection, index: number) {
   const image = pack.images[index % pack.images.length]
   return pack.sector === 'Technology' ? technologyArt(image) : photos[image][1]
 }
+// Editions share the parent collection’s configured entitlement, including custom plans.
+export function packRule(pack: Collection) {
+  if (pack.name === 'Sunday fellowship') return 'pack.Summit series'
+  if (pack.name === 'Business briefing') return 'pack.Product pulse'
+  return 'pack.' + pack.name
+}
 export function canUse(pack: Collection, current: Plan, matrix?: import('../plans').Matrix) {
   if (matrix && packs.some((p) => p.name === pack.name))
-    return matrix[current.toLowerCase()]?.['pack.' + pack.name] === 1
+    return matrix[current.toLowerCase()]?.[packRule(pack)] === 1
   return includesPlan(current, pack.plan)
 }
 
@@ -699,6 +731,8 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
   )
   if (post) {
     const framed = [
+      'Christian',
+      'Business',
       'Technology',
       'Professional services',
       'Travel',
@@ -777,7 +811,29 @@ export function packProject(pack: Collection, asset: PackAsset): Project {
         angle,
         kind: oval ? 'ellipse' : 'box',
       })
-    if (pack.name === 'Campus life') {
+    if (pack.name === 'Sunday fellowship') {
+      for (const centre of [220, 500, 780]) {
+        const y = centre === 500 ? 48 : 154
+        for (let i = 0; i < 2; i++) {
+          const r = 122 - 20 * i
+          const light = i === 0 ? 0.25 : centre === 500 ? 0.57 : 0.72
+          cut('Arch-' + centre + i, centre - r, y + 20 * i, r * 2, r * 2, light, 0, true)
+          cut('Pane-' + centre + i, centre - r, y + 122, r * 2, 430 - y - 20 * i, light)
+        }
+      }
+      cut('Cross-upright', 484, 164, 32, 282, 0.99)
+      cut('Cross-arms', 420, 254, 160, 32, 0.99)
+      cut('Sill', 60, 555, 880, 20, 0.23)
+    } else if (pack.name === 'Business briefing') {
+      for (let i = 0; i < 5; i++) {
+        const x = 116 + i * 160
+        const h = [110, 204, 164, 285, 352][i]
+        cut('Column-' + i, x, 556 - h, 128, h, 0.64 - i * 0.11)
+        cut('Point-' + i, x + 42, 474 - h, 44, 44, 0.18, 0, true)
+        cut('Inset-' + i, x + 52, 484 - h, 24, 24, 0.97, 0, true)
+      }
+      cut('Baseline', 72, 556, 856, 12, 0.12)
+    } else if (pack.name === 'Campus life') {
       // The left and right sheets fan away from the gutter.
       for (const side of [-1, 1]) {
         const edge = side === -1 ? 'Left' : 'Right'

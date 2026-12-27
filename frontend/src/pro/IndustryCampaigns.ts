@@ -239,6 +239,41 @@ export const industry: Record<string, Campaign> = {
     ],
     action: ['Start a brief', 'Décrire le projet'],
   },
+  'Sunday fellowship': {
+    colors: ['#392542', '#FFF4DE', '#D39F59'],
+    styles: [16, 9],
+    layout: 'itinerary',
+    label: ['GRACE CHAPEL', 'CHAPELLE DE LA GRÂCE'],
+    title: ['Sunday together.', 'Dimanche ensemble.'],
+    lead: ['Join us for worship and a shared meal.', 'Retrouvons-nous pour le culte et un repas.'],
+    subject: ['Our gathering', 'Notre rencontre'],
+    steps: [
+      ['Welcome tea', 'Thé de bienvenue'],
+      ['Sunday service', 'Culte du dimanche'],
+      ['Community lunch', 'Repas partagé'],
+    ],
+    markers: ['09:30', '10:00', '12:00'],
+    close: ['New here?', 'Première visite ?'],
+    body: ['Meet our hosts by the front door before the service.', 'Nos bénévoles vous accueillent à la porte avant le culte.'],
+    action: ['Plan a visit', 'Préparer sa visite'],
+  },
+  'Business briefing': {
+    colors: ['#0C3443', '#F8FBED', '#71B8AB'],
+    styles: [16, 9],
+    layout: 'plan',
+    label: ['TEAM BRIEFING', 'RÉUNION D’ÉQUIPE'],
+    title: ['A fresh quarter.', 'Nouveau trimestre.'],
+    lead: ['Bring one result and one idea to the team meeting.', 'Venez à la réunion avec un résultat et une idée.'],
+    subject: ['Our agenda', 'Ordre du jour'],
+    steps: [
+      ['Review results', 'Faire le bilan'],
+      ['Choose a goal', 'Fixer un objectif'],
+      ['Assign tasks', 'Répartir les tâches'],
+    ],
+    close: ['Take the lead.', 'À vous de jouer.'],
+    body: ['Share your proposal before the next team meeting.', 'Partagez votre idée avant la prochaine réunion.'],
+    action: ['Send a proposal', 'Proposer une idée'],
+  },
 }
 
 type Text = (

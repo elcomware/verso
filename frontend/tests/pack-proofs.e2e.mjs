@@ -182,9 +182,9 @@ try {
     'pages',
   )
   console.log('Sampled contrast warnings', report.risks)
-  assert.equal(report.rows.length, 13)
-  assert.equal(report.sampled, 312)
-  assert.equal(report.rows.reduce((n, r) => n + r.pages, 0), 124)
+  assert.equal(report.rows.length, 15)
+  assert.equal(report.sampled, 360)
+  assert.equal(report.rows.reduce((n, r) => n + r.pages, 0), 142)
   assert.ok(report.rows.every((r) => r.designs === 6))
   assert.deepEqual(report.issues, [])
   assert.deepEqual(report.risks, [])

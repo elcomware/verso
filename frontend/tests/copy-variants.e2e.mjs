@@ -134,8 +134,25 @@ try {
   await headline('Venez demain')
   const shared = await exportZip('Légende courte', 'Texte court')
   assert.ok(shared !== local, 'resetting only the headline must change rendered pixels')
+  // Persist the reset first, then prove Undo itself reaches storage.
+  // A viewport change is not a signal that the autosave timer has fired.
+  await page.keyboard.press('Control+s')
+  const read = async () => (await (await page.request.get(url + '/api/projects/' + row.id)).json())
+  const storedTitle = async (expected) => {
+    const deadline = Date.now() + 8000
+    do {
+      const project = await read()
+      const french = project.pages[0]
+      assert.equal(french.fr.title, 'Venez demain')
+      if (french.copyOverrides?.story?.fr?.title?.value === expected) return project.revision
+      await page.waitForTimeout(80)
+    } while (Date.now() < deadline)
+    assert.fail('Story headline was not saved')
+  }
+  const resetRevision = await storedTitle(undefined)
   await tap('Undo')
   await headline('À demain')
+  assert.ok(await storedTitle('À demain') > resetRevision)
   await page.setViewportSize({ width: 320, height: 640 })
   if (!(await scope.isVisible())) await tap('Open inspector')
   await scope.tap({ trial: true })

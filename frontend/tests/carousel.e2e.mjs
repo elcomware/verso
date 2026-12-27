@@ -71,11 +71,19 @@ try {
     )
     const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
     ctx.drawImage(image, 0, 0)
-    return [
-      ...new Set(new Uint32Array(ctx.getImageData(0, 0, image.width, image.height).data.buffer)),
-    ].slice(0, 8)
+    const { width: w, height: h } = image
+    const rgba = new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer)
+    image.close()
+    let outside = 0, badge = 0
+    for (const [i, colour] of rgba.entries()) {
+      if (colour === rgba[0]) continue
+      if (i % w >= w - 270 && i % w < w - 25 && i >= (h - 85) * w && i < (h - 25) * w) badge++
+      else outside++
+    }
+    return { outside, badge }
   }, png.toString('base64'))
-  assert.equal(pixels.length, 1, 'A blank export must be solid with no watermark or branding')
+  assert.equal(pixels.outside, 0, 'The blank design stays solid outside the attribution area')
+  assert.ok(pixels.badge > 500, 'Free exports must show the Studio badge at the bottom right')
   await click('Projects')
   await $('.ws-project').getByRole('button', { name: 'New design' }).click()
   await blankDesign()
@@ -239,7 +247,7 @@ try {
   assert.equal(stored.revision, project.revision + 2)
   assert.deepEqual(errors, [])
   console.log(
-    'Neutral guest PNG, projects, five pages, drag order, archive, PDF artwork, cancellation, retry and revision checks passed.',
+    'Guest PNG with Studio attribution, projects, five pages, drag order, archive, PDF artwork, cancellation, retry and revision checks passed.',
   )
 } finally {
   await browser.close()

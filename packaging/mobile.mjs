@@ -1,5 +1,6 @@
 // Adapt the pinned upstream shell. Fail explicitly if its contract changes.
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
+import { prepareGoogle } from './mobile-google.mjs'
 const main = 'build/android/app/src/main/'
 function change(file, from, to) {
   const src = readFileSync(file, 'utf8')
@@ -155,3 +156,6 @@ for (const os of ['android', 'ios']) {
   if (commercial) change(file, new RegExp('-tags production,' + os + ' ', 'g'), '-tags production,' + os + ',commercial ')
   if (origin) change(file, /-ldflags="-w -s"/g, '-ldflags="-w -s -X main.accountURL=' + origin + '"')
 }
+
+// Apply optional direct Google clients after the base build settings.
+prepareGoogle(change)

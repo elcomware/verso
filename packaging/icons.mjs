@@ -47,7 +47,11 @@ edit('INFOPLIST_FILE = main/Info.plist;', 'INFOPLIST_FILE = main/Info.plist; ASS
 // Match the command-line host when a developer opens the generated project.
 const origin = process.env.STUDIO_ACCOUNT_URL || ''
 if (origin && (!/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._/-]*)?$/.test(origin) || origin.includes('..'))) throw Error('Invalid public account origin')
-const tags = process.env.STUDIO_COMMERCIAL === 'true' ? 'production,ios,commercial' : 'production,ios'
+let tags = process.env.STUDIO_COMMERCIAL === 'true' ? 'production,ios,commercial' : 'production,ios'
+if (readFileSync('build/ios/Info.plist', 'utf8').includes('<key>StudioGoogleClientID</key>')) {
+  tags += ',studiogoogle'
+  edit('"-ObjC",', '"-ObjC", "-framework", "AuthenticationServices",')
+}
 const link = origin ? ' -ldflags=-X=main.accountURL=' + origin : ''
 edit('go build -buildmode=c-archive', 'go build -tags=' + tags + link + ' -buildmode=c-archive')
 writeFileSync(project, src)

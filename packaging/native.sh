@@ -17,6 +17,13 @@ if [[ -n "${STUDIO_ACCOUNT_URL:-}" ]]; then
   fi
   link_flags+=" -X main.accountURL=$STUDIO_ACCOUNT_URL"
 fi
+if [[ -n "${STUDIO_GOOGLE_DESKTOP_CLIENT_ID:-}" ]]; then
+  if [[ ! "$STUDIO_GOOGLE_DESKTOP_CLIENT_ID" =~ ^[A-Za-z0-9-]{1,180}\.apps\.googleusercontent\.com$ ]]; then
+    echo "Invalid public desktop OAuth client ID" >&2
+    exit 2
+  fi
+  link_flags+=" -X github.com/elcomware/social-studio/internal/nativegoogle.clientRegistration=$STUDIO_GOOGLE_DESKTOP_CLIENT_ID"
+fi
 release_tag=""
 case "${STUDIO_COMMERCIAL:-false}" in
   true) release_tag=",commercial" ;;

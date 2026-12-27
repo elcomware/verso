@@ -54,6 +54,7 @@ type challenge struct {
 	remaining   int
 }
 type service struct {
+	google      *googleAuth
 	deviceLimit int
 	projectSync bool
 	annual      *registry
@@ -132,6 +133,7 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
 	}
 	_, err = db.Exec(`
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL);
+ CREATE TABLE IF NOT EXISTS google_identities(account TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, subject TEXT UNIQUE NOT NULL);
  CREATE TABLE IF NOT EXISTS private_pack_grants(account TEXT PRIMARY KEY REFERENCES accounts(id), until INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(digest BLOB PRIMARY KEY, account TEXT NOT NULL REFERENCES accounts(id), device TEXT NOT NULL, until INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS account_sessions ON sessions(account,until);
@@ -228,6 +230,13 @@ func (s *service) login(ctx context.Context, email, code, device string) (status
 	if _, err = tx.ExecContext(ctx, "INSERT INTO accounts(id,email) VALUES(?,?) ON CONFLICT(email) DO NOTHING", randomHex(16), email); err != nil {
 		return status{}, err
 	}
+	return s.createSession(ctx, tx, email, device)
+}
+
+// Email proof and Google proof share the same device limit, session lifetime,
+// workspace and entitlement checks. The caller owns rollback on every failure.
+func (s *service) createSession(ctx context.Context, tx *sql.Tx, email, device string) (status, error) {
+	var err error
 	now := s.now().UTC().Truncate(time.Second)
 	u := identity{Email: email, SessionExpiresAt: now.Add(30 * 24 * time.Hour)}
 	if err = tx.QueryRowContext(ctx, "SELECT id FROM accounts WHERE email=?", email).Scan(&u.AccountID); err != nil {

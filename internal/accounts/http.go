@@ -77,6 +77,12 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case err == nil:
 			_ = json.NewEncoder(w).Encode(v)
+		case errors.Is(err, errGoogleDisabled):
+			fail(503, "Google sign-in is unavailable on this account host.")
+		case errors.Is(err, errGoogleLink):
+			fail(409, "Check the linked Google identity. If needed, sign in with your email code first, then link Google.")
+		case errors.Is(err, errGoogleDrive):
+			fail(403, "Approve Google Drive access with your linked Google account on this device.")
 		case errors.Is(err, errSlots):
 			fail(423, "All device slots are in use. Sign out on another device and request a new code.")
 		case errors.Is(err, errLimit):
@@ -101,8 +107,16 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	invalid := func() { fail(400, "Check the request fields.") }
 	ctx := r.Context()
+	if r.Method == http.MethodGet && r.URL.Path == googleCallback {
+		s.googleCallback(w, r)
+		return
+	}
 	if r.URL.RawQuery != "" || r.Header.Get("Origin") != "" {
 		invalid()
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/v1/google/") {
+		s.googleAPI(w, r, reply, fail)
 		return
 	}
 	// An explicit organisation route fails closed on older personal-only hosts.
@@ -231,6 +245,9 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if route == "POST /v1/logout-others" {
 			_, err = s.db.ExecContext(ctx, `DELETE FROM sessions WHERE account=? AND digest<>?
  AND EXISTS (SELECT 1 FROM sessions WHERE account=? AND digest=? AND until>?)`, u.AccountID, hash, u.AccountID, hash, s.now().Unix())
+			if err == nil {
+				s.forgetGoogle(u.AccountID, string(hash), true)
+			}
 			reply(map[string]bool{"ok": true}, err)
 			return
 		}
@@ -239,6 +256,9 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, err = s.db.ExecContext(ctx, "DELETE FROM sessions WHERE digest=?", hash)
+		if err == nil {
+			s.forgetGoogle(u.AccountID, string(hash), false)
+		}
 		reply(map[string]bool{"ok": true}, err)
 	}
 }

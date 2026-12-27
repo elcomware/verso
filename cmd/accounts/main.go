@@ -173,6 +173,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err = accounts.ConfigureGoogle(h, os.Getenv("STUDIO_ACCOUNTS_GOOGLE_CLIENT_ID"), os.Getenv("STUDIO_ACCOUNTS_GOOGLE_CLIENT_SECRET"), os.Getenv("STUDIO_ACCOUNTS_GOOGLE_CALLBACK")); err != nil {
+		return err
+	}
 	if err = accounts.ConfigureAccess(h, *devices, *projectSync); err != nil {
 		return err
 	}

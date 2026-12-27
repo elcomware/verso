@@ -1,0 +1,25 @@
+# Verso · Private Linux review R5
+
+27 December 2026 · 1.0.0-alpha.12 · Linux x86-64
+
+The owner archive is **Verso-1.0.0-alpha.12-Linux-x64-R5.zip**. Its 23,189,442 bytes have SHA-256 `ddde37ab8b66f8b8e5228c87fbd70647f48b5f0fd930b266939bea075d706924`. The screen review is **Verso-R5-Screens.pdf**, with 83 captured views on 71 bookmarked pages. All pages rendered in Poppler. Text bounds, bookmarks and image counts passed separate checks.
+
+- [Application source](https://github.com/elcomware/social-studio/commit/2aed1c89faab28f58eb906c6918da24e2fdadaea) has tree `bde909b73bc01e53ad8e1c22a6b9b27ce7f0958a`.
+- [Packaging and verification tools](https://github.com/elcomware/social-studio/commit/f58559ac19e6b8cbbb788ed8a7ff4969831049ce) include the launcher, updated instructions, native test coordinates and a deterministic touch test. The later test and account diagnostic changes are separate from the pinned application.
+- From that packaging revision, run `bash packaging/owner-linux/build.sh 2aed1c89faab28f58eb906c6918da24e2fdadaea /absolute/new/private/folder` with the offline npm and Go caches and Playwright browser available. Extract the entire ZIP, enter Verso, verify with `sha256sum -c SHA256SUMS` and use `./start-test` or `./start-test --web`. GTK 4 and WebKitGTK 6.0 are needed for the native desktop. The two editions have separate profiles.
+- The module is `github.com/elcomware/verso`. The private repository address, OS identities, legacy import formats, data paths and cache keys remain compatible. The launcher reuses a previous alpha.12 test folder when the new folder is absent. Startup, profile isolation, duplicate launch rejection and restart passed with disposable profiles. The package excludes the owner kit, archive and account service. All 20 files and the 72 embedded web files in each executable were checked. Both launch paths were tested after extraction. The archive is unsigned.
+
+## Application checks
+
+- TypeScript, 134 frontend unit tests, Go server, pure Go, commercial, vet and server race runs passed. FFmpeg and native failure tests ran with the real encoder enabled. The Scrum, launch and asset checks passed.
+- All 121 listed browser suites passed across the integration and focused follow-up runs. The original touch test could lose a click after a synthetic fling. Pausing before touch release and checking inspector dismissal passed 20 repetitions and the packaged photo replay. No touch control was bypassed.
+- The extracted browser editor passed 21 workflow suites. Each theme passed 433 workspace checks across 21 viewport widths from 320 to 1920 pixels. The editor passed 88 layouts, the gallery passed 81 per theme and social previews passed 72. A second instrumented review recorded 118 dialog, menu, editor, disclosure and panel states across 18 test flows. No recorded panel exceeded the horizontal or vertical viewport bounds. These include repeated components and do not establish coverage of every possible combination or an operating system's own dialogs.
+- The native GTK session passed dragging, maximising, minimising, restoring, editing, restarting and bilingual 1080 × 1350 PNG export. The first test expected the old mark's width. Its check now verifies the narrower Verso plate, mark and lettering. Two subsequent runs passed the full comparison against the compact canvas and preview.
+- A 200-page, 799-block book passed outline navigation on desktop and a small screen. Page numbers follow authored breaks and part boundaries, so final printed pagination may differ. Enter, Backspace, multiline paste, list continuation, slash insertion, undo and responsive inspectors were exercised.
+- Cover layers support selection, drag, text, photos and shapes. The tested native spine edit persisted. The raster cover PDF measured 432 × 297 mm and matched the preview to within 2.1 mean intensity units per channel. A portable ZIP retained editable content and HTML. Print the interior through browser print or open the offline HTML from the native edition. EPUB is outside this build.
+- The three local H.264 samples decoded to 72 frames each. The native two-clip edit matched all 159 decoded frames at the selected trim and speed. A separate 450-frame fallback export passed cancellation, cleanup, timestamps and caption transitions. An isolated SQLite recovery preserved 25 bilingual projects and 25 manual jobs.
+- LinkedIn text folds above the image. Network variants, list continuation, formatted clipboard copy, queue handoff and cancellation were checked offline. The queue uses plain captions. Formatted clipboard content depends on destination support. Social cards approximate feed layout. The preview alone never selects a recipient. No external delivery, account linking, purchases or public release took place.
+
+## Open evidence
+
+EW-041 remains in review. See [performance](performance.md). No change to the 94 completed stories or the 41 remaining entries. Those include cross-platform testing, physical devices, live integrations, licensing, operator sign-off and further local work. Refer to the [acceptance register](sivora-remaining.md) before changing a status.

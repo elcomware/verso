@@ -1,5 +1,23 @@
 # EW-041 · Browser measurements
 
+## Verso R5 · 27 December 2026
+
+The extracted [R5 editor](verso-r5-verification.md) ran in Chromium 158 on Linux x64 with GPU acceleration disabled. The phone profile is a touch emulation at twice the pixel density. The two Home benchmarks ran concurrently with separate browser instances and 20 cold navigations each. The drag and repeated opening tests ran one profile at a time.
+
+| Measurement | 1440 × 950 | 360 × 806 |
+| --- | ---: | ---: |
+| Home ready p95 | 522.9 ms | 583.6 ms |
+| Empty browser RSS after 60 s | 309.3 MB | 304.7 MB |
+| Home browser RSS after 60 s | 395.2 MB | 383.1 MB |
+| Home private memory after 60 s | 102.2 MB | 75.4 MB |
+| Edit p95, 100 inputs | 30.4 ms | 26.8 ms |
+| Median of 10 drags | 60 fps | 53.1 fps |
+| Slowest drag | 53.1 fps | 32.1 fps |
+| Home RSS 10 s after 10 reopen cycles | 548 MB | 510.1 MB |
+| Remaining canvas nodes on every return | 0 | 0 |
+
+No forced garbage collection or reloading was used between reopen cycles. Process-tree RSS includes shared pages and the empty control already exceeds the 250 MB goal. The raw budget still applies. The 50 fps minimum was missed on two of the ten emulated phone drags. EW-041 stays open pending further memory and frame-time work and physical-device evidence. The benchmark also matched the rendered PNG to the canvas and rendered all 10 PDF pages in each profile.
+
 ## R4 · 27 December 2026
 
 The [private R4 application](sivora-r4-verification.md) moves the project gallery off Home. Home retained zero canvas elements after each recorded return. The thumbnail test retained five bounded covers for large projects and restored the full four-page project on open. The drag regression checked real moving pixels, cancellation, history and persisted coordinates. The largest observed copy in its top-layer test was 3.5% of the stage.

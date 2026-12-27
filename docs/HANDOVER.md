@@ -1,12 +1,10 @@
-# Sivora · Private continuation guide
+# Verso · Private continuation guide
 
-Continue from the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository. The [Linux application source](https://github.com/elcomware/social-studio/commit/9b6f4df8333f8e25733ea37e2d7d83376153ca63) is pinned separately from subsequent test and documentation changes. Always inspect the current tip before working. Read the [R4 Linux verification](sivora-r4-verification.md), [performance report](performance.md), [open checks](sivora-remaining.md) and [Scrum board](backlog.json).
+Use the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository. Check the current tip before editing. Read the [R5 Linux verification](verso-r5-verification.md), [performance report](performance.md), [outstanding acceptance criteria](sivora-remaining.md) and [Scrum board](backlog.json). The Linux application source and packaging revision are pinned separately.
 
-The current private test file is **Sivora-1.0.0-alpha.12-Linux-x64-R4.zip**. It supersedes the earlier Linux ZIP. Test the Publish preview in LinkedIn and Instagram before opening Planner. A preview alone never authorises delivery. Keep article and book social text separate from the CMS excerpt.
+The private owner test is **Verso-1.0.0-alpha.12-Linux-x64-R5.zip**. Provide screen reviews as one bookmarked PDF of actual screenshots. Keep images out of chat. The R5 review starts with writing, the 200-page outline, covers, rulers and channel previews.
 
-Preserve the S mark and Sivora working name. Use the seven New content formats, four stages, left outline and right inspector. Keep the dark and light palettes separate from authored colours. Create articles from New content and manage scheduled articles with other planned work. Preserve old editable formats, identifiers, the reversible Trash and both Linux launch paths.
-
-Home is the release schedule. My projects owns the library and shortcuts. Keep Write inside New content and the editor. The four stages dock on the left or float on sufficiently large screens. Preserve compact navigation and the keyboard equivalent. The owner wants individual, unmarked screenshots directly in the conversation to annotate. Use the returned images directly without asking for numbers or forms.
+Preserve the Verso folded V, seven New content formats, four stages, left outline and right inspector. Home is the release schedule. My projects owns the library. Write, Design, Video and Publish dock on the left or float on large screens. Keep both themes independent from artwork and retain keyboard navigation. Articles and books start in New content. Scheduling is shared. Keep project captions, network variants, manual copies and CMS excerpts distinct. Preserve both Linux launch paths, reversible Trash and old storage and file identities.
 
 The original recovery branch is `handoff/alpha12-canvas-video-20261227`. Retain the [earlier Linux evidence](alpha12-linux-verification.md), [SS4 record](alpha12-verification.md) and [reference adaptations](FROM-STUDIORA.md). Keep the owner kit separate. Use small private commits with `[skip ci]`. Leave external services, invitations, commercial tests, release workflows, distribution and merging on hold pending specific approval.
 

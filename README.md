@@ -1,8 +1,8 @@
 # Verso
 
-**1.0.0-alpha.11 testing** · [Linux and Android verification](docs/alpha11-verification.md). Keep live services and public release off.
+**1.0.0-alpha.12 R5** · [Linux verification](docs/verso-r5-verification.md). Keep live services and public release off.
 
-All nine modules are enabled for private testing. Review [features.json](features.json) and [how to build a specific edition](docs/release-features.md). Installed builds support Google or guest access without a Studio server when configured. [Test Google and Drive locally](docs/google-account.md) before hosting.
+All nine modules are enabled for private testing. Review [features.json](features.json) and [how to build a specific edition](docs/release-features.md). Installed builds support Google or guest access without a Verso server when configured. [Test Google and Drive locally](docs/google-account.md) before hosting.
 
 [First campaign](docs/studio-quickstart.md) · [Première campagne](docs/studio-quickstart-fr.md) · [Accounts and storage](docs/workspace-storage.md) · [Local generation](docs/local-media.md) · [Media pack previews](docs/pack-download-implementation.md)
 
@@ -10,11 +10,11 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 [Public edition sprint](docs/pro-sprint.md) · [Online images](docs/online-media.md) · [Continue development](docs/HANDOVER.md) · [Technical specification](docs/Elcomware-Social-Studio-Specification.pdf) · [Scrum plan](docs/Elcomware-Social-Studio-Backlog.xlsx) · [Builds](https://github.com/elcomware/social-studio/actions/workflows/alpha.yml)
 
-Choose **Settings → Preferences** for System, Light or Dark and [workspace watermarks](docs/export-watermarks.md). Use **Export → This project** to change the brand for one design. Open **Media library → Find media** for images, video or audio and **Generate → AI providers** for [local tools and individual provider accounts](docs/ai-providers.md). **Planner → Articles** supports [article review, reminders and formatted CMS handoff](docs/cms-delivery.md). Live publishing and checkout remain disabled.
+Choose **Settings → Preferences** for System, Light or Dark and [workspace watermarks](docs/export-watermarks.md). Use **Export → This project** to change the brand for one design. Open **Media library → Find media** for images, video or audio and **Generate → AI providers** for [local tools and individual provider accounts](docs/ai-providers.md). **New content → Articles** supports [article review, reminders and formatted CMS handoff](docs/cms-delivery.md). Live publishing and checkout remain disabled.
 
 ## Try it locally
 
-For the Linux ZIP, extract it and run `./start-test` from the Social-Studio folder to isolate test drafts. The Android APK is for **first installations only**. Keep alpha.10 and its local data on existing phones. Review the [current instructions and hashes](docs/alpha11-verification.md) and [verified stories](docs/scrum-audit.md).
+For the Linux ZIP, extract it and run `./start-test` from the Verso folder to isolate test drafts. The Android APK is for **first installations only**. Keep alpha.10 and its local data on existing phones. Review the [Linux instructions and hash](docs/verso-r5-verification.md) and [verified stories](docs/scrum-audit.md).
 
 Choose **Platform and size** above the canvas or video preview. Pick a network, check the preview and apply it to the design. The selected platform is saved even when two networks share the same size. The same choices are available under Templates and Prepare for in guided creation. Planner handles connected accounts separately.
 

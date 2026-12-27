@@ -135,6 +135,7 @@ async function invite(page, number) {
   await options(page)
   await click(page, 'Sync project')
   await click(page, 'Share selected pages')
+  await page.getByText('Watermarks on shared images · Social Studio', {exact: true}).waitFor()
   await page.getByLabel('Reviewer email', { exact: true }).fill(reviewer)
   const duration = page.getByRole('combobox', { name: 'Access duration' })
   assert.equal(await duration.inputValue(), '24')
@@ -171,6 +172,29 @@ async function shared({ page, url }) {
   await click(page, 'Shared with me')
 }
 
+// The fixtures use solid, dark backgrounds. The bottom-right white badge
+// should survive the account service's JPEG sanitisation at both resolutions.
+async function checkSharedMark(page, src) {
+  const bright = await page.evaluate(async src => {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    const cv = document.createElement('canvas')
+    cv.width = 100
+    cv.height = 22
+    const ctx = cv.getContext('2d')
+    const unit = Math.min(img.naturalWidth, img.naturalHeight) / 1000
+    ctx.drawImage(img, img.naturalWidth - 205*unit, img.naturalHeight - 72*unit,
+      174*unit, 44*unit, 0, 0, 100, 22)
+    const pixels = ctx.getImageData(0, 0, 100, 22).data
+    let count = 0
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] > 180 && pixels[i+1] > 180 && pixels[i+2] > 180) count++
+    return count
+  }, src)
+  assert.ok(bright > 900, 'Missing Studio badge on the shared JPEG')
+}
+
 async function inspect(client, project, number, { start, grant: sent }) {
   const { page, api } = client
   const list = await api(reviews)
@@ -204,6 +228,7 @@ async function inspect(client, project, number, { start, grant: sent }) {
   const path = base + selected
   const { image } = await api(path + '/preview')
   assert.ok(image.startsWith('data:image/jpeg;base64,'))
+  await checkSharedMark(page, image)
   // The account service re-encodes previews to strip embedded JPEG metadata.
   await page.getByRole('button', { name: new RegExp(title) }).click()
   const preview = page.getByRole('img', { name: 'Page ' + number, exact: true })
@@ -332,6 +357,7 @@ try {
   const bytes = await readFile(await download.path())
   const original = await reader.api(second.path + '/original')
   assert.ok(original.image.startsWith('data:image/jpeg;base64,'))
+  await checkSharedMark(reader.page, original.image)
   const { dimensions, pixel } = await reader.page.evaluate(async (src) => {
     const img = new Image()
     img.src = src

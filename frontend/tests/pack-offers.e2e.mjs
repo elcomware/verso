@@ -213,8 +213,14 @@ try {
   await page.locator('.plan-current').getByText('Free', { exact: true }).waitFor()
   await page.getByTitle('Close plan').click()
   await page.goto(app + '/?license_id=100&plan_id=13#packs')
-  await page.getByText('Annual licence', { exact: true }).waitFor()
-  await page.getByText('Annual licence', { exact: true }).waitFor({ state: 'detached' })
+  // A single grant covers both editions. It must expire on both cards
+  // without granting access to any additional collection or tier.
+  const badges = ['Product pulse', 'Business briefing'].map(name =>
+    page.getByRole('button', {name: 'Preview ' + name, exact: true}).getByText('Annual licence', {exact: true}))
+  await Promise.all(badges.map(b => b.waitFor()))
+  assert.equal(await page.getByText('Annual licence', { exact: true }).count(), 2)
+  await Promise.all(badges.map(b => b.waitFor({state: 'detached'})))
+  assert.equal(await page.getByText('Annual licence', { exact: true }).count(), 0)
   await page.goto(app + '/?fr=1#canvas')
   await page.locator('.pe-lang select').selectOption('fr')
   await page.evaluate(() => (location.hash = 'settings'))

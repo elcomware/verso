@@ -121,6 +121,40 @@ async function changeArtwork(page, pattern, expected) {
   assert.equal(response.headers()['x-studio-sync'], expected)
 }
 
+// The editable canvas must survive sync untouched. The scheduled image adds
+// a Studio badge, so compare both sides of the export boundary separately.
+async function artwork(page) {
+  return page.locator('.pe-board canvas[width="1080"]').first().evaluate(c => c.toDataURL('image/jpeg', 0.9))
+}
+
+async function checkBadge(page, source, scheduled) {
+  const delta = await page.evaluate(async ([before, after]) => {
+    async function decode(src) {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const c = canvas.getContext('2d')
+      c.drawImage(img, 0, 0)
+      return c.getImageData(0, 0, canvas.width, canvas.height)
+    }
+    const [a,b] = await Promise.all([decode(before), decode(after)])
+    if (a.width !== b.width || a.height !== b.height) throw Error('Scheduled dimensions changed')
+    let badge = 0, outside = 0
+    for (let i = 0; i < a.data.length; i += 4) {
+      if (a.data[i] === b.data[i] && a.data[i+1] === b.data[i+1] && a.data[i+2] === b.data[i+2]) continue
+      const x = (i / 4) % a.width, y = Math.floor(i / 4 / a.width)
+      if (x >= a.width - 320 && y >= a.height - 128) badge++
+      else outside++
+    }
+    return {badge, outside}
+  }, [source, scheduled])
+  assert.equal(delta.outside, 0, 'The image changed outside the badge corner')
+  assert.ok(delta.badge > 1000, 'Scheduled JPEG must include the Studio badge')
+}
+
 async function preview(page) {
   await options(page)
   await click(page, 'Schedule post')
@@ -131,8 +165,10 @@ async function preview(page) {
 
 async function requestReview(client, project, expected) {
   const { page, api } = client
+  const canvas = await artwork(page)
   const image = await preview(page)
-  if (expected) assert.ok(image === expected, 'Reconnected draft must render the offline pixels')
+  await checkBadge(page, canvas, image)
+  if (expected) assert.ok(image === expected, 'A synced approved preview must match between devices')
   const dialog = queue(page)
   await click(dialog, 'LinkedIn')
   await dialog.getByLabel('Require named approval before delivery').check()
@@ -160,7 +196,7 @@ async function requestReview(client, project, expected) {
   const proof = row.locator('.delivery-approval')
   assert.ok((await proof.locator('img').getAttribute('src')) === image, 'Review must show the exact JPEG')
   assert.ok(await proof.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
-  return { image, job, proof }
+  return { image, job, proof, canvas }
 }
 
 async function approve(client, review, name) {
@@ -229,10 +265,10 @@ try {
     }
     await click(panel, 'Close')
     assert.deepEqual((await api(path)).pages, offline.pages)
-    return page.locator('.pe-board canvas[width="1080"]').first().evaluate(c => c.toDataURL('image/jpeg', 0.9))
+    return artwork(page)
   }
   const pixels = await checkOffline(phone)
-  assert.ok(pixels !== first.image)
+  assert.ok(pixels !== first.canvas)
   await phone.page.close()
   await stop(mobile.server)
   const restarted = await launch(studio, 'phone', central.url)
@@ -249,7 +285,7 @@ try {
   const accountCopy = await desktop.api(path)
   assert.equal(accountCopy.pages[0].style, 15)
   const desktopImage = await preview(desktop.page)
-  assert.ok(desktopImage !== pixels && desktopImage !== first.image)
+  assert.ok((await artwork(desktop.page)) !== pixels && desktopImage !== first.image)
   await click(queue(desktop.page), 'Close planner')
   const resumed = await open(await launch(studio, 'phone', central.url), 360, true)
   const { page, api } = resumed
@@ -292,7 +328,8 @@ try {
   await enable(page)
   await desktop.api('projects')
   assert.deepEqual((await desktop.api('projects/' + branch.id)).pages, offline.pages)
-  const second = await requestReview(resumed, local, pixels)
+  const second = await requestReview(resumed, local)
+  assert.ok(second.canvas === pixels, 'Reconnected draft must render the offline pixels')
   const jobs = [first.job, replaced.job, second.job]
   assert.equal(new Set(jobs.map((job) => job.approval.fingerprint)).size, 3)
   const stale = { approver: 'Ana', reviewed: true, fingerprint: first.job.approval.fingerprint }
@@ -308,7 +345,7 @@ try {
   const fresh = rows.find((d) => d.id === second.job.id)
   assert.equal(fresh.status, 'manual')
   assert.equal(fresh.approval.approver, 'Lou')
-  assert.ok((await api('deliveries/' + fresh.id + '/media')).image === pixels)
+  assert.ok((await api('deliveries/' + fresh.id + '/media')).image === second.image, 'Stored JPEG must match the exact watermarked review')
   assert.deepEqual(await desktop.api('deliveries'), [])
   assert.deepEqual(errors, [])
   console.log(

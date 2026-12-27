@@ -5,6 +5,8 @@ import { saveBlob, studioFetch, workspaceProject } from '../platform'
 import { Preview } from '../Preview'
 import { paint } from '../render'
 import { usePolicy } from '../Policy'
+import { markPreferences, prepareWatermark, rulesForMark } from '../watermark'
+import { hasMark } from '../watermarkPolicy'
 import { Dialog } from './UI'
 import type { EditorProps } from './types'
 import { observeAccountChange, ReviewPreviews } from './reviewPreviews'
@@ -24,7 +26,8 @@ type Item = {
 
 export function SharePages({x, back, close}: {x: EditorProps; back: () => void; close: () => void}) {
   const doc = x.p
-  const permitted = usePolicy().enabled('export.jpg','Free') && !x.organisationName
+  const { plan, enabled } = usePolicy()
+  const permitted = enabled('export.jpg','Free') && !x.organisationName
   const [recipient, setEmail] = useState('')
   const [hours, setHours] = useState(24)
   const [busy, wait] = useState(false)
@@ -33,6 +36,12 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
   const lock = useRef(false)
   const count = Object.keys(selected).length
   const t = (en: string, fr: string) => doc.locale === 'fr' ? fr : en
+
+  const marks = markPreferences(doc.id)
+  const visibleMarks = [
+    rulesForMark(plan).visible(marks.hidden) && 'Social Studio',
+    hasMark(marks.mark) && (marks.mark.name || t('My logo', 'Mon logo')),
+  ].filter(Boolean)
 
   async function grant() {
     if (lock.current || !count || count > 4 || !recipient.trim()) return
@@ -51,15 +60,20 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
       // Render the persisted copy. Editor-only overlays and unselected pages
       // never become part of the payload.
       const pages = []
+      // Snapshot the sender's choices once. The recipient sees these pixels,
+      // even if they have different brand settings on their own device.
+      const applyMark = await prepareWatermark(plan, saved.id, marks)
       const [w,h] = formatInfo(saved.format)
       for (const page of saved.pages) {
         if (!Object.hasOwn(selected,page.id)) continue
         const canvas = document.createElement('canvas')
         await paint(canvas,page,saved.format,saved.locale,Math.min(1,640/Math.max(w,h)))
+        applyMark(canvas)
         const preview = canvas.toDataURL('image/jpeg',0.84)
         let original: string | undefined
         if (permitted && selected[page.id]) {
           await paint(canvas,page,saved.format,saved.locale)
+          applyMark(canvas)
           original = canvas.toDataURL('image/jpeg',0.94)
         }
         pages.push({id: page.id,preview,original})
@@ -91,6 +105,7 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
     <p>{x.organisationName
       ? t('Share up to four still previews with an active reviewer in ', 'Partagez jusqu’à quatre aperçus fixes avec un réviseur actif de ')+x.organisationName+t('. No downloads, layers or source files.', '. Sans téléchargement, calques ni fichiers sources.')
       : t('Select up to four still previews. Downloads include a full-size JPEG. No layers or source files are shared.', 'Choisissez jusqu’à quatre aperçus fixes. Les téléchargements incluent un JPEG en pleine résolution. Les calques et fichiers sources restent privés.')}</p>
+    {!!visibleMarks.length && <p>{t('Watermarks on shared images', 'Filigranes sur les images partagées')} · {visibleMarks.join(' + ')}</p>}
     <fieldset disabled={busy}>
       {doc.pages.map((p,i) => {
         const included = Object.hasOwn(selected,p.id)

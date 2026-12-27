@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as pause } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+
+const root = fileURLToPath(new URL('../../', import.meta.url))
+const home = await mkdtemp(join(tmpdir(), 'studio-workspace-actions-'))
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('STUDIO_')))
+const outbox = join(home, 'outbox')
+const children = []
+const errors = []
+const author = 'owner@example.test'
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const click = (page, name) => button(page, name).click()
+const options = (page) => page.getByTitle('Project options').click()
+let browser
+
+function build(name, ...args) {
+  if (process.env.STUDIO_WORKSPACE_BINS)
+    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'social-studio-server' : name)
+  const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
+  execFileSync('go', ['build', '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
+  return bin
+}
+
+async function launch(bin, name, origin) {
+  const socket = createServer()
+  socket.listen(0, '127.0.0.1')
+  await once(socket, 'listening')
+  const port = String(socket.address().port)
+  await new Promise((resolve) => socket.close(resolve))
+  const host = '127.0.0.1:' + port
+  const url = 'http://' + host
+  const config = origin
+    ? { STUDIO_ACCOUNT_URL: origin }
+    : { STUDIO_FREEMIUS_SANDBOX: 'true', STUDIO_ACCOUNTS_DEV_OUTBOX: outbox }
+  const args = origin ? ['-port', port] : ['-listen', host, '-project-sync']
+  const server = spawn(bin, ['-data', join(home, name), ...args], {
+    env: { ...env, ...config },
+    stdio: 'inherit',
+  })
+  children.push(server)
+  for (let n = 0; n < 120 && server.exitCode === null; n++) {
+    if (await fetch(url + '/').catch(() => null)) return url
+    await pause(50)
+  }
+  throw Error('Failed to start ' + name)
+}
+
+async function signIn(url, email, width) {
+  const page = await browser.newPage({
+    viewport: { width, height: 820 },
+    hasTouch: true,
+    isMobile: true,
+    timezoneId: 'Africa/Lome',
+  })
+  page.setDefaultTimeout(20000)
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(url + '/#settings')
+  const settings = page.locator('.ws-settings')
+  await click(settings, 'Account')
+  await click(settings, 'Sign in')
+  const seen = new Set(await readdir(outbox))
+  await page.getByLabel('Account email').fill(email)
+  await click(page, 'Send sign-in code')
+  const field = page.getByLabel('8-digit code')
+  await field.waitFor()
+  const files = (await readdir(outbox)).filter((f) => !seen.has(f) && f.endsWith('.json'))
+  assert.equal(files.length, 1)
+  const message = JSON.parse(await readFile(join(outbox, files[0]), 'utf8'))
+  assert.equal(message.email, email)
+  await field.fill(message.code)
+  await Promise.all([page.waitForEvent('load'), click(page.locator('.billing'), 'Sign in')])
+  const billing = await page.request.get(url + '/api/billing')
+  const profile = await billing.json()
+  assert.ok(profile.signedIn && profile.accountId)
+  const headers = { 'x-studio-workspace': billing.headers()['x-studio-workspace'] }
+  const api = async (path, data) => {
+    const response = await page.request.fetch(url + '/api/' + path, {
+      method: data ? 'POST' : 'GET',
+      data,
+      headers,
+    })
+    assert.ok(response.ok(), path + ' ' + response.status())
+    return response.json()
+  }
+  assert.ok((await api('channels')).every((c) => !c.connected))
+  assert.equal(profile.workspace.role, 'owner')
+  assert.equal(profile.workspace.id, profile.accountId)
+  return { page, api, account: profile.accountId }
+}
+const out = process.env.STUDIO_RESULTS || 'test-results'
+await mkdir(out,{recursive:true})
+const list = async (page) => {
+  const toggle = button(page,'Switch workspace')
+  if(!await toggle.isVisible()) await page.getByTitle('Toggle sidebar').click()
+  await toggle.click()
+  const dialog=page.getByRole('dialog',{name:'Workspaces'})
+  await dialog.locator('fieldset:enabled').waitFor()
+  return dialog
+}
+const credentials=async(page,url)=>{
+ const r=await page.request.get(url+'/api/billing')
+ const profile=await r.json()
+ return {profile, headers:{'x-studio-workspace':r.headers()['x-studio-workspace']}}
+}
+async function enter(page,button){
+ await Promise.all([page.waitForEvent('load'),button.click()])
+ await page.locator('.ss-home').waitFor()
+}
+try {
+ const service=build('accounts','./cmd/accounts')
+ const studio=build('studio','-tags','server','.')
+ const origin=await launch(service,'central')
+ const [url,other]=await Promise.all([launch(studio,'installation',origin),launch(studio,'mobile',origin)])
+ browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined})
+ const welcome=await browser.newPage({viewport:{width:360,height:790}})
+ await welcome.goto(url)
+ await welcome.getByRole('heading',{name:'Sign in or create an account'}).waitFor()
+ await welcome.screenshot({path:out+'/account.png'})
+ await welcome.close()
+ const {page,api}=await signIn(url,author,1366)
+ const guest='editor@example.test'
+ const {page:mobile}=await signIn(other,guest,360)
+ const create=async(name)=>{
+  const dialog=await list(page)
+  await click(dialog,'Create organisation')
+  await page.getByLabel('Organisation name').fill(name)
+  await enter(page,button(page,'Create and open'))
+  const info=await credentials(page,url)
+  assert.equal(info.profile.workspace.organisation.name,name)
+  assert.notEqual(info.profile.accountId,info.profile.workspace.id)
+  return info
+ }
+ const first=await create('XYZ')
+ await assert.rejects(api('projects'),/409/)
+ const project={id:'same-id',name:'Only XYZ',schema:2,locale:'en',format:'portrait',revision:0,pages:[{id:'p1',duration:5,zoom:100,size:82,align:'left',logo:'none',accent:'silver'}]}
+ const save=async(headers,doc)=>{
+  const r=await page.request.put(url+'/api/projects/same-id',{data:doc,headers})
+  assert.equal(r.status(),200,await r.text())
+  return r.json()
+ }
+ const meta=await save(first.headers,project)
+ const optin=await page.request.post(url+'/api/project-sync/same-id',{data:{revision:meta.revision,enabled:true},headers:first.headers})
+ assert.equal((await optin.json()).state,'synced')
+ const second=await create('123')
+ assert.notEqual(first.profile.organisationId,second.profile.organisationId)
+ const empty=await page.request.get(url+'/api/projects',{headers:second.headers})
+ assert.deepEqual(await empty.json(),[])
+ await save(second.headers,{...project,name:'Only 123'})
+ const old=await page.request.get(url+'/api/projects',{headers:first.headers})
+ assert.equal(old.status(),409)
+ let dialog=await list(page)
+ await page.screenshot({path:out+'/workspaces.png'})
+ await click(dialog,'Manage XYZ')
+ await page.getByLabel('Studio account email').fill(guest)
+ await click(page,'Invite')
+ await page.getByText('Invitation pending',{exact:true}).waitFor()
+ await page.screenshot({path:out+'/members.png'})
+ const mobileDialog=await list(mobile)
+ await click(mobileDialog,'Accept')
+ await mobileDialog.locator('fieldset:enabled').waitFor()
+ assert.equal(await mobileDialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
+ await mobile.screenshot({path:out+'/phone.png'})
+ await enter(mobile,mobileDialog.getByRole('button',{name:/XYZ/}))
+ const member=await credentials(mobile,other)
+ assert.equal(member.profile.workspace.role,'editor')
+ assert.equal(member.profile.organisationId,first.profile.organisationId)
+ const shared=await mobile.request.get(other+'/api/projects',{headers:member.headers})
+ assert.deepEqual((await shared.json()).map(p=>p.name),['Only XYZ'])
+ await click(page,'Remove '+guest)
+ await click(page,'Remove access')
+ await page.getByText('Membership updated.',{exact:true}).waitFor()
+ const blocked=await mobile.request.get(other+'/api/projects',{headers:member.headers})
+ assert.equal(blocked.status(),403)
+ await mobile.reload()
+ await button(mobile,'Switch workspace').waitFor()
+ await enter(mobile,(await list(mobile)).getByRole('button',{name:/Personal workspace/}))
+ const personal=await credentials(mobile,other)
+ assert.equal(personal.profile.workspace.id,personal.profile.accountId)
+ assert.deepEqual(errors,[])
+ console.log('Two organisations, two installations, private local databases, protected membership and selected project sync passed.')
+} catch(e) {
+ for (const ctx of browser?.contexts()??[]) for (const p of ctx.pages()) console.error((await p.locator('body').innerText().catch(()=>'' )).slice(-630))
+ throw e
+} finally {
+ await browser?.close()
+ await Promise.all(children.map(async child=>{
+   if(child.exitCode!==null||child.signalCode!==null)return
+   const stopped=once(child,'exit');child.kill('SIGINT');await stopped
+ }))
+ await rm(home,{recursive:true,force:true})
+}

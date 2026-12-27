@@ -7,6 +7,8 @@ export type WorkspaceAction =
   | 'assets.read'
   | 'assets.write'
   | 'kits.publish'
+  | 'channels.manage'
+  | 'members.manage'
   | 'jobs.read'
   | 'jobs.write'
   | 'jobs.cancel'
@@ -16,7 +18,17 @@ export type WorkspaceAction =
   | 'reviews.read'
   | 'reviews.share'
 
+export type Organisation = {
+  id: string
+  name: string
+  locale: 'en' | 'fr'
+  zone: string
+  role: string
+  pending?: boolean
+}
+
 export type WorkspaceGrant = {
+  organisation?: Organisation
   id: string
   role: string
   actions: WorkspaceAction[]
@@ -27,14 +39,20 @@ export type WorkspaceGrant = {
 export function workspaceAccess(status: {
   signedIn?: boolean
   accountId?: string
+  organisationId?: string
   workspace?: WorkspaceGrant
 }) {
-  const { signedIn, accountId, workspace } = status
-  if (!signedIn && !accountId && !workspace) return (action: WorkspaceAction) => action !== 'kits.publish'
+  const { signedIn, accountId, workspace, organisationId } = status
+  if (!signedIn && !accountId && !workspace && !organisationId)
+    return (action: WorkspaceAction) => action !== 'kits.publish' && action !== 'members.manage'
   const allowed = new Set(
     signedIn &&
       accountId &&
-      workspace?.id === accountId &&
+      workspace && (organisationId
+        ? /^[a-f0-9]{32}$/.test(organisationId) && workspace.id === organisationId &&
+          workspace.organisation?.id === organisationId && workspace.organisation.role === workspace.role &&
+          !workspace.organisation.pending
+        : workspace.id === accountId && !workspace.organisation) &&
       ['owner', 'editor', 'brand-manager', 'reviewer'].includes(workspace.role) &&
       Array.isArray(workspace.actions)
       ? workspace.actions

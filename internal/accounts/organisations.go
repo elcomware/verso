@@ -191,7 +191,7 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 			rand.Read(uid[:])
 			out.Created = hex.EncodeToString(uid[:])
 			result, err = s.db.ExecContext(ctx, `INSERT INTO organisations(id,owner,name,locale,zone)
-   SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM organisations WHERE owner=?)<100 ON CONFLICT DO NOTHING`, out.Created, id, v["name"], v["locale"], v["zone"], id)
+   VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING`, out.Created, id, v["name"], v["locale"], v["zone"])
 		case "/update":
 			result, err = s.db.ExecContext(ctx, "UPDATE OR IGNORE organisations SET name=?,locale=?,zone=? WHERE id=? AND owner=?", v["name"], v["locale"], v["zone"], v["id"], id)
 		case "/accept", "/decline":
@@ -213,7 +213,7 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 			case "/invite":
 				result, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO organisation_members
     SELECT o.id,a.id,?,1 FROM organisations o JOIN accounts a ON a.email=?
-    WHERE o.id=? AND o.owner=? AND a.id<>o.owner AND (SELECT COUNT(*) FROM organisation_members WHERE organisation=o.id)<100`, role, email, v["id"], id)
+    WHERE o.id=? AND o.owner=? AND a.id<>o.owner`, role, email, v["id"], id)
 			case "/role":
 				result, err = s.db.ExecContext(ctx, "UPDATE organisation_members SET role=?"+where, role, v["id"], email, id)
 			case "/remove":

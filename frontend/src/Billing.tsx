@@ -8,7 +8,8 @@ import { usePolicy } from './Policy'
 import { PlanList } from './PlanList'
 import { PackRecovery, type Issue } from './PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
-type Status = {
+export type Status = {
+  organisationId?: string
   workspace?: import('./workspaceAccess').WorkspaceGrant
   accountId?: string
   deviceLimit?: number
@@ -174,6 +175,7 @@ export function useAccess() {
       if (switching && result.ok) {
         closeOtherReviews()
         if (data.error) window.alert(data.error)
+        if (action === 'verify' && !location.hash) history.replaceState(null, '', location.pathname + '#home')
         location.reload()
         return true
       }
@@ -209,11 +211,13 @@ export function useAccess() {
       if (!document.hidden) void check()
     }
     window.addEventListener('studio:accesschange', visible)
+    window.addEventListener('online', visible)
     window.addEventListener('focus', visible)
     document.addEventListener('visibilitychange', visible)
     return () => {
       clearInterval(timer)
       window.removeEventListener('studio:accesschange', visible)
+      window.removeEventListener('online', visible)
       window.removeEventListener('focus', visible)
       document.removeEventListener('visibilitychange', visible)
     }
@@ -560,7 +564,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   </div>
                 </div>
               )}
-              {s.projectSync && (
+              {s.projectSync && s.workspace?.actions.includes("projects.sync") && (
                 <div className="server-settings">
                   <div className="account-identity">
                     <strong>

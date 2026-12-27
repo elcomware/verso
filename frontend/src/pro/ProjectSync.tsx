@@ -258,7 +258,8 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
           ) : (
             <>
               <p>
-                This project is local. Sync uploads its pages, text, layers, embedded images, brand
+                This project is local. {x.organisationName && <strong>Members with project access in {x.organisationName} will be able to open this copy. </strong>}
+                Sync uploads its pages, text, layers, embedded images, brand
                 colours, logos and timing. Future edits will sync automatically.
               </p>
               <p>

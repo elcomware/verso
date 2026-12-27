@@ -1,3 +1,5 @@
+import { OrganisationSwitcher } from './OrganisationSwitcher'
+import type { Status } from '../Billing'
 import { SharedReviews } from './SharedReviews'
 import {usePolicy} from '../Policy'
 import './creation.css'
@@ -7,6 +9,8 @@ import { benefits, frenchBenefits, type Plan } from '../plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ChevronDown,
+  ChevronsUpDown,
+  Building2,
   ChevronLeft,
   CreditCard,
   FolderPlus,
@@ -90,14 +94,8 @@ export type WorkProps = {
   openTool: EditorProps['openTool']
   media: (cb?: (url: string) => void) => void
   importFile: (file: File) => void
-  accountStatus: {
-    editableServer?: boolean
-    accountEnabled?: boolean
-    signedIn?: boolean
-    projectSync?: boolean
-    email?: string
-    preview?: boolean
-  }
+  accountStatus: Status
+  save: () => Promise<void>
   stockSearch: (query?: string, source?: string) => void
 }
 const navs = [
@@ -154,6 +152,9 @@ export function Workspace(x: WorkProps) {
   const rights=usePolicy()
   const { p, kits, view, go, workspace, open, windows, notify, start, currentPlan } = x
   const look = useWorkspaceLook(workspace)
+  const org = x.accountStatus.workspace?.organisation
+  const [choosing, choose] = useState(false)
+  const manage = () => { D(false); choose(true) }
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
   const portable = overlay && !desktop
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -172,12 +173,12 @@ export function Workspace(x: WorkProps) {
   const [prefs, P] = useStored<Preferences>(workspace + '.preferences', {
     layout: 'grid',
     sort: 'Last edited',
-    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    language: 'en-GB',
+    zone: org?.zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    language: org?.locale === 'fr' ? 'fr-FR' : 'en-GB',
     samples: true,
     confirm: true,
   })
-  const teamName = team.trim() || 'My studio',
+  const teamName = org?.name || team.trim() || 'My studio',
     profile = username.trim() || 'Your profile'
   const initials = username
     .trim()
@@ -208,6 +209,23 @@ export function Workspace(x: WorkProps) {
     const previous = menuButton.current
     return () => previous?.focus({ preventScroll: true })
   }, [drawer])
+  useEffect(() => {
+    if (!x.accountStatus.signedIn || !rights.can('projects.sync')) return
+    let live = true
+    let checking = false
+    const reconnect = async () => {
+      if (checking || document.hidden || !navigator.onLine || document.querySelector('dialog[open]')) return
+      checking = true
+      try {
+        const rows = await request<Summary[]>('')
+        if (live) L(rows ?? [])
+      } catch { /* Local changes and pending status survive an outage. */ }
+      finally { checking = false }
+    }
+    const interval = window.setInterval(reconnect, 90000)
+    window.addEventListener('online', reconnect)
+    return () => { live = false; window.clearInterval(interval); window.removeEventListener('online', reconnect) }
+  }, [workspace, x.accountStatus.signedIn, x.accountStatus.projectSync])
   useEffect(() => {
     let live = true
     request<Summary[]>('')
@@ -256,7 +274,7 @@ export function Workspace(x: WorkProps) {
     x.stockSearch(q, source)
   }
   function newBlank() {
-    open({ ...createProject(), pages: [blankPage(kits.data.brand ?? undefined)] })
+    open({ ...createProject(), locale: org?.locale ?? 'en', pages: [blankPage(kits.data.brand ?? undefined)] })
   }
   function launchDiagram(n: number) {
     if (n === 0) return newBlank()
@@ -296,16 +314,17 @@ export function Workspace(x: WorkProps) {
       <div className="studio-menu">
         <button
           className="steam"
-          title="Workspace settings"
-          aria-label={'Workspace settings · ' + teamName}
-          onClick={() => visit('settings')}
+          title={x.accountStatus.signedIn ? teamName : 'Workspace settings'}
+          aria-label={x.accountStatus.signedIn ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace settings · ' + teamName}
+          onClick={x.accountStatus.signedIn ? manage : () => visit('settings')}
         >
           <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
           <span>
             <strong>{look.wordmark || teamName}</strong>
-            <small>{look.wordmark ? teamName : 'Workspace'}</small>
+            <small>{look.wordmark ? teamName : org ? 'Organisation' :
+              x.accountStatus.signedIn ? (rights.fr ? 'Personnel' : 'Personal') : 'Workspace'}</small>
           </span>
-          <Settings2 size={16} />
+          {x.accountStatus.signedIn ? <ChevronsUpDown size={16} /> : <Settings2 size={16} />}
         </button>
         {navs.slice(0, 3).map(navItem)}
         {navs.slice(3, 4).map(navItem)}
@@ -409,6 +428,7 @@ export function Workspace(x: WorkProps) {
       {sidebar}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}
+        {choosing && <OrganisationSwitcher status={x.accountStatus} save={x.save} fr={rights.fr} close={() => choose(false)} />}
         <div className={'ss-body ss-' + view + (galleryOpen ? ' ss-templates' : '') + (creating ? ' ss-creating' : '')}>
           <input
             type="file"
@@ -498,6 +518,7 @@ export function Workspace(x: WorkProps) {
           )}
           {view === 'settings' && (
             <Settings
+              manage={manage}
               key={settingsTab.key}
               initialTab={settingsTab.name}
               x={x}
@@ -1153,6 +1174,7 @@ function Projects({
 
 function Settings({
   x,
+  manage,
   initialTab = 'Workspace',
   prefs,
   onPrefs,
@@ -1165,6 +1187,7 @@ function Settings({
   look,
 }: {
   x: WorkProps
+  manage: () => void
   initialTab?: string
   prefs: Preferences
   onPrefs: (p: Preferences) => void
@@ -1207,7 +1230,7 @@ function Settings({
   }
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
-  const workspaceName = team.trim() || 'My studio'
+  const workspaceName = status.workspace?.organisation?.name || team.trim() || 'My studio'
   const workspace = (
     <>
       <h2>Workspace name</h2>
@@ -1218,10 +1241,11 @@ function Settings({
           <small>Projects, media and brand kits</small>
         </span>
         <div className="ws-identity-actions">
-          <button className="sb" onClick={() => edit(false)}>
+          {status.signedIn && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations' : 'Organisations'}</button>}
+          {!status.organisationId && <button className="sb" onClick={() => edit(false)}>
             <Pencil size={16} />
             Rename workspace
-          </button>
+          </button>}
           <WorkspaceAppearance look={look} name={workspaceName} />
         </div>
       </div>

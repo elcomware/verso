@@ -80,10 +80,12 @@ export function projectSyncState() {
 
 // Bound by the original sign-in result and the generation header. Never
 // derive a workspace ID from an imported project or its editable name.
-let personalWorkspace = ''
+let selectedWorkspace = ''
+let activeZone: string | undefined
+export const organisationZone = () => activeZone
 export function workspaceProject(id: string) {
-  if (!personalWorkspace) throw Error('Reopen your signed-in workspace.')
-  return '/api/v1/workspaces/' + personalWorkspace + '/projects/' + encodeURIComponent(id)
+  if (!selectedWorkspace) throw Error('Reopen your signed-in workspace.')
+  return '/api/v1/workspaces/' + selectedWorkspace + '/projects/' + encodeURIComponent(id)
 }
 
 async function openWorkspace() {
@@ -99,10 +101,16 @@ async function openWorkspace() {
       typeof plan.accountId === 'string' &&
       /^[a-f0-9]{32}$/.test(plan.accountId)
     ) {
-      personalWorkspace = plan.accountId
+      if (plan.organisationId !== undefined &&
+          (typeof plan.organisationId !== 'string' || !/^[a-f0-9]{32}$/.test(plan.organisationId) ||
+            plan.workspace?.id !== plan.organisationId || plan.accountId === plan.organisationId))
+        throw Error('Could not identify the organisation. Sign in again.')
+      selectedWorkspace = plan.organisationId ?? plan.accountId
+      activeZone = plan.workspace?.organisation?.zone
       scope =
         'account.' +
         plan.accountId +
+        (plan.organisationId ? ".organisation." + selectedWorkspace : "") +
         (first.headers.get('X-Studio-Server')
           ? '@' + encodeURIComponent(first.headers.get('X-Studio-Server')!)
           : '')

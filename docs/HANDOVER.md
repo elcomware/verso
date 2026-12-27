@@ -9,13 +9,13 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Never inject a company logo or URL into someone else’s work. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
-## Owner review · media, packs and social accounts
+## Approved extension · 26 December 2026
 
-The owner asked to inspect the proposed screens first. Review the [media picker and AI](media-generation-design.md), [pack previews and selective downloads](media-pack-downloads.md) and [social authorisation and recurring drafts](connected-accounts-design.md) before implementation. These are proposals. No new service, licence, benefit or sales route has been enabled. Elcomware funds no AI requests. Only user-authorised provider billing or local generation is acceptable. Keep originals local, show all pack contents before purchase and keep credentials out of projects.
+Implement the approved [media picker and AI](media-generation-design.md), [pack previews and selective downloads](media-pack-downloads.md) and [social authorisation and recurring drafts](connected-accounts-design.md). Elcomware funds no AI calls. Keep all original files local by default, preview pack contents before payment and exclude credentials from projects. No live checkout, deployment, posting or new test distribution is authorised. Keep the baseline Scrum totals separate from this extension.
 
 ## Current account scope
 
-Keep projects local to the installed client or private web preview. [Sign-in and licensing](accounts.md) default to three concurrent installation sessions per personal account. The account host denies project and media transfer unless explicitly started with `-project-sync` for the isolated pilot. Hosted collaboration, cloud project storage and public distribution are deferred. Keep the Freemius quota and session limits distinct.
+[Sign-in and licensing](accounts.md) uses three concurrent installation sessions per account. Customers can create personal and organisation workspaces. See [organisation setup and recovery](organisations.md). Review [the isolation migration](https://github.com/elcomware/social-studio/commit/79f75f9fc469eacf62f749a707eb83da496b6f3b) before changing old account databases. Each installation or private preview remains a single trusted user environment. The account host disables project and media transfer unless started with `-project-sync`. The next extension is Google sign-in with separate optional personal Google Drive storage. Use a stable provider subject and a separate folder scope for each organisation. Never assume a manager's personal Drive belongs to the client.
 
 ## Next phase · annual plans and the private Elcomware pack
 

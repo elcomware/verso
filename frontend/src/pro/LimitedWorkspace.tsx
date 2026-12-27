@@ -1,3 +1,4 @@
+import { OrganisationSwitcher } from './OrganisationSwitcher'
 import { useEffect, useState } from 'react'
 import { CalendarDays, CircleUserRound, Eye, Files } from 'lucide-react'
 import { PlanDialog, type useAccess } from '../Billing'
@@ -27,6 +28,7 @@ export function LimitedWorkspace({ access }: { access: ReturnType<typeof useAcce
     status.packIssues,
     can,
   )
+  const [choosing, choose] = useState(false)
   const [account, show] = useState(location.hash === '#settings')
   const [projects, select] = useState(location.hash === '#projects')
   const [error, warn] = useState('')
@@ -44,8 +46,11 @@ export function LimitedWorkspace({ access }: { access: ReturnType<typeof useAcce
   return (
     <PolicyContext.Provider value={rights}>
       <div className="ss limited-workspace" lang={fr ? 'fr' : 'en'}>
+        {choosing && <OrganisationSwitcher status={status} fr={fr} save={noDocument} close={() => choose(false)} />}
         <header>
-          <strong>Social Studio</strong>
+          {status.signedIn ? <button className="sb" aria-label={t('Switch workspace','Changer d’espace')} onClick={() => choose(true)}>
+            {status.workspace?.organisation?.name || t('Workspaces','Espaces')}
+          </button> : <strong>Social Studio</strong>}
           <span className="spacer ws-drag" />
           <button className="sb" type="button" onClick={() => show(true)}>
             <CircleUserRound size={17} aria-hidden /> {t('Account', 'Compte')}

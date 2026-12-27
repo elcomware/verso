@@ -54,6 +54,7 @@ import './pro/adaptive.css'
 import { Landing } from './pro/Landing'
 import { Workspace } from './pro/Workspace'
 import { LimitedWorkspace } from './pro/LimitedWorkspace'
+import { AccountWelcome } from './pro/AccountWelcome'
 import { workspaceAccess } from './workspaceAccess'
 import { MediaPicker } from './pro/Media'
 import { Stock } from './pro/Stock'
@@ -117,9 +118,12 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not comp
 function Studio() {
   const access = useAccess()
   const can = workspaceAccess(access.status)
+  const [welcome, showWelcome] = useState(!location.hash && !location.search)
   // Mount project tools (including autosave and keyboard commands) only after
   // the account has been identified and the server has granted editor access.
   if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
+  if (welcome && access.status.accountEnabled && !access.status.signedIn)
+    return <AccountWelcome access={access} guest={() => showWelcome(false)} />
   if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
   return <EditorStudio access={access} can={can} />
 }
@@ -706,7 +710,7 @@ function EditorStudio({ access, can }: {
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) =>
-    !rights.enabled('tool.templates') ? plan('Template gallery · '+rights.unlock('tool.templates')) : void buildDesign(id, format, locale)
+    !rights.enabled('tool.templates') ? plan('Template gallery · '+rights.unlock('tool.templates')) : void buildDesign(id, format, locale ?? access.status.workspace?.organisation?.locale)
       .then(doc => openPro({ ...doc, platform }))
       .catch((e) => notify(errMsg(e)))
   const windows = desktop ? (
@@ -810,6 +814,7 @@ function EditorStudio({ access, can }: {
     signedIn: access.status.signedIn,
     projectSync: access.status.projectSync && can('projects.sync'),
     accountEmail: access.status.email,
+    organisationName: access.status.workspace?.organisation?.name,
     accountSettings: () => plan(),
     inVideo: view === 'motion',
     p: candidate,

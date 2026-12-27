@@ -16,6 +16,7 @@ export type EditorProps = {
   select: (n: number) => void
   edit: (patch: Partial<Project>, remember?: boolean, group?: symbol) => void
   cancelEdit?: (group: symbol) => void
+  organisationName?: string
   save: () => Promise<void>
   undo: () => void
   redo: () => void

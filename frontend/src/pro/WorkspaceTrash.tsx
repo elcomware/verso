@@ -24,8 +24,8 @@ export function useTrash(workspace: string, notify: (message: string) => void) {
       return
     }
     set(next)
-    notify(restore ? (fr ? 'Création restaurée dans Projets.' : 'Design restored to Projects.') :
-      (fr ? 'Création placée dans la corbeille.' : 'Design moved to Trash.'))
+    notify(restore ? (fr ? 'Projet restauré dans Mes projets.' : 'Project restored to My projects.') :
+      (fr ? 'Projet placé dans la corbeille.' : 'Project moved to Trash.'))
   }
   return { trash: ids ?? [], available: !!ids, change }
 }
@@ -42,7 +42,7 @@ export function WorkspaceTrash({ items, available, restore, projects, language, 
   const back = useRef<HTMLButtonElement>(null)
   const t = (en: string, french: string) => fr ? french : en
   const projectLink = <button type="button" className="sb" ref={back} onClick={projects}>
-    <FolderClosed size={17} /> {t('Open Projects', 'Ouvrir les projets')}
+    <FolderClosed size={17} /> {t('Open My projects', 'Ouvrir les projets')}
   </button>
   return <section className="ws-trash" aria-labelledby="ws-trash-name">
     <header className="sx">
@@ -55,13 +55,13 @@ export function WorkspaceTrash({ items, available, restore, projects, language, 
       <h2>{available ? t('Trash is empty', 'La corbeille est vide') : t('Trash unavailable', 'Corbeille indisponible')}</h2>
       {!available ? <p role="alert">{t('Check local storage on this device.', 'Vérifiez le stockage local sur cet appareil.')}</p>
       : can('projects.delete') && <p>{t(
-        'In Projects, open the options for a saved design and choose “Move to Trash”. You can restore it here.',
-        'Dans Projets, ouvrez les options d’une création enregistrée et choisissez « Placer dans la corbeille ». Vous pourrez la restaurer ici.'
+        'In My projects, open a project’s menu and choose “Move to Trash”. Restore it here to keep working.',
+        'Dans Mes projets, ouvrez les options d’une création enregistrée et choisissez « Placer dans la corbeille ». Vous pourrez la restaurer ici.'
       )}</p>}
       {projectLink}
     </div> : <>
       <p>{t(
-        'These designs are hidden from Projects in this workspace on this device. Restoring a design brings it back with its saved edits. Scheduled posts are unchanged.',
+        'These projects are hidden on this device. Restoring a project returns it to My projects with its saved edits. Scheduled posts are unchanged.',
         'Ces créations sont masquées dans les projets de cet espace sur cet appareil. La restauration conserve les modifications enregistrées. Les publications planifiées restent inchangées.'
       )}</p>
       <ul>

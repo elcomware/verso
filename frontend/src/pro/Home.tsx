@@ -1,42 +1,33 @@
 import { patterns,patternDesign } from './PatternDesigns'
 import { usePolicy } from '../Policy'
 import { features } from '../features/release'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { copyDoc, customSizes, lockedCount, photoLocked, withStockPhoto } from './personalTemplate'
 import {
   ArrowRight,
   Building2,
   ChevronDown,
   SwatchBook,
-  ArrowUpRight,
+  FolderClosed,
+  Settings2,
   Bookmark,
-  Check,
   Globe2,
-  FilePenLine,
   ClipboardPaste,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Copy,
-  Ellipsis,
-  GalleryHorizontalEnd,
-  Hand,
   Image,
   Ratio,
   Languages,
   Maximize2,
-  Play,
   Plus,
   Search,
   SlidersHorizontal,
-  Upload,
 } from 'lucide-react'
 import type { Nav } from './types'
-import { Art, gallery, covers, cardPreview } from './Art'
-import { Network, Dialog } from './UI'
+import { Art, gallery, covers } from './Art'
+import { Dialog } from './UI'
 import { type Summary, type Project, type Platform, type Format, type Locale, formats, formatInfo } from '../model'
 import { request, type PreviewLookup } from '../project'
-import { studioFetch } from '../platform'
 import { Preview } from '../Preview'
 import { buildDesign } from './catalog'
 import { platforms, createProject } from '../model'
@@ -44,97 +35,27 @@ import { EditorialLayouts } from './EditorialLayouts'
 import { editorialMatches, reflowEditorial } from './EditorialData'
 import { Badge, suggestedFormat, targetOf } from './PlatformPicker'
 import { Stock } from './Stock'
-import { GalleryBar, ModeLinks, type Modes } from './CreationModes'
+import { GalleryBar } from './CreationModes'
 import './home.css'
 
 type Props = {
-  modes: Modes
-  write?: () => void
   defaultLocale?: Locale
-  newBlank: () => void
   go: Nav
   projects: Summary[]
   previewOf?: PreviewLookup
   open: (p: Project) => void
   start: (id: string, f?: Format, l?: Locale, platform?: Platform) => void
-  importFile: () => void
   workspace: string
   workspaceName: string
   switchWorkspace?: () => void
   addWorkspace?: () => void
-  showSamples: boolean
   username: string
-  stockSearch: () => void
   notify: (msg: string) => void
-}
-type QueueItem = {
-  id: string
-  project: string
-  status: string
-  auto: boolean
-  scheduledAt: string
-  channel: string
-  target?: { handle: string }
-  example?: string
-  kind?: string
-}
-const examples: QueueItem[] = [
-  {
-    id: 'coast',
-    project: 'Coastal Forms',
-    status: 'sample',
-    auto: true,
-    scheduledAt: 'Today, 10:30',
-    channel: 'instagram',
-    example: 'hero',
-    kind: 'Carousel',
-  },
-  {
-    id: 'sound',
-    project: 'Sound in focus',
-    status: 'sample',
-    auto: true,
-    scheduledAt: 'Today, 14:00',
-    channel: 'linkedin',
-    example: 'audio',
-    kind: 'Image',
-  },
-  {
-    id: 'film',
-    project: 'Resort film',
-    status: 'sample',
-    auto: false,
-    scheduledAt: 'Tomorrow, 09:00',
-    channel: 'tiktok',
-    example: 'veil',
-    kind: 'Video',
-  },
-]
-const sampleCards = [
-  ['coast', 'Coastal Forms', 'Carousel', 5],
-  ['sound', 'Sound in focus', 'Post', 1],
-  ['field', 'Field Notes', 'Post', 1],
-  ['neroli', 'Botanical care', 'Video', 3],
-  ['forma', 'The sling chair', 'Post', 1],
-] as const
-const relative = (time: string) => {
-  const seconds = Math.max(0, (Date.now() - Date.parse(time)) / 1000)
-  return seconds < 60
-    ? 'Just now'
-    : seconds < 3600
-      ? Math.floor(seconds / 60) + ' min ago'
-      : seconds < 86400
-        ? Math.floor(seconds / 3600) + ' h ago'
-        : new Date(time).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })
 }
 // Card previews never stand in for editable documents. Only the selected
 // personal template needs its entire project in memory for live reflow.
-type Cover = Pick<Project, 'locale' | 'format' | 'pages'> & {
-  count: number
-  kind: string
-  duration: number
-}
-function useRecent(inputs: Summary[], selected?: string, featured = false, previewOf?: PreviewLookup, workspace = '') {
+type Cover = Pick<Project, 'locale' | 'format' | 'pages'>
+function useRecent(inputs: Summary[], selected?: string, previewOf?: PreviewLookup, workspace = '') {
   const [docs, set] = useState<Record<string, Cover>>({})
   const [active, select] = useState<Project>()
   const key = inputs.map((a) => a.id + ':' + a.revision + ':' + a.updated).join(';')
@@ -159,9 +80,7 @@ function useRecent(inputs: Summary[], selected?: string, featured = false, previ
           if (signal.aborted || p.id !== row.id) continue
           const cover = {
             locale: p.locale, format: p.format,
-            pages: p.pages.slice(0, featured && p.id === inputs[0].id ? 3 : 1),
-            count: p.pages.length, kind: fmt(p),
-            duration: p.pages.reduce((n, page) => n + page.duration, 0),
+            pages: p.pages.slice(0, 1),
           }
           covers.current.docs = { ...covers.current.docs, [p.id]: cover }
           set(covers.current.docs)
@@ -174,32 +93,10 @@ function useRecent(inputs: Summary[], selected?: string, featured = false, previ
     void read()
     void read()
     return () => controller.abort()
-  }, [key, selected, featured, previewOf, workspace])
+  }, [key, selected, previewOf, workspace])
   return { docs, active: active?.id === selected ? active : undefined }
 }
-function Picture({ job }: { job: QueueItem }) {
-  const [src, set] = useState('')
-  useEffect(() => {
-    if (job.example) return
-    let live = true
-    void studioFetch('/api/deliveries/' + encodeURIComponent(job.id) + '/media')
-      .then((r) => r.json())
-      .then((data) => {
-        if (live && /^data:image\/(jpeg|png);base64,/.test(data.image)) set(data.image)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [job.id])
-  return (
-    <div className="sh-thumb">
-      {job.example || src ? <img alt="" src={job.example ? cardPreview(job.example) : src} /> : <Image />}
-      <Network id={job.channel} member={!!job.target} />
-    </div>
-  )
-}
-function useSaved(workspace: string, notify: Props['notify']) {
+export function useSaved(workspace: string, notify: Props['notify']) {
   const key = 'studio:starred-templates:' + workspace
   const [saved, S] = useState<string[]>(() => {
     try {
@@ -220,147 +117,30 @@ function useSaved(workspace: string, notify: Props['notify']) {
   }
   return { saved, toggle }
 }
-const film = (p?: Project) => !!p?.videoProject || !!p?.pages.some((g) => ['film', 'running'].includes(g.edition || ''))
-function fmt(p: Project) {
-  return film(p) ? 'Video' : p.pages.length > 1 ? 'Carousel' : 'Post'
-}
 export function Home({
-  go,
-  projects = [],
-  previewOf,
-  open,
-  start,
-  importFile,
-  workspace,
-  workspaceName,
-  switchWorkspace,
-  addWorkspace,
-  username,
-  notify,
-  stockSearch,
-  write,
-  modes,
-  showSamples,
-}: Props) {
-  const { fr } = usePolicy()
-  const [queue, Q] = useState<QueueItem[] | null>(null)
-  const [offline, O] = useState(false)
-  const [action, A] = useState('')
-  const { saved, toggle } = useSaved(workspace, notify)
-  const { docs } = useRecent(projects.slice(0, 5), undefined, true, previewOf, workspace)
-  const recent = projects[0],
-    current = recent && docs[recent.id]
-  const sample = !recent
+  go, workspaceName, switchWorkspace, addWorkspace, username, children,
+}: Props & {children?: ReactNode}) {
+  const {fr} = usePolicy()
   const date = new Date()
-  const opening = useRef<AbortController | null>(null)
-  useEffect(() => () => opening.current?.abort(), [workspace])
-  function launch(id = 'coast', duplicate = false) {
-    opening.current?.abort()
-    if (!projects.some((s) => s.id === id)) {
-      if (duplicate) notify('Unable to duplicate design.')
-      else start(id)
-      return
-    }
-    const controller = new AbortController()
-    opening.current = controller
-    const { signal } = controller
-    void request<Project>('/' + encodeURIComponent(id), { signal })
-      .then((project) => {
-        if (!signal.aborted) open(duplicate ? copyDoc(project) : project)
-      })
-      .catch(() => {
-        if (!signal.aborted) notify(duplicate ? 'Unable to duplicate design.' : 'Cannot open this design.')
-      })
-  }
-  useEffect(() => {
-    let live = true
-    if (!features.planner) return
-    const read = async () => {
-      try {
-        const r = await studioFetch('/api/deliveries', { cache: 'no-store' })
-        if (!r.ok) throw Error()
-        const jobs: QueueItem[] = await r.json()
-        if (live) {
-          Q(
-            jobs
-              .filter((j) => ['queued', 'manual', 'sending'].includes(j.status))
-              .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))
-              .slice(0, 3),
-          )
-          O(false)
-        }
-      } catch {
-        if (live) O(true)
-      }
-    }
-    void read()
-    const interval = setInterval(read, 30000)
-    return () => {
-      live = false
-      clearInterval(interval)
-    }
-  }, [])
-  const items = queue?.length ? queue : showSamples ? examples.filter((job) => features.video || job.kind !== 'Video') : []
-  const deck = sample
-    ? [1, 2, 0]
-    : current
-      ? current.pages.length > 2
-        ? [1, 2, 0]
-        : current.pages.length > 1
-          ? [1, 0]
-          : [0]
-      : []
-  const cards = [
-    ...projects.slice(0, 5).map((s) => ({
-      id: s.id,
-      name: s.name,
-      kind: docs[s.id]?.kind || 'Project',
-      info: relative(s.updated),
-      count: docs[s.id]?.count || 0,
-      doc: docs[s.id],
-      demo: false,
-    })),
-    ...(showSamples ? sampleCards : [])
-      .filter(([, name, kind]) => (features.video || kind !== 'Video') && !projects.some((s) => s.name === name))
-      .map(([id, name, kind, count]) => ({
-        id,
-        name,
-        kind,
-        info: 'Example',
-        count,
-        doc: undefined,
-        demo: true,
-      })),
-  ].slice(0, 5)
-  const selected = cards.find((c) => c.id === action)
+  const greeting = fr ? (date.getHours() < 18 ? 'Bonjour' : 'Bonsoir')
+    : 'Good ' + (date.getHours() < 12 ? 'morning' : date.getHours() < 18 ? 'afternoon' : 'evening')
   return (
-    <div className="sh-home">
+    <div className="sh-home sv-home">
       <div className="sx sh-top">
         <div>
           <div className="slabel">
-            {date.toLocaleDateString(fr?'fr-FR':'en-GB', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
+            {date.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', {
+              weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
             })}
           </div>
-          <h1>
-            {fr?(date.getHours() < 18?'Bonjour':'Bonsoir'):'Good '+(date.getHours() < 12 ? 'morning' : date.getHours() < 18 ? 'afternoon' : 'evening')}
-            {username ? ', ' + username.split(' ')[0] : ''}
-          </h1>
+          <h1>{greeting}{username ? ', ' + username.split(' ')[0] : ''}</h1>
         </div>
         <span className="spacer" />
-        {write && <button className="sb sv-write" title={fr?'Rédiger':'Write'} type="button" onClick={write}>
-          <FilePenLine/> {fr?'Rédiger':'Write'}
-        </button>}
-        <button className="sb" title={fr?'Importer':'Import'} onClick={importFile}>
-          <Upload />
-          {fr?'Importer':'Import'}
+        <button type="button" className="sb" onClick={() => go('projects')}>
+          <FolderClosed />{fr?'Mes projets':'My projects'}
         </button>
-        <button className="sb dark" onClick={() => go('create')}>
-          <Plus />
-          {fr?'Nouveau design':'New design'}
+        <button type="button" className="sb dark" onClick={() => go('create')}>
+          <Plus />{fr?'Nouveau contenu':'New content'}
         </button>
       </div>
       {switchWorkspace && (
@@ -381,195 +161,15 @@ export function Home({
           </button>
         </div>
       )}
-      <ModeLinks modes={modes} go={go} fr={fr} stock={()=>stockSearch()} />
-      <div className="sh-pair" style={features.planner ? undefined : { gridTemplateColumns: '1fr' }}>
-        {sample && !showSamples ? (
-          <div className="sh-hero sh-start">
-            <h2>Start your first design</h2>
-            <p>Choose a template or open an image from your device.</p>
-            <div className="sx">
-              <button className="sb dark" onClick={() => go('templates')}>
-                Browse templates
-              </button>
-              <button className="sb" onClick={importFile}>
-                Import a file
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="sh-hero">
-            <div className="sh-blurb">
-              <div className="slabel">{sample ? 'Featured example' : 'Continue editing'}</div>
-              <h2 title={recent?.name}>{recent?.name || 'Coastal Forms'}</h2>
-              <span>
-                {sample ? 'Maison Ora  /  Resort 2027' : current?.pages[0]?.brand?.name || workspaceName}
-              </span>
-              <div className="sx sh-info">
-                <GalleryHorizontalEnd />
-                {current?.count || (sample ? 5 : '…')}{' '}
-                {current?.count === 1 ? 'page' : 'pages'} <i />
-                {current
-                  ? formatInfo(current.format)[2] + ' ' + current.kind.toLowerCase()
-                  : sample
-                    ? 'Instagram carousel'
-                    : 'Design'}
-              </div>
-              <small>{sample ? 'Editable starter' : 'Edited ' + relative(recent.updated)}</small>
-              <div className="sx sh-action">
-                <button className="sb dark" onClick={() => launch(recent?.id)}>
-                  {sample ? 'Use template' : 'Open design'} <ArrowUpRight />
-                </button>
-                <button
-                  className="iconbtn"
-                  title="Design options"
-                  onClick={() => A(recent?.id || 'coast')}
-                >
-                  <Ellipsis />
-                </button>
-              </div>
-            </div>
-            <button
-              className="sh-fan"
-              aria-label="Open featured design"
-              onClick={() => launch(recent?.id)}
-            >
-              {deck.map((n) => (
-                <div key={n} className={'fan-' + n + (deck.length === 1 ? ' solo' : '')}>
-                  {current ? (
-                    <Preview
-                      p={current.pages[n]}
-                      lang={current.locale}
-                      format={current.format}
-                      scale={0.5}
-                    />
-                  ) : (
-                    <Art id={covers[n]} />
-                  )}
-                </div>
-              ))}
-            </button>
-          </div>
-        )}
-        {features.planner && <div className="sh-next">
-          <div className="sx">
-            <h2>Up next</h2>
-            {showSamples && !queue?.length && (
-              <small>{offline ? 'Offline · Examples' : 'Examples'}</small>
-            )}
-            <span className="spacer" />
-            <button className="sh-link" onClick={() => go('planner')}>
-              Planner <ArrowRight />
-            </button>
-          </div>
-          {!items.length && (
-            <p className="sh-empty">
-              {offline ? 'The publishing queue could not load.' : 'No posts scheduled.'}
-            </p>
-          )}
-          {items.map((job) => (
-            <button key={job.id} className="sh-job" onClick={() => go('planner')}>
-              <Picture job={job} />
-              <span>
-                <b>{projects.find((p) => p.id === job.project)?.name || job.project}</b>
-                <small>
-                  {job.example
-                    ? job.scheduledAt
-                    : new Date(job.scheduledAt).toLocaleString('en-GB', {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}{' '}
-                  &nbsp;·&nbsp; {job.kind || (job.auto ? 'Auto-publish' : 'Reminder')}
-                </small>
-              </span>
-              {job.auto ? <Clock /> : <Hand />}
-            </button>
-          ))}
-        </div>}
-      </div>
-      <div className="sx sh-recent" hidden={!cards.length}>
-        <h2>{sample ? 'Example designs' : 'Recent designs'}</h2>
-        <span className="spacer" />
-        <button className="sh-link" onClick={() => go('projects')}>
-          All projects <ArrowRight />
+      {children || <section className="sv-overview">
+        <h2>{fr ? 'Votre espace' : 'Your workspace'}</h2>
+        <button className="sb" onClick={() => go('media')}>
+          <Image />{fr ? 'Médiathèque' : 'Media library'}
         </button>
-      </div>
-      <div className="sh-cards">
-        {cards.map((c) => (
-          <div className="sh-card" key={c.id}>
-            <button className="sh-open" onClick={() => launch(c.id)}>
-              <div className="sh-cover">
-                {c.demo ? (
-                  <Art id={c.id} />
-                ) : c.doc ? (
-                  <Preview p={c.doc.pages[0]} format={c.doc.format} lang={c.doc.locale} scale={0.5} />
-                ) : (
-                  <Image />
-                )}
-                {c.count > 1 && (
-                  <span>
-                    {c.kind === 'Video' ? (
-                      <>
-                        <Play />{' '}
-                        {c.doc ? c.doc.duration + ' s' : '0:15'}
-                      </>
-                    ) : (
-                      <>
-                        <Copy /> {c.count}
-                      </>
-                    )}
-                  </span>
-                )}
-              </div>
-              <b>{c.name}</b>
-              <small>
-                {c.kind} · {c.info}
-              </small>
-            </button>
-            <button title={'Options for ' + c.name} className="iconbtn" onClick={() => A(c.id)}>
-              <Ellipsis />
-            </button>
-          </div>
-        ))}
-      </div>
-      {selected && (
-        <Dialog title={selected.name} close={() => A('')}>
-          <div className="sh-choices">
-            <button
-              className="sb dark"
-              onClick={() => {
-                A('')
-                launch(selected.id)
-              }}
-            >
-              {selected.demo ? 'Use template' : 'Open design'}
-            </button>
-            <button
-              className="sb"
-              onClick={() => {
-                toggle(selected.id)
-                A('')
-              }}
-            >
-              <Bookmark />
-              {saved.includes(selected.id) ? 'Remove from saved' : 'Save as template'}
-            </button>
-            {selected.doc && (
-              <button
-                className="sb"
-                onClick={() => {
-                  A('')
-                  launch(selected.id, true)
-                }}
-              >
-                <Copy />
-                Duplicate design
-              </button>
-            )}
-          </div>
-        </Dialog>
-      )}
+        <button className="sb" onClick={() => go('settings')}>
+          <Settings2 />{fr ? 'Préférences' : 'Workspace settings'}
+        </button>
+      </section>}
     </div>
   )
 }
@@ -588,7 +188,7 @@ library.splice(4,0,patterned[1])
 library.push(...patterned.slice(2))
 const available = [...new Set(library.map((c) => c.category))]
 const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial', 'Patterns']
-export function Templates({ projects = [], open, start, workspace, notify, defaultLocale = 'en', carouselOnly, builder }: Props & {carouselOnly?:boolean; builder?:()=>void}) {
+export function Templates({ projects = [], previewOf, open, start, workspace, notify, defaultLocale = 'en', carouselOnly, builder }: Props & {carouselOnly?:boolean; builder?:()=>void}) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -607,9 +207,9 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
   const master = projects.map((s) => ({
     id: s.id,
     name: s.name,
-    category: 'My designs',
+    category: 'My content',
     count: 0,
-    kind: 'Design',
+    kind: 'Project',
     custom: true,
   }))
   const includesBrand = (card: Card) => ['coast', 'film', 'forma', 'sound', 'neroli'].includes(card.id)
@@ -651,7 +251,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
     : undefined
   const { docs, active: sourceDoc } = useRecent(
     shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])),
-    current?.custom ? current.id : undefined,
+    current?.custom ? current.id : undefined, previewOf, workspace,
   )
   const doc = sourceDoc?.format === format ? sourceDoc :
     dynamic?.format === format && (!current?.custom || dynamic.id === current.id) ? dynamic : undefined
@@ -721,7 +321,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
       try {
         open({ ...copyDoc(doc, release), format, locale, platform })
       } catch {
-        notify('Unable to duplicate this design.')
+        notify('Unable to duplicate this project.')
       }
   }
   const [w, h] = formatInfo(format)
@@ -776,7 +376,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
       copy.pages = copy.pages.map((p) => p.id === active.id ? withStockPhoto(p, url, credit) : p)
       open({ ...copy, platform, format, locale })
     } catch {
-      notify('Unable to duplicate this design.')
+      notify('Unable to duplicate this project.')
     }
   }
   const proof = () =>
@@ -839,8 +439,8 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               {[
                 'All formats',
                 ...(tab === 1 && !only
-                  ? ['Design']
-                  : ['Image', 'Carousel', ...(features.video ? ['Video'] : []), ...(only ? ['Design'] : [])]),
+                  ? ['Project']
+                  : ['Image', 'Carousel', ...(features.video ? ['Video'] : []), ...(only ? ['Project'] : [])]),
               ].map((k) => (
                 <option key={k}>{k}</option>
               ))}
@@ -884,11 +484,6 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
                     ) : (
                       <Art id={c.id} />
                     )}
-                    {current?.id === c.id && (
-                      <span>
-                        <Check />
-                      </span>
-                    )}
                   </div>
                   <b>{c.name}</b>
                   <small>
@@ -912,7 +507,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
                 {only && !saved.length
                   ? 'No saved templates yet'
                   : tab === 1 && !projects.length
-                    ? 'Your designs appear here'
+                    ? 'Your projects appear here'
                     : 'No matching templates'}
               </h2>
               <p>
@@ -1060,7 +655,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               }}
             >
               <option value="">All subjects</option>
-              {(carouselOnly ? [...new Set(library.filter(c=>c.kind==='Carousel').map(c=>c.category))] : [...available, ...(master.length ? ['My designs'] : [])]).map((n) => (
+              {(carouselOnly ? [...new Set(library.filter(c=>c.kind==='Carousel').map(c=>c.category))] : [...available, ...(master.length ? ['My content'] : [])]).map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </select>

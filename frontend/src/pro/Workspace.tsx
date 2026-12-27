@@ -1,7 +1,8 @@
+import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accountMessages'
 import { features } from '../features/release'
 import { WritingGallery } from '../features/articles/WritingGallery'
-import { creationModes, ModeLinks } from './CreationModes'
+import { creationModes, ModeLinks, type Modes } from './CreationModes'
 import type { Procedure } from './guidedProjects'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../features/teams/PreferenceSync'
@@ -18,6 +19,7 @@ import { benefits, frenchBenefits, type Plan } from '../features/plans/plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   FilePenLine,
+  Copy,
   ChevronDown,
   ChevronsUpDown,
   Building2,
@@ -72,7 +74,8 @@ import { Art, gallery } from './Art'
 import { Mark, Dialog } from './UI'
 import { Preview } from '../Preview'
 import { Agenda } from '../features/planner/Agenda'
-import { Home, Templates } from './Home'
+import { Home, Templates, useSaved } from './Home'
+import { copyDoc } from './personalTemplate'
 import { Guided, InfoGallery } from './Guided'
 import { BrandView } from './BrandView'
 import { Watermarks } from './Watermarks'
@@ -84,6 +87,7 @@ import { Media } from './Media'
 import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 import './homeResponsive.css'
+import './releaseDesk.css'
 export type WorkProps = {
   write?: () => void
   newVideo: (p: Project) => void
@@ -110,9 +114,9 @@ export type WorkProps = {
 }
 const navs = [
   ['home', 'Home', House],
-  ['projects', 'Projects', FolderClosed],
+  ['projects', 'My projects', FolderClosed],
   ['planner', 'Planner', CalendarDays],
-  ['create', 'New design', Plus],
+  ['create', 'New content', Plus],
   ['media', 'Media library', Images],
   ['stock', 'Free images', Globe],
   ['brand', 'Brand kits', SwatchBook],
@@ -123,8 +127,8 @@ const navs = [
 ] as const
 const shortcuts = [
   ['home', 'Home', House],
-  ['projects', 'Projects', FolderClosed],
-  ['create', 'New design', Plus],
+  ['projects', 'My projects', FolderClosed],
+  ['create', 'New content', Plus],
   ['packs', 'Pack store', ShoppingBag],
   ['planner', 'Planner', CalendarDays],
   ['media', 'Media', Images],
@@ -293,7 +297,7 @@ export function Workspace(x: WorkProps) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
-  // Old template links and the New design command open the same gallery.
+  // Old template links and the New content command open the same gallery.
   const section = view === 'templates' ? 'create' : view
   const modes = creationModes.filter(([key]) => visible(key))
   const selectedMode = modes.find(([v]) => v === section)
@@ -307,7 +311,11 @@ export function Workspace(x: WorkProps) {
     document.querySelector('.ss-body')?.scrollTo(0,0)
   }
   const activeView = creating ? 'create' : view
-  const title = activeView === 'trash' && rights.fr ? 'Corbeille' : navs.find(([v]) => v === activeView)?.[1]
+  function navLabel(key: string, english: string) {
+    if (!rights.fr) return english
+    return ({trash:'Corbeille', projects:'Mes projets', create:'Nouveau contenu'} as Record<string,string>)[key] || english
+  }
+  const title = navLabel(activeView,navs.find(([v]) => v === activeView)?.[1] || '')
   const visit = (v: View, tab = 'Workspace') => {
     D(false)
     S('')
@@ -345,7 +353,7 @@ export function Workspace(x: WorkProps) {
       onClick={() => (v === 'stock' ? online() : visit(v))}
     >
       <I size={18} />
-      {v === 'trash' && rights.fr ? 'Corbeille' : n}
+      {navLabel(v,n)}
     </button>
   )
 
@@ -443,7 +451,7 @@ export function Workspace(x: WorkProps) {
         onClick={() => S('Search studio')}
       >
         <Search size={16} />
-        <span>{portable ? 'Find tools and designs' : 'Search studio'}</span>
+        <span>{portable ? 'Find tools and projects' : 'Search studio'}</span>
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
@@ -475,14 +483,18 @@ export function Workspace(x: WorkProps) {
     switchWorkspace: canSwitch ? manage : undefined,
     addWorkspace: canCreate ? () => choose('create') : undefined,
     newBlank,
-    showSamples: prefs.samples,
     username: username.trim(),
     importFile: () => file.current?.click(),
   }
+  const scheduleView = (home: boolean) => canPlan && (
+    <Agenda lang={x.p.locale} home={home} showSamples={prefs.samples}
+      allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')}
+      schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
+  )
   const designHeader = (blank?:{label:string;open:()=>void}) => (
     <header className="new-head">
       <div className="new-title">
-        <h1>{rights.fr?'Nouveau design':'New design'}</h1>
+        <h1>{rights.fr?'Nouveau contenu':'New content'}</h1>
         <div className="sv-create-actions">
           {!writingMode && x.write && <button type="button" className="sb sv-write" title={rights.fr?'Rédiger':'Write'} onClick={x.write}>
             <FilePenLine/> {rights.fr?'Rédiger':'Write'}
@@ -500,7 +512,7 @@ export function Workspace(x: WorkProps) {
       ...createProject(), locale: org?.locale ?? 'en', name: 'Untitled video', format: 'story', platform: 'Other',
       pages: [blankPage(kits.data.brand ?? undefined)],
     }),
-  } : {label:rights.fr?'Design vierge':'Blank design', open:newBlank}
+  } : {label:rights.fr?'Canevas vierge':'Blank canvas', open:newBlank}
   return (
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
@@ -521,7 +533,7 @@ export function Workspace(x: WorkProps) {
               e.target.value = ''
             }}
           />
-          {view === 'home' && <Home {...common} />}
+          {view === 'home' && <Home {...common}>{scheduleView(true)}</Home>}
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
             header={designHeader} onMotion={features.video?x.newVideo:undefined}
@@ -533,9 +545,7 @@ export function Workspace(x: WorkProps) {
           {view==='info' && !composing && <InfoGallery choose={kind=>startBuilder('info',kind)} />}
           {view === 'videos' && <FilmStarters open={x.newVideo} defaultLocale={org?.locale} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
-          {view === 'planner' && canPlan && (
-            <Agenda lang={x.p.locale} allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
-          )}
+          {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}
           {(composing || view==='packs') && (
@@ -592,48 +602,8 @@ export function Workspace(x: WorkProps) {
               look={look}
             />
           )}
-          {view === 'help' && (
-            <>
-              <h1>Help & support</h1>
-              <h2 style={{ margin: '32px 0 12px' }}>Start with your content</h2>
-              <p>
-                Choose Write to draft a post. For a carousel, use Build from text and paste one idea per line, then check the pages before opening Design.
-              </p>
-              <div className="sx ws-help-actions">
-                <button className="sb dark" onClick={() => startBuilder('quick')}>Create a carousel</button>
-                <button className="sb" onClick={() => online()}>
-                  <Globe />
-                  Find free images
-                </button>
-              </div>
-              {[
-                'Search Sivora · Ctrl K',
-                'Online photos · Choose Free images under Resources. Select your sources before you search.',
-                'Offline photos and uploads · Open Media library, then On device.',
-                plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
-                canSwitch ? 'Organisations and clients · Choose Switch workspace above Home.' : 'Workspace name and storage · Select the workspace name above Home.',
-                'New design · ' + modes.map(mode=>mode[rights.fr?3:1]).join(' · '),
-                'Trash · In Projects, open the options for a saved design and choose Move to Trash. Choose Restore in Trash to return it to Projects on this device.',
-                'Write · Draft copy and organise the pages before styling them.',
-                'Design · Choose Templates to replace only the current page.',
-                canPlan ? 'Publish · Export, prepare a post or schedule delivery. Review upcoming items in Planner.' : 'Publish · Choose an export format for your design.',
-                'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
-                'Feather an image · Select the photo, choose Feather and drag from transparent to solid.',
-                ...(features.video ? ['Video captions · Open Video, choose Text, then Timed captions.'] : []),
-                'Save project · Ctrl S',
-                'Undo · Ctrl Z',
-                'Redo · Ctrl Shift Z',
-                'Edit text · Double-click the text on the canvas',
-                'Export · Open a design and choose Export',
-                'Online images · Review the source and credit before publishing',
-                ...(canPlan ? ['Scheduling · Keep the app open for automatic posting'] : []),
-              ].map((t) => (
-                <div className="srow" key={t}>
-                  {t}
-                </div>
-              ))}
-            </>
-          )}
+          {view === 'help' && <WorkspaceHelp go={visit} schedule={canPlan} modes={modes}
+            build={()=>startBuilder('quick')} images={()=>online()} fr={rights.fr}/>}
         </div>
       </div>
       {portable && (
@@ -643,14 +613,14 @@ export function Workspace(x: WorkProps) {
               key={id}
               className={'ws-to-' + id}
               aria-current={activeView === id ? 'page' : undefined}
-              aria-label={id === 'planner' ? 'Open planner' : label}
+              aria-label={id === 'planner' ? 'Open planner' : navLabel(id,label)}
               onClick={() => {
                 if (id === view) document.querySelector('.ss-body')?.scrollTo(0, 0)
                 else visit(id)
               }}
             >
               <Icon aria-hidden="true" />
-              {label}
+              {navLabel(id,label)}
             </button>
           ))}
         </nav>
@@ -721,6 +691,8 @@ function Tabs({
 }
 function Projects({
   accountStatus,
+  modes,
+  stockSearch,
   previewOf,
   projects,
   workspace,
@@ -735,7 +707,8 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus'> & {
+}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus' | 'stockSearch'> & {
+  modes: Modes
   projects: Summary[]
   importFile: () => void
   stars: string[]
@@ -746,6 +719,7 @@ function Projects({
   trash: (id: string) => void
 }) {
   const {fr, can} = usePolicy()
+  const { saved, toggle: bookmark } = useSaved(workspace, notify)
   const [folders, save] = useStored<Folder[]>(workspace + '.folders', initialFolders)
   const [tab, T] = useState('All projects'),
     [folder, F] = useState(''),
@@ -813,11 +787,11 @@ function Projects({
     N('')
     ask(false)
   }
-  const openDoc = (v: Summary) => {
+  const openDoc = (v: Summary, duplicate = false) => {
     if (!v.updated) start(v.id)
     else
-      request<Project>('/' + v.id)
-        .then(open)
+      request<Project>('/' + encodeURIComponent(v.id))
+        .then(doc => open(duplicate ? copyDoc(doc) : doc))
         .catch((e) => notify(e.message))
   }
   const pending = ordered.filter((v) => !dims[key(v)])
@@ -892,19 +866,23 @@ function Projects({
   return (
     <div className="ws-project">
       <div className="sx">
-        <h1>Projects</h1>
+        <h1>{fr ? 'Mes projets' : 'My projects'}</h1>
         <span className="spacer" />
+        <button className="sb" title={fr?'Importer':'Import'} onClick={importFile}>
+          <Upload size={17} />{fr?'Importer':'Import'}
+        </button>
         <button className="sb" onClick={() => M('New folder')}>
           <FolderPlus size={17} />
           New folder
         </button>
         <button className="sb dark" onClick={() => go('create')}>
           <Plus size={17} />
-          New design
+          {fr?'Nouveau contenu':'New content'}
         </button>
       </div>
+      <ModeLinks modes={modes} fr={fr} go={go} stock={()=>stockSearch()} />
       <Tabs
-        tabs={['All projects', 'My designs', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
+        tabs={['All projects', 'My content', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
         value={tab}
         select={(t) => reset(t)}
       />
@@ -912,11 +890,11 @@ function Projects({
         <SharedReviews email={accountStatus.email} fr={fr}/>}
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
-          <h2>Open a shared design</h2>
+          <h2>Open a shared project</h2>
           <p>Import a Sivora backup (.ewstudio) or an editable JSON file as a new copy.</p>
           <button className="sb" onClick={importFile}>
             <Upload size={16} />
-            Import design
+            Import project
           </button>
         </div>
       ) : (
@@ -926,7 +904,8 @@ function Projects({
               <Search size={17} />
               <input
                 type="search"
-                placeholder="Search folders and designs"
+                aria-label="Search folders and projects"
+                placeholder="Search folders and projects"
                 value={query}
                 onChange={(e) => {
                   Q(e.target.value)
@@ -951,7 +930,7 @@ function Projects({
               ))}
             </select>
             <select
-              aria-label="Sort designs"
+              aria-label="Sort projects"
               value={sort}
               onChange={(e) => {
                 S(e.target.value)
@@ -999,7 +978,7 @@ function Projects({
                           <strong>{f.name}</strong>
                           <small>
                             {total || !examples
-                              ? total + ' design' + (total === 1 ? '' : 's')
+                              ? total + ' project' + (total === 1 ? '' : 's')
                               : examples + ' example' + (examples === 1 ? '' : 's')}
                           </small>
                         </span>
@@ -1028,7 +1007,7 @@ function Projects({
                 <ChevronLeft />
               </button>
             )}
-            <h2>{root?.name || (tab === 'All projects' ? 'Recent designs' : tab)}</h2>
+            <h2>{root?.name || (tab === 'All projects' ? 'Recent projects' : tab)}</h2>
             <span className="spacer" />
             <button type="button" className="sx ws-view-trash" onClick={() => go('trash')}
               aria-label={fr ? 'Voir la corbeille' : 'View Trash'}>
@@ -1083,23 +1062,24 @@ function Projects({
                 {indexing
                   ? 'Checking project formats…'
                   : query || format !== 'All formats'
-                    ? 'No matching designs.'
+                    ? 'No matching projects.'
                     : root
-                      ? 'Choose a design’s options to move it into this folder.'
+                      ? 'Choose a project’s options to move it into this folder.'
                       : tab === 'Favourites'
-                        ? 'Choose a design’s options and select Add to favourites.'
-                        : 'Open a template or import a design.'}
+                        ? 'Choose a project’s options and select Add to favourites.'
+                        : 'Open a template or import a project.'}
               </p>
-              <button className="sb" onClick={importFile}>
-                <Upload size={16} />
-                Import design
-              </button>
+              {!indexing && (query || format !== 'All formats' ?
+                <button className="sb" onClick={()=>reset(tab,folder)}>{fr?'Effacer les filtres':'Clear filters'}</button> :
+                root || tab==='Favourites' ?
+                <button className="sb" onClick={()=>reset('All projects')}>{fr?'Tous les projets':'Browse projects'}</button> :
+                <button className="sb" onClick={importFile}><Upload size={16}/>Import project</button>)}
             </div>
           )}
           {rows.length > 0 && (
             <div className="sx ws-pages">
               <small>
-                {num * 5 + 1}–{num * 5 + current.length} of {rows.length} designs
+                {num * 5 + 1}–{num * 5 + current.length} of {rows.length} projects
               </small>
               <span className="spacer" />
               <button
@@ -1135,9 +1115,9 @@ function Projects({
             <div className="ws-modal">
               <p>
                 {edit
-                  ? 'Remove this folder? All designs will be kept.'
+                  ? 'Remove this folder? All projects will be kept.'
                   : fr ? 'Placer cette création dans la corbeille ? Vous pourrez la restaurer. Les publications planifiées restent inchangées.'
-                    : 'Move this design to Trash? You can restore it later. Scheduled posts are unchanged.'}
+                    : 'Move this project to Trash? You can restore it later. Scheduled posts are unchanged.'}
               </p>
               <button
                 className="sb dark"
@@ -1156,7 +1136,16 @@ function Projects({
           ) : targetProject ? (
             <div className="ws-modal">
               <button className="sb dark" onClick={() => openDoc(targetProject)}>
-                {targetProject.updated ? 'Open design' : 'Use this example'}
+                {targetProject.updated ? 'Open project' : 'Use this example'}
+              </button>
+              {targetProject.updated && can('projects.write') && (
+                <button className="sb" onClick={() => openDoc(targetProject, true)}>
+                  <Copy size={16}/>{fr ? 'Dupliquer le projet' : 'Duplicate project'}
+                </button>
+              )}
+              <button className="sb" onClick={() => {bookmark(target); close()}}>
+                <Bookmark size={16} fill={saved.includes(target) ? 'currentColor' : 'none'} />
+                {saved.includes(target) ? 'Remove from saved' : 'Save as template'}
               </button>
               {targetProject.updated && (
                 <button
@@ -1383,9 +1372,9 @@ function Settings({
             <hr />
             <h2>Workspace tools</h2>
             {row(
-              'Designs and folders',
+              fr ? 'Contenus et dossiers' : 'Content and folders',
               <button className="sb" onClick={() => x.go('projects')}>
-                <FolderClosed /> Projects
+                <FolderClosed /> {fr?'Mes projets':'My projects'}
               </button>,
             )}
             {row(
@@ -1420,13 +1409,13 @@ function Settings({
             </div>
             <p>
               {features.teams && status.signedIn && status.projectSync
-                ? 'Projects sync only when you enable Sync project under the design title. Original media transfers are separate.'
+                ? 'Projects sync only when you enable Sync project under the project title. Original media transfers are separate.'
                 : native || localGoogle
                   ? features.drive && status.localProfile
                     ? 'Projects and media stay here unless you choose a Google Drive transfer.'
                     : 'Projects and media stay on this device.'
                   : 'Projects stay on this server. Your media library stays in this browser. Preferences stay here unless you sync them.'}{' '}
-              Renaming your workspace keeps your designs in place and leaves your profile unchanged.
+              Renaming your workspace keeps your projects in place and leaves your profile unchanged.
             </p>
             <button className="sb" onClick={() => T('Account')}>
               <UserRound /> {profileLabel}
@@ -1531,7 +1520,7 @@ function Settings({
             </select>,
           )}
           {row(
-            'Show example projects and sidebar favourites',
+            'Show example projects and planner posts',
             <input
               aria-label="Show examples"
               type="checkbox"
@@ -1558,7 +1547,7 @@ function Settings({
             <button className="sb" onClick={connections}>{fr ? 'Comptes associés' : 'Connected accounts'}</button>,
           )}
           {currentRights.can('jobs.write') && row(
-            'Connect channels and schedule the current design',
+            'Connect accounts and schedule a post',
             <button className="sb" onClick={x.schedule}>
               Publishing options
             </button>,

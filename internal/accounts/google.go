@@ -142,7 +142,7 @@ func (s *service) googleAPI(w http.ResponseWriter, r *http.Request, reply func(a
 			reply(nil, errGoogleDrive)
 			return
 		}
-		reply(map[string]string{"accessToken": d.token, "subject": d.subject}, nil)
+		reply(map[string]any{"accessToken": d.token, "subject": d.subject, "googleOnly": s.googleOnly()}, nil)
 	default:
 		fail(404, "Unknown account route.")
 	}

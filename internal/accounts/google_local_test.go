@@ -71,6 +71,7 @@ func TestGoogleLocalBoundary(t *testing.T) {
 type localTestGoogle struct {
 	t         *testing.T
 	challenge string
+	scope     string
 	calls     int
 }
 
@@ -86,7 +87,7 @@ func (m *localTestGoogle) RoundTrip(r *http.Request) (*http.Response, error) {
 		if base64.RawURLEncoding.EncodeToString(hash[:]) != m.challenge {
 			m.t.Fatal("missing local PKCE binding")
 		}
-		payload = map[string]any{"token_type": "Bearer", "access_token": gTestToken, "expires_in": 3600, "scope": "openid email"}
+		payload = map[string]any{"token_type": "Bearer", "access_token": gTestToken, "expires_in": 3600, "scope": m.scope}
 	case googleUserInfo:
 		if r.Method != "GET" || r.Header.Get("Authorization") != "Bearer "+gTestToken {
 			m.t.Fatal("missing access token")
@@ -108,7 +109,7 @@ func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {
 	if err := ConfigureGoogleLocalTest(f.s, gTestID, gTestSecret, GoogleLocalCallback, GoogleLocalListen); err != nil {
 		t.Fatal(err)
 	}
-	mock := &localTestGoogle{t: t}
+	mock := &localTestGoogle{t: t, scope: "openid email"}
 	f.s.google.client.Transport = mock
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Host = GoogleLocalListen
@@ -190,6 +191,25 @@ func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {
 	}
 	if call("billing", "", 200)["googleOnly"] != true || call("account/google/status", "", 200)["drive"] != false {
 		t.Fatal("incorrect Google state")
+	}
+	start = call("account/google/start", `{"mode":"drive"}`, 200)
+	u, err = url.Parse(start["url"].(string))
+	mock.scope = "openid email " + googleDriveFile
+	if err != nil || u.Query().Get("scope") != mock.scope {
+		t.Fatal("wrong separate Drive scope")
+	}
+	mock.challenge = u.Query().Get("code_challenge")
+	match = regexp.MustCompile(`<code>([0-9]{8})</code>`).FindStringSubmatch(callback(GoogleLocalListen, 200))
+	if len(match) != 2 {
+		t.Fatal("missing Drive completion")
+	}
+	call("account/google/finish", `{"code":"`+match[1]+`"}`, 200)
+	if call("account/google/status", "", 200)["drive"] != true {
+		t.Fatal("missing separate grant")
+	}
+	call("account/google/disconnect", "{}", 200)
+	if call("account/google/status", "", 200)["drive"] != false {
+		t.Fatal("grant was not cleared")
 	}
 	call("billing/activate", `{"key":"fixture"}`, 403)
 	call("billing/deactivate", "{}", 403)

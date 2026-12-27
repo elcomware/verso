@@ -160,3 +160,28 @@ func TestDrivePartsAreBoundedAndSequential(t *testing.T) {
 		t.Fatal("accepted oversized file")
 	}
 }
+
+func TestLocalWebPersonalDriveSurvivesTrialRestart(t *testing.T) {
+	const trial = "http://127.0.0.1:7892"
+	grant := result{GoogleOnly: true, GoogleSubject: "first-verified-identity"}
+	native := profileID(grant.GoogleSubject)
+	a := workspace{session: session{AccountID: strings.Repeat("a", 32)}}
+	check := func(origin string, v result, wantOwner, wantSpace string) {
+		t.Helper()
+		if owner, space := a.driveIDs(origin, v); owner != wantOwner || space != wantSpace {
+			t.Fatal("incorrect Drive ownership boundary")
+		}
+	}
+	check(trial, grant, native, native)
+	a.AccountID = strings.Repeat("b", 32)
+	check(trial, grant, native, native)
+	other := result{GoogleOnly: true, GoogleSubject: "second-verified-identity"}
+	if profileID(other.GoogleSubject) == native {
+		t.Fatal("different identities share a profile")
+	}
+	check(trial, other, profileID(other.GoogleSubject), profileID(other.GoogleSubject))
+	check(trial, result{GoogleSubject: grant.GoogleSubject}, a.AccountID, a.AccountID)
+	check("https://accounts.example.test", grant, a.AccountID, a.AccountID)
+	a.organisation = &projectsync.Organisation{ID: strings.Repeat("c", 32)}
+	check(trial, grant, a.AccountID, a.organisation.ID)
+}

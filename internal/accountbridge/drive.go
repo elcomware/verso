@@ -45,11 +45,24 @@ func (b *bridge) driveClient(ctx context.Context) (*drive.Client, int) {
 	if status != 200 {
 		return nil, status
 	}
-	c, err := drive.New(v.DriveToken, v.GoogleSubject, a.AccountID, a.workspaceID(), name)
+	owner, space := a.driveIDs(b.remote.origin, v)
+	c, err := drive.New(v.DriveToken, v.GoogleSubject, owner, space, name)
 	if err != nil {
 		return nil, 403
 	}
 	return c, 200
+}
+
+// The disposable Google-only test service issues new Studio account IDs
+// on every run. Use the installed profile's personal Drive namespace only
+// after the live owner and separate Drive grant checks above. An organisation
+// or a regular hosted account always retains its own Studio identifiers.
+func (a *workspace) driveIDs(origin string, grant result) (string, string) {
+	if a.organisation == nil && origin == "http://127.0.0.1:7892" && grant.GoogleOnly && grant.GoogleSubject != "" {
+		id := profileID(grant.GoogleSubject)
+		return id, id
+	}
+	return a.AccountID, a.workspaceID()
 }
 
 func driveReply(w http.ResponseWriter, value any, err error) {

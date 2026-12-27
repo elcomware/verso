@@ -36,6 +36,7 @@ import { DeliveryApproval, type Approval } from '../DeliveryApproval'
 import { PlannerReview } from '../PlannerReview'
 import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
+import { StudioHelp } from './StudioHelp'
 import { usePolicy } from '../Policy'
 import { ArticlesButton } from './Articles'
 import { ReviewInbox } from './ReviewInbox'
@@ -1033,24 +1034,47 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
       }}/>}
       {settings && scheduling && (
         <Dialog title="Publishing settings" close={() => setSettings(false)}>
-          <button type="button" className="sb" onClick={()=>{setSettings(false);showIdentities(true)}}>
-            {lang==='fr'?'Comptes associés':'Connected accounts'}
-          </button>
-          <p>
-            Automatic posts need a connected account and your approval. Keep Social Studio or its server
-            running at the scheduled time. Other channels use reminders.
-          </p>
+          <div className="ag-summary">
+            <button type="button" className="sb" onClick={()=>{setSettings(false);showIdentities(true)}}>
+              {lang==='fr'?'Comptes associés':'Connected accounts'}
+            </button>
+            <StudioHelp
+              fr={lang === 'fr'}
+              title={lang === 'fr' ? 'Rappels et publication automatique' : 'Reminders and automatic posting'}
+              icon={Bell}
+              tone="blue"
+            >
+              {lang === 'fr'
+                ? 'Un rappel vous indique quand publier dans l’application du réseau. Confirmez ensuite la publication dans le calendrier. Seuls les comptes associés et autorisés peuvent publier automatiquement avec votre accord.'
+                : 'A reminder tells you when to post in the social app. Afterwards, mark the post as published in the planner. Only authorised connected accounts can post automatically with your approval.'}
+            </StudioHelp>
+          </div>
+          {!!channels.length && (
+            <p>
+              {allowAutomatic && channels.some((c) => c.connected)
+                ? lang === 'fr'
+                  ? 'Pour les envois automatiques, laissez Social Studio ou son serveur en marche.'
+                  : 'Keep Social Studio or its server running for automatic posts.'
+                : lang === 'fr'
+                  ? 'Rappels uniquement. Vous publiez dans l’application du réseau.'
+                  : 'Reminders only. You publish in the social app.'}
+            </p>
+          )}
           {channels.length ? (
             channels.map((c) => (
               <div className="srow" key={c.id}>
                 <Network id={channelCodes[c.id] || c.id} />
                 <b>{c.name}</b>
                 <span className="spacer" />
-                <small>{c.connected ? c.account || 'Connected' : 'Manual handoff'}</small>
+                <small>
+                  {c.connected
+                    ? c.account || (lang === 'fr' ? 'Associé' : 'Connected')
+                    : lang === 'fr' ? 'Envoi manuel' : 'Manual handoff'}
+                </small>
               </div>
             ))
           ) : (
-            <p>Channel details are unavailable.</p>
+            <p>{lang === 'fr' ? 'Détails des réseaux indisponibles.' : 'Channel details are unavailable.'}</p>
           )}
           <div className="ag-actions">
             <button

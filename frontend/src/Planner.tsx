@@ -36,6 +36,7 @@ import { saveBlob, studioFetch, organisationZone } from './platform'
 import { id as newId, type Locale } from './model'
 import { channelFor, type PostCaptions } from './postCopy'
 import { WritingCount } from './pro/PostCopy'
+import { StudioHelp } from './pro/StudioHelp'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'
@@ -719,15 +720,36 @@ export default function Planner({
         {showQueue ? (
           <section className="ep-queue">
             <div className="ep-queue-header">
-              <h3>All deliveries</h3>
+              <div className="sp-accounts">
+                <h3>{fr ? 'Tous les envois' : 'All deliveries'}</h3>
+                <StudioHelp
+                  fr={fr}
+                  title={fr ? 'Finaliser une publication manuelle' : 'How to finish a manual post'}
+                  icon={Send}
+                  tone="blue"
+                  footer={fr
+                    ? 'Une confirmation manuelle ne vérifie pas la publication sur le réseau.'
+                    : 'Manual confirmation does not verify the post with the network.'}
+                >
+                  {fr
+                    ? 'À l’heure du rappel, téléchargez le visuel et la légende. Vérifiez le compte et le public dans l’application du réseau, puis publiez. Revenez ensuite confirmer la publication dans cette file.'
+                    : 'When the reminder is due, download the image and caption. Check the account and audience in the social app, publish there, then return to this queue to confirm.'}
+                </StudioHelp>
+              </div>
               <button type="button" className="ep-plain" disabled={busy} onClick={loadQueue}>
                 <RefreshCw size={14} />
                 Refresh
               </button>
             </div>
             <p className="ep-note">
-              Times in {zone}. Keep the host running for automatic posts. Download manual posts and share
-              them yourself.
+              {fr ? 'Heures affichées en' : 'Times in'} {zone}.{' '}
+              {queue?.some((item) => item.auto && ['awaiting', 'queued', 'sending'].includes(item.status))
+                ? fr
+                  ? 'Pour les envois automatiques, laissez l’application ou le serveur en marche.'
+                  : 'Keep the app or server running for automatic posts.'
+                : fr
+                  ? 'Pour un rappel, publiez dans l’application du réseau.'
+                  : 'For reminders, publish in the social app.'}
             </p>
             {queueError && (
               <p className="ep-error" role="alert">
@@ -1135,11 +1157,13 @@ export default function Planner({
                   )}
                   {!!channels.length && (
                     <p className="ep-note">
-                      {channels.some((c) => c.connected)
-                        ? !allowAutomatic
-                          ? 'Green dots mark connected accounts. Free includes manual handoff.'
-                          : 'Green dots mark connected accounts. Approve automatic posting below or share manually.'
-                        : 'Manual handoff only. Configure an account on the host to publish automatically.'}
+                      {!channels.some((c) => c.connected) || !allowAutomatic
+                        ? fr
+                          ? 'Publication manuelle uniquement. Terminez dans l’application du réseau.'
+                          : 'Manual handoff only. Finish posting in the social app.'
+                        : fr
+                          ? 'Les points verts indiquent les comptes associés. Validez chaque envoi automatique.'
+                          : 'Green dots mark connected accounts. Approve each automatic post.'}
                     </p>
                   )}
                 </fieldset>
@@ -1183,7 +1207,21 @@ export default function Planner({
                   </p>
                 )}
                 <div className="ep-timing">
-                  <span>Delivery</span>
+                  <div className="sp-accounts">
+                    <b>{fr ? 'Envoi' : 'Delivery'}</b>
+                    <StudioHelp
+                      fr={fr}
+                      title={fr ? 'Programmer une publication' : 'How scheduling works'}
+                      icon={CalendarClock}
+                      footer={fr
+                        ? 'Pour une série, validez chaque date pour chaque compte.'
+                        : 'For repeat posts, approve each date for each account.'}
+                    >
+                      {fr
+                        ? 'Choisissez une date, une heure et un fuseau horaire. Pour un profil manuel, cette heure fixe le rappel. Pour publier automatiquement, il faut un compte associé autorisé, une offre compatible et votre accord.'
+                        : 'Choose a date, time and time zone. For a manual profile, this sets a reminder. Automatic posting requires an authorised account, an eligible plan and your approval.'}
+                    </StudioHelp>
+                  </div>
                   <div className="ep-segment">
                     <button
                       type="button"
@@ -1387,8 +1425,16 @@ export default function Planner({
                       </label>
                     ))}
                     <p className="ep-note">
-                      Keep this app or its server running at delivery time. Unchecked accounts get a manual
-                      handoff.
+                      {fr
+                        ? 'Laissez l’application ou le serveur en marche à l’heure prévue.'
+                        : 'Keep this app or its server running at delivery time.'}{' '}
+                      {connected.some((c) => c.network)
+                        ? fr
+                          ? 'Pour un rappel, sélectionnez un profil manuel.'
+                          : 'For a reminder, select a manual profile.'
+                        : fr
+                          ? 'Les comptes non cochés reçoivent un rappel.'
+                          : 'Unchecked accounts get a manual handoff.'}
                     </p>
                   </fieldset>
                 )}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import bluesky from './pro/marks/bluesky.svg?inline'
 import { Network } from './pro/UI'
+import { StudioHelp } from './pro/StudioHelp'
 import { studioFetch } from './platform'
 import { usePolicy } from './Policy'
 import './connectedAccounts.css'
@@ -299,7 +300,24 @@ export function ConnectedAccounts({
                   </p>
                 )}
                 <div className="sc-title">
-                  <h3>{t('Manual profiles', 'Profils manuels')}</h3>
+                  <div className="sc-title">
+                    <h3>{t('Manual profiles', 'Profils manuels')}</h3>
+                    <StudioHelp
+                      fr={fr}
+                      title={t('How manual profiles work', 'Utiliser les profils manuels')}
+                      icon={Link2}
+                      tone="blue"
+                      footer={t(
+                        'Profiles and reminders stay in this workspace.',
+                        'Les profils et les rappels restent dans cet espace.',
+                      )}
+                    >
+                      {t(
+                        'Save a public handle for each account you manage. Choose the right profile when scheduling a reminder. When it is due, check the account in the social app before you share the post.',
+                        'Enregistrez l’identifiant public de chaque compte que vous gérez. Choisissez le bon profil pour chaque rappel. À l’heure prévue, vérifiez le compte dans l’application du réseau avant de publier.',
+                      )}
+                    </StudioHelp>
+                  </div>
                   {manage && !add && (
                     <button
                       type="button"
@@ -316,12 +334,13 @@ export function ConnectedAccounts({
                     </button>
                   )}
                 </div>
-                <p>
+                <div className="sc-callout">
+                  <HardDrive size={17} />
                   {t(
-                    'Save the exact destination for reminders. You still choose the account and complete each post in the network’s app.',
-                    'Enregistrez la destination des rappels. Sélectionnez le compte et terminez chaque publication dans l’application du réseau.',
+                    'A manual profile grants no access to the network. You publish in the social app.',
+                    'Un profil manuel ne donne aucun accès au réseau. Vous publiez dans son application.',
                   )}
-                </p>
+                </div>
                 {add && (
                   <form onSubmit={store}>
                     <fieldset disabled={busy}>
@@ -437,13 +456,6 @@ export function ConnectedAccounts({
                     )}
                   </p>
                 )}
-                <div className="sc-callout">
-                  <HardDrive size={17} />
-                  {t(
-                    'Adding a profile grants no access to the social network. Profiles and reminders stay in this workspace.',
-                    'Ajouter un profil n’accorde aucun accès au réseau. Profils et rappels restent dans cet espace.',
-                  )}
-                </div>
               </>
             )}
           </div>

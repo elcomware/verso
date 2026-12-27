@@ -203,7 +203,16 @@ try {
   // Opt-in is per draft. A reconnection schedules changed content, while
   // manual backup can save a new version immediately. It never replaces one.
   const backups = page.locator('.drive-backups')
+  const helpTitle = 'How Drive backups work'
+  await click(helpTitle, backups)
+  const help = backups.getByRole('dialog', { name: helpTitle })
+  await help.waitFor()
+  assert.match(await help.innerText(), /15 minutes/)
+  assert.match(await help.innerText(), /creates a new project/)
+  await click('Close help', help)
+  assert.equal(await button('Automatic draft backups · 0', backups).getAttribute('aria-expanded'), 'false')
   await click('Automatic draft backups · 0', backups)
+  await backups.getByText(/Audio and video originals stay here/).waitFor()
   await backups.getByLabel('Choose a draft').selectOption(source.id)
   assert.equal(blobs.size, 3)
   await click('Enable backup', backups)
@@ -252,6 +261,8 @@ try {
   await page.reload()
   await click('Compte', page.locator('.ws-settings'))
   await button('Sauvegardes automatiques · 0', backups).waitFor()
+  await click('Comment fonctionnent les sauvegardes Drive ?', backups)
+  await click('Fermer l’aide', backups)
   await click('Ouvrir Google Drive')
   await folder.filter({ hasText: 'Lomé' }).waitFor()
   await folder.filter({ hasText: monthFolder.name }).click()

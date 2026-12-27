@@ -67,6 +67,11 @@ try {
   await click('Where will marks appear?')
   const pop = page.getByRole('dialog',{name:'Where will marks appear?'})
   await pop.waitFor()
+  assert.ok(await pop.evaluate(el => {
+    const { top, bottom } = el.getBoundingClientRect()
+    const last = el.lastElementChild.getBoundingClientRect()
+    return top >= 0 && bottom <= innerHeight && bottom - last.bottom < 5
+  }), 'Short help panels fit their content and stay inside the viewport')
   await shot('help')
   await page.keyboard.press('Escape')
   await pop.waitFor({state:'hidden'})

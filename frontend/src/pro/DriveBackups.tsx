@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { History } from 'lucide-react'
+import { StudioHelp } from './StudioHelp'
 import { localNamespace, studioFetch } from '../platform'
 import { request } from '../project'
 import type { Project, Summary } from '../model'
@@ -236,27 +238,46 @@ export function DriveBackups({
   if (!connected && !items.length) return null
   return (
     <div className="drive-backups">
-      <button
-        type="button"
-        className="sb"
-        aria-expanded={expanded}
-        onClick={() => {
-          open(!expanded)
-          if (!expanded)
-            void act(async () => {
-              await save()
-              show((await request<Summary[]>('')) || [])
-            })
-        }}
-      >
-        {t('Automatic draft backups', 'Sauvegardes automatiques')} · {items.length}
-      </button>
+      <div className="sx">
+        <button
+          type="button"
+          className="sb"
+          style={{ flexShrink: 1, minWidth: 0 }}
+          aria-expanded={expanded}
+          onClick={() => {
+            open(!expanded)
+            if (!expanded)
+              void act(async () => {
+                await save()
+                show((await request<Summary[]>('')) || [])
+              })
+          }}
+        >
+          {t('Automatic draft backups', 'Sauvegardes automatiques')} · {items.length}
+        </button>
+        <StudioHelp fr={fr} icon={History} tone="blue"
+          title={t('How Drive backups work', 'Comment fonctionnent les sauvegardes Drive ?')}
+          footer={t(
+            'Stopping a backup keeps existing copies in Drive.',
+            'L’arrêt de la sauvegarde conserve les copies déjà présentes dans Drive.',
+          )}>
+          {t(
+            'Studio saves a new version of each changed draft at most once every 15 minutes while online. Choose Back up now to save changes sooner.',
+            'En ligne, Studio sauvegarde chaque projet modifié au plus une fois toutes les 15 minutes. Choisissez « Sauvegarder maintenant » pour enregistrer les changements plus tôt.',
+          )}
+          <br /><br />
+          {t(
+            'On another device, open Google Drive in this workspace, find the dated folder and choose Restore. This creates a new project. Later edits stay separate.',
+            'Sur un autre appareil, ouvrez Google Drive dans cet espace, retrouvez le dossier daté et choisissez « Restaurer ». Vous obtenez un nouveau projet. Les modifications ultérieures restent indépendantes.',
+          )}
+        </StudioHelp>
+      </div>
       {expanded && (
         <>
           <p>
             {t(
-              'Save selected drafts, review comments and embedded images in dated Drive folders while Studio is open. New versions use more space, at most once every 15 minutes per changed draft. Audio and video originals stay here.',
-              'Sauvegardez les projets sélectionnés, leurs commentaires et leurs images dans des dossiers Drive datés quand Studio est ouvert. Chaque version prend de la place, au plus une par projet modifié toutes les 15 minutes. Les originaux audio et vidéo restent ici.',
+              'While Studio is open, Drive backs up selected drafts, review comments and embedded images. Each version uses storage. Audio and video originals stay here.',
+              'Quand Studio est ouvert, Drive sauvegarde les projets choisis, les commentaires et les images intégrées. Chaque version occupe de l’espace. Les originaux audio et vidéo restent ici.',
             )}
           </p>
           {connected && (

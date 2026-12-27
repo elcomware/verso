@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, RefreshCw } from 'lucide-react'
 import { localNamespace, studioFetch } from '../platform'
+import { StudioHelp } from './StudioHelp'
 import './preferenceSync.css'
 
 type Settings = {
@@ -183,10 +184,28 @@ export function PreferenceSync({ workspace, prefs, username, fr, apply }: Props)
   return (
     <section className="preference-sync" aria-busy={busy}>
       <div>
-        <h3>
-          <Cloud size={17} />
-          {t('Across my devices', 'Sur mes appareils')}
-        </h3>
+        <div className="sx">
+          <h3>
+            <Cloud size={17} />
+            {t('Across my devices', 'Sur mes appareils')}
+          </h3>
+          <StudioHelp fr={fr} icon={Cloud} tone="blue"
+            title={t('Which preferences sync?', 'Quelles préférences sont synchronisées ?')}
+            footer={t(
+              'Your avatar and app appearance stay on this device. Drive backups are separate.',
+              'Votre avatar et l’apparence de l’application restent sur cet appareil. Les sauvegardes Drive sont indépendantes.',
+            )}>
+            {t(
+              'Sync preferences saves your display name, layout, sort order, date language, time zone, example visibility and trash confirmation to your Studio account.',
+              'La synchronisation enregistre dans votre compte Studio le nom affiché, la disposition, le tri, la langue des dates, le fuseau horaire, l’affichage des exemples et la confirmation de mise à la corbeille.',
+            )}
+            <br /><br />
+            {t(
+              'On another device, open this workspace and choose Sync preferences. If the settings differ, compare the two versions and choose which to keep.',
+              'Sur un autre appareil, ouvrez cet espace et choisissez « Synchroniser les préférences ». Si les réglages diffèrent, comparez les deux versions et choisissez celle à conserver.',
+            )}
+          </StudioHelp>
+        </div>
         <button className="sb" disabled={busy} onClick={() => void sync('check')}>
           <RefreshCw size={16} />
           {t('Sync preferences', 'Synchroniser les préférences')}
@@ -194,8 +213,8 @@ export function PreferenceSync({ workspace, prefs, username, fr, apply }: Props)
       </div>
       <p>
         {t(
-          'Sync your display name and these project settings for this workspace only. Your avatar, projects, media and scheduled posts stay separate.',
-          'Synchronisez votre nom affiché et ces réglages pour cet espace uniquement. Avatar, projets, médias et publications programmées restent séparés.',
+          'Sync your display name and project preferences for this workspace only. Projects, media and scheduled posts stay separate.',
+          'Synchronisez le nom affiché et les préférences de cet espace uniquement. Projets, médias et publications programmées restent séparés.',
         )}
       </p>
       {remote && (

@@ -17,7 +17,7 @@ body button.studio-help-trigger.studio-help-trigger, body dialog.studio-help-pan
 body button.studio-help-trigger:hover,body dialog.studio-help-panel button:focus-visible {outline:2px solid var(--help-tone);outline-offset:1px}
 body dialog.studio-help-panel {
   box-sizing:border-box; background:var(--help-bg); color:var(--help-ink); padding:0; border:1px solid var(--help-line);
-  margin:auto; position:fixed; inset:0; width:min(410px,92vw); max-height:85dvh; height:auto; overflow:auto;
+  margin:auto; position:fixed; inset:0; width:min(410px,92vw); max-height:85dvh; height:fit-content; overflow:auto;
   border-radius:17px; text-align:left; font:400 14px/1.55 Inter,system-ui,sans-serif; box-shadow:0 22px 58px #0c141c33;
   white-space:normal; letter-spacing:normal; text-transform:none;
 }

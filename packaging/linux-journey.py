@@ -78,6 +78,16 @@ def compare_art(label, screen, bounds, export):
 
 def artwork(views, export):
     screen, preview = views
+    # Default Free build, fresh profile. The dark fixture has no other
+    # bright elements here. Check both the logo and the name on the plate.
+    badge = export.crop((800, 1260, 1060, 1340)).convert("L").point(lambda v: 255 if v > 190 else 0)
+    if badge.histogram()[255] < 6000:
+        raise ValueError("Missing Social Studio export watermark")
+    left, top, right, bottom = badge.getbbox()
+    logo = badge.crop((left + 9, top + 8, left + 46, bottom - 8))
+    name = badge.crop((left + 57, top + 10, right - 10, bottom - 10))
+    if logo.histogram()[0] < 400 or name.histogram()[0] < 400:
+        raise ValueError("Missing logo or name in the export watermark")
     # Compact layout at 820x530, 100% X11 scaling, default dark post. Check
     # the four boundaries separately so a clipped artboard cannot pass even
     # if the crop mostly shows a correctly coloured background.
@@ -161,9 +171,12 @@ class Studio:
         self.size(1380, 900)
         self.shot("desktop")
         before = self.geometry()
-        x("mousemove", "--window", self.win, 550, 21, "mousedown", 1, "sleep", ".3",
-          "mousemove_relative", 15, 12, "sleep", ".25",
-          "mousemove_relative", 36, 22, "sleep", ".25", "mouseup", 1)
+        # Let WebKit see the pointer enter the title strip before pressing.
+        # The window manager needs motion events after GTK starts the drag.
+        x("mousemove", "--window", self.win, 550, 21, "sleep", ".25", "mousedown", 1, "sleep", ".3")
+        for _ in range(6):
+            x("mousemove_relative", 10, 4, "sleep", ".10")
+        x("mouseup", 1)
         until("Title drag did not move window", lambda: self.geometry()[:2] != before[:2])
         after = self.geometry()
         print("Drag", before, "->", after)
@@ -227,7 +240,7 @@ class Studio:
             self.click(668, 21)
         sleep(.6)
         self.shot("export-" + ("return" if keyboard else project(self.db)[3]))
-        self.click(405, 411)
+        self.click(405, 451)  # Save PNG below the watermark options.
         choice = until("No GTK picker", lambda: search("^Save a File$"), 25)[0]
         x("windowactivate", "--sync", choice)
         sleep(.7)

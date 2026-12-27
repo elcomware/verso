@@ -75,6 +75,10 @@ import './pro/titlebar.css'
 import { installDisplayMode } from './pro/DisplayMode'
 import './pro/displayMode.css'
 import './editor/commandBar.css'
+import './pro/sivora.css'
+import './editor/workflow.css'
+import './editor/studio.css'
+import { Manuscript, Publication } from './editor/ProjectFlow'
 
 installDisplayMode()
 
@@ -94,6 +98,8 @@ const routes: View[] = [
   'info',
   'packs',
   'canvas',
+  'write',
+  'publish',
   'motion',
   'create',
   'diagrams',
@@ -136,7 +142,7 @@ function Studio() {
   const [welcome, showWelcome] = useState(!location.hash && !new URLSearchParams(location.search).has('start'))
   // Mount project tools (including autosave and keyboard commands) only after
   // the account has been identified and the server has granted editor access.
-  if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
+  if (!access.loaded) return <div className="boot">Opening Sivora…</div>
   const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
   // An unconfigured desktop still has a local profile. Web landing pages,
   // explicit editor links and a restored client continue to open directly.
@@ -209,7 +215,7 @@ function EditorStudio({ access, can }: {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
     }
   }, [modal])
-  const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && (view === 'canvas' || view === 'motion'))
+  const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
   const plan = (reason = '') => {
     if (!features.plans && (reason || !features.teams || !(access.status.accountEnabled || access.status.editableServer))) {
       if (reason) notify(p.locale === 'fr' ? 'Cette action est indisponible.' : 'This action is unavailable.')
@@ -241,7 +247,7 @@ function EditorStudio({ access, can }: {
     fmt = formatInfo(p.format)
   const opened = useRef('')
   useEffect(() => {
-    if (!ready || (view !== 'canvas' && view !== 'motion')) return
+    if (!ready || !['canvas','write','publish','motion'].includes(view)) return
     try {
       const scope = localNamespace()
       const key = (scope === 'social-studio.device' ? 'studio' : scope) + '.page.' + p.id
@@ -264,7 +270,7 @@ function EditorStudio({ access, can }: {
   useEffect(() => {
     void import('./editions')
       .then(setCollection)
-      .catch(() => notify('Photo library unavailable. Reopen Studio to retry.'))
+      .catch(() => notify('Photo library unavailable. Reopen Sivora to retry.'))
   }, [])
   const starters = React.useMemo(
     () => [
@@ -286,7 +292,7 @@ function EditorStudio({ access, can }: {
     timer.current = window.setTimeout(() => tell(''), 4200)
   }
   useEffect(() => {
-    if (!ready || !['canvas', 'motion'].includes(view) || !needsMark(pg)) return
+    if (!ready || !['canvas','write','motion','publish'].includes(view) || !needsMark(pg)) return
     let active = true
     void legacyMark(pg).then((mark) => {
       if (active && !mark) notify(markNotice(lang))
@@ -387,7 +393,7 @@ function EditorStudio({ access, can }: {
     function key(e: KeyboardEvent) {
       if (
         modal === 'plan' ||
-        !['canvas', 'motion'].includes(view) ||
+        !['canvas','write','motion','publish'].includes(view) ||
         document.querySelector('dialog[open]')
       )
         return
@@ -865,6 +871,17 @@ function EditorStudio({ access, can }: {
     accountEmail: access.status.localProfile?.email ?? access.status.email,
     organisationName: access.status.localOrganisation?.name ?? access.status.workspace?.organisation?.name,
     accountSettings: () => plan(),
+    workflow: view==='motion'?'video':view==='write'||view==='publish'?view:'design',
+    write: () => go('write'),
+    publish: () => go('publish'),
+    queueAvailable: features.planner && can('jobs.write'),
+    exportAs: format => {
+      if(!types.some(([t])=>t===format)) return
+      if(restricted(format)) return plan(rights.matrix ? 'Available plans · '+rights.exportPlans(format,p.pages.length) : 'Choose a plan that includes this format.')
+      kind(format)
+      warn('')
+      show('export')
+    },
     inVideo: view === 'motion',
     p: candidate,
     i,
@@ -896,11 +913,15 @@ function EditorStudio({ access, can }: {
     motion: () => go('motion'),
     canvas: () => go('canvas'),
   }
-  if (!ready) return <div className="boot">Opening Social Studio…</div>
+  if (!ready) return <div className="boot">Opening Sivora…</div>
   return (
     <PolicyContext.Provider value={rights}>
       {view === 'landing' ? (
         <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
+      ) : view === 'write' ? (
+        <Manuscript key={p.id} x={common} plan={()=>plan()} openDoc={openPro} brand={kits.data.brand} />
+      ) : view === 'publish' ? (
+        <Publication key={p.id} x={common} />
       ) : view === 'canvas' ? (
         <CanvasView {...common} sheetOpen={drawer && !pick} sizing={drawer && tool === 'Resize'} />
       ) : view === 'motion' ? (
@@ -916,6 +937,12 @@ function EditorStudio({ access, can }: {
           go={go}
           importFile={importFile}
           open={openPro}
+          write={() => {
+            const locale = accountLanguage === 'fr' ? 'fr' : 'en'
+            const fresh = createProject(kits.data.brand ?? neutral)
+            void switchTo({...fresh,locale,name:locale==='fr'?'Publication sans titre':'Untitled post',
+              pages:[blankPage(kits.data.brand ?? neutral)]},'write')
+          }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
           start={startDesign}

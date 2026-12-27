@@ -38,7 +38,8 @@ function restore(el: HTMLElement, [start, end]: RangePair) {
 }
 
 interface EditorProps {
-  item: Item
+  manuscript?: { label:string; placeholder:string; activate:()=>void; locked?:boolean }
+  item: Pick<Item,'raw'|'l'|'ink'|'bold'|'face'|'size'|'leading'|'tracking'|'align'>
   lang: Locale
   range: RangePair
   setRange: (v: RangePair) => void
@@ -48,7 +49,7 @@ interface EditorProps {
   format: (key: 'bold' | 'italic' | 'underline') => void
 }
 
-export function Inline({ item, lang, range, setRange, write, cancel, finish, format }: EditorProps) {
+export function Inline({ manuscript, item, lang, range, setRange, write, cancel, finish, format }: EditorProps) {
   const el = useRef<HTMLDivElement>(null),
     first = useRef(true),
     composing = useRef(false)
@@ -82,6 +83,7 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
         fontStyle: a.italic ? 'italic' : 'normal',
         textDecoration: 'none',
         ...richCSS(a),
+        ...(manuscript && {color: a.highlight ? (a.ink || '#172627') : 'inherit'}),
       })
       fragment.appendChild(span)
     }
@@ -93,6 +95,11 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
       fragment.appendChild(tail)
     }
     root.replaceChildren(fragment)
+    if (manuscript) {
+      first.current = false
+      if (root === document.activeElement) restore(root,cursor)
+      return
+    }
     if (first.current) {
       root.focus({ preventScroll: true })
       first.current = false
@@ -134,13 +141,16 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
   return (
     <div
       ref={el}
-      className="direct-copy"
+      className={manuscript?"sv-copy":"direct-copy"}
+      data-placeholder={manuscript?.placeholder}
+      onFocus={manuscript?.activate}
       role="textbox"
       aria-multiline="true"
-      aria-label={'Edit ' + (l.name ?? 'text') + ' on canvas'}
-      contentEditable="plaintext-only"
+      aria-label={manuscript?.label ?? ('Edit ' + (l.name ?? 'text') + ' on canvas')}
+      contentEditable={manuscript?.locked?false:'plaintext-only'}
+      aria-readonly={manuscript?.locked||undefined}
       spellCheck
-      style={{
+      style={manuscript ? {textAlign:item.align,fontFamily:l.face?renderFace(l.face):undefined} : {
         fontFamily: renderFace(item.face),
         fontSize: item.size + 'px',
         lineHeight: item.leading,
@@ -159,7 +169,7 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
       }}
       onPaste={(e) => {
         e.preventDefault()
-        insert(e.clipboardData.getData('text/plain'))
+        if(!manuscript?.locked) insert(e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n'))
       }}
       onCompositionStart={() => (composing.current = true)}
       onCompositionEnd={() => {
@@ -167,7 +177,7 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
         commit()
       }}
       onKeyDown={(e) => {
-        if (composing.current) return
+        if (composing.current || manuscript?.locked) return
         const key = e.key.toLowerCase()
         if (e.key === 'Escape') {
           e.preventDefault()

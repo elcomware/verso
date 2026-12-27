@@ -36,6 +36,7 @@ var (
 )
 
 type googleAuth struct {
+	localTest                        bool
 	clientID, secret, callback, host string
 	client                           *http.Client
 	mu                               sync.Mutex
@@ -61,15 +62,25 @@ type googleUser struct {
 // ConfigureGoogle runs once at startup. The registered redirect, credentials
 // and provider endpoints are never taken from a client or request header.
 func ConfigureGoogle(h http.Handler, clientID, secret, callback string) error {
-	if clientID == "" && secret == "" && callback == "" {
+	return configureGoogle(h, clientID, secret, callback, false)
+}
+
+func configureGoogle(h http.Handler, clientID, secret, callback string, local bool) error {
+	if !local && clientID == "" && secret == "" && callback == "" {
 		return nil
 	}
 	bad := errors.New("configure a Google web client ID, secret and exact HTTPS callback ending in " + googleCallback)
+	if local {
+		bad = errors.New("configure a Google Web client for " + GoogleLocalCallback)
+	}
 	s, ok := h.(*service)
 	u, err := url.Parse(callback)
 	if !ok || s.google != nil || !googleClientID.MatchString(clientID) || secret == "" || len(secret) > 1024 || strings.ContainsAny(secret, " \n\r\t") ||
-		err != nil || len(u.Hostname()) > 253 || !googleHost.MatchString(u.Hostname()) ||
-		callback != "https://"+u.Host+googleCallback || strings.HasSuffix(u.Host, ":") {
+		err != nil || local && callback != GoogleLocalCallback {
+		return bad
+	}
+	if !local && (len(u.Hostname()) > 253 || !googleHost.MatchString(u.Hostname()) ||
+		callback != "https://"+u.Host+googleCallback || strings.HasSuffix(u.Host, ":")) {
 		return bad
 	}
 	if u.Port() != "" {
@@ -79,7 +90,8 @@ func ConfigureGoogle(h http.Handler, clientID, secret, callback string) error {
 		}
 	}
 	s.google = &googleAuth{
-		clientID: clientID, secret: secret, callback: callback, host: u.Host,
+		localTest: local,
+		clientID:  clientID, secret: secret, callback: callback, host: u.Host,
 		client: &http.Client{
 			Timeout:       8 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

@@ -125,7 +125,9 @@ func main() {
 func run() error {
 	devices := flag.Int("devices", accounts.DefaultDevices, "concurrent signed-in installations per account")
 	projectSync := flag.Bool("project-sync", false, "enable the private opt-in project and original media pilot")
-	listen := flag.String("listen", "127.0.0.1:7892", "loopback IP and port")
+	listen := flag.String("listen", accounts.GoogleLocalListen, "loopback IP and port")
+	googleLocal := flag.Bool("google-local-test", false, "Google-only development server on 127.0.0.1:7892, isolated database, sandbox and private outbox required")
+	googleFile := flag.String("google-local-json", "", "private Google Web client JSON path for -google-local-test only")
 	data := flag.String("data", "", "private account database directory")
 	workspaceAccount := flag.String("workspace-account", "", "existing account ID to restrict or reinstate, with -workspace-role")
 	workspaceRole := flag.String("workspace-role", "", "set owner, editor, brand-manager, reviewer or revoked in the private database and exit")
@@ -145,6 +147,9 @@ func run() error {
 		return errors.New("use a private account directory with mode 0700")
 	}
 	if *workspaceAccount != "" || *workspaceRole != "" {
+		if *googleLocal || *googleFile != "" {
+			return errors.New("Google test mode cannot change workspace roles")
+		}
 		return setWorkspaceRole(*data, *workspaceAccount, *workspaceRole)
 	}
 	mode := os.Getenv("STUDIO_FREEMIUS_SANDBOX")
@@ -156,11 +161,20 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	google, err := googleSettings(*googleLocal, *googleFile, *listen, sender)
+	if err != nil {
+		return err
+	}
+	database := "accounts.db"
+	if *googleLocal {
+		database = testDatabase
+		log.Print("TEST ONLY. Google sign-in over loopback. Paid access and email sign-in are disabled.")
+	}
 	provider, err := accounts.NewFreemiusPlans(os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID"), plans.FreemiusIDs(os.Getenv), os.Getenv("STUDIO_ACCOUNTS_FREEMIUS_TOKEN"), os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID"), sandbox)
 	if err != nil {
 		return err
 	}
-	db, err := sql.Open("sqlite", filepath.Join(*data, "accounts.db"))
+	db, err := sql.Open("sqlite", filepath.Join(*data, database))
 	if err != nil {
 		return err
 	}
@@ -173,7 +187,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err = accounts.ConfigureGoogle(h, os.Getenv("STUDIO_ACCOUNTS_GOOGLE_CLIENT_ID"), os.Getenv("STUDIO_ACCOUNTS_GOOGLE_CLIENT_SECRET"), os.Getenv("STUDIO_ACCOUNTS_GOOGLE_CALLBACK")); err != nil {
+	if err = google.configure(h, *googleLocal, *listen); err != nil {
 		return err
 	}
 	if err = accounts.ConfigureAccess(h, *devices, *projectSync); err != nil {

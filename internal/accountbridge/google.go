@@ -42,7 +42,7 @@ func (b *bridge) googleAccount(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		linked := v.GoogleEnabled && a.Token != "" && v.GoogleLinked
-		reply(w, 200, map[string]bool{"enabled": v.GoogleEnabled, "linked": linked, "drive": linked && v.Drive && b.config.Features.Enabled(features.Drive)})
+		reply(w, 200, map[string]bool{"googleOnly": v.GoogleOnly, "enabled": v.GoogleEnabled, "linked": linked, "drive": linked && v.Drive && b.config.Features.Enabled(features.Drive)})
 		return
 	}
 	if r.Method != "POST" {

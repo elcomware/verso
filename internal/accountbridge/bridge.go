@@ -170,6 +170,9 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		"email": s.Email, "device": b.config.Device, "tier": "free",
 		"sandbox": v.Sandbox, "configured": v.Configured, "activated": v.Activated, "needsKey": false,
 	}
+	if v.GoogleOnly {
+		out["googleOnly"] = true
+	}
 	out["projectSync"] = v.ProjectSync
 	if s.valid() && b.active.transfers != nil {
 		if b.active.organisation != nil {
@@ -370,7 +373,7 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if bootstrap {
 		if active.Token == "" {
 			free, _ := b.remote.call(r.Context(), "free", "", nil)
-			b.report(w, result{Matrix: free.Matrix, Version: free.Version, ProjectSync: free.ProjectSync, DeviceLimit: free.DeviceLimit}, "")
+			b.report(w, result{GoogleOnly: free.GoogleOnly, Matrix: free.Matrix, Version: free.Version, ProjectSync: free.ProjectSync, DeviceLimit: free.DeviceLimit}, "")
 			return
 		}
 		v, code := b.accountRemote().status(r.Context(), active.session, "me", nil)

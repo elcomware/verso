@@ -77,6 +77,7 @@ type identity struct {
 	SessionExpiresAt time.Time `json:"sessionExpiresAt"`
 }
 type status struct {
+	GoogleOnly  bool                     `json:"googleOnly,omitempty"`
 	Workspace   projectsync.Workspace    `json:"workspace"`
 	DeviceLimit int                      `json:"deviceLimit"`
 	DevicesUsed int                      `json:"devicesUsed"`
@@ -311,6 +312,14 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 	st.DeviceLimit = s.deviceLimit
 	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sessions WHERE account=? AND until>?", u.AccountID, s.now().Unix()).Scan(&st.DevicesUsed); err != nil {
 		return status{}, err
+	}
+	if s.googleOnly() {
+		if action != "" {
+			return st, errDisabled
+		}
+		st.GoogleOnly = true
+		st.Sandbox = true
+		return st, nil
 	}
 	if s.annual != nil {
 		st.Sandbox = true

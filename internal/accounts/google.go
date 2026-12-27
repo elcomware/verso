@@ -85,7 +85,7 @@ func (s *service) googleAPI(w http.ResponseWriter, r *http.Request, reply func(a
 	}
 	if route == "GET /v1/google/status" {
 		active := g != nil && g.grant(session, linked, s.now()).token != ""
-		reply(map[string]bool{"enabled": g != nil, "linked": linked != "", "drive": active}, nil)
+		reply(map[string]bool{"googleOnly": s.googleOnly(), "enabled": g != nil, "linked": linked != "", "drive": active}, nil)
 		return
 	}
 	if g == nil {

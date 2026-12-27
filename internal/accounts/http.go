@@ -105,6 +105,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(500, "Cannot access your account at the moment.")
 		}
 	}
+	if s.googleOnly() && !localGoogleRequest(r) {
+		fail(403, "Unavailable in local Google test mode.")
+		return
+	}
 	invalid := func() { fail(400, "Check the request fields.") }
 	ctx := r.Context()
 	if r.Method == http.MethodGet && r.URL.Path == googleCallback {
@@ -158,7 +162,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case "GET /v1/free":
 		p, v, err := s.snapshot(ctx, 0)
-		reply(map[string]any{"matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
+		reply(map[string]any{"googleOnly": s.googleOnly(), "sandbox": s.googleOnly(), "matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
 		return
 	case "GET /v1/preferences", "PUT /v1/preferences", "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:

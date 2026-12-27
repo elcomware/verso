@@ -44,6 +44,7 @@ type remote struct {
 }
 
 type result struct {
+	GoogleOnly      bool                     `json:"googleOnly,omitempty"`
 	GoogleEnabled   bool                     `json:"enabled,omitempty"`
 	GoogleLinked    bool                     `json:"linked,omitempty"`
 	Drive           bool                     `json:"drive,omitempty"`

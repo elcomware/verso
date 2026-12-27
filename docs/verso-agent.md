@@ -37,6 +37,8 @@ Try changing the required phrase, the purpose or one preference. Compare `explai
 
 ## The v1 contract
 
+For the new context lookup, grammar checks, open resources and repeatable timings, see the [writing reference](writing-reference.md).
+
 Callers retain their own plain data. The package never stores a campaign between calls.
 
 | Call | Inputs and result |
@@ -85,7 +87,7 @@ See the [Scrum track](wizard-sprint.md) for open work and verification commands.
 
 The working branch is ahead of the private R5 owner archive. The archive SHA-256 remains the value in [the R5 record](verso-r5-verification.md). No release, purchase, invitation, account connection, upload of content to an AI provider, scheduling or public posting was part of this check.
 
-- 178 frontend tests passed, including 44 focused on the agent, its adapters and the dictionaries. Strict TypeScript checks passed both inside the application and in the isolated package.
+- 181 frontend tests passed, including 47 focused on the agent, its adapters and the dictionaries. Strict TypeScript checks passed both inside the application and in the isolated package.
 - All 121 pre-existing browser suites passed in the integration sweep. The six new suites cover visual drafts, documents, responsive layout, lifecycle, spelling and styled corrections. The wizard layout matrix covers five steps, nine viewport sizes, two interface languages and two themes.
 - The native GTK session used a disposable Linux profile and virtual display. F7 offered English “work” and French “développement”. A French post reached Design with editable text. These are local smoke tests, not physical-device certification.
 - During one Chromium lifecycle run after warm-up, the closed state retained 2 documents, 1,789 nodes and 642 listeners across 18 preview reopen cycles. JS heap rose from 7,405,708 to 7,759,508 bytes. One recent detached dialog and canvas stayed reachable. That count did not increase. Total process memory, long sessions and physical-device drag latency remain open.

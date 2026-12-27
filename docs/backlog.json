@@ -3197,25 +3197,59 @@
           {
             "id": "CW-42",
             "title": "Add separate inflection and grammar rules",
-            "status": "Backlog",
+            "status": "Active",
             "dependsOn": [
               "CW-38",
               "CW-39",
               "CW-41"
             ],
-            "acceptance": "Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences."
+            "acceptance": "Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences.",
+            "evidence": "Subject and present-tense verb agreement now runs in wizard paragraphs. Tests cover EN/FR, suggestions, explicit acceptance, keeping the source, undo and non-prose exclusions. Broader grammar and ambiguous agreement remain open."
+          },
+          {
+            "id": "CW-43",
+            "title": "Choose rules by editorial context",
+            "status": "Review",
+            "dependsOn": [
+              "CW-41",
+              "CW-42"
+            ],
+            "acceptance": "Use the audience, purpose, language, register, format and text role to select relevant rules. Distinguish headline fragments, prose, spoken lines and labels. Test ambiguous audiences, brand vocabulary and a safe fallback.",
+            "evidence": "A public context call records the applicable rule key. Admissions closing lines change for families and staff in both languages. Headings and diagram labels skip prose checks. Extend register, speech, brand and destination rules."
+          },
+          {
+            "id": "CW-44",
+            "title": "Compare open grammar and style resources",
+            "status": "Done",
+            "dependsOn": [
+              "CW-34"
+            ],
+            "acceptance": "Separate bilingual sentence formation, proofreading and editorial context. Record the sources, licence questions, local results and next integration decision without shipping an optional library.",
+            "evidence": "The [writing reference](writing-reference.md) covers six projects and the isolated jsRealB 5.6.0 experiment. The 16 synthetic cases ran locally. The external package is excluded from the product.",
+            "verification": "Run the documented optional benchmark with the independently obtained 5.6.0 file."
+          },
+          {
+            "id": "CW-45",
+            "title": "Verify grammar at editing speed",
+            "status": "Backlog",
+            "dependsOn": [
+              "CW-42",
+              "CW-43",
+              "CW-44"
+            ],
+            "acceptance": "Evaluate broader local proofreading against curated English and French text. Measure cold start, peak memory, per-edit latency and false positives across supported devices. Invalidate stale results and exercise opt-out, corrections and undo on each writing surface. Verify component redistribution terms before bundling."
           }
         ]
       }
     ],
     "summary": {
-      "stories": 42,
+      "stories": 45,
       "byStatus": {
         "Backlog": 5,
-        "Active": 7,
-        "Review": 20,
+        "Active": 8,
+        "Review": 21,
         "Blocked": 0,
-        "Done": 10
+        "Done": 11
       }
     }
   }

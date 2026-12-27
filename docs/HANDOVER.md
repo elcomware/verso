@@ -10,7 +10,7 @@ The original recovery branch is `handoff/alpha12-canvas-video-20261227`. Retain 
 
 ## After R5 · Verso Agent
 
-Keep R5 as the owner control. The development branch adds **New content → Content wizard**, the standalone [agent contract and example](verso-agent.md), and offline English and French spelling through F7. Review the [42-story wizard track](wizard-sprint.md) separately from the original 135 stories. Do not count device or provider eligibility tests as working model adapters. The content wizard cannot queue, publish, download a model or authorise a charge. Online media search remains a separate user action.
+Keep R5 as the owner control. The development branch adds **New content → Content wizard**, the standalone [agent contract and example](verso-agent.md), and offline English and French spelling through F7. Read the [grammar and context notes](writing-reference.md). Review the [45-story wizard track](wizard-sprint.md) separately from the original 135 stories. Do not count device or provider eligibility tests as working model adapters. The content wizard cannot queue, publish, download a model or authorise a charge. Online media search remains a separate user action.
 
 Run the standalone package check and example before editing the UI. Build the frontend with the pinned development dependencies to include the language indexes and notices. Keep private words, team data, logos and original client assets out of every dictionary, demonstration and export.
 

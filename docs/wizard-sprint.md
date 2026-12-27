@@ -6,7 +6,7 @@ The first release covers No AI. Local AI and Connected AI are optional follow-up
 
 | Stories | Backlog | Active | Review | Blocked | Done |
 | --- | --- | --- | --- | --- | --- |
-| 42 | 5 | 7 | 20 | 0 | 10 |
+| 45 | 5 | 8 | 21 | 0 | 11 |
 
 ## Intended operating modes
 
@@ -177,7 +177,10 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | CW-39 | Check other writing surfaces | Review | CW-37 | Inventory all author-facing text fields, including wizard inputs, titles, generated drafts, canvas text, video captions and publishing copy. Use the document language. Verify suggestion, ignore, manual correction and cancellation. Never silently rewrite or regenerate approved text. |
 | CW-40 | Keep a private workspace dictionary | Review | CW-37 | Let the author add, inspect and remove names and specialist terms, choose language and disable checking. Isolate preferences and exceptions by workspace. Test switch, sign-out, reset and unavailable storage. Keep private words and document text out of provider requests and default exports. |
 | CW-41 | Use a bilingual word bank for sentences | Done | CW-34, CW-37 | Let Verso Agent draw on approved English and French vocabulary for sentence patterns. Check context, language and editorial role before choosing a word. Test deterministic alternatives, unchanged locked wording, preserved facts and a safe fallback for an unknown term. |
-| CW-42 | Add separate inflection and grammar rules | Backlog | CW-38, CW-39, CW-41 | Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences. |
+| CW-42 | Add separate inflection and grammar rules | Active | CW-38, CW-39, CW-41 | Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences. |
+| CW-43 | Choose rules by editorial context | Review | CW-41, CW-42 | Use the audience, purpose, language, register, format and text role to select relevant rules. Distinguish headline fragments, prose, spoken lines and labels. Test ambiguous audiences, brand vocabulary and a safe fallback. |
+| CW-44 | Compare open grammar and style resources | Done | CW-34 | Separate bilingual sentence formation, proofreading and editorial context. Record the sources, licence questions, local results and next integration decision without shipping an optional library. |
+| CW-45 | Verify grammar at editing speed | Backlog | CW-42, CW-43, CW-44 | Evaluate broader local proofreading against curated English and French text. Measure cold start, peak memory, per-edit latency and false positives across supported devices. Invalidate stale results and exercise opt-out, corrections and undo on each writing surface. Verify component redistribution terms before bundling. |
 
 **CW-36** The built app served matching licence notices and a source archive with US English, British English and French dictionaries, affix rules, licences and package metadata. The expanded French source matched every indexed spelling. Check each installer on a separate machine before distribution.
 
@@ -190,6 +193,12 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 **CW-40** Ignoring one occurrence left the second one for review. A remembered term survived a reload. Forgetting it restored both findings without changing the text. Workspace switching, sign-out, settings, storage failure and export isolation still need checks.
 
 **CW-41** Verso Agent produced three closing lines per set across 84 combinations of language, topic, purpose and seed using the packaged word lists. Tests covered an unfamiliar topic, rejected missing forms and preserved facts. Requesting alternatives left the existing closing line intact until the author selected a replacement. Run `node --test frontend/tests/wizard-spelling.test.mjs` and the `spelling` browser check.
+
+**CW-42** Subject and present-tense verb agreement now runs in wizard paragraphs. Tests cover EN/FR, suggestions, explicit acceptance, keeping the source, undo and non-prose exclusions. Broader grammar and ambiguous agreement remain open.
+
+**CW-43** A public context call records the applicable rule key. Admissions closing lines change for families and staff in both languages. Headings and diagram labels skip prose checks. Extend register, speech, brand and destination rules.
+
+**CW-44** The [writing reference](writing-reference.md) covers six projects and the isolated jsRealB 5.6.0 experiment. The 16 synthetic cases ran locally. The external package is excluded from the product. Run the documented optional benchmark with the independently obtained 5.6.0 file.
 
 ## Repeating the checks
 

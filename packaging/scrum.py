@@ -127,7 +127,7 @@ for phase in phases:
             assert item.get('verification', '').strip(), key + ' needs verification'
         seen.add(key)
         activity[item['status']] += 1
-assert len(seen) == 42, 'Expected CW-01 through CW-42'
+assert len(seen) == 45, 'Expected CW-01 through CW-45'
 wizard_total = dict(stories=len(seen), byStatus={state: activity[state] for state in states})
 if check:
     assert wizard['summary'] == wizard_total, 'Outdated wizard sprint summary'

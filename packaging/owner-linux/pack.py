@@ -7,7 +7,7 @@ src = work / "build"
 dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
-outfile = work / f"Social-Studio-{version}-Linux-x64.zip"
+outfile = work / f"Sivora-{version}-Linux-x64.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())
 assert set(modules) == set("video articles ai packs plans google drive planner teams".split())
@@ -77,7 +77,7 @@ for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
         else 'Use a local profile for this private test. Skip exercises that require accounts or external services.')
     files[name] = ('> '+note+'\n\n'+guide).encode()
     assert all(link.startswith(('studio-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
-files['BUILD.txt'] = f"""Social Studio {version}   Linux x86-64
+files['BUILD.txt'] = f"""Sivora {version}   Linux x86-64
 Unsigned private owner test • 27 December 2026
 Source revision    {marker('commit.sha')}
 Source tree        {marker('tree.sha')}
@@ -93,14 +93,14 @@ for name, data in files.items():
 files['SHA256SUMS'] = ''.join(f'{digest(buf)}  {key}\n' for key,buf in sorted(files.items())).encode()
 with zipfile.ZipFile(outfile, 'x', compression=zipfile.ZIP_DEFLATED) as out:
     for name, data in sorted(files.items()):
-        info = zipfile.ZipInfo('Social-Studio/'+name, date_time=(2026,12,27,0,0,0))
+        info = zipfile.ZipInfo('Sivora/'+name, date_time=(2026,12,27,0,0,0))
         info.external_attr = (0o100755 if name in executables else 0o100644)<<16
         info.create_system = 3
         out.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=7)
 with zipfile.ZipFile(outfile) as zin:
     assert zin.testzip() is None and len(zin.namelist()) == len(files)
 subprocess.run(['unzip','-q',outfile,'-d', work/'extracted'],check=True)
-rundir = work/'extracted/Social-Studio'
+rundir = work/'extracted/Sivora'
 subprocess.run(['sha256sum','--check','--quiet','SHA256SUMS'],cwd=rundir,check=True)
 for name,data in files.items():
     assert (rundir/name).read_bytes()==data

@@ -1,13 +1,13 @@
-# Social Studio · Your first campaign
+# Sivora · Your first campaign
 
 [Français](studio-quickstart-fr.md)
 
-Practise in an installed Studio workspace or a private Studio server preview. The browser-only offline editor has fewer tools. Use fictional details and the included artwork. **Leave public posting, purchases and external services off during practice.**
+Practise in an installed Sivora workspace or a private Sivora server preview. The browser-only offline editor has fewer tools. Use fictional details and the included artwork. **Leave public posting, purchases and external services off during practice.**
 
 ## Choose where to work
 
-- **On this device** — On desktop, choose **Create local profile**, enter a display name and choose **Save and continue**. You can also choose **Continue on this device as a guest**. Both choices open the same local guest projects. Your display name gives you no extra access. Signing in opens a separate profile. In a private web preview, projects live on the Studio host.
-- **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Studio. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
+- **On this device** — On desktop, choose **Create local profile**, enter a display name and choose **Save and continue**. You can also choose **Continue on this device as a guest**. Both choices open the same local guest projects. Your display name gives you no extra access. Signing in opens a separate profile. In a private web preview, projects live on the Sivora host.
+- **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Sivora. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
 - **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Choose **Personal workspace** to return to your own work. If a save fails, resolve the error and retry the switch.
 - **For a shared team** — Invitations require a shared account service. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Local clients stay on the installation.
 
@@ -15,11 +15,17 @@ Practise in an installed Studio workspace or a private Studio server preview. Th
 
 **Settings → Preferences → App appearance** starts on **System**. Choose **Light** or **Dark** to keep one theme on this device. The artwork keeps its own colours.
 
-Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Studio mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
+Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Sivora mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
+
+## From writing to publication
+
+In **Write**, draft the copy, format selected words and review multiple pages in Continuous. Source shows plain text for each block. Use **Build from text** to compose a new design, or switch to **Design** to place and style the same layers. **Video** opens the timeline. Starting a video from an article or book makes a separate editable adaptation of up to eight sections.
+
+In **Publish**, check the caption and image description before exporting. The visual planner takes the current page as a JPEG. Export a full carousel or video for manual delivery. Scheduled articles appear alongside the other posts. A reminder does not publish to the CMS.
 
 ## Find tools and recover a design
 
-Open **New design** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the right outline to see its properties on the left. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
+Open **New design** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the left outline to see its properties on the right. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
 
 In **Projects**, open the options on a saved design and choose **Move to Trash**. The design leaves Projects and Home in this workspace on this device. Open **Trash → Restore** to return it with the saved edits. Moving a project leaves scheduled posts in place. Manage those separately in Planner. Article and book drafts have separate lists.
 
@@ -37,15 +43,15 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
    ```
 
 2. Choose a cover in **Choose cover photo**. Select **Create 5 pages → Open in editor → Save project**. Reopen it in **Projects**. Check the accents, order, times and text contrast. Choose **Export → PDF document → Save PDF** and inspect all five pages.
-3. Select the cover. **Project options → Schedule post** attaches just this image. In **Connected accounts → LinkedIn → Add profile**, save two **Organisation** profiles, *Studio* with `@studio_demo` and *Partner* with `@partner_demo`. These are manual labels. They grant no social access. Never enter a password or key.
-4. Close accounts. Select only the manual Studio profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
+3. Select the cover. **Project options → Schedule post** attaches just this image. In **Connected accounts → LinkedIn → Add profile**, save two **Organisation** profiles, *Sivora* with `@studio_demo` and *Partner* with `@partner_demo`. These are manual labels. They grant no social access. Never enter a password or key.
+4. Close accounts. Select only the manual Sivora profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
 5. Choose **Now → Add to queue**. In **Queue**, check **Image**, **Caption** and **Copy formatted caption** when due. Paste into a private draft and compare the words. The receiving app controls the styling. Custom captions and automatic delivery use plain text. Choose **Cancel delivery → Confirm cancellation**. **I posted this** records a personal declaration without a provider receipt. Leave it untouched.
 6. Return to **Compose**. Select both saved profiles, check the caption, then **Schedule**. Set next Monday at 09:00, **Africa/Lome**, **Weekly**, interval **1**, **2** posts per account. Verify both dates and **4 individual approvals**. Choose **Prepare for review**.
 7. In **Queue**, open **Review saved output** on each row. Verify the account, time, audience, image and words. Enter your name as the test owner, check the manual handoff box and select **Approve delivery** separately for each. Saving source changes can put approvals on hold. Cancel each test series from its earliest date with **Cancel from here → Confirm series cancellation**.
 
 ## Prepare an article
 
-Open **New design → Articles** or **Planner → Articles**. Choose the writing language and add a headline and arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
+Open **New design → Articles**. Choose the writing language and add a headline. Arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
 
 ## Write and print a book
 
@@ -56,14 +62,14 @@ Choose **Preview → Export book ZIP**. Open **book.html** offline to read or pr
 ## Media and backups
 
 - **Pack store → Built-in styles** lets you select Education, NGO, Christian or Business. Search by tag or format, then open a collection to inspect its designs and video. Check plan access before editing.
-- In **Media library**, use **On device** or **Upload media**. **Generate** includes local graphics without AI. Check **AI providers** for optional local models. Use **Refine** to make another version, verify rights and credits, then **Save to library**. **History** stays local. Online image search sends a query to the chosen source. Use **Find media** for images, video and audio. **Generate → AI providers** also lists [provider websites](ai-providers.md). In normal use, you choose a free or paid account there and bring the result back for review. Studio buys no credits and sends no prompt automatically.
+- In **Media library**, use **On device** or **Upload media**. **Generate** includes local graphics without AI. Check **AI providers** for optional local models. Use **Refine** to make another version, verify rights and credits, then **Save to library**. **History** stays local. Online image search sends a query to the chosen source. Use **Find media** for images, video and audio. **Generate → AI providers** also lists [provider websites](ai-providers.md). In normal use, you choose a free or paid account there and bring the result back for review. Sivora buys no credits and sends no prompt automatically.
 - **Pack store → Media packs → Studio paper** lets you preview all eight images. Open **View licence & renewal → Back to previews → Choose items**. Check the size before **Install**, or choose **Download later**. Manage unused files under **Storage**.
 - **Private server sync**, when enabled, keeps a working project updated. Use **Project options → Sync project → Enable sync**. On another installation, open the same workspace and choose **Settings → Account → Manage account → Sync now**. Originals need separate consent. After an outage, use **Retry sync**. For competing edits, choose **Compare versions → Keep both** to retain a separate local draft. The publishing queue stays on its original host.
 - **Google Drive** stores separate copies. Real Google sign-in and transfers still need an approved host and live verification. Tests used simulations. On an enabled owner account, **Settings → Account** offers **Link Google account** and separate **Connect Google Drive** consent. **Open Google Drive → Save a draft** includes embedded pictures. Check folder access first. **Restore a copy** creates a new project. **Upload original → Choose from My uploads** lets you send a photo from this workspace. To import one here, choose **Download → Save image to → My uploads**. Check the photo and workspace before confirming. **Automatic draft backups** requires **Enable backup** per draft. **Stop backup** leaves existing copies in Drive.
 
 ## If you get stuck
 
-Start with **Help & support**. Ask the workspace owner about missing permissions and the Studio administrator about account, storage or sync failures. If a delivery is uncertain, stop and ask the owner to verify the original account before retrying. Report the build, device, steps, time zone and exact error. Remove personal details, private media, codes and keys.
+Start with **Help & support**. Ask the workspace owner about missing permissions and the Sivora administrator about account, storage or sync failures. If a delivery is uncertain, stop and ask the owner to verify the original account before retrying. Report the build, device, steps, time zone and exact error. Remove personal details, private media, codes and keys.
 
 ## Unassisted trial · EW-089
 

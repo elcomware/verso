@@ -34,8 +34,8 @@ const equation = 'V = \\frac{πd^{2}h}{4}'
 const rows = [['Vessel', 'Diameter', 'Height'], ['Tea bowl', '10 cm', '6 cm'], ['Water jug', '14 cm', '19 cm']]
 const preview = dialog.locator('.ab-preview')
 const open = async () => {
-  await page.goto(base + '/#planner')
-  await button('Articles', page).click()
+  await page.goto(base + '/#articles')
+  await button('New article',page).click()
   await dialog.locator('.ar-scroll[aria-busy="false"]').waitFor()
 }
 const add = async kind => {
@@ -132,8 +132,7 @@ try {
 
   // Reopen via the library, with no local state or site address to supply missing data.
   await page.reload()
-  await button('Articles', page).click()
-  await dialog.locator('.ar-row').filter({ hasText: title }).first().click()
+  await page.locator('.wr-entry').filter({ hasText: title }).first().click()
   await field('Paragraph 1').waitFor()
   assert.equal(await field('Table 9 · 2 × 1').inputValue(), 'Tea bowl')
   assert.equal(await field('Equation 11').inputValue(), equation)

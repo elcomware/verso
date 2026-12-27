@@ -33,10 +33,8 @@ const shot = async (n) => {
 }
 const list = async () => await (await page.request.get(base + '/api/articles')).json()
 const open = async () => {
-  await page.goto(base + '/#planner')
-  await button('Articles', page).waitFor()
-  await shot('planner')
-  await click('Articles', page)
+  await page.goto(base + '/#articles')
+  await button('Browse & import', page).or(button('Parcourir et importer',page)).click()
   await dialog.waitFor()
 }
 const expectFit = async () =>
@@ -64,6 +62,7 @@ const approve = async () => {
 }
 try {
   await open()
+  await click('New article')
   const title = 'Inside the print workshop'
   await dialog.getByRole('textbox', { name: 'Headline', exact: true }).fill(title)
   await label('Excerpt').fill('A morning with the artists keeping hand printing alive in Lomé.')
@@ -84,21 +83,21 @@ try {
     return route.fallback()
   })
   await label('Paragraph 3').press('Control+s')
-  await dialog.getByText(/Studio could not confirm/).waitFor()
+  await dialog.getByText(/Sivora could not confirm/).waitFor()
   assert.equal(await dialog.getByRole('textbox', { name: 'Headline', exact: true }).inputValue(), title)
   assert.equal((await list()).length, 0)
   await page.unroute('**/api/articles/*')
+  await click('Publish')
   await label('Site address').fill('example.org')
   await label('Site address').press('Control+s')
   await dialog.getByText(/Draft saved/).waitFor()
-  await click('Preview')
   await dialog.getByText(/Enter a complete HTTPS site address/).waitFor()
   assert.ok(await button('Export article ZIP').isDisabled())
-  await click('Write')
   await label('Site address').fill('https://example.org/journal')
   await label('URL slug (optional)').fill('inside-the-print-workshop')
   await dialog.getByRole('combobox', { name: 'Time zone', exact: true }).selectOption('Africa/Lome')
   await label('Publication time').fill('2038-09-14T10:30')
+  await click('Write')
   await dialog.getByRole('textbox', { name: 'Headline', exact: true }).focus()
   await dialog.locator('.ar-scroll').evaluate((n) => (n.scrollTop = 0))
   await expectFit()
@@ -141,10 +140,21 @@ try {
     }
   }
   await page.setViewportSize({ width: 1400, height: 920 })
+  await click('Close articles')
+  await page.goto(base+'/#planner')
+  await page.locator('.ag-job').filter({hasText:title}).waitFor()
+  assert.equal(await button('Articles',page).count(),0)
+  await shot('planner')
+  await page.locator('.ag-job').filter({hasText:title}).locator('.iconbtn').click()
+  await dialog.getByText('Reminder set',{exact:true}).waitFor()
+  await click('Close articles')
+  await page.goto(base+'/#articles')
+  await page.locator('.wr-entry').filter({hasText:title}).click()
   await click('Return to draft')
   await click('Confirm')
   await button('Save draft').waitFor()
   assert.equal((await list())[0].by, undefined)
+  await click('Publish')
   await dialog.getByRole('combobox', { name: 'Website platform', exact: true }).selectOption('ghost')
   await click('Submit for review')
   await approve()
@@ -156,6 +166,7 @@ try {
   await dialog.getByText('Cancelled', { exact: true }).waitFor()
   await click('Return to draft')
   await click('Confirm')
+  await click('Publish')
   await dialog.getByRole('combobox', { name: 'Website platform', exact: true }).selectOption('manual')
   await click('Now')
   await click('Submit for review')
@@ -233,8 +244,8 @@ try {
   await label('Paragraphe 1').fill(
     'Chaque samedi à **neuf heures**, nous ouvrons les portes de notre atelier de gravure à Lomé.',
   )
+  await click('Publier')
   await label('Adresse du site').fill('https://example.org/journal')
-  await click('Aperçu')
   await dialog.locator('.ab-preview strong').getByText('neuf heures').waitFor()
   await expectFit()
   await shot('article-fr')

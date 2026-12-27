@@ -6,6 +6,7 @@ import { StyledCaption } from '../../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
+  Newspaper,
   CircleUserRound,
   Bookmark,
   CalendarCheck,
@@ -43,7 +44,8 @@ import { Art, covers } from '../../pro/Art'
 import { Dialog, Network } from '../../pro/UI'
 import { StudioHelp } from '../../pro/StudioHelp'
 import { usePolicy } from '../../Policy'
-import { ArticlesButton } from '../articles/Articles'
+import { Board } from '../articles/Articles'
+import type { ArticleRow } from '../articles/articlePlan'
 import { ReviewInbox } from '../../pro/ReviewInbox'
 import './agenda.css'
 
@@ -57,6 +59,7 @@ type Props = {
 }
 type Channel = SocialNetwork
 type Job = {
+  article?: string
   styles?:import('./socialSchedule').Piece[]
   target?: Target
   seriesId?: string
@@ -91,7 +94,7 @@ type Job = {
   example?: string
   format?: string
 }
-const names: Record<string, string> = {
+const socialNames: Record<string, string> = {
   instagram: 'Instagram',
   linkedin: 'LinkedIn',
   facebook: 'Facebook',
@@ -110,6 +113,17 @@ const statusFilters: Record<string, AgendaKey> = {
   attention: 'filterAttention',
   completed: 'filterCompleted',
   cancelled: 'filterCancelled',
+}
+// Articles share the schedule and filters with social deliveries. They always
+// keep their own review state and never use a social delivery endpoint.
+function articleJobs(rows:ArticleRow[], now:number): Job[] {
+  return rows.flatMap(a=>{
+    if(a.kind==='book' || a.status==='draft' || !Number.isFinite(Date.parse(a.scheduledAt))) return []
+    const site = a.site.split('/')[2]
+    return [{id:'article:'+a.id,article:a.id,project:a.title,channel:'article',format:'Article',
+      account:site||a.cms,scheduledAt:a.scheduledAt,caption:a.excerpt,alt:'',auto:false,
+      status:a.status==='queued' && Date.parse(a.scheduledAt)<=now?'manual':a.status}]
+  })
 }
 function phase(row: Job) {
   if (row.replacedBy || row.status === 'cancelled') return 'cancelled'
@@ -271,7 +285,7 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
   const [ready, setReady] = useState(false)
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (row.example || !el.current) return
+    if (row.article || row.example || !el.current) return
     if (typeof IntersectionObserver === 'undefined') {
       setReady(true)
       return
@@ -286,7 +300,7 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
     return () => observer.disconnect()
   }, [row.id, row.example])
   useEffect(() => {
-    if (!ready || row.example || row.status === 'held') return
+    if (!ready || row.article || row.example || row.status === 'held') return
     let active = true
     read<{ image: string }>(endpoint(row) + '/media')
       .then((v) => {
@@ -301,6 +315,7 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
       active = false
     }
   }, [row.id, row.example, ready, row.status])
+  if (row.article) return <Newspaper size={20} aria-label="Article" />
   if (row.status === 'held') return <span aria-label={t('held')}><Clock3 size={16} /></span>
   if (row.example) return <Art id={row.example === 'coast' ? covers[page] || 'coast' : row.example} />
   return (
@@ -317,8 +332,13 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
 }
 function Post({ row, workspace, t }: { row: Job; workspace: string; t: AgendaText }) {
   const [page, setPage] = useState(0)
+  if(row.article) return <article className="ar-planner-preview">
+    <small><Newspaper size={15}/> {row.account}</small>
+    <h2>{row.project}</h2>
+    <p>{row.caption}</p>
+  </article>
   const multi = row.example === 'coast'
-  const account = (row.target?.handle || row.account || workspace || names[row.channel] || row.channel).replace(/^@/, '')
+  const account = (row.target?.handle || row.account || workspace || socialNames[row.channel] || row.channel).replace(/^@/, '')
   return (
     <div className="ag-post">
       <div className="ag-user">
@@ -399,7 +419,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
   const [selected, setSelected] = useState('')
   const [channels, setChannels] = useState<Channel[]>([])
   const [filter, setFilter] = useState('')
+  const canReadArticles = features.articles && can('projects.read')
+  const [article, selectArticle] = useState('')
   const [queue, setQueue] = useState<Job[] | null>(null)
+  const [articleError, setArticleError] = useState(false)
   const [calendar, setCalendar] = useState(false)
   const [closed, setClosed] = useState(false)
   const [identities, showIdentities] = useState(false)
@@ -419,8 +442,13 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       if (loading || document.hidden) return
       loading = true
       try {
-        const data = await read<Job[]>('/api/deliveries')
+        const [posts, articles] = await Promise.all([
+          read<Job[]>('/api/deliveries'),
+          canReadArticles ? read<ArticleRow[]>('/api/articles').catch(()=>null) : [],
+        ])
         if (!active) return
+        setArticleError(!Array.isArray(articles))
+        const data = [...posts,...articleJobs(Array.isArray(articles)?articles:[],Date.now())]
         setQueue(data)
         if (data.length) setDemo(false)
         setNow(new Date())
@@ -446,6 +474,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     window.addEventListener('online', reconnect)
     window.addEventListener('focus', reload)
     window.addEventListener('studio:queuechange', reload)
+    window.addEventListener('studio:articleschanged', reconnect)
     document.addEventListener('visibilitychange', reload)
     return () => {
       active = false
@@ -453,11 +482,13 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       window.removeEventListener('online', reconnect)
       window.removeEventListener('focus', reload)
       window.removeEventListener('studio:queuechange', reload)
+      window.removeEventListener('studio:articleschanged', reconnect)
       document.removeEventListener('visibilitychange', reload)
     }
-  }, [refresh, lang])
+  }, [refresh, lang, canReadArticles])
 
-  const example = editable && queue?.length === 0 && demo && !error
+  const example = editable && queue?.length === 0 && demo && !error && !articleError
+  const names = useMemo(()=> canReadArticles ? {...socialNames,article:'Article'} : socialNames,[canReadArticles])
   const accounts = useMemo(() => {
     const available = new Map<string, string>()
     for (const row of queue || []) {
@@ -466,7 +497,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         available.set(row.channel + ':' + row.account, names[row.channel] + ' · ' + row.account)
     }
     return available
-  }, [queue])
+  }, [queue,names])
   const filterName = accounts.get(filter) || names[filter] || t('allChannels')
   const items = useMemo(
     () =>
@@ -499,7 +530,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
   const moveable =
     can('jobs.write') &&
     !!active &&
-    !active.example &&
+    !active.example && !active.article &&
     !active.approval &&
     !active.replacedBy &&
     ['queued', 'manual', 'failed'].includes(active.status) &&
@@ -508,7 +539,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         channels.some((c) => c.id === active.channel && identityAvailable(c,active.account))))
   const cancellable =
     can('jobs.cancel') &&
-    !!active && !active.example && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
+    !!active && !active.example && !active.article && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
   useEffect(() => {
     if (!dialog || busy) return
     if (
@@ -554,6 +585,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     setSelected(row.id)
     setClosed(false)
     setNotice('')
+    if(row.article && view) { selectArticle(row.article); setDialog(''); return }
     setDialog(view)
   }
   const openTime = () => {
@@ -563,7 +595,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     setDialog('time')
   }
   const act = async (action: 'cancel' | 'confirm' | 'time' | 'caption' | 'image') => {
-    if (busy || !active || active.example) return
+    if (busy || !active || active.example || active.article) return
     if (
       (['image', 'caption'].includes(action) && (!publish || ['held', 'awaiting'].includes(active.status))) ||
       (action === 'cancel' && !cancellable) ||
@@ -678,7 +710,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           {!icons.length ? (
             <Minus size={14} />
           ) : (
-            icons.slice(0, 2).map((c) => <Network key={c} id={c} member={jobs.some(j => j.channel === c && !!j.target)} />)
+            icons.slice(0, 2).map((c) => c==='article'?<Newspaper key={c} size={14} aria-label="Article"/>:<Network key={c} id={c} member={jobs.some(j => j.channel === c && !!j.target)} />)
           )}
           {icons.length > 2 && <small>+{icons.length - 2}</small>}
         </span>
@@ -723,7 +755,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   className="ag-channel"
                   title={[names[r.channel], r.target?.handle || r.account].filter(Boolean).join(' · ')}
                 >
-                  <Network id={r.channel} member={!!r.target} handle={r.target?.handle} />
+                  {r.article?<Newspaper size={14}/>:<Network id={r.channel} member={!!r.target} handle={r.target?.handle} />}
                   <span>{r.target?.handle || r.account || names[r.channel] || r.channel}</span>
                 </span>
                 <Badge t={t} row={r} />
@@ -830,11 +862,16 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
             </select>
           </label>
         )}
-        {features.articles && can('projects.read') && <ArticlesButton fr={lang === 'fr'} workspace={workspace} zone={zone}/>}
         {scheduling && <button className="sb dark" onClick={schedule}>
           <Plus size={17} /> {t('schedule')}
         </button>}
       </div>
+      {article && canReadArticles && <Board fr={lang==='fr'} workspace={workspace} zone={zone}
+        initial={{row:article}} queueOnly close={()=>{selectArticle('');setRefresh(n=>n+1)}}/>}
+      {articleError && !error && <div className="ag-notice" role="alert">
+        {lang==='fr'?'Impossible de charger les publications du site.':'Website posts could not be loaded.'}
+        <button onClick={()=>setRefresh(n=>n+1)}>{t('retry')}</button>
+      </div>}
       {error && (
         <div className="ag-notice" role="alert">
           {error}
@@ -851,7 +888,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           </button>
         </div>
       )}
-      {editable && <ReviewInbox rows={queue || []} now={now} lang={lang}/>}
+      {editable && <ReviewInbox rows={(queue||[]).filter(r=>!r.article)} now={now} lang={lang}/>}
       <div className="ag-layout">
         <div className="ag-main">
           <div className="ag-tools">
@@ -1071,7 +1108,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           </div>
         </Dialog>
       )}
-      {active && dialog && (
+      {active && !active.article && dialog && (
         <Dialog
           key={active.id + dialog}
           closeLabel={t('close')}

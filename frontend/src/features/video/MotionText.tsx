@@ -1,3 +1,6 @@
+import { FontPicker, useLocalFaces } from '../../fonts/FontPicker'
+import { GlyphHelp } from '../../pro/TypeWarning'
+import { initials, rangeKey } from '../../editor/rangeKeys'
 import { CopyScope } from '../../pro/CopyScope'
 import { useMemo, useRef, useState } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline } from 'lucide-react'
@@ -28,19 +31,23 @@ export function sceneTitle(page: Page, locale: Locale) {
 // Edit the same text layers as Canvas so existing styles, translations and
 // undo history survive a round trip between the two views.
 export function MotionText({
+  selected, select, insert,
   master,
   format,
   page,
   locale,
   apply,
 }: {
+  selected: string
+  select: (id:string)=>void
+  insert: (next:Layer)=>boolean
   master: Page
   format: Format
   page: Page
   locale: Locale
   apply: (next: Partial<Page>, group?: symbol) => void
 }) {
-  const [selected, select] = useState(() => primary(page, locale)?.id)
+  const [count,setCount]=useState(1)
   const layers = visibleText(page)
   const layer = layers.find((l) => l.id === selected) ?? primary(page, locale)
   const history = useRef(Symbol())
@@ -48,8 +55,9 @@ export function MotionText({
   const [range, remember] = useState<{ id: string; from: number; to: number }>()
   const [warning, warn] = useState('')
   const text = useRef<HTMLTextAreaElement>(null)
+  const faces = useLocalFaces()
   const item = useMemo(() => compose(page, format, locale).items.find(it => it.l.id === layer?.id),
-    [page, format, locale, layer?.id])
+    [page, format, locale, layer?.id, faces])
   const selection = range && layer && layer.id === range.id && range.from < range.to && range.to <= value.length
     ? range : undefined
   const style = layer ? inkAt(layer, locale, selection?.from ?? 0) : {}
@@ -88,7 +96,7 @@ export function MotionText({
       textBackground: '#202124',
       align: 'center',
     }
-    apply({ layers: [...stack(page), next] })
+    if(!insert(next))return
     remember(undefined)
     warn('')
     select(next.id)
@@ -118,6 +126,9 @@ export function MotionText({
           <textarea
             ref={text}
             key={layer.id}
+            onKeyDown={e=>{if(!layer.locked)rangeKey(e,key=>selection
+              ? applyWord({[key]:!style[key]})
+              : apply(update(page,layer,mark(layer,locale,value.length,0,0,{[key]:!layer[key]}))))}}
             onSelect={e => remember({ id: layer.id, from: e.currentTarget.selectionStart, to: e.currentTarget.selectionEnd })}
             aria-label="Scene text"
             value={value}
@@ -133,6 +144,27 @@ export function MotionText({
             <small>Unlock this layer in Canvas to edit it.</small>
           ) : (
             <>
+              <div className="ss-initials">
+                <button type="button" disabled={!value.trim()} onClick={()=>{
+                  const [from,to]=initials(value,count)
+                  text.current?.focus({preventScroll:true})
+                  text.current?.setSelectionRange(from,to)
+                  remember({id:layer.id,from,to})
+                }}>{locale==='fr'?'Sélectionner le début':count===1?'Select first letter':'Select first letters'}</button>
+                <input type="number" min={1} max={100} value={count} aria-label={locale==='fr'?'Nombre de caractères':'Initial character count'}
+                  onChange={e=>setCount(Math.min(100,Math.max(1,Math.floor(+e.target.value))))}/>
+                <button type="button" disabled={!selection} onClick={()=>{text.current?.setSelectionRange(0,0);remember(undefined)}}>
+                  {locale==='fr'?'Annuler':'Reset'}
+                </button>
+              </div>
+              {item && <>
+                <GlyphHelp item={item} change={patch => apply(update(page, layer, patch))} />
+                <FontPicker label={locale === 'fr' ? 'Police de la scène' : 'Scene font'} fr={locale === 'fr'}
+                  value={selection ? style.typeface ?? item.face : item.face}
+                  onChange={face => selection
+                    ? applyWord({ typeface: face })
+                    : apply(update(page, layer, { face }))} />
+              </>}
               <div className="pm-type-tools">
                 {(
                   [

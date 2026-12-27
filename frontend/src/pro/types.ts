@@ -1,5 +1,7 @@
 import type { Project } from '../model'
 export type EditorProps = {
+  workspaceKey?: string
+  target?: React.RefObject<import('../editor/SidePanels').EditorMemory | null>
   reloadProject?: (doc: Project) => void
   lastRevision?: () => number
   browserStorage?: () => void
@@ -37,6 +39,8 @@ export type View =
   | 'create'
   | 'diagrams'
   | 'videos'
+  | 'articles'
+  | 'books'
   | 'landing'
   | 'home'
   | 'projects'

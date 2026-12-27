@@ -48,7 +48,12 @@ import {
   VolumeX,
 } from 'lucide-react'
 import type { EditorProps } from '../../pro/types'
-import { EditorHead, Popup, Rail, Tool, limit, type RailAction } from '../../pro/CanvasView'
+import { useCanvas } from '../../Canvas'
+import { targetOf } from '../../placement'
+import { LayerTree } from '../../editor/LayerOutline'
+import { Grip, PageOutline, reorder, useEditorTarget } from '../../editor/SidePanels'
+import { LayerFolderEditor } from '../../pro/LayerPanel'
+import { Inspector, EditorHead, Popup, Rail, Tool, limit, type RailAction } from '../../pro/CanvasView'
 import { clonePage, blankPage, id, formatInfo, type Page } from '../../model'
 import { content, stack, update } from '../../layers'
 import { photo } from '../../render'
@@ -159,7 +164,30 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     if (dialog || x.sheetOpen) play(false)
   }, [dialog, x.sheetOpen])
   const [cutTool, editCut] = useState('Cut')
-  const [windowID, chooseTarget] = useState('')
+  const [layerSearch, searchLayer] = useState('')
+  const scenePage = useMemo(() => pageForSize(pg,p.format), [pg,p.format])
+  function changeArtwork(next:Partial<Page>, record=true, group?:symbol) {
+    play(false)
+    const patch=sharedPatch(pg,p.format,next)
+    edit({pages:p.pages.map((g,n)=>n===i?{...g,...patch}:g)},record,group)
+  }
+  const artwork=useCanvas({p:scenePage,lang:p.locale,format:p.format,platform:targetOf(p),
+    change:changeArtwork, cancelEdit:x.cancelEdit||x.undo, closePanel:()=>showOptions(false),
+    notify, inactive:true})
+  useEditorTarget(x,scenePage,artwork)
+  const windowID=artwork.group?'':artwork.selection
+  function chooseTarget(id:string) {
+    play(false)
+    if(id) artwork.selectMember(id)
+    else artwork.reset()
+  }
+  function editHeading() {
+    const layers=stack(scenePage).filter(l=>l.kind==='text'&&!l.hidden)
+    const title=layers.find(l=>l.field==='title' && content(scenePage,l,p.locale).trim()) ??
+      layers.find(l=>content(scenePage,l,p.locale).trim()) ?? layers[0]
+    if(title) chooseTarget(title.id)
+    open('Text')
+  }
   const [timelineTools, showTimelineTools] = useState(false)
   const timeline = useRef<HTMLDivElement>(null)
   // Scroll when the active clip changes rather than fighting a manual pan.
@@ -268,17 +296,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   const exactFrame = (n: number) => seek(timelineClock.nearest(n))
   const step = (by: number) => seek(timelineClock.timeAt(timelineClock.indexAt(time) + by))
-  function move(by: number) {
-    const target = i + by
-    if (target < 0 || target >= p.pages.length) return
+  function reorderScene(from:number,to:number) {
+    if (to<0 || to>=p.pages.length || from===to) return
     play(false)
-    const pages = p.pages.slice()
-    pages.splice(i, 1)
-    pages.splice(target, 0, pg)
-    edit({ pages })
-    select(target)
-    T(pages.slice(0, target).reduce((t, page) => t + page.duration, 0) + offset)
+    const {pages,index}=reorder(p.pages,i,from,to)
+    edit({pages})
+    select(index)
+    T(pages.slice(0,index).reduce((t,page)=>t+page.duration,0)+offset)
   }
+  function move(by:number) { reorderScene(i,i+by) }
   const latest = useRef(p)
   latest.current = p
   function captureCover() {
@@ -533,9 +559,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   )
   const title = (g: Page) => titles.get(g.id) || ''
   const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
-  const projectMedia = p.pages
-    .map((g, n) => ({ g, n }))
-    .filter(({ g, n }) => match(describe(g, n) + ' ' + title(g)))
   const stockMedia = builtIns.filter(match)
   const audio = () => {
     play(false)
@@ -766,6 +789,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
 
       <div className="pe-work">
         <Rail
+          fr={fr}
+          extra={[
+            ['Import video', Upload, pickClip],
+            ['Safe area', ScanLine, () => guide(!safe)],
+            ['Resize', ScanLine, () => { play(false); x.openTool('Resize') }, 'Change platform and size'],
+          ]}
           items={actions}
           active={tab === 'Motion' ? 'Effects' : tab}
           help={() => show('Help & shortcuts')}
@@ -810,42 +839,28 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             ))}
           </div>
           {bin==='Generate'?<Generate fr={fr} mode={generation} change={setGeneration} insert={generated} scope="motion" initialKind="video"/>:<>
+          {bin==='Project'?<>
+            <PageOutline x={x} select={n=>{ seek(starts[n]); show('') }} move={reorderScene}/>
+            <section className="ss-structure" aria-label={fr?'Calques de la scène':'Scene layers'}>
+              <div className="ss-search"><Search/>
+                <input type="text" aria-label={fr?'Rechercher un calque':'Search scene layers'}
+                  placeholder={fr?'Calques':'Layers'} value={layerSearch} onChange={e=>searchLayer(e.target.value)}/>
+              </div>
+              <div className="pe-tree">
+                <LayerTree a={artwork} page={scenePage} change={changeArtwork} search={layerSearch}
+                  done={()=>{show('');open('Object')}}/>
+              </div>
+            </section>
+          </>:<>
           <label className="pe-row">
             <Search />
-            <input
-              type="search"
-              value={search}
-              placeholder={bin === 'Project' ? 'Search clips' : 'Search built-in images'}
-              onChange={(e) => query(e.target.value)}
-            />
+            <input type="search" value={search} placeholder="Search built-in images" onChange={e=>query(e.target.value)} />
           </label>
           <div className="pm-assets">
-            {!(bin === 'Project' ? projectMedia : stockMedia).length && (
-              <button className="pm-empty" onClick={() => query('')}>
-                No matches · Clear search
-              </button>
+            {!stockMedia.length && (
+              <button className="pm-empty" onClick={() => query('')}>No matches · Clear search</button>
             )}
-            {bin === 'Project'
-              ? projectMedia.map(({ g, n }) => (
-                  <button
-                    key={g.id}
-                    aria-pressed={n === i}
-                    onClick={() => {
-                      seek(starts[n])
-                      show('')
-                    }}
-                  >
-                    <div className="pm-poster">
-                      <Preview p={g} format={p.format} lang={p.locale} scale={0.16} />
-                      <small>{timer(g.duration)}</small>
-                    </div>
-                    <span>
-                      <Film />
-                      {describe(g, n)}
-                    </span>
-                  </button>
-                ))
-              : stockMedia.map((name) => (
+            {stockMedia.map((name) => (
                   <button
                     key={name}
                     onClick={() =>
@@ -865,7 +880,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     </span>
                   </button>
                 ))}
-          </div>
+          </div></>}
           <button className="pm-audio" onClick={audio}>
             <AudioLines />
             <span>
@@ -876,6 +891,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </button>
           </>}
         </div>
+        <Grip side="outline" fr={fr}/>
         <div className="pm-monitor">
           <div className="pe-tools">
             <FormatPicker
@@ -926,6 +942,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
         </div>
 
+        <Grip side="inspector" fr={fr}/>
         <div className="pm-options" key={tab}>
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
@@ -939,6 +956,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <button type="button" className="pm-options-close" onClick={() => showOptions(false)}>
               Done
             </button>
+            {artwork.item && <Tool title={fr?'Inspecter le calque':'Inspect layer'} icon={MousePointer2}
+              active={tab==='Object'} run={()=>open('Object')}/>}
             <Tool title="Clip tools" icon={Clapperboard} run={() => show('Clip tools')} />
           </div>
           <div className="pm-tabs">
@@ -948,7 +967,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               </Tool>
             ))}
           </div>
-          {tab === 'Text' ? (
+          {tab==='Object' ? <>
+            {artwork.item && !artwork.group && !artwork.item.l.locked && !artwork.item.l.hidden &&
+              <button className="pe-btn" onClick={()=>{editCut('Layers');open('Video')}}>
+                <Film/>{fr?'Régler la visibilité':'Set visibility window'}
+              </button>}
+            <Inspector a={artwork} x={x} change={changeArtwork} hide={()=>open('Video')} />
+          </> : tab === 'Text' ? (
             <>
               <div className="cc-language">
               <select aria-label="Video language" value={p.locale} onChange={e=>edit({locale:e.target.value as 'en'|'fr'})}>
@@ -959,7 +984,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 <strong>CC</strong> Timed captions <span>{track?.cues.length || ''}</span>
               </button>
               </div>
-              <MotionText key={pg.id} master={pg} format={p.format} page={pageForSize(pg, p.format)} locale={p.locale}
+              <MotionText key={pg.id+p.locale} selected={windowID} select={chooseTarget}
+                insert={next=>artwork.insertLayers([next],fr?'Titre':'Title')} master={pg} format={p.format} page={pageForSize(pg, p.format)} locale={p.locale}
                 apply={(next,group) => updateScene(sharedPatch(pg,p.format,next),group)} />
             </>
           ) : tab === 'Motion' ? (
@@ -1313,7 +1339,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       ? p.locale === 'fr' ? 'Réinitialiser la durée du calque' : 'Reset layer timing'
                       : p.locale === 'fr' ? 'Afficher sur tout le clip' : 'Show for whole clip'}
                   </button>
-                  <Tool title="Edit text" icon={Type} run={() => open('Text')}>
+                  <Tool title="Edit text" icon={Type} run={editHeading}>
                     Edit text
                   </Tool>
                 </>
@@ -1423,7 +1449,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                   </Tool>
                   {clipSound}
                   {m.source && <button onClick={() => linkInput.current?.click()}>Relink video</button>}
-                  <Tool title="Edit text" icon={Type} run={() => open('Text')}>
+                  <Tool title="Edit text" icon={Type} run={editHeading}>
                     Edit text
                   </Tool>
                   <small>
@@ -1436,6 +1462,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           )}
         </div>
       </div>
+      {artwork.layerTools.folderDialog && <Popup title={fr?'Modifier le groupe':'Edit group'} close={artwork.layerTools.closeFolder}>
+        <LayerFolderEditor a={artwork} page={scenePage} change={changeArtwork}/>
+      </Popup>}
       <div className="pm-timeline">
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">

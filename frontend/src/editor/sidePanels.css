@@ -1,0 +1,51 @@
+.pe-root .ss-pages {flex:none;min-width:0;border-bottom:1px solid var(--el);padding:4px 10px 0}
+.pe-root .ss-outline-bar,.pe-root .ss-search {display:flex;align-items:center;gap:4px;min-width:0}
+.pe-root .ss-outline-bar > span {flex:auto}
+.pe-root.pe-root .ss-outline-bar button {font-size:12px;font-weight:650;min-height:30px;gap:5px}
+.pe-root .ss-outline-bar small,.pe-root .ss-pages small {color:var(--em);font:500 11px/1.3 Inter;white-space:nowrap;margin:0}
+.pe-root .ss-outline-bar svg,.pe-root .ss-search svg {width:15px;height:15px;flex:none}
+.pe-root.pe-root .ss-search {color:var(--em);border:1px solid var(--el);border-radius:7px;padding:0 6px;background:var(--ef);margin:3px 0 6px}
+.pe-root.pe-root .pe-work .ss-search :is(input,select) {width:0;min-width:0;flex:auto;box-sizing:border-box;border:none;padding:0 3px;height:30px;background:transparent;font:12px Inter;color:var(--ei)}
+.pe-root.pe-root .pe-work .ss-search select {width:auto;max-width:78px;flex:none;background:var(--ef);border-left:1px solid var(--el);border-radius:0}
+.pe-root.pe-root .pe-work .ss-page-list {display:block;padding:0;overflow:auto;max-height:var(--ss-panel-pages,92px);min-height:0}
+.pe-root.pe-root .pe-work .ss-page-list button {display:flex;width:100%;align-items:center;gap:8px;background:none;height:34px;padding:4px 6px;font:500 12px Inter;text-align:left;min-width:0;color:var(--ei)}
+.pe-root.pe-root .pe-work .ss-page-list button[aria-pressed=true] {background:var(--ef);box-shadow:inset 3px 0 currentColor}
+.pe-root.pe-root .ss-page-list button:hover {background:var(--ea)}
+.pe-root.pe-root .pe-work .ss-page-list button > span {display:block;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;color:inherit;font:inherit}
+.pe-root.pm-root .pm-bin .ss-page-list button > div.pm-poster {width:26px;height:25px;flex:none;position:relative;overflow:hidden;margin:0;aspect-ratio:auto;border-radius:3px}
+.pe-root.pm-root .pm-bin .ss-page-list .pm-poster canvas {max-width:100%;max-height:100%;object-fit:contain}
+.pe-root .ss-grip {position:relative;flex:none;touch-action:none;cursor:col-resize;width:7px;margin:0 -3px;z-index:3}
+.pe-root .ss-grip:after {content:"";position:absolute;inset:46% 2px;background:var(--em);opacity:.45;border-radius:3px}
+.pe-root .ss-grip-pages {cursor:row-resize;width:100%;height:10px;margin:0}
+.pe-root .ss-grip-pages:after {inset:4px 42%}
+.pe-root .ss-grip:is(:hover,:focus-visible,:active):after {background:var(--ei);opacity:1}
+@media(min-width:1101px){
+  .pe-root.pe-root .pe-work > :is(.pe-layers,.pm-bin) {width:var(--ss-panel-outline,270px)}
+  .pe-root.pe-root .pe-work > :is(.pe-inspect,.pm-options) {width:var(--ss-panel-inspector,310px)}
+}
+.pe-root.pe-root .pe-tree {min-height:116px}
+.pe-root.pm-root .pe-work .pm-bin:has(.ss-pages) {padding:10px 10px 12px;gap:6px}
+.pe-root.pm-root .pm-bin .ss-pages {padding:0}
+.pe-root.pm-root .pe-work .pm-options > .pe-inspect {width:100%;overflow:visible;min-height:auto;border:none}
+.pe-root.pm-root .pm-options > .pe-inspect > * {flex:none}
+.pe-root.pm-root .pm-bin .ss-structure {flex:1 0 126px;min-width:0;display:flex;flex-direction:column;min-height:126px}
+.pe-root.pm-root .pm-bin .ss-structure .pe-tree {min-height:86px;padding:0;flex:1 1 0}
+.pe-root.pe-root .ss-structure .ss-search input {font-size:12px}
+.pe-root.pm-root .ss-pages small {color:inherit}
+.pe-root.pm-root .pm-bin .ss-pages button {border:0}
+.pe-root.pm-full .ss-grip,.pe-root.pe-focus .ss-grip {display:none}
+@media(max-width:1100px){.pe-root .ss-grip:not(.ss-grip-pages){display:none}}
+@media(max-width:600px){.pe-root.pe-root .ss-outline-bar button {min-width:34px;min-height:34px}}
+.pe-root .ss-settings {padding:8px 10px 4px;border-bottom:1px solid var(--el)}
+.pe-root .ss-settings .ss-tabs {display:flex;gap:2px;flex-wrap:wrap;margin-bottom:6px}
+.pe-root.pe-root .ss-settings .ss-tabs button,.pe-root.pe-root .ss-settings .ss-search button {font:550 11px Inter;padding:5px 4px;min-height:29px;flex:1}
+.pe-root.pe-root .ss-settings .ss-search button {flex:none}
+.pe-root.pe-root .ss-settings button[aria-pressed=true] {color:var(--ep);background:var(--ei)}
+.pe-root .ss-overrides {padding:10px 4px;font-size:12px}
+.pe-root .ss-overrides > div {display:flex;align-items:center;gap:8px;margin-top:6px}
+.pe-root .ss-overrides output {margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe-root .ss-inspector-body:has(.pe-section) .ss-no-settings {display:none}
+.pe-root .ss-no-settings {display:block;padding:12px}
+.pe-root .ss-inspector-body .pe-section {min-height:auto}
+.pe-root.pm-root .pm-assets.ss-page-list button {flex-flow:row}
+.pe-root.pm-root .pm-assets.ss-page-list button small {position:static;background:none;color:inherit;padding:0}

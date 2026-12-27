@@ -74,6 +74,7 @@ import { localNamespace, projectSaveMessage } from './platform'
 import './pro/titlebar.css'
 import { installDisplayMode } from './pro/DisplayMode'
 import './pro/displayMode.css'
+import './editor/commandBar.css'
 
 installDisplayMode()
 
@@ -97,10 +98,13 @@ const routes: View[] = [
   'create',
   'diagrams',
   'videos',
+  'articles',
+  'books',
 ]
 // Installed apps open in the workspace, even when an old bookmark or
 // the WebView's history points to the public website.
 function hostView(view: View): View {
+  if (!features.articles && (view === 'articles' || view === 'books')) return 'create'
   if (!features.video && (view === 'motion' || view === 'videos')) return 'canvas'
   if ((!features.packs && view === 'packs') || (!features.planner && view === 'planner')) return 'home'
   if (browserDrafts && view === 'landing') return 'canvas'
@@ -192,6 +196,7 @@ function EditorStudio({ access, can }: {
     [error, warn] = useState(''),
     [note, tell] = useState('')
   const videoExport = useRef<AbortController | null>(null)
+  const editorTarget = useRef<import('./editor/SidePanels').EditorMemory | null>(null)
   const exportPanel = useRef<HTMLDialogElement>(null)
   React.useLayoutEffect(() => {
     const dialog = exportPanel.current
@@ -458,7 +463,7 @@ function EditorStudio({ access, can }: {
     return cover
       ? {
           layers: page.layers?.map((l) =>
-            l === cover || l.id === 'wash' ? { ...l, hidden: !visible } : l,
+            l === cover || l.id === 'wash' ? { ...l, hidden: !visible, hiddenBy: undefined } : l,
           ),
         }
       : {}
@@ -844,6 +849,8 @@ function EditorStudio({ access, can }: {
     edit(patch, remember, group)
   }
   const common: EditorProps = {
+    workspaceKey: workspace,
+    target: editorTarget,
     lastRevision,
     reloadProject: doc => {
       replace(doc)

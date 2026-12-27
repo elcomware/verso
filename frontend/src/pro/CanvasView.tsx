@@ -16,7 +16,7 @@ import { ProjectNotes, type ReviewClock } from './ProjectNotes'
 import { ProjectSync } from '../features/teams/ProjectSync'
 import { Cloud, CloudOff } from 'lucide-react'
 import { PaintField } from './PaintField'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEventHandler, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEventHandler, type ReactNode } from 'react'
 import {
   AlignStartHorizontal,
   AlignCenterHorizontal,
@@ -98,8 +98,11 @@ import { paint } from '../render'
 import { Preview } from '../Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../platform'
 import './editors.css'
-import { LayerCommands, LayerFolderEditor, GroupHeading, GroupInspector, GroupBar } from './LayerPanel'
-import { groupInsert, layerTitle } from '../layerFolders'
+import { LayerCommands, LayerFolderEditor, GroupInspector, GroupBar } from './LayerPanel'
+import { LayerTree } from '../editor/LayerOutline'
+import { Grip, PageOutline, plain, reorder, useEditorTarget } from '../editor/SidePanels'
+import { InspectorTools, useSection } from '../editor/InspectorTools'
+import { initials as initialRange, rangeKey } from '../editor/rangeKeys'
 import './responsiveEditor.css'
 import './precision.css'
 
@@ -171,32 +174,91 @@ export function Popup({
   )
 }
 export type RailAction = [label: string, icon: LucideIcon, run: () => void, title?: string]
+const commandFrench: Record<string,string> = {
+  Templates:'Modèles', Insert:'Insérer', Text:'Texte', 'Free images':'Images libres',
+  Media:'Médias', Backgrounds:'Fonds', Brand:'Marque', Layers:'Calques', More:'Plus',
+  Inspector:'Propriétés', Effects:'Effets', Split:'Scinder', Clips:'Clips', Audio:'Audio',
+  'Help & shortcuts':'Aide et raccourcis', 'Import video':'Importer une vidéo', Resize:'Redimensionner',
+  'Safe area':'Zone de sécurité', 'Fit canvas':'Ajuster à la fenêtre', 'Focus canvas':'Plein écran',
+}
 export function Rail({
   items,
   active,
   help,
+  fr,
+  extra = [],
 }: {
   items: RailAction[]
   active: string
   help: () => void
+  fr: boolean
+  extra?: RailAction[]
 }) {
-  return (
-    <nav className="pe-rail" aria-label="Editor tools">
+  const [query, setQuery] = useState<string | null>(null)
+  const label = fr ? 'Rechercher un outil' : 'Find a tool'
+  const input = useRef<HTMLInputElement>(null)
+  const commands: RailAction[] = [...items, ...extra, ['Help & shortcuts', CircleHelp, help]]
+  const caption = (name:string) => fr ? commandFrench[name] ?? name : name
+  const results = commands.filter(([name,,,title]) => plain([name,caption(name),title].join(' ')).includes(plain(query?.trim() ?? '')))
+  useEffect(() => {
+    const find = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key !== '/' || document.querySelector('dialog[open]')) return
+      e.preventDefault()
+      setQuery('')
+    }
+    window.addEventListener('keydown', find)
+    return () => window.removeEventListener('keydown', find)
+  }, [])
+  useLayoutEffect(() => { if (query === '') input.current?.focus() }, [query])
+  const choose = (run: () => void) => {
+    setQuery(null)
+    run()
+  }
+  const step: KeyboardEventHandler<HTMLElement> = e => {
+    if (!['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return
+    e.preventDefault()
+    e.stopPropagation()
+    const tools = Array.from(e.currentTarget.querySelectorAll('button:enabled')).filter((b): b is HTMLButtonElement => b instanceof HTMLButtonElement && b.offsetWidth > 0)
+    const index = tools.indexOf(e.target as HTMLButtonElement)
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? tools.length-1 : index + (e.key === 'ArrowRight' ? 1 : -1)
+    tools[(next + tools.length) % tools.length]?.focus()
+  }
+  return <>
+    <nav className="pe-rail" aria-label="Editor tools" onKeyDown={step}>
       {items.map(([name, Icon, fn, title]) => (
-        <Tool
-          key={name}
-          title={title ?? name}
-          active={active === name || undefined}
-          icon={Icon}
-          run={fn}
-        >
-          {name}
-        </Tool>
+        <Fragment key={name}>
+          {['Free images','Layers','Effects','Brand'].includes(name) && name !== items[1]?.[0] &&
+            <i aria-hidden="true" className="ss-command-rule" />}
+          <Tool title={title ?? name} active={active === name || undefined} icon={Icon} run={fn}>
+            {caption(name)}
+          </Tool>
+        </Fragment>
       ))}
       <span />
+      <Tool title={label} kind="ss-command-find" icon={Search} run={() => setQuery('')}>
+        {fr ? 'Rechercher' : 'Find tool'} <kbd>Ctrl /</kbd>
+      </Tool>
       <Tool title="Help & shortcuts" icon={CircleHelp} run={help} />
     </nav>
-  )
+    {query !== null && <Popup title={label} close={() => setQuery(null)} onKeyDown={e => {
+      if (e.key === 'Escape') {e.preventDefault(); e.stopPropagation(); setQuery(null); return}
+      if (!['ArrowDown','ArrowUp'].includes(e.key)) return
+      e.preventDefault()
+      const options = [input.current, ...e.currentTarget.querySelectorAll<HTMLButtonElement>('.ss-commands button')]
+      const at = options.indexOf(e.target as HTMLButtonElement)
+      options[(at + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus()
+    }}>
+      <input ref={input} className="ss-command-input" aria-label={label} type="search" value={query}
+        placeholder={fr ? 'Nom de l’outil' : 'Search by tool name'} onChange={e => setQuery(e.target.value)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && results.length) {e.preventDefault(); choose(results[0][2])}
+        }}/>
+      <div className="ss-commands">
+        {results.map(([name, Icon, fn, title]) => <Tool key={name} title={title ?? name} icon={Icon} run={() => choose(fn)}>{fr ? caption(name) : (title ?? name)}</Tool>)}
+        {!results.length && <p role="status">{fr ? 'Aucun outil trouvé' : 'No matching tools'}</p>}
+      </div>
+    </Popup>}
+  </>
 }
 export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: ReviewClock & { x: EditorProps; preview: () => void }) {
   const rights = usePolicy()
@@ -377,10 +439,13 @@ function Section({
   children: ReactNode
   open?: boolean
 }) {
-  const [show, toggle] = useState(open)
+  const [manual, toggle] = useState(open)
+  const {visible,expand} = useSection(title)
+  const show=expand||manual
+  if(!visible)return null
   return (
     <div className="pe-section">
-      <button className="pe-summary" aria-expanded={show} onClick={() => toggle(!show)}>
+      <button className="pe-summary" aria-label={title==="Content"?"Toggle Content":title==="Contenu"?"Afficher le contenu":undefined} aria-expanded={show} disabled={expand} onClick={() => toggle(!show)}>
         <b>{title}</b>
         {show ? <Minus /> : <Plus />}
       </button>
@@ -408,7 +473,6 @@ const typeNames = {
 function TextTools({ a, more }: { a: Engine; more: () => void }) {
   const it = a.item
   if (a.group || !it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
-  const textBar = innerWidth <= 500 ? 92 : 64
   const al = ['left', 'center', 'right'] as const
   const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
   return (
@@ -416,12 +480,6 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
       className={'pe-text-tools' + (a.editing ? ' writing' : '')}
       aria-label="Format selected words"
       role="toolbar"
-      style={{
-        top:
-          it.y * a.scale > textBar + 3
-            ? it.y * a.scale - textBar
-            : Math.min(a.scene.h * a.scale - textBar + 22, (it.y + it.h) * a.scale + 12),
-      }}
       onMouseDown={(e) => {
         if ((e.target as HTMLElement).closest('button')) e.preventDefault()
       }}
@@ -517,17 +575,15 @@ function TextRange({a,text,edit}:{a:Engine;text:string;edit:(value:string)=>void
   function pick(initials:boolean) {
     const field=ref.current
     if(!field) return
-    const start = initials ? Math.max(0,text.search(/\S/)) : 0
-    const raw = text.slice(start)
-    const letters = typeof Intl.Segmenter === 'function'
-      ? Array.from(new Intl.Segmenter().segment(raw), c=>c.segment) : Array.from(raw)
-    const end = initials ? start + letters.slice(0,count).join('').length : 0
+    const [start,end] = initials ? initialRange(text,count) : [0,0]
     field.focus({preventScroll:true})
     field.setSelectionRange(start,end)
     a.selectWords(start,end)
   }
   return <>
     <textarea ref={ref} rows={3} aria-label={t('Selected text','Texte sélectionné')} value={text}
+      maxLength={4000}
+      onKeyDown={e=>rangeKey(e,key=>a.words?a.applyLetters({[key]:!a.selectedStyle[key]}):a.formatKey(key))}
       onSelect={e=>a.selectWords(e.currentTarget.selectionStart,e.currentTarget.selectionEnd)}
       onChange={e=>edit(e.target.value)} />
     <div className="ss-initials">
@@ -543,7 +599,7 @@ function TextRange({a,text,edit}:{a:Engine;text:string;edit:(value:string)=>void
       t('Select letters to style them separately.','Sélectionnez des lettres à mettre en forme.')}</small>
   </>
 }
-function Inspector({
+export function Inspector({
   a,
   x,
   change,
@@ -646,10 +702,11 @@ function Inspector({
         <Tool title="Close inspector" icon={X} run={hide} />
       </div>
       {l.folderId && (
-        <button className="pe-btn pe-return-group" onClick={() => a.select(l.id)}>
+        <button className="pe-btn pe-return-group" onClick={() => a.selectGroup(l.id,l.folderId!)}>
           <Group /> {a.fr ? 'Sélectionner le groupe' : 'Select group'} · {l.folderName}
         </button>
       )}
+      <InspectorTools key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr} reset={patch=>change(update(pg,l,patch))}>
       <fieldset disabled={l.locked}>
         <GlyphHelp item={it} change={a.patch} />
         {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
@@ -765,7 +822,7 @@ function Inspector({
         </Section>
         {l.kind === 'image' ? (
           <Section title="Crop">
-            <PhotoControls a={a} hide={hide} />
+            {x.inVideo ? <button className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
             <Tool title="Replace image" icon={Images} run={() => x.media((photo) => a.patch({ photo }))}>
               Replace from library
             </Tool>
@@ -850,6 +907,7 @@ function Inspector({
           )}
         </Section>}
       </fieldset>
+      </InspectorTools>
       <div className="pe-edit-foot">
         <Tool title="Duplicate object" icon={Copy} run={a.duplicate}>
           Duplicate
@@ -914,53 +972,14 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   })
   const { item, scene } = a
   function insertLayers(added:Layer[], label:string, target?:Layer) {
-    const layers=[...stack(pg), ...groupInsert(added,label,target)]
-    if (!added.length || layers.length > 64)
-      return notify(a.fr ? 'Libérez des calques avant cet ajout.' : 'Free up layers before inserting this graphic.')
-    change({layers})
+    if (!a.insertLayers(added,label,target)) return
     query('')
     toggle(false)
     expand(true)
-    a.select(added[added.length-1].id)
     setPanel(docked ? '' : 'Layers')
     if(docked) setInspect(false)
   }
-  // Fold adjacent template elements in the outline without changing their paint order.
-  const visibleLayers = scene.items
-    .slice()
-    .reverse()
-    .filter(
-      ({ l, raw }) =>
-        !(l.kind === 'brand' && pg.logo === 'none') &&
-        (!search || [raw, l.name, l.folderName].join(' ').toLowerCase().includes(search.toLowerCase())),
-    )
-  const groups = { wordmark: 'Masthead', label: 'Masthead', arrow: 'Footer', footer: 'Footer' }
-  type Branch = { name?: string; folderId?: string; items: typeof visibleLayers }
-  const outline: Branch[] = []
-  const folders = new Map<string, Branch>()
-  for (const layer of visibleLayers) {
-    const { id, folderId, folderName } = layer.l
-    if (folderId) {
-      if (!folders.has(folderId)) {
-        const branch: Branch = { name: folderName, folderId, items: [] }
-        folders.set(folderId, branch)
-        outline.push(branch)
-      }
-      folders.get(folderId)!.items.push(layer)
-      continue
-    }
-    const name =
-      !search && layer.l.kind === 'text' && Object.hasOwn(groups, id)
-        ? groups[id as keyof typeof groups]
-        : undefined
-    const last = outline.at(-1)
-    if (last && !last.folderId && last.name === name) last.items.push(layer)
-    else outline.push({ name, items: [layer] })
-  }
-  useEffect(() => {
-    const l = stack(pg).find((l) => l.field === 'title' && !l.hidden && !l.locked)
-    if (l) a.select(l.id)
-  }, [pg.id, p.locale, p.format])
+  useEditorTarget(x, pg, a)
   useEffect(() => {
     const tmp = document.createElement('canvas')
     let live = true
@@ -985,7 +1004,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       resize(
         Math.max(
           80,
-          Math.min(r.contentRect.width - 32, (r.contentRect.height - (docked ? 22 : 56)) * ratio),
+          Math.min(r.contentRect.width - 32, (r.contentRect.height - 22) * ratio),
         ),
       ),
     )
@@ -995,10 +1014,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const close = () => show('')
   const movePage = (from: number, to: number) => {
     if (from === to || to < 0 || to >= p.pages.length) return
-    const pages = p.pages.slice()
-    pages.splice(to, 0, ...pages.splice(from, 1))
+    const {pages,index}=reorder(p.pages,i,from,to)
     edit({ pages })
-    select(to)
+    select(index)
   }
   const append = (copy = false) => {
     if (p.pages.length >= rights.pages)
@@ -1115,7 +1133,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         <small>{n + 1}</small>
       </button>
     ))
-  // Keep touch controls out of the artwork and anchored when zooming.
+  // Keep the selection bar outside the artwork so zooming or moving a layer never hides a command.
   const selectionTools = (
     <>
       <TextTools a={a} more={() => show('Text settings')} />
@@ -1125,12 +1143,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           className="pe-text-tools pe-image-tools"
           role="toolbar"
           aria-label="Image actions"
-          style={{
-            top:
-              item.y * a.scale > 67
-                ? item.y * a.scale - 64
-                : Math.min(a.scene.h * a.scale - 48, (item.y + item.h) * a.scale + 12),
-          }}
         >
           <Tool title="Crop on canvas" icon={Crop} run={a.beginCrop}>
             Crop
@@ -1142,7 +1154,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
         </div>
       )}
-      {docked && item && !a.group && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
+      {item && !a.group && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
         <div className="pe-text-tools pe-image-tools" role="toolbar" aria-label="Object actions">
           <Tool title="Object settings" icon={Settings2} run={details}>
             {typeNames[item.l.kind]}
@@ -1170,9 +1182,17 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     >
       <EditorHead x={x} preview={() => show('Preview')} />
       <div className="pe-work">
-        <Rail items={rail} active={active} help={() => show('Help & shortcuts')} />
+        <Rail items={rail} fr={a.fr} active={active}
+          extra={[
+            ['Resize', Maximize, () => openTool('Resize'), 'Change platform and size'],
+            ['Safe area', ScanLine, a.toggleGuides],
+            ['Fit canvas', Maximize, () => Z(1)],
+            ['Focus canvas', Eye, () => F(!focus)],
+            ...(!docked ? [['Inspector', Settings2, details] as RailAction] : []),
+          ]} help={() => show('Help & shortcuts')} />
         {panel && (
           <div className="pe-layers">
+            {panel==='Layers'&&<PageOutline x={x} select={select} move={movePage}/>}
             <div className="pe-heading">
               {panel}
               <span />
@@ -1218,67 +1238,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   {open ? <ChevronDown /> : <ChevronRight />}
                 </button>
                 <div className="pe-tree">
-                  {open &&
-                    outline.map(({ name: heading, folderId, items }) => {
-                      const rows = items.map(({ l, raw }) => {
-                        const Icon = layerIcons[l.kind],
-                          name = layerTitle(l, raw) || typeNames[l.kind]
-                        return (
-                          <div
-                            key={l.id}
-                            className={'pe-layer ' + (!a.group && l.id === a.selection ? 'chosen' : '')}
-                          >
-                            <button
-                              title={'Select ' + name}
-                              aria-pressed={!a.group && l.id === a.selection}
-                              onClick={(e) => {
-                                if (
-                                  (e.shiftKey || e.ctrlKey || e.metaKey) &&
-                                  item &&
-                                  !item.l.folderId &&
-                                  !l.folderId &&
-                                  item.l.id !== l.id
-                                ) {
-                                  a.layerTools.editFolder(item.l, l.id)
-                                  return
-                                }
-                                a.selectMember(l.id)
-                                if (innerWidth <= 1100) setPanel('')
-                              }}
-                            >
-                              {l.photo ? <img src={l.photo} alt="" /> : <Icon />}
-                              <span>{name}</span>
-                            </button>
-                            <Tool
-                              title={(l.locked ? 'Unlock ' : 'Lock ') + name}
-                              icon={l.locked ? LockKeyhole : LockKeyholeOpen}
-                              run={() => change(update(pg, l, { locked: !l.locked }))}
-                            />
-                            <Tool
-                              title={(l.hidden ? 'Show ' : 'Hide ') + name}
-                              icon={l.hidden ? EyeOff : Eye}
-                              run={() => change(update(pg, l, { hidden: !l.hidden }))}
-                            />
-                          </div>
-                        )
-                      })
-                      if (!heading || (!folderId && rows.length < 2)) return rows
-                      return (
-                        <details
-                          key={pg.id + (folderId || heading) + (folderId ? '' : items[0].l.id)}
-                          open
-                          className={'pe-group' + (folderId ? ' pe-folder-heading' : '')}
-                        >
-                          <summary>
-                            <ChevronRight />
-                            {folderId
-                              ? <GroupHeading a={a} layer={items[0].l} select={() => { a.select(items[0].l.id); if (docked) setPanel('') }} />
-                              : <><Group /><span>{heading}</span></>}
-                          </summary>
-                          {rows}
-                        </details>
-                      )
-                    })}
+                  {open && <LayerTree a={a} page={pg} change={change} search={search} done={() => { if(docked) setPanel('') }} />}
                   {open && pg.picture && !search && (
                     <button
                       className="pe-cover"
@@ -1340,6 +1300,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             </label>
           </div>
         )}
+        {panel && <Grip side="outline" fr={a.fr}/>}
         <div className="pe-centre">
           <div className="pe-tools">
             {!panel && <Tool title="Show layers" icon={PanelLeftOpen} run={() => menu('Layers')} />}
@@ -1348,21 +1309,40 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             <Tool title="Safe area" active={a.guides} run={a.toggleGuides} icon={ScanLine} />
             <i className="pe-sep" />
             <Tool title="Zoom out" icon={Minus} run={() => Z(Math.max(0.25, zoom - 0.15))} />
-            <Tool title="Fit canvas" run={() => Z(1)}>
-              {Math.round((width / pw) * 100)}% <ChevronDown />
-            </Tool>
+            <label className="ss-zoom">
+              <span>{Math.round((width / pw) * 100)}%</span><ChevronDown />
+              <select aria-label={a.fr?'Zoom du canevas':'Canvas zoom'} value={zoom === 1 ? 'fit' : 'custom'}
+                onChange={e => Z(e.target.value==='fit' ? 1 : Number(e.target.value)*pw/fit/100)}>
+                <option disabled hidden value="custom">{Math.round((width/pw)*100)}%</option>
+                <option value="fit">{a.fr?'Ajuster au canevas':'Fit canvas'}</option>
+                {[25,50,75,100,125,150,200].filter(n => n*pw/fit/100 <= 4).map(n=>
+                  <option key={n} value={n}>{n}%</option>)}
+              </select>
+            </label>
             <Tool title="Zoom in" icon={Plus} run={() => Z(Math.min(4, zoom + 0.15))} />
             <i className="pe-sep" />
             <Tool title="Focus canvas" active={focus} run={() => F(!focus)} icon={Maximize} />
             {!inspect && <Tool title="Inspector" icon={Settings2} run={details} />}
           </div>
+          {!docked && <div className="ss-context">
+            {selectionTools}
+            {a.group && <div className="ss-context-group">
+              <Group/><b>{a.group.layer.folderName}</b>
+              <Tool title={a.fr?'Propriétés du groupe':'Group properties'} icon={Settings2} run={details}>
+                {a.fr?'Propriétés':'Properties'}
+              </Tool>
+              <Tool title={a.fr?'Copier la sélection':'Copy selection'} icon={Copy} run={a.layerTools.copy}/>
+            </div>}
+            {!a.group && (!item || item.l.hidden || item.l.locked || a.cropping) &&
+              <small>{a.cropping ? (a.fr?'Recadrage':'Cropping') : item?.l.locked ? (a.fr?'Calque verrouillé':'Layer locked') :
+                item?.l.hidden ? (a.fr?'Calque masqué':'Layer hidden') : (a.fr?'Sélectionnez un calque':'Select a layer to edit')}</small>}
+          </div>}
           <div className="pe-stage" ref={stage}>
             <div className="pe-board" style={{ width, height: width / ratio }}>
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
                 {!x.sizing && a.overlay}
               </div>
-              {!docked && selectionTools}
             </div>
           </div>
           {docked && selectionTools}
@@ -1400,6 +1380,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             </div>
           </div>
         </div>
+        {inspect && <Grip side="inspector" fr={a.fr}/>}
         {inspect && <Inspector a={a} x={x} change={change} hide={() => setInspect(false)} />}
       </div>
       {a.layerTools.folderDialog && (

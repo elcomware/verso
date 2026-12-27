@@ -290,8 +290,8 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.organisations(w, r)
 		return
 	}
-	// Private personal media, policy and review invitations do not carry into a client profile.
-	if active.organisation != nil && (path == "/api/account/collection" || path == "/api/account/legacy-marks" || path == "/api/account/policy" || path == reviewsPrefix || strings.HasPrefix(path, reviewsPrefix+"/")) {
+	// Private personal media and policy do not carry into a client profile.
+	if active.organisation != nil && (path == "/api/account/collection" || path == "/api/account/legacy-marks" || path == "/api/account/policy") {
 		fail(w, 403)
 		return
 	}

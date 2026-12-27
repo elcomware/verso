@@ -10,6 +10,14 @@ Start the private account service as in [accounts.md](accounts.md). Back up the 
 
 Desktop and mobile use a local SQLite database per selected space. The private web preview uses the same installation model. Account membership, entitlements and device sessions remain authoritative on the account service. A public multi-user web application requires separate authenticated browser sessions and server-side data isolation before release. PostgreSQL is a future hosting option. The current service runs SQLite.
 
+## Share a review with one organisation member
+
+When private project sync is enabled, an owner or editor can share selected images from a synced design. Open **Project options → Sync project → Share selected pages**. Enter the email of an active reviewer in the current organisation. Select up to four pages and an expiry of one hour, one day or one week. Choose **Grant access**. No email is sent.
+
+The reviewer switches to that organisation and opens **Shared with me**. Only the sender and selected reviewer see the grant. The review contains flattened previews. Reviewers receive no project, source files, downloadable originals or access to another installation's job queue. Private account-brand designs remain excluded. Personal invitations stay in the personal workspace.
+
+The sender can revoke access under **Projects → Shared with me**. Expiry, a new synced revision, removal or a role change ends access. A new invitation is required after rejoining. The service checks membership every time the list or image is requested. A visible preview refreshes access every 20 seconds. An already viewed image can still be captured by the viewer.
+
 ## Verification
 
-Build the browser client, account service and private loopback host. Run the Go tests in internal/accounts, internal/accountbridge and internal/projectsync, then run `bash packaging/acceptance.sh organisations workspace-actions`. The organisations suite uses a temporary mail outbox and isolated profiles. It covers two installations, two organisations with the same project ID, invitations and removal. No social provider, real email delivery, external storage or hardware is used.
+Build the browser client, account service and private loopback host. Run the Go tests in internal/accounts, internal/accountbridge and internal/projectsync, then run `bash packaging/acceptance.sh organisations workspace-actions`. The organisations suite uses a temporary mail outbox and isolated profiles. It covers two installations, two organisations with the same project ID, invitations, selected-page reviews and removal. No social provider, real email delivery, external storage or hardware is used.

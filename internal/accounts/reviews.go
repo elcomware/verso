@@ -18,7 +18,7 @@ import (
 	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
-const reviewSchema = `
+const personalReviewSchema = `
  CREATE TABLE IF NOT EXISTS account_reviews(
  id TEXT PRIMARY KEY, owner TEXT NOT NULL, recipient TEXT NOT NULL REFERENCES accounts(id),
  project TEXT NOT NULL, revision INTEGER NOT NULL, name TEXT NOT NULL,
@@ -38,6 +38,24 @@ const reviewSchema = `
  BEGIN DELETE FROM account_reviews WHERE owner=OLD.account AND project=OLD.id; END;
  CREATE TRIGGER IF NOT EXISTS erase_reviews AFTER DELETE ON account_projects
  BEGIN DELETE FROM account_reviews WHERE owner=OLD.account AND project=OLD.id; END;`
+
+// account_reviews.owner is the project space. Store the individual sender
+// separately so neither a colleague nor another tenant can reuse an invitation.
+// Removing or changing either membership permanently revokes the old grant.
+const reviewSchema = personalReviewSchema + `
+ CREATE TABLE IF NOT EXISTS organisation_review_senders(
+ review TEXT PRIMARY KEY REFERENCES account_reviews(id) ON DELETE CASCADE,
+ sender TEXT NOT NULL REFERENCES accounts(id));
+ CREATE INDEX IF NOT EXISTS reviews_by_sender ON organisation_review_senders(sender);
+ CREATE TRIGGER IF NOT EXISTS discard_review_sender AFTER DELETE ON account_reviews
+ BEGIN DELETE FROM organisation_review_senders WHERE review=OLD.id; END;
+ CREATE TRIGGER IF NOT EXISTS remove_member_reviews AFTER DELETE ON organisation_members
+ BEGIN DELETE FROM account_reviews WHERE owner=OLD.organisation AND (recipient=OLD.account OR
+ id IN (SELECT review FROM organisation_review_senders WHERE sender=OLD.account)); END;
+ CREATE TRIGGER IF NOT EXISTS change_member_reviews AFTER UPDATE ON organisation_members
+ WHEN OLD.role<>NEW.role OR OLD.pending<>NEW.pending OR OLD.account<>NEW.account OR OLD.organisation<>NEW.organisation
+ BEGIN DELETE FROM account_reviews WHERE owner=OLD.organisation AND (recipient=OLD.account OR
+ id IN (SELECT review FROM organisation_review_senders WHERE sender=OLD.account)); END;`
 
 const reviewJPEG = "data:image/jpeg;base64,"
 
@@ -155,6 +173,7 @@ func readReview(w http.ResponseWriter, r *http.Request) (reviewRequest, int) {
 func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, session []byte, fail func(int, string)) {
 	w.Header().Set("X-Studio-Account", u.AccountID)
 	ctx := r.Context()
+	team, scoped := ctx.Value(teamContext{}).(string)
 	allowed := func(creator identity) bool {
 		st, err := s.plan(ctx, creator, "", "")
 		if err != nil {
@@ -202,6 +221,10 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 				if page.Original == "" {
 					continue
 				}
+				if scoped {
+					fail(403, "Organisation reviews accept previews only.")
+					return
+				}
 				if !allowed(u) {
 					return
 				}
@@ -235,7 +258,15 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 		return
 	}
 	if len(parts) == 1 && r.Method == "DELETE" {
-		result, err := s.db.ExecContext(ctx, "DELETE FROM account_reviews WHERE id=? AND owner=?", parts[0], u.AccountID)
+		query := "DELETE FROM account_reviews WHERE id=? AND owner=?"
+		args := []any{parts[0], space(ctx, u.AccountID)}
+		if scoped {
+			query += ` AND id IN (SELECT x.review FROM organisation_review_senders x
+            JOIN organisation_members m ON m.account=x.sender AND m.organisation=?
+            WHERE x.sender=? AND m.pending=0 AND m.role IN ('owner','editor'))`
+			args = append(args, team, u.AccountID)
+		}
+		result, err := s.db.ExecContext(ctx, query, args...)
 		if err != nil {
 			unavailable()
 			return
@@ -251,12 +282,16 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 		missing()
 		return
 	}
-	const asset = reviewAccess + ` AND r.id=? AND q.page=?`
+	const selectedPage = ` AND r.id=? AND q.page=?`
 	if parts[2] == "original" {
+		if scoped {
+			missing()
+			return
+		}
 		// The creator's authority to distribute a full-size JPEG can change
 		// independently of the recipient's own subscription.
 		var creator identity
-		err := s.db.QueryRowContext(ctx, `SELECT a.id,a.email`+asset+` AND q.original IS NOT NULL`,
+		err := s.db.QueryRowContext(ctx, `SELECT a.id,a.email`+reviewAccess+selectedPage+` AND q.original IS NOT NULL`,
 			u.AccountID, u.AccountID, now, parts[0], parts[1]).Scan(&creator.AccountID, &creator.Email)
 		if errors.Is(err, sql.ErrNoRows) {
 			missing()
@@ -274,9 +309,11 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 	// revision in the same query that reads the requested JPEG.
 	now = s.now().Unix()
 	var raw []byte
-	err := s.db.QueryRowContext(ctx, `SELECT CASE WHEN ? THEN q.original ELSE q.preview END`+asset+
-		` AND EXISTS (SELECT 1 FROM sessions WHERE digest=? AND account=? AND until>?)`,
-		parts[2] == "original", u.AccountID, u.AccountID, now, parts[0], parts[1], session, u.AccountID, now).Scan(&raw)
+	access, params := reviewQuery(ctx, u.AccountID, now)
+	args := append([]any{parts[2] == "original"}, params...)
+	args = append(args, parts[0], parts[1], session, u.AccountID, now)
+	err := s.db.QueryRowContext(ctx, `SELECT CASE WHEN ? THEN q.original ELSE q.preview END`+access+selectedPage+
+		` AND EXISTS (SELECT 1 FROM sessions WHERE digest=? AND account=? AND until>?)`, args...).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && len(raw) == 0 {
 		missing()
 		return
@@ -297,8 +334,28 @@ const reviewAccess = `
  JOIN workspace_memberships c ON c.account=r.recipient AND c.revoked=0
  WHERE (r.owner=? OR r.recipient=?) AND r.expires>? AND p.document IS NOT NULL`
 
+func reviewQuery(ctx context.Context, account string, now int64) (string, []any) {
+	if team, ok := ctx.Value(teamContext{}).(string); ok {
+		return `
+ FROM account_reviews r JOIN review_pages q ON q.review=r.id
+ JOIN account_projects p ON p.account=r.owner AND p.id=r.project AND p.revision=r.revision
+ JOIN organisation_review_senders x ON x.review=r.id
+ JOIN accounts a ON a.id=x.sender JOIN accounts b ON b.id=r.recipient
+ JOIN workspace_memberships m ON m.account=a.id AND m.revoked=0
+ JOIN workspace_memberships c ON c.account=b.id AND c.revoked=0
+ JOIN organisation_members author ON author.organisation=r.owner AND author.account=a.id
+   AND author.pending=0 AND author.role IN ('owner','editor')
+ JOIN organisation_members reader ON reader.organisation=r.owner AND reader.account=b.id
+   AND reader.pending=0 AND reader.role='reviewer'
+ WHERE r.owner=? AND (a.id=? OR b.id=?) AND r.expires>? AND p.document IS NOT NULL AND q.original IS NULL`,
+			[]any{team, account, account, now}
+	}
+	return reviewAccess, []any{account, account, now}
+}
+
 func (s *service) reviewList(ctx context.Context, account string, now int64) ([]projectsync.ReviewInvitation, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT r.id,a.email,b.email,r.project,r.name,r.revision,r.expires,q.page,q.position,q.original IS NOT NULL`+reviewAccess+` ORDER BY r.created DESC,r.id,q.position`, account, account, now)
+	access, args := reviewQuery(ctx, account, now)
+	rows, err := s.db.QueryContext(ctx, `SELECT r.id,a.email,b.email,r.project,r.name,r.revision,r.expires,q.page,q.position,q.original IS NOT NULL`+access+` ORDER BY r.created DESC,r.id,q.position`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -356,10 +413,23 @@ func (s *service) createReview(ctx context.Context, u identity, session []byte, 
 	}
 	var raw []byte
 	var recipient string
-	err = tx.QueryRowContext(ctx, `SELECT p.revision,p.document,a.id FROM account_projects p JOIN accounts a ON a.email=?
+	owner := space(ctx, u.AccountID)
+	_, scoped := ctx.Value(teamContext{}).(string)
+	if scoped {
+		err = tx.QueryRowContext(ctx, `SELECT p.revision,p.document,a.id FROM account_projects p JOIN accounts a ON a.email=?
+ JOIN organisation_members author ON author.organisation=p.account AND author.account=?
+   AND author.pending=0 AND author.role IN ('owner','editor')
+ JOIN organisation_members reader ON reader.organisation=p.account AND reader.account=a.id
+   AND reader.pending=0 AND reader.role='reviewer'
+ JOIN workspace_memberships m ON m.account=author.account AND m.revoked=0
+ JOIN workspace_memberships c ON c.account=reader.account AND c.revoked=0
+ WHERE p.account=? AND p.id=? AND p.document IS NOT NULL`, in.Recipient, u.AccountID, owner, in.Project).Scan(&out.Revision, &raw, &recipient)
+	} else {
+		err = tx.QueryRowContext(ctx, `SELECT p.revision,p.document,a.id FROM account_projects p JOIN accounts a ON a.email=?
  JOIN workspace_memberships m ON m.account=p.account AND m.revoked=0 AND m.role IN ('owner','editor')
  JOIN workspace_memberships c ON c.account=a.id AND c.revoked=0
  WHERE p.account=? AND p.id=? AND p.document IS NOT NULL`, in.Recipient, u.AccountID, in.Project).Scan(&out.Revision, &raw, &recipient)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, 404
 	}
@@ -393,8 +463,13 @@ func (s *service) createReview(ctx context.Context, u identity, session []byte, 
 	out.Owner = u.Email
 	out.Recipient = in.Recipient
 	out.ExpiresAt = now.Add(time.Duration(in.Hours) * time.Hour)
-	if _, err = tx.ExecContext(ctx, "INSERT INTO account_reviews VALUES(?,?,?,?,?,?,?,?)", out.ID, u.AccountID, recipient, out.Project, out.Revision, out.Name, now.Unix(), out.ExpiresAt.Unix()); err != nil {
+	if _, err = tx.ExecContext(ctx, "INSERT INTO account_reviews VALUES(?,?,?,?,?,?,?,?)", out.ID, owner, recipient, out.Project, out.Revision, out.Name, now.Unix(), out.ExpiresAt.Unix()); err != nil {
 		return out, 503
+	}
+	if scoped {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO organisation_review_senders(review,sender) VALUES(?,?)", out.ID, u.AccountID); err != nil {
+			return out, 503
+		}
 	}
 	for _, page := range out.Pages {
 		image := files[page.ID]

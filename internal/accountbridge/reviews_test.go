@@ -135,3 +135,33 @@ func TestReviewRejectsWrongProfile(t *testing.T) {
 		t.Fatalf("mismatched account got %d (%v)", r.Status, err)
 	}
 }
+
+func TestOrganisationReviewBridgeRequiresScopeEcho(t *testing.T) {
+	account, org := strings.Repeat("a", 32), strings.Repeat("b", 32)
+	for _, echo := range []string{"", strings.Repeat("c", 32), org} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/organisations/"+org+"/v1/reviews" {
+				t.Error("unexpected review scope")
+				w.WriteHeader(403)
+				return
+			}
+			w.Header().Set("X-Studio-Account", account)
+			if echo != "" {
+				w.Header().Set("X-Studio-Organisation", echo)
+			}
+			_, _ = w.Write([]byte("[]"))
+		}))
+		active := &workspace{organisation: &projectsync.Organisation{ID: org, Role: "reviewer"}, role: "reviewer", generation: "test", transfers: new(atomic.Bool), session: session{AccountID: account, Email: "member@example.test", Token: "fixture", Expiry: time.Now().Add(time.Hour)}}
+		active.transfers.Store(true)
+		b := &bridge{remote: remote{origin: server.URL, client: server.Client()}, active: active}
+		r, err := native.Dispatch(t.Context(), b, "GET", reviewsPrefix, "", map[string]string{workspaceHeader: "test"})
+		server.Close()
+		want := 503
+		if echo == org {
+			want = 200
+		}
+		if err != nil || r.Status != want {
+			t.Fatalf("scope check: got %d, want %d (%v)", r.Status, want, err)
+		}
+	}
+}

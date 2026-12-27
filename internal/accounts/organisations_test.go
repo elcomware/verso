@@ -63,7 +63,7 @@ func TestOrganisationBoundaries(t *testing.T) {
 	command(editor, "accept", who, 403)
 	command(editor, "invite", strings.Replace(member, editor.Email, owner.Email, 1), 409)
 	call(editor, "GET", url(b), "", 0, 403)
-	call(editor, "GET", prefix(a)+"reviews", "", 0, 400)
+	call(editor, "GET", prefix(a)+"reviews", "", 0, 200)
 	call(editor, "GET", prefix(a)+"collection", "", 0, 400)
 	call(owner, "GET", prefix(a)+"projects", "", 0, 200)
 	save := func(person status, id, name string, rev int) {
@@ -109,7 +109,7 @@ func TestOrganisationProjectMigration(t *testing.T) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`PRAGMA foreign_keys=ON;
  CREATE TABLE accounts(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL);
- CREATE TABLE account_projects(account TEXT NOT NULL REFERENCES accounts(id),id TEXT NOT NULL,revision INTEGER NOT NULL,document BLOB,PRIMARY KEY(account,id));` + revisionSchema + sourceSchema + reviewSchema + `
+ CREATE TABLE account_projects(account TEXT NOT NULL REFERENCES accounts(id),id TEXT NOT NULL,revision INTEGER NOT NULL,document BLOB,PRIMARY KEY(account,id));` + revisionSchema + sourceSchema + personalReviewSchema + `
  INSERT INTO accounts VALUES('a','a@example.test'),('b','b@example.test');
  INSERT INTO account_projects VALUES('a','p',1,'{"updated":"2026-01-01"}');
  UPDATE account_projects SET revision=2,document='{"updated":"2026-02-01"}';

@@ -150,7 +150,19 @@ try {
     locale: 'en',
     format: 'portrait',
     revision: 0,
-    pages: [{ id: 'p1', duration: 5, zoom: 100, size: 82, align: 'left', logo: 'none', accent: 'silver' }],
+    pages: [
+      {
+        id: 'p1',
+        duration: 5,
+        zoom: 100,
+        size: 82,
+        align: 'left',
+        logo: 'none',
+        accent: 'silver',
+        fill: '#184535',
+        en: { title: 'Only XYZ', body: 'Preview for members' },
+      },
+    ],
   }
   const save = async (headers, doc) => {
     const r = await page.request.put(url + '/api/projects/same-id', { data: doc, headers })
@@ -191,9 +203,51 @@ try {
     (await shared.json()).map((p) => p.name),
     ['Only XYZ'],
   )
+  // Move the member to review-only access. The original document and jobs
+  // stay out of the review API. An approved image requires an explicit grant.
+  await page.getByRole('combobox', { name: guest }).selectOption('reviewer')
+  await page.getByText('Membership updated.', { exact: true }).waitFor()
+  await click(page, 'All workspaces')
+  await enter(page, page.locator('.org-select').filter({ hasText: 'XYZ' }))
+  await mobile.reload()
+  await mobile.getByRole('link', { name: 'Shared with me' }).click()
+  await mobile.getByText('Private reviews', { exact: true }).waitFor()
+  assert.equal(await mobile.getByText('Only XYZ', { exact: true }).count(), 0)
+  await page.goto(url + '/#projects')
+  await page.locator('.ws-open').filter({ hasText: 'Only XYZ' }).click()
+  await options(page)
+  await click(page, 'Sync project')
+  await click(page, 'Share selected pages')
+  await page.getByLabel('Reviewer email', { exact: true }).fill(guest)
+  assert.equal(await page.getByLabel('Allow download 1').count(), 0)
+  await page.screenshot({ path: out + '/share-review.png' })
+  const [granted] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/account/reviews')),
+    click(page, 'Grant access'),
+  ])
+  assert.equal(granted.status(), 200)
+  assert.deepEqual(Object.keys(granted.request().postDataJSON().pages[0]).sort(), ['id', 'preview'])
+  await page.getByText(/Review shared/).waitFor()
+  await page.goto(url + '/#home')
+  await page.reload()
+  const received = await mobile.request.get(other + '/api/account/reviews', { headers: member.headers })
+  assert.equal(received.status(), 200)
+  const [grant] = await received.json()
+  assert.equal(grant.pages[0].download, false)
+  await click(mobile, 'Refresh reviews')
+  await click(mobile, 'Review Only XYZ')
+  await mobile.getByRole('img', { name: 'Page 1' }).waitFor()
+  assert.equal(await mobile.getByRole('button', { name: /Download page/ }).count(), 0)
+  await mobile.screenshot({ path: out + '/reviewer.png' })
+  await click(await list(page), 'Manage XYZ')
   await click(page, 'Remove ' + guest)
   await click(page, 'Remove access')
   await page.getByText('Membership updated.', { exact: true }).waitFor()
+  const revoked = await mobile.request.get(other + '/api/account/reviews/' + grant.id + '/p1/preview', {
+    headers: member.headers,
+  })
+  assert.equal(revoked.status(), 403)
+  assert.ok(!(await revoked.text()).includes('data:image'))
   const blocked = await mobile.request.get(other + '/api/projects', { headers: member.headers })
   assert.equal(blocked.status(), 403)
   await mobile.reload()

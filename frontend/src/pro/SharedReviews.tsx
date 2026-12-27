@@ -24,7 +24,7 @@ type Item = {
 
 export function SharePages({x, back, close}: {x: EditorProps; back: () => void; close: () => void}) {
   const doc = x.p
-  const permitted = usePolicy().enabled('export.jpg','Free')
+  const permitted = usePolicy().enabled('export.jpg','Free') && !x.organisationName
   const [recipient, setEmail] = useState('')
   const [hours, setHours] = useState(24)
   const [busy, wait] = useState(false)
@@ -88,7 +88,9 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
         <option value={1}>1 h</option><option value={24}>24 h</option><option value={168}>{t('7 days','7 jours')}</option>
       </select>
     </label>
-    <p>{t('Select up to four still previews. Downloads include a full-size JPEG. No layers or source files are shared.', 'Choisissez jusqu’à quatre aperçus fixes. Les téléchargements incluent un JPEG en pleine résolution. Les calques et fichiers sources restent privés.')}</p>
+    <p>{x.organisationName
+      ? t('Share up to four still previews with an active reviewer in ', 'Partagez jusqu’à quatre aperçus fixes avec un réviseur actif de ')+x.organisationName+t('. No downloads, layers or source files.', '. Sans téléchargement, calques ni fichiers sources.')
+      : t('Select up to four still previews. Downloads include a full-size JPEG. No layers or source files are shared.', 'Choisissez jusqu’à quatre aperçus fixes. Les téléchargements incluent un JPEG en pleine résolution. Les calques et fichiers sources restent privés.')}</p>
     <fieldset disabled={busy}>
       {doc.pages.map((p,i) => {
         const included = Object.hasOwn(selected,p.id)
@@ -106,7 +108,9 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
         </div>
       })}
     </fieldset>
-    <p>{t('The reviewer needs a Studio account. Manage access in Projects → Shared with me. No email is sent.', 'Un compte Studio est requis. Gérez l’accès dans Projets → Partagés avec moi. Aucun e-mail ne sera envoyé.')}</p>
+    <p>{x.organisationName
+      ? t('Use the email of a member who has accepted the Reviewer role. Manage access in Projects → Shared with me. No email is sent.', 'Saisissez l’adresse d’un membre ayant accepté le rôle de réviseur. Gérez les accès dans Projets → Partagés avec moi. Aucun e-mail ne sera envoyé.')
+      : t('The reviewer needs a Studio account. Manage access in Projects → Shared with me. No email is sent.', 'Un compte Studio est requis. Gérez l’accès dans Projets → Partagés avec moi. Aucun e-mail ne sera envoyé.')}</p>
     {error && <p role="alert">{error}</p>}
     <button className="ps-allow" disabled={busy || !count || !recipient.trim()} type="submit">{busy?t('Sharing…','Partage…'):t('Grant access','Accorder l’accès')}</button>
   </form>

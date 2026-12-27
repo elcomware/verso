@@ -122,7 +122,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An explicit organisation route fails closed on older personal-only hosts.
 	if tail, scoped := strings.CutPrefix(r.URL.Path, "/organisations/"); scoped {
 		team, rest, ok := strings.Cut(tail, "/")
-		if !ok || !validTeamID(team) || r.URL.RawPath != "" || (rest != "v1/me" && rest != "v1/workspace" && rest != "v1/projects" && !strings.HasPrefix(rest, "v1/projects/") && rest != "v1/activate" && rest != "v1/deactivate") {
+		if !ok || !validTeamID(team) || r.URL.RawPath != "" || (rest != "v1/me" && rest != "v1/workspace" && rest != "v1/projects" && !strings.HasPrefix(rest, "v1/projects/") && rest != "v1/reviews" && !strings.HasPrefix(rest, "v1/reviews/") && rest != "v1/activate" && rest != "v1/deactivate") {
 			invalid()
 			return
 		}

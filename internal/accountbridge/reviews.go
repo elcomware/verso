@@ -64,20 +64,21 @@ func (b *bridge) reviews(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400)
 		return
 	}
-	req, err := http.NewRequestWithContext(r.Context(), r.Method, b.remote.origin+"/v1/reviews"+suffix, body)
+	host := b.accountRemote()
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, host.origin+"/v1/reviews"+suffix, body)
 	if err != nil {
 		fail(w, 503)
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Cache-Control", "no-store")
-	resp, err := b.remote.client.Do(withToken(req, a.session))
+	resp, err := host.client.Do(withToken(req, a.session))
 	if err != nil {
 		fail(w, 503)
 		return
 	}
 	defer resp.Body.Close()
-	client := projectClient{b.remote, a.session, a.transfers}
+	client := projectClient{host, a.session, a.transfers}
 	if client.revoked(resp) {
 		fail(w, resp.StatusCode)
 		return
@@ -86,7 +87,11 @@ func (b *bridge) reviews(w http.ResponseWriter, r *http.Request) {
 		fail(w, 401)
 		return
 	}
-	if resp.Header.Get("X-Studio-Account") != a.AccountID {
+	expected := ""
+	if a.organisation != nil {
+		expected = a.organisation.ID
+	}
+	if resp.Header.Get("X-Studio-Account") != a.AccountID || resp.Header.Get("X-Studio-Organisation") != expected {
 		fail(w, 503)
 		return
 	}

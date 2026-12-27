@@ -1,7 +1,5 @@
 package projectsync
 
-import "slices"
-
 // Organisation identifiers are issued by the account service. They are never
 // taken from imported designs, workspace labels or social-network handles.
 type Organisation struct {
@@ -23,12 +21,15 @@ type Directory struct {
 	Created       string         `json:"created,omitempty"`
 }
 
-// Review invitations on the original personal route belong to an individual.
-// An organisation does not implicitly inherit that inbox, even for an owner.
+// Cloud-enabled review actions address only the selected organisation's
+// explicit grants. An unaccepted invitation confers no authority.
 func Team(org Organisation, cloud bool) Workspace {
+	if org.Pending {
+		return Membership(org.ID, "revoked", false)
+	}
 	w := Membership(org.ID, org.Role, cloud)
 	w.Organisation = &org
-	w.Actions = slices.DeleteFunc(w.Actions, func(action string) bool { return action == "reviews.read" || action == "reviews.share" })
+
 	if org.Role == "owner" {
 		w.Actions = append(w.Actions, "members.manage")
 	}

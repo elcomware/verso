@@ -1,6 +1,6 @@
 package publishing
 
-// EW-071 is a deterministic, in-memory rehearsal. It does not implement
+// EW-071 is a deterministic local rehearsal. It does not implement
 // core.Publisher, accept credentials, create URLs, or touch the live queue.
 import (
 	"bytes"
@@ -308,6 +308,12 @@ func (r *instagramRehearsal) tick(ctx context.Context, at time.Time, e instagram
 	// Exactly one simulated write. Neither success nor uncertainty can re-enter
 	// the processing path. Never write a synthetic receipt into the real queue.
 	r.attempts++
+	return r.verify(at, v)
+}
+
+// An uncertain receipt may be checked later against the original attempt.
+// No branch of verification may advance the submission counter.
+func (r *instagramRehearsal) verify(at time.Time, v instagramObservation) error {
 	x := v.Lookup
 	if !instagramNumber.MatchString(v.PostID) || x == nil || x.ID != v.PostID || x.Subject != r.manifest.Subject ||
 		x.Type != "CAROUSEL_ALBUM" || x.Caption != r.manifest.Caption || !x.At.Equal(at) || len(x.Digests) != len(r.manifest.Images) {

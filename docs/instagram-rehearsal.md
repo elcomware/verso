@@ -31,3 +31,5 @@ EW-071 remains incomplete. Future work requires approved provider access, indepe
 - Meta’s [Content Publishing](https://developers.facebook.com/documentation/instagram-platform/content-publishing) covers the Instagram Login permissions, public retrieval requirement, carousel creation, processing status and rate-limit checks. Use current account-specific quota evidence before a future integration.
 - The [IG User media reference](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media) specifies image formats and dimensions, carousel children, caption and alt text limits.
 - The [Instagram media reference](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media) describes media IDs, album type, owner and timestamp.
+
+See [scheduled carousel recovery](instagram-carousel.md) for the SQLite rehearsal, staged-file cleanup and receipt checks across restarts.

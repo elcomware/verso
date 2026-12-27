@@ -10,10 +10,17 @@ const detach = (l: Layer) => withPath(l, [])
 // Keep compatibility with saved folderId/folderName project data.
 export function groupInsert(added: Layer[], name: string, destination?: Layer) {
   if (!added.length) return added
-  const folderId = destination?.folderId || id()
-  const folderName = (destination?.folderName || name.trim() || 'Group').slice(0, 60).replace(/[\uD800-\uDBFF]$/, '')
-  const path = destination?.folderId ? pathOf(destination) : [{ id: folderId, name: folderName }]
-  return added.map(l => withPath(l, path))
+  const title = (name.trim() || 'Group').slice(0, 60).replace(/[\uD800-\uDBFF]$/, '')
+  const root = destination?.folderId ? pathOf(destination) : [{ id: id(), name: title }]
+  // Existing graphics have a single wrapper. Replace that wrapper, but keep
+  // distinct children in structured layouts, with their original paint order.
+  const shared = pathOf(added[0])[0]
+  const skip = Number(!!shared && added.every(l => pathOf(l)[0]?.id === shared.id))
+  return added.map(l => {
+    const path = [...root, ...pathOf(l).slice(skip)]
+    if (path.length > maxDepth) throw Error('You can nest groups up to eight levels deep.')
+    return withPath(l, path)
+  })
 }
 
 export function removeGroup(page: Page, key: string): Layer[] {
@@ -28,6 +35,25 @@ export function lockGroup(page: Page, key: string, locked: boolean) {
   return stack(page).map(l => inFolder(l, key) ? { ...l, locked } : l)
 }
 
+// Hide only visible members. Showing the parent restores precisely those
+// members, even after saving, while a hidden child retains its own setting.
+export function toggleGroupVisibility(page: Page, key: string) {
+  const layers = stack(page)
+  const group = layers.filter(l => inFolder(l, key))
+  if (!group.length || group.some(l => l.locked)) return layers
+  const showing = group.some(l => l.hiddenBy === key)
+  const allHidden = group.every(l => l.hidden)
+  return layers.map(l => {
+    if (!inFolder(l, key)) return l
+    if (showing ? l.hiddenBy === key : allHidden && !l.hiddenBy) {
+      const {hiddenBy, ...rest} = l
+      return {...rest, hidden:false}
+    }
+    if (!showing && !l.hidden) return {...l, hidden:true, hiddenBy:key}
+    return l
+  })
+}
+
 // Group complete siblings without changing the paint order. Removing a child
 // from a group promotes the whole child branch, including any grandchildren.
 export function setFolder(page: Page, members: string[], name: string, folder = id()): Layer[] {
@@ -36,6 +62,8 @@ export function setFolder(page: Page, members: string[], name: string, folder = 
   const title = name.trim()
   if (!title || title.length > 60) throw Error('Enter a group name of up to 60 characters.')
   const current = layers.filter(l => inFolder(l, folder))
+  if (layers.some(l => l.locked && (selected.has(l.id) || inFolder(l, folder))))
+    throw Error('Unlock the selected layers first.')
   const minimum = current.length === 1 ? 1 : 2
   if (selected.size < minimum || layers.filter(l => selected.has(l.id)).length !== selected.size)
     throw Error('Select at least two layers.')
@@ -64,6 +92,7 @@ export function setFolder(page: Page, members: string[], name: string, folder = 
 }
 
 export function ungroup(page: Page, folder: string) {
+  if (stack(page).some(l => l.locked && inFolder(l, folder))) return stack(page)
   return stack(page).map(l => inFolder(l, folder)
     ? withPath(l, pathOf(l).filter(f => f.id !== folder)) : l)
 }
@@ -202,11 +231,16 @@ export function captureLayers(page: Page, scene: Scene, target: Layer, onlyMembe
     const copy: Layer = {
       ...(onlyMember ? detach(l) : withPath(l, pathOf(l).slice(start))),
       field: undefined,
-      locked: false,
+      locked: l.locked,
       x: clamp(it.x / scene.w),
       y: clamp(it.y / scene.h),
       w: clamp(it.w / scene.w, 0.01),
       ink: it.ink,
+    }
+    // Preserve auto-width alignment. The stored x is the alignment anchor.
+    if (l.kind === 'text' && l.x !== undefined && l.w === undefined) {
+      copy.x = l.x
+      copy.w = undefined
     }
     // Detach from template fields and retain BOTH translations and their rich text.
     if (l.kind === 'text') {
@@ -221,7 +255,7 @@ export function captureLayers(page: Page, scene: Scene, target: Layer, onlyMembe
       copy.leading = it.leading
       copy.tracking = it.tracking
     }
-    if (items.length === 1) copy.hidden = false
+    if (!key || onlyMember) copy.hidden = false
     return copy
   })
   return {
@@ -272,6 +306,7 @@ export function pasteLayers(page: Page, clip: LayerClip, repeat = 0) {
       ...l,
       id: id(),
       name: nextName(l.name || l.kind, names),
+      ...(l.hiddenBy ? { hiddenBy: folders.get(l.hiddenBy) } : {}),
       x: clamp((l.x ?? 0) + dx),
       y: clamp((l.y ?? 0) + dy),
     }, path)

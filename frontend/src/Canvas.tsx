@@ -34,8 +34,9 @@ import {
   dragTrim, resetCrop, photoPoint, nudgeFeather,
 } from './geometry'
 import { FeatherGuide, PhotoBar } from './pro/PhotoControls'
-import { moveFolder } from './layerFolders'
-import { layerGroup, scaleGroup, arrangeGroup, type LayerGroup, type GroupLayout } from './layerGroupGeometry'
+import { inFolder, maxDepth, pathOf, withPath } from './folderTree'
+import { groupInsert, moveFolder } from './layerFolders'
+import { fitIntoGroup, layerGroup, scaleGroup, arrangeGroup, type LayerGroup, type GroupLayout } from './layerGroupGeometry'
 import { useLayerActions } from './layerActions'
 import { revise, update, stack, mark, inkAt, letterCase, type Layer, type Emphasis } from './layers'
 import { Inline, type RangePair } from './Inline'
@@ -84,6 +85,7 @@ type MarkKey = 'bold' | 'italic' | 'underline'
 export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive }: Args) {
   const [, refresh] = useState(0)
   const [selection, pick] = useState(''),
+    [selectedFolder, targetFolder] = useState<string>(),
     [single, isolate] = useState(false),
     [typing, type] = useState(false),
     [range, setRange] = useState<RangePair>([0, 0])
@@ -110,7 +112,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
   const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
   const feathering = cropping && featherMode
-  const group = !single && !editing && !cropping ? layerGroup(scene, l) : undefined
+  const group = !single && !editing && !cropping ? layerGroup(scene, l, selectedFolder) : undefined
   const handles = group ?? item
   const angle = group ? 0 : l?.angle ?? 0
   const fr = lang === 'fr'
@@ -152,8 +154,16 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       mounted = false
     }
   }, [cropping, l?.photo])
-  const select = (value = '', edit = false, member = false) => {
-    isolate(member || edit)
+  // Solo inserts keep a real outline parent. On the artboard open the
+  // member's controls directly unless that parent was explicitly chosen.
+  function solo(value: string) {
+    const layer = scene.items.find(it => it.l.id === value)?.l
+    return !!layer?.folderId && !layer.ancestors?.length &&
+      !scene.items.some(it => it.l.id !== value && inFolder(it.l, layer.folderId!))
+  }
+  const select = (value = '', edit = false, member = false, folder?: string) => {
+    targetFolder(folder)
+    isolate(member || edit || (!folder && solo(value)))
     setCrop(undefined)
     pick(value)
     type(edit)
@@ -161,6 +171,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     setFieldRange([0, 0])
     setSheet(false)
   }
+  const selectGroup = (value: string, key: string) => select(value, false, false, key)
   const selectMember = (value: string) => select(value, false, true)
   const reset = () => select()
   useEffect(() => {
@@ -187,9 +198,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       y: y === undefined ? undefined : (item.y - group.y) / h + y / pixelHeight,
     })
   }
-  function layoutGroup(layout: GroupLayout, gap: number, padding: number) {
+  function layoutGroup(layout: GroupLayout, gap: number, padding: number, columns = 2, align = 0.5) {
     if (!group) return false
-    const layers = arrangeGroup(scene, group, layout, gap * w / pixelWidth, padding * w / pixelWidth)
+    const layers = arrangeGroup(scene, group, layout, gap * w / pixelWidth, padding * w / pixelWidth, columns, align)
     if (layers) change({ layers })
     return !!layers
   }
@@ -268,6 +279,42 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     return ink[key] ?? (key === 'bold' && !!item?.bold)
   }
   const formatKey = (key: MarkKey) => apply({ [key]: !active(key) })
+  const remaining = 64 - stack(p).length
+  function insertLayers(added: Layer[], label: string, target?: Layer): boolean {
+    if (!added.length || added.length > remaining) {
+      notify(fr ? 'La page peut contenir 64 calques au maximum.' : 'A page can contain up to 64 layers.')
+      return false
+    }
+    const parent = target ? layerGroup(scene, target, target.folderId) : group
+    if (parent?.locked || (target && !parent)) {
+      notify(fr ? 'Déverrouillez le groupe avant cet ajout.' : 'Unlock the group before inserting.')
+      return false
+    }
+    // Explicit member commands already position a leaf in the target. All other
+    // inserts create a new group and retain its child paths under the selection.
+    let inserted: Layer[]
+    try {
+      inserted = groupInsert(added, label, target)
+      if (parent && !target) {
+        const prefix = pathOf(parent.layer)
+        if (inserted.some(l => pathOf(l).length + prefix.length > maxDepth)) throw Error()
+        const fitted = fitIntoGroup(compose({ ...p, layers: inserted }, format, lang), parent)
+        if (!fitted || fitted.length !== inserted.length) {
+          notify(fr ? 'Agrandissez le groupe pour cet ajout.' : 'Enlarge the selected group before inserting.')
+          return false
+        }
+        inserted = fitted.map(l => withPath(l, [...prefix, ...pathOf(l)]))
+      }
+    } catch {
+      notify(fr ? 'Limite de huit niveaux de groupes.' : 'You can nest groups up to eight levels deep.')
+      return false
+    }
+    change({ layers: [...stack(p), ...inserted] })
+    const last = inserted.at(-1)!
+    if (inserted.length === 1) select(last.id, last.kind === 'text', true)
+    else selectGroup(last.id, pathOf(last)[parent ? pathOf(parent.layer).length : 0].id)
+    return true
+  }
   function add(kind: Layer['kind'], src?: string) {
     if (stack(p).length >= 64) return notify('This page already has 64 layers.')
     const text = kind === 'text'
@@ -282,9 +329,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       ...(text ? { en: 'Your text here', fr: 'Votre texte ici', size: 52, bold: true } : {}),
       ...(src ? { photo: src } : {}),
     }
-    change({ layers: [...stack(p), layer] })
-    closePanel()
-    select(layer.id, text)
+    if (insertLayers([layer], labels[kind])) closePanel()
   }
   async function insert(file: File) {
     try {
@@ -302,6 +347,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     notify,
     disabled: inactive || editing || cropping,
     single,
+    selectedFolder: group?.layer.folderId,
     fr,
   })
   const { duplicate, remove, reorder } = layerTools
@@ -317,9 +363,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize?: Grip) {
     e.stopPropagation()
     if (it.l.locked || !e.isPrimary || e.button !== 0) return
-    const member = single && selection === it.l.id
-    const startGroup = member ? undefined : layerGroup(scene, it.l)
-    if (it.l.id !== selection || (!typing && !cropping)) select(it.l.id, false, member)
+    const target = group && inFolder(it.l, group.layer.folderId!) ? group.layer.folderId : undefined
+    const member = (single && selection === it.l.id) || (!target && solo(it.l.id))
+    const startGroup = member ? undefined : layerGroup(scene, it.l, target)
+    if (it.l.id !== selection || (!typing && !cropping)) select(it.l.id, false, member, target)
     if (startGroup?.locked) return
     if (typing && selection === it.l.id && !resize) return
     if (resize) type(false)
@@ -420,7 +467,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (e.key === 'Escape') {
         if (editing) cancel()
-        else if (single && l.folderId) select(l.id)
+        else if (single && l.folderId) selectGroup(l.id, l.folderId)
+        else if (group?.layer.ancestors?.length) selectGroup(l.id, group.layer.ancestors.at(-1)!.id)
         else reset()
         return
       }
@@ -490,7 +538,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                 'hit ' +
                 (active ? 'picked ' : '') +
                 (active && cropping ? (feathering ? 'feather-frame ' : 'crop-frame ') : '') +
-                (group && obj.folderId === group.layer.folderId ? 'folder-peer ' : '') +
+                (group && inFolder(obj, group.layer.folderId!) ? 'folder-peer ' : '') +
                 (obj.locked ? 'frozen' : '')
               }
               style={{
@@ -613,11 +661,14 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   )
   const addPanel = (
     <div className="object-panel">
+      <small className="pe-layer-capacity" role="status">
+        {64 - remaining} / 64 {fr ? 'calques' : 'layers'}{group ? ' · ' + group.layer.folderName : ''}
+      </small>
       <div className="add-grid">
         {(['text', 'box', 'ellipse', 'line'] as const).map((k) => {
           const Icon = icons[k]
           return (
-            <button key={k} title={'Add ' + labels[k].toLowerCase()} onClick={() => add(k)}>
+            <button key={k} disabled={!remaining || group?.locked} title={'Add ' + labels[k].toLowerCase()} onClick={() => add(k)}>
               <Icon />
               {labels[k]}
             </button>
@@ -629,6 +680,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         Place image
         <input
           hidden
+          disabled={!remaining || group?.locked}
           type="file"
           accept="image/png,image/jpeg,image/webp"
           onChange={(e) => {
@@ -994,6 +1046,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     fr,
     group,
     selectMember,
+    selectGroup,
+    insertLayers,
     layoutGroup,
     placeGroup,
     pixelHeight,

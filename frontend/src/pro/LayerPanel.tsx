@@ -11,7 +11,10 @@ import {
 } from 'lucide-react'
 import type { useCanvas } from '../Canvas'
 import { distributeLayers, setFolder, layerTitle, type Distribution } from '../layerFolders'
-import type { Page } from '../model'
+import { id, type Page } from '../model'
+import { inFolder, pathOf } from '../folderTree'
+import { branches } from '../editor/LayerOutline'
+export { LayerTree } from '../editor/LayerOutline'
 import './layerPanel.css'
 export { GroupHeading, GroupInspector, GroupBar } from './GroupControls'
 
@@ -57,7 +60,11 @@ export function LayerCommands({ a }: { a: Engine }) {
   )
 }
 
-export function LayerFolderEditor({
+export function LayerFolderEditor(props: { a: Engine; page: Page; change: (d: Partial<Page>) => void }) {
+  return <FolderForm key={props.a.layerTools.folderDialog!.folder || 'new'} {...props} />
+}
+
+function FolderForm({
   a,
   page,
   change,
@@ -69,17 +76,16 @@ export function LayerFolderEditor({
   const t = (en: string, fr: string) => a.fr ? fr : en
   const tools = a.layerTools
   const { folder, ids } = tools.folderDialog!
-  const choices = a.scene.items
-    .slice()
-    .reverse()
-    .filter(
-      ({ l }) =>
-        (!l.folderId || l.folderId === folder) &&
-        (l.kind !== 'brand' || page.logo !== 'none' || !!l.folderId),
-    )
-  const [name, rename] = useState(
-    (folder && choices.find(({ l }) => l.folderId === folder)?.l.folderName) || t('New group', 'Nouveau groupe'),
-  )
+  const path = folder ? pathOf(a.scene.items.find(({ l }) => inFolder(l, folder))!.l) : []
+  const depth = folder ? path.findIndex(f => f.id === folder) : 0
+  const parent = path[depth - 1]
+  const choices = a.scene.items.slice().reverse().filter(({ l }) =>
+    (!parent || inFolder(l, parent.id)) && (l.kind !== 'brand' || page.logo !== 'none' || !!l.folderId))
+  // Offer complete siblings as one checkbox. Editing a parent's membership
+  // cannot detach one leaf from a nested group or mutate its geometry.
+  const rows = branches(choices, depth).flatMap(row =>
+    folder && row.folder?.folderId === folder ? branches(row.items, depth + 1) : [row])
+  const [name, rename] = useState(path[depth]?.name ?? t('New group', 'Nouveau groupe'))
   const [checked, check] = useState(new Set(ids))
   const [error, warn] = useState('')
   const [spacing, setSpacing] = useState<Distribution>()
@@ -87,7 +93,8 @@ export function LayerFolderEditor({
     checked.has(l.id) && (l.hidden || l.locked || (l.kind === 'brand' && page.logo === 'none')),
   )
   const locked = !!folder && tools.groupLocked(folder)
-  const canSpace = checked.size >= 3 && !protectedLayer
+  const splitChildren = rows.some(row => row.items.length > 1 && checked.has(row.items[0].l.id))
+  const canSpace = checked.size >= 3 && !protectedLayer && !splitChildren
   return (
     <form
       className="pe-folder-editor"
@@ -98,9 +105,10 @@ export function LayerFolderEditor({
           const arranged = spacing && canSpace
             ? { ...page, layers: distributeLayers(page, a.scene, checked, spacing) }
             : page
-          const layers = setFolder(arranged, [...checked], name, folder)
+          const key = folder || id()
+          const layers = setFolder(arranged, [...checked], name, key)
           change({ layers })
-          a.select(checked.has(a.selection) ? a.selection : [...checked][0])
+          a.selectGroup(checked.has(a.selection) ? a.selection : [...checked][0], key)
           tools.closeFolder()
         } catch (err) {
           warn(a.fr ? 'Vérifiez les calques, leur disposition et le nom du groupe.' : err instanceof Error ? err.message : 'Could not group these layers.')
@@ -124,25 +132,28 @@ export function LayerFolderEditor({
         <small>{checked.size} {t('selected', 'sélectionnés')}</small>
       </div>
       <div className="pe-folder-choices">
-        {choices.map(({ l, raw }) => {
-          const title = layerTitle(l, raw) || l.kind
+        {rows.map(({ items, folder: child }) => {
+          const { l, raw } = items[0]
+          const title = child?.folderName || layerTitle(l, raw) || l.kind
           return (
             <label key={l.id} title={title}>
               <input
                 type="checkbox"
-                disabled={locked}
+                disabled={locked || items.some(it => it.l.locked)}
                 checked={checked.has(l.id)}
                 onChange={(e) => {
                   const next = new Set(checked)
-                  if (e.target.checked) next.add(l.id)
-                  else next.delete(l.id)
+                  for (const item of items) {
+                    if (e.target.checked) next.add(item.l.id)
+                    else next.delete(item.l.id)
+                  }
                   check(next)
                   setSpacing(undefined)
                   warn('')
                 }}
               />
               <span>{title}</span>
-              <small>{l.kind}</small>
+              <small>{child ? t('Group', 'Groupe') : l.kind}</small>
             </label>
           )
         })}
@@ -170,6 +181,8 @@ export function LayerFolderEditor({
         <small aria-live="polite">
           {checked.size < 3
             ? t('Group two layers or select three or more to space them evenly.', 'Groupez deux calques ou sélectionnez-en au moins trois pour les répartir.')
+            : splitChildren
+              ? t('Use Arrange contents to space child groups.', 'Utilisez Répartir le contenu pour espacer les groupes.')
             : protectedLayer
               ? t('Show and unlock the selected layers to adjust spacing.', 'Affichez et déverrouillez les calques pour ajuster l’espacement.')
               : spacing
@@ -178,6 +191,10 @@ export function LayerFolderEditor({
         </small>
       </div>
       {error && <div role="alert">{error}</div>}
+      {folder && !parent && <button type="button" className="pe-btn outline" disabled={locked}
+        onClick={() => a.layerTools.editFolder(choices.find(({ l }) => inFolder(l, folder))!.l, undefined, true)}>
+        <Group />{t('Group with other layers', 'Grouper avec d’autres calques')}
+      </button>}
       <div className="pe-row">
         {folder && (
           <button type="button" className="pe-btn outline" disabled={locked} onClick={() => tools.dissolve(folder)}>
@@ -186,7 +203,7 @@ export function LayerFolderEditor({
           </button>
         )}
         <span />
-        <button type="submit" className="pe-btn black" disabled={locked || checked.size < 2 || !name.trim()}>
+        <button type="submit" className="pe-btn black" disabled={locked || checked.size < (folder && ids.length === 1 ? 1 : 2) || !name.trim()}>
           {folder ? t('Save group', 'Enregistrer') : t('Group layers', 'Grouper les calques')}
         </button>
       </div>

@@ -15,6 +15,9 @@ export function inFolder(l: Layer, key: string) {
 
 export function withPath(l: Layer, path: Folder[]): Layer {
   const { folderId, folderName, ancestors, ...plain } = l
+  // Reparenting or dissolving keeps hidden artwork hidden. A former
+  // parent must never gain the ability to reveal it again.
+  if (plain.hiddenBy && !path.some(f => f.id === plain.hiddenBy)) delete plain.hiddenBy
   const last = path.at(-1)
   if (!last) return plain
   return { ...plain, folderId: last.id, folderName: last.name,
@@ -44,4 +47,27 @@ export function validPath(l: Layer, index: FolderIndex) {
     parent = folder.id
   }
   return true
+}
+
+// Drag and keyboard moves share the same validation and preserve the paint stack.
+// A target can be a parent folder or the page root (''). Never split a branch.
+export type MoveSource = { layer: string; folder?: string }
+export function moveBranch(layers: Layer[], source: MoveSource, target: string): Layer[] | undefined {
+  const origin = layers.find(l => l.id === source.layer)
+  if (!origin || (source.folder && !inFolder(origin, source.folder))) return
+  const depth = source.folder ? pathOf(origin).findIndex(f => f.id === source.folder) : pathOf(origin).length
+  if ((pathOf(origin)[depth - 1]?.id ?? '') === target) return
+  const parent = layers.find(l => inFolder(l, target))
+  if (target && (!parent || layers.some(l => l.locked && inFolder(l, target)))) return
+  const prefix = parent ? pathOf(folderAt(parent, target)) : []
+  if (prefix.some(f => f.id === source.folder)) return
+  const result: Layer[] = []
+  for (const l of layers) {
+    if (source.folder ? inFolder(l, source.folder) : l.id === source.layer) {
+      const path = [...prefix, ...pathOf(l).slice(depth)]
+      if (l.locked || path.length > maxDepth) return
+      result.push(withPath(l, path))
+    } else result.push(l)
+  }
+  return result
 }

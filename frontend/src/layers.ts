@@ -1,4 +1,4 @@
-import { validPath, type Folder, type FolderIndex } from './folderTree.ts'
+import { inFolder, validPath, type Folder, type FolderIndex } from './folderTree.ts'
 import { validFace, type Face } from './fonts/faces.ts'
 import type { Page, Locale } from './model.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, validRichStyle, type LetterCase, type RichStyle } from './richStyle.ts'
@@ -39,6 +39,8 @@ export type Layer = Emphasis & {
   angle?: number
   opacity?: number
   hidden?: boolean
+  // Records which folder hid this otherwise visible layer.
+  hiddenBy?: string
   locked?: boolean
   face?: Face
   size?: number
@@ -64,7 +66,8 @@ export function content(p: Page, l: Layer, lang: Locale) {
   return l.field ? p[lang][l.field] : (l[lang] ?? '')
 }
 export function update(p: Page, l: Layer, patch: Partial<Layer>) {
-  return { layers: stack(p).map((a) => (a.id === l.id ? { ...a, ...patch } : a)) }
+  const fields = 'hidden' in patch ? { ...patch, hiddenBy: undefined } : patch
+  return { layers: stack(p).map((a) => (a.id === l.id ? { ...a, ...fields } : a)) }
 }
 export function inkAt(l: Layer, locale: Locale, index: number): Emphasis {
   const r = l.runs?.[locale]?.find((v) => index >= v.from && index < v.to)
@@ -168,6 +171,8 @@ export function validLayers(p: Page) {
     )
       return false
     if (!validPath(l, folders)) return false
+    if (l.hiddenBy !== undefined && (!l.hidden || typeof l.hiddenBy !== 'string' || !inFolder(l, l.hiddenBy)))
+      return false
     if (l.field && (!fields.includes(l.field) || seen.has(l.field) || l.kind !== 'text')) return false
     if (l.field) seen.add(l.field)
     if (

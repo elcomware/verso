@@ -281,3 +281,41 @@ func TestNestedFolderPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestLayerHierarchyDepthLimit(t *testing.T) {
+	doc := designFixture(t)
+	l := &doc.Pages[0].Layers[0]
+	l.FolderID, l.FolderName = "leaf", "Image et texte"
+	for i := 1; i <= 7; i++ {
+		l.Ancestors = append(l.Ancestors, LayerFolder{ID: fmt.Sprintf("group-%d", i), Name: "Étage"})
+	}
+	if err := doc.Validate(); err != nil {
+		t.Fatalf("expected eight levels to be valid: %v", err)
+	}
+	l.Ancestors = append(l.Ancestors, LayerFolder{ID: "ninth", Name: "Trop profond"})
+	if doc.Validate() == nil {
+		t.Fatal("accepted group at depth nine")
+	}
+}
+
+func TestHiddenFolderReferences(t *testing.T) {
+	doc := designFixture(t)
+	l := &doc.Pages[0].Layers[0]
+	l.FolderID, l.FolderName = "photo", "Portrait"
+	l.Ancestors = []LayerFolder{{ID: "content", Name: "Contenu"}}
+	l.Hidden = true
+	for _, key := range []string{"photo", "content"} {
+		l.HiddenBy = key
+		if err := doc.Validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l.HiddenBy = "other"
+	if doc.Validate() == nil {
+		t.Fatal("accepted visibility owner outside the layer's path")
+	}
+	l.HiddenBy, l.Hidden = "photo", false
+	if doc.Validate() == nil {
+		t.Fatal("accepted a visibility owner for a visible layer")
+	}
+}

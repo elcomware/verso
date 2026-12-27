@@ -66,9 +66,10 @@ func (l Layer) validPath(index map[string]folderEntry) bool {
 		return false
 	}
 	if l.FolderID == "" && l.FolderName == "" && l.Ancestors == nil {
-		return true
+		return l.HiddenBy == ""
 	}
 	parent := ""
+	validVisibility := l.HiddenBy == ""
 	for i := 0; i <= len(l.Ancestors); i++ {
 		f := LayerFolder{ID: l.FolderID, Name: l.FolderName}
 		if i < len(l.Ancestors) {
@@ -82,9 +83,12 @@ func (l Layer) validPath(index map[string]folderEntry) bool {
 			return false
 		}
 		index[f.ID] = record
+		if l.Hidden && f.ID == l.HiddenBy {
+			validVisibility = true
+		}
 		parent = f.ID
 	}
-	return true
+	return validVisibility
 }
 
 type Layer struct {
@@ -123,6 +127,7 @@ type Layer struct {
 	Align          string        `json:"align,omitempty"`
 	Locked         bool          `json:"locked,omitempty"`
 	Hidden         bool          `json:"hidden,omitempty"`
+	HiddenBy       string        `json:"hiddenBy,omitempty"`
 	Emphasis
 	Runs map[string][]Span `json:"runs,omitempty"`
 }

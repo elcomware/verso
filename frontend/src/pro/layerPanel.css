@@ -213,3 +213,62 @@
 @media (max-width: 1100px) {
   .pe-root.pe-root .pe-folder-heading > summary .pe-btn { width: 38px; height: 42px; }
 }
+
+.pe-root .ss-layer-outline .pe-folder-heading .pe-folder-heading {
+  border-inline-start: 1px solid var(--el);
+  padding-inline-start: 6px;
+}
+.pe-root .ss-layer-outline [data-move-target="inside"] {
+  outline: 2px solid #4783dc;
+  outline-offset: -2px;
+  background: var(--ef);
+}
+.pe-root .ss-layer-outline button.pe-group-pick,
+.pe-root .ss-layer-outline button.pe-group-pick span { min-width: 0; }
+.pe-root .ss-layer-outline .pe-folder-heading > summary > svg { flex: none; }
+.pe-root .ss-layer-outline .pe-folder-heading > summary { min-width: 195px; }
+.pe-root .ss-move-layer {
+  display: grid;
+  gap: 5px;
+  border-top: 1px solid var(--el);
+  margin-top: 5px;
+  padding: 8px 5px;
+  font-size: 12px;
+}
+.pe-root .ss-move-layer select { min-width: 0; width: 100%; }
+.pe-root .pe-layer-capacity { display: block; padding-block: 6px; overflow-wrap: anywhere; }
+.pe-root .ss-group-path { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+.pe-root .ss-group-path button { min-height: 34px; overflow-wrap: anywhere; font-size: 12px; }
+.pe-root .ss-layer-outline { container-type: inline-size; }
+.pe-root .ss-group-grid label { font-size: 12px; display:grid; gap:4px; min-width:0; }
+.pe-root .ss-group-grid select { width: 100%; min-width:0; }
+@container (max-width: 325px) {
+  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary {
+    display: grid;
+    grid-template-columns: 15px minmax(0,1fr) repeat(2,30px);
+    gap: 0;
+    margin-block: 2px;
+    min-width: 0;
+    border-block-end: 1px solid var(--el);
+  }
+  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary > :is(svg,.pe-group-pick) {
+    grid-row: span 2;
+  }
+  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary > .pe-btn {
+    width: 30px;
+    height: 27px;
+    min-height: 27px;
+  }
+  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary .pe-group-pick span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (pointer:coarse) {
+  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary > .pe-btn {
+    min-height: 36px;
+  }
+}

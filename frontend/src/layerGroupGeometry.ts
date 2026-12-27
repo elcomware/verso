@@ -102,7 +102,8 @@ export function groupContents(group: LayerGroup) {
   return backdrop ? group.items.slice(1) : group.items
 }
 
-export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout, gap: number, padding: number) {
+export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout, gap: number, padding: number, columns = 2, align = 0.5) {
+  if (!Number.isInteger(columns) || columns < 2 || columns > 6 || ![0,0.5,1].includes(align)) return
   if (group.locked || ![gap, padding].every(v => Number.isFinite(v) && v >= 0)) return
   // A nested group occupies a single cell. Lay out its contents in the same
   // relative positions, without breaking up an illustration or column.
@@ -116,7 +117,7 @@ export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout,
   }
   const items = [...blocks.values()]
   if (!items.length) return
-  const cols = mode === 'row' ? items.length : mode === 'grid' ? Math.min(items.length, 2) : 1
+  const cols = mode === 'row' ? items.length : mode === 'grid' ? Math.min(items.length, columns) : 1
   const rows = Math.ceil(items.length / cols)
   const cw = (group.w - 2 * padding - (cols - 1) * gap) / cols
   const ch = (group.h - 2 * padding - (rows - 1) * gap) / rows
@@ -125,8 +126,8 @@ export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout,
   for (const [i, block] of items.entries()) {
     const frame = union(block)
     const k = Math.min(1, cw / frame.w, ch / frame.h)
-    const left = group.x + padding + i % cols * (cw + gap) + (cw - frame.w * k) / 2
-    const top = group.y + padding + Math.floor(i / cols) * (ch + gap) + (ch - frame.h * k) / 2
+    const left = group.x + padding + i % cols * (cw + gap) + (cw - frame.w * k) * align
+    const top = group.y + padding + Math.floor(i / cols) * (ch + gap) + (ch - frame.h * k) * align
     for (const it of block) {
       if (k < minimum(it, scene) - 1e-9) return
       const x = left + (it.x - frame.x) * k
@@ -136,4 +137,16 @@ export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout,
     }
   }
   return scene.items.map(it => changes.get(it.l.id) ?? it.l)
+}
+
+// Centre one new block in its selected parent without changing existing siblings.
+export function fitIntoGroup(scene: Scene, parent: LayerGroup): Layer[] | undefined {
+  if (parent.locked || !scene.items.length) return
+  const frame = union(scene.items)
+  const factor = Math.min(1, parent.w / frame.w, parent.h / frame.h)
+  if (!Number.isFinite(factor) || scene.items.some(i => factor < minimum(i, scene) - 1e-9)) return
+  const x = parent.x + (parent.w - frame.w * factor) / 2
+  const y = parent.y + (parent.h - frame.h * factor) / 2
+  return scene.items.map(it => transform(it, scene,
+    x + (it.x - frame.x) * factor, y + (it.y - frame.y) * factor, factor, parent))
 }

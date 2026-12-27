@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import {
-  ArrowDown, ArrowUp, Columns2, CopyPlus, Group, LayoutGrid, LockKeyhole, LockKeyholeOpen,
+  ArrowDown, ArrowUp, Eye, EyeOff, Columns2, CopyPlus, Group, LayoutGrid, LockKeyhole, LockKeyholeOpen,
   MoveHorizontal, MoveVertical, Rows2, Settings2, Trash2, Ungroup, X, type LucideIcon,
 } from 'lucide-react'
 import type { useCanvas } from '../Canvas'
 import { groupContents, type GroupLayout } from '../layerGroupGeometry'
 import type { Layer } from '../layers'
+import { inFolder, pathOf } from '../folderTree'
 import { layerTitle } from '../layerFolders'
 import { Num } from './NumberField'
 
@@ -33,13 +34,24 @@ function Lock({ a, layer, suffix = '' }: { a: Engine; layer: Layer; suffix?: str
 
 export function GroupHeading({ a, layer, select }: { a: Engine; layer: Layer; select: () => void }) {
   const name = layer.folderName!
+  const members = a.scene.items.filter(it => inFolder(it.l, layer.folderId!))
+  const hidden = members.some(it => it.l.hiddenBy === layer.folderId) || members.every(it => it.l.hidden)
+  const inherited = hidden && members.every(it => it.l.hiddenBy && it.l.hiddenBy !== layer.folderId)
+  const visibility = hidden ? (a.fr ? 'Afficher le groupe ' : 'Show group ') : (a.fr ? 'Masquer le groupe ' : 'Hide group ')
   const title = (a.fr ? 'Sélectionner le groupe ' : 'Select group ') + name
   return <>
-    <button type="button" className="pe-group-pick" title={title} aria-label={title}
+    <button type="button" className="pe-group-pick" data-outline-path={'group-' + layer.folderId} title={title} aria-label={title}
       aria-pressed={a.group?.layer.folderId === layer.folderId}
+      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+      onFocus={e => {
+        if (a.group?.layer.folderId !== layer.folderId && e.currentTarget.matches(':focus-visible'))
+          a.selectGroup(layer.id, layer.folderId!)
+      }}
       onClick={e => { e.preventDefault(); select() }}>
       <Group /><span>{name}</span>
     </button>
+    <Action title={visibility + name} Icon={hidden ? EyeOff : Eye} disabled={inherited || a.layerTools.groupLocked(layer.folderId!)}
+      run={() => a.layerTools.toggleVisibility(layer.folderId!)} />
     <Lock a={a} layer={layer} suffix={' ' + name} />
     <Action title={(a.fr ? 'Gérer le groupe ' : 'Manage group ') + name} Icon={Settings2}
       run={() => a.layerTools.editFolder(layer)} />
@@ -69,12 +81,19 @@ export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
   const [gap, setGap] = useState(12)
   const [padding, setPadding] = useState(12)
   const [error, warn] = useState(false)
+  const [columns, setColumns] = useState(2)
+  const [align, setAlign] = useState(0.5)
   const contents = groupContents(group)
+  const children = new Map<string, Layer>()
+  for (const { l } of items) {
+    const child = pathOf(l)[pathOf(layer).length]
+    if (child && !children.has(child.id)) children.set(child.id, l)
+  }
   const scale = a.pixelWidth / a.scene.w
   const modes: [GroupLayout, string, LucideIcon][] = [
     ['column', t('Stack', 'Pile'), Rows2],
     ['row', t('Row', 'Rangée'), Columns2],
-    ['grid', t('2 columns', '2 colonnes'), LayoutGrid],
+    ['grid', t(columns + ' columns', columns + ' colonnes'), LayoutGrid],
   ]
   return <div className="pe-inspect pe-group-inspector">
     <div className="pe-heading">
@@ -82,6 +101,10 @@ export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
       <Lock a={a} layer={layer} />
       <Action title={t('Close inspector', 'Fermer l’inspecteur')} Icon={X} run={hide} />
     </div>
+    {layer.ancestors?.length && <div className="ss-group-path">
+      {layer.ancestors.map(parent => <button type="button" key={parent.id}
+        onClick={() => a.selectGroup(layer.id, parent.id)}>↑ {parent.name}</button>)}
+    </div>}
     <div className="pe-section pe-group-tools">
       <div className="pe-row">
         <strong>{items.length} {t('layers', 'calques')}</strong>
@@ -128,9 +151,23 @@ export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
             <Num text={t('Padding', 'Marge interne')} caption="↦" min={0} max={a.pixelWidth} value={padding}
               change={n => { setPadding(n); warn(false) }} /></div>
         </div>
+        <div className="pe-pair ss-group-grid">
+          <label>{t('Grid columns', 'Colonnes')}
+            <select value={columns} onChange={e=>setColumns(Number(e.target.value))}>
+              {[2,3,4,5,6].map(c=><option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label>{t('Cell alignment', 'Alignement')}
+            <select value={align} onChange={e=>setAlign(Number(e.target.value))}>
+              <option value="0">{t('Start','Début')}</option>
+              <option value="0.5">{t('Center','Centré')}</option>
+              <option value="1">{t('End','Fin')}</option>
+            </select>
+          </label>
+        </div>
         <div className="pe-group-layouts">
           {modes.map(([mode, name, Icon]) => <Action key={mode} Icon={Icon} label={name} title={name}
-            run={() => warn(!a.layoutGroup(mode, gap, padding))} />)}
+            run={() => warn(!a.layoutGroup(mode, gap, padding, columns, align))} />)}
         </div>
         {contents.length < items.length && <small>{t('The back panel stays in place.', 'Le fond reste en place.')}</small>}
         {error && <small role="alert">{t('Enlarge the group or reduce the gap and padding.', 'Agrandissez le groupe ou réduisez les marges et les espaces.')}</small>}
@@ -139,6 +176,10 @@ export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
     <div className="pe-section">
       <strong>{t('Edit a layer', 'Modifier un calque')}</strong>
       <div className="pe-group-members">
+        {[...children].map(([key, l]) => <button type="button" key={'child-' + key}
+          onClick={() => a.selectGroup(l.id, key)}>
+          <Group /><span>{pathOf(l).find(f => f.id === key)?.name}</span>
+        </button>)}
         {items.slice().reverse().map(({ l, raw }) => <button type="button" key={l.id} onClick={() => a.selectMember(l.id)}>
           <span>{layerTitle(l, raw) || l.kind}</span>{l.locked && <LockKeyhole />}
         </button>)}

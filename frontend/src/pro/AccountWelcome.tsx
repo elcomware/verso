@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { GoogleAccount } from './GoogleAccount'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
@@ -15,6 +16,7 @@ export function AccountWelcome({
   access: ReturnType<typeof useAccess>
   guest: () => void
 }) {
+  const local = access.status.localGoogle === true
   const [google, setGoogle] = useState(false)
   const [email, address] = useState('')
   const [code, enter] = useState('')
@@ -36,7 +38,7 @@ export function AccountWelcome({
           className="wel-form"
           onSubmit={async (e) => {
             e.preventDefault()
-            if (access.pending || google) return
+            if (local || access.pending || google) return
             if (sent) {
               const ok = await access.check('verify', { email: email.trim(), code }, noDraft)
               if (!ok) enter('')
@@ -46,26 +48,34 @@ export function AccountWelcome({
           <h1>
             {google
               ? t('Sign in with Google', 'Se connecter avec Google')
-              : sent
-                ? t('Check your email', 'Consultez vos e-mails')
-                : t('Sign in or create an account', 'Connexion ou création de compte')}
+              : local
+                ? t('Welcome', 'Bienvenue')
+                : sent
+                  ? t('Check your email', 'Consultez vos e-mails')
+                  : t('Sign in or create an account', 'Connexion ou création de compte')}
           </h1>
           {!google && (
             <p>
-              {sent
-                ? t('Enter the code sent to ', 'Saisissez le code envoyé à ') +
-                  email.trim() +
-                  t('. It expires in 10 minutes.', '. Il expire dans 10 minutes.')
-                : t(
-                    'Use one verified email for your personal projects and the organisations you manage. New accounts are created when you verify your address.',
-                    'Une adresse vérifiée suffit pour vos projets personnels et vos organisations. La vérification crée votre compte si nécessaire.',
-                  )}
+              {local
+                ? t(
+                    'Sign in to open your own projects on this device. Guest projects stay separate.',
+                    'Connectez-vous pour ouvrir vos projets sur cet appareil. Les projets invités restent séparés.',
+                  ) + (features.drive ? t(' You can connect Google Drive later.', ' Vous pourrez connecter Google Drive plus tard.') : '')
+                : sent
+                  ? t('Enter the code sent to ', 'Saisissez le code envoyé à ') +
+                    email.trim() +
+                    t('. It expires in 10 minutes.', '. Il expire dans 10 minutes.')
+                  : t(
+                      'Use one verified email for your personal projects and the organisations you manage. New accounts are created when you verify your address.',
+                      'Une adresse vérifiée suffit pour vos projets personnels et vos organisations. La vérification crée votre compte si nécessaire.',
+                    )}
             </p>
           )}
           {!sent && (
             <GoogleAccount status={access.status} welcome onFlow={setGoogle} fr={fr} save={noDraft} />
           )}
-          {!google && (
+          {local && error && <p role="alert">{error}</p>}
+          {!local && !google && (
             <>
               {sent ? (
                 <label>
@@ -116,7 +126,7 @@ export function AccountWelcome({
             </>
           )}
         </form>
-        <button className="wel-guest" disabled={access.pending} onClick={guest}>
+        <button className="wel-guest" disabled={access.pending || (local && google)} onClick={guest}>
           {t('Continue on this device as a guest', 'Continuer en tant qu’invité')}
         </button>
       </main>

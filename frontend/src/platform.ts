@@ -97,7 +97,18 @@ async function openWorkspace() {
   // The bridge rotates the request generation on sign-in, logout and restart.
   // Use the stable profile ID for local data and the original device namespace
   // for guests, including people who used Studio before accounts were enabled.
-  if (plan?.accountEnabled === true && first.headers.has(workspaceHeader)) {
+  if (plan?.localGoogle === true || plan?.localProfile !== undefined) {
+    // A verified device profile has no shared workspace, team permissions or
+    // subscription. Never fall back to a guest namespace on malformed data.
+    const profile = plan.localProfile
+    if (plan.localGoogle !== true || !first.headers.get(workspaceHeader) ||
+        plan.accountEnabled !== false || plan.signedIn !== false || plan.accountId !== undefined ||
+        plan.workspace !== undefined || plan.organisationId !== undefined ||
+        (profile !== undefined && (!profile || typeof profile.id !== 'string' ||
+          !/^[a-f0-9]{32}$/.test(profile.id) || typeof profile.email !== 'string' ||
+          !profile.email.trim()))) throw Error('Could not identify the local profile. Reopen Studio.')
+    scope = profile ? 'device.google.' + profile.id : 'device'
+  } else if (plan?.accountEnabled === true && first.headers.has(workspaceHeader)) {
     if (
       plan.signedIn === true &&
       typeof plan.accountId === 'string' &&

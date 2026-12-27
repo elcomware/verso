@@ -1,3 +1,4 @@
+import { features } from './features/release'
 import { closeOtherReviews } from './pro/reviewPreviews'
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
@@ -9,6 +10,8 @@ import { PlanList } from './PlanList'
 import { PackRecovery, type Issue } from './PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 export type Status = {
+  localGoogle?: boolean
+  localProfile?: { id: string; email: string }
   organisationId?: string
   workspace?: import('./workspaceAccess').WorkspaceGrant
   accountId?: string
@@ -256,7 +259,7 @@ export function useAccess() {
     return () => clearTimeout(timer)
   }, [status])
   // Only an unconfigured private preview can simulate another plan.
-  const preview = status.preview && !status.configured && !status.signedIn ? setTrial : undefined
+  const preview = features.plans && status.preview && !status.configured && !status.signedIn ? setTrial : undefined
   const current: Plan = preview
     ? trial
     : status.expiresAt && !(Date.parse(status.expiresAt) > Date.now())
@@ -391,7 +394,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       ref={dialog}
       className="dialog billing"
       lang={fr ? 'fr' : 'en'}
-      aria-label={fr ? 'Offre Studio' : 'Studio plan'}
+      aria-label={!features.plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offre Studio' : 'Studio plan'}
       onCancel={(e) => {
         e.preventDefault()
         if (!pending && !busy) close()
@@ -399,7 +402,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
     >
       <div className="section">
         <h2>
-          {s.accountEnabled
+          {!features.plans ? (fr ? 'Compte' : 'Account') : s.accountEnabled
             ? fr
               ? 'Compte et offre'
               : 'Account and plan'
@@ -429,7 +432,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           <X />
         </button>
       </div>
-      <div className="plan-current">
+      {features.plans && <><div className="plan-current">
         <BadgeCheck />
         <strong>{fr && access.preview ? 'Aperçu · ' + access.current : label}</strong>
         {s.configured && s.sandbox && <b>{fr ? 'Mode test' : 'Sandbox'}</b>}
@@ -456,7 +459,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           <PlanList compact current={access.current} preview={access.preview} />
         </>
       )}
-      {s.editableServer && !s.signedIn && (
+      </>}
+      {features.teams && s.editableServer && !s.signedIn && (
         <section
           className="studio-account server-settings"
           aria-label={fr ? 'Serveur de comptes' : 'Account server'}
@@ -512,7 +516,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         </section>
       )}
       {message && <small role="status">{display(message)}</small>}
-      {s.accountEnabled && (
+      {features.teams && s.accountEnabled && (
         <section className="studio-account" aria-label={fr ? 'Compte Studio' : 'Studio account'}>
           {s.signedIn ? (
             <>
@@ -695,7 +699,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </small>
         </section>
       )}
-      {Object.entries(owned).map(([name, end]) => (
+      {features.plans && <>
+      {features.packs && Object.entries(owned).map(([name, end]) => (
         <div className="plan-current" key={name}>
           <BadgeCheck />
           <strong>{name.slice(5)}</strong>
@@ -704,7 +709,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </span>
         </div>
       ))}
-      {paused.length > 0 && (
+      {features.packs && paused.length > 0 && (
         <section className="pack-recovery-list" aria-label={fr ? 'Accès aux packs' : 'Pack access'}>
           <div role="status">
             {paused.map((name) => (
@@ -886,6 +891,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           {fr ? 'Actualiser l’offre' : 'Refresh plan'}
         </button>
       )}
+      </>}
     </dialog>
   )
 }

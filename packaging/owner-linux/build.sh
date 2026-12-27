@@ -10,6 +10,7 @@ case "$tree" in
   5001ededba211242c36b17d49adcffa6fe6b96bd) source_commit=afe241de3e9000817de5a0aa3c8501e54f917bb0; revision="" ;;
   6904d9f022d54722a3be043e30db4da4c4c03259) source_commit=6bf7c39d1e9ad01007e7df88bf6f85375f61812d; revision="-R2" ;;
   8dae64b64ed000344016df16afa06357e6a9dc7b) source_commit=be090106094dc29f9b5b93ef229d9d2586bd9a48; revision="-R3" ;;
+  148e47f29f8aa4614828126d81b9f1c4c36b0cc1) source_commit=9b6f4df8333f8e25733ea37e2d7d83376153ca63; revision="-R4" ;;
   *) echo "Choose a verified alpha.12 source tree. Other trees need their own review." >&2; exit 1 ;;
 esac
 work=${2:?Supply a new, absolute output folder outside the repository}

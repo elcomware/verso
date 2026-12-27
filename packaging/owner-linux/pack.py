@@ -8,7 +8,7 @@ dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
 revision = sys.argv[2] if len(sys.argv) > 2 else ''
-assert revision in ('', '-R2', '-R3')
+assert revision in ('', '-R2', '-R3', '-R4')
 outfile = work / f"Sivora-{version}-Linux-x64{revision}.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())

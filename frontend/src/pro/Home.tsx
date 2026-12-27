@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useState, useEffect } from 'react'
 import { copyDoc, customSizes, lockedCount, photoLocked, withStockPhoto } from './personalTemplate'
 import {
@@ -212,6 +213,7 @@ export function Home({
   }
   useEffect(() => {
     let live = true
+    if (!features.planner) return
     const read = async () => {
       try {
         const r = await studioFetch('/api/deliveries', { cache: 'no-store' })
@@ -237,7 +239,7 @@ export function Home({
       clearInterval(interval)
     }
   }, [])
-  const items = queue?.length ? queue : showSamples ? examples : []
+  const items = queue?.length ? queue : showSamples ? examples.filter((job) => features.video || job.kind !== 'Video') : []
   const deck = sample
     ? [1, 2, 0]
     : current
@@ -258,7 +260,7 @@ export function Home({
       demo: false,
     })),
     ...(showSamples ? sampleCards : [])
-      .filter(([, name]) => !projects.some((s) => s.name === name))
+      .filter(([, name, kind]) => (features.video || kind !== 'Video') && !projects.some((s) => s.name === name))
       .map(([id, name, kind, count]) => ({
         id,
         name,
@@ -327,7 +329,7 @@ export function Home({
           </span>
         </button>
       </div>
-      <div className="sh-pair">
+      <div className="sh-pair" style={features.planner ? undefined : { gridTemplateColumns: '1fr' }}>
         {sample && !showSamples ? (
           <div className="sh-hero sh-start">
             <h2>Start your first design</h2>
@@ -395,7 +397,7 @@ export function Home({
             </button>
           </div>
         )}
-        <div className="sh-next">
+        {features.planner && <div className="sh-next">
           <div className="sx">
             <h2>Up next</h2>
             {showSamples && !queue?.length && (
@@ -431,7 +433,7 @@ export function Home({
               {job.auto ? <Clock /> : <Hand />}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       <div className="sx sh-recent" hidden={!cards.length}>
         <h2>{sample ? 'Example designs' : 'Recent designs'}</h2>
@@ -524,7 +526,7 @@ export function Home({
 }
 
 type Card = { id: string; name: string; category: string; count: number; kind: string; custom?: boolean }
-const library: Card[] = gallery.map(([id, name, category, count]) => ({
+const library: Card[] = gallery.filter(([, , category]) => features.video || category !== 'Video').map(([id, name, category, count]) => ({
   id,
   name,
   category,
@@ -772,7 +774,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
                 'All formats',
                 ...(tab === 1 && !only
                   ? ['Design']
-                  : ['Image', 'Carousel', 'Video', ...(only ? ['Design'] : [])]),
+                  : ['Image', 'Carousel', ...(features.video ? ['Video'] : []), ...(only ? ['Design'] : [])]),
               ].map((k) => (
                 <option key={k}>{k}</option>
               ))}

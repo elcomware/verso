@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Sparkles, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
@@ -33,13 +34,18 @@ type Props={
   initialKind?:Kind
   saveImage?:(item:Creation)=>Promise<void>
 }
-export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveImage}:Props){
+export function Generate(props: Props) {
+  return features.ai ? <CreationStudio {...props} /> : null
+}
+
+function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveImage}:Props){
   const t=(en:string,frText:string)=>fr?frText:en
   const names={image:'Image',video:t('Video','Vidéo'),audio:'Audio',voice:t('Voice','Voix')}
   const [models,list]=useState<Engine[]>([])
   const [problem,report]=useState('')
   const [warning,warn]=useState('')
-  const [kind,type]=useState<Kind>(initialKind??'image')
+  const imageOnly = scope === 'picker' || !features.video
+  const [kind,type]=useState<Kind>(imageOnly ? 'image' : initialKind??'image')
   const [choice,choose]=useState('')
   const [rows,show]=useState<Creation[]>([])
   const [picked,pick]=useState('')
@@ -63,7 +69,7 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
   const website=websites.find(p=>webId(p, kind)===choice)
   const engine=available.find(v=>v.id===choice)??(!choice?available[0]:undefined)
   const builtin=engine?.id.startsWith('local.')
-  const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&(scope!=='picker'||row.engine.kind==='image'))
+  const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&(!imageOnly||row.engine.kind==='image'))
   const item=shown.find(c=>c.id===picked)??shown[0]
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
   useEffect(()=>{
@@ -153,13 +159,13 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
         <small>{t('Choose a tool, copy a prompt and generate on its website. Import your download here. Free allowances can change. Check your balance and any charges on the provider’s site.',
           'Choisissez un outil, copiez une consigne et créez sur son site. Importez ensuite le résultat ici. Les offres gratuites évoluent. Vérifiez votre solde et les frais chez le fournisseur.')}</small>
         <div className="gen-directory">
-          {directory.filter(p=>scope!=='picker'||p.kinds.includes('image')).map(p=>
+          {directory.filter(p=>!imageOnly||p.kinds.includes('image')).map(p=>
             <section className="gen-provider" key={p.id}>
               <strong>{p.name}</strong>
               <span>{p.allowance}</span>
               <small>{p.guidance}</small>
               <div className="gen-row">
-                {p.kinds.filter(k=>scope!=='picker'||k==='image').map(k=>{
+                {p.kinds.filter(k=>!imageOnly||k==='image').map(k=>{
                   const Icon=icons[k]
                   return <button key={k} aria-label={p.name+' · '+names[k]} onClick={()=>{
                     chooseKind(k)
@@ -175,9 +181,9 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
       </div>
       <div className="gen-panel">
         <h3>{t('On this device','Sur cet appareil')}</h3>
-        {models.map(model=><div className="gen-line" key={model.id}>
+        {models.filter(model=>!imageOnly||model.kind==='image').map(model=><div className="gen-line" key={model.id}>
           <div><strong>{model.provider} · {model.model}</strong><small>{names[model.kind]} · {model.format} · {model.licence}</small></div>
-          {(scope!=='picker'||model.kind==='image')&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
+          {(!imageOnly||model.kind==='image')&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
         </div>)}
         <small>{t('To enable local AI, install ComfyUI or Piper on the private studio host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Studio, then refresh. Models are downloaded separately.','Pour utiliser l’IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Studio, puis actualisez. Les modèles sont installés séparément.')}</small>
         <button onClick={()=>refresh(reload+1)}>{t('Refresh engines','Actualiser les moteurs')}</button>
@@ -189,7 +195,7 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
     {mode==='providers'?options:<>
     <div className="gen-head">
       {mode==='generate'?<div className="gen-types">
-        {kinds.filter(k=>scope!=='picker'||k==='image').map(k=>{
+        {kinds.filter(k=>!imageOnly||k==='image').map(k=>{
           const Icon=icons[k]
           return <button key={k} disabled={!!busy} aria-pressed={kind===k} onClick={()=>chooseKind(k)}><Icon/>{names[k]}</button>
         })}

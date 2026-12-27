@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, CloudCheck, CloudOff, RefreshCw } from 'lucide-react'
 import { studioFetch } from '../platform'
@@ -183,7 +184,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 Edits sync with your account. Pausing keeps the account copy and stops updates on this
                 device.
               </p>
-              {data.state === 'synced' && !revoked && (can('assets.read') || can('assets.write')) && (
+              {features.video && data.state === 'synced' && !revoked && (can('assets.read') || can('assets.write')) && (
                 <details className="source-tools" onToggle={(e) => {
                   if (!e.currentTarget.open) confirmRecording(undefined)
                 }}>
@@ -263,7 +264,7 @@ export function ProjectSync({ x, close }: { x: EditorProps; close: () => void })
                 colours, logos and timing. Future edits will sync automatically.
               </p>
               <p>
-                Video and audio originals stay local until you reopen Sync project and choose Upload.
+                {features.video && 'Video and audio originals stay local until you reopen Sync project and choose Upload.'}
                 Review comments sync with the project. Private notes stay here.
               </p>
               <button className="ps-allow" disabled={saving} onClick={() => toggle(true)}>

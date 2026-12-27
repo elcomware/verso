@@ -1,3 +1,4 @@
+import { features } from './features/release'
 import { useDriveBackups } from './pro/DriveBackups'
 import { BrowserDrafts } from './offline/BrowserDrafts'
 import { addCredit, copyForSize } from './copyVariants'
@@ -98,6 +99,8 @@ const routes: View[] = [
 // Installed apps open in the workspace, even when an old bookmark or
 // the WebView's history points to the public website.
 function hostView(view: View): View {
+  if (!features.video && (view === 'motion' || view === 'videos')) return 'canvas'
+  if ((!features.packs && view === 'packs') || (!features.planner && view === 'planner')) return 'home'
   if (browserDrafts && view === 'landing') return 'canvas'
   return native && view === 'landing' ? 'home' : view
 }
@@ -116,7 +119,7 @@ const types = [
   ['webp', 'WebP', 'Current page'],
   ['pdf', 'PDF document', 'All pages'],
   ['zip', 'PNG + JPEG carousel', 'ZIP · images, copy and manifest'],
-  ['mp4', 'MP4 motion', 'All pages · optional audio'],
+  ...(features.video ? [['mp4', 'MP4 motion', 'All pages · optional audio']] : []),
   ['json', 'Editable project', 'JSON · all pages'],
   ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
 ]
@@ -128,7 +131,8 @@ function Studio() {
   // Mount project tools (including autosave and keyboard commands) only after
   // the account has been identified and the server has granted editor access.
   if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
-  if (welcome && access.status.accountEnabled && !access.status.signedIn)
+  const { accountEnabled, signedIn, localProfile, localGoogle } = access.status
+  if (welcome && !signedIn && !localProfile && ((features.teams && accountEnabled) || (features.google && localGoogle)))
     return <AccountWelcome access={access} guest={() => showWelcome(false)} />
   if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
   return <EditorStudio access={access} can={can} />
@@ -171,7 +175,8 @@ function EditorStudio({ access, can }: {
   }, [])
 
   const { kits, p, edit, cancelEdit, save, lastRevision, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
-  useDriveBackups(ready && !!access.status.signedIn && access.status.workspace?.role === 'owner')
+  useDriveBackups(features.drive && ready && (!!access.status.localProfile ||
+    (!!access.status.signedIn && access.status.workspace?.role === 'owner')))
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
@@ -193,8 +198,13 @@ function EditorStudio({ access, can }: {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
     }
   }, [modal])
-  const dueCount = useDueReminders(ready && can('jobs.read') && can('jobs.write') && !modal && (view === 'canvas' || view === 'motion'))
+  const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && (view === 'canvas' || view === 'motion'))
   const plan = (reason = '') => {
+    if (!features.plans && (reason || !features.teams || !(access.status.accountEnabled || access.status.editableServer))) {
+      if (reason) notify(p.locale === 'fr' ? 'Cette action est indisponible.' : 'This action is unavailable.')
+      else go('settings')
+      return
+    }
     access.explain(reason)
     show('plan')
   }
@@ -523,6 +533,7 @@ function EditorStudio({ access, can }: {
           />
         )
       case 'Packs':
+        if (!features.packs) return null
         return (
           <PackPanel
             kits={kits}
@@ -589,10 +600,10 @@ function EditorStudio({ access, can }: {
               <ImagePlus />
               Photo backgrounds
             </button>
-            <button title="Packs" className="lineBtn" onClick={() => selectTool('Packs')}>
+            {features.packs && <button title="Packs" className="lineBtn" onClick={() => selectTool('Packs')}>
               <PackageOpen />
               My background packs
-            </button>
+            </button>}
             {pg.background && <small>From your library · {pg.background.name}</small>}
             <BackgroundStudio
               key={pg.id}
@@ -820,7 +831,7 @@ function EditorStudio({ access, can }: {
       ? () => show('browser-drafts') : undefined,
     signedIn: access.status.signedIn,
     projectSync: access.status.projectSync && can('projects.sync'),
-    accountEmail: access.status.email,
+    accountEmail: access.status.localProfile?.email ?? access.status.email,
     organisationName: access.status.workspace?.organisation?.name,
     accountSettings: () => plan(),
     inVideo: view === 'motion',
@@ -845,7 +856,7 @@ function EditorStudio({ access, can }: {
       show('export')
     },
     dueCount,
-    schedule: () => { if (can('jobs.write')) show('planner') },
+    schedule: () => { if (features.planner && can('jobs.write')) show('planner') },
     windows,
     notify,
     media,
@@ -919,7 +930,7 @@ function EditorStudio({ access, can }: {
           close={() => show('')} />
       )}
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
-      {modal === 'planner' && can('jobs.write') && (
+      {features.planner && modal === 'planner' && can('jobs.write') && (
         <Planner
           saveSource={async () => {
             await save()
@@ -965,7 +976,7 @@ function EditorStudio({ access, can }: {
             {lang.toUpperCase()}
           </small>
           <div className="types" role="group" aria-label="Export format">
-            {types.map(([t, title, detail]) => (
+            {types.filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
               <button
                 disabled={!!busy}
                 key={t}

@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { Generate, type Mode } from './Generate'
 import { credited } from './generatedProject'
 import type { Creation } from './generation'
@@ -121,6 +122,10 @@ function Slider({
   )
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
+  return features.video ? <VideoStudio {...x} /> : null
+}
+
+function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const rights=usePolicy()
   const [generation,setGeneration]=useState<Mode>('generate')
   const { p, edit, notify, select } = x
@@ -772,11 +777,11 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             )}
             {dialog !== 'Project media' && <b>Media</b>}
             <span />
-            <Tool title={fr?'Générer':'Generate'} icon={Sparkles} active={bin==='Generate'} run={()=>{
+            {features.ai && <Tool title={fr?'Générer':'Generate'} icon={Sparkles} active={bin==='Generate'} run={()=>{
               play(false)
               setGeneration('generate')
               switchBin('Generate')
-            }}/>
+            }}/>}
             <Tool title="Import" icon={Upload} kind="black" run={pickClip}>
               Import
             </Tool>
@@ -1723,7 +1728,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
                 >
                   Edit on canvas
                 </button>
-                {rights.can('jobs.write') && <button
+                {features.planner && rights.can('jobs.write') && <button
                   onClick={() => {
                     show('')
                     play(false)

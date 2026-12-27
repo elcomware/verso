@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { matchesWords } from './packDiscovery'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -27,7 +28,7 @@ export function PackNavigation({ mode, chooseMode, disabled }: Nav) {
   const tabs = [
     ['bundled', LayoutGrid, 'Built-in styles', 'Styles intégrés'],
     ['media', Images, 'Media packs', 'Packs multimédias'],
-    ['purchases', ShoppingBag, 'My purchases', 'Mes achats'],
+    ['purchases', ShoppingBag, features.plans ? 'My purchases' : 'Installations', features.plans ? 'Mes achats' : 'Installations'],
     ['storage', HardDrive, 'Storage', 'Stockage'],
   ] as const
   return <nav className="pd-nav" aria-label={fr ? 'Catalogue de packs' : 'Pack catalogue'}>
@@ -225,7 +226,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   function toggle(a: Original) {
     check(old => old.includes(a.id) ? old.filter(k => k !== a.id) : [...old, a.id])
   }
-  const openButton = (a: Original) => <button className="sb dark" disabled={!!busy || !pack.canUse || !editable ||
+  const openButton = (a: Original) => (features.video || a.mime==='image/jpeg') && <button className="sb dark" disabled={!!busy || !pack.canUse || !editable ||
     (a.mime==='audio/wav' && !rights.enabled('video.audio'))} onClick={() => use(a)}>
     <ArrowRight />{a.mime==='image/jpeg' ? t('Use in post','Créer une publication') : t('Use in Video','Créer une vidéo')}
   </button>
@@ -241,15 +242,15 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   const licence = !pack ? '' : local ? t('Free','Gratuit') :
     owned[pack.rule] ? t('Annual licence','Licence annuelle') :
     pack.canUse ? t('Included in plan','Inclus dans l’offre') : t('Access required','Accès requis')
-  const heading = storage ? t('Pack storage','Stockage des packs') : install ? t('My purchases','Mes achats') :
+  const heading = storage ? t('Pack storage','Stockage des packs') : install ? features.plans ? t('My purchases','Mes achats') : 'Installations' :
     pack ? title(pack) : t('Media packs','Packs multimédias')
   return <div className="pd">
     <div className="pk-head">
       <h1>{heading}</h1>
       <div className="pd-row">
-        <button className="sb" disabled={!!busy} onClick={restore}><RefreshCw />{t('Restore purchases','Restaurer les achats')}</button>
+        {features.plans && <button className="sb" disabled={!!busy} onClick={restore}><RefreshCw />{t('Restore purchases','Restaurer les achats')}</button>}
         {browse && <button className="sb dark" disabled={!!busy} onClick={() => changeTab('purchases')}>
-          <ShoppingBag />{t('My purchases','Mes achats')}
+          <ShoppingBag />{features.plans ? t('My purchases','Mes achats') : 'Installations'}
         </button>}
       </div>
     </div>
@@ -257,7 +258,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
     {error && <p role="alert" className="pd-alert"><CircleAlert />{error}</p>}
     {note && <p role="status" className="pd-note"><Check />{note}</p>}
     {catalogue?.invalid && <p className="pd-alert">{t('An unverified release was hidden.','Une version non vérifiée a été masquée.')}</p>}
-    {install && !!Object.keys(owned).length && <div className="pd-owned">
+    {features.plans && install && !!Object.keys(owned).length && <div className="pd-owned">
       <h3>{t('Annual purchases','Achats annuels')}</h3>
       {Object.entries(owned).map(([key,end]) => <button key={key} className="sb" onClick={() => inspect(key.slice(5))} disabled={!!busy}>
         {key.slice(5)} · {new Date(end).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')} <ArrowRight />
@@ -422,7 +423,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <p>{local ? t('No payment or renewal. Original files are generated on this installation.','Aucun paiement ou renouvellement. Fichiers originaux générés sur cette installation.') :
               t('A separate annual pack renews independently from your Studio subscription. Verify pricing, renewal and refunds in the offer before checkout.',
                 'Un pack annuel se renouvelle indépendamment de votre abonnement Studio. Vérifiez le prix, le renouvellement et les remboursements.')}</p>
-            {!local && !pack.canUse && (rights.annual?.[pack.rule] ?
+            {features.plans && !local && !pack.canUse && (rights.annual?.[pack.rule] ?
               <AnnualButton offerKey={pack.rule} /> : <p>{t('Checkout unavailable.','Paiement indisponible.')}</p>)}
             <button className="sb" onClick={()=>show(undefined)}>{t('Back to previews','Retour aux aperçus')}</button>
           </>}

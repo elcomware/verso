@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { ArrowUpRight, ShoppingBag } from 'lucide-react'
@@ -59,7 +60,7 @@ export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?
   const item = annual?.[offerKey]
   const [selected, select] = useState('')
   const [error, failed] = useState(false)
-  if (!listed(offerKey, item)) return null
+  if (!features.plans || (!features.packs && offerKey.startsWith('pack.')) || !listed(offerKey, item)) return null
   const pack = offerKey.startsWith('pack.')
   const name = pack ? offerKey.slice(5) : offerKey[0].toUpperCase() + offerKey.slice(1)
   const total = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', {
@@ -175,7 +176,7 @@ export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?
 export function PackOffers({ inspect }: { inspect?: (name: string) => void }) {
   const { annual, fr } = usePolicy()
   const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && listed(k, annual?.[k]))
-  if (!keys.length) return null
+  if (!features.plans || !features.packs || !keys.length) return null
   return (
     <section className="pk-offers">
       <details>

@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { PlanList } from '../PlanList'
 import { useEffect, useState } from 'react'
 import {
@@ -51,7 +52,7 @@ const studioTour = [
     'Plan the release',
     'Choose a destination and time. Use a reminder, or review and confirm an automatic post for a connected channel.',
   ],
-]
+].filter(([id]) => (features.video || id !== 'film') && (features.planner || id !== 'final'))
 function Tour({ close }: { close: () => void }) {
   const [tick, set] = useState(0),
     [playing, play] = useState(true)
@@ -60,7 +61,7 @@ function Tour({ close }: { close: () => void }) {
     const timer = setInterval(() => set((s) => Math.min(92, s + 1)), 1000)
     return () => clearInterval(timer)
   }, [playing])
-  const [id, title, desc] = studioTour[Math.min(5, Math.floor(tick / 15.4))]
+  const [id, title, desc] = studioTour[Math.min(studioTour.length - 1, Math.floor(tick * studioTour.length / 92))]
   return (
     <Dialog title="Studio tour" close={close}>
       <div style={{ maxHeight: '44vh', height: 365, aspectRatio: '4/5', margin: 'auto' }}>
@@ -126,7 +127,7 @@ export function Landing({
     [tour, watch] = useState(false),
     [mobile, toggle] = useState(false),
     [about, show] = useState('')
-  const nav = ['Product', 'Templates', 'Brand kits', 'Pricing', 'Resources']
+  const nav = ['Product', 'Templates', 'Brand kits', ...(features.plans ? ['Pricing'] : []), 'Resources']
   return (
     <div
       className="ss launch"
@@ -161,7 +162,7 @@ export function Landing({
                   </button>
                   {menu === n && (
                     <div className="smenu">
-                      {links[n].map(([label, v]) => (
+                      {links[n].filter(([, v]) => (features.planner || v !== 'planner') && (features.packs || v !== 'packs')).map(([label, v]) => (
                         <button key={v} onClick={() => go(v)}>
                           {label}
                         </button>
@@ -172,11 +173,11 @@ export function Landing({
               ))}
             </section>
             <div className="sx">
-              <button onClick={account}>
+              {features.teams && <button onClick={account}>
                 <b>Sign in</b>
-              </button>
+              </button>}
               <button onClick={() => go('home')} className="sb dark">
-                Start free <ArrowUpRight size={17} />
+                {features.plans ? 'Start free' : 'Open Studio'} <ArrowUpRight size={17} />
               </button>
               <button className="landing-menu" aria-label="Menu" onClick={() => toggle(!mobile)}>
                 <Menu />
@@ -190,10 +191,10 @@ export function Landing({
                 One campaign.<i>Every format.</i>
               </h1>
               <p>
-                Create posts, carousels and videos in one workspace.
+                Create posts{features.video ? ', carousels and videos' : ' and carousels'} in one workspace.
                 <br />
                 Keep every version on brand, from the first draft
-                <br className="linebreak" /> to the scheduled post.
+                <br className="linebreak" /> to the {features.planner ? 'scheduled post' : 'final design'}.
               </p>
               <div className="sx">
                 <button className="sb red big" onClick={() => go('home')}>
@@ -241,12 +242,12 @@ export function Landing({
                   <Copy size={13} style={{ position: 'absolute', right: 10, top: 12 }} />
                 </Art>
               </div>
-              <div className="scheduled">
+              {features.planner && <div className="scheduled">
                 <CircleCheck color="#19845c" size={16} /> Scheduled <span />
                 <Network id="instagram" size={19} />
                 <Network id="facebook" size={19} />
                 <Network id="linkedin" size={19} />
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -260,7 +261,7 @@ export function Landing({
           </button>
         </div>
         <div className="launch-samples">
-          {['jazz', 'forma', 'field', 'bloom', 'running', 'neroli', 'brick'].map((id) => (
+          {['jazz', 'forma', 'field', 'bloom', 'running', 'neroli', 'brick'].filter((id) => features.video || id !== 'running').map((id) => (
             <button
               key={id}
               aria-label={'Edit ' + gallery.find((x) => x[0] === id)?.[1]}
@@ -274,13 +275,13 @@ export function Landing({
       {tour && <Tour close={() => watch(false)} />}
       {about && (
         <Dialog title={about} close={() => show('')}>
-          {about === 'Pricing' ? (
+          {features.plans && about === 'Pricing' ? (
             <>
               <p>Start with Free and keep your projects when you change plans.</p>
               <PlanList compact />
-              <button className="sb dark" onClick={account}>
+              {features.teams && <button className="sb dark" onClick={account}>
                 View account and access
-              </button>
+              </button>}
             </>
           ) : (
             <>

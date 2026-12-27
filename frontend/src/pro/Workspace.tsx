@@ -1,3 +1,5 @@
+import { features } from '../features/release'
+import { ArticlesButton } from './Articles'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from './PreferenceSync'
 import { GoogleAccount } from './GoogleAccount'
@@ -156,7 +158,12 @@ function useStored<T>(key: string, def: T) {
 }
 export function Workspace(x: WorkProps) {
   const rights=usePolicy()
-  const { p, kits, view, go, workspace, open, windows, notify, start, currentPlan } = x
+  const { p, kits, go, workspace, open, windows, notify, start, currentPlan } = x
+  const canPlan = features.planner && rights.can('jobs.read')
+  const canSwitch = features.teams && x.accountStatus.signedIn && !x.accountStatus.localGoogle
+  const visible = (key: string) =>
+    (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
+  const view = visible(x.view) ? x.view : 'home'
   const look = useWorkspaceLook(workspace)
   const org = x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState(false)
@@ -216,7 +223,7 @@ export function Workspace(x: WorkProps) {
     return () => previous?.focus({ preventScroll: true })
   }, [drawer])
   useEffect(() => {
-    if (!x.accountStatus.signedIn || !rights.can('projects.sync')) return
+    if (!features.teams || !x.accountStatus.signedIn || !rights.can('projects.sync')) return
     let live = true
     let checking = false
     const reconnect = async () => {
@@ -234,15 +241,18 @@ export function Workspace(x: WorkProps) {
   }, [workspace, x.accountStatus.signedIn, x.accountStatus.projectSync])
   useEffect(() => {
     let live = true
-    request<Summary[]>('')
+    const load = () => request<Summary[]>('')
       .then((rows) => {
         if (live) L(rows ?? [])
       })
-      .catch((e) => notify(e.message))
+      .catch((e) => { if (live) notify(e.message) })
+    void load()
+    window.addEventListener('studio:projectschange', load)
     return () => {
       live = false
+      window.removeEventListener('studio:projectschange', load)
     }
-  }, [view])
+  }, [view, workspace])
   useEffect(() => {
     D(false)
     S('')
@@ -294,7 +304,12 @@ export function Workspace(x: WorkProps) {
         .then(open)
         .catch((e) => notify(e.message))
   }
-  const navItem = ([v, n, I]: (typeof navs)[number]) => (
+  // The same entry moves from the desktop toolbar to the compact dock.
+  // Keep one article board mounted so its due-count poll runs only once.
+  const articles = !canPlan && features.articles && rights.can('projects.read') ? (
+    <ArticlesButton key="articles" fr={rights.fr} workspace={teamName} zone={org?.zone || prefs.zone} />
+  ) : null
+  const navItem = ([v, n, I]: (typeof navs)[number]) => visible(v) && (
     <button
       key={v}
       aria-current={v === activeView ? 'page' : undefined}
@@ -320,23 +335,23 @@ export function Workspace(x: WorkProps) {
       <div className="studio-menu">
         <button
           className="steam"
-          title={x.accountStatus.signedIn ? teamName : 'Workspace settings'}
-          aria-label={x.accountStatus.signedIn ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace settings · ' + teamName}
-          onClick={x.accountStatus.signedIn ? manage : () => visit('settings')}
+          title={canSwitch ? teamName : 'Workspace settings'}
+          aria-label={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace settings · ' + teamName}
+          onClick={canSwitch ? manage : () => visit('settings')}
         >
           <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
           <span>
             <strong>{look.wordmark || teamName}</strong>
             <small>{look.wordmark ? teamName : org ? 'Organisation' :
-              x.accountStatus.signedIn ? (rights.fr ? 'Personnel' : 'Personal') : 'Workspace'}</small>
+              canSwitch ? (rights.fr ? 'Personnel' : 'Personal') : 'Workspace'}</small>
           </span>
-          {x.accountStatus.signedIn ? <ChevronsUpDown size={16} /> : <Settings2 size={16} />}
+          {canSwitch ? <ChevronsUpDown size={16} /> : <Settings2 size={16} />}
         </button>
         {navs.slice(0, 3).map(navItem)}
         {navs.slice(3, 4).map(navItem)}
         <div className="slabel">Resources</div>
         {navs.slice(4, 8).map(navItem)}
-        {rights.can('jobs.read') && <button className="snav" onClick={() => {D(false); S('connections')}}>
+        {canPlan && <button className="snav" onClick={() => {D(false); S('connections')}}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
@@ -355,13 +370,13 @@ export function Workspace(x: WorkProps) {
       </div>
       <button
         className="sprofile"
-        aria-label="Profile and plan"
+        aria-label={features.plans ? 'Profile and plan' : rights.fr ? 'Profil' : 'Profile'}
         onClick={() => visit('settings', 'Account')}
       >
         <b>{picture}</b>
         <span>
           <strong>{profile}</strong>
-          <small>{currentPlan} {x.previewPlan ? 'preview' : 'plan'}</small>
+          <small>{features.plans ? currentPlan + (x.previewPlan ? ' preview' : ' plan') : rights.fr ? 'Compte' : 'Account'}</small>
         </span>
         <ChevronRight size={16} />
       </button>
@@ -410,10 +425,11 @@ export function Workspace(x: WorkProps) {
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
-      <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
+      {features.plans && <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
         {!portable && <Layers2 aria-hidden size={15} />} {rights.fr ? 'Offres' : 'Plans'}
-      </button>
-      {!portable && (
+      </button>}
+      {!portable && articles && <div className="ag-head">{articles}</div>}
+      {!portable && canPlan && (
         <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
           <Bell size={19} />
         </button>
@@ -437,7 +453,7 @@ export function Workspace(x: WorkProps) {
       {sidebar}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}
-        {choosing && <OrganisationSwitcher status={x.accountStatus} save={x.save} fr={rights.fr} close={() => choose(false)} />}
+        {canSwitch && choosing && <OrganisationSwitcher status={x.accountStatus} save={x.save} fr={rights.fr} close={() => choose(false)} />}
         <div className={'ss-body ss-' + view + (galleryOpen ? ' ss-templates' : '') + (creating ? ' ss-creating' : '')}>
           <input
             type="file"
@@ -461,8 +477,9 @@ export function Workspace(x: WorkProps) {
                   <Plus />{view === 'videos' ? 'Blank video' : 'Blank design'}
                 </button>
               </div>
-              <nav className="new-modes" aria-label="Start with">
-                {creationModes.map(([key, label, Icon]) => (
+              <nav className="new-modes" aria-label="Start with"
+                style={features.video ? undefined : { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+                {creationModes.filter(([key]) => visible(key)).map(([key, label, Icon]) => (
                   <button key={key} aria-current={section === key ? 'page' : undefined}
                     onClick={() => visit(key)}>
                     <Icon aria-hidden="true" />{label}
@@ -471,10 +488,10 @@ export function Workspace(x: WorkProps) {
               </nav>
             </header>
           )}
-          {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>Template gallery · {rights.unlock('tool.templates')}</p>)}
+          {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>{features.plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
           {view === 'videos' && <FilmStarters open={x.newVideo} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
-          {view === 'planner' && rights.can('jobs.read') && (
+          {view === 'planner' && canPlan && (
             <Agenda lang={x.p.locale} allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
@@ -486,7 +503,7 @@ export function Workspace(x: WorkProps) {
               onMode={go}
               open={open}
               currentPlan={currentPlan}
-              plan={x.account}
+              plan={features.plans ? x.account : () => visit('settings', 'Account')}
               media={x.media}
               previewPlan={!!x.previewPlan}
               templates={() => go('create')}
@@ -565,20 +582,20 @@ export function Workspace(x: WorkProps) {
                 'Find tools, designs or an image source · Ctrl K',
                 'Online photos · Choose Free images under Resources. Select your sources before you search.',
                 'Offline photos and uploads · Open Media library, then On device.',
-                'Profile and plan · Use the profile at the bottom of the sidebar.',
+                features.plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
                 'Workspace name and storage · Select the workspace name above Home.',
-                'New design · Choose a template, carousel, infographic, diagram or video.',
+                features.video ? 'New design · Choose a template, carousel, infographic, diagram or video.' : 'New design · Choose a template, carousel, infographic or diagram.',
                 'Page templates · In Canvas, choose Templates to replace only the current page.',
                 'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
                 'Feather an image · Select the photo, choose Feather and drag from transparent to solid.',
-                'Video captions · Open Video, choose Text, then Timed captions.',
+                ...(features.video ? ['Video captions · Open Video, choose Text, then Timed captions.'] : []),
                 'Save project · Ctrl S',
                 'Undo · Ctrl Z',
                 'Redo · Ctrl Shift Z',
                 'Edit text · Double-click the text on the canvas',
                 'Export · Open a design and choose Export',
                 'Online images · Review the source and credit before publishing',
-                'Scheduling · Keep the app open for automatic posting',
+                ...(canPlan ? ['Scheduling · Keep the app open for automatic posting'] : []),
               ].map((t) => (
                 <div className="srow" key={t}>
                   {t}
@@ -590,7 +607,7 @@ export function Workspace(x: WorkProps) {
       </div>
       {portable && (
         <nav className="ws-dock" aria-label="Workspace shortcuts" inert={drawer}>
-          {shortcuts.map(([id, label, Icon]) => (
+          {shortcuts.map(([id, label, Icon]) => id === 'planner' && !canPlan ? articles : visible(id) && (
             <button
               key={id}
               className={'ws-to-' + id}
@@ -607,7 +624,7 @@ export function Workspace(x: WorkProps) {
           ))}
         </nav>
       )}
-      {dialog === 'connections' && <ConnectedAccounts close={() => S('')} workspace={teamName} fr={rights.fr} />}
+      {canPlan && dialog === 'connections' && <ConnectedAccounts close={() => S('')} workspace={teamName} fr={rights.fr} />}
       {dialog && dialog !== 'connections' && (
         <FindTool
           close={() => S('')}
@@ -850,11 +867,11 @@ function Projects({
         </button>
       </div>
       <Tabs
-        tabs={['All projects', 'My designs', 'Shared with me', 'Favourites']}
+        tabs={['All projects', 'My designs', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
         value={tab}
         select={(t) => reset(t)}
       />
-      {tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
+      {features.teams && tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
         <SharedReviews email={accountStatus.email} fr={fr}/>}
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
@@ -1220,6 +1237,12 @@ function Settings({
   const currentRights=usePolicy()
   const status = x.accountStatus
   const { fr, rules, pages } = currentRights
+  const localGoogle = features.google && status.localGoogle
+  const hosting = features.teams && !status.localGoogle
+  const publishing = features.planner && currentRights.can('jobs.read')
+  const profileLabel = features.plans
+    ? fr ? 'Profil et abonnement' : 'Profile and plan'
+    : fr ? 'Profil' : 'Profile'
   const access = fr
     ? (x.previewPlan ? 'Aperçu de ' : 'Offre ') + x.currentPlan
     : x.currentPlan + (x.previewPlan ? ' preview' : ' plan')
@@ -1229,10 +1252,12 @@ function Settings({
   const allowances = rules
     ? [
         pages + (fr ? ' pages par création' : ' pages per design'),
-        ...(status.projectSync ? [rules.projects + (fr ? ' projets synchronisés' : ' synced projects')] : []),
-        rules.queue + (fr ? ' envois en attente' : ' pending deliveries'),
+        ...(features.teams && status.projectSync ? [rules.projects + (fr ? ' projets synchronisés' : ' synced projects')] : []),
+        ...(publishing ? [rules.queue + (fr ? ' envois en attente' : ' pending deliveries')] : []),
       ].join(' · ')
-    : (fr ? frenchBenefits : benefits)[x.currentPlan].features.join(' · ')
+    : features.planner && features.packs && features.video
+      ? (fr ? frenchBenefits : benefits)[x.currentPlan].features.join(' · ')
+      : pages + (fr ? ' pages par création' : ' pages per design')
   useEffect(() => T(initialTab), [initialTab])
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
   const file = useRef<HTMLInputElement>(null)
@@ -1254,7 +1279,7 @@ function Settings({
           <small>Projects, media and brand kits</small>
         </span>
         <div className="ws-identity-actions">
-          {status.signedIn && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations' : 'Organisations'}</button>}
+          {hosting && status.signedIn && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations' : 'Organisations'}</button>}
           {!status.organisationId && <button className="sb" onClick={() => edit(false)}>
             <Pencil size={16} />
             Rename workspace
@@ -1304,7 +1329,7 @@ function Settings({
     <div className="ws-settings">
       <h1>{fr ? 'Paramètres' : 'Settings'}</h1>
       <Tabs
-        tabs={['Workspace', 'Account', 'Preferences', 'Publishing']}
+        tabs={['Workspace', 'Account', 'Preferences', ...(publishing ? ['Publishing'] : [])]}
         labels={fr ? { Workspace: 'Espace de travail', Account: 'Compte', Preferences: 'Préférences', Publishing: 'Publication' } : undefined}
         value={tab}
         select={T}
@@ -1348,26 +1373,28 @@ function Settings({
                       ? 'Mobile app'
                       : 'Web browser'}
                 </strong>
-                <small>{status.signedIn ? status.email || 'Signed in' : 'Local profile'}</small>
+                <small>{status.localProfile?.email || (status.signedIn ? status.email || 'Signed in' : 'Local profile')}</small>
               </span>
             </div>
             <p>
-              {status.signedIn && status.projectSync
+              {features.teams && status.signedIn && status.projectSync
                 ? 'Projects sync only when you enable Sync project under the design title. Original media transfers are separate.'
-                : native
-                  ? 'Projects and media stay on this device.'
+                : native || localGoogle
+                  ? features.drive && status.localProfile
+                    ? 'Projects and media stay here unless you choose a Google Drive transfer.'
+                    : 'Projects and media stay on this device.'
                   : 'Projects stay on this server. Your media library stays in this browser. Preferences stay here unless you sync them.'}{' '}
               Renaming your workspace keeps your designs in place and leaves your profile unchanged.
             </p>
             <button className="sb" onClick={() => T('Account')}>
-              <UserRound /> {fr ? 'Profil et abonnement' : 'Profile and plan'}
+              <UserRound /> {profileLabel}
             </button>
           </aside>
         </div>
       )}
       {tab === 'Account' && (
         <>
-          <div className="ws-account">
+          <div className="ws-account" style={features.plans ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <div>
               <h2>{fr ? 'Profil' : 'Profile'}</h2>
               <div className="sx ws-identity">
@@ -1382,24 +1409,26 @@ function Settings({
                 </button>
               </div>
               <hr />
-              <h2>{fr ? 'Connexion' : 'Sign-in'}</h2>
-              <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
-                {status.signedIn
+              {!localGoogle && hosting && <h2>{fr ? 'Connexion' : 'Sign-in'}</h2>}
+              {!localGoogle && hosting && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
+                {!features.plans && status.accountEnabled
+                  ? fr ? 'Les projets invités restent séparés de votre compte.' : 'Guest projects stay separate from your account.'
+                  : status.signedIn
                   ? status.projectSync
                     ? (fr ? 'Votre abonnement est lié à ce compte. Pour travailler sur un autre appareil, ouvrez le titre du projet et activez sa synchronisation.' : 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project.')
                     : (fr ? 'Sur un autre appareil, connectez-vous avec votre adresse de facturation pour retrouver votre abonnement. Transférez les projets séparément.' : 'Sign in with your purchase email to restore your plan on another device. Transfer projects separately.')
                   : status.accountEnabled
                     ? (fr ? 'Connectez-vous pour utiliser votre abonnement. Vos projets invités réapparaissent à la déconnexion.' : 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.')
                     : (fr ? 'Ce profil est local. Vous pouvez travailler sans vous connecter.' : 'This installation uses a local profile. You can work without signing in.')}
-              </p>
-              {(status.accountEnabled || status.editableServer) && (
+              </p>}
+              {hosting && (status.accountEnabled || status.editableServer) && (
                 <button className="sb" onClick={x.account}>
                   <UserRound /> {status.accountEnabled ? accountLabel : fr ? 'Configurer le serveur de comptes' : 'Connect account server'}
                 </button>
               )}
-              {status.accountEnabled && <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />}
+              {features.google && (localGoogle || status.accountEnabled) && <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />}
             </div>
-            <aside style={{ minHeight: 0 }}>
+            {features.plans && <aside style={{ minHeight: 0 }}>
               <h2>{access}</h2>
               <p>
                 {x.previewPlan
@@ -1409,12 +1438,14 @@ function Settings({
               <button className="sb" onClick={x.account}>
                 <CreditCard /> {fr ? 'Détails de l’offre' : 'Plan details'}
               </button>
-            </aside>
+            </aside>}
           </div>
+          {features.plans && <>
           <div className="sx ws-title">
             <h2>{fr ? 'Comparer les offres' : 'Compare plans'}</h2>
           </div>
           <PlanList current={x.currentPlan} preview={x.previewPlan} />
+          </>}
         </>
       )}
       {tab === 'Preferences' && (
@@ -1422,7 +1453,7 @@ function Settings({
           <DisplayMode fr={fr} />
           <Watermarks project={x.p} />
           <h2>{fr ? 'Préférences du projet' : 'Project preferences'}</h2>
-          {status.signedIn && currentRights.can('projects.read') && (
+          {hosting && status.signedIn && currentRights.can('projects.read') && (
             <PreferenceSync workspace={x.workspace} prefs={prefs} username={username} fr={fr}
               apply={(next, name) => { onPrefs(next); saveProfile(name, avatar) }} />
           )}
@@ -1470,7 +1501,7 @@ function Settings({
           )}
         </div>
       )}
-      {tab === 'Publishing' && (
+      {publishing && tab === 'Publishing' && (
         <div className="ws-pane">
           <h2>{fr ? 'Publication sur les réseaux' : 'Social publishing'}</h2>
           {currentRights.can('jobs.read') && row(

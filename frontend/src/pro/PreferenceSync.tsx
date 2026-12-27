@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, RefreshCw } from 'lucide-react'
 import { localNamespace, studioFetch } from '../platform'
@@ -64,7 +65,7 @@ export function PreferenceSync({ workspace, prefs, username, fr, apply }: Props)
       mounted.current = false
     }
   }, [])
-  if (!workspace.startsWith('social-studio.account.') || workspace !== localNamespace()) return null
+  if (!features.teams || !workspace.startsWith('social-studio.account.') || workspace !== localNamespace()) return null
   const names: Record<keyof Fields, string> = {
     layout: t('Layout', 'Disposition'),
     sort: t('Sort order', 'Tri'),

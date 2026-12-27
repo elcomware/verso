@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { PackMovie } from './PackMovie'
 import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
 import { PackRecovery } from '../PackRecovery'
@@ -208,7 +209,7 @@ function PackDialog({
     total <= rights.pages &&
     design.pages.every((p) => p.style === 12 || rights.enabled('background.' + p.style))
   function begin(video: boolean, cover = false) {
-    if (cover ? !coverEnabled : !permitted) return
+    if ((video && !features.video) || (cover ? !coverEnabled : !permitted)) return
     close()
     if (cover) {
       const first = design.pages[0]
@@ -304,7 +305,7 @@ function PackDialog({
               >
                 {rights.fr ? 'Campagne' : 'Campaign series'}
               </button>
-              <button
+              {features.video && <button
                 aria-pressed={film}
                 onClick={() => {
                   chooseSeries(true)
@@ -314,7 +315,7 @@ function PackDialog({
                 }}
               >
                 {rights.fr ? 'Vidéo' : 'Video'} · 14 s
-              </button>
+              </button>}
             </div>
           )}
           {series ? (
@@ -365,7 +366,7 @@ function PackDialog({
               <div className="pk-actions">
                 {permitted ? (
                   <>
-                    {[film, !film].map((asVideo, i) => (
+                    {(features.video ? [film, !film] : [false]).map((asVideo, i) => (
                       <button key={String(asVideo)} className={i ? 'sb' : 'sb dark'} onClick={() => begin(asVideo)}>
                         {asVideo
                           ? rights.fr ? 'Modifier la vidéo · 14 s' : 'Edit as video · 14 s'
@@ -373,7 +374,7 @@ function PackDialog({
                       </button>
                     ))}
                   </>
-                ) : (
+                ) : features.plans && (
                   <button
                     className="sb dark"
                     onClick={() => {
@@ -440,10 +441,10 @@ function PackDialog({
                 </div>
               ) : (
                 <div className="pk-actions">
-                  <button className="sb dark" onClick={start}>
+                  {(allowed || features.plans) && <button className="sb dark" onClick={start}>
                     {allowed ? 'Use ' + asset.toLowerCase() : 'View plan options'}
                     <ArrowRight />
-                  </button>
+                  </button>}
                   {(allowed || active) && (
                     <button
                       className="sb"
@@ -461,7 +462,9 @@ function PackDialog({
               {shelf.error && <span role="alert">{shelf.error}</span>}
               <div className="pk-rights">
                 <strong>
-                  {allowed
+                  {!features.plans
+                    ? allowed ? 'Available' : 'Preview only'
+                    : allowed
                     ? rights.owned[rule]
                       ? 'Annual pack · ' +
                         new Date(rights.owned[rule]).toLocaleDateString()
@@ -500,6 +503,10 @@ function PackDialog({
   )
 }
 export function PackStore(props: Props) {
+  return features.packs ? <Catalogue {...props} /> : null
+}
+
+function Catalogue(props: Props) {
   const rights = usePolicy()
   const { shelf, currentPlan } = props
   const [mode, chooseMode] = useState<PackMode>('bundled')
@@ -550,7 +557,9 @@ export function PackStore(props: Props) {
       <div className="pk-head">
         <div>
           <h1>Pack store</h1>
-          <p>{fr ? 'Modèles de carrousels, infographies, publications, fonds et vidéos modifiables.' :
+          <p>{!features.video
+            ? fr ? 'Carrousels, infographies, publications et fonds modifiables.' : 'Editable carousels, infographics, posts, artwork and backgrounds.'
+            : fr ? 'Modèles de carrousels, infographies, publications, fonds et vidéos modifiables.' :
             'Editable carousels, infographics, posts, artwork, backgrounds and short videos.'}</p>
         </div>
         <div className="pk-shelves" role="group" aria-label="Pack library">
@@ -572,7 +581,7 @@ export function PackStore(props: Props) {
         </div>
       </div>
       <PackNavigation mode={mode} chooseMode={chooseMode} />
-      {rights.signedIn && (
+      {features.teams && rights.signedIn && (
         <Organisation
           open={props.open}
           shelf={section}
@@ -580,7 +589,7 @@ export function PackStore(props: Props) {
           hidden={tier !== 'All plans' || sector !== 'All industries'}
         />
       )}
-      {section === 'All packs' && !filtered && <PackOffers inspect={inspect} />}
+      {features.plans && section === 'All packs' && !filtered && <PackOffers inspect={inspect} />}
       <div className="pk-categories" role="group" aria-label={fr ? 'Catégories' : 'Pack categories'}>
         {categories.map(([value,en,french]) =>
           <button key={value} aria-pressed={sector === value} onClick={() => industry(value)}>
@@ -599,7 +608,7 @@ export function PackStore(props: Props) {
               const value = e.target.value
               search(value)
               const view = requestedView(value)
-              if (view) choose(view)
+              if (view && (features.video || view !== 'Video')) choose(view)
             }}
           />
         </label>
@@ -609,7 +618,7 @@ export function PackStore(props: Props) {
           options={['All industries', ...industries]}
           pick={industry}
         />
-        <Filter label="Plan" value={tier} options={['All plans', ...plans]} pick={plan} />
+        {features.plans && <Filter label="Plan" value={tier} options={['All plans', ...plans]} pick={plan} />}
         <Filter
           label="Sort packs"
           value={sort}
@@ -620,7 +629,7 @@ export function PackStore(props: Props) {
           label={fr ? 'Format de l’aperçu' : 'Preview content'}
           display={(name) => viewName(name as PackView, fr)}
           value={asset}
-          options={[...packAssets, 'Campaign series', 'Video']}
+          options={[...packAssets, 'Campaign series', ...(features.video ? ['Video'] : [])]}
           pick={(a) => choose(a as PackView)}
         />
       </div>
@@ -642,20 +651,20 @@ export function PackStore(props: Props) {
                 <Samples pack={p} asset={asset} />
                 <span className="pk-label">
                   <b>{p.name}</b>
-                  <span className={'pk-tier ' + p.plan}>
+                  {features.plans && <span className={'pk-tier ' + p.plan}>
                     {!allowed && <LockKeyhole />}
                     {rights.owned[packRule(p)]
                       ? 'Annual licence'
                       : rights.matrix
                         ? rights.unlock(packRule(p))
                         : p.plan}
-                  </span>
+                  </span>}
                 </span>
                 <small>
                   {industryName(p.sector)} · {p.topic}
                 </small>
                 <small>
-                  {packAssets.length} {fr ? 'modèles + vidéo de 14 s' : 'designs + 14 s video'}
+                  {packAssets.length} {fr ? 'modèles' : 'designs'}{features.video && (fr ? ' + vidéo de 14 s' : ' + 14 s video')}
                   {installed && (
                     <span className="pk-installed">
                       <Check />

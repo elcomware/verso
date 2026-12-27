@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import {
   ArrowRight,
@@ -132,14 +133,14 @@ export default function FindTool({
   tool('Quick create', ListOrdered, 'quick', 'carousel slides paste outline')
   tool('Infographics', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
-  tool('Video templates', Film, 'videos', 'motion clips reels shorts')
-  tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
+  if (features.video) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
+  if (features.packs) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')
-  tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
+  if (features.planner) tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
   tool('Projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
   tool('Home', House, 'home', 'workspace dashboard studio')
   tool('Settings', Settings2, 'settings', 'workspace preferences profile appearance rename')
-  tool('Account', UserRound, account, 'sign in billing licence subscription plan mini max ultimate')
+  tool('Account', UserRound, account, features.plans ? 'sign in billing licence subscription plan mini max ultimate' : 'sign in')
   tool('Trash', Trash2, 'trash', 'delete restore')
   tool('Help & support', CircleHelp, 'help', 'shortcuts tips help')
   const favourites = new Set(stars)
@@ -154,7 +155,7 @@ export default function FindTool({
       run: () => show(project.id),
     })
   }
-  for (const [id, title, topic, , key] of gallery)
+  for (const [id, title, topic, , key] of gallery.filter(([, , category]) => features.video || category !== 'Video'))
     entries.push({
       group: 'Templates',
       title,

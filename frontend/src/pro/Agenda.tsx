@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { StyledCaption } from '../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -396,7 +397,11 @@ function Post({ row, workspace }: { row: Job; workspace: string }) {
   )
 }
 
-export function Agenda({ schedule, open, projects, workspace, allowAutomatic, lang = 'en' }: Props) {
+export function Agenda(props: Props) {
+  return features.planner ? <ActiveAgenda {...props} /> : null
+}
+
+function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lang = 'en' }: Props) {
   const { can } = usePolicy()
   const editable = can('projects.read') && can('projects.write') && !!open
   const scheduling = can('jobs.write') && !!schedule
@@ -487,7 +492,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
   const filterName = accounts.get(filter) || names[filter] || 'All channels'
   const items = useMemo(
     () =>
-      [...(example ? examples(today, zone) : queue || [])]
+      [...(example ? examples(today, zone).filter((v) => features.video || v.example !== 'film') : queue || [])]
         .filter(
           (r) =>
             (!filter || r.channel === filter || r.channel + ':' + r.account === filter || (r.target && 'profile:' + r.target.id === filter)) &&
@@ -847,7 +852,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
             </select>
           </label>
         )}
-        {can('projects.read') && <ArticlesButton fr={lang === 'fr'} workspace={workspace} zone={zone}/>}
+        {features.articles && can('projects.read') && <ArticlesButton fr={lang === 'fr'} workspace={workspace} zone={zone}/>}
         {scheduling && <button className="sb dark" onClick={schedule}>
           <Plus size={17} /> Schedule post
         </button>}

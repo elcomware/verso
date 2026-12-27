@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import {usePolicy} from '../Policy'
 import { type Plan } from '../plans'
 import { pickedCredit } from './mediaStore'
@@ -308,7 +309,8 @@ function Workspace({
   }
   function openAs(deck: boolean) {
     if (!ready) {
-      plan()
+      if (features.plans) plan()
+      else message('This option is unavailable.')
       return
     }
     if (issue) {
@@ -317,7 +319,8 @@ function Workspace({
     }
     const result = deck === usesDeck ? project : materialize(design, deck)
     if (result.pages.length > rights.pages) {
-      plan()
+      if (features.plans) plan()
+      else message('This option is unavailable.')
       return
     }
     if (new Blob([JSON.stringify(result)]).size > 16 * 1024 * 1024) {
@@ -373,7 +376,8 @@ function Workspace({
     if (issue || busy) return
     if (!rights.exportable(kind,project.pages.length)) {
       close()
-      plan()
+      if (features.plans) plan()
+      else message('This option is unavailable.')
       return
     }
     working(true)
@@ -475,13 +479,15 @@ function Workspace({
     <Picker
       label="Style"
       value={pack.name}
-      values={catalog.map((p) => p.name)}
+      values={catalog.filter((p) => features.plans || canUse(p, currentPlan, rights.matrix)).map((p) => p.name)}
       pinned={shelf.installed.filter((name) =>
         catalog.some((p) => p.name === name && canUse(p, currentPlan,rights.matrix)),
       )}
       pick={(s) => {
         const p = catalog.find((x) => x.name === s)!
-        if (!canUse(p, currentPlan,rights.matrix)) plan()
+        if (!canUse(p, currentPlan,rights.matrix)) {
+          if (features.plans) plan()
+        }
         else patch({ collection: s, custom: '', credit: '' })
       }}
       icon={<img src={cover} alt="" />}
@@ -716,11 +722,11 @@ function Workspace({
           </div>
           <hr />
           <div className="g-pair">
-            <div className="g-label">
+            {features.packs && <div className="g-label">
               {!info && 'Style'}
               {stylePicker}
-            </div>
-            <div className="g-label">
+            </div>}
+            <div className="g-label" style={features.packs ? undefined : { gridColumn: 'auto' }}>
               {!info && 'Brand kit'}
               {brandPicker}
             </div>
@@ -776,8 +782,8 @@ function Workspace({
                     : 'Session draft')}
             </small>
             {gap}
-            <button className="sb dark" disabled={ready && !!issue} onClick={() => openAs(usesDeck)}>
-              {ready ? 'Open in editor' : 'View plans'}
+            <button className="sb dark" disabled={ready ? !!issue : !features.plans} onClick={() => openAs(usesDeck)}>
+              {ready || !features.plans ? 'Open in editor' : 'View plans'}
               <ArrowRight />
             </button>
           </div>
@@ -912,8 +918,7 @@ function Workspace({
             {modal === 'channels' && (
               <>
                 <small>
-                  The last channel you add becomes your preview. Switch channels in the draft. Schedule
-                  separately in Planner.
+                  The last channel you add becomes your preview. Switch channels in the draft.{features.planner && ' Schedule separately in Planner.'}
                 </small>
                 {platforms.map((net) => (
                   <button

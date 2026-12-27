@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { pageForSize, sharedPatch } from '../copyVariants'
 import { CopyScope } from './CopyScope'
 import {usePolicy} from '../Policy'
@@ -256,7 +257,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
         <Tool title="Undo" icon={Undo2} run={undo} disabled={!canUndo} />
         <Tool title="Redo" icon={Redo2} run={redo} disabled={!canRedo} />
         <span className="pe-drag" />
-        {x.motion && (
+        {features.video && x.motion && (
           <div className="pe-mode" role="group" aria-label="Editing mode">
             <button type="button" title={x.inVideo ? 'Back to canvas' : 'Canvas editor'}
               aria-label={x.inVideo ? 'Back to canvas' : 'Canvas editor'} aria-pressed={!x.inVideo}
@@ -270,12 +271,12 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
           </div>
         )}
         <span className="pe-drag" />
-        {x.dueCount > 0 && (
+        {features.planner && x.dueCount > 0 && (
           <Tool title="Open due reminders" icon={CalendarClock} run={x.schedule}>
             <b>{x.dueCount} due</b>
           </Tool>
         )}
-        {x.signedIn && x.projectSync && (
+        {features.teams && x.signedIn && x.projectSync && (
           <Tool title="Project sync settings" icon={Cloud} run={() => open('Sync project')}>
             <b>Sync</b>
           </Tool>
@@ -292,7 +293,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
       </div>
       {modal && (
         <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
-          {modal === 'Sync project' && x.projectSync ? (
+          {features.teams && modal === 'Sync project' && x.projectSync ? (
             <ProjectSync x={x} close={close} />
           ) : modal === 'Project notes' ? (
             <ProjectNotes key={p.id} x={x} playhead={playhead} seekNote={seekNote} close={close} />
@@ -323,12 +324,12 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
                   {p.locale === 'fr' ? 'Brouillons hors ligne' : 'Offline drafts'}
                 </button>
               )}
-              {x.projectSync && (
+              {features.teams && x.projectSync && (
                 <Tool title="Sync project" icon={Cloud} run={() => open('Sync project')}>
                   Sync project
                 </Tool>
               )}
-              {rights.can('jobs.write') && <Tool
+              {features.planner && rights.can('jobs.write') && <Tool
                 title="Schedule post"
                 icon={CalendarClock}
                 run={() => {
@@ -815,7 +816,7 @@ function Inspector({
             </Tool>
           </div>
         </Section>
-        <Section title="Animation" open={false}>
+        {features.video && <Section title="Animation" open={false}>
           {pg.timing?.source ? (
             <div className="pe-num">
               Clip duration <b>{pg.duration.toFixed(1)} s</b>
@@ -831,8 +832,7 @@ function Inspector({
               's',
             )
           )}
-
-        </Section>
+        </Section>}
       </fieldset>
       <div className="pe-edit-foot">
         <Tool title="Duplicate object" icon={Copy} run={a.duplicate}>
@@ -974,7 +974,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const append = (copy = false) => {
     if (p.pages.length >= rights.pages)
       return notify(
-        rights.matrix ? 'Page limit · '+rights.pages : x.currentPlan !== 'Free'
+        !features.plans || rights.matrix ? 'Page limit · '+rights.pages : x.currentPlan !== 'Free'
           ? 'Each design supports up to 20 pages.'
           : 'Free designs support five pages.',
       )
@@ -1162,7 +1162,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   a.select(added[added.length - 1].id)
                   setPanel(docked ? '' : 'Layers')
                   if (docked) setInspect(false)
-                }} /> : <small>Insert graphics · {rights.unlock('tool.graphics')}</small>}
+                }} /> : features.plans && <small>Insert graphics · {rights.unlock('tool.graphics')}</small>}
               </div>
             ) : (
               <>
@@ -1410,7 +1410,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   run={() => select(i + 1)}
                 />
                 <span />
-                {rights.can('jobs.write') && <Tool
+                {features.planner && rights.can('jobs.write') && <Tool
                   title="Schedule"
                   icon={CalendarClock}
                   run={() => {
@@ -1488,7 +1488,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   ['Packs', 'Background packs'],
                   ['Backgrounds', 'Background styles'],
                 ] as const
-              ).map(([n, label]) => (
+              ).filter(([n]) => features.packs || n !== 'Packs').map(([n, label]) => (
                 <button
                   key={n}
                   onClick={() => {
@@ -1499,7 +1499,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   {label}
                 </button>
               ))}
-              {rights.can('jobs.write') && <button
+              {features.planner && rights.can('jobs.write') && <button
                 onClick={() => {
                   close()
                   x.schedule()

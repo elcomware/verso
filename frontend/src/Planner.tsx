@@ -1,3 +1,4 @@
+import { features } from './features/release'
 import { usePolicy } from './Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -151,7 +152,11 @@ async function prepare(image: PlannerProps['image']): Promise<Preview> {
   return { url, bytes, width: thumbnail.naturalWidth, height: thumbnail.naturalHeight }
 }
 
-export default function Planner({
+export default function Planner(props: PlannerProps) {
+  return features.planner ? <PlannerDialog {...props} /> : null
+}
+
+function PlannerDialog({
   saveSource,
   editorialNote,
   channelCaptions,
@@ -1522,7 +1527,7 @@ export default function Planner({
 export function useDueReminders(active: boolean) {
   const [count, setCount] = useState(0)
   useEffect(() => {
-    if (!active) return
+    if (!features.planner || !active) return
     let disposed = false
     const check = async () => {
       if (document.hidden) return

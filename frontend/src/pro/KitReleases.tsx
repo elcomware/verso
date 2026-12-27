@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useMemo, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { brandLocked, neutral, validBrand, withBrand, type Brand } from '../brand'
@@ -36,7 +37,7 @@ export function KitReleases({ draft, ready, page, format, locale, migrate }: Pro
   const differences = fields.filter(([key]) => current[key] !== selected?.brand[key])
   const base = versions?.[0]?.version ?? 0
   const identical = selected && selected.version === base && fields.every(([key]) => draft[key] === selected.brand[key])
-  if (!rights.signedIn || !rights.can('projects.write')) return null
+  if (!features.teams || !rights.signedIn || !rights.can('projects.write')) return null
 
   async function load(version?: number) {
     if (busy) return

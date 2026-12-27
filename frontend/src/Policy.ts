@@ -1,3 +1,4 @@
+import { features } from './features/release.ts'
 import { createContext, useContext } from 'react'
 import { plans, type Plan, type Matrix, includesPlan, pageLimit } from './plans'
 
@@ -38,6 +39,7 @@ export function policy(
     return !['mp4', 'zip', 'pdf'].includes(kind) || count <= (rules?.['export.pages'] ?? pages)
   }
   const unlock = (key: string) =>
+    !features.plans ? (fr ? 'Indisponible' : 'Unavailable') :
     plans.filter((p) => base?.[p.toLowerCase()]?.[key] === 1).join(', ') || 'Unavailable'
   const exportPlans = (kind: string, count: number) =>
     plans.filter((p) => policy(p, matrix).exportable(kind, count)).join(', ') || 'Unavailable'

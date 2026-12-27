@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Download, Languages, Pause, Play, VolumeX } from 'lucide-react'
 import type { Locale, Project } from '../model'
@@ -235,7 +236,10 @@ function FilmCard({
   )
 }
 
-export function FilmStarters({ open }: Open) {
+export function FilmStarters(props: Open) {
+  return features.video ? <VideoTemplates {...props} /> : null
+}
+function VideoTemplates({ open }: Open) {
   const [locale, language] = useState<Locale>('en')
   const [selected, preview] = useState<Project>()
   return (

@@ -1,3 +1,4 @@
+import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -155,7 +156,7 @@ function Browser({
         .catch((e) => {
           if (live) report(message(e))
         })
-    if (picker)
+    if (features.packs && picker)
       library()
         .then((data) => {
           if (live) setPacks(installed(data.packs))
@@ -165,7 +166,7 @@ function Browser({
       live = false
     }
   }, [workspace])
-  const all = [...included, ...local, ...(x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
+  const all = [...included, ...local, ...(!features.packs ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
   const matches = all.filter(
     (a) =>
@@ -386,7 +387,7 @@ function Browser({
       const {outputFormat}=await import('./generatedProject')
       return use(await generatedImage(item),layer,outputFormat(item))
     }
-    if(!x)return
+    if(!features.video || !x)return
     if(item.engine.kind!=='video'&&!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
     const {newMovie}=await import('./generatedProject')
     x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
@@ -767,9 +768,9 @@ function Browser({
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
-        <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
+        {features.ai && <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
           <Sparkles size={16}/>{fr?'Générer':'Generate'}
-        </button>
+        </button>}
         {tabs.map((name) => (
           <button
             key={name}
@@ -790,12 +791,12 @@ function Browser({
           {notice}
         </p>
       )}
-      {mode ? (
+      {features.ai && mode ? (
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
           initial={creativePrompt} initialKind={medium} insert={insertResult}
           saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
       ) : online ? (<>
-        {!picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
+        {features.video && !picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
           {(['image','video','audio'] as const).map((v,n)=><button key={v} aria-pressed={v===medium} onClick={()=>showMedium(v)}>
             {[fr?'Images':'Images',fr?'Vidéo':'Video','Audio'][n]}
           </button>)}
@@ -803,7 +804,7 @@ function Browser({
         {medium!=='image'?<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>:<Stock
           inline
           initialQuery={query}
-          onGenerate={generateFrom}
+          onGenerate={features.ai ? generateFrom : undefined}
           saveOnly={!picker}
           onPick={stockPhoto}
           close={() => setOnline(false)}
@@ -876,7 +877,7 @@ function Browser({
                 </button>
               </div>
             )}
-            {tab === 'Backgrounds' && x && (
+            {features.packs && tab === 'Backgrounds' && x && (
               <div className="sx ml-groups">
                 <h3>Backgrounds</h3>
                 {gap}
@@ -1105,7 +1106,7 @@ function Browser({
                 </div>
               </>
             )}
-            {modal === 'packs' && x && (
+            {features.packs && modal === 'packs' && x && (
               <PackPanel
                 kits={x.kits}
                 notify={x.notify}

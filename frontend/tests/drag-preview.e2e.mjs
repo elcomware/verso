@@ -62,8 +62,30 @@ try {
   const items = await (await page.request.get(base+'/api/projects')).json()
   const stored = await (await page.request.get(base+'/api/projects/'+items[0].id)).json()
   assert.ok(Math.abs(stored.pages[0].layers[0].x-.46)<.005)
+  // Let the debounce expire with an older edit pending and a new preview
+  // still live. Cancellation must preserve and save the last committed pose.
+  const writes = []
+  const put = r=>r.method()==='PUT' && r.url().includes('/api/projects/')
+  page.on('request',r=>{if(put(r)) writes.push(r.postDataJSON())})
+  await page.keyboard.press('Control+z')
+  await frames()
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x+dx,y,{steps:5})
+  await page.waitForTimeout(870)
+  assert.equal(await painted(.54),true)
+  assert.equal(writes.length,0,'Autosave blocked a live drag')
+  const saved = page.waitForResponse(r=>put(r.request()) && r.ok())
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await saved
+  await full()
+  assert.equal(writes.length,1)
+  const reopened=await (await page.request.get(base+'/api/projects/'+items[0].id)).json()
+  assert.ok(Math.abs(reopened.pages[0].layers[0].x-.14)<.005)
+  assert.equal(await painted(.22),true)
   assert.deepEqual(errors,[])
-  console.log('Real preview pixels, escape, cancel, lost capture, blur, full-size commit, single undo, redo and saved coordinates passed.')
+  console.log('Real preview pixels, escape, cancel, lost capture, blur, full-size commit, single undo, redo, saved coordinates and deferred autosave passed.')
 } finally {
   await browser.close()
 }

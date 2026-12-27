@@ -1,3 +1,4 @@
+import { scheduleAutosave } from './editor/gestureSave'
 import { useKits, library } from './Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readTrash } from './projectTrash'
@@ -96,8 +97,7 @@ export function useProjects() {
   }, [])
   useEffect(() => {
     if (!ready || saved.current === p) return
-    const timeout = setTimeout(() => void save().catch(() => {}), 650)
-    return () => clearTimeout(timeout)
+    return scheduleAutosave(save)
   }, [p, ready, save])
   useEffect(() => {
     const guard = (e: BeforeUnloadEvent) => {

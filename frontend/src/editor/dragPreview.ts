@@ -1,3 +1,4 @@
+import { beginPreview } from './gestureSave'
 import type { Layer } from '../layers'
 import { stack } from '../layers'
 import type { Format, Locale, Page } from '../model'
@@ -65,7 +66,9 @@ export function dragPreview(
     const layers = latest
     const sample = { ...page, layers }
     try {
-      const scene = compose(sample,format,lang)
+      // The buffer already contains all stationary text and artwork.
+      // Lay out just the independent top shape while its geometry changes.
+      const scene = compose(vector ? {...sample,layers:layers.slice(-1)} : sample,format,lang)
       if (vector) {
         if (!baseReady) {
           await paint(buffer,page,format,lang,ratio,0,selected,false,undefined,initial)
@@ -84,7 +87,7 @@ export function dragPreview(
       if (vector) {
         ctx.save()
         ctx.scale(canvas.width/scene.w,canvas.height/scene.h)
-        await drawScene(ctx,{...scene,items:scene.items.slice(-1)},sample,null,load,'')
+        await drawScene(ctx,scene,sample,null,load,'')
         ctx.restore()
       }
       if (!closed) overlay(scene)
@@ -97,6 +100,7 @@ export function dragPreview(
       else if (layers !== latest) request()
     }
   }
+  const endPreview = beginPreview()
   return {
     update(layers:Layer[]) {
       latest = layers
@@ -104,6 +108,7 @@ export function dragPreview(
     },
     close() {
       closed = true
+      endPreview()
       cancelAnimationFrame(scheduled)
       if (!drawing) buffer.width = 0
       for (const [el,css] of original) el.style.cssText = css

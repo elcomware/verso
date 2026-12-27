@@ -186,7 +186,10 @@ func (s *store) status(p *release) (map[string]mediaItem, error) {
 			return nil, e
 		}
 		title, ok := pins[a.ID]
-		result[a.ID] = mediaItem{item: a, Received: n, Installed: ok && n == a.Bytes, Pending: pending[a.ID], Pinned: title}
+		// A previous installation can still carry project pins during repair.
+		// Its replacement must commit before the new original is usable.
+		installed := ok && n == a.Bytes && !pending[a.ID]
+		result[a.ID] = mediaItem{item: a, Received: n, Installed: installed, Pending: pending[a.ID], Pinned: title}
 	}
 	return result, nil
 }
@@ -258,6 +261,15 @@ func (p *release) selectItems(ids []string, dependencies bool) ([]item, error) {
 	return out, nil
 }
 
+// Discard only an invalid local original. Leave the signed source, the
+// saved project and its usage records intact for an explicit retry.
+func (s *store) discardDamaged(p *release, a item) error {
+	if err := os.Remove(s.path(p, a)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return errInvalid
+}
+
 func (s *store) validate(p *release, a item) error {
 	n, err := s.received(p, a)
 	if err != nil || n != a.Bytes {
@@ -268,7 +280,7 @@ func (s *store) validate(p *release, a item) error {
 		return err
 	}
 	if hash(b) != a.Digest || !validData(a.Mime, b, false) {
-		return errInvalid
+		return s.discardDamaged(p, a)
 	}
 	return nil
 }
@@ -318,7 +330,7 @@ func (s *store) step(ctx context.Context, p *release, items []item) (bool, int64
 			continue
 		}
 		if x.Received > a.Bytes {
-			return false, 0, errInvalid
+			return false, 0, s.discardDamaged(p, a)
 		}
 		need += a.Bytes - x.Received
 		if x.Received < a.Bytes && next == nil {
@@ -363,9 +375,6 @@ func (s *store) step(ctx context.Context, p *release, items []item) (bool, int64
 	}
 	for _, a := range items {
 		if err := s.validate(p, a); err != nil {
-			if errors.Is(err, errInvalid) {
-				_ = os.Remove(s.path(p, a))
-			}
 			return false, 0, err
 		}
 	}
@@ -411,9 +420,6 @@ func (s *store) use(p *release, a item, project string, offset int64) ([]byte, e
 		}
 		if offset == 0 {
 			if err = s.validate(p, it); err != nil {
-				if errors.Is(err, errInvalid) {
-					_ = os.Remove(s.path(p, it))
-				}
 				return nil, err
 			}
 			if _, err = s.db.Exec("INSERT OR IGNORE INTO media_usage VALUES(?,?,?)", p.revision, it.ID, project); err != nil {

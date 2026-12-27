@@ -211,3 +211,56 @@ func TestPurchasedPackRequiresExactRelease(t *testing.T) {
 	delete(rules, edition.GrantKey(m.Rule))
 	ask(t, s, "/step", &request, 403)
 }
+
+// A saved design pins its sources. The user cannot remove the collection
+// just to repair one damaged original.
+func TestPinnedOriginalRepair(t *testing.T) {
+	m, _, sign := fixture(t)
+	rev := sign(m)
+	rules := plans.Rules{m.Rule: 1}
+	restart := profile(t, rules)
+	s := restart()
+	a := m.Items[0]
+	req := action{Revision: rev, Items: []string{a.ID}, Project: "post"}
+	for offset := int64(0); offset < a.Bytes; offset += partSize {
+		ask(t, s, "/step", &req, 200)
+	}
+	ask(t, s, "/use", &req, 200)
+	_, err := s.db.Exec("INSERT INTO projects VALUES ('post','Pinned post',1,0,'{}')")
+	must(t, err)
+	path := s.path(s.packs[rev], a)
+	must(t, os.Truncate(path, a.Bytes+1))
+	ask(t, s, "/remove", &req, 409)
+	ask(t, s, "/step", &req, 422)
+	// Retry explicitly. The last byte arrives just as the account reports
+	// withdrawal, so the previous installation marker must not take effect.
+	for offset := int64(0); offset < a.Bytes-partSize; offset += partSize {
+		ask(t, s, "/step", &req, 200)
+	}
+	checks := 0
+	s.decisions = func(context.Context) plans.Rules {
+		checks++
+		if checks > 1 {
+			return nil
+		}
+		return rules
+	}
+	ask(t, s, "/step", &req, 403)
+	s = restart()
+	states, err := s.status(s.packs[rev])
+	must(t, err)
+	if item := states[a.ID]; item.Installed || !item.Pending || item.Pinned != "Pinned post" || item.Received != a.Bytes {
+		t.Fatal("uncommitted repair marked installed or pin lost")
+	}
+	ask(t, s, "/use", &req, 409)
+	var result struct {
+		Written int64
+		Done    bool
+	}
+	must(t, json.Unmarshal(ask(t, s, "/step", &req, 200), &result))
+	if !result.Done || result.Written != 0 {
+		t.Fatal("repair should verify staged bytes without a second transfer")
+	}
+	ask(t, s, "/use", &req, 200)
+	ask(t, s, "/remove", &req, 409)
+}

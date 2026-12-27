@@ -111,11 +111,23 @@ try {
     await page.getByLabel('Alternative text', { exact: true }).fill('View ' + (i + 1))
     await page.keyboard.press('Escape')
   }
+  // Reordering a different page must preserve the active page by identity.
+  const rendered = async tile => {
+    const canvas = tile.locator('canvas[data-rendered]')
+    await canvas.waitFor()
+    return (await canvas.getAttribute('data-rendered')).split(':')[0]
+  }
+  const selectedID = await rendered(active)
+  const draggedID = await rendered(tool('Page 2'))
   await tool('Page 2').dragTo(tool('Page 4'))
-  assert.equal(await active.locator('small').textContent(), '4')
+  assert.equal(await active.locator('small').textContent(), '5')
+  assert.equal(await rendered(active), selectedID)
+  assert.equal(await rendered(tool('Page 4')), draggedID)
   await save()
   const project = await api('/' + id)
   assert.equal(new Set(project.pages.map((p) => p.id)).size, 5)
+  assert.equal(project.pages[4].id, selectedID)
+  assert.equal(project.pages[3].id, draggedID)
   assert.deepEqual(
     project.pages.map((p) => p.en.title),
     [0, 2, 3, 1, 4].map((i) => titles[i]),
@@ -128,6 +140,7 @@ try {
     project.pages.map((p) => p.en.caption),
     [1, 3, 4, 2, 5].map((n) => 'Lomé · ' + n),
   )
+  await tool('Page 4').click()
   await tool('Brand').click()
   await page.getByLabel('Brand name', { exact: true }).fill('Local')
   await page.getByLabel('Apply to every page').uncheck()

@@ -147,10 +147,11 @@ try {
   const styled = await first()
   const body = styled.layers.find((l) => l.id === 'body')
   assert.deepEqual(body.runs.en, [
-    { from: 6, to: 10, bold: true, italic: true, underline: true, ink: '#ff1744' },
+    { from: 6, to: 10, typeface: 'Montserrat', bold: true, italic: true, underline: true, ink: '#ff1744' },
   ])
   assert.equal(body.align, 'center')
-  assert.equal(body.face, 'Montserrat')
+  assert.equal(body.face, initial.layers?.find(l => l.id === 'body')?.face, 'The unselected words keep their face')
+  assert.equal(body.runs.fr, undefined)
   assert.equal(body.leading, 1.2)
   assert.equal(body.tracking, 1)
   assert.equal(body.size, 62)

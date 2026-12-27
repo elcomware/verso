@@ -79,6 +79,8 @@ try {
   await toggle(pageText, 'Reopen')
   await page.keyboard.press('Escape')
   await byText('Video editor').click()
+  // Entering Video can migrate timing. Record the revision after that write.
+  await saveLocal(page)
   const ruler = page.getByLabel('Timeline playhead')
   await ruler.press('Home')
   for (let i = 0; i < 8; i++) await ruler.press('PageUp')
@@ -118,6 +120,8 @@ try {
     .click()
   assert.equal(await page.locator('.pe-tile[aria-pressed=true] small').innerText(), '1')
   await byText('Video editor').click()
+  // Entering Video can migrate timing. Record the revision after that write.
+  await saveLocal(page)
   await notes()
   await dialog
     .locator('article')

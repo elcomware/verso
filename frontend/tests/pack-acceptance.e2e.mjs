@@ -113,8 +113,11 @@ try {
   // Neither is part of the project's brand or artwork.
   await click('Return to workspace')
   const identity = $('.steam')
+  // The identity button now switches clients. Personal display settings
+  // remain on the Workspace tab and must not alter the current namespace.
+  const openSettings = () => $('.ss-side').getByRole('button', { name: 'Settings', exact: true }).click()
   const renameWorkspace = async (name) => {
-    await identity.click()
+    await openSettings()
     await click('Rename workspace')
     await label('Workspace name').fill(name)
     await click('Save changes')
@@ -151,7 +154,7 @@ try {
   await reopen()
   assert.ok(art.equals(await png()), 'Workspace logo, wordmark or menu colours changed the exported pixels')
   await click('Return to workspace')
-  await identity.click()
+  await openSettings()
   await click('Appearance')
   await click('Reset appearance')
   await appearance.waitFor({ state: 'hidden' })

@@ -151,7 +151,8 @@ try {
     const panel = await page.locator('.pm-options').boundingBox()
     assert.ok(canvas.width > 80 && canvas.height > 100, JSON.stringify({ width, height, canvas }))
     assert.ok(
-      canvas.y + canvas.height <= panel.y + 2 || canvas.x + canvas.width <= panel.x + 2,
+      width > 1100 ? panel.x + panel.width <= canvas.x + 2 :
+        canvas.y + canvas.height <= panel.y + 2 || canvas.x + canvas.width <= panel.x + 2,
       JSON.stringify({ width, height, canvas, panel }),
     )
     assert.ok(await page.locator('.pm-options').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))

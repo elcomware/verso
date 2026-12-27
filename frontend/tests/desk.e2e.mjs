@@ -39,7 +39,16 @@ try {
   const names = await cards.allTextContents()
   await click('Next results')
   names.push(...await cards.allTextContents())
-  assert.equal(new Set(names).size, 14)
+  await click('Next results')
+  names.push(...await cards.allTextContents())
+  assert.deepEqual(names, [
+    'Coastal Forms', 'Signal & form', 'After Hours', 'In Bloom', 'The garden',
+    'Object Study', 'Frequency', 'Run Local', 'Slow Weekends', 'Structure', 'Field Notes',
+    'Botanical care', 'A maker’s hands', 'At the table', 'New voices', 'Resort film',
+    'Annual review', 'Reading room', 'Volume 01', 'Field journal', 'Still point', 'Open house',
+  ])
+  assert.ok(await page.getByRole('button', { name: 'Next results' }).isDisabled())
+  await click('Previous results')
   await click('Previous results')
   await $('.sh-sheet canvas[data-rendered$=":en"]').waitFor()
   await page.screenshot({ path: out + '/desk.png' })
@@ -149,7 +158,7 @@ try {
   assert.equal((await api()).length, 2)
   assert.deepEqual(errors, [])
   console.log(
-    '14 templates, French mobile preview parity, direct edits, image crop, failed-save retry and isolated reopen passed.',
+    '22 templates, French mobile preview parity, direct edits, image crop, failed-save retry and isolated reopen passed.',
   )
 } catch (error) {
   await page.screenshot({ path: out + '/desk-failure.png' })

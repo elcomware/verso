@@ -13,7 +13,7 @@ function apply() {
   const root = document.documentElement
   root.dataset.theme = theme
   root.dataset.displayMode = mode
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191b1f' : '#f8f8f6')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#202f32' : '#f4f4ee')
   window.dispatchEvent(new Event(changed))
 }
 

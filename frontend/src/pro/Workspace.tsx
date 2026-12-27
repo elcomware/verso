@@ -1,6 +1,8 @@
 import { accountText } from '../accountMessages'
 import { features } from '../features/release'
-import { ArticlesButton, WritingGallery } from '../features/articles/Articles'
+import { WritingGallery } from '../features/articles/WritingGallery'
+import { creationModes, ModeLinks } from './CreationModes'
+import type { Procedure } from './guidedProjects'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../features/teams/PreferenceSync'
 import { GoogleAccount } from '../features/google/GoogleAccount'
@@ -15,7 +17,7 @@ import { PlanList } from '../features/plans/PlanList'
 import { benefits, frenchBenefits, type Plan } from '../features/plans/plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
-  BookOpen, Newspaper,
+  FilePenLine,
   ChevronDown,
   ChevronsUpDown,
   Building2,
@@ -25,9 +27,6 @@ import {
   Globe,
   LayoutGrid,
   List,
-  Network,
-  ChartNoAxesCombined,
-  GalleryHorizontalEnd,
   Monitor,
   Pencil,
   Smartphone,
@@ -42,8 +41,6 @@ import {
   FolderClosed,
   House,
   Images,
-  LayoutTemplate,
-  Film,
   ShoppingBag,
   Menu,
   PanelLeft,
@@ -76,7 +73,7 @@ import { Mark, Dialog } from './UI'
 import { Preview } from '../Preview'
 import { Agenda } from '../features/planner/Agenda'
 import { Home, Templates } from './Home'
-import { Guided } from './Guided'
+import { Guided, InfoGallery } from './Guided'
 import { BrandView } from './BrandView'
 import { Watermarks } from './Watermarks'
 import { WorkspaceTrash, useTrash } from './WorkspaceTrash'
@@ -88,6 +85,7 @@ import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 import './homeResponsive.css'
 export type WorkProps = {
+  write?: () => void
   newVideo: (p: Project) => void
   view: View
   go: Nav
@@ -132,16 +130,6 @@ const shortcuts = [
   ['brand', 'Brand kits', SwatchBook],
   ['settings', 'Settings', Settings2],
 ] as const
-const creationModes = [
-  ['create', 'Templates', LayoutTemplate],
-  ['quick', 'Carousel', GalleryHorizontalEnd],
-  ['info', 'Infographic', ChartNoAxesCombined],
-  ['diagrams', 'Diagrams', Network],
-  ['videos', 'Video', Film],
-  ['articles', 'Articles', Newspaper],
-  ['books', 'Books', BookOpen],
-] as const
-
 const overlaySidebar = window.matchMedia(
   '(max-width: 950px), (max-width: 1180px) and (pointer: coarse)',
 )
@@ -178,6 +166,7 @@ export function Workspace(x: WorkProps) {
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
   const manage = () => { D(false); choose('list') }
+  const [builder, build] = useState<{mode:'quick'|'info';kind?:Procedure}>()
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
   const portable = overlay && !desktop
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -287,6 +276,7 @@ export function Workspace(x: WorkProps) {
     D(false)
     S('')
     if (view !== 'diagrams') setStarter(null)
+    build(current=>current?.mode===view?current:undefined)
     document.querySelector('.ss-body')?.scrollTo(0, 0)
   }, [view])
   useEffect(() => {
@@ -307,12 +297,14 @@ export function Workspace(x: WorkProps) {
   const modes = creationModes.filter(([key]) => visible(key))
   const selectedMode = modes.find(([v]) => v === section)
   const creating = !!selectedMode
-  const modeLabel = (label: typeof creationModes[number][1]) => rights.fr ? ({
-    Templates: 'Modèles', Carousel: 'Carrousel', Infographic: 'Infographie', Diagrams: 'Diagrammes',
-    Video: 'Vidéo', Articles: 'Articles', Books: 'Livres',
-  })[label] : label
   const writingMode = section === 'articles' || section === 'books'
-  const galleryOpen = section === 'create'
+  const composing = builder?.mode === section
+  const galleryOpen = section === 'create' || (section==='quick' && !composing)
+  const startBuilder = (mode:'quick'|'info',kind?:Procedure) => {
+    build({mode,kind})
+    if (view!==mode) go(mode)
+    document.querySelector('.ss-body')?.scrollTo(0,0)
+  }
   const activeView = creating ? 'create' : view
   const title = activeView === 'trash' && rights.fr ? 'Corbeille' : navs.find(([v]) => v === activeView)?.[1]
   const visit = (v: View, tab = 'Workspace') => {
@@ -344,11 +336,6 @@ export function Workspace(x: WorkProps) {
         .then(open)
         .catch((e) => notify(e.message))
   }
-  // The same entry moves from the desktop toolbar to the compact dock.
-  // Keep one article board mounted so its due-count poll runs only once.
-  const articles = !canPlan && features.articles && rights.can('projects.read') ? (
-    <ArticlesButton key="articles" fr={rights.fr} workspace={teamName} zone={org?.zone || prefs.zone} />
-  ) : null
   const navItem = ([v, n, I]: (typeof navs)[number]) => visible(v) && (
     <button
       key={v}
@@ -444,7 +431,7 @@ export function Workspace(x: WorkProps) {
             {teamName}
           </button>
           <ChevronRight size={14} />
-          <b>{selectedMode ? modeLabel(selectedMode[1]) : title}</b>
+          <b>{selectedMode ? selectedMode[rights.fr?3:1] : title}</b>
         </>
       )}
       <span className="spacer ws-drag" />
@@ -469,7 +456,6 @@ export function Workspace(x: WorkProps) {
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
-      {!portable && articles && <div className="ag-head">{articles}</div>}
       {!portable && canPlan && (
         <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
           <Bell size={19} />
@@ -482,6 +468,7 @@ export function Workspace(x: WorkProps) {
   const common = {
     ...x,
     defaultLocale: org?.locale,
+    modes,
     projects,
     workspaceName: teamName,
     switchWorkspace: canSwitch ? manage : undefined,
@@ -491,6 +478,28 @@ export function Workspace(x: WorkProps) {
     username: username.trim(),
     importFile: () => file.current?.click(),
   }
+  const designHeader = (blank?:{label:string;open:()=>void}) => (
+    <header className="new-head">
+      <div className="new-title">
+        <h1>{rights.fr?'Nouveau design':'New design'}</h1>
+        <div className="sv-create-actions">
+          {!writingMode && x.write && <button type="button" className="sb sv-write" title={rights.fr?'Rédiger':'Write'} onClick={x.write}>
+            <FilePenLine/> {rights.fr?'Rédiger':'Write'}
+          </button>}
+          {blank && <button type="button" className="sb dark" onClick={blank.open}>
+            <Plus/>{blank.label}
+          </button>}
+        </div>
+      </div>
+      <ModeLinks modes={modes} go={key=>{build(undefined);visit(key)}} section={section} fr={rights.fr}/>
+    </header>
+  )
+  const blankVisual = view === 'videos' ? {
+    label:rights.fr?'Vidéo vierge':'Blank video', open:() => x.newVideo({
+      ...createProject(), locale: org?.locale ?? 'en', name: 'Untitled video', format: 'story', platform: 'Other',
+      pages: [blankPage(kits.data.brand ?? undefined)],
+    }),
+  } : {label:rights.fr?'Design vierge':'Blank design', open:newBlank}
   return (
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
@@ -512,30 +521,15 @@ export function Workspace(x: WorkProps) {
             }}
           />
           {view === 'home' && <Home {...common} />}
-          {creating && (
-            <header className="new-head">
-              <div className="new-title">
-                <h1>New design</h1>
-                {!writingMode && <button className="sb dark" onClick={view === 'videos' ? () => x.newVideo({
-                  ...createProject(), locale: org?.locale ?? 'en', name: 'Untitled video', format: 'story', platform: 'Other',
-                  pages: [blankPage(kits.data.brand ?? undefined)],
-                }) : newBlank}>
-                  <Plus />{view === 'videos' ? 'Blank video' : 'Blank design'}
-                </button>}
-              </div>
-              <nav className="new-modes" aria-label="Start with">
-                {modes.map(([key, label, Icon]) => (
-                  <button key={key} aria-current={section === key ? 'page' : undefined}
-                    onClick={() => visit(key)}>
-                    <Icon aria-hidden="true" />{modeLabel(label)}
-                  </button>
-                ))}
-              </nav>
-            </header>
-          )}
+          {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
+            header={designHeader} onMotion={features.video?x.newVideo:undefined}
             zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
-          {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
+          {galleryOpen && (rights.enabled('tool.templates')?
+            <Templates key={section} {...common} carouselOnly={view==='quick'} builder={view==='quick'?()=>startBuilder('quick'):undefined}/>:
+            view==='quick'?<button className="sb" onClick={()=>startBuilder('quick')}>Build from text</button>:
+            <p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
+          {view==='info' && !composing && <InfoGallery choose={kind=>startBuilder('info',kind)} />}
           {view === 'videos' && <FilmStarters open={x.newVideo} defaultLocale={org?.locale} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
           {view === 'planner' && canPlan && (
@@ -543,11 +537,13 @@ export function Workspace(x: WorkProps) {
           )}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}
-          {['quick', 'info', 'packs'].includes(view) && (
+          {(composing || view==='packs') && (
             <Guided
               newBlank={newBlank}
               mode={view as 'quick' | 'info' | 'packs'}
-              onMode={go}
+              initialKind={builder?.kind}
+              back={()=>build(undefined)}
+              onMode={key=>key==='packs'?go(key):startBuilder(key)}
               open={openGenerated}
               currentPlan={currentPlan}
               plan={plans ? x.account : () => visit('settings', 'Account')}
@@ -600,25 +596,26 @@ export function Workspace(x: WorkProps) {
               <h1>Help & support</h1>
               <h2 style={{ margin: '32px 0 12px' }}>Start with your content</h2>
               <p>
-                Paste a headline and one idea per line. Choose a style, check your pages and then open
-                the editor.
+                Choose Write to draft a post. For a carousel, use Build from text and paste one idea per line, then check the pages before opening Design.
               </p>
               <div className="sx ws-help-actions">
-                <button className="sb dark" onClick={() => go('quick')}>Create a carousel</button>
+                <button className="sb dark" onClick={() => startBuilder('quick')}>Create a carousel</button>
                 <button className="sb" onClick={() => online()}>
                   <Globe />
                   Find free images
                 </button>
               </div>
               {[
-                'Search Studio · Ctrl K',
+                'Search Sivora · Ctrl K',
                 'Online photos · Choose Free images under Resources. Select your sources before you search.',
                 'Offline photos and uploads · Open Media library, then On device.',
                 plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
                 canSwitch ? 'Organisations and clients · Choose Switch workspace above Home.' : 'Workspace name and storage · Select the workspace name above Home.',
-                'New design · ' + modes.map(([, label]) => modeLabel(label)).join(' · '),
+                'New design · ' + modes.map(mode=>mode[rights.fr?3:1]).join(' · '),
                 'Trash · In Projects, open the options for a saved design and choose Move to Trash. Choose Restore in Trash to return it to Projects on this device.',
-                'Page templates · In Canvas, choose Templates to replace only the current page.',
+                'Write · Draft copy and organise the pages before styling them.',
+                'Design · Choose Templates to replace only the current page.',
+                canPlan ? 'Publish · Export, prepare a post or schedule delivery. Review upcoming items in Planner.' : 'Publish · Choose an export format for your design.',
                 'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
                 'Feather an image · Select the photo, choose Feather and drag from transparent to solid.',
                 ...(features.video ? ['Video captions · Open Video, choose Text, then Timed captions.'] : []),
@@ -640,7 +637,7 @@ export function Workspace(x: WorkProps) {
       </div>
       {portable && (
         <nav className="ws-dock" aria-label="Workspace shortcuts" inert={drawer}>
-          {shortcuts.map(([id, label, Icon]) => id === 'planner' && !canPlan ? articles : visible(id) && (
+          {shortcuts.map(([id, label, Icon]) => visible(id) && (
             <button
               key={id}
               className={'ws-to-' + id}
@@ -662,6 +659,8 @@ export function Workspace(x: WorkProps) {
         <FindTool
           close={() => S('')}
           go={visit}
+          write={x.write}
+          build={() => startBuilder('quick')}
           account={() => visit('settings', 'Account')}
           image={online}
           loadFile={() => file.current?.click()}
@@ -908,7 +907,7 @@ function Projects({
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>Open a shared design</h2>
-          <p>Import a Social Studio backup (.ewstudio) or an editable JSON file as a new copy.</p>
+          <p>Import a Sivora backup (.ewstudio) or an editable JSON file as a new copy.</p>
           <button className="sb" onClick={importFile}>
             <Upload size={16} />
             Import design

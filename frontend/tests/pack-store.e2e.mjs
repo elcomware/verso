@@ -180,6 +180,7 @@ try {
   await click('Keep draft')
   await click('Close')
   await page.goto(base + '/#info')
+  await click('Build from text')
   assert.equal(await heading.inputValue(), 'Keep this custom draft')
   await store()
   await card('Studio collection')

@@ -254,7 +254,7 @@ export function Landing({
       </div>
       <div className="launch-bound launch-made">
         <div className="sx">
-          <h2>Made in Social Studio</h2>
+          <h2>Made in Sivora</h2>
           <span className="spacer" />
           <button onClick={() => go('templates')}>
             Browse templates <ArrowRight size={15} />

@@ -153,7 +153,7 @@ export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) 
       const delta=e.key===(vertical?'ArrowLeft':'ArrowUp')?-1:e.key===(vertical?'ArrowRight':'ArrowDown')?1:0
       if(!delta && !['Home','End','Enter'].includes(e.key)) return
       e.preventDefault();e.stopPropagation()
-      change(delta ? size+delta*(side==='outline'?-1:1)*(e.shiftKey?40:12) : e.key==='Home'?min:e.key==='End'?max:standard)
+      change(delta ? size+delta*(inspector?-1:1)*(e.shiftKey?40:12) : e.key==='Home'?min:e.key==='End'?max:standard)
     }}
     onPointerDown={e=>{
       if(e.button!==0)return
@@ -162,6 +162,6 @@ export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) 
     }}
     onPointerMove={e=>{
       const d=drag.current
-      if(d?.pointer===e.pointerId)change(d.size+((vertical?e.clientX:e.clientY)-d.start)*(side==='outline'?-1:1))
+      if(d?.pointer===e.pointerId)change(d.size+((vertical?e.clientX:e.clientY)-d.start)*(inspector?-1:1))
     }} onLostPointerCapture={()=>{drag.current=null}}/>
 }

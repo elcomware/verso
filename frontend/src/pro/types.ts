@@ -9,6 +9,11 @@ export type EditorProps = {
   projectSync?: boolean
   accountEmail?: string
   accountSettings?: () => void
+  workflow?: import('../editor/Workflow').Stage
+  write?: () => void
+  publish?: () => void
+  exportAs?: (kind:string) => void
+  queueAvailable?: boolean
   inVideo?: boolean
   sourcesChanged?: () => void
   motion?: () => void
@@ -54,6 +59,8 @@ export type View =
   | 'quick'
   | 'info'
   | 'packs'
+  | 'write'
+  | 'publish'
   | 'canvas'
   | 'motion'
 export type Nav = (v: View) => void

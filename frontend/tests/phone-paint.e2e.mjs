@@ -42,6 +42,8 @@ try {
     'Projects',
     'Edit on canvas',
     'Delete current page',
+    'More',
+    'Open inspector',
     'Backgrounds',
     'Video editor',
     'Find free images',

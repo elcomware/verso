@@ -29,7 +29,7 @@ const hit = async (targets) => {
   assert.deepEqual(blocked, [])
 }
 async function layout(video=false) {
-  const entry = video ? ['.pm-options','.pm-monitor','.pm-bin'] : ['.pe-inspect','.pe-centre','.pe-layers']
+  const entry = video ? ['.pm-bin','.pm-monitor','.pm-options'] : ['.pe-layers','.pe-centre','.pe-inspect']
   const [left,centre,right] = await Promise.all(entry.map(e => loc('.pe-work > '+e).boundingBox()))
   assert.ok(left.x+left.width <= centre.x+1 && centre.x+centre.width <= right.x+1)
   assert.ok(centre.width >= 420 && centre.height >= 235)
@@ -37,7 +37,7 @@ async function layout(video=false) {
   assert.ok(bar.width > centre.width && bar.y+bar.height <= centre.y+1)
   await hit(loc('.pe-rail button, .pe-tools button, .pe-tools select'))
   for (const selector of ['.pe-rail','.pe-tools',entry[0],entry[2]]) {
-    const overflow = await loc('.pe-work '+selector).first().evaluate(el=>el.scrollWidth-el.clientWidth)
+    const overflow = await loc(selector==='.pe-rail'?selector:'.pe-work '+selector).first().evaluate(el=>el.scrollWidth-el.clientWidth)
     assert.ok(overflow<=1, selector+' overflows by '+overflow)
   }
 }
@@ -104,7 +104,7 @@ try {
     const grip = loc('.ss-grip-'+side)
     const before=Number(await grip.getAttribute('aria-valuenow'))
     await grip.press('ArrowRight')
-    assert.equal(Number(await grip.getAttribute('aria-valuenow')),before+(side==='inspector'?12:-12))
+    assert.equal(Number(await grip.getAttribute('aria-valuenow')),before+(side==='inspector'?-12:12))
     await grip.press('Enter')
     assert.equal(Number(await grip.getAttribute('aria-valuenow')),before)
   }

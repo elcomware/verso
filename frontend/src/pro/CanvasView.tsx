@@ -1,3 +1,6 @@
+import { Grid3x3, Ruler } from 'lucide-react'
+import { BoardRulers } from '../editor/Workflow'
+import { Workflow, Ribbon, Group as RibbonGroup } from '../editor/Workflow'
 import { InsertBlocks } from './InsertBlocks'
 import { useModalFocus } from './useModalFocus'
 import { features } from '../features/release'
@@ -95,6 +98,7 @@ import { useCanvas } from '../Canvas'
 import { type Layer, stack, update, revise } from '../layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../model'
 import { paint } from '../render'
+import { frameBuffer } from '../editor/frameBuffer'
 import { Preview } from '../Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../platform'
 import './editors.css'
@@ -187,12 +191,14 @@ export function Rail({
   help,
   fr,
   extra = [],
+  shortcuts,
 }: {
   items: RailAction[]
   active: string
   help: () => void
   fr: boolean
   extra?: RailAction[]
+  shortcuts?: ReactNode
 }) {
   const [query, setQuery] = useState<string | null>(null)
   const label = fr ? 'Rechercher un outil' : 'Find a tool'
@@ -214,31 +220,33 @@ export function Rail({
     setQuery(null)
     run()
   }
-  const step: KeyboardEventHandler<HTMLElement> = e => {
-    if (!['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return
-    e.preventDefault()
-    e.stopPropagation()
-    const tools = Array.from(e.currentTarget.querySelectorAll('button:enabled')).filter((b): b is HTMLButtonElement => b instanceof HTMLButtonElement && b.offsetWidth > 0)
-    const index = tools.indexOf(e.target as HTMLButtonElement)
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? tools.length-1 : index + (e.key === 'ArrowRight' ? 1 : -1)
-    tools[(next + tools.length) % tools.length]?.focus()
-  }
+  const video=items.some(([name])=>name==='Clips')
+  const groups = video ? [
+    [fr?'Sources':'Sources',['Media','Free images','Clips']],
+    [fr?'Montage':'Edit',['Text','Audio','Effects','Split']],
+    [fr?'Projet':'Project',['Brand','More']],
+  ] as const : [
+    [fr?'Mise en page':'Layout',['Templates','Insert','Text']],
+    [fr?'Illustrations':'Artwork',['Free images','Media','Backgrounds']],
+    [fr?'Espace de travail':'Workspace',['Brand','Layers','Inspector','More']],
+  ] as const
   return <>
-    <nav className="pe-rail" aria-label="Editor tools" onKeyDown={step}>
-      {items.map(([name, Icon, fn, title]) => (
-        <Fragment key={name}>
-          {['Free images','Layers','Effects','Brand'].includes(name) && name !== items[1]?.[0] &&
-            <i aria-hidden="true" className="ss-command-rule" />}
-          <Tool title={title ?? name} active={active === name || undefined} icon={Icon} run={fn}>
-            {caption(name)}
-          </Tool>
-        </Fragment>
-      ))}
-      <span />
-      <Tool title={label} kind="ss-command-find" icon={Search} run={() => setQuery('')}>
-        {fr ? 'Rechercher' : 'Find tool'} <kbd>Ctrl /</kbd>
-      </Tool>
-      <Tool title="Help & shortcuts" icon={CircleHelp} run={help} />
+    <nav className="pe-rail sv-tools" aria-label="Editor tools">
+      <Ribbon fr={fr} name={fr?'Outils du projet':'Project tools'} end={<>
+        <Tool title={label} kind="ss-command-find" icon={Search} run={() => setQuery('')}>
+          <span>{fr?'Rechercher':'Find tool'}</span> <kbd>Ctrl /</kbd>
+        </Tool>
+        <Tool title="Help & shortcuts" icon={CircleHelp} run={help} />
+      </>}>
+        {groups.map(([label,names])=><RibbonGroup key={label} label={label}>
+          {items.filter(([name])=>(names as readonly string[]).includes(name)).map(([name,Icon,fn,title])=>
+            <Tool key={name} title={title ?? name} active={active===name || undefined} icon={Icon} run={fn}>
+              <span className="sv-long-name">{caption(name)}</span>
+              <span className="sv-mini-name">{{'Free images':fr?'Images':'Images',Backgrounds:fr?'Fond':'Fill',Insert:fr?'Ajout':'Add',Inspector:fr?'Régl.':'Edit',Layers:fr?'Plans':'Layers',Media:fr?'Média':'Media'}[name]??caption(name)}</span>
+            </Tool>)}
+        </RibbonGroup>)}
+        {shortcuts&&<div className="sv-shortcuts">{shortcuts}</div>}
+      </Ribbon>
     </nav>
     {query !== null && <Popup title={label} close={() => setQuery(null)} onKeyDown={e => {
       if (e.key === 'Escape') {e.preventDefault(); e.stopPropagation(); setQuery(null); return}
@@ -260,7 +268,7 @@ export function Rail({
     </Popup>}
   </>
 }
-export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: ReviewClock & { x: EditorProps; preview: () => void }) {
+export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspaceTools }: ReviewClock & { workspaceTools?:ReactNode; x: EditorProps; preview: () => void }) {
   const rights = usePolicy()
   const { p, i, edit, canUndo, canRedo, undo, redo } = x
   const syncState = useSyncExternalStore(subscribeToSync, () => syncForProject(p.id))
@@ -285,7 +293,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
     <>
       <div className="pe-head">
         <button className="pe-product" aria-label="Return to workspace" onClick={x.home}>
-          <img alt="Social Studio" src="/studio.svg" />
+          <img alt="Sivora" src="/studio.svg" />
         </button>
         <i className="pe-sep" />
         <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
@@ -319,20 +327,6 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
         <Tool title="Undo" icon={Undo2} run={undo} disabled={!canUndo} />
         <Tool title="Redo" icon={Redo2} run={redo} disabled={!canRedo} />
         <span className="pe-drag" />
-        {features.video && x.motion && (
-          <div className="pe-mode" role="group" aria-label="Editing mode">
-            <button type="button" title={x.inVideo ? 'Back to canvas' : 'Canvas editor'}
-              aria-label={x.inVideo ? 'Back to canvas' : 'Canvas editor'} aria-pressed={!x.inVideo}
-              onClick={() => x.inVideo && x.canvas()}>
-              <PanelsTopLeft /><span>Canvas</span>
-            </button>
-            <button type="button" aria-label="Video editor" title="Video editor" aria-pressed={!!x.inVideo}
-              onClick={() => !x.inVideo && x.motion?.()}>
-              <Film /><span>Video</span>
-            </button>
-          </div>
-        )}
-        <span className="pe-drag" />
         {features.planner && x.dueCount > 0 && (
           <Tool title="Open due reminders" icon={CalendarClock} run={x.schedule}>
             <b>{x.dueCount} due</b>
@@ -353,6 +347,14 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes }: Revie
         </Tool>
         {x.windows}
       </div>
+      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
+        onChange={next=>{
+          pauseNotes?.()
+          if(next==='design') x.canvas()
+          else if(next==='video') x.motion?.()
+          else if(next==='write') x.write?.()
+          else x.publish?.()
+        }} />
       {modal && (
         <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
           {features.teams && modal === 'Sync project' && x.projectSync ? (
@@ -981,26 +983,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     if(docked) setInspect(false)
   }
   useEditorTarget(x, pg, a)
-  useEffect(() => {
-    const tmp = document.createElement('canvas')
-    let live = true
-    void paint(tmp, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '')
-      .then(() => {
-        const c = cv.current
-        if (live && c && !a.preview.current) {
-          c.width = tmp.width
-          c.height = tmp.height
-          c.getContext('2d')!.drawImage(tmp, 0, 0)
-        }
-      })
-      .catch(() => {
-        if (live) notify('Could not render this page.')
-      })
-      .finally(()=>{tmp.width=0})
-    return () => {
-      live = false
-    }
-  }, [pg, p.format, p.locale, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
+  const [frames] = useState(frameBuffer)
+  useEffect(() => frames.clear, [frames])
+  useEffect(() => frames.submit(
+    c => paint(c, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '', false, undefined, a.preparedScene),
+    () => a.preview.current ? null : cv.current,
+    () => notify('Could not render this page.'),
+  ), [frames, pg, p.format, p.locale, a.preparedScene, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
       resize(
@@ -1169,6 +1158,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       )}
     </>
   )
+  const [gridLines, showGrid] = useState(false)
+  const [rulers, showRulers] = useState(false)
   const thumbnails = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (docked)
@@ -1179,12 +1170,20 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }, [docked, i, collapsed, focus])
   return (
     <div
-      className={'pe-root' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}
+      className={'pe-root sv-workspace sv-visual' + (focus ? ' pe-focus' : '') + (a.editing ? ' pe-writing' : '')}
       data-layout={x.sheetOpen ? 'sheet' : split ? 'split' : 'canvas'}
     >
-      <EditorHead x={x} preview={() => show('Preview')} />
-      <div className="pe-work">
+      <EditorHead x={x} preview={() => show('Preview')} workspaceTools={<div className="sv-aids">
+          <Tool title={a.fr?'Règles':'Rulers'} icon={Ruler} run={()=>showRulers(!rulers)} active={rulers}>{a.fr?'Règles':'Rulers'}</Tool>
+          <Tool title={a.fr?'Grille':'Grid'} icon={Grid3x3} run={()=>showGrid(!gridLines)} active={gridLines}>{a.fr?'Grille':'Grid'}</Tool>
+          {!docked&&<Tool title={a.fr?'Afficher les propriétés':'Toggle inspector'} icon={Settings2} active={inspect} run={()=>{F(false);setInspect(!inspect)}}>{a.fr?'Propriétés':'Inspector'}</Tool>}
+        </div>}/>
         <Rail items={rail} fr={a.fr} active={active}
+          shortcuts={<RibbonGroup label="Pages">
+            <Tool title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
+            <Tool title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>
+            <Tool title={a.fr?'Afficher toutes les pages':'See all pages'} icon={LayoutGrid} run={()=>show('Pages')}>{a.fr?'Aperçu':'Overview'}</Tool>
+          </RibbonGroup>}
           extra={[
             ['Resize', Maximize, () => openTool('Resize'), 'Change platform and size'],
             ['Safe area', ScanLine, a.toggleGuides],
@@ -1192,6 +1191,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             ['Focus canvas', Eye, () => F(!focus)],
             ...(!docked ? [['Inspector', Settings2, details] as RailAction] : []),
           ]} help={() => show('Help & shortcuts')} />
+      <div className="pe-work">
         {panel && (
           <div className="pe-layers">
             {panel==='Layers'&&<PageOutline x={x} select={select} move={movePage}/>}
@@ -1341,6 +1341,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </div>}
           <div className="pe-stage" ref={stage}>
             <div className="pe-board" style={{ width, height: width / ratio }}>
+              {rulers&&<BoardRulers w={pw} h={ph} screenWidth={width}/>}
+              {gridLines&&<div className="sv-grid" aria-hidden/>}
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
                 {!x.sizing && a.overlay}

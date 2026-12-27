@@ -63,8 +63,8 @@ async function linkedIn() {
   await dimensions(1200,630)
 }
 try {
-  await page.goto(base+'/#home')
-  await button('Use template').tap()
+  await page.goto(base+'/#projects')
+  await page.locator('.ws-project .ws-open').first().tap()
   await at('.pe-board canvas[width="1080"]').waitFor()
   const before = await saved()
   assert.ok(before.pages.length>1)

@@ -327,7 +327,7 @@ try {
   )
   const doc = await current()
   const backup = JSON.parse(await output('json'))
-  await tool('Projects').click()
+  await tool('My projects').click()
   const invalid = structuredClone(backup)
   invalid.pages[0].layers[1].id = invalid.pages[0].layers[0].id
   await importFile(invalid)
@@ -344,7 +344,7 @@ try {
   assert.deepEqual((await api('/' + doc.id)).pages, doc.pages)
   const legacy = { ...backup, schema: 1, pages: [{ ...initial, style: 5, logo: 'full' }] }
   delete legacy.pages[0].brand
-  await tool('Projects').click()
+  await tool('My projects').click()
   await importFile(legacy)
   await save()
   await page.reload()
@@ -359,7 +359,7 @@ try {
   // A correct data URL prefix does not guarantee a decodable image. Rejection
   // must leave the workspace and all previously saved projects untouched.
   const beforeDamage = await api()
-  await tool('Projects').click()
+  await tool('My projects').click()
   const damaged = structuredClone(backup)
   damaged.pages[0].layers.find((l) => l.kind === 'image').photo = 'data:image/jpeg;base64,AA=='
   await importFile(damaged)

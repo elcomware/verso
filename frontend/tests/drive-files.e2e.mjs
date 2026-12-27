@@ -149,7 +149,7 @@ try {
   assert.equal((await projects()).length, 1)
   corrupted = false
   await click('Restore a copy', form)
-  await page.getByText(/New copy in Projects/).waitFor()
+  await page.getByText(/New copy in My projects/).waitFor()
   const rows = await projects()
   assert.equal(rows.length, 2)
   assert.equal(rows.find((p) => p.id !== source.id).name, 'Workshop (copy)')
@@ -357,7 +357,7 @@ try {
   assert.equal(await button('Use Drive version', sync).count(), 0)
   assert.equal(await button('Send to Drive', sync).count(), 0)
   await click('Keep both', sync)
-  await sync.getByText(/Both drafts are in Projects/).waitFor()
+  await sync.getByText(/Both drafts are in My projects/).waitFor()
   assert.equal((await local()).name, concurrent.name)
   assert.ok((await projects()).some((r) => r.name === 'Workshop in Kumasi (copy)'))
   assert.equal(JSON.parse(blobs.get(later.id)).name, 'Workshop in Kumasi')

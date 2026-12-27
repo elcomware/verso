@@ -24,8 +24,8 @@ const save = async () => {
   await page.getByText('Saved locally', { exact: true }).waitFor()
 }
 try {
-  await page.goto(url + '/#home')
-  await button('Use template').first().click()
+  await page.goto(url + '/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await loc('.pe-board canvas[width="1080"]').waitFor()
   assert.equal(await active(), 'title')
   const initial = await layerCount()

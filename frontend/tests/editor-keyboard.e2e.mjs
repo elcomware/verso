@@ -46,8 +46,8 @@ const save = async (language, touch = false) => {
   return png
 }
 try {
-  await page.goto(origin + '/#home')
-  await button('Use template').first().press('Enter')
+  await page.goto(origin + '/#projects')
+  await page.locator('.ws-project .ws-open').first().press('Enter')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await title.press('Enter')
   await editing.waitFor()
@@ -130,7 +130,7 @@ try {
   await preview.waitFor({ state: 'detached' })
   const fr = await save('fr', true)
   assert.ok(!fr.equals(en))
-  await button('Projects').tap()
+  await button('My projects').tap()
   await page.locator('.ss-projects').waitFor()
   assert.deepEqual(errors, [])
   console.log('Keyboard editing and cancellation, focus restoration, accessible EN/FR previews, touch navigation, PNG exports and return to Projects passed.')

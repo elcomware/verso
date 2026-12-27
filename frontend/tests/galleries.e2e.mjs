@@ -1,4 +1,4 @@
-// Audit the same format choices from Home and New design with a disposable desktop profile.
+// Audit the same format choices from My projects and New content with a disposable desktop profile.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -37,11 +37,14 @@ try {
   const modeBar=page.locator('.new-modes')
   for(const colorScheme of ['dark','light']) {
     await page.emulateMedia({colorScheme})
-    for(const route of ['home',...modeNames]){
+    for(const route of ['home','projects',...modeNames]){
       await page.goto(base+'/#'+route)
       await page.locator('.ss-body.ss-'+route).waitFor()
       await page.locator('html[data-theme='+colorScheme+']').waitFor()
       if(route==='home'){
+        assert.equal(await page.locator('.sh-home .sv-shortcuts,.sh-home .sv-write,.sh-home canvas').count(),0)
+        await page.locator('.sh-home .agenda').waitFor()
+      } else if(route==='projects'){
         assert.deepEqual(await page.locator('.sv-shortcuts button').allInnerTexts(),[...all,'Free images'])
       } else {
         assert.deepEqual(await modeBar.locator('button').allInnerTexts(),all)
@@ -54,10 +57,10 @@ try {
         await check(route,colorScheme)
       }
     }
-    console.log(colorScheme,widths.length*8,'gallery and shortcut layouts')
+    console.log(colorScheme,widths.length*9,'gallery and shortcut layouts')
   }
   for(const [index,route] of modeNames.entries()){
-    await page.goto(base+'/#home')
+    await page.goto(base+'/#projects')
     await page.locator('.sv-shortcuts button').nth(index).click()
     await page.waitForURL('**/#'+route)
     if(route==='info'){
@@ -68,9 +71,10 @@ try {
     if(route==='videos'||route==='books'){
       const query=page.locator('.sv-search input').first()
       await query.fill('No title matches this')
-      const cards=page.locator(route==='videos'?'.fs-card':'.wr-templates button')
+      const cards=page.locator(route==='videos'?'.fs-card':'.wr-templates>button')
       assert.equal(await cards.count(),0)
-      await query.fill('')
+      await page.locator('.sv-gallery-empty').getByRole('button',{name:'Clear search'}).click()
+      assert.equal(await query.inputValue(),'')
       assert.ok(await cards.count()>0)
     }
   }
@@ -84,8 +88,8 @@ try {
   await page.getByLabel('Cover title',{exact:true}).fill(saved)
   // Build from text is also available in the main Write ribbon, without
   // losing the preceding project or exporting a temporary screenshot.
-  await page.goto(base+'/#home')
-  await page.locator('.sh-home').getByRole('button',{name:'Write',exact:true}).click()
+  await page.goto(base+'/#create')
+  await page.locator('.new-title').getByRole('button',{name:'Write',exact:true}).click()
   const textField=name=>page.getByRole('textbox',{name,exact:true})
   await textField('Headline').fill('Working notes')
   await textField('Supporting text').fill('Opening image')

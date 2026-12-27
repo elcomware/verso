@@ -101,11 +101,11 @@ try {
   }
   await shot('settings')
   await visit('create', '.new-modes')
-  await absent('New design', [...nav, 'Video', 'Blank video'])
+  await absent('New content', [...nav, 'Video', 'Blank video'])
   for (const name of ['Templates', 'Carousel', 'Infographic', 'Diagrams']) {
     await button(name, page.locator('.new-modes')).waitFor()
   }
-  await button('Blank design').click()
+  await button('Blank canvas').click()
   await page.locator('.pe-board canvas').first().waitFor()
   await absent('Canvas', ['Video', 'Open video editor', 'Animation', 'Schedule', 'Sync project', 'Add to planner'])
   await button('Export').first().click()
@@ -126,7 +126,7 @@ try {
   await page.setViewportSize({ width: 360, height: 800 })
   await visit('home', '.ws-dock')
   await absent('Mobile shortcuts', nav)
-  await button('New design', page.locator('.ws-dock')).click()
+  await button('New content', page.locator('.ws-dock')).click()
   await page.locator('.new-modes').waitFor()
   await absent('Mobile creation', [...nav, 'Video', 'Blank video'])
   await shot('mobile')

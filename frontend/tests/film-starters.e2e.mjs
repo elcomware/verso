@@ -165,7 +165,7 @@ try {
   const loaded = await (await page.request.get(url + '/api/projects/' + saved.id)).json()
   assert.equal(loaded.videoProject, true)
   assert.equal(loaded.locale, 'fr')
-  await button('Projects').tap()
+  await button('My projects').tap()
   await at('.ws-open').filter({ hasText: saved.name }).first().tap()
   await at('.pm-root').waitFor()
   assert.equal(await at('.pm-clip').count(), 3)

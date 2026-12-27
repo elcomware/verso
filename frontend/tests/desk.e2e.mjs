@@ -25,9 +25,9 @@ try {
   }
   const reopen = async (name) => {
     // The sample gallery also has a Field Notes example.
-    await click('My designs')
+    await click('My content')
     await click('Options for ' + name)
-    await click('Open design')
+    await click('Open project')
     await board.waitFor()
     assert.equal(await $('.pe-title b').innerText(), name)
   }
@@ -83,8 +83,8 @@ try {
   assert.ok(!JSON.stringify(travel).includes('elcomware.com'))
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await click('Projects')
-  await click('New design', $('.ss-side'))
+  await click('My projects')
+  await click('Nouveau contenu', $('.ss-side'))
   await label('Search templates').fill('clay')
   await $('.sh-open').filter({ hasText: 'A maker’s hands' }).click()
   await label('Template language').selectOption('en')
@@ -144,15 +144,15 @@ try {
   await tool('Project options').click()
   await label('Project name').fill('My unsaved project')
   await click('Rename')
-  await click('Projects')
+  await click('My projects')
   await page.getByText('Test write refused', { exact: true }).waitFor()
   assert.equal(await $('.pe-title b').innerText(), 'My unsaved project')
   assert.deepEqual(await doc(other), edited)
   await page.unroute(endpoint)
-  await click('Projects')
+  await click('My projects')
   await reopen('Field Notes')
   assert.deepEqual(await doc(id), travel)
-  await click('Projects')
+  await click('My projects')
   await reopen('My unsaved project')
   assert.deepEqual((await doc(other)).pages, edited.pages)
   assert.equal((await api()).length, 2)

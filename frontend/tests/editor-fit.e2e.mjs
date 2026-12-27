@@ -74,8 +74,8 @@ async function check(view) {
   console.log(view,sizes.length,'layouts checked',errors.length,'issues so far')
 }
 try {
-  await page.goto(base+'/#home')
-  await button('Use template').click()
+  await page.goto(base+'/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await loc('.pe-board canvas[width="1080"]').waitFor()
   await check('canvas')
   await button('Video editor').click()

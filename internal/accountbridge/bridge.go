@@ -4,8 +4,6 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/projectsync"
 	"io"
 	"mime"
 	"net/http"
@@ -14,6 +12,10 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/features"
+	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
 const workspaceHeader = "X-Studio-Workspace"
@@ -23,6 +25,7 @@ const workspaceHeader = "X-Studio-Workspace"
 type OpenWorkspace func(directory string, connected bool, canPost plans.Source, cloud projectsync.Remote) (http.Handler, func(), error)
 
 type Config struct {
+	Features                               features.Set
 	Origin, Directory, Device, PublisherID string
 	Mobile, Commercial                     bool
 	Open                                   OpenWorkspace
@@ -45,6 +48,7 @@ type workspace struct {
 }
 
 type bridge struct {
+	device *deviceAccess
 	config Config
 	dir    string
 	remote remote
@@ -80,6 +84,9 @@ func New(c Config) (http.Handler, func(), error) {
 func (b *bridge) close() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if b.device != nil {
+		b.device.disconnect()
+	}
 	if b.active != nil {
 		b.active.transfer.stop()
 		b.active.stop()
@@ -202,7 +209,7 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		out["matrix"] = v.Matrix
 		out["policyVersion"] = v.Version
 	}
-	if b.active.organisation == nil && v.Owner && s.Token != "" {
+	if b.config.Features.Enabled(features.Plans) && b.active.organisation == nil && v.Owner && s.Token != "" {
 		out["planOwner"] = true
 	}
 	if v.entitled(time.Now()) {
@@ -218,17 +225,23 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		out["error"] = message
 	}
 	if v.AnnualMode && s.valid() && v.AccountID == s.AccountID {
-		out["annualMode"] = true
-		out["packs"] = v.activePacks(time.Now())
-		issues := v.packIssues(time.Now())
-		if len(issues) != 0 {
-			out["packIssues"] = issues
+		if b.config.Features.Enabled(features.Plans) {
+			out["annualMode"] = true
+		}
+		if b.config.Features.Enabled(features.Packs) {
+			out["packs"] = v.activePacks(time.Now())
+			if issues := v.packIssues(time.Now()); len(issues) != 0 {
+				out["packIssues"] = issues
+			}
 		}
 	}
-	if !b.config.Mobile && !b.config.Commercial && v.Sandbox && s.valid() && v.AccountID == s.AccountID {
+	if b.config.Features.Enabled(features.Plans) && !b.config.Mobile && !b.config.Commercial && v.Sandbox && s.valid() && v.AccountID == s.AccountID {
 		listings := map[string]plans.Listing{}
 		redeem := []string{}
 		for key, l := range v.Annual {
+			if !b.config.Features.Enabled(features.Packs) && strings.HasPrefix(key, "pack.") {
+				continue
+			}
 			if v.PackIssues[key] != "" || !l.Valid(key) || l.Channel != b.config.Device || (l.Devices != 0 && l.Devices != v.DeviceLimit) {
 				continue
 			}
@@ -247,7 +260,7 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 			out["annual"] = listings
 		}
 	}
-	if !b.config.Mobile && b.config.Commercial && v.Configured && !v.Sandbox && v.CheckoutTier.Paid() && validCheckout.MatchString(v.Checkout) {
+	if b.config.Features.Enabled(features.Plans) && !b.config.Mobile && b.config.Commercial && v.Configured && !v.Sandbox && v.CheckoutTier.Paid() && validCheckout.MatchString(v.Checkout) {
 		out["checkout"] = v.Checkout
 		out["checkoutTier"] = v.CheckoutTier.Public()
 	}
@@ -276,6 +289,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	supplied := r.Header.Get(workspaceHeader)
 	if supplied != active.generation && (!bootstrap || supplied != "") {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
+		return
+	}
+	if b.device != nil {
+		b.deviceAPI(w, r)
 		return
 	}
 	if path == "/api/drive" || strings.HasPrefix(path, "/api/drive/") {
@@ -484,6 +501,10 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 		b.report(w, result{}, "")
 	case "/api/billing/activate", "/api/billing/deactivate":
 		if b.config.Mobile {
+			fail(w, 403)
+			return
+		}
+		if !b.config.Features.Enabled(features.Packs) && strings.HasPrefix(fields["offer"], "pack.") {
 			fail(w, 403)
 			return
 		}

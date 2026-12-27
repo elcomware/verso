@@ -18,6 +18,12 @@ import (
 // a client workspace may export it to that owner's Google account.
 func (b *bridge) driveClient(ctx context.Context) (*drive.Client, int) {
 	a := b.active
+	if d := b.device; d != nil {
+		if !d.linked() {
+			return nil, 403
+		}
+		return d.client, 200
+	}
 	grant, status := b.authorise(ctx, "projects.write", false, "")
 	if status != 200 {
 		return nil, status
@@ -68,7 +74,14 @@ func driveReply(w http.ResponseWriter, value any, err error) {
 }
 func (b *bridge) driveAPI(w http.ResponseWriter, r *http.Request) {
 	a := b.active
-	if !a.session.valid() {
+	if b.device != nil {
+		// Check the installation grant before every chunk, including reads
+		// from the in-memory transfer buffer after a grant expires.
+		if !b.device.linked() {
+			fail(w, 403)
+			return
+		}
+	} else if !a.session.valid() {
 		fail(w, 401)
 		return
 	}

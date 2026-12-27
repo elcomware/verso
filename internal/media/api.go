@@ -66,6 +66,11 @@ func (r *refs) Lookup(id string) (core.Candidate, bool) {
 
 func Mount(mux *http.ServeMux) {
 	generation.Mount(mux)
+	MountSearch(mux)
+}
+
+// MountSearch leaves all generation engines unregistered.
+func MountSearch(mux *http.ServeMux) {
 	providers := credentials{
 		pexels:    strings.TrimSpace(os.Getenv("STUDIO_PEXELS_API_KEY")),
 		pixabay:   strings.TrimSpace(os.Getenv("STUDIO_PIXABAY_API_KEY")),

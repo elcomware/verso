@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/elcomware/social-studio/internal/features"
 )
 
 const googlePrefix = "/api/account/google/"
@@ -40,7 +42,7 @@ func (b *bridge) googleAccount(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		linked := v.GoogleEnabled && a.Token != "" && v.GoogleLinked
-		reply(w, 200, map[string]bool{"enabled": v.GoogleEnabled, "linked": linked, "drive": linked && v.Drive})
+		reply(w, 200, map[string]bool{"enabled": v.GoogleEnabled, "linked": linked, "drive": linked && v.Drive && b.config.Features.Enabled(features.Drive)})
 		return
 	}
 	if r.Method != "POST" {
@@ -58,6 +60,10 @@ func (b *bridge) googleAccount(w http.ResponseWriter, r *http.Request) {
 	switch route {
 	case "start":
 		mode := fields["mode"]
+		if mode == "drive" && !b.config.Features.Enabled(features.Drive) {
+			fail(w, 403)
+			return
+		}
 		if len(fields) != 1 || (mode != "login" && mode != "link" && mode != "drive") || (a.Token == "") != (mode == "login") {
 			fail(w, 400)
 			return

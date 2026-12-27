@@ -30,7 +30,7 @@ func Configurable(c Config) (http.Handler, func(), error) {
 	}
 	open := func(target string) (http.Handler, func(), error) {
 		if target == "" {
-			return c.Open(c.Directory, true, nil, nil)
+			return Local(c)
 		}
 		cfg := c
 		cfg.Origin = target
@@ -62,7 +62,7 @@ func Configurable(c Config) (http.Handler, func(), error) {
 			fail(w, 503)
 			return
 		}
-		if origin == "" && r.Header.Get(workspaceHeader) != "" {
+		if _, scoped := active.(*bridge); !scoped && r.Header.Get(workspaceHeader) != "" {
 			reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
 			return
 		}
@@ -77,7 +77,7 @@ func Configurable(c Config) (http.Handler, func(), error) {
 		w.Header().Set("Cache-Control", "no-store")
 		if b, ok := active.(*bridge); ok {
 			// The outer writer lock waits for all in-flight account transitions.
-			if b.active.Token != "" || b.active.generation != r.Header.Get(workspaceHeader) {
+			if b.active.Token != "" || (b.device != nil && b.device.profile.ID != "") || b.active.generation != r.Header.Get(workspaceHeader) {
 				fail(w, 403)
 				return
 			}

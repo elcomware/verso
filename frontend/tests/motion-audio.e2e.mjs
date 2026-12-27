@@ -21,13 +21,24 @@ try {
     r.fulfill({ body: '<!doctype html><meta charset="utf-8">', contentType: 'text/html' }),
   )
   const url = server.resolvedUrls.local[0] + 'audio-test.html'
+  // This standalone fixture bypasses the normal workspace bootstrap.
+  await page.route('**/api/billing', (route) =>
+    route.fulfill({ json: { accountEnabled: false, signedIn: false } }),
+  )
+  const ready = () => page.evaluate(async () => {
+    const { studioFetch, localNamespace } = await import('/src/platform.ts')
+    await studioFetch('/api/billing')
+    if (localNamespace() !== 'social-studio.device') throw Error('Guest workspace missing')
+  })
   await page.goto(url)
+  await ready()
   await page.evaluate(async () => {
     const { importTrack, shoreline, saveMix } = await import('/src/features/video/motionAudio.ts')
     await importTrack('scene-test', shoreline())
     await saveMix('scene-test', { muted: false, gain: 0.5 })
   })
   await page.reload()
+  await ready()
   const result = await page.evaluate(async () => {
     const { loadTrack, importTrack } = await import('/src/features/video/motionAudio.ts')
     let refused = false

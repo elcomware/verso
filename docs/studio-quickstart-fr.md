@@ -17,6 +17,12 @@ Dans **Paramètres → Préférences → Apparence de l’application**, le choi
 
 Choisissez **Modifier les filigranes** pour définir le logo, le nom et la position de la marque pour cet espace sur cet appareil. Dans **Export → Ce projet**, décochez **Utiliser la marque de l’espace** pour personnaliser une création. Vérifiez l’aperçu et enregistrez. Par défaut, la formule gratuite conserve le filigrane Studio. Les formules Mini, Max et Ultimate permettent de le désactiver dans les préférences.
 
+## Trouver un outil et restaurer une création
+
+Dans **New design**, choisissez Modèles, Carrousel, Infographie, Diagrammes, Vidéo, Articles ou Livres. Sur ordinateur, les commandes du canevas et de la vidéo se trouvent en haut. Utilisez **Ctrl + /** ou **⌘ + /** pour rechercher un outil. Vérifiez la destination, les dimensions et le zoom au-dessus du visuel. Sélectionnez un calque dans le plan à droite pour voir ses propriétés à gauche. Faites glisser un séparateur ou placez-y le curseur et utilisez les flèches. Un double-clic ou la touche Entrée rétablit la taille initiale. Sur téléphone, ouvrez un panneau à la fois.
+
+Dans **Projets**, ouvrez les options d’une création enregistrée et choisissez **Placer dans la corbeille**. La création disparaît des projets et de l’accueil de cet espace sur cet appareil. Choisissez **Corbeille → Restaurer** pour retrouver vos modifications. Les publications programmées restent en place. Gérez-les séparément dans le calendrier. Les articles et les livres ont leurs propres listes.
+
 ## Exercice · Portes ouvertes
 
 Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lomé. Exportez le document. Prévoyez deux rappels hebdomadaires pour chacun des deux profils fictifs. Gardez les réseaux sociaux fermés. La connexion aux réseaux et la publication réelle restent à vérifier.
@@ -39,7 +45,13 @@ Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lom�
 
 ## Préparer un article
 
-Dans **Planner → Articles**, ajoutez un titre et disposez les paragraphes, intertitres, citations, liens et images. Vérifiez le site, le fuseau horaire et l’aperçu avant la soumission. L’approbation concerne uniquement la version examinée. Exportez un rappel de calendrier ou copiez le texte enrichi, le code HTML, le Markdown ou le texte brut. Une personne doit encore programmer ou publier l’article dans le CMS. Les aperçus pour WordPress et Ghost restent locaux.
+Ouvrez **New design → Articles** ou **Planner → Articles**. Choisissez la langue de rédaction, ajoutez un titre et disposez les paragraphes, intertitres, citations, liens et images. Vérifiez le site, le fuseau horaire et l’aperçu avant la soumission. L’approbation concerne uniquement la version examinée. Exportez un rappel de calendrier ou copiez le texte enrichi, le code HTML, le Markdown ou le texte brut. Une personne doit encore programmer ou publier l’article dans le CMS. Les aperçus pour WordPress et Ghost restent locaux.
+
+## Rédiger et imprimer un livre
+
+Dans **New design → Livres**, choisissez la langue de rédaction. Ouvrez **Nouveau livre** ou un modèle. Saisissez le titre du livre, celui du premier chapitre et un paragraphe. **Ajouter un chapitre** insère un saut de page, un titre et un paragraphe. Utilisez **Rechercher un bloc** pour retrouver un passage et **Propriétés** pour modifier le bloc sélectionné. Choisissez **Enregistrer**. Le brouillon reste accessible sous **Vos livres** dans cet espace.
+
+Choisissez **Aperçu → Exporter le livre ZIP**. Ouvrez **book.html** hors ligne pour lire ou imprimer au format A4. À partir de deux titres principaux, le livre contient un sommaire cliquable. Les photos locales sont intégrées. Les médias en ligne apparaissent sous forme de texte. Pour modifier une copie, choisissez **Livres → Parcourir et importer → Importer un brouillon** et ouvrez **article.json** dans le dossier extrait du ZIP.
 
 ## Médias et sauvegardes
 

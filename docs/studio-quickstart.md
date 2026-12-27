@@ -17,6 +17,12 @@ Practise in an installed Studio workspace or a private Studio server preview. Th
 
 Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Studio mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
 
+## Find tools and recover a design
+
+Open **New design** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the right outline to see its properties on the left. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
+
+In **Projects**, open the options on a saved design and choose **Move to Trash**. The design leaves Projects and Home in this workspace on this device. Open **Trash → Restore** to return it with the saved edits. Moving a project leaves scheduled posts in place. Manage those separately in Planner. Article and book drafts have separate lists.
+
 ## Reference brief · Open studio
 
 Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it for review. Prepare two weekly reminders per manual profile for the fictional workshop and partner. Keep the social networks closed. Real social sign-in and live delivery have not been verified.
@@ -39,7 +45,13 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
 
 ## Prepare an article
 
-In **Planner → Articles**, add a headline and arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
+Open **New design → Articles** or **Planner → Articles**. Choose the writing language and add a headline and arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
+
+## Write and print a book
+
+In **New design → Books**, choose your writing language. Open **New book** or a starter. Fill in the title, first heading and paragraph. **Add chapter** inserts a page break, heading and paragraph. Use **Search blocks** to find a passage and **Properties** to adjust the selected block. Choose **Save draft**. Your book reopens in **Your books** in this workspace.
+
+Choose **Preview → Export book ZIP**. Open **book.html** offline to read or print on A4 paper. Two or more main headings create a linked table of contents. Local photos are embedded. Remote media appears as text. To edit a separate copy, use **Books → Browse & import → Import a draft** and select **article.json** from the extracted ZIP.
 
 ## Media and backups
 

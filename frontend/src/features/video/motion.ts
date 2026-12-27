@@ -4,7 +4,8 @@ import { legacyMark } from '../../legacyMarks'
 import { drawCaptions } from '../../captions'
 import type { Page, Project } from '../../model'
 import { formatInfo } from '../../model'
-import { paint } from '../../render'
+import { fonts, paint } from '../../render'
+import { imageCache } from '../../imageCache'
 import { compose, drawScene } from '../../scene'
 import { localNamespace } from '../../platform'
 import { defaults, frameCount, layersAt, validTiming, type Timing } from '../../timing'
@@ -77,18 +78,8 @@ export function effectAt(m: Motion, time: number, d: number) {
 export function renderer() {
   const raw = document.createElement('canvas')
   const videos = new Map<string, Promise<HTMLVideoElement>>()
-  const images = new Map<string, Promise<HTMLImageElement>>()
-  function load(src: string) {
-    if (!images.has(src)) {
-      const img = new Image()
-      img.src = src
-      images.set(
-        src,
-        img.decode().then(() => img),
-      )
-    }
-    return images.get(src)!
-  }
+  const images = imageCache()
+  const { load } = images
   async function videoFrame(
     dst: HTMLCanvasElement,
     p: Project,
@@ -164,7 +155,7 @@ export function renderer() {
       : undefined
     g = layersAt(g, time)
     if (m.source) {
-      await videoFrame(raw, p, g, time, m, factor, preview)
+      await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
           ctx = raw.getContext('2d')!
@@ -253,6 +244,8 @@ export function renderer() {
       videos.forEach((v) => void v.then(releaseVideo, () => {}))
       videos.clear()
       images.clear()
+      cached = undefined
+      raw.width = outgoing.width = 0
     },
   }
 }

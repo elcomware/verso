@@ -1,7 +1,7 @@
 import { patterns,patternDesign } from './PatternDesigns'
 import { usePolicy } from '../Policy'
 import { features } from '../features/release'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { copyDoc, customSizes, lockedCount, photoLocked, withStockPhoto } from './personalTemplate'
 import {
   ArrowRight,
@@ -123,24 +123,54 @@ const relative = (time: string) => {
         ? Math.floor(seconds / 3600) + ' h ago'
         : new Date(time).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })
 }
-function useRecent(inputs: Summary[]) {
-  const [docs, set] = useState<Record<string, Project>>({})
+// Card previews never stand in for editable documents. Only the selected
+// personal template needs its entire project in memory for live reflow.
+type Cover = Pick<Project, 'locale' | 'format' | 'pages'> & {
+  count: number
+  kind: string
+  duration: number
+}
+function useRecent(inputs: Summary[], selected?: string, featured = false) {
+  const [docs, set] = useState<Record<string, Cover>>({})
+  const [active, select] = useState<Project>()
   const key = inputs.map((a) => a.id + ':' + a.revision).join(';')
+  const covers = useRef({ key, docs })
   useEffect(() => {
-    let live = true
-    set({})
-    for (const s of inputs) {
-      void request<Project>('/' + encodeURIComponent(s.id))
-        .then((p) => {
-          if (live) set((old) => ({ ...old, [p.id]: p }))
-        })
-        .catch(() => {})
+    const controller = new AbortController()
+    const { signal } = controller
+    if (covers.current.key !== key) {
+      covers.current = { key, docs: {} }
+      set({})
     }
-    return () => {
-      live = false
+    select(undefined)
+    // Limit peak JSON/bridge allocations even for eight 16 MB templates.
+    const pending = inputs.filter((s) => !covers.current.docs[s.id] || s.id === selected)
+    pending.sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
+    async function read() {
+      while (!signal.aborted && pending.length) {
+        const row = pending.shift()!
+        try {
+          const p = await request<Project>('/' + encodeURIComponent(row.id), { signal })
+          if (signal.aborted || p.id !== row.id) continue
+          const cover = {
+            locale: p.locale, format: p.format,
+            pages: p.pages.slice(0, featured && p.id === inputs[0].id ? 3 : 1),
+            count: p.pages.length, kind: fmt(p),
+            duration: p.pages.reduce((n, page) => n + page.duration, 0),
+          }
+          covers.current.docs = { ...covers.current.docs, [p.id]: cover }
+          set(covers.current.docs)
+          if (p.id === selected) select(p)
+        } catch {
+          // A missing thumbnail must not block the rest of the grid.
+        }
+      }
     }
-  }, [key])
-  return docs
+    void read()
+    void read()
+    return () => controller.abort()
+  }, [key, selected, featured])
+  return { docs, active: active?.id === selected ? active : undefined }
 }
 function Picture({ job }: { job: QueueItem }) {
   const [src, set] = useState('')
@@ -209,18 +239,30 @@ export function Home({
   const [offline, O] = useState(false)
   const [action, A] = useState('')
   const { saved, toggle } = useSaved(workspace, notify)
-  const docs = useRecent(projects.slice(0, 5))
+  const { docs } = useRecent(projects.slice(0, 5), undefined, true)
   const recent = projects[0],
     current = recent && docs[recent.id]
   const sample = !recent
   const date = new Date()
-  function launch(project?: Project, id = 'coast') {
-    if (project) open(project)
-    else if (projects.some((s) => s.id === id))
-      void request<Project>('/' + encodeURIComponent(id))
-        .then(open)
-        .catch(() => notify('Cannot open this design.'))
-    else start(id)
+  const opening = useRef<AbortController | null>(null)
+  useEffect(() => () => opening.current?.abort(), [workspace])
+  function launch(id = 'coast', duplicate = false) {
+    opening.current?.abort()
+    if (!projects.some((s) => s.id === id)) {
+      if (duplicate) notify('Unable to duplicate design.')
+      else start(id)
+      return
+    }
+    const controller = new AbortController()
+    opening.current = controller
+    const { signal } = controller
+    void request<Project>('/' + encodeURIComponent(id), { signal })
+      .then((project) => {
+        if (!signal.aborted) open(duplicate ? copyDoc(project) : project)
+      })
+      .catch(() => {
+        if (!signal.aborted) notify(duplicate ? 'Unable to duplicate design.' : 'Cannot open this design.')
+      })
   }
   useEffect(() => {
     let live = true
@@ -264,9 +306,9 @@ export function Home({
     ...projects.slice(0, 5).map((s) => ({
       id: s.id,
       name: s.name,
-      kind: docs[s.id] ? fmt(docs[s.id]) : 'Project',
+      kind: docs[s.id]?.kind || 'Project',
       info: relative(s.updated),
-      count: docs[s.id]?.pages.length || 0,
+      count: docs[s.id]?.count || 0,
       doc: docs[s.id],
       demo: false,
     })),
@@ -278,7 +320,7 @@ export function Home({
         kind,
         info: 'Example',
         count,
-        doc: undefined as Project | undefined,
+        doc: undefined,
         demo: true,
       })),
   ].slice(0, 5)
@@ -382,17 +424,17 @@ export function Home({
               </span>
               <div className="sx sh-info">
                 <GalleryHorizontalEnd />
-                {current?.pages.length || (sample ? 5 : '…')}{' '}
-                {current?.pages.length === 1 ? 'page' : 'pages'} <i />
+                {current?.count || (sample ? 5 : '…')}{' '}
+                {current?.count === 1 ? 'page' : 'pages'} <i />
                 {current
-                  ? formatInfo(current.format)[2] + ' ' + fmt(current).toLowerCase()
+                  ? formatInfo(current.format)[2] + ' ' + current.kind.toLowerCase()
                   : sample
                     ? 'Instagram carousel'
                     : 'Design'}
               </div>
               <small>{sample ? 'Editable starter' : 'Edited ' + relative(recent.updated)}</small>
               <div className="sx sh-action">
-                <button className="sb dark" onClick={() => launch(current, recent?.id)}>
+                <button className="sb dark" onClick={() => launch(recent?.id)}>
                   {sample ? 'Use template' : 'Open design'} <ArrowUpRight />
                 </button>
                 <button
@@ -407,7 +449,7 @@ export function Home({
             <button
               className="sh-fan"
               aria-label="Open featured design"
-              onClick={() => launch(current, recent?.id)}
+              onClick={() => launch(recent?.id)}
             >
               {deck.map((n) => (
                 <div key={n} className={'fan-' + n + (deck.length === 1 ? ' solo' : '')}>
@@ -474,7 +516,7 @@ export function Home({
       <div className="sh-cards">
         {cards.map((c) => (
           <div className="sh-card" key={c.id}>
-            <button className="sh-open" onClick={() => launch(c.doc, c.id)}>
+            <button className="sh-open" onClick={() => launch(c.id)}>
               <div className="sh-cover">
                 {c.demo ? (
                   <Art id={c.id} />
@@ -488,7 +530,7 @@ export function Home({
                     {c.kind === 'Video' ? (
                       <>
                         <Play />{' '}
-                        {c.doc ? c.doc.pages.reduce((a, g) => a + g.duration, 0) + ' s' : '0:15'}
+                        {c.doc ? c.doc.duration + ' s' : '0:15'}
                       </>
                     ) : (
                       <>
@@ -516,7 +558,7 @@ export function Home({
               className="sb dark"
               onClick={() => {
                 A('')
-                launch(selected.doc, selected.id)
+                launch(selected.id)
               }}
             >
               {selected.demo ? 'Use template' : 'Open design'}
@@ -535,12 +577,8 @@ export function Home({
               <button
                 className="sb"
                 onClick={() => {
-                  try {
-                    open(copyDoc(selected.doc!))
-                    A('')
-                  } catch {
-                    notify('Unable to duplicate design.')
-                  }
+                  A('')
+                  launch(selected.id, true)
                 }}
               >
                 <Copy />
@@ -628,8 +666,10 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
   const blocked = brief && !rights.enabled('background.' + brief.style)
     ? (rights.fr ? 'Fond réservé · ' : 'Background · ') + rights.unlock('background.' + brief.style)
     : undefined
-  const docs = useRecent(shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])))
-  const sourceDoc = current?.custom ? docs[current.id] : undefined
+  const { docs, active: sourceDoc } = useRecent(
+    shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])),
+    current?.custom ? current.id : undefined,
+  )
   const doc = sourceDoc?.format === format ? sourceDoc :
     dynamic?.format === format && (!current?.custom || dynamic.id === current.id) ? dynamic : undefined
   const active = doc?.pages[Math.min(page, doc.pages.length - 1)]
@@ -662,10 +702,10 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
     resize(current?.kind === 'Video' ? 'story' : 'portrait')
   }, [current?.id])
   useEffect(() => {
-    if (current?.custom && docs[current.id]) {
-      destination(targetOf(docs[current.id]))
-      resize(docs[current.id].format)
-      language(docs[current.id].locale)
+    if (current?.custom && sourceDoc) {
+      destination(targetOf(sourceDoc))
+      resize(sourceDoc.format)
+      language(sourceDoc.locale)
     }
   }, [current?.id, sourceDoc])
   useEffect(() => {
@@ -784,7 +824,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               <input
                 type="search"
                 aria-label="Search templates"
-                placeholder="Search by style, industry or occasion"
+                placeholder="Style, industry or occasion"
                 value={term}
                 onChange={(e) => {
                   search(e.target.value)

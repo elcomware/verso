@@ -21,4 +21,16 @@ for (let i = 0; i < 20; i++) {
     }
   })
 }
-await write('home', { browser: browserVersion, starts, p95Ms: p95(starts), idle })
+// Separate same-origin control, using the same viewport, browser and idle
+// period. Report raw values alongside Home. Do not subtract from its budget.
+const blank = await measure(async (page, browser) => {
+  const control = url + '/empty-baseline'
+  await page.route(control, (r) => r.fulfill({
+    contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>Empty</title>',
+  }))
+  await page.goto(control)
+  await waitFrames(page)
+  await sleep(60000)
+  return rss(browser)
+})
+await write('home', { browser: browserVersion, starts, p95Ms: p95(starts), idle, blank })

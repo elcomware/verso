@@ -1,3 +1,4 @@
+import { imageCache } from './imageCache'
 import type { TitleMotion } from './brandMotion'
 import { legacyMark } from './legacyMarks'
 import { mix } from './brand'
@@ -7,39 +8,43 @@ import { protectCopy } from './artGuard'
 import { compose, drawScene } from './scene'
 import { type Format, type Page, type Locale, formatInfo, accents } from './model'
 type Ctx = CanvasRenderingContext2D
-const images = new Map<string, Promise<HTMLImageElement>>()
-export function load(src: string) {
-  let img = images.get(src)
-  if (!img) {
-    const el = new Image()
-    el.src = src
-    img = el.decode().then(() => el)
-    if (images.size > 25) images.clear()
-    images.set(src, img)
-  }
-  return img
+export const { load } = imageCache()
+
+// The library can show starter cards without loading the entire artwork
+// font catalogue. Keep one shared readiness promise from the first paint.
+function loadFonts() {
+  return Promise.all([
+    ...[
+      '400 40px CormorantGaramond',
+      'italic 400 40px CormorantGaramond',
+      '400 40px Display',
+      '700 40px DM',
+      '400 40px DM',
+      '700 40px Narrow',
+      '400 40px Mono',
+      '400 40px SpaceGrotesk',
+      '400 40px Manrope',
+      '400 40px PlayfairDisplay',
+      '400 40px Fraunces',
+      '400 40px Caveat',
+    ].map((f) => document.fonts.load(f)),
+    document.fonts.load('400 40px LiberationSerif'),
+    document.fonts.load('700 40px Montserrat'),
+    document.fonts.load('400 40px Montserrat'),
+    document.fonts.load('700 40px Inter'),
+    document.fonts.load('400 40px Inter'),
+  ])
 }
-export const fonts = Promise.all([
-  ...[
-    '400 40px CormorantGaramond',
-    'italic 400 40px CormorantGaramond',
-    '400 40px Display',
-    '700 40px DM',
-    '400 40px DM',
-    '700 40px Narrow',
-    '400 40px Mono',
-    '400 40px SpaceGrotesk',
-    '400 40px Manrope',
-    '400 40px PlayfairDisplay',
-    '400 40px Fraunces',
-    '400 40px Caveat',
-  ].map((f) => document.fonts.load(f)),
-  document.fonts.load('400 40px LiberationSerif'),
-  document.fonts.load('700 40px Montserrat'),
-  document.fonts.load('400 40px Montserrat'),
-  document.fonts.load('700 40px Inter'),
-  document.fonts.load('400 40px Inter'),
-])
+let ready: ReturnType<typeof loadFonts> | undefined
+export const fonts: Pick<ReturnType<typeof loadFonts>, 'then'> = {
+  then(resolve, reject) {
+    ready ??= loadFonts().catch((error) => {
+      ready = undefined
+      throw error
+    })
+    return ready.then(resolve, reject)
+  },
+}
 function path(c: Ctx, points: number[][], color: string | CanvasGradient, weight = 0) {
   c.beginPath()
   points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))

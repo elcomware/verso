@@ -44,6 +44,7 @@ export async function rss(browser) {
   try {
     const { processInfo } = await cdp.send('SystemInfo.getProcessInfo')
     let total = 0, renderers = 0
+    let pss = 0, privateKB = 0, complete = true
     for (const { type, id } of processInfo) {
       try {
         const status = await readFile('/proc/' + id + '/status', 'utf8')
@@ -52,10 +53,29 @@ export async function rss(browser) {
         if (type === 'renderer') renderers += kb
       } catch (err) {
         if (err.code !== 'ENOENT') throw err
+        continue
+      }
+      // Some kernels disallow smaps_rollup. Never report partial totals as
+      // zeros, and leave the original VmRSS budget measurement unchanged.
+      try {
+        const rollup = await readFile('/proc/' + id + '/smaps_rollup', 'utf8')
+        const share = Number(rollup.match(/^Pss:\s+(\d+) kB/m)?.[1])
+        const clean = Number(rollup.match(/^Private_Clean:\s+(\d+) kB/m)?.[1])
+        const dirty = Number(rollup.match(/^Private_Dirty:\s+(\d+) kB/m)?.[1])
+        if (!Number.isFinite(share + clean + dirty)) complete = false
+        pss += share
+        privateKB += clean + dirty
+      } catch (err) {
+        if (!['ENOENT', 'ESRCH', 'EACCES', 'EPERM'].includes(err.code)) throw err
+        complete = false
       }
     }
     assert.ok(renderers, 'No Chromium renderer RSS measurements')
-    return { browserMB: rounded(total * 1024 / 1e6), renderersMB: rounded(renderers * 1024 / 1e6) }
+    return {
+      browserMB: rounded(total * 1024 / 1e6), renderersMB: rounded(renderers * 1024 / 1e6),
+      pssMB: complete ? rounded(pss * 1024 / 1e6) : null,
+      privateMB: complete ? rounded(privateKB * 1024 / 1e6) : null,
+    }
   } finally {
     await cdp.detach()
   }

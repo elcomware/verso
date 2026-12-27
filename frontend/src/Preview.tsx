@@ -1,7 +1,7 @@
 import { localFaces, observeFonts } from './fonts/localFonts'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { paint, pattern } from './render'
-import type { Page, Locale, Format } from './model'
+import { formatInfo, type Page, type Locale, type Format } from './model'
 export function Preview({
   p,
   format = 'portrait',
@@ -21,7 +21,6 @@ export function Preview({
   const r = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = r.current!
-    const tmp = document.createElement('canvas')
     let live = true
     delete canvas.dataset.rendered
     if (blank) {
@@ -32,7 +31,12 @@ export function Preview({
       pattern(ctx, p, 1080, 663)
       return
     }
-    paint(tmp, p, format, lang, scale)
+    // A custom 4096px design needs no larger a thumbnail than a 1350px
+    // portrait. Keep full-size previews and export dimensions untouched.
+    const [width, height] = formatInfo(format)
+    const factor = scale < 1 ? scale * Math.min(1, 1350 / Math.max(width, height)) : scale
+    const tmp = document.createElement('canvas')
+    paint(tmp, p, format, lang, factor)
       .then(() => {
         if (live) {
           canvas.width = tmp.width
@@ -42,6 +46,10 @@ export function Preview({
         }
       })
       .catch(() => {})
+      .finally(() => {
+        // Release the backing surface promptly, including superseded paints.
+        tmp.width = 0
+      })
     return () => {
       live = false
     }

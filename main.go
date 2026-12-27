@@ -19,6 +19,7 @@ import (
 	"github.com/elcomware/social-studio/internal/adapters/httpapi"
 	"github.com/elcomware/social-studio/internal/adapters/sqlite"
 	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/social-studio/internal/articles"
 	"github.com/elcomware/social-studio/internal/billing"
 	"github.com/elcomware/social-studio/internal/kit"
 	"github.com/elcomware/social-studio/internal/media"
@@ -124,6 +125,10 @@ func openStudio(dataDir string, connected bool, source plans.Source, cloud proje
 		return nil, nil, err
 	}
 	if err := packmedia.Mount(mux, repo.DB, dataDir, source); err != nil {
+		repo.DB.Close()
+		return nil, nil, err
+	}
+	if err := articles.MountPolicy(mux, repo.DB, source); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}

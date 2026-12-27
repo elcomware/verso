@@ -24,7 +24,7 @@ func Membership(id, role string, cloud bool) Workspace {
 	switch role {
 	case "owner", "editor":
 		w.Resources = append(w.Resources, "projects", "jobs")
-		add("projects.read", "projects.write", "jobs.read", "jobs.write", "jobs.comment", "jobs.cancel", "jobs.publish")
+		add("projects.read", "projects.write", "articles.write", "jobs.read", "jobs.write", "jobs.comment", "jobs.cancel", "jobs.publish")
 		if role == "owner" {
 			add("projects.delete", "jobs.approve", "channels.manage")
 		}
@@ -119,6 +119,40 @@ func ResourceAction(method, target string) string {
 		}
 		if get {
 			return "jobs.read"
+		}
+	case "articles":
+		// A public review link or jobs.read alone cannot open private drafts.
+		// Only a publisher can request a CMS payload or record a handoff.
+		if get && (len(p) == 1 || len(p) == 2 && p[1] != "") {
+			return "projects.read"
+		}
+		if len(p) < 2 || p[1] == "" || p[1] == "due" {
+			return ""
+		}
+		if len(p) == 2 {
+			switch method {
+			case "PUT":
+				return "articles.write"
+			case "DELETE":
+				return "projects.delete"
+			}
+		}
+		if len(p) == 3 {
+			if get && (p[2] == "wordpress" || p[2] == "ghost") {
+				return "jobs.publish"
+			}
+			if post {
+				switch p[2] {
+				case "submit", "reopen":
+					return "jobs.write"
+				case "approve":
+					return "jobs.approve"
+				case "cancel":
+					return "jobs.cancel"
+				case "confirm":
+					return "jobs.publish"
+				}
+			}
 		}
 	case "deliveries":
 		if get {

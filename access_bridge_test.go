@@ -149,6 +149,9 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	}
 	const brand = `{"brand":{"name":"Atelier","ink":"#113355","accent":"#124620","paper":"#ffffff","font":"Inter","logo":""},"packs":[]}`
 	desktop.call("PUT", "kits", brand, 200)
+	articlePath := "articles/editorial"
+	stale.call("GET", "articles", "", 409)
+	desktop.call("PUT", articlePath, `{"id":"editorial","revision":0,"title":"Private feature","cms":"manual","blocks":[{"id":"intro","kind":"paragraph","text":"Monday"}]}`, 200)
 	desktop.stop()
 	files, _ := filepath.Glob(filepath.Join(root, "accounts", "*", "device-session.json"))
 	if len(files) != 1 {
@@ -192,11 +195,18 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 		t.Fatal("session still on disk")
 	}
 	desktop.login("two@example.org", inbox)
+	desktop.call("GET", articlePath, "", 404)
+	if strings.Contains(desktop.call("GET", "articles", "", 200), "Private feature") {
+		t.Fatal("another organisation could read article summaries")
+	}
 	if strings.Contains(desktop.call("GET", "channels", "", 200), "studio") || strings.Contains(desktop.call("GET", "kits", "", 200), "Atelier") {
 		t.Fatal("another workspace saw owner's data")
 	}
 	desktop.call("POST", "account/logout", "{}", 200)
 	desktop.login("one@example.org", inbox)
+	if !strings.Contains(desktop.call("GET", articlePath, "", 200), "Monday") {
+		t.Fatal("article missing after account change")
+	}
 	if !strings.Contains(desktop.call("GET", "kits", "", 200), "Atelier") {
 		t.Fatal("owner's library missing")
 	}

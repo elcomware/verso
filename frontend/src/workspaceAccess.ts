@@ -10,6 +10,7 @@ export type WorkspaceAction =
   | 'channels.manage'
   | 'members.manage'
   | 'jobs.read'
+  | 'articles.write'
   | 'jobs.write'
   | 'jobs.cancel'
   | 'jobs.comment'

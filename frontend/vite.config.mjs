@@ -9,8 +9,10 @@ import { resolve } from 'node:path'
 // Ship the same editor under a separate service-worker scope. Only public,
 // build-known assets belong in Cache Storage. Project contents use IndexedDB.
 export default defineConfig(({ command, mode }) => {
-  const env = command === 'serve' ? loadEnv(mode, process.cwd(), 'STUDIO_') : process.env
-  const { disabled } = planned(env.STUDIO_DISABLED_FEATURES)
+  // Only the development server can preview a stricter selection. Packaging
+  // always uses the tracked decisions, even in a shell left over from a trial.
+  const trial = command === 'serve' ? loadEnv(mode, process.cwd(), 'STUDIO_').STUDIO_DISABLED_FEATURES : ''
+  const { disabled } = planned(trial)
   return {
     define: { __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')) },
     plugins: [

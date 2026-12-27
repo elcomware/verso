@@ -17,14 +17,16 @@ export function selection(config, trial = '') {
 export function planned(trial = '') {
   return selection(JSON.parse(readFileSync(tracked, 'utf8')), trial)
 }
+export function tagsForBuild(required, stored) {
+  if (!Array.isArray(stored?.disabled) || stored.disabled.length !== required.length ||
+      required.some((key, i) => key !== stored.disabled[i]))
+    throw Error('The Studio build selection is stale or invalid. Rebuild the frontend first.')
+  return required.map(key => 'studio_no_' + key)
+}
 export function goTags() {
   const required = planned().disabled
   if (!existsSync(embedded)) return required.map(key => 'studio_no_' + key)
   const stored = JSON.parse(readFileSync(embedded, 'utf8'))
-  if (!Array.isArray(stored?.disabled) || !stored.disabled.every(k=>modules.includes(k)) ||
-      JSON.stringify(release(stored.disabled.join(',')).disabled) !== JSON.stringify(stored.disabled) ||
-      required.some(k=>!stored.disabled.includes(k)))
-    throw Error('The Studio build selection is stale or invalid. Rebuild the frontend first.')
-  return stored.disabled.map(key => 'studio_no_' + key)
+  return tagsForBuild(required, stored)
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(goTags().join(','))

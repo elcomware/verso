@@ -30,6 +30,10 @@ case "${STUDIO_COMMERCIAL:-false}" in
   false) ;;
   *) echo "STUDIO_COMMERCIAL must be true or false." >&2; exit 2 ;;
 esac
+if [[ "$target" != prepare && ! -s frontend/dist/features.json ]]; then
+  echo "Rebuild the Studio frontend to select modules before packaging." >&2
+  exit 1
+fi
 excluded_tags=$(node packaging/release.mjs)
 if [[ -n "$excluded_tags" ]]; then
   release_tag+=",$excluded_tags"

@@ -1,6 +1,7 @@
 // Opt-in only. Use a separate checkout and rebuild the host after Vite.
-// STUDIO_DISABLED_FEATURES=google,drive,teams,plans,articles,ai,packs,planner,video npm --prefix frontend run build
-// go build -tags "server,$(node packaging/release.mjs)" -o bin/social-studio-server .
+// In that checkout only, set each root features.json value to false.
+// npm --prefix frontend run build
+// bash packaging/build-server.sh
 // bash packaging/acceptance.sh feature-gates
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'

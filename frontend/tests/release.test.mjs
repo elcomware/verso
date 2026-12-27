@@ -1,4 +1,4 @@
-import { planned, selection } from '../../packaging/release.mjs'
+import { planned, selection, tagsForBuild } from '../../packaging/release.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { modules, release } from '../src/features/release.ts'
@@ -33,4 +33,15 @@ test('versioned choices are explicit and local trials only remove features', () 
   assert.deepEqual(result.disabled, ['drive','google','packs'])
   for (const profile of [{}, null, {...all, typo:true}, {...all, ai:'false'}])
     assert.throws(() => selection(profile))
+})
+
+test('packaging rejects a stale editor after features are restored or removed', () => {
+  const all = { disabled: [] }
+  const reduced = { disabled: ['drive', 'google'] }
+  assert.deepEqual(tagsForBuild([], all), [])
+  assert.deepEqual(tagsForBuild(reduced.disabled, reduced), ['studio_no_drive', 'studio_no_google'])
+  for (const stale of [null, {}, { disabled: 'video' }, reduced, { disabled: ['oops'] }])
+    assert.throws(() => tagsForBuild([], stale), /Rebuild/)
+  assert.throws(() => tagsForBuild(reduced.disabled, all), /Rebuild/)
+  assert.throws(() => tagsForBuild(reduced.disabled, { disabled: ['drive', 'drive'] }), /Rebuild/)
 })

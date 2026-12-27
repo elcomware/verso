@@ -35,6 +35,7 @@ import {
   type DriveEntry,
   type Listing,
 } from './driveDraft'
+import type { DrivePhoto } from './drivePhotos'
 import './driveFiles.css'
 
 type Props = {
@@ -72,6 +73,9 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
   const [drafts, list] = useState<Summary[]>([])
   const [selected, select] = useState('')
   const [original, pick] = useState<File>()
+  const [photos, setPhotos] = useState<DrivePhoto[]>()
+  const selectedPhoto = photos?.find((photo) => photo.file === original)
+  const [toLibrary, setToLibrary] = useState(false)
   const [confirmed, agree] = useState(false)
   const [message, status] = useState('')
   const [error, fail] = useState('')
@@ -86,6 +90,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
   const parent = path.at(-1)
   const chosen = drafts.find((d) => d.id === selected)
   const draftWrite = canWrite && policy.can('projects.write')
+  const canImportPhoto = action === 'restore' && draftWrite && !!item && item.size <= 20 * 1024 * 1024 &&
+    ['image/jpeg', 'image/png', 'image/webp'].includes(item.mime)
   const place = parent?.name || workspace
   const text = title.trim()
   const contextChanged = t('Reopen your workspace to continue.', 'Rouvrez votre espace pour continuer.')
@@ -201,6 +207,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     name('')
     agree(false)
     pick(undefined)
+    setToLibrary(false)
+    setPhotos(undefined)
     list([])
     select('')
     fail('')
@@ -280,7 +288,22 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     ensureScope()
     const blob = data.slice(0, data.size, entry.mime)
     if (entry.mime !== draftMime) {
-      const result = await saveBlob(blob, localOriginalName(entry.name, entry.mime))
+      const localName = localOriginalName(entry.name, entry.mime)
+      if (toLibrary) {
+        if (!canImportPhoto) throw new DriveFailure(contextChanged)
+        const { importDrivePhoto } = await import('./drivePhotos')
+        const image = new File([blob], localName, { type: entry.mime })
+        const added = await importDrivePhoto(scope.current, image).catch(() => {
+          throw new DriveFailure(t(
+            'Could not save this image. Check the format and available space.',
+            'Enregistrement impossible. Vérifiez le format et l’espace disponible.',
+          ))
+        })
+        return added
+          ? t('Added to My uploads.', 'Image ajoutée à Mes imports.')
+          : t('Already in My uploads.', 'Image déjà présente dans Mes imports.')
+      }
+      const result = await saveBlob(blob, localName)
       return result === 'cancelled'
         ? t('Download cancelled.', 'Téléchargement annulé.')
         : result === 'shared'
@@ -418,7 +441,9 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     original: t('Upload original', 'Envoyer un original'),
     restore: restoreDraft
       ? t('Restore a copy', 'Restaurer une copie')
-      : t('Download original', 'Télécharger l’original'),
+      : toLibrary
+        ? t('Add to My uploads', 'Ajouter à Mes imports')
+        : t('Download original', 'Télécharger l’original'),
   }
   const visible = moving ? entries.filter((v) => v.folder) : entries
   const nav = (route: DriveEntry[]) => void run(() => browse(route))
@@ -566,8 +591,57 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                     </p>
                   </>
                 )}
+                {canImportPhoto && (
+                  <label>
+                    {t('Save image to', 'Enregistrer l’image dans')}
+                    <select
+                      value={toLibrary ? 'library' : 'device'}
+                      onChange={(e) => {
+                        setToLibrary(e.target.value === 'library')
+                        agree(false)
+                      }}
+                    >
+                      <option value="device">{t('This device', 'Cet appareil')}</option>
+                      <option value="library">{t('My uploads', 'Mes imports')} · {workspace}</option>
+                    </select>
+                  </label>
+                )}
                 {action === 'original' && (
                   <>
+                    {draftWrite && (
+                      <button type="button" onClick={() => {
+                        chooseFile()
+                        if (photos) return setPhotos(undefined)
+                        void run(async () => {
+                          const { drivePhotos } = await import('./drivePhotos')
+                          setPhotos(await drivePhotos(scope.current))
+                        })
+                      }}>
+                        {photos
+                          ? t('Choose a device file', 'Choisir un fichier sur cet appareil')
+                          : t('Choose from My uploads', 'Choisir dans Mes imports')}
+                      </button>
+                    )}
+                    {photos ? (
+                      photos.length ? (
+                        <label>
+                          {t('Workspace photo', 'Photo de cet espace')}
+                          <select
+                            value={selectedPhoto?.id || ''}
+                            onChange={(e) => chooseFile(photos.find((photo) => photo.id === e.target.value)?.file)}
+                          >
+                            <option value="">{t('Choose a photo', 'Choisir une photo')}</option>
+                            {photos.map((photo) => (
+                              <option key={photo.id} value={photo.id}>
+                                {photo.name} · {bytes(photo.file.size)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <p>{t('No uploaded JPEG, PNG or WebP originals here.', 'Aucun original JPEG, PNG ou WebP ici.')}</p>
+                      )
+                    ) : (
                     <label>
                       {t('Media on this device · 48 MiB max', 'Média de cet appareil · 48 Mio maximum')}
                       <input
@@ -576,6 +650,10 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                         onChange={(e) => chooseFile(e.target.files?.[0])}
                       />
                     </label>
+                    )}
+                    {selectedPhoto?.preview && (
+                      <img className="df-preview" src={selectedPhoto.preview} alt={selectedPhoto.name} />
+                    )}
                     {original && (
                       <small>
                         {original.name} · {bytes(original.size)}
@@ -620,7 +698,9 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                             'Create a new project in this workspace. Existing projects stay intact. Reconnect original audio and videos separately.',
                             'Créer un projet dans cet espace. Les projets existants restent intacts. Reliez les originaux audio et vidéo séparément.',
                           )
-                        : t(
+                        : toLibrary
+                          ? t('Save this image in the current workspace.', 'Enregistrer cette image dans l’espace actuel.')
+                          : t(
                             'Save a copy of this file to my device.',
                             'Enregistrer une copie sur mon appareil.',
                           )

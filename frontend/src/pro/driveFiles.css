@@ -274,3 +274,11 @@ dialog.studio-drive[open] {
     flex: auto;
   }
 }
+.studio-drive .df-preview {
+  display: block;
+  width: 100%;
+  max-height: 144px;
+  object-fit: contain;
+  background: #e8eeec;
+  border-radius: 8px;
+}

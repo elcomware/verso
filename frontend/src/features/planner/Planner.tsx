@@ -1,3 +1,5 @@
+import { queueRequest as request } from './queueRequest'
+import { queueMessage } from './queueMessages'
 import { features } from '../release'
 import { usePolicy } from '../../Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -33,7 +35,7 @@ import {
   initialRule,
   wallInZone,
 } from './socialSchedule'
-import { saveBlob, studioFetch, organisationZone } from '../../platform'
+import { saveBlob, organisationZone } from '../../platform'
 import { id as newId, type Locale } from '../../model'
 import { channelFor, type PostCaptions } from '../../postCopy'
 import { WritingCount } from '../../pro/PostCopy'
@@ -109,19 +111,6 @@ const statuses = {
   manual: 'Manual handoff',
 }
 
-function describe(error: unknown) {
-  return error instanceof Error ? error.message : 'The request did not complete.'
-}
-
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const response = await studioFetch(url, { cache: 'no-store', ...options })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(body?.error || 'The planner could not complete the request.')
-  }
-  return response.json()
-}
-
 function localTime(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
@@ -186,6 +175,7 @@ function PlannerDialog({
   const [namedReview, askApproval] = useState(false)
   const [audience, setAudience] = useState<Audience>('public')
   const fr = locale === 'fr'
+  const describe = (error: unknown) => queueMessage(error, locale)
   const [copy, setCopy] = useState(caption)
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const [postingZone, setPostingZone] = useState(() => {
@@ -539,7 +529,7 @@ function PlannerDialog({
       })
       checkQueueReceipt(
         receipt,
-        body.id ? { ...body, profileID: item.target?.id, channel: item.channel } : 'confirmed',
+        body.id ? { ...body, profileID: item.target?.id, channel: item.channel } : { id: item.id, status: 'confirmed' },
       )
       setChange(undefined)
       setNotice({
@@ -562,7 +552,7 @@ function PlannerDialog({
       const receipt = await request('/api/deliveries/' + encodeURIComponent(item.id), {
         method: 'DELETE',
       })
-      checkQueueReceipt(receipt, 'cancelled')
+      checkQueueReceipt(receipt, { id: item.id, status: 'cancelled' })
       setNotice({ text: 'Delivery cancelled.' })
     } catch (error) {
       setNotice({ error: true, text: describe(error) })

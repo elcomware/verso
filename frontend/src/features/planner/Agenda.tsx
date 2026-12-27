@@ -1,3 +1,5 @@
+import { queueRequest as read } from './queueRequest'
+import { queueMessage } from './queueMessages'
 import { features } from '../release'
 import { StyledCaption } from '../../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -32,7 +34,7 @@ import {
 } from 'lucide-react'
 import { id as newId, type Summary } from '../../model'
 import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
-import { saveBlob, studioFetch, organisationZone } from '../../platform'
+import { saveBlob, organisationZone } from '../../platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { DeliveryApproval, type Approval } from './DeliveryApproval'
 import { PlannerReview } from './PlannerReview'
@@ -264,14 +266,6 @@ function examples(today: Date, zone: string): Job[] {
   })
   return [...upcoming, ...history]
 }
-async function read<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await studioFetch(path, { cache: 'no-store', ...init })
-  if (!response.ok)
-    throw Error(
-      (await response.json().catch(() => null))?.error || 'Could not reach the publishing queue.',
-    )
-  return response.json()
-}
 function Badge({ row }: { row: Job }) {
   const kind = row.status === 'queued' ? (row.auto ? 'auto' : 'remind') : row.status
   const Icon =
@@ -448,7 +442,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         setNow(new Date())
         setError('')
       } catch (e) {
-        if (active) setError((e as Error).message)
+        if (active) setError(queueMessage(e, lang))
       } finally {
         loading = false
       }
@@ -477,7 +471,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       window.removeEventListener('studio:queuechange', reload)
       document.removeEventListener('visibilitychange', reload)
     }
-  }, [refresh])
+  }, [refresh, lang])
 
   const example = editable && queue?.length === 0 && demo && !error
   const accounts = useMemo(() => {
@@ -622,7 +616,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         return
       }
       if (action === 'cancel') {
-        checkQueueReceipt(await read(endpoint(active), { method: 'DELETE' }), 'cancelled')
+        checkQueueReceipt(await read(endpoint(active), { method: 'DELETE' }), { id: active.id, status: 'cancelled' })
       } else {
         const date = new Date(time)
         if (
@@ -651,10 +645,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           headers: { 'Content-Type': 'application/json' },
         })
         if (body.id) {
-          checkQueueReceipt(receipt, { ...body, channel: active.channel })
+          checkQueueReceipt(receipt, { ...body, profileID: active.target?.id, channel: active.channel })
           setFocus(zoned(date, zone))
           setSelected(body.id)
-        } else checkQueueReceipt(receipt, 'confirmed')
+        } else checkQueueReceipt(receipt, { id: active.id, status: 'confirmed' })
       }
       setStatus('')
       setNotice(
@@ -667,7 +661,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       setDialog('')
       setRefresh((n) => n + 1)
     } catch (e) {
-      setNotice((e as Error).message)
+      setNotice(queueMessage(e, lang))
     } finally {
       setBusy(false)
     }

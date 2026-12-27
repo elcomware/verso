@@ -1,3 +1,5 @@
+import { QueueError } from './queueMessages.ts'
+
 // Only the local publishing service can acknowledge a saved job or status.
 // Never treat an empty or unrelated response as proof of a change.
 type ExpectedJob = {
@@ -11,11 +13,13 @@ type ExpectedJob = {
   scheduledAt: string
 }
 
-export function checkQueueReceipt(result: unknown, expected: ExpectedJob | 'confirmed' | 'cancelled') {
+type ChangedJob = { id: string; status: 'confirmed' | 'cancelled' }
+
+export function checkQueueReceipt(result: unknown, expected: ExpectedJob | ChangedJob) {
   if (result && typeof result === 'object') {
     const job = result as Record<string, unknown>
-    if (typeof expected === 'string') {
-      if (job.status === expected) return
+    if ('status' in expected) {
+      if (expected.id && job.id === expected.id && job.status === expected.status) return
     } else if (
       (expected.review
         ? job.status === 'awaiting'
@@ -40,7 +44,7 @@ export function checkQueueReceipt(result: unknown, expected: ExpectedJob | 'conf
     )
       return
   }
-  throw Error('The change was not confirmed. Refresh the queue before trying again.')
+  throw new QueueError('receipt')
 }
 
 export function retryTime(item: { retryAt?: string }) {

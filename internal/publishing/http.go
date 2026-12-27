@@ -91,27 +91,42 @@ func start(q core.Queue, interval time.Duration) func() {
 	return func() { cancel(); wg.Wait() }
 }
 
+// Stable identifiers let clients translate failures without parsing English.
+type queueFailure struct {
+	status int
+	code   string
+}
+
+var queueFailures = map[error]queueFailure{
+	core.ErrAccess:   {http.StatusForbidden, "access"},
+	core.ErrGrant:    {http.StatusForbidden, "grant"},
+	core.ErrMissing:  {http.StatusNotFound, "missing"},
+	core.ErrCooldown: {http.StatusTooManyRequests, "cooldown"},
+	core.ErrConflict: {http.StatusConflict, "conflict"},
+	core.ErrPending:  {http.StatusConflict, "pending"},
+	core.ErrTarget:   {http.StatusBadRequest, "target"},
+	core.ErrSeries:   {http.StatusBadRequest, "series"},
+	core.ErrApproval: {http.StatusBadRequest, "approval"},
+	core.ErrMedia:    {http.StatusBadRequest, "media"},
+	core.ErrReview:   {http.StatusBadRequest, "review"},
+	core.ErrConsent:  {http.StatusBadRequest, "consent"},
+	core.ErrInvalid:  {http.StatusBadRequest, "invalid"},
+	core.ErrTime:     {http.StatusBadRequest, "time"},
+	core.ErrSize:     {http.StatusBadRequest, "size"},
+}
+
 func reply(w http.ResponseWriter, v any, err error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	if err != nil {
-		code := 400
-		switch err {
-		case core.ErrAccess, core.ErrGrant:
-			code = http.StatusForbidden
-		case core.ErrMissing:
-			code = 404
-		case core.ErrCooldown:
-			code = http.StatusTooManyRequests
-		case core.ErrConflict, core.ErrPending:
-			code = 409
-		case core.ErrTarget, core.ErrSeries, core.ErrApproval, core.ErrMedia, core.ErrReview, core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
-		default:
-			code = 500
+		failure, ok := queueFailures[err]
+		if !ok {
+			failure = queueFailure{http.StatusInternalServerError, "storage"}
 			err = errors.New("could not access the delivery queue")
 		}
-		w.WriteHeader(code)
-		v = map[string]string{"error": err.Error()}
+		w.WriteHeader(failure.status)
+		// Retain the legacy field for existing clients.
+		v = map[string]string{"error": err.Error(), "code": failure.code}
 	}
 	_ = json.NewEncoder(w).Encode(v)
 }
@@ -136,7 +151,7 @@ func register(mux *http.ServeMux, q core.Queue) {
 	})
 	mux.HandleFunc("DELETE /api/deliveries/{id}", func(w http.ResponseWriter, r *http.Request) {
 		err := q.Store.Cancel(r.Context(), r.PathValue("id"))
-		reply(w, map[string]string{"status": core.Cancelled}, err)
+		reply(w, map[string]string{"id": r.PathValue("id"), "status": core.Cancelled}, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/handoff", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ ID string }
@@ -154,7 +169,7 @@ func register(mux *http.ServeMux, q core.Queue) {
 			return
 		}
 		err := q.Store.ConfirmManual(r.Context(), r.PathValue("id"), q.Now().UTC())
-		reply(w, map[string]string{"status": core.Confirmed}, err)
+		reply(w, map[string]string{"id": r.PathValue("id"), "status": core.Confirmed}, err)
 	})
 	mux.HandleFunc("POST /api/deliveries/{id}/reconcile", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {

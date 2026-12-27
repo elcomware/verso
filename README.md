@@ -1,6 +1,8 @@
 # Social Studio
 
-**Android, Linux and web 1.0.0-alpha.10 · private test builds**
+**Private development after 1.0.0-alpha.10** · The previous test builds predate these changes. New distributions are on hold.
+
+[First campaign](docs/studio-quickstart.md) · [Première campagne](docs/studio-quickstart-fr.md) · [Accounts and storage](docs/workspace-storage.md) · [Local generation](docs/local-media.md) · [Media pack previews](docs/pack-download-implementation.md)
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.
 
@@ -8,7 +10,7 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 ## Try it locally
 
-This private checkpoint includes a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.10 verification](docs/alpha10-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+The previous alpha.10 checkpoint included a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.10 verification](docs/alpha10-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
 
 Choose **Platform and size** above the canvas or video preview. Pick a network, check the preview and apply it to the design. The selected platform is saved even when two networks share the same size. The same choices are available under Templates and Prepare for in guided creation. Planner handles connected accounts separately.
 
@@ -45,7 +47,11 @@ Use **Infographics → Paste list** with one step per line and a vertical bar be
 
 ## Continue on another installation
 
-For now, transfer an editable JSON file privately and import it from Home. The [private account test](docs/accounts.md#continue-a-project-on-another-device) supports opt-in sync with a configured account host. Open the design title, choose **Sync project**, review the contents and choose **Enable sync**. On the other signed-in client use **Manage account → Sync now**. Relink video sources separately. No shared host has been deployed.
+Keep a local editable JSON file and import it from Home, or sign in to the same configured account service on up to three installations. Choose the same [workspace](docs/organisations.md) on both devices. Personal projects, client workspaces and publishing queues are separate. Use **Settings → Preferences → Sync preferences** to compare saved defaults.
+
+**Personal Google Drive copies** are optional. On a configured private host, link Google in **Settings → Account** and consent to Drive separately. Owners can save a draft, organise folders and import a copy on another installation. Automatic backups require per-draft selection and a running app. See [what transfers](docs/workspace-storage.md) before enabling either sync option. Real Google consent still needs verification.
+
+**Private project sync** can update the same design in place. The [private account test](docs/accounts.md#continue-a-project-on-another-device) supports opt-in sync with a configured account host. Open the design title, choose **Sync project**, review the contents and choose **Enable sync**. On the other signed-in client use **Manage account → Sync now**. Relink video sources separately. No shared host has been deployed.
 
 ## Personalisation and licensing
 
@@ -58,6 +64,8 @@ Transfer personal palettes, logos and type settings with **Brand → Export kit*
 ## Publishing
 
 [Account setup, delivery rules and test limits](docs/publishing.md)
+
+Use [manual profiles](docs/social-profiles.md) for multiple destinations and recurring schedules. Keep real delivery disabled while testing. A Google sign-in does not authorise a social account.
 
 LinkedIn, Facebook Pages, Mastodon and Bluesky have optional single-image adapters. Supply credentials only to the Go process. The operator must opt into public posting for each connected account. Unconfigured destinations default to manual handoff, including Instagram, X, TikTok, Pinterest, Threads, WhatsApp Status and YouTube. These files can require conversion or additional preparation for the destination.
 

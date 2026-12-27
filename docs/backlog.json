@@ -675,8 +675,8 @@
       "dependencies": "EW-032, EW-034",
       "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems.",
       "status": "Review",
-      "evidence": "GTK picker cancellation, mid-render abort, cleanup, saved-project preservation and successful retry passed on Linux. A second desktop OS and broader colour and transition checks remain open.",
-      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md."
+      "evidence": "GTK picker cancellation, mid-render abort, cleanup, saved-project preservation and successful retry passed on Linux. A second desktop OS and broader colour and transition checks remain open. The browser decoder now waits for an actual first picture and samples just inside frame boundaries. A rotated source is compared to all 60 expected presentation timestamps. Cross-system performance, interruption and restart still require device evidence.",
+      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md. Repeated clip-preview runs and the 60-frame silent and captioned MP4 checks passed, including delayed decoding at time zero."
     },
     {
       "id": "EW-036",
@@ -894,8 +894,8 @@
       "dependencies": "EW-046, EW-048",
       "acceptance": "Create local-only and shared campaigns. Explain which assets will upload, estimate bytes and allow a user to cancel before transmission.",
       "status": "Done",
-      "evidence": "New and guest projects remain local. Two signed-in clients verified opt-in per design, a size estimate and an asset list. Cancelling left the server empty. Enabling sync transferred the selected design and allowed an edit back to the first device.",
-      "verification": "project_sync_test.go and frontend/tests/accounts.e2e.mjs with an isolated account service"
+      "evidence": "New and guest projects remain local. Two signed-in clients verified opt-in per design, a size estimate and an asset list. Cancelling left the server empty. Enabling sync transferred the selected design and allowed an edit back to the first device. A workspace owner can separately opt selected projects into personal Drive copies. Each installation needs consent and local selection. Automatic versions use dated folders and never replace the open draft.",
+      "verification": "project_sync_test.go and frontend/tests/accounts.e2e.mjs with an isolated account service drive-files and google-account browser fixtures, Go Drive and account bridge race checks. Real provider verification pending."
     },
     {
       "id": "EW-052",
@@ -978,8 +978,8 @@
       "dependencies": "EW-048, EW-053",
       "acceptance": "An expiring invite grants one project and selected previews. Revocation blocks further server access and original downloads remain separately controlled.",
       "status": "Done",
-      "evidence": "Two signed-in accounts shared selected pages of one synced revision. The creator controls full-size JPEG downloads page by page. The service strips metadata, checks current export permission and ends access on revocation, expiry, deletion or replacement. Private brand projects are excluded.",
-      "verification": "Go account and bridge tests, native request integration and vet. private-reviews.e2e.mjs ran two local clients in Chromium at 1366 and 360 px. Checked withheld pages, 404 after revocation, a 640 px preview, a permitted 1080 × 1350 JPEG and simulated client expiry. No real email."
+      "evidence": "Two signed-in accounts shared selected pages of one synced revision. The creator controls full-size JPEG downloads page by page. The service strips metadata, checks current export permission and ends access on revocation, expiry, deletion or replacement. Private brand projects are excluded. A current organisation reviewer can view only selected page previews before expiry. Revision, workspace or membership changes end access.",
+      "verification": "Go account and bridge tests, native request integration and vet. private-reviews.e2e.mjs ran two local clients in Chromium at 1366 and 360 px. Checked withheld pages, 404 after revocation, a 640 px preview, a permitted 1080 × 1350 JPEG and simulated client expiry. No real email. Two installation organisation and private-review browser tests, simulated accounts only."
     },
     {
       "id": "EW-058",
@@ -1034,8 +1034,8 @@
       "dependencies": "EW-027, EW-058",
       "acceptance": "Select time, caption, media and automatic or manual mode per account. Store local time, zone and UTC. Test rescheduling, cancellation and clock changes.",
       "status": "Done",
-      "evidence": "Independent media, captions and modes per destination. Verified UTC, IANA wall times, daylight saving changes, cancellation and replacement.",
-      "verification": "frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go"
+      "evidence": "Independent media, captions and modes per destination. Verified UTC, IANA wall times, daylight saving changes, cancellation and replacement. Manual profiles support multiple handles, destination-specific approval, local times and daily, weekly or monthly repetition. Each occurrence is separately approved.",
+      "verification": "frontend/tests/planner.e2e.mjs and internal/publishing/schedule_test.go social-profiles, planner and scheduling tests with isolated queues."
     },
     {
       "id": "EW-062",
@@ -1118,7 +1118,8 @@
       "dependencies": "EW-048, EW-066",
       "acceptance": "Use approved OAuth flows. Show account and granted scopes, keep credentials server-side and stop queued deliveries when authorisation is revoked.",
       "status": "Backlog",
-      "evidence": "Operator credentials are configured manually. Add scoped account connection and revocation with queued-job holds."
+      "evidence": "Manual profile management supports several handles per organisation and holds pending jobs on removal. A saved handle or Google sign-in cannot authorise publishing. Approved social OAuth connection and revocation remain open.",
+      "verification": "Manual profile and job tests only. No live social accounts."
     },
     {
       "id": "EW-068",
@@ -1130,8 +1131,9 @@
       "points": 5,
       "dependencies": "EW-024, EW-067",
       "acceptance": "Extend the single-image adapter to an approved PDF or ordered images. Validate media limits. Exercise a timed send with fixtures before a permitted trial.",
-      "status": "Backlog",
-      "evidence": "LinkedIn currently handles one image. Add ordered image sets, PDF validation and a timed fixture."
+      "status": "Review",
+      "evidence": "Ordered LinkedIn image sets now have a scheduled SQLite rehearsal with separate all-frame evidence and receipt recovery through an isolated transport. Persistent source sets, user controls, downstream authorisation and a permitted provider trial are still open. PDF delivery is separate.",
+      "verification": "TestLinkedInSet cases and full publishing tests with race detection. No live delivery."
     },
     {
       "id": "EW-069",
@@ -1172,7 +1174,8 @@
       "dependencies": "EW-066, EW-067, EW-069",
       "acceptance": "For an eligible account, validate media, wait for processing, publish on schedule and verify the remote post ID. Remove temporary upload access.",
       "status": "Backlog",
-      "evidence": "No automatic Instagram processing, scheduled carousel delivery or cleanup."
+      "evidence": "An isolated Instagram carousel rehearsal now checks ordered JPEGs, account eligibility, approval, simulated processing, expiry, temporary access cleanup and receipt verification. Persistent jobs, real private hosting, approved delivery and recovery are still outstanding.",
+      "verification": "In-memory Instagram tests and publishing race checks. No real media host, authorisation or network delivery."
     },
     {
       "id": "EW-072",
@@ -1419,8 +1422,9 @@
       "points": 3,
       "dependencies": "EW-064, EW-087",
       "acceptance": "A new team member completes the reference brief from the guide. Capture time, correction count and unresolved support issues.",
-      "status": "Backlog",
-      "evidence": "The technical handover lacks a measured onboarding trial with a marketing user."
+      "status": "Review",
+      "evidence": "English and French quickstarts include a five-page brief, manual handoff, approvals, recovery and a blank trial worksheet. A new marketing user still needs to complete an unassisted measured trial.",
+      "verification": "Automated English and French exercises produced five-page PDFs and verified reminders, approval and local queue cleanup. No human completion time or correction count recorded."
     },
     {
       "id": "EW-090",
@@ -1831,8 +1835,8 @@
       "dependencies": "EW-048, EW-106, EW-117",
       "acceptance": "Save a kit across restarts. With consent, restore it on a second device. Switch users and return to guest mode without exposing a prior kit, logo or recent list.",
       "status": "Done",
-      "evidence": "Two isolated client processes with distinct stores. Explicit kit export, preview and import, restart and prior-user privacy verified for a second account and guest.",
-      "verification": "frontend/tests/accounts.e2e.mjs"
+      "evidence": "Two isolated client processes with distinct stores. Explicit kit export, preview and import, restart and prior-user privacy verified for a second account and guest. Seven workspace preferences can be synced explicitly. Compare the local and account versions before resolving a conflict.",
+      "verification": "frontend/tests/accounts.e2e.mjs preferences browser checks across two isolated installations with membership changes and offline retry."
     },
     {
       "id": "EW-120",
@@ -1998,8 +2002,8 @@
       "dependencies": "EW-101, EW-128",
       "acceptance": "Show pack contents, allowed uses, price, ownership and refund terms. Separate built-ins, Pro features and individual purchases. Hide sales on unapproved channels.",
       "status": "Done",
-      "evidence": "Built-in packs show eligibility separately. Individual offers require complete licence, price, ownership, contents, delivery and refund disclosures and channel approval. Incomplete offers and native mobile checkout stay hidden. Used synthetic fixtures only.",
-      "verification": "internal/billing/catalog_test.go, server_test.go, frontend/tests/pack-offers.e2e.mjs and pack-store.e2e.mjs"
+      "evidence": "Built-in packs show eligibility separately. Individual offers require complete licence, price, ownership, contents, delivery and refund disclosures and channel approval. Incomplete offers and native mobile checkout stay hidden. Used synthetic fixtures only. Studio paper previews show the eight originals before selection, with storage size, licence and selective installation. Commercial distribution remains on hold.",
+      "verification": "internal/billing/catalog_test.go, server_test.go, frontend/tests/pack-offers.e2e.mjs and pack-store.e2e.mjs pack-media, pack-store, pack-offers and pack-recovery browser tests using local fixtures."
     },
     {
       "id": "EW-132",
@@ -2227,9 +2231,9 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 21,
+        "Backlog": 19,
         "Active": 0,
-        "Review": 22,
+        "Review": 24,
         "Blocked": 9,
         "Done": 83
       },
@@ -2644,14 +2648,14 @@
         "title": "Cross-device projects and media",
         "stories": "EW-055, EW-106, EW-110, EW-133",
         "status": "Review",
-        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks. Go race integration simulated Android, Linux and web through native dispatch. Tested lost acknowledgements, resume, hash failure, duplicate and conflicting pieces, consent, account isolation, deletion and offline document recovery. The accounts browser suite transferred real generated WebM and WAV bytes from a phone viewport to a separate desktop profile, checked poster and editable pages and played the result. Clip editing and MP4 inspection passed separately. See accounts.md for explicit opt-in, immutable slots and pilot limits. Interrupted the second video piece in the receiving browser and reloaded the workspace. The retry fetched fresh metadata, skipped the cached first piece and restored playback. Upload tests also resumed after a database restart with 32 MiB plus a tail. Project transfer is deferred for normal installations. The explicit private -project-sync mode still passed transfer, offline restart and playback tests. Physical device handoff, replacement of originals and full-length file stress tests remain open. Separate Chromium profiles recovered from interrupted uploads and downloads, restored two authorised audio mixes and kept a conflicting unapproved voice draft on the device without further audio requests. A private SQLite snapshot restored 129 media parts."
+        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks. Go race integration simulated Android, Linux and web through native dispatch. Tested lost acknowledgements, resume, hash failure, duplicate and conflicting pieces, consent, account isolation, deletion and offline document recovery. The accounts browser suite transferred real generated WebM and WAV bytes from a phone viewport to a separate desktop profile, checked poster and editable pages and played the result. Clip editing and MP4 inspection passed separately. See accounts.md for explicit opt-in, immutable slots and pilot limits. Interrupted the second video piece in the receiving browser and reloaded the workspace. The retry fetched fresh metadata, skipped the cached first piece and restored playback. Upload tests also resumed after a database restart with 32 MiB plus a tail. Project transfer is deferred for normal installations. The explicit private -project-sync mode still passed transfer, offline restart and playback tests. Physical device handoff, replacement of originals and full-length file stress tests remain open. Separate Chromium profiles recovered from interrupted uploads and downloads, restored two authorised audio mixes and kept a conflicting unapproved voice draft on the device without further audio requests. A private SQLite snapshot restored 129 media parts. SS3 added workspace-scoped accounts, optional Google consent, Drive folder operations, dated draft copies, My uploads photo transfer and explicit preference comparison. Private fixture tests passed. Identity and provider consent on actual devices remain open."
       },
       {
         "id": "M33",
         "title": "Screen and purchase journey review",
         "stories": "UX-11, EW-105, EW-108, EW-109, EW-110, EW-135",
         "status": "Active",
-        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. At 320 px the French account test switched languages without losing the email, reloaded the preference, handled a simulated device limit, cleared the rejected code and returned to the email form. Local-only accounts omit project sync allowances. Full screen localisation, native and provider acceptance remain open. The local review inbox and touch approval checks covered bilingual pages, MP4 captions, saved frame comments and fresh confirmation after simulated disconnection. Phone widths and landscape were browser tests. The 360 px role and offline checks verified editor and reviewer access. The native Linux keyboard and GTK export checks passed for EN and FR. The Wails phone simulation tested separate sharing requests and manual confirmation."
+        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. At 320 px the French account test switched languages without losing the email, reloaded the preference, handled a simulated device limit, cleared the rejected code and returned to the email form. Local-only accounts omit project sync allowances. Full screen localisation, native and provider acceptance remain open. The local review inbox and touch approval checks covered bilingual pages, MP4 captions, saved frame comments and fresh confirmation after simulated disconnection. Phone widths and landscape were browser tests. The 360 px role and offline checks verified editor and reviewer access. The native Linux keyboard and GTK export checks passed for EN and FR. The Wails phone simulation tested separate sharing requests and manual confirmation. SS3 exercised the account, organisation, review, Drive, media, pack, profile and video journeys and recorded a 19-page screen walkthrough. The owner has not signed off the updated build. Real purchases, providers and device checks remain on hold."
       }
     ]
   }

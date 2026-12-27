@@ -2,10 +2,14 @@
 
 ## Private source checkpoint after alpha.10
 
-**83 of 135 stories complete · 355 of 575 points.** The [board](backlog.json) records 21 backlog, 22 review, 9 blocked and 0 active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**83 of 135 stories complete · 355 of 575 points.** The [board](backlog.json) records 19 backlog, 24 review, 9 blocked and 0 active. The separate public edition sprint remains at 9 of 11. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-051, 057, 119 | [Workspace storage](workspace-storage.md) covers opt-in personal Drive copies, restricted organisation reviews and explicit preference sync. Google is simulated. |
+| EW-061, 067, 068, 071 | Manual profiles and recurring dates work locally. The [LinkedIn](linkedin-images.md) and [Instagram](instagram-rehearsal.md) image-set rehearsals are isolated. Keep authorisation and provider trials open. |
+| EW-089 | [English](studio-quickstart.md) and [French](studio-quickstart-fr.md) guides have passed automated walkthroughs. The first independent operator trial is outstanding. |
+| EW-035, 131 | Frame timestamps, delayed decoding and selective pack files have local test coverage. Real device media comparisons and independent purchase checks remain open. |
 | EW-059 | Local [kit versions](kits.md) are restricted to brand managers. Two versions, undo, restart, locks and grant enforcement passed. Hosted team distribution remains separate. |
 | EW-034, EW-035, EW-041 | [Desktop encoding](desktop-encoder.md) and [browser performance](performance.md) have repeatable measurements. Native fallback speed, four browser budgets, hardware, second OS and codec decisions remain open. |
 | EW-020, EW-125 | [Proof review](pack-review.md) now covers 192 full-size backgrounds, 112 photos in seven sizes and both six-page bilingual export sequences. Native and rights checks remain open. |

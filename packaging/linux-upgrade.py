@@ -1,6 +1,7 @@
 """Rehearse Debian updates only inside a disposable, unprivileged test root.
 
-Both package versions use the locally built application. Never register a
+By default the same build tests packaging. Supply a pair to test different
+executables without changing the local build. Never register a
 package with the machine, read a real profile, or use a release signing key.
 """
 from pathlib import Path
@@ -35,13 +36,13 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def rehearse(work, native):
+def rehearse(work, native, editors, campaigns):
     target = work / "root"
     admin = target / "var/lib/dpkg"
     admin.mkdir(parents=True)
     (admin / "status").touch()
     app = target / binary
-    reference = digest(root / "bin/social-studio")
+    references = {n: digest(editor) for n, editor in enumerate(editors, start=1)}
     key = work / "fixture.pem"
     pub = work / "fixture.pub"
     run("openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", key)
@@ -49,7 +50,7 @@ def rehearse(work, native):
     dpkg = ["dpkg", "--root=" + str(target), "--log=" + str(work / "dpkg.log"),
             "--force-not-root", "--no-triggers"]
 
-    def check(version):
+    def check(version, reference):
         actual = run("dpkg-query", "--admindir=" + str(admin), "-W", "-f=${Version}", package)
         require(actual == version and digest(app) == reference, "wrong version or executable")
 
@@ -57,15 +58,15 @@ def rehearse(work, native):
         version = "1.0.0~test." + str(number)
         deb = work / (version + ".deb")
         sig = deb.with_suffix(".sig")
-        run("bash", "packaging/linux-deb.sh", version, deb)
+        run("bash", "packaging/linux-deb.sh", version, deb, editors[number - 1])
         run("openssl", "dgst", "-sha256", "-sign", key, "-out", sig, deb)
-        return version, deb, sig
+        return version, deb, sig, references[number]
 
     def verify(deb, sig, valid=True):
         run("openssl", "dgst", "-sha256", "-verify", pub, "-signature", sig, deb, success=valid)
 
     def unpack(candidate):
-        version, deb, sig = candidate
+        version, deb, sig, reference = candidate
         verify(deb, sig)
         with tempfile.TemporaryDirectory(dir=work) as staging:
             tree = Path(staging) / "deb"
@@ -80,9 +81,11 @@ def rehearse(work, native):
             # dpkg file replacement on the same bytes with fixture ownership.
             shadow = Path(staging) / "user-owned.deb"
             run("dpkg-deb", "--build", "-Zgzip", "-z1", tree, shadow)
+            # Keep peak space bounded when the old and new editor coexist.
+            (tree / binary).unlink()
             run(*dpkg, "--unpack", shadow)
-        check(version)
-        print("Verified and unpacked", version, flush=True)
+        check(version, reference)
+        print("Verified and unpacked", version, reference, flush=True)
 
     first, next_build = build(1), build(2)
     unpack(first)
@@ -103,13 +106,13 @@ def rehearse(work, native):
     cases = []
     if native:
         gui = runpy.run_path(str(root / "packaging/linux-journey.py"))
-        require(os.environ.get("STUDIO_TEST_X11") == "isolated" and not gui["search"]("[Ss]ocial|[Ss]tudio"),
+        require(os.environ.get("STUDIO_TEST_X11") == "isolated" and not gui["search"](gui["APP_WINDOW"]),
                 "Use a disposable X11 display with a window manager")
         width, height = map(int, gui["x"]("getdisplaygeometry").split())
         require(width >= 1760 and height >= 1130,
                 "Use a 1760x1130 or larger display")
         for n, titles in enumerate([("Meet the team", "Notre collectif"), ("Open day", "Portes ouvertes"),
-                                    ("Read together", "Lire ensemble")]):
+                                    ("Read together", "Lire ensemble")][:campaigns]):
             folder = target / "home" / f"trial-{n}"
             folder.mkdir()
             proofs = work / f"proofs-{n}"
@@ -117,7 +120,11 @@ def rehearse(work, native):
             studio = gui["Studio"](app, folder, proofs)
             try:
                 gui["journey"](studio, *titles)
-                cases.append((studio, gui["project"](studio.db)))
+                expected = gui["project"](studio.db)
+                require(expected and expected[0] > 0 and expected[1] and expected[2],
+                        "a saved bilingual project is required")
+                cases.append((studio, expected))
+                print("Saved campaign", n + 1, expected, flush=True)
             finally:
                 studio.stop()
 
@@ -127,6 +134,8 @@ def rehearse(work, native):
             try:
                 require(studio.start() == expected, "saved campaign changed across package versions")
                 studio.close()
+                require(gui["project"](studio.db) == expected, "campaign changed on close")
+                print("Reopened campaign", expected, flush=True)
             finally:
                 studio.stop()
 
@@ -134,7 +143,7 @@ def rehearse(work, native):
     damaged.write_bytes(next_build[1].read_bytes()[:8192])
     verify(damaged, next_build[2], False)
     run("dpkg-deb", "--extract", damaged, work / "quarantine", success=False)
-    check(first[0])
+    check(first[0], first[3])
     retained()
     print("Interrupted update rejected. Previous package and data intact.", flush=True)
     unpack(next_build)
@@ -152,10 +161,21 @@ def rehearse(work, native):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--native", action="store_true", help="run three GTK campaigns on an isolated display")
+    parser.add_argument("--native", action="store_true", help="run GTK campaigns on an isolated display")
+    parser.add_argument("--from-binary", type=Path, help="previous Linux desktop executable")
+    parser.add_argument("--to-binary", type=Path, help="new Linux desktop executable")
+    parser.add_argument("--campaigns", type=int, choices=(1, 2, 3), default=3,
+                        help="number of independent native test profiles (default 3)")
     options = parser.parse_args()
+    editors = (root / "bin/social-studio",) * 2
+    if options.from_binary or options.to_binary:
+        if not (options.from_binary and options.to_binary):
+            parser.error("Pass both --from-binary and --to-binary, or neither")
+        editors = tuple(path.resolve(strict=True) for path in (options.from_binary, options.to_binary))
+        if digest(editors[0]) == digest(editors[1]):
+            parser.error("The paired executable test requires different builds")
     if os.geteuid() == 0:
         parser.error("Use an ordinary, unprivileged test user")
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="studio-deb-") as folder:
-        rehearse(Path(folder), options.native)
+        rehearse(Path(folder), options.native, editors, options.campaigns)

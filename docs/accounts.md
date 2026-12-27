@@ -4,15 +4,15 @@ On an installed desktop or phone without an account server, choose guest access 
 
 ## Shared account service
 
-The rest of this guide covers the private account host with email verification. This host manages team memberships, subscription checks and device slots. A standalone local profile cannot enforce a central device limit or confer these permissions.
+Choose **Sign in with Google** on each installation using the same private account host. The host manages team memberships, subscription checks and signed-in device slots. A standalone Google profile keeps local work separate and cannot grant shared access.
 
-For a personal subscription, use the same billing email on each installation. The first successful code verification creates the Studio account. Sign in again on each new installation using its own code. Link a verified annual key once from an eligible desktop or web client. Other signed-in installations restore the verified plan and independent annual packs at sign-in or refresh. The [annual pilot](freemius-adapter.md) still requires paid sandbox validation.
+The first eligible Google login creates the account. Link a verified annual licence once from an eligible direct desktop or web client. The billing address must match the verified owner. Other signed-in installations restore the plan and separately purchased annual packs at sign-in or refresh. The [annual pilot](freemius-adapter.md) still needs a provider sandbox purchase.
 
 ## One person, three signed-in installations
 
 The Go account service defaults to three concurrent installation sessions per verified account. This applies to accounts signed in through that service. The host operator can change it with `-devices`. Each separate installation profile or private web preview process uses one slot. Reopening an installed client reuses its saved session. Multiple tabs in the same preview share one session. This is a Studio account limit. It does not configure Freemius activation quotas, identify physical hardware, or license multiple people.
 
-Account shows the number of occupied slots. A fourth sign-in consumes the verification code and returns a device limit message. Sign out on an existing device or use **Sign out other devices** from a remaining signed-in device and confirm. Request a fresh code on the replacement device. Server revocation invalidates the old sessions. Disconnected installations learn of the change at their next check. Local files remain in each installation's account profile. If sign-out cannot reach the service, the slot remains occupied until remote release or expiry. Lowering a limit blocks new sign-ins until usage drops below the new limit. Existing sessions expire after 30 days.
+Account shows the number of occupied slots. A fourth sign-in reports the device limit. Sign out on an existing device or use **Sign out other devices** from a remaining signed-in device and confirm. Start a new Google sign-in on the replacement device. Server revocation invalidates the old sessions. Disconnected installations learn of the change at their next check. Local files remain in each installation's account profile. If sign-out cannot reach the service, the slot remains occupied until remote release or expiry. Lowering a limit blocks new sign-ins until usage drops below the new limit. Existing sessions expire after 30 days.
 
 ## Licence service and project storage
 
@@ -22,9 +22,9 @@ The default account host handles identity, device sessions, policy, purchases an
 
 The account host requires the explicit `-project-sync` flag for this section. Individual projects still require consent. Use a disposable local host for these tests. Disabling the flag preserves existing test data and stops access through the project routes.
 
-The private alpha has no deployed account service. For a test on one Linux machine, run `./try-shared-account --desktop` from the extracted package or follow the instructions below. Separate physical devices require the same reachable HTTPS account host and email delivery. A phone cannot use the computer's loopback address.
+The private alpha has no deployed account service. The local web test uses an isolated host on one computer. Physical devices each need a reachable private HTTPS service for shared spaces. A phone cannot use the computer’s loopback address.
 
-1. In **Settings → Account**, use **Connect account server** if your operator supplied a private server. Sign in with the same email on both installations. Each needs its own code.
+1. In **Settings → Account**, choose **Connect account server** if your operator supplied a private host. Choose **Sign in with Google** on each installation and use the same Google account.
 2. Open a project in the signed-in profile. Tap its title and choose **Sync project**. Check the account, estimated size and contents. Closing the dialog keeps a local project local. Choose **Enable sync** to upload this project and its future saved changes.
 3. On the second device choose **Settings → Account → Manage account → Sync now**. Open the design in **Projects**. Save a change and repeat **Sync now** on the first device.
 4. If a save is pending, reconnect and use **Retry sync**. If two devices edited the same revision, open **Sync project → Compare versions** before using the account-wide **Sync now** action. The latter still keeps both drafts automatically. **Pause on this device** leaves the stored account copy in place.
@@ -63,7 +63,7 @@ Keep local editing independent of the network. The existing Go account service a
 
 Direct peer transfer is a possible optimisation for large files when both devices are online. [WebRTC](https://webrtc.org/getting-started/peer-connections) needs a way to exchange connection information and [some networks need a TURN relay](https://webrtc.org/getting-started/turn-server). Keep account verification, device revocation, permissions, revision checks and purchase reconciliation independent of the transfer method. For a shared space, each collaborator should sign in separately. A project invitation must identify the scope, role, expiration and original-download permission. Review and editing permissions need their own server checks. Revoking future access cannot recall a file already exported. Shared editing and peer transfers remain proposals.
 
-A potential private test setup, subject to available resources and authorisation, is one existing OCI instance with the account service on loopback and a [private Cloudflare Tunnel route](https://developers.cloudflare.com/tunnel/concepts/) for enrolled devices. Use trusted HTTPS, authenticated email delivery and independent backups. Never proxy the development outbox, the single-workspace browser preview or a development server. There is no deployment in this checkpoint.
+One option for a future private test is an existing OCI instance behind a [private Cloudflare Tunnel route](https://developers.cloudflare.com/tunnel/concepts/) for enrolled devices. Use a registered Google callback, trusted HTTPS and independent backups. Keep development hosts and local client previews on loopback. No service has been deployed.
 
 - [OCI Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) lists 2 Arm OCPUs, 12 GB RAM and 200 GB total block storage including boot disks. Deduct other projects, boot disks, logs, database overhead, temporary space and backup needs first. Idle compute may be reclaimed. Verify restores before relying on it.
 - [Cloudflare Zero Trust](https://www.cloudflare.com/plans/) lists 50 free seats for a small private team. Customer accounts belong to Studio. The private access layer would be for the pilot.
@@ -71,32 +71,16 @@ A potential private test setup, subject to available resources and authorisation
 
 ## Try it locally
 
-Use a Unix development machine and a shell without SMTP or Freemius variables. Start from the repository root.
+For a local Google trial, follow [the private web instructions](google-account.md). If you already have the matching development executables, `./try-shared-account /private/google-web.json` opens the test service and two separate local clients. Append `--desktop` to start the installed client as well. Keep the Google Web client download outside the checkout with mode 0600. Only use test accounts and disposable work.
 
-```sh
-demo=$(mktemp -d)
-printf 'Private test directory %s\n' "$demo"
-STUDIO_ACCOUNTS_DEV_OUTBOX="$demo/outbox" go run ./cmd/accounts -data "$demo/db"
-```
-
-The command above starts the licensing service. To test the optional transfer feature, append `-project-sync` before starting the test host.
-
-In another shell, after the normal frontend build, run a preview with its own data directory.
-
-```sh
-STUDIO_ACCOUNT_URL=http://127.0.0.1:7892 go run -tags server . -data "$(mktemp -d)" -port 7891
-```
-
-Open http://127.0.0.1:7891 and request a code for a test address. Read the newest `pending-*.json` in the private outbox. Enter the eight digits including leading zeroes. Run another preview on port 7893 with a fresh directory to check that a new code restores the same account. Without a configured provider the tier is Free. Delete temporary test directories after stopping the processes.
-
-The test outbox stores plaintext test codes. It requires sandbox mode, a private directory and no SMTP settings. Never proxy or use it with real users. The account host listens only on a loopback IP. Commercial clients require HTTPS.
+For offline testing, build the editor and run `bash packaging/acceptance.sh accounts organisations private-reviews preferences`. The suites compile the test host with `go test -c` and substitute local identities under reserved example domains. Production executables do not include that provider.
 
 ## Operate a shared host
 
 1. Build with `CGO_ENABLED=0 go build -o studio-accounts ./cmd/accounts`. Use one unprivileged Linux service with `studio-accounts -listen 127.0.0.1:7892 -data /var/lib/studio-accounts`. Use a private directory with permissions 0700 outside any web root. Back up SQLite consistently including its WAL.
-2. Configure implicit TLS SMTP with `STUDIO_ACCOUNTS_SMTP_ADDR` such as `mail.example.org:465`, `STUDIO_ACCOUNTS_SMTP_FROM` as a plain address, `STUDIO_ACCOUNTS_SMTP_USER` and `STUDIO_ACCOUNTS_SMTP_PASSWORD`. Remove the outbox setting. The SMTP relay must accept PLAIN authentication over TLS.
+2. Configure the [Google Web client](google-account.md#private-host-configuration) on the service. Use its exact registered HTTPS callback. Keep the client secret on this host.
 3. Configure the provider below. Keep credentials only on the account host. Use separate databases, origins and tokens for testing and production.
-4. Terminate HTTPS at a reverse proxy and forward only the account API to localhost. Apply per-IP and per-route request limits at ingress, particularly on code requests, verification and key linking. Disable caching, request-body capture, authorization logging and outbound URL logging. Provider lookup sends the key as an HTTPS search parameter.
+4. Terminate HTTPS at a reverse proxy and forward only the account API to localhost. Apply per-IP and per-route request limits at ingress, particularly on Google callbacks, sign-in attempts and key linking. Disable caching, request-body capture, authorization logging and outbound URL logging. Provider lookup sends the key as an HTTPS search parameter.
 5. Configure each client with the same public origin using `STUDIO_ACCOUNT_URL` or the native build setting `-ldflags "-X main.accountURL=https://accounts.example.org"`. Only the public origin belongs in the client. The Go bridge handles sessions. Browser requests with an Origin header are rejected by the account host.
 
 ## Link plans
@@ -118,12 +102,12 @@ The host uses [licence search](https://freemius.com/help/api/licenses/list/) to 
 
 ## Go client contract
 
-All POSTs require JSON objects of at most 4096 bytes. Send a bearer session on all routes below except the two sign-in routes. All successful responses return 200.
+Use JSON objects up to 4096 bytes for these POSTs. Sign-in starts without a bearer session. The authenticated actions below require a valid session. See the [Google contract](google-account.md) for link and Drive consent.
 
 | Route | Input | Result |
 | --- | --- | --- |
-| POST /v1/auth/request | email | sent |
-| POST /v1/auth/verify | email, code, device | account status and one-time token delivery |
+| POST /v1/google/start | mode set to login, device | Google consent URL and private request ID |
+| POST /v1/google/finish | requestId, Google callback confirmation | account status and session token |
 | GET /v1/me | — | refreshed account status |
 | POST /v1/logout | empty object | ok |
 | POST /v1/logout-others | empty object | ok |
@@ -132,11 +116,11 @@ All POSTs require JSON objects of at most 4096 bytes. Send a bearer session on a
 
 Status includes `devicesUsed`, `deviceLimit`, `projectSync`, `accountId`, `email`, `sessionExpiresAt`, `tier`, `configured`, `sandbox`, `activated` and optional `expiresAt`, `checkout` or `error`. Only the verified tier controls access. Responses use 400 for malformed input, 401 for failed proof or expired sessions, 409 for conflicting links, 422 for ineligible purchases, 423 for a full device allowance, 429 for throttling and 503 for unavailable dependencies.
 
-Codes are single-use, expire after ten minutes and allow five attempts. Outstanding codes have a 45-second resend delay. The host limits issuance to 100 per minute. Pending code digests and limits are in memory, so run one instance. Restarting invalidates pending codes. Persistent data includes the normalized email, account ID, session digests, device labels, session expiries and licence links. Sessions expire after 30 days. Expired session rows are removed on later sign-ins.
+Use the Google callback in the initiating Studio window. It expires after five minutes. The service keeps pending requests in memory. Restarting cancels them. Persistent account data includes the Google subject, billing email, account ID, session digests, device labels, session expiries and verified licence links. Sessions expire after 30 days.
 
 ## Verification before release
 
-Run `go test -race ./internal/accounts ./cmd/accounts` for simulated device sessions, mailbox proof, provider reconciliation, licence isolation, checkout gating and outbox handling. Tests substitute a local HTTP transport for Freemius. No live charges or emails are sent. Before rollout, validate SMTP delivery and sandbox purchase, restore, expiration, revocation and renewal using real devices. Confirm privacy and data retention procedures, provider rate limits and store purchase rules before public distribution.
+Run `go test -race ./internal/accounts ./cmd/accounts` for simulated Google sessions, device limits, provider reconciliation, licence isolation and checkout gating. Before rollout verify registered Google clients, real devices, a sandbox purchase, restoration, expiry, revocation and renewal. Confirm privacy, retention, provider limits and store purchase rules before distribution.
 
 ### Temporary preview storage
 

@@ -4,7 +4,7 @@ Studio can run without an Elcomware service on an installed device. The browser 
 
 ## Installed desktop and mobile
 
-1. Choose **Continue on this device as a guest** for local work, or **Sign in with Google** in a build with a configured native client. No email code or Elcomware server is required for the installed flow. Use the system browser or account chooser. Return to Studio after Google confirms the account.
+1. Choose **Continue on this device as a guest** for local work, or **Sign in with Google** in a build with a configured native client. The installed flow works without an Elcomware server. Use the system browser or account chooser. Return to Studio after Google confirms the account.
 2. The installation remembers the selected profile in SQLite. It can reopen local work offline. Initial sign-in, switching to another Google account and Drive access require a connection. Sign out before sharing a device. Guest work and each Google profile have separate storage. Signing out leaves local drafts in place.
 3. On each installation where you want transfers, choose **Settings → Account → Connect Google Drive** with the same Google account. Drive authorisation is held in memory. Reconnect after restarting the app or when access expires. **Disconnect Drive** ends access on this installation and leaves the copies in Drive.
 4. Follow [Sync now and backups](workspace-storage.md#drive-and-unfinished-work) to transfer selected drafts between installed profiles. The local profile is Free and creates no shared membership, device slot or subscription.
@@ -27,7 +27,7 @@ On 27 December 2026 the [Social Studio project](https://console.cloud.google.com
 
 Use Linux with Go 1.26 and Node.js 24. Keep `google` and `teams` enabled for this trial. Enable `drive` to test transfers. The registered callback is exactly `http://127.0.0.1:7892/v1/google/callback`. Keep ports 7891 and 7892 free on this machine. Do not expose or proxy either service.
 
-1. Save the **Social Studio Web Local Testing** JSON from Google Cloud. Check Downloads for a filename containing the client ID prefix `303048693838-1islohgl10ur0q5o08upudh972pgbukq`. Move the original to a private folder outside the checkout, for example `$HOME/private/google-web.json`. Keep secrets, downloaded JSON, sign-in codes and passwords out of chat, Git, client builds and shared folders.
+1. Save the **Social Studio Web Local Testing** JSON from Google Cloud. Check Downloads for a filename containing the client ID prefix `303048693838-1islohgl10ur0q5o08upudh972pgbukq`. Move the original to a private folder outside the checkout, for example `$HOME/private/google-web.json`. Keep secrets, downloaded JSON, Google confirmations and passwords out of chat, Git, client builds and shared folders.
 2. Use a regular file you own. The launcher rejects symbolic links, files in the checkout and permissions other than 0600. The account service validates the Web credentials and callback. Run these commands from the repository root.
 
    ```sh
@@ -40,13 +40,13 @@ Use Linux with Go 1.26 and Node.js 24. Keep `google` and `teams` enabled for thi
 4. If testing Drive, connect it separately and use a disposable draft. This step requests real access. Press Ctrl+C to stop both processes and delete temporary service data. Close the private window. Copies sent to Drive remain there until you remove them. Each trial creates a fresh account database. The personal space in this Google-only trial uses the same Drive folder identity as an installed personal profile signed in with the same Google account. Existing personal copies may be visible, including files from an earlier trial. Local device databases stay separate. This behaviour still needs live verification across Google clients.
 5. For a local rehearsal without credentials, run `npm --prefix frontend run build` then `bash packaging/test-google-web-smoke.sh`. This checks the launcher with a fixture. Real Google login, consent, device return and transfers across physical devices remain unverified.
 
-## Shared private account host with email enabled
+## Shared private account host
 
-This separate service starts with Google disabled. Its email sign-in and device limits apply when the service is configured. The local Web testing client is reserved for the loopback trial.
+The shared host needs its own registered Web client. New users can sign in with Google or continue as guests. Google sign-in does not grant access to Drive, team spaces or purchases by itself. The isolated local browser trial disables paid access.
 
 1. Start sign-in in Studio. Use your system browser to choose the Google account and check which action you are approving.
 2. Enter the eight-digit completion code only in the Studio window that started the request. The code is valid for five minutes and cannot be reused. If you did not start the request, close the page.
-3. An existing Studio billing email requires email sign-in first. Then link the matching verified Google address while signed in. A new third-party email without a Google-hosted domain also needs independent mailbox verification first. A new Google-hosted address can create a Studio account. Google sign-ins thereafter resolve the stored Google subject, even after a Google email change. This does not change the Studio billing address.
+3. New accounts require a verified Google-managed address. A signed-in legacy user can explicitly link the matching Google identity. If the old session is unavailable, contact support. An address match alone cannot claim a prior account. Later sign-ins follow the stable Google identity even if the address changes. The original billing address is preserved.
 4. Approve Drive separately with the same Google identity on each installation. The account host requests per-file access only. Each installation must reconnect after its credential expires or the service restarts. Disconnect removes that installation's in-memory grant. Sign-out removes the session and its in-memory grant. Remove the app at Google to revoke consent with the provider.
 
 ## Private host configuration

@@ -7,7 +7,7 @@ Practise in an installed Studio workspace or a private Studio server preview. Th
 ## Choose where to work
 
 - **On this device** — Choose **Continue on this device as a guest** if offered. Guest projects stay separate when you sign in. In a private web preview, projects live on the Studio host.
-- **With a Studio account** — On a configured host, enter your own email, choose **Send sign-in code**, enter the eight digits and choose **Sign in**. First verification creates your account. Use the same email and a fresh code on each installation. The default limit is three signed-in installations.
+- **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Studio. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
 - **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Create a separate space for each client.
 
 ## Set up the editor

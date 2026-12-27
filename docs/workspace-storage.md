@@ -6,7 +6,7 @@ An installed app without an account server can keep guest work and [Google profi
 
 On a shared account host, a manager signs in to one Studio account. Each organisation is a space with a separate membership list, language and publishing time zone. Personal work stays in the original profile. XYZ and 123 can have identically named drafts and different handles for the same network. The switcher saves the open design, verifies membership and switches both the local database and browser storage namespace. A stale tab must reload. A workspace name is a label. Membership and folder ownership use immutable IDs.
 
-For shared spaces, use the same private account host on every installation. On a host with email enabled, use a separate code for each installation. Email verification creates or resumes the account. [Google sign-in](google-account.md) is optional and requires a registered client. First-time Google sign-in creates a new profile only for a verified Google-hosted address. An existing account first verifies its email and links the matching Google identity in Settings. Linked sign-ins use the provider subject. The default limit is three active installation sessions total across all spaces.
+For shared spaces, choose the same private host and Google account on each installation. The [Google sign-in guide](google-account.md) covers first use, linking and recovery. The default shared limit is three installation sessions in total across all spaces.
 
 | Information | Default location | How a second device receives it |
 | --- | --- | --- |

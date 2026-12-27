@@ -7,7 +7,7 @@ Utilisez Studio installé ou un serveur privé de test. L’éditeur hors ligne 
 ## Choisir son espace
 
 - **Sur cet appareil** — Choisissez **Continuer en tant qu’invité** si ce choix apparaît. Les projets invités restent séparés du compte. Dans la version web privée, le serveur Studio conserve les projets.
-- **Avec un compte Studio** — Sur un serveur configuré, saisissez votre adresse, choisissez **Envoyer le code**, entrez les huit chiffres puis **Se connecter**. La première vérification crée le compte. Utilisez la même adresse et un nouveau code par installation. Par défaut, trois installations peuvent rester connectées.
+- **Avec un compte Studio** — Choisissez **Se connecter avec Google**. Suivez les instructions de Google et revenez dans Studio. Sur un serveur partagé, saisissez la confirmation affichée dans le navigateur uniquement dans la fenêtre de départ. Utilisez le même compte Google sur chaque appareil. L’accès à Drive reste facultatif.
 - **Pour un client** — Ouvrez **Changer d’espace → Créer une organisation**. Indiquez le nom, la langue et le fuseau horaire, puis **Créer et ouvrir**. Vérifiez l’espace avant chaque import ou planification. Le propriétaire peut choisir **Membres et paramètres → Inviter** pour un compte Studio existant. La personne choisit **Accepter** dans **Espaces de travail**. Créez un espace par client.
 
 ## Régler l’éditeur

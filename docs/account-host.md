@@ -1,10 +1,10 @@
 # Connecting a Studio installation to shared accounts
 
-Sign in on each device with the same email. Each device gets its own revocable session. The account service owns the link to the subscription. Once linked from a direct desktop or web build, the plan is available to the other devices at their next check. Signing out ends the session on this installation. Unlinking changes access on **all** devices and does not cancel billing.
+Sign in on each device with the same Google account. Each device gets its own revocable session. The account service owns the link to the subscription. Once linked from a direct desktop or web build, the plan is available to the other devices at their next check. Signing out ends the session on this installation. Unlinking changes access on **all** devices and does not cancel billing.
 
 ## Client configuration
 
-Use one HTTPS service origin for all installations. Omit the `/v1` suffix. The Studio process reads `STUDIO_ACCOUNT_URL` at startup and falls back to the Go linker variable `main.accountURL`. Only the public URL belongs in a distributed build. Keep mail passwords, the Freemius API token and social channel credentials out of application bundles.
+Use one HTTPS service origin for all installations. Omit the `/v1` suffix. The Studio process reads `STUDIO_ACCOUNT_URL` at startup and falls back to the Go linker variable `main.accountURL`. Only the public URL belongs in a distributed build. Keep Google client secrets, the Freemius API token and social channel credentials out of application bundles.
 
 Start the local browser editor against an account service on the same development machine.
 
@@ -47,8 +47,8 @@ Begin with `GET /api/billing`. Save its non-secret `X-Studio-Workspace` response
 
 | Endpoint | JSON fields | Action |
 | --- | --- | --- |
-| POST /api/account/request | email | Send a one-time code |
-| POST /api/account/verify | email, code | Open this account's local profile |
+| POST /api/account/google/start | mode set to login | Begin Google sign-in and keep the request ID in the bridge |
+| POST /api/account/google/finish | Google confirmation code | Open the verified account’s local profile |
 | POST /api/account/logout | empty object | End this device's session |
 | POST /api/billing/activate | key | Link an eligible subscription to the signed-in account |
 | POST /api/billing/deactivate | empty object | Unlink it across all devices |

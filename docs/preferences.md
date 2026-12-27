@@ -12,4 +12,4 @@ The installation proxies authenticated GET and PUT requests at `/api/account/pre
 
 A new workspace returns `{"revision":0}`. A write supplies the previous revision and all seven fields. A single SQLite statement creates or updates one account and workspace row. A stale revision returns HTTP 409 with the latest record. Each installation keeps the last confirmed revision in the local workspace namespace. It does not queue writes during an outage.
 
-Run `go test -race ./internal/preferences ./internal/accounts ./internal/accountbridge`. After building the frontend, run `node frontend/tests/preferences.e2e.mjs`. This browser test uses two temporary installations, a local account host with project sync disabled, a development mailbox and a simulated network interruption.
+Run `go test -race ./internal/preferences ./internal/accounts ./internal/accountbridge`. After building the frontend, run `node frontend/tests/preferences.e2e.mjs`. This browser test uses two temporary installations, a local account host with project sync disabled, a simulated Google identity and a simulated network interruption.

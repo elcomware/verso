@@ -1,3 +1,6 @@
+import type { Locale } from '../../model'
+import { agendaMessages, type AgendaText } from './agendaMessages'
+import { QueueError, queueMessage } from './queueMessages'
 import { identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { useEffect, useRef, useState } from 'react'
 import { SearchCheck } from 'lucide-react'
@@ -22,32 +25,33 @@ type Delivery = {
 }
 
 type Props = {
+  lang?: Locale
   item: Delivery
   channels: SocialNetwork[]
   onRefresh: (matched: boolean) => void
 }
 
-function providerField(item: Delivery) {
+function providerField(item: Delivery, t: AgendaText) {
   switch (item.channel) {
     case 'linkedin':
       return {
-        label: 'LinkedIn post URN',
+        label: t('linkedin'),
         example: 'urn:li:share:123456',
         format: /^urn:li:(share|ugcPost):[0-9]{1,40}$/,
       }
     case 'bluesky':
       return {
-        label: 'Bluesky record URI',
+        label: t('bluesky'),
         example: 'at://did:plc:abc/app.bsky.feed.post/123',
         format: /^at:\/\/did:[a-z0-9]+:[A-Za-z0-9._:%-]+\/app\.bsky\.feed\.post\/[a-zA-Z0-9_~:-]{1,128}$/,
       }
     case 'mastodon':
-      return { label: 'Mastodon status ID', example: '1234567890', format: /^[0-9]{1,40}$/ }
+      return { label: t('mastodon'), example: '1234567890', format: /^[0-9]{1,40}$/ }
     case 'facebook': {
       const page = /^Page ([1-9][0-9]{0,29})$/.exec(item.account || '')?.[1]
       if (!page || !item.caption.trim()) return
       return {
-        label: 'Facebook Page post ID',
+        label: t('facebook'),
         example: page + '_123456',
         format: new RegExp('^' + page + '_[1-9][0-9]{0,29}$'),
       }
@@ -55,14 +59,15 @@ function providerField(item: Delivery) {
   }
 }
 
-const mediaError = 'The approved image could not be loaded. Close this check and try again.'
-const unconfirmed = 'Could not confirm the receipt. Check the queue before continuing.'
-
 function ReceiptCheck({
   item,
   field,
+  lang,
   onRefresh,
-}: Pick<Props, 'item' | 'onRefresh'> & { field: NonNullable<ReturnType<typeof providerField>> }) {
+}: Pick<Props, 'item' | 'onRefresh'> & { lang: Locale; field: NonNullable<ReturnType<typeof providerField>> }) {
+  const { t } = agendaMessages(lang)
+  const mediaError = t('mediaError')
+  const unconfirmed = t('unconfirmed')
   const [image, setImage] = useState('')
   const [ready, setReady] = useState(false)
   const [candidate, setCandidate] = useState('')
@@ -89,7 +94,7 @@ function ReceiptCheck({
     return () => {
       current = false
     }
-  }, [path])
+  }, [path, mediaError])
 
   async function check() {
     if (pending.current || !valid || !ready || !reviewed || retryTime(item) > Date.now()) return
@@ -107,10 +112,10 @@ function ReceiptCheck({
       matched = response.ok && data?.status === 'published' && data.receipt === receipt && !data.error
       // Only a refreshed queue can show a verified publication. Never modify
       // the delivery, publish again or retry a check based on this response.
-      if (matched) setMessage('Refreshing the saved receipt…')
+      if (matched) setMessage(t('refreshing'))
       else if (response.ok && data?.status === 'unknown')
-        setMessage('The provider could not confirm this post. It remains on hold.')
-      else if (!response.ok && typeof data?.error === 'string' && data.error) setMessage(data.error)
+        setMessage(t('notFound'))
+      else if (!response.ok && data?.code) setMessage(queueMessage(new QueueError(data.code), lang))
       else setMessage(unconfirmed)
     } catch {
       setMessage(unconfirmed)
@@ -125,13 +130,12 @@ function ReceiptCheck({
   return (
     <div className="pr-fields">
       <span>
-        Find the post on <strong>{item.account}</strong> and compare it with the approved image. This check
-        will never publish a post.
+        {t('findPost')} <strong>{item.account}</strong> {t('compare')}
       </span>
       {image && (
         <img
           src={image}
-          alt="Approved image for comparison"
+          alt={t('comparison')}
           onLoad={() => setReady(true)}
           onError={() => {
             setReady(false)
@@ -139,7 +143,7 @@ function ReceiptCheck({
           }}
         />
       )}
-      {!ready && !message && <span role="status">Loading the approved image…</span>}
+      {!ready && !message && <span role="status">{t('loadingImage')}</span>}
       <label>
         {field.label}
         <input
@@ -162,7 +166,7 @@ function ReceiptCheck({
       </label>
       {candidate && !valid && (
         <span className="pr-help" role="status">
-          Use this format · {field.example}
+          {t('useFormat')} · {field.example}
         </span>
       )}
       <label className="pr-confirm">
@@ -172,7 +176,7 @@ function ReceiptCheck({
           disabled={!ready || !valid || busy}
           onChange={(event) => setReviewed(event.target.checked)}
         />
-        <span>I matched the image with this post on {item.account}.</span>
+        <span>{t('match')} {item.account}.</span>
       </label>
       {message && (
         <span role="status" className="pr-help">
@@ -185,14 +189,14 @@ function ReceiptCheck({
         onClick={check}
         disabled={!ready || !valid || !reviewed || busy}
       >
-        {busy ? 'Checking…' : 'Verify receipt'}
+        {busy ? t('checking') : t('verify')}
       </button>
     </div>
   )
 }
 
-function ManualHandoff({ item, onRefresh }: Pick<Props, 'item' | 'onRefresh'>) {
-  const { fr, enabled } = usePolicy()
+function ManualHandoff({ item, onRefresh, t }: Pick<Props, 'item' | 'onRefresh'> & { t: AgendaText }) {
+  const { enabled } = usePolicy()
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -222,60 +226,60 @@ function ManualHandoff({ item, onRefresh }: Pick<Props, 'item' | 'onRefresh'>) {
   return (
     <div className="pr-check">
       <span>
-        {fr
-          ? 'Créez une copie manuelle avec la même image et les mêmes textes. Vous la publierez vous-même.'
-          : 'Keep the same image and text in a manual queue item. You decide when to post it yourself.'}
+        {t('manualCopy')}
       </span>
       <button type="button" disabled={busy} onClick={prepare}>
-        {fr ? 'Préparer la publication manuelle' : 'Prepare manual handoff'}
+        {t('prepare')}
       </button>
       {failed && (
         <span role="status" className="pr-help">
-          {fr
-            ? 'Préparation non confirmée. Actualisez la file avant de réessayer.'
-            : 'Handoff unconfirmed. Refresh the queue before trying again.'}
+          {t('failedHandoff')}
         </span>
       )}
     </div>
   )
 }
 
-export function PlannerReview({ item, channels, onRefresh }: Props) {
+export function PlannerReview({ item, channels, onRefresh, lang }: Props) {
+  const { fr } = usePolicy()
+  const language = lang ?? (fr ? 'fr' : 'en')
+  const { t, dateTime, cooldown, reconnectReceipt } = agendaMessages(language)
   const [open, setOpen] = useState(false)
   const held = retryTime(item) > Date.now()
   const unknown = item.status === 'unknown'
   if (item.manualFallback && item.status === 'failed' && item.auto && !item.approval && !held && !item.replacedBy)
-    return <ManualHandoff key={item.id} item={item} onRefresh={onRefresh} />
+    return <ManualHandoff t={t} key={item.id} item={item} onRefresh={onRefresh} />
   if (!unknown && !item.checkedAt && !held) return null
-  const field = providerField(item)
+  const field = providerField(item, t)
   const connected = channels.some((c) => c.id === item.channel && identityAvailable(c,item.account))
   return (
     <div className="pr-check">
-      {item.checkedAt && <span>Last checked · {new Date(item.checkedAt).toLocaleString()}</span>}
-      {held && <span>Provider limit until {new Date(item.retryAt!).toLocaleString()} on this device.</span>}
+      {item.checkedAt && <span>{t('lastCheck')} · {dateTime(item.checkedAt)}</span>}
+      {held && <span>{cooldown(item.retryAt!)}</span>}
       {unknown && (
         <>
-          <span>Delivery is unconfirmed. Do not repost or hand off this design.</span>
+          <span>{t('checkRequired')}</span>
           {item.auto &&
             item.account &&
             !item.replacedBy &&
             (!field ? (
               <span>
                 {item.channel === 'facebook' && !item.caption.trim()
-                  ? 'Facebook needs an original caption to verify this photo.'
-                  : 'Receipt checks are unavailable for this destination.'}
+                  ? t('facebookCaption')
+                  : t('noReceiptCheck')}
               </span>
             ) : !connected ? (
-              <span>Reconnect {item.account} to check this receipt.</span>
+              <span>{reconnectReceipt(item.account)}</span>
             ) : (
               !held && (
                 <>
                   <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
                     <SearchCheck size={17} />
-                    {open ? 'Close check' : 'Check provider receipt'}
+                    {open ? t('closeCheck') : t('checkProvider')}
                   </button>
                   {open && (
                     <ReceiptCheck
+                      lang={language}
                       key={JSON.stringify([item.id, item.channel, item.account])}
                       item={item}
                       field={field}

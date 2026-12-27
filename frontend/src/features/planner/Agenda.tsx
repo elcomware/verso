@@ -1,3 +1,4 @@
+import { agendaMessages, type AgendaKey, type AgendaText } from './agendaMessages'
 import { queueRequest as read } from './queueRequest'
 import { queueMessage } from './queueMessages'
 import { features } from '../release'
@@ -32,7 +33,7 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import { id as newId, type Summary } from '../../model'
+import { id as newId, type Summary, type Locale } from '../../model'
 import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
 import { saveBlob, organisationZone } from '../../platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
@@ -51,7 +52,7 @@ type Props = {
   open?: (id: string) => void
   projects: Summary[]
   workspace: string
-  lang?: "en" | "fr"
+  lang?: Locale
   allowAutomatic: boolean
 }
 type Channel = SocialNetwork
@@ -103,25 +104,12 @@ const names: Record<string, string> = {
   threads: 'Threads',
   whatsapp: 'WhatsApp',
 }
-const states = {
-  awaiting: 'Needs approval',
-  held: 'On hold',
-  queued: 'Scheduled',
-  sending: 'Sending',
-  manual: 'Ready to post',
-  confirmed: 'Posted manually',
-  cancelled: 'Cancelled',
-  published: 'Published',
-  unknown: 'Unconfirmed',
-  failed: 'Failed',
-  draft: 'Draft',
-}
-const statusFilters: Record<string, string> = {
-  scheduled: 'Scheduled',
-  ready: 'Ready to post',
-  attention: 'Needs review',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
+const statusFilters: Record<string, AgendaKey> = {
+  scheduled: 'filterScheduled',
+  ready: 'filterReady',
+  attention: 'filterAttention',
+  completed: 'filterCompleted',
+  cancelled: 'filterCancelled',
 }
 function phase(row: Job) {
   if (row.replacedBy || row.status === 'cancelled') return 'cancelled'
@@ -130,22 +118,16 @@ function phase(row: Job) {
   if (row.status === 'confirmed' || row.status === 'published') return 'completed'
   return 'attention'
 }
-const label = (row: Job) =>
-  row.replacedBy
-    ? 'Rescheduled'
-    : row.status === 'queued'
-      ? row.auto
-        ? 'Auto-publish'
-        : 'Reminder'
-      : states[row.status]
+function label(row: Job, t: AgendaText) {
+  if (row.replacedBy) return t('rescheduled')
+  return row.status === 'queued' ? t(row.auto ? 'auto' : 'reminder') : t(row.status)
+}
 const endpoint = (entry: Job) => '/api/deliveries/' + encodeURIComponent(entry.id)
 const pad = (n: number) => String(n).padStart(2, '0')
 const key = (d: Date) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-')
 const wall = (d: Date) => key(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes())
 const add = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12)
 const first = (d: Date) => add(d, -((d.getDay() + 6) % 7))
-const when = (d: Date, params: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', params)
-const longDay = (d: Date) => when(d, { weekday: 'long', month: 'long', day: 'numeric' })
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 function zoned(date: Date, zone: string) {
   if (zone === localZone) return date
@@ -166,7 +148,7 @@ function zoned(date: Date, zone: string) {
 }
 const dateOf = (row: Job, zone: string) => zoned(new Date(row.scheduledAt), zone)
 const clock = (row: Job, zone: string) => wall(dateOf(row, zone)).slice(-5)
-function examples(today: Date, zone: string): Job[] {
+function examples(today: Date, zone: string, t: AgendaText): Job[] {
   function sample(
     example: string,
     project: string,
@@ -199,11 +181,11 @@ function examples(today: Date, zone: string): Job[] {
   const upcoming = [
     sample(
       'coast',
-      'Coastal Forms',
+      t('coastProject'),
       'instagram',
       '@maisonora',
-      'Carousel  ·  5 pages',
-      'Coastal Forms, Resort 27. Silk, sea air and a slower kind of morning. Explore the collection at the link in bio.',
+      t('coastFormat'),
+      t('coastCaption'),
       0,
       10,
       30,
@@ -211,11 +193,11 @@ function examples(today: Date, zone: string): Job[] {
     ),
     sample(
       'sound',
-      'Sound in focus',
+      t('soundProject'),
       'linkedin',
       'Aural Studio',
-      'Image',
-      'A closer listen. Discover the new Aural 02 headphones with active noise control.',
+      t('image'),
+      t('soundCaption'),
       0,
       14,
       0,
@@ -223,22 +205,22 @@ function examples(today: Date, zone: string): Job[] {
     ),
     sample(
       'film',
-      'Resort film',
+      t('filmProject'),
       'tiktok',
       '@maisonora',
-      'Video  ·  0:15',
-      'Fifteen seconds by the sea. Discover the Resort 27 film.',
+      t('filmFormat'),
+      t('filmCaption'),
       1,
       9,
       0,
     ),
     sample(
       'forma',
-      'The sling chair',
+      t('chairProject'),
       'instagram',
       '@atelierforma',
-      'Image',
-      'A tubular steel frame, a single piece of canvas. The sling chair, now in vermilion.',
+      t('image'),
+      t('chairCaption'),
       1,
       17,
       30,
@@ -266,7 +248,7 @@ function examples(today: Date, zone: string): Job[] {
   })
   return [...upcoming, ...history]
 }
-function Badge({ row }: { row: Job }) {
+function Badge({ row, t }: { row: Job; t: AgendaText }) {
   const kind = row.status === 'queued' ? (row.auto ? 'auto' : 'remind') : row.status
   const Icon =
     kind === 'remind' || kind === 'manual'
@@ -279,11 +261,11 @@ function Badge({ row }: { row: Job }) {
   return (
     <span className={'ag-badge ag-' + kind}>
       <Icon size={13} />
-      {label(row)}
+      {label(row, t)}
     </span>
   )
 }
-function JobImage({ row, page = 0 }: { row: Job; page?: number }) {
+function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number }) {
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -319,21 +301,21 @@ function JobImage({ row, page = 0 }: { row: Job; page?: number }) {
       active = false
     }
   }, [row.id, row.example, ready, row.status])
-  if (row.status === 'held') return <span aria-label="On hold"><Clock3 size={16} /></span>
+  if (row.status === 'held') return <span aria-label={t('held')}><Clock3 size={16} /></span>
   if (row.example) return <Art id={row.example === 'coast' ? covers[page] || 'coast' : row.example} />
   return (
     <div ref={el} className="ag-picture">
       {url ? (
         <img src={url} alt={row.alt || row.project} />
       ) : failed ? (
-        <span title="Image unavailable">Unavailable</span>
+        <span title={t('missingImage')}>{t('unavailable')}</span>
       ) : (
         <ImageIcon size={19} />
       )}
     </div>
   )
 }
-function Post({ row, workspace }: { row: Job; workspace: string }) {
+function Post({ row, workspace, t }: { row: Job; workspace: string; t: AgendaText }) {
   const [page, setPage] = useState(0)
   const multi = row.example === 'coast'
   const account = (row.target?.handle || row.account || workspace || names[row.channel] || row.channel).replace(/^@/, '')
@@ -345,17 +327,17 @@ function Post({ row, workspace }: { row: Job; workspace: string }) {
         <Network id={row.channel} member={!!row.target} handle={row.target?.handle} size={20} />
       </div>
       <div className="ag-frame">
-        <JobImage row={row} page={page} />
+        <JobImage t={t} row={row} page={page} />
         {multi && (
           <>
             <span className="ag-counter">{page + 1} / 5</span>
             {page > 0 && (
-              <button className="ag-prev" aria-label="Previous page" onClick={() => setPage(page - 1)}>
+              <button className="ag-prev" aria-label={t('previousPage')} onClick={() => setPage(page - 1)}>
                 <ChevronLeft size={15} />
               </button>
             )}
             {page < 4 && (
-              <button className="ag-next" aria-label="Next page" onClick={() => setPage(page + 1)}>
+              <button className="ag-next" aria-label={t('nextPage')} onClick={() => setPage(page + 1)}>
                 <ChevronRight size={15} />
               </button>
             )}
@@ -374,7 +356,7 @@ function Post({ row, workspace }: { row: Job; workspace: string }) {
               {covers.map((c, i) => (
                 <button
                   key={c}
-                  aria-label={'Preview page ' + (i + 1)}
+                  aria-label={t('previewPage') + ' ' + (i + 1)}
                   aria-pressed={page === i}
                   onClick={() => setPage(i)}
                 />
@@ -396,6 +378,8 @@ export function Agenda(props: Props) {
 }
 
 function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lang = 'en' }: Props) {
+  const messages = useMemo(() => agendaMessages(lang), [lang])
+  const { t, locale, when, longDay, dateTime } = messages
   const { can } = usePolicy()
   const editable = can('projects.read') && can('projects.write') && !!open
   const scheduling = can('jobs.write') && !!schedule
@@ -483,17 +467,17 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     }
     return available
   }, [queue])
-  const filterName = accounts.get(filter) || names[filter] || 'All channels'
+  const filterName = accounts.get(filter) || names[filter] || t('allChannels')
   const items = useMemo(
     () =>
-      [...(example ? examples(today, zone).filter((v) => features.video || v.example !== 'film') : queue || [])]
+      [...(example ? examples(today, zone, t).filter((v) => features.video || v.example !== 'film') : queue || [])]
         .filter(
           (r) =>
             (!filter || r.channel === filter || r.channel + ':' + r.account === filter || (r.target && 'profile:' + r.target.id === filter)) &&
             (!status || phase(r) === status),
         )
         .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)),
-    [example, key(today), zone, queue, filter, status],
+    [example, key(today), zone, queue, filter, status, t],
   )
   const start = focus || dateOfFirst(items, today, zone)
   const month = new Date(start.getFullYear(), start.getMonth(), 1, 12)
@@ -536,9 +520,9 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     ) {
       setDialog('')
       setApproved(false)
-      setNotice('This delivery changed. Check its current status before continuing.')
+      setNotice(t('changed'))
     }
-  }, [dialog, busy, active, moveable, cancellable, publish])
+  }, [dialog, busy, active, moveable, cancellable, publish, t])
   const days = [...byDay.keys()]
   const previousDay = !example && days.filter((d) => d < key(start)).at(-1)
   const laterDay = !example && days.find((d) => d > key(next))
@@ -558,9 +542,9 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
     go(calendar ? new Date(start.getFullYear(), start.getMonth() + n, 1, 12) : add(start, n * 7))
   const dayLabel = (d: Date) =>
     key(d) === key(today)
-      ? 'Today'
+      ? t('today')
       : key(d) === key(add(today, 1))
-        ? 'Tomorrow'
+        ? t('tomorrow')
         : when(d, { weekday: 'long' })
   const matching = projects.filter((p) => p.name === active?.project)
   const editId = !editable ? '' : active?.approval
@@ -596,7 +580,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         if (action === 'image') {
           const { image } = await read<{ image: string }>(endpoint(active) + '/media')
           const mime = /^data:(image\/(png|jpeg));base64,/.exec(image)
-          if (!mime) throw Error('The original is unavailable.')
+          if (!mime) throw Error(t('originalUnavailable'))
           file = new Blob([Uint8Array.from(atob(image.slice(mime[0].length)), (c) => c.charCodeAt(0))], {
             type: mime[1],
           })
@@ -608,10 +592,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         const result = await saveBlob(file, name + ext)
         setNotice(
           result === 'cancelled'
-            ? 'Download cancelled.'
+            ? t('cancelledDownload')
             : result === 'shared'
-              ? 'Shared with your device.'
-              : 'File sent for download.',
+              ? t('shared')
+              : t('download'),
         )
         return
       }
@@ -627,7 +611,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
             +date < retryTime(active) ||
             (active.auto && !approved))
         )
-          throw Error('Choose a valid future time and approve automatic posting when required.')
+          throw Error(t('invalidTime'))
         const body =
           action === 'time'
             ? {
@@ -653,10 +637,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       setStatus('')
       setNotice(
         action === 'confirm'
-          ? 'Manual publication recorded.'
+          ? t('manualRecorded')
           : action === 'cancel'
-            ? 'Delivery cancelled.'
-            : 'New delivery time saved.',
+            ? t('cancelledDelivery')
+            : t('newTime'),
       )
       setDialog('')
       setRefresh((n) => n + 1)
@@ -680,7 +664,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         type="button"
         key={key(d)}
         className={'ag-day' + (d.getMonth() !== month.getMonth() && calendar ? ' ag-dim' : '')}
-        aria-label={longDay(d) + ', ' + jobs.length + (jobs.length === 1 ? ' post' : ' posts')}
+        aria-label={longDay(d) + ', ' + messages.posts(jobs.length)}
         aria-current={key(d) === key(today) ? 'date' : undefined}
         aria-pressed={picked}
         onClick={() => go(d)}
@@ -710,11 +694,11 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           <span>·</span>
           {longDay(d).replace(new RegExp('^' + dayLabel(d) + ' '), '')}
           <code>
-            {jobs.length} {jobs.length === 1 ? 'post' : 'posts'}
+            {messages.posts(jobs.length)}
           </code>
         </div>
         {jobs.length === 0 ? (
-          <div className="ag-empty">No posts for this date{filter ? ' on ' + filterName : ''}.</div>
+          <div className="ag-empty">{t('empty')}{filter ? ' ' + t('on') + ' ' + filterName : ''}.</div>
         ) : (
           jobs.map((r) => (
             <div className={'ag-job' + (active?.id === r.id && !closed ? ' selected' : '')} key={r.id}>
@@ -729,11 +713,11 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   {clock(r, zone)}
                 </time>
                 <span className="ag-thumb">
-                  <JobImage row={r} />
+                  <JobImage t={t} row={r} />
                 </span>
                 <span className="ag-name">
                   <strong>{r.project}</strong>
-                  <span>{r.format || 'Image'}</span>
+                  <span>{r.format || t('image')}</span>
                 </span>
                 <span
                   className="ag-channel"
@@ -742,11 +726,11 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   <Network id={r.channel} member={!!r.target} handle={r.target?.handle} />
                   <span>{r.target?.handle || r.account || names[r.channel] || r.channel}</span>
                 </span>
-                <Badge row={r} />
+                <Badge t={t} row={r} />
               </button>
               <button
                 className="iconbtn"
-                aria-label={(scheduling ? 'Actions for ' : lang === 'fr' ? 'Détails de ' : 'Details for ') + r.project}
+                aria-label={t(scheduling ? 'actions' : 'detailsFor') + ' ' + r.project}
                 onClick={() => select(r, 'actions')}
               >
                 <Ellipsis size={18} />
@@ -762,37 +746,37 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       <CalendarCheck size={19} />
       <span>
         <strong>
-          {dayLabel(dateOf(active, zone))} at {clock(active, zone)}
+          {dayLabel(dateOf(active, zone))} {t('at')} {clock(active, zone)}
         </strong>
         <small>
-          {label(active)} · {zone}
+          {label(active, t)} · {zone}
         </small>
       </span>
       {active.example ? (
         <button className="sb small" onClick={() => open?.(active.example!)}>
-          <Pencil size={15} /> Edit post
+          <Pencil size={15} /> {t('editPost')}
         </button>
       ) : (
         <button className="sb small" onClick={() => select(active, 'actions')}>
-          {scheduling ? <><Settings2 size={15} /> Manage</> : lang === 'fr' ? 'Détails' : 'Details'}
+          {scheduling ? <><Settings2 size={15} /> {t('manage')}</> : t('details')}
         </button>
       )}
     </div>
   )
   return (
-    <div className="agenda" ref={agenda}>
+    <div className="agenda" ref={agenda} lang={lang}>
       <div className="ag-head" data-live={!!queue?.length}>
-        <h1>Planner</h1>
+        <h1>{t('planner')}</h1>
         {example && (
           <button
             className="ag-sample"
-            title="Hide example posts"
+            title={t('hideSample')}
             onClick={() => {
               setDemo(false)
               go(today)
             }}
           >
-            Example queue <X size={13} />
+            {t('samples')} <X size={13} />
           </button>
         )}
         <div className="spacer" />
@@ -801,16 +785,16 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
           <span title={filterName}>{filterName}</span>
           <ChevronDown size={15} />
           <select
-            aria-label="Channel"
+            aria-label={t('channel')}
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value)
               resetView()
             }}
           >
-            <option value="">All channels</option>
+            <option value="">{t('allChannels')}</option>
             {accounts.size > 0 && (
-              <optgroup label="Accounts">
+              <optgroup label={t('accounts')}>
                 {[...accounts].map(([id, name]) => (
                   <option key={id} value={id}>
                     {name}
@@ -827,20 +811,20 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         </label>
         {!!queue?.length && (
           <label className="ag-filter ag-status">
-            <span>{statusFilters[status] || 'All statuses'}</span>
+            <span>{t(statusFilters[status] || 'allStatuses')}</span>
             <ChevronDown size={15} />
             <select
-              aria-label="Delivery status"
+              aria-label={t('deliveryStatus')}
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value)
                 resetView()
               }}
             >
-              <option value="">All statuses</option>
-              {Object.entries(statusFilters).map(([id, name]) => (
+              <option value="">{t('allStatuses')}</option>
+              {Object.entries(statusFilters).map(([id, key]) => (
                 <option key={id} value={id}>
-                  {name}
+                  {t(key)}
                 </option>
               ))}
             </select>
@@ -848,21 +832,21 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         )}
         {features.articles && can('projects.read') && <ArticlesButton fr={lang === 'fr'} workspace={workspace} zone={zone}/>}
         {scheduling && <button className="sb dark" onClick={schedule}>
-          <Plus size={17} /> Schedule post
+          <Plus size={17} /> {t('schedule')}
         </button>}
       </div>
       {error && (
         <div className="ag-notice" role="alert">
           {error}
           <button onClick={() => setRefresh((n) => n + 1)}>
-            <RefreshCw size={14} /> Retry
+            <RefreshCw size={14} /> {t('retry')}
           </button>
         </div>
       )}
       {notice && !dialog && (
         <div className="ag-notice" role="status">
           {notice}
-          <button aria-label="Dismiss" onClick={() => setNotice('')}>
+          <button aria-label={t('dismiss')} onClick={() => setNotice('')}>
             <X size={16} />
           </button>
         </div>
@@ -875,7 +859,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
               <strong>{when(start, { month: 'long', year: 'numeric' })}</strong>
               <ChevronDown size={16} />
               <input
-                aria-label="Go to date"
+                aria-label={t('goToDate')}
                 type="date"
                 value={key(start)}
                 onChange={(e) => {
@@ -885,31 +869,31 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
               />
             </label>
             <button
-              aria-label={calendar ? 'Previous month' : 'Previous week'}
+              aria-label={calendar ? t('previousMonth') : t('previousWeek')}
               className="iconbtn"
               onClick={() => move(-1)}
             >
               <ChevronLeft size={15} />
             </button>
             <button
-              aria-label={calendar ? 'Next month' : 'Next week'}
+              aria-label={calendar ? t('nextMonth') : t('nextWeek')}
               className="iconbtn"
               onClick={() => move(1)}
             >
               <ChevronRight size={15} />
             </button>
             <button className="sb small" onClick={() => go(today)}>
-              Today
+              {t('today')}
             </button>
             <span className="spacer" />
             <div className="ag-switch">
               <button aria-pressed={!calendar} onClick={() => setCalendar(false)}>
                 <List size={16} />
-                Agenda
+                {t('agenda')}
               </button>
               <button aria-pressed={calendar} onClick={() => setCalendar(true)}>
                 <CalendarDays size={15} />
-                Calendar
+                {t('calendar')}
               </button>
             </div>
           </div>
@@ -923,10 +907,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
             {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
           </div>
           {queue === null ? (
-            !error && <p aria-live="polite">Loading posts…</p>
+            !error && <p aria-live="polite">{t('loading')}</p>
           ) : !items.length && (status || filter) ? (
             <div className="ag-empty ag-no-match">
-              No posts match these filters.
+              {t('noMatches')}
               <button
                 className="sb"
                 onClick={() => {
@@ -935,7 +919,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   resetView()
                 }}
               >
-                Clear filters
+                {t('clear')}
               </button>
             </div>
           ) : (
@@ -946,12 +930,12 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 <div className="ag-jump">
                   {previousDay && (
                     <button className="sb small" onClick={() => go(new Date(previousDay + 'T12:00'))}>
-                      <ChevronLeft size={15} /> Earlier posts
+                      <ChevronLeft size={15} /> {t('earlier')}
                     </button>
                   )}
                   {laterDay && (
                     <button className="sb small" onClick={() => go(new Date(laterDay + 'T12:00'))}>
-                      Later posts <ChevronRight size={15} />
+                      {t('later')} <ChevronRight size={15} />
                     </button>
                   )}
                 </div>
@@ -962,13 +946,13 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
             <label>
               <Clock3 size={15} />
               {zone} (
-              {new Intl.DateTimeFormat('en', { timeZone: zone, timeZoneName: 'shortOffset' })
+              {new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'shortOffset' })
                 .formatToParts(start)
                 .find((v) => v.type === 'timeZoneName')
-                ?.value.replace(/^GMT$/, 'GMT+0')}
+                ?.value.replace(/^(GMT|UTC)$/, '$1+0')}
               )<ChevronDown size={13} />
               <select
-                aria-label="Display time zone"
+                aria-label={t('zone')}
                 value={zone}
                 onChange={(e) => {
                   setZone(e.target.value)
@@ -1000,27 +984,27 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
             <span className="spacer" />
             {scheduling && <button onClick={() => setSettings(true)}>
               <Settings2 size={16} />
-              Publishing settings
+              {t('settings')}
             </button>}
           </div>
         </div>
         {active && !closed && active.status !== 'held' && (
           <div className="ag-preview">
             <div className="ag-preview-head">
-              <strong>Post preview</strong>
+              <strong>{t('postPreview')}</strong>
               <span className="spacer" />
               <button
                 className="iconbtn"
-                aria-label="Expand preview"
+                aria-label={t('expand')}
                 onClick={() => select(active, 'preview')}
               >
                 <Maximize2 size={17} />
               </button>
-              <button className="iconbtn" aria-label="Close preview" onClick={() => setClosed(true)}>
+              <button className="iconbtn" aria-label={t('closePreview')} onClick={() => setClosed(true)}>
                 <X size={17} />
               </button>
             </div>
-            <Post key={active.id} row={active} workspace={workspace} />
+            <Post t={t} key={active.id} row={active} workspace={workspace} />
             {previewActions}
           </div>
         )}
@@ -1030,31 +1014,23 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         window.dispatchEvent(new Event('studio:queuechange'))
       }}/>}
       {settings && scheduling && (
-        <Dialog title="Publishing settings" close={() => setSettings(false)}>
+        <Dialog title={t('settings')} closeLabel={t('close')} close={() => setSettings(false)}>
           <div className="ag-summary">
             <button type="button" className="sb" onClick={()=>{setSettings(false);showIdentities(true)}}>
-              {lang==='fr'?'Comptes associés':'Connected accounts'}
+              {t('connectedAccounts')}
             </button>
             <StudioHelp
               fr={lang === 'fr'}
-              title={lang === 'fr' ? 'Rappels et publication automatique' : 'Reminders and automatic posting'}
+              title={t('helpTitle')}
               icon={Bell}
               tone="blue"
             >
-              {lang === 'fr'
-                ? 'Un rappel vous indique quand publier dans l’application du réseau. Confirmez ensuite la publication dans le calendrier. Seuls les comptes associés et autorisés peuvent publier automatiquement avec votre accord.'
-                : 'A reminder tells you when to post in the social app. Afterwards, mark the post as published in the planner. Only authorised connected accounts can post automatically with your approval.'}
+              {t('help')}
             </StudioHelp>
           </div>
           {!!channels.length && (
             <p>
-              {allowAutomatic && channels.some((c) => c.connected)
-                ? lang === 'fr'
-                  ? 'Pour les envois automatiques, laissez Social Studio ou son serveur en marche.'
-                  : 'Keep Social Studio or its server running for automatic posts.'
-                : lang === 'fr'
-                  ? 'Rappels uniquement. Vous publiez dans l’application du réseau.'
-                  : 'Reminders only. You publish in the social app.'}
+              {t(allowAutomatic && channels.some((c) => c.connected) ? 'keepRunning' : 'remindersOnly')}
             </p>
           )}
           {channels.length ? (
@@ -1065,13 +1041,13 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 <span className="spacer" />
                 <small>
                   {c.connected
-                    ? c.account || (lang === 'fr' ? 'Associé' : 'Connected')
-                    : lang === 'fr' ? 'Envoi manuel' : 'Manual handoff'}
+                    ? c.account || t('connected')
+                    : t('manualHandoff')}
                 </small>
               </div>
             ))
           ) : (
-            <p>{lang === 'fr' ? 'Détails des réseaux indisponibles.' : 'Channel details are unavailable.'}</p>
+            <p>{t('noDetails')}</p>
           )}
           <div className="ag-actions">
             <button
@@ -1081,7 +1057,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 setSettings(false)
               }}
             >
-              {demo ? 'Hide' : 'Show'} examples when empty
+              {t(demo ? 'hideExamples' : 'showExamples')}
             </button>
             <button
               className="sb dark"
@@ -1090,7 +1066,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                 schedule()
               }}
             >
-              Schedule post
+              {t('schedule')}
             </button>
           </div>
         </Dialog>
@@ -1098,7 +1074,8 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
       {active && dialog && (
         <Dialog
           key={active.id + dialog}
-          title={dialog === 'preview' ? 'Post preview' : active.project}
+          closeLabel={t('close')}
+          title={dialog === 'preview' ? t('postPreview') : active.project}
           close={() => {
             if (!busy) setDialog('')
           }}
@@ -1106,7 +1083,7 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
         >
           {dialog === 'preview' && active.status !== 'held' ? (
             <div className="ag-large">
-              <Post key={active.id} row={active} workspace={workspace} />
+              <Post t={t} key={active.id} row={active} workspace={workspace} />
               {previewActions}
             </div>
           ) : (
@@ -1124,24 +1101,25 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   </time>
                   {zone !== localZone && (
                     <time dateTime={active.scheduledAt}>
-                      On this device · {longDay(dateOf(active, localZone))} · {clock(active, localZone)}
+                      {t('local')} · {longDay(dateOf(active, localZone))} · {clock(active, localZone)}
                     </time>
                   )}
                 </div>
-                <Badge row={active} />
+                <Badge t={t} row={active} />
               </div>
               {active.example ? (
-                <p>This example has no scheduled delivery. Open the design to make your own version.</p>
+                <p>{t('example')}</p>
               ) : (
                 <>
-                  {active.styles?.length?<StyledCaption parts={active.styles} fr={lang==='fr'} copyLabel={publish&&active.status==='manual'?(lang==='fr'?'Copier le texte enrichi':'Copy formatted caption'):undefined}/>:<p>{active.caption || 'No caption'}</p>}
-                  {active.error && <p>{active.error}</p>}
+                  {active.styles?.length?<StyledCaption parts={active.styles} fr={lang==='fr'} copyLabel={publish&&active.status==='manual'?t('copyFormatted'):undefined}/>:<p>{active.caption || t('noCaption')}</p>}
+                  {active.error && active.status !== 'unknown' && <p>{t('deliveryError')}</p>}
                 </>
               )}
               {dialog === 'actions' && (
                 <>
                   {publish && !active.example && (
                     <PlannerReview
+                      lang={lang}
                       key={active.id}
                       item={active}
                       channels={channels}
@@ -1155,14 +1133,14 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                     <DeliveryApproval fr={lang === 'fr'} key={active.approval.fingerprint} item={active}
                       refresh={() => setRefresh(n => n + 1)} />
                   )}
-                  {active.receipt && <p>Receipt · {active.receipt}</p>}
+                  {active.receipt && <p>{t('receipt')} · {active.receipt}</p>}
                   {active.verifiedAt && (
-                    <p>Verified by provider · {new Date(active.verifiedAt).toLocaleString()}</p>
+                    <p>{t('verified')} · {dateTime(active.verifiedAt)}</p>
                   )}
                   {active.confirmedAt && (
-                    <p>Confirmed by you · {new Date(active.confirmedAt).toLocaleString()}</p>
+                    <p>{t('confirmedByYou')} · {dateTime(active.confirmedAt)}</p>
                   )}
-                  {active.replacedBy && <p>This post was moved to a new delivery.</p>}
+                  {active.replacedBy && <p>{t('moved')}</p>}
                   {scheduling && active.auto &&
                     !active.approval &&
                     !moveable &&
@@ -1170,23 +1148,23 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                     ['queued', 'failed'].includes(active.status) && (
                       <p>
                         {allowAutomatic
-                          ? 'Reconnect the same account to reschedule this automatic post.'
-                          : 'Automatic rescheduling requires Ultimate.'}
+                          ? t('reconnect')
+                          : t('upgrade')}
                       </p>
                     )}
                   {editId && !active.example && !active.approval && (
-                    <p>Editing the original leaves this scheduled copy unchanged.</p>
+                    <p>{t('unchanged')}</p>
                   )}
                   <div className="ag-actions">
                     {active.status !== 'held' && (
                       <button className="sb" onClick={() => setDialog('preview')}>
-                        Preview
+                        {t('preview')}
                       </button>
                     )}
                     {editId && (
                       <button className="sb" onClick={() => open?.(editId)}>
                         <Pencil size={14} />
-                        {active.example ? 'Edit post' : 'Open project'}
+                        {active.example ? t('editPost') : t('openProject')}
                       </button>
                     )}
                     {!active.example && (
@@ -1195,11 +1173,11 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                           <>
                             <button className="sb" disabled={busy} onClick={() => act('image')}>
                               <Download size={15} />
-                              Image
+                              {t('image')}
                             </button>
                             <button className="sb" disabled={busy} onClick={() => act('caption')}>
                               <Download size={15} />
-                              Caption
+                              {t('caption')}
                             </button>
                           </>
                         )}
@@ -1209,17 +1187,17 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                             disabled={busy}
                             onClick={() => setDialog('confirm')}
                           >
-                            Mark as posted
+                            {t('markPosted')}
                           </button>
                         )}
                         {moveable && (
                           <button className="sb" disabled={busy} onClick={openTime}>
-                            Reschedule
+                            {t('reschedule')}
                           </button>
                         )}
                         {cancellable && (
                           <button className="sb" disabled={busy} onClick={() => setDialog('cancel')}>
-                            Cancel delivery
+                            {t('cancelDelivery')}
                           </button>
                         )}
                       </>
@@ -1232,10 +1210,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                   {dialog === 'time' ? (
                     <div className="ag-change">
                       {retryTime(active) > Date.now() && (
-                        <p>Provider limit until {new Date(active.retryAt!).toLocaleString()} on this device.</p>
+                        <p>{messages.cooldown(active.retryAt!)}</p>
                       )}
                       <label>
-                        New date and time in {localZone}
+                        {t('newDate')} {localZone}
                         <input
                           type="datetime-local"
                           disabled={busy}
@@ -1254,20 +1232,20 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                             checked={approved}
                             onChange={(e) => setApproved(e.target.checked)}
                           />{' '}
-                          I approve automatic posting to {active.account} at this time.
+                          {messages.approve(active.account)}
                         </label>
                       )}
                     </div>
                   ) : (
                     <p>
                       {dialog === 'cancel'
-                        ? 'Cancel this delivery? The project stays in your workspace.'
-                        : 'Confirm that you posted this yourself. This records the handoff without publishing again.'}
+                        ? t('cancelQuestion')
+                        : t('confirmQuestion')}
                     </p>
                   )}
                   <div className="ag-actions">
                     <button disabled={busy} className="sb" onClick={() => setDialog('actions')}>
-                      Back
+                      {t('back')}
                     </button>
                     <button
                       disabled={
@@ -1280,10 +1258,10 @@ function ActiveAgenda({ schedule, open, projects, workspace, allowAutomatic, lan
                       onClick={() => dialog !== "preview" && act(dialog)}
                     >
                       {dialog === 'time'
-                        ? 'Save time'
+                        ? t('saveTime')
                         : dialog === 'cancel'
-                          ? 'Confirm cancellation'
-                          : 'I posted this'}
+                          ? t('confirmCancel')
+                          : t('posted')}
                     </button>
                   </div>
                 </>

@@ -15,11 +15,13 @@ export function Dialog({
   close,
   children,
   width,
+  closeLabel = 'Close',
 }: {
   title: string
   close: () => void
   children: ReactNode
   width?: number
+  closeLabel?: string
 }) {
   const ref = useModalFocus()
   return (
@@ -43,7 +45,7 @@ export function Dialog({
         <div className="slabel">Social Studio</div>
         <div className="sdhead">
           <h2>{title}</h2>
-          <button className="iconbtn" aria-label="Close" onClick={close}>
+          <button className="iconbtn" aria-label={closeLabel} onClick={close}>
             <X size={20} />
           </button>
         </div>

@@ -65,6 +65,23 @@ for (const pkg of families) {
   record(file, '[' + variableNotice + '](../frontend/public/fonts/' + variableNotice + ')')
 }
 record('src/pro/technologyArt.ts', 'Generated dashboard drawing')
+record('../packaging/video-samples.py', 'Original silent clip generator')
+const clipFolder = 'src/features/video/samples'
+const samples = readdirSync(join(root, clipFolder)).sort()
+assert.deepEqual(samples, ['crossing.ts', 'orbit.ts', 'relay.ts'])
+const chunks = readdirSync(join(root, 'dist/assets'))
+for (const file of samples) {
+  const path = clipFolder + '/' + file
+  const module = read(path)
+  assert.ok(module.length <= 120000, 'Check the video module size for ' + file)
+  const encoded = module.toString().match(/^export default '([a-zA-Z0-9+/=]+)'$/m)?.[1]
+  assert.ok(encoded, 'Expected a local video in ' + file)
+  const clip = Buffer.from(encoded, 'base64')
+  assert.equal(clip.subarray(4, 8).toString(), 'ftyp')
+  const chunk = chunks.find(name => name.startsWith(basename(file, '.ts') + '-') && name.endsWith('.js'))
+  assert.ok(chunk && read('dist/assets/' + chunk).includes(encoded), 'Missing sample bytes for ' + file)
+  record(path, 'Original silent MP4 · [generator](../packaging/video-samples.py)')
+}
 for (const file of readdirSync(join(root, 'src/pro/marks')).sort()) {
   if (file.endsWith('.d.ts')) continue
   assert.ok(providerNotice.toLowerCase().includes(file.split('.')[0]), 'Missing notice for ' + file)
@@ -122,6 +139,8 @@ const output = [
   '## Local source files',
   '',
   'Paths are relative to frontend. The check compares public files with the built output byte for byte.',
+  'The three original video samples were rendered from code with no input footage, music or brand assets.',
+  'The generator uses Python, NumPy, Pillow and FFmpeg (libx264). The check verifies each lazy module against its built bytes.',
   'The remaining rows identify source artwork before bundling. Review the [provider placements](provider-marks.md),',
   '[catalogue proofs](pack-review.md) and [encoder decisions](desktop-encoder.md) separately.',
   'This inventory excludes graphics embedded in application code, customer files, downloaded extras and platform binaries.',

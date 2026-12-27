@@ -1,0 +1,47 @@
+// Exercise the largest custom size in all visible Home cards. An editor
+// must still get the complete saved document, including non-preview pages.
+import assert from 'node:assert/strict'
+import { createProject, clonePage } from '../src/model.ts'
+import { measure, url, waitFrames } from './bench-profile.mjs'
+
+await measure(async (page) => {
+  await page.goto(url + '/#home')
+  await page.locator('.sh-home').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  await waitFrames(page)
+  const loaded = () => page.evaluate(() =>
+    [...document.fonts].some((face) => face.family === 'Caveat' && face.status === 'loaded'))
+  assert.equal(await loaded(), false, 'Empty Home should not preload all artwork typefaces')
+
+  const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
+  assert.deepEqual(await api(), [])
+  for (let i = 0; i < 5; i++) {
+    const p = createProject()
+    p.format = 'custom-4096x4096'
+    p.name = 'Poster ' + i
+    for (let j = 1; j < 4; j++) {
+      p.pages.push({ ...clonePage(p.pages[0]), en: { ...p.pages[0].en, title: 'Frame ' + j } })
+    }
+    assert.ok((await page.request.put(url + '/api/projects/' + p.id, { data: p })).ok())
+  }
+
+  await page.reload()
+  const canvases = page.locator('.sh-home canvas[data-rendered]')
+  await canvases.nth(7).waitFor({ state: 'attached' })
+  const sizes = await canvases.evaluateAll((nodes) => nodes.map((c) => [c.width, c.height]))
+  assert.deepEqual(sizes, Array(8).fill([675, 675]))
+  assert.equal(await loaded(), true, 'The editor fonts are ready before preview paint')
+  assert.match(await page.locator('.sh-info').innerText(), /4 pages/)
+  const [first] = await api()
+  await page.getByTitle('Options for ' + first.name).click()
+  await page.getByRole('button', { name: 'Duplicate design' }).click()
+  await page.locator('.pe-board canvas[width="4096"][height="4096"]').first().waitFor()
+  await page.waitForFunction(async () => (await (await fetch('/api/projects')).json()).length === 6)
+  const rows = await api()
+  assert.equal(rows.length, 6)
+  assert.notEqual(rows[0].id, first.id)
+  const copy = await api('/' + rows[0].id)
+  assert.equal(copy.pages.length, 4)
+  assert.equal(copy.pages[3].en.title, 'Frame 3')
+  console.log('Eight large-project Home thumbnails are bounded. The full four-page copy opens and saves.')
+})

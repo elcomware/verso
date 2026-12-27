@@ -77,6 +77,7 @@ import { slots, level, trackSegment } from './audioMix'
 import './motionAudio.css'
 import '../../pro/responsiveEditor.css'
 import './motionCuts.css'
+import { SampleClips, matchingClips } from './SampleClips'
 import { MotionText, sceneTitle } from './MotionText'
 import { Preview } from '../../Preview'
 import './motionStudio.css'
@@ -560,6 +561,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const title = (g: Page) => titles.get(g.id) || ''
   const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
   const stockMedia = builtIns.filter(match)
+  const samples = matchingClips(fr, match)
+  const sampleTab = fr ? 'Exemples' : 'Samples'
+  function showSamples() {
+    play(false)
+    expand(false)
+    showOptions(false)
+    query('')
+    switchBin('Samples')
+    show('Project media')
+  }
   const audio = () => {
     play(false)
     open('Audio')
@@ -818,9 +829,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             </Tool>
           </div>
           <div className="pm-tabs">
-            {(bin==='Generate'?['Project','Stock','Generate']:['Project', 'Stock', 'Saved', 'Built-in']).map((n) => (
+            {(bin==='Generate'?['Project','Stock','Generate']:['Project', 'Stock', 'Saved', 'Samples']).map((n) => (
               <Tool
-                title={n}
+                title={n === 'Samples' ? sampleTab : n}
                 active={bin === n}
                 key={n}
                 run={() => {
@@ -830,11 +841,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     play(false)
                     return x.media(newImageScene, 'Saved')
                   }
+                  play(false)
                   switchBin(n)
                   query('')
                 }}
               >
-                {n}
+                {n === 'Samples' ? sampleTab : n}
               </Tool>
             ))}
           </div>
@@ -854,10 +866,19 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </>:<>
           <label className="pe-row">
             <Search />
-            <input type="search" value={search} placeholder="Search built-in images" onChange={e=>query(e.target.value)} />
+            <input type="search" value={search} aria-label={fr ? 'Rechercher des exemples' : 'Search samples'}
+              placeholder={fr ? 'Vidéos et images' : 'Search clips and images'} onChange={e=>query(e.target.value)} />
           </label>
+          <SampleClips fr={fr} samples={samples} insert={async (file) => {
+            if (p.pages.length >= rights.pages) return sceneLimit()
+            await source(file)
+            switchBin('Project')
+            query('')
+            show('')
+          }} />
+          {!!stockMedia.length && <b>Images</b>}
           <div className="pm-assets">
-            {!stockMedia.length && (
+            {!samples.length && !stockMedia.length && (
               <button className="pm-empty" onClick={() => query('')}>No matches · Clear search</button>
             )}
             {stockMedia.map((name) => (
@@ -1688,8 +1709,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             {dialog === 'Help & shortcuts' ? (
               <>
                 <p>
-                  Use Free images to add an online photo as a scene. Media opens built-in images and
-                  uploads. Import a short video or photo as a new scene. Select a clip to scrub. The space
+                  Open Clips and choose Samples to preview and add offline videos. Use Free images to add an
+                  online photo as a scene. Media opens the library. Import a short video or photo as a new scene. Select a clip to scrub. The space
                   bar toggles playback. The ruler supports arrow keys for single frames and Page Up or Page
                   Down for seconds. Move the playhead between seconds to split a clip. Use a diamond to set
                   the zoom scale at a keyframe.
@@ -1702,6 +1723,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               </>
             ) : (
               <>
+                <button type="button" onClick={showSamples}>
+                  <Clapperboard /> {fr ? 'Exemples vidéo' : 'Sample clips'}
+                </button>
                 <button
                   className="pm-open-library"
                   onClick={() => {

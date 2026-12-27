@@ -5,7 +5,7 @@ import { formatInfo, type Locale, type Project } from '../model'
 import { request } from '../project'
 import { frameClock } from '../timing'
 import { displayMoment } from '../reviewComments'
-import { defaults, MissingClip, renderer } from './motion'
+import { defaults, MissingClip, renderer } from '../features/video/motion'
 import { Dialog } from './UI'
 import './reviewInbox.css'
 

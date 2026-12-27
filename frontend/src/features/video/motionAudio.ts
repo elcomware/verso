@@ -1,5 +1,5 @@
-import type { Page } from '../model'
-import { localNamespace } from '../platform'
+import type { Page } from '../../model'
+import { localNamespace } from '../../platform'
 import { clipKey, saveClip } from './motion'
 import type { Muxer, ArrayBufferTarget } from 'mp4-muxer'
 

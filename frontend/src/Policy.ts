@@ -5,11 +5,11 @@ import { plans, type Plan, type Matrix, includesPlan, pageLimit } from './plans'
 export function policy(
   plan: Plan,
   matrix?: Matrix,
-  annual?: Record<string, import('./pro/PackOffers').Annual>,
+  annual?: Record<string, import('./features/packs/PackOffers').Annual>,
   fr = false,
   purchases?: Record<string, string>,
   signedIn = false,
-  issues?: Record<string, import('./PackRecovery').Issue>,
+  issues?: Record<string, import('./features/packs/PackRecovery').Issue>,
   can: (action: import('./workspaceAccess').WorkspaceAction) => boolean = () => true,
 ) {
   const base = matrix

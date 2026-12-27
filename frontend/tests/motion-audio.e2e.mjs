@@ -23,13 +23,13 @@ try {
   const url = server.resolvedUrls.local[0] + 'audio-test.html'
   await page.goto(url)
   await page.evaluate(async () => {
-    const { importTrack, shoreline, saveMix } = await import('/src/pro/motionAudio.ts')
+    const { importTrack, shoreline, saveMix } = await import('/src/features/video/motionAudio.ts')
     await importTrack('scene-test', shoreline())
     await saveMix('scene-test', { muted: false, gain: 0.5 })
   })
   await page.reload()
   const result = await page.evaluate(async () => {
-    const { loadTrack, importTrack } = await import('/src/pro/motionAudio.ts')
+    const { loadTrack, importTrack } = await import('/src/features/video/motionAudio.ts')
     let refused = false
     try {
       await importTrack('scene-test', new File(['invalid'], 'damaged.wav', { type: 'audio/wav' }))
@@ -55,7 +55,7 @@ try {
     refused: true,
   })
   const unavailable = await page.evaluate(async () => {
-    const { prepareTrack } = await import('/src/pro/motionAudio.ts')
+    const { prepareTrack } = await import('/src/features/video/motionAudio.ts')
     const previous = window.AudioEncoder
     try {
       window.AudioEncoder = undefined
@@ -74,7 +74,7 @@ try {
     await page.evaluate(async (mute) => {
       const { createProject, blankPage } = await import('/src/model.ts')
       const { deliver } = await import('/src/export.ts')
-      const { saveMix } = await import('/src/pro/motionAudio.ts')
+      const { saveMix } = await import('/src/features/video/motionAudio.ts')
       await saveMix('scene-test', { gain: 0.5, muted: mute })
       const p = createProject()
       p.id = 'scene-test'
@@ -132,7 +132,7 @@ try {
   await render(false)
   await render(true)
   const removed = await page.evaluate(async () => {
-    const { discardTrack, loadTrack } = await import('/src/pro/motionAudio.ts')
+    const { discardTrack, loadTrack } = await import('/src/features/video/motionAudio.ts')
     await discardTrack('scene-test')
     return !(await loadTrack('scene-test'))
   })

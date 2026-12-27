@@ -1,10 +1,10 @@
-import { features } from '../features/release'
+import { features } from '../release'
 import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { ArrowUpRight, ShoppingBag } from 'lucide-react'
-import { desktop, native, validSandboxCheckout, openCheckout } from '../platform'
-import { usePolicy } from '../Policy'
-import { Dialog } from './UI'
+import { desktop, native, validSandboxCheckout, openCheckout } from '../../platform'
+import { usePolicy } from '../../Policy'
+import { Dialog } from '../../pro/UI'
 
 export type Annual = {
   devices?: number

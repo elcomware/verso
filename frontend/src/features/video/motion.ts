@@ -1,13 +1,13 @@
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
-import { isPreset, progress } from '../brandMotion'
-import { legacyMark } from '../legacyMarks'
-import { drawCaptions } from '../captions'
-import type { Page, Project } from '../model'
-import { formatInfo } from '../model'
-import { paint } from '../render'
-import { compose, drawScene } from '../scene'
-import { localNamespace } from '../platform'
-import { defaults, frameCount, layersAt, validTiming, type Timing } from '../timing'
+import { isPreset, progress } from '../../brandMotion'
+import { legacyMark } from '../../legacyMarks'
+import { drawCaptions } from '../../captions'
+import type { Page, Project } from '../../model'
+import { formatInfo } from '../../model'
+import { paint } from '../../render'
+import { compose, drawScene } from '../../scene'
+import { localNamespace } from '../../platform'
+import { defaults, frameCount, layersAt, validTiming, type Timing } from '../../timing'
 export { defaults, localVideo }
 export type Motion = Timing
 

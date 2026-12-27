@@ -1,5 +1,5 @@
-import { blankPage, createProject, id } from '../model'
-import { studioFetch } from '../platform'
+import { blankPage, createProject, id } from '../../model'
+import { studioFetch } from '../../platform'
 
 type Discovery = {
   category?: string
@@ -112,14 +112,14 @@ export async function openOriginal(fr: boolean, pack: Release, a: Original, canc
     doc.format = img.width > img.height ? 'landscape' : img.width === img.height ? 'square' : 'portrait'
     g.layers = [{ id: 'pack-image', kind: 'image', x: 0, y: 0, w: 1, h: 1, photo: src, name: (fr ? a.french : a.name).slice(0, 56) }]
   } else if (a.mime === 'audio/wav') {
-    const { importTrack } = await import('./motionAudio')
+    const { importTrack } = await import('../video/motionAudio')
     if (cancelled()) return
     const track = await importTrack(doc.id, file)
     g.duration = Math.min(15, Math.max(1, Math.round(track.buffer.duration * 10) / 10))
     doc.videoProject = true
   } else {
-    const { localVideo, releaseVideo } = await import('./clipPreview')
-    const { saveClip, clipKey, defaults } = await import('./motion')
+    const { localVideo, releaseVideo } = await import('../video/clipPreview')
+    const { saveClip, clipKey, defaults } = await import('../video/motion')
     const video = await localVideo(file, doc.locale)
     try {
       if (!Number.isFinite(video.duration) || video.duration < 1 || video.duration > 86400)

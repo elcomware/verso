@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { build } from 'vite'
 import { audioAssets } from '../audioAssets.mjs'
-import { level, readMix, trackSegment } from '../src/pro/audioMix.ts'
+import { level, readMix, trackSegment } from '../src/features/video/audioMix.ts'
 
 test('Legacy controls remain editable and unknown sources require permission', () => {
   const legacy = { gain: 0.5, muted: false }

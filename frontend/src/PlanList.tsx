@@ -1,4 +1,4 @@
-import { AnnualButton } from './pro/PackOffers'
+import { AnnualButton } from './features/packs/PackOffers'
 import { usePolicy } from './Policy'
 import { Check, FileImage, GalleryHorizontalEnd, Clapperboard, CalendarClock } from 'lucide-react'
 import { benefits, frenchBenefits, plans, type Plan } from './plans'

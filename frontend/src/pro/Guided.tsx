@@ -55,7 +55,7 @@ import {
   type Collection,
   type Entry,
 } from './guidedProjects'
-import { PackStore, usePackShelf } from './PackStore'
+import { PackStore, usePackShelf } from '../features/packs/PackStore'
 import './guided.css'
 
 type Mode = 'quick' | 'info' | 'packs'

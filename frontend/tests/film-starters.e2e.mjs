@@ -33,9 +33,9 @@ try {
   )
   await page.goto(vite.resolvedUrls.local[0] + 'check-film.html')
   const report = await page.evaluate(async () => {
-    const { starterKeys, buildFilmStarter } = await import('/src/pro/FilmStartersData.ts')
+    const { starterKeys, buildFilmStarter } = await import('/src/features/video/FilmStartersData.ts')
     const { fonts } = await import('/src/render.ts')
-    const { renderer } = await import('/src/pro/motion.ts')
+    const { renderer } = await import('/src/features/video/motion.ts')
     const { compose } = await import('/src/scene.ts')
     const { importProject } = await import('/src/model.ts')
     const { revise } = await import('/src/layers.ts')

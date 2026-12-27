@@ -1,9 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { id, importProject, type Project } from './model'
 import { localNamespace, saveBlob } from './platform'
-import { clipKey, localVideo, retrieve, saveClip } from './pro/motion'
-import { loadTrack, requireApproval, restoreTrack } from './pro/motionAudio'
-import { readMix, slots, type StoredMix } from './pro/audioMix'
+import { clipKey, localVideo, retrieve, saveClip } from './features/video/motion'
+import { loadTrack, requireApproval, restoreTrack } from './features/video/motionAudio'
+import { readMix, slots, type StoredMix } from './features/video/audioMix'
 
 // The existing .ewstudio native file association accepts a stored ZIP.
 // Only known, relative file names are read. No path is extracted to disk.

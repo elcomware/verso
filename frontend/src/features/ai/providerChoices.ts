@@ -73,11 +73,11 @@ export async function verifyImport(file: File, kind: Kind, fr: boolean) {
   if (!output(kind).types.includes(file.type) || !file.size || file.size > 16 * 1024 * 1024)
     throw Error()
   if (kind === 'image') {
-    const { prepareImage } = await import('./mediaFiles')
+    const { prepareImage } = await import('../../pro/mediaFiles')
     const asset = await prepareImage(file)
     if (asset.original.type !== file.type) throw Error()
   } else if (kind === 'video') {
-    const { localVideo, releaseVideo } = await import('./clipPreview')
+    const { localVideo, releaseVideo } = await import('../video/clipPreview')
     const video = await localVideo(file, fr ? 'fr' : 'en')
     try {
       if (video.duration < 1 || video.duration > 86400) throw Error()
@@ -85,7 +85,7 @@ export async function verifyImport(file: File, kind: Kind, fr: boolean) {
       releaseVideo(video)
     }
   } else {
-    const { decodeTrack } = await import('./motionAudio')
+    const { decodeTrack } = await import('../video/motionAudio')
     await decodeTrack(file)
   }
 }

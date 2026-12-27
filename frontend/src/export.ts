@@ -46,10 +46,10 @@ async function video(p: Project, progress: (t: string) => void, filename: string
   if (!desktop && !supported)
     throw native && !desktop ? unavailable() : Error('H.264 encoding is unavailable at this size on your device.')
   const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
-  const { prepareTrack, encodeTrack } = await import('./pro/motionAudio')
+  const { prepareTrack, encodeTrack } = await import('./features/video/motionAudio')
   const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr')
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {
-    const { renderer, retrieve } = await import('./pro/motion')
+    const { renderer, retrieve } = await import('./features/video/motion')
     const motion = renderer()
     try {
       const canvas = document.createElement('canvas')

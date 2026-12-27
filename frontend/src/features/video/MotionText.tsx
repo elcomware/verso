@@ -1,12 +1,12 @@
-import { CopyScope } from './CopyScope'
+import { CopyScope } from '../../pro/CopyScope'
 import { useMemo, useRef, useState } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline } from 'lucide-react'
-import { content, inkAt, letterCase, mark, revise, stack, update, type Emphasis, type Layer } from '../layers'
-import { id, type Locale, type Page, type Format } from '../model'
-import { Tool } from './CanvasView'
-import { LetterTools } from './LetterTools'
-import { compose } from '../scene'
-import type { LetterCase } from '../richStyle'
+import { content, inkAt, letterCase, mark, revise, stack, update, type Emphasis, type Layer } from '../../layers'
+import { id, type Locale, type Page, type Format } from '../../model'
+import { Tool } from '../../pro/CanvasView'
+import { LetterTools } from '../../pro/LetterTools'
+import { compose } from '../../scene'
+import type { LetterCase } from '../../richStyle'
 
 function visibleText(page: Page) {
   return stack(page).filter((l) => l.kind === 'text' && !l.hidden)

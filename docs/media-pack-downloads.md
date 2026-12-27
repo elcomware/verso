@@ -4,7 +4,7 @@
 
 ## Current limits
 
-The [Pack store](../frontend/src/pro/PackStore.tsx) previews six design types in each of 13 bundled packs, including individual pages. The [review](pack-review.md) covers 78 designs, 124 pages and 13 additional campaign series. Off-screen previews render lazily, but the app already contains the source assets. **Install** currently saves a local shelf preference. Removing a pack frees no bundled media. The separate [annual offer](../frontend/src/pro/PackOffers.tsx) shows terms without a versioned inventory.
+The [Pack store](../frontend/src/features/packs/PackStore.tsx) previews six design types in each of 13 bundled packs, including individual pages. The [review](pack-review.md) covers 78 designs, 124 pages and 13 additional campaign series. Off-screen previews render lazily, but the app already contains the source assets. **Install** currently saves a local shelf preference. Removing a pack frees no bundled media. The separate [annual offer](../frontend/src/features/packs/PackOffers.tsx) shows terms without a versioned inventory.
 
 Do not expand the [personal background library](../internal/kit/library.go) into a commerce database. It accepts 20 JPEG backgrounds per pack and caps the whole library at 14 MiB. Editable project JSON has a separate 16 MiB limit.
 

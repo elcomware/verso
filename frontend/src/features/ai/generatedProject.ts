@@ -1,9 +1,9 @@
-import { blankPage, createProject, id, type Format, type Locale, type Page } from '../model'
-import type { Brand } from '../brand'
-import { defaults, tenths } from '../timing'
-import { localVideo, releaseVideo } from './clipPreview'
-import { clipKey, saveClip } from './motion'
-import { importTrack } from './motionAudio'
+import { blankPage, createProject, id, type Format, type Locale, type Page } from '../../model'
+import type { Brand } from '../../brand'
+import { defaults, tenths } from '../../timing'
+import { localVideo, releaseVideo } from '../video/clipPreview'
+import { clipKey, saveClip } from '../video/motion'
+import { importTrack } from '../video/motionAudio'
 import { labelFor, type Creation } from './generation'
 
 export function outputFormat(c:Creation):Format {

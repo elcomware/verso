@@ -1,4 +1,4 @@
-import { features } from '../features/release'
+import { features } from '../release'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Sparkles, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'

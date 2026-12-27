@@ -1,4 +1,4 @@
-import { features } from '../features/release'
+import { features } from '../release'
 import { matchesWords } from './packDiscovery'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -6,12 +6,12 @@ import {
   FileText, FolderOpen, HardDrive, Images, LayoutGrid, LockKeyhole, Maximize2,
   Music2, Pause, Play, RefreshCw, Search, ShoppingBag, Trash2, X,
 } from 'lucide-react'
-import { usePolicy } from '../Policy'
-import type { Project } from '../model'
-import { browserDrafts, studioFetch } from '../platform'
+import { usePolicy } from '../../Policy'
+import type { Project } from '../../model'
+import { browserDrafts, studioFetch } from '../../platform'
 import { AnnualButton } from './PackOffers'
-import { PackRecovery } from '../PackRecovery'
-import { Dialog } from './UI'
+import { PackRecovery } from './PackRecovery'
+import { Dialog } from '../../pro/UI'
 import {
   bytes, expanded, localPaper, openOriginal, packRequest,
   type Inventory, type Original, type Release,

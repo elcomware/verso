@@ -1,5 +1,5 @@
-import { studioFetch, localNamespace } from '../platform'
-import { id } from '../model'
+import { studioFetch, localNamespace } from '../../platform'
+import { id } from '../../model'
 
 export type Kind = 'image'|'video'|'audio'|'voice'
 export type Engine = {

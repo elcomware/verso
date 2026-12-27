@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Share2 } from 'lucide-react'
-import { saveBlob } from '../platform'
+import { saveBlob } from '../../platform'
 import './renderedVideo.css'
 
 type Props = {

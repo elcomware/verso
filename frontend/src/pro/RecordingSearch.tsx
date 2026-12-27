@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { AudioLines, Clapperboard, Plus, Search, Sparkles } from 'lucide-react'
 import { studioFetch } from '../platform'
 import { id } from '../model'
-import { PreviewFile } from './Generate'
-import { decodeFile, library, type Creation, type OnInsert } from './generation'
+import { PreviewFile } from '../features/ai/Generate'
+import { decodeFile, library, type Creation, type OnInsert } from '../features/ai/generation'
 import { Reference } from './Stock'
-import { localVideo, releaseVideo } from './clipPreview'
-import { decodeTrack } from './motionAudio'
+import { localVideo, releaseVideo } from '../features/video/clipPreview'
+import { decodeTrack } from '../features/video/motionAudio'
 
 type Recording={id:string;sourceUrl:string;title:string;author:string;license:string;licenseUrl:string;attribution:string}
 type Props={

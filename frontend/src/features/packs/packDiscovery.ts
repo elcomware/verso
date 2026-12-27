@@ -1,5 +1,5 @@
 import { packFrench } from './packFrench'
-import type { Collection, PackAsset } from './guidedProjects'
+import type { Collection, PackAsset } from '../../pro/guidedProjects'
 
 export type PackView = PackAsset | 'Campaign series' | 'Video'
 export const categories = [

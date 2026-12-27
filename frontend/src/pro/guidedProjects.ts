@@ -1,4 +1,4 @@
-import { packFrench } from './packFrench'
+import { packFrench } from '../features/packs/packFrench'
 import { technologyArt } from './technologyArt'
 import { includesPlan, type Plan } from '../plans'
 import { blankPage, createProject, formatInfo, type Page, type Project, type Format } from '../model'

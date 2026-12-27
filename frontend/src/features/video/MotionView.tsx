@@ -1,14 +1,14 @@
-import { features } from '../features/release'
-import { Generate, type Mode } from './Generate'
-import { credited } from './generatedProject'
-import type { Creation } from './generation'
-import { isPreset } from '../brandMotion'
-import { BrandPresets } from './BrandPresets'
-import { pageForSize, sharedPatch } from '../copyVariants'
-import {usePolicy} from '../Policy'
-import { StepControl } from './StepControl'
-import { CaptionEditor } from './CaptionEditor'
-import { FormatPicker } from './PlatformPicker'
+import { features } from '../release'
+import { Generate, type Mode } from '../ai/Generate'
+import { credited } from '../ai/generatedProject'
+import type { Creation } from '../ai/generation'
+import { isPreset } from '../../brandMotion'
+import { BrandPresets } from '../../pro/BrandPresets'
+import { pageForSize, sharedPatch } from '../../copyVariants'
+import {usePolicy} from '../../Policy'
+import { StepControl } from '../../pro/StepControl'
+import { CaptionEditor } from '../../pro/CaptionEditor'
+import { FormatPicker } from '../../pro/PlatformPicker'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -46,11 +46,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import type { EditorProps } from './types'
-import { EditorHead, Popup, Rail, Tool, limit, type RailAction } from './CanvasView'
-import { clonePage, blankPage, id, formatInfo, type Page } from '../model'
-import { content, stack, update } from '../layers'
-import { photo } from '../render'
+import type { EditorProps } from '../../pro/types'
+import { EditorHead, Popup, Rail, Tool, limit, type RailAction } from '../../pro/CanvasView'
+import { clonePage, blankPage, id, formatInfo, type Page } from '../../model'
+import { content, stack, update } from '../../layers'
+import { photo } from '../../render'
 import {
   defaults,
   clipKey,
@@ -61,7 +61,7 @@ import {
   saveClip,
   type Motion,
 } from './motion'
-import { available, cutLayers, frameClock, frameRates, splitTiming, tenths, trim } from '../timing'
+import { available, cutLayers, frameClock, frameRates, splitTiming, tenths, trim } from '../../timing'
 import './motion.css'
 import { useClipPreview } from './useClipPreview'
 import { releaseVideo } from './clipPreview'
@@ -69,10 +69,10 @@ import { useMotionAudio } from './useMotionAudio'
 import { shoreline } from './motionAudio'
 import { slots, level, trackSegment } from './audioMix'
 import './motionAudio.css'
-import './responsiveEditor.css'
+import '../../pro/responsiveEditor.css'
 import './motionCuts.css'
 import { MotionText, sceneTitle } from './MotionText'
-import { Preview } from '../Preview'
+import { Preview } from '../../Preview'
 import './motionStudio.css'
 
 const builtIns = ['hero', 'veil', 'arch', 'petal', 'audio', 'run']

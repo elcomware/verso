@@ -7,7 +7,7 @@ import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
 import { usePolicy } from './Policy'
 import { PlanList } from './PlanList'
-import { PackRecovery, type Issue } from './PackRecovery'
+import { PackRecovery, type Issue } from './features/packs/PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 export type Status = {
   localGoogle?: boolean
@@ -22,7 +22,7 @@ export type Status = {
   packIssues?: Record<string, Issue>
   annualMode?: boolean
   redeem?: string[]
-  annual?: Record<string, import('./pro/PackOffers').Annual>
+  annual?: Record<string, import('./features/packs/PackOffers').Annual>
   matrix?: import('./plans').Matrix
   policyVersion?: number
   planOwner?: boolean

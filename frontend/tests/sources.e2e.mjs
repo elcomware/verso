@@ -108,8 +108,8 @@ async function saveAndRead(count) {
   return stored
 }
 try {
-  await page.goto(url + '/#home')
-  await page.locator('.sh-home').getByRole('button', { name: 'Find free images' }).click()
+  await page.goto(url + '/#projects')
+  await page.locator('.ws-project').getByRole('button', { name: 'Find free images' }).click()
   await picker.waitFor()
   await box('Openverse').waitFor()
   assert.ok(await box('All available sources').isChecked())

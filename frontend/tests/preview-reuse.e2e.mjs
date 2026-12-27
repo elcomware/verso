@@ -10,12 +10,13 @@ await measure(async (page) => {
   const home = page.locator('.sh-home')
   const board = page.locator('.pe-board canvas').first()
   const showProjects = async () => {
-    await button('Projects', page.locator('.pe-head')).click()
+    await button('My projects', page.locator('.pe-head')).click()
     await page.locator('.ws-thumbnail canvas[data-rendered]').first().waitFor()
   }
   assert.deepEqual(await (await page.request.get(projects)).json(), [])
   await page.goto(url + '/#home')
-  await button('Use template', home).click()
+  await button('My projects').click()
+  await page.locator('.ws-open').first().click()
   await board.waitFor()
   await saveLocal(page, false)
   const [row] = await (await page.request.get(projects)).json()
@@ -27,9 +28,12 @@ await measure(async (page) => {
   await showProjects()
   assert.equal(reads, 0, 'Projects reuses the saved cover')
   await button('Home').click()
-  await home.locator('canvas[data-rendered]').first().waitFor()
+  await home.locator('.agenda').waitFor()
+  assert.equal(await home.locator('canvas').count(),0)
+  await button('My projects').click()
+  await page.locator('.ws-thumbnail canvas[data-rendered]').first().waitFor()
   await waitFrames(page)
-  assert.equal(reads, 0, 'Home reuses the saved pages')
+  assert.equal(reads, 0, 'Visiting the schedule keeps the cover cached')
 
   // Simulate a second editor saving between preview and open.
   const change = async name => {
@@ -40,7 +44,7 @@ await measure(async (page) => {
     assert.equal(updated.revision, doc.revision + 1)
   }
   await change('Updated on another device')
-  await button('Open design', home).click()
+  await page.locator('.ws-open').first().click()
   await board.waitFor()
   assert.equal(reads, 1)
   assert.equal(await page.locator('.pe-title b').innerText(), 'Updated on another device')

@@ -29,8 +29,8 @@ await measure(async page=>{
   }
   const names='instagram facebook linkedin tiktok youtube x pinterest threads whatsapp bluesky mastodon snapchat'.split(' ')
   const sample='An afternoon on the coast. Join our field trip this Saturday in Lomé.\n\n#CoastalForms #Design'
-  await page.goto(url+'/#home')
-  await click('Use template',at('.sh-home'))
+  await page.goto(url+'/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await at('.pe-board canvas').first().waitFor()
   await saveLocal(page,false)
   await at('.sv-modes button[data-stage=publish]').click()

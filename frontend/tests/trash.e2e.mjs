@@ -50,9 +50,10 @@ const openTrash = async () => {
 }
 const home = async name => {
   await go('home')
-  await page.locator('.sh-hero h2').filter({ hasText: name }).waitFor()
-  assert.equal(await page.locator('.sh-hero h2').textContent(), name)
-  await page.locator('.sh-cards').getByText(name, { exact: true }).waitFor()
+  await page.locator('.sh-home').waitFor()
+  assert.equal(await page.locator('.sh-home .ws-open,.sh-home .sv-write').count(),0)
+  await go('projects')
+  await page.locator('.ws-open').filter({hasText:name}).waitFor()
 }
 const fits = async control => {
   const box = await control.boundingBox()
@@ -84,7 +85,7 @@ try {
   assert.equal(Date.parse(await page.locator('.ws-trash li time').getAttribute('datetime')), Date.parse(before.updated))
   await page.screenshot({ path: out + '/desktop.png' })
   await home(older.name)
-  assert.equal(await page.locator('.sh-cards').getByText(latest.name).count(), 0)
+  assert.equal(await page.locator('.ws-designs').getByText(latest.name).count(), 0)
   assert.deepEqual(await api(latest.id), before)
 
   // Restart with the same storage, not just a fresh view of the current document.
@@ -93,6 +94,7 @@ try {
   await home(older.name)
 
   // A different local client can save and see the same document ID.
+  await go('home')
   await button('Add client').click()
   await page.getByLabel('Organisation name').fill('Atelier')
   await button('Create and open').click()
@@ -124,7 +126,7 @@ try {
   await item(latest.name).waitFor()
   await button('Restore').click()
   await page.getByText('Trash is empty', { exact: true }).waitFor()
-  await button('Open Projects').click()
+  await button('Open My projects').click()
   await options(latest.name).waitFor()
 
   await restart(phone, 'projects')
@@ -156,9 +158,9 @@ try {
   await page.screenshot({ path: out + '/phone.png' })
   await button('Restore').tap()
   await page.getByText('Trash is empty', { exact: true }).waitFor()
-  await fits(button('Open Projects'))
+  await fits(button('Open My projects'))
   await page.screenshot({ path: out + '/empty.png' })
-  await button('Open Projects').tap()
+  await button('Open My projects').tap()
   await options(latest.name).waitFor()
   await restart(phone, 'canvas')
   assert.equal(await page.locator('.pe-title b').innerText(), latest.name)

@@ -184,7 +184,7 @@ const edit=async stage=>{
   await inventory(stage)
 }
 try {
-  await page.goto(base+'/#home')
+  await page.goto(base+'/#create')
   await button('Write').click()
   await inventory('write')
   const title=page.getByRole('textbox',{name:'Headline',exact:true})

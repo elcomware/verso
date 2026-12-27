@@ -28,7 +28,7 @@ try {
   await click('Start designing')
   await page.locator('.sh-home').waitFor()
   await shot('02-Home')
-  await page.locator('.sh-home').getByRole('button', {name:'New design'}).click()
+  await page.getByRole('button', {name:'New content',exact:true}).first().click()
   await page.locator('.sh-templates').waitFor()
   await shot('03-Templates')
   await click('Use template')

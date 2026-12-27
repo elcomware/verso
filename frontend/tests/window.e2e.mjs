@@ -133,7 +133,7 @@ try {
   })
   await page.waitForFunction(() => location.hash === '#home')
   assert.equal(await page.locator('.launch').count(), 0)
-  await page.getByRole('button', { name: 'New design', exact: true }).first().click()
+  await page.getByRole('button', { name: 'New content', exact: true }).first().click()
   await page.locator('.sh-templates').waitFor()
   await page.goBack()
   await page.locator('.sh-home').waitFor()

@@ -14,7 +14,7 @@ const settle=()=>page.evaluate(async()=>{await document.fonts.ready;await new Pr
 const focused=async el=>assert.equal(await el.evaluate(b=>document.activeElement===b),true)
 page.setDefaultTimeout(9500)
 try {
-  await page.goto(base+'/#home')
+  await page.goto(base+'/#create')
   await page.getByRole('button',{name:'Write',exact:true}).press('Enter')
   await nav.waitFor()
   const headline=page.getByRole('textbox',{name:'Headline',exact:true})

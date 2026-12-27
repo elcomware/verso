@@ -61,7 +61,7 @@ async function checkSizes(view){
   await page.setViewportSize({width:1440,height:900})
 }
 try {
-  await page.goto(base+'/#home')
+  await page.goto(base+'/#create')
   await button('Write').click()
   const title=page.getByRole('textbox',{name:'Headline',exact:true})
   await title.fill('Notes from the coast')

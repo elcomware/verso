@@ -8,7 +8,7 @@ const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/workspace-fit'
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
-const page = await browser.newPage({ viewport: { width: 1366, height: 820 } })
+const page = await browser.newPage({ colorScheme: process.env.STUDIO_FIT_THEME || 'light', viewport: { width: 1366, height: 820 } })
 page.setDefaultTimeout(10000)
 const failures = []
 page.on('pageerror', e => failures.push(e.message))
@@ -23,7 +23,7 @@ const widths = [320, 360, 420, 640, 689, 690, 720, 768, 806, 820, 821, 950, 951,
   1101, 1180, 1280, 1366, 1440, 1920]
 const details = {
   create: ['Editorial', 'Patterns'],
-  projects: ['My designs', 'Shared with me', 'Favourites'],
+  projects: ['My content', 'Shared with me', 'Favourites'],
   media: ['My uploads', 'Backgrounds', 'Collections', 'Saved'],
   brand: ['Usage rules', 'Voice & copy', 'Permissions'],
   packs: ['Media packs', 'My purchases', 'Storage'],
@@ -42,7 +42,7 @@ async function check(screen, width, main) {
   const issues = await page.evaluate(() => {
     const report = []
     const nav = '.ss-header,.new-head,.new-modes,.ml-tabs,.s-tabs,.bv-tabs,.ag-switch,.pk-shelves,.ws-dock,.launch-head'
-    const panes = 'html,body,.s-shell,.ws-stage,.ss-body,.sh-find,.ag-week,.ag-day,.pack-store,.ws-help-actions'
+    const panes = 'html,body,.s-shell,.ws-stage,.ss-body,.sh-find,.ag-week,.ag-day,.ag-layout,.ag-start,.ag-main,.pack-store,.ws-help-actions'
     const body = document.querySelector('.ss-body')
     if (body && body.scrollTop > 1) report.push('did not return to top')
     // Check the surrounding panes, not intentionally scrollable example and preview carousels.
@@ -53,7 +53,7 @@ async function check(screen, width, main) {
       if (node.matches('.ag-day') && node.scrollHeight > node.clientHeight + 2)
         report.push(['planner day clipped', node.scrollHeight - node.clientHeight])
     }
-    for (const el of document.querySelectorAll(':is(' + nav + ') button,.ws-help-actions button,.ws-trash button')) {
+    for (const el of document.querySelectorAll(':is(' + nav + ') button,.ws-help-actions button,.ws-trash button,.ag-start button')) {
       const box = el.getBoundingClientRect()
       if (!box.width || !box.height || el.disabled || getComputedStyle(el).visibility === 'hidden') continue
       const id = el.innerText || el.title || el.getAttribute('aria-label')

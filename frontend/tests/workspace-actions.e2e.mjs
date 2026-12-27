@@ -253,7 +253,7 @@ try {
   await approvedTemplate(page, api, url)
   await page.goto(url + '/#projects')
   await tap('Options for ' + project.name)
-  await button(sheet, 'Open design').waitFor()
+  await button(sheet, 'Open project').waitFor()
   await hidden('Move to Trash')
   await tap('Close', sheet)
   await page.goto(url + '/#planner')
@@ -310,7 +310,7 @@ try {
   await page.goto(url + '/?start=post#canvas')
   await visible('Review access')
   await visible('Open house')
-  await hidden('New design', 'Schedule post', 'Publishing settings', 'Project options')
+  await hidden('New content', 'Schedule post', 'Publishing settings', 'Project options')
   assert.equal(await page.locator('.pe-board').count(), 0)
   for (const [width, height] of [
     [320, 650],
@@ -355,7 +355,7 @@ try {
   await page.setViewportSize({ width: 800, height: 380 })
   await page.getByRole('link', { name: 'Shared with me' }).tap()
   await visible('Private reviews')
-  await hidden('New design', 'Open project')
+  await hidden('New content', 'Open project')
   assert.deepEqual(await rows(), before)
   assert.deepEqual(unexpected, [])
   console.log('Reviewer can comment on page 2 without requesting projects or altering jobs.')

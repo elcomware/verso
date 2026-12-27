@@ -31,9 +31,9 @@ try {
     await saveLocal(page, false)
   }
   const newDesign = async (name) => {
-    await button('Projects').click()
-    await page.locator('.ws-project').getByRole('button', {name:'New design', exact:true}).click()
-    await button('Blank design').click()
+    await button('My projects').click()
+    await page.locator('.ws-project').getByRole('button', {name:'New content', exact:true}).click()
+    await button('Blank canvas').click()
     await board.waitFor()
     await button('Templates').click()
     await page.getByRole('dialog', { name: 'Page templates' }).getByText(name, { exact: true }).tap()
@@ -94,7 +94,7 @@ try {
   if (process.env.STUDIO_EXAMPLE) {
     await button('Shared with me').click()
     const picker = page.waitForEvent('filechooser')
-    await button('Import design').click()
+    await button('Import project').click()
     await (await picker).setFiles(process.env.STUDIO_EXAMPLE)
     await save()
     const base = await stored()

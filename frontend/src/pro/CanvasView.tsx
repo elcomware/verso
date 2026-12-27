@@ -955,6 +955,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
     edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, d) } : g)) }, remember, group)
   const a = useCanvas({
+    board:cv,
     p: pg,
     lang: p.locale,
     format: p.format,
@@ -986,7 +987,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     void paint(tmp, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '')
       .then(() => {
         const c = cv.current
-        if (live && c) {
+        if (live && c && !a.preview.current) {
           c.width = tmp.width
           c.height = tmp.height
           c.getContext('2d')!.drawImage(tmp, 0, 0)
@@ -998,7 +999,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     return () => {
       live = false
     }
-  }, [pg, p.format, p.locale, a.editing, a.selection, faces])
+  }, [pg, p.format, p.locale, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
       resize(

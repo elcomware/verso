@@ -100,7 +100,7 @@ export function PageOutline({x, select, move}: {
             move(n,n+(e.key==='ArrowUp'?-1:1))
           }}>
           <small>{String(n+1).padStart(2,'0')}</small>
-          {video && <div className="pm-poster"><Preview p={page} format={p.format} lang={p.locale} scale={.08}/></div>}
+          {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08}/></div>}
           <span>{title}</span>{video&&<small>{page.duration}s</small>}
         </button>)}
         {!list.length && <button type="button" onClick={()=>{search('');setFilter('')}}>

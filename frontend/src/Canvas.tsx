@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { type Page, type Locale, type Format, id, formatInfo, accents } from './model'
 import { compose, type Item } from './scene'
+import { dragPreview } from './editor/dragPreview'
 import { photo, fonts, load } from './render'
 import {
   grips, cursorFor, dragSize, sizeFromGrip, panCrop, type Grip, cropSides,
@@ -66,6 +67,7 @@ type Args = {
   closePanel: () => void
   notify: (message: string) => void
   inactive: boolean
+  board?: React.RefObject<HTMLCanvasElement | null>
 }
 type Grab = {
   x: number
@@ -82,7 +84,7 @@ type Grab = {
 }
 type MarkKey = 'bold' | 'italic' | 'underline'
 
-export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive }: Args) {
+export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board }: Args) {
   const [, refresh] = useState(0)
   const [selection, pick] = useState(''),
     [selectedFolder, targetFolder] = useState<string>(),
@@ -99,6 +101,29 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const original = useRef<HTMLImageElement | null>(null)
   const frame = useRef<HTMLDivElement>(null),
     drag = useRef<Grab | null>(null)
+  const preview = useRef<ReturnType<typeof dragPreview> | null>(null)
+  const [restoreFrame, restore] = useState(0)
+  function finishPreview(commit:boolean) {
+    if (!preview.current) return
+    const layers = preview.current.close()
+    preview.current = null
+    if (commit && layers) change({ layers })
+    else restore(n=>n+1)
+    drag.current = null
+    guide([false,false])
+  }
+  useLayoutEffect(() => {
+    const cancel = () => finishPreview(false)
+    window.addEventListener('blur',cancel)
+    return () => {
+      window.removeEventListener('blur',cancel)
+      if (preview.current) {
+        preview.current.close()
+        preview.current = null
+        drag.current = null
+      }
+    }
+  },[p,format,lang,inactive])
   useEffect(() => {
     void fonts.then(() => refresh((n) => n + 1)).catch(() => {})
   }, [])
@@ -354,7 +379,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   function position(it: Pick<Item, 'w' | 'h'>, x: number, y: number, sticky = false) {
     const sx = sticky && Math.abs(x + it.w / 2 - w / 2) < 8 / scale,
       sy = sticky && Math.abs(y + it.h / 2 - h / 2) < 8 / scale
-    if (sticky) guide([sx, sy])
+    if (sx !== snap[0] || sy !== snap[1]) guide([sx, sy])
     return {
       x: clamp(sx ? 0.5 - it.w / (2 * w) : x / w, 0, 1 - it.w / w),
       y: clamp(sy ? 0.5 - it.h / (2 * h) : y / h, 0, 1 - it.h / h),
@@ -362,7 +387,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize?: Grip) {
     e.stopPropagation()
-    if (it.l.locked || !e.isPrimary || e.button !== 0) return
+    if (it.l.locked || !e.isPrimary || e.button !== 0 || preview.current) return
     const target = group && inFolder(it.l, group.layer.folderId!) ? group.layer.folderId : undefined
     const member = (single && selection === it.l.id) || (!target && solo(it.l.id))
     const startGroup = member ? undefined : layerGroup(scene, it.l, target)
@@ -411,27 +436,37 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         } })
       } else if (d.resize) patch(dragTrim(it, d.resize, dx, dy, w, h))
       else if (original.current) patch(panCrop(it, original.current, dx, dy))
-    } else if (d.group && d.resize) {
-      const layers = scaleGroup(d.initial, d.group, d.resize, dx, dy)
-      if (!layers) return
-      change({ layers }, !d.dragged)
-    } else if (d.group) {
-      const box = d.group
-      const target = position(box, box.x + dx, box.y + dy, !e.altKey)
-      if (!translate(it, {
-        x: target.x + (it.x - box.x) / w,
-        y: target.y + (it.y - box.y) / h,
-      }, !d.dragged)) return
-    } else if (d.resize) {
-      change(update(p, it.l, dragSize(it, d.resize, dx, dy, w, h, e.shiftKey)), !d.dragged)
     } else {
-      if (!translate(it, position(it, it.x + dx, it.y + dy, !e.altKey), !d.dragged)) return
+      // Derive every frame from the gesture start. A slow decode can never
+      // change the endpoint or make the next movement compound the last.
+      let layers: Layer[] | undefined
+      if (d.resize) {
+        layers = d.group ? scaleGroup(d.initial,d.group,d.resize,dx,dy)
+          : update(p,it.l,dragSize(it,d.resize,dx,dy,w,h,e.shiftKey)).layers
+      } else {
+        const box = d.group ?? it
+        const target = position(box,box.x+dx,box.y+dy,!e.altKey)
+        layers = moveFolder(p,d.initial,it,{
+          x:target.x+(it.x-box.x)/w, y:target.y+(it.y-box.y)/h,
+        },!d.group,d.group).layers
+      }
+      if (!layers || (!d.dragged && layers===stack(p))) return
+      if (board?.current) {
+        preview.current ??= dragPreview(e.currentTarget as HTMLDivElement,board.current,p,format,lang,
+          d.initial,it.l.id,d.group?.layer.folderId,d.scale,
+          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'))
+        preview.current.update(layers)
+      } else change({layers}, !d.dragged)
     }
     d.dragged = true
   }
   function release(e: React.PointerEvent) {
     const d = drag.current
     if (d && d.pointer !== e.pointerId) return
+    if (preview.current) {
+      finishPreview(e.type === 'pointerup')
+      return
+    }
     if (e.type === 'pointerup' && d?.fade && !d.dragged && !d.fade.endpoint) {
       const { x, y } = photoPoint(d.start, d.fade.dx, d.fade.dy)
       const t = d.start.l.trim
@@ -459,6 +494,13 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       )
         return
       const el = e.target as HTMLElement
+      if (preview.current) {
+        if (e.key==='Escape') {
+          e.preventDefault()
+          finishPreview(false)
+        }
+        return
+      }
       if (cropping && e.key === 'Escape') {
         e.preventDefault()
         stopCrop(true)
@@ -512,6 +554,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         onPointerMove={move}
         onPointerUp={release}
         onPointerCancel={release}
+        onLostPointerCapture={e=>{if(preview.current)release(e)}}
       >
         {scene.items.map((it) => {
           const obj = it.l,
@@ -1042,6 +1085,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       </div>
     ) : null
   return {
+    preview,
+    restoreFrame,
     selection,
     fr,
     group,

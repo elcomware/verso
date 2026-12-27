@@ -15,6 +15,7 @@ export type Original = Discovery & {
   received: number
   digest: string
   installed: boolean
+  pending?: boolean
   requires?: string[]
   pinned?: string
 }
@@ -30,6 +31,7 @@ export type Release = Discovery & {
   items: Original[]
   canUse: boolean
   archived: boolean
+  purchaseOnly?: boolean
 }
 export type Inventory = { packs: Release[]; available: number; invalid: boolean }
 export const localPaper = 'studio-paper'

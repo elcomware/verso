@@ -28,6 +28,7 @@ type mediaItem struct {
 	item
 	Received  int64  `json:"received"`
 	Installed bool   `json:"installed"`
+	Pending   bool   `json:"pending,omitempty"`
 	Pinned    string `json:"pinned,omitempty"`
 }
 type listing struct {
@@ -60,6 +61,7 @@ var errAccess = errors.New("access")
 func newStore(db *sql.DB, dir string, source plans.Source) (*store, error) {
 	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS media_releases(revision TEXT PRIMARY KEY, metadata BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS media_installed(revision TEXT NOT NULL,item TEXT NOT NULL, PRIMARY KEY(revision,item));
+ CREATE TABLE IF NOT EXISTS media_pending(revision TEXT NOT NULL,item TEXT NOT NULL, PRIMARY KEY(revision,item));
  CREATE TABLE IF NOT EXISTS media_usage(revision TEXT NOT NULL,item TEXT NOT NULL,project TEXT NOT NULL, PRIMARY KEY(revision,item,project));
  CREATE TRIGGER IF NOT EXISTS remove_media_pins AFTER DELETE ON projects
  BEGIN DELETE FROM media_usage WHERE project=OLD.id; END;`)
@@ -115,7 +117,14 @@ func (s *store) initialize() error {
 	return nil
 }
 func (s *store) allowed(p *release, rules plans.Rules) bool {
-	return p.read != nil && (p.ID == "studio-paper" || rules[p.Rule] == 1)
+	if p.read == nil {
+		return false
+	}
+	if p.PurchaseOnly {
+		release := plans.PackRelease{ID: p.ID, Version: p.Version, Revision: p.revision}
+		return release.Valid() && rules[release.GrantKey(p.Rule)] == 1
+	}
+	return p.ID == "studio-paper" || rules[p.Rule] == 1
 }
 func (s *store) rules(ctx context.Context) plans.Rules {
 	if s.decisions != nil {
@@ -155,13 +164,29 @@ func (s *store) status(p *release) (map[string]mediaItem, error) {
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	pending := map[string]bool{}
+	paused, err := s.db.Query("SELECT item FROM media_pending WHERE revision=?", p.revision)
+	if err != nil {
+		return nil, err
+	}
+	defer paused.Close()
+	for paused.Next() {
+		var id string
+		if err := paused.Scan(&id); err != nil {
+			return nil, err
+		}
+		pending[id] = true
+	}
+	if err := paused.Err(); err != nil {
+		return nil, err
+	}
 	for _, a := range p.Items {
 		n, e := s.received(p, a)
 		if e != nil {
 			return nil, e
 		}
 		title, ok := pins[a.ID]
-		result[a.ID] = mediaItem{a, n, ok && n == a.Bytes, title}
+		result[a.ID] = mediaItem{item: a, Received: n, Installed: ok && n == a.Bytes, Pending: pending[a.ID], Pinned: title}
 	}
 	return result, nil
 }
@@ -248,6 +273,35 @@ func (s *store) validate(p *release, a item) error {
 	return nil
 }
 
+// Persist the whole selection before the first byte, including later files
+// with no bytes yet. A retry always requires a new explicit user action.
+func (s *store) rememberSelection(ctx context.Context, p *release, items []item, status map[string]mediaItem) error {
+	var missing []string
+	for _, a := range items {
+		if x := status[a.ID]; !x.Installed && !x.Pending {
+			missing = append(missing, a.ID)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	metadata, _ := json.Marshal(p.manifest)
+	if _, err = tx.Exec("INSERT OR IGNORE INTO media_releases VALUES(?,?)", p.revision, metadata); err != nil {
+		return err
+	}
+	for _, id := range missing {
+		if _, err = tx.Exec("INSERT OR IGNORE INTO media_pending VALUES(?,?)", p.revision, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // At most one chunk per request. A pause or process exit leaves the exact
 // byte offset on disk. A different signed release cannot resume those bytes.
 func (s *store) step(ctx context.Context, p *release, items []item) (bool, int64, error) {
@@ -274,8 +328,7 @@ func (s *store) step(ctx context.Context, p *release, items []item) (bool, int64
 	if free := s.free(s.dir); free >= 0 && need > free {
 		return false, 0, errSpace
 	}
-	metadata, _ := json.Marshal(p.manifest)
-	if _, err := s.db.ExecContext(ctx, "INSERT OR IGNORE INTO media_releases VALUES(?,?)", p.revision, metadata); err != nil {
+	if err := s.rememberSelection(ctx, p, items, status); err != nil {
 		return false, 0, err
 	}
 	if next != nil {
@@ -325,6 +378,9 @@ func (s *store) step(ctx context.Context, p *release, items []item) (bool, int64
 	}
 	defer tx.Rollback()
 	for _, a := range items {
+		if _, err = tx.Exec("DELETE FROM media_pending WHERE revision=? AND item=?", p.revision, a.ID); err != nil {
+			return false, 0, err
+		}
 		if _, err = tx.Exec("INSERT OR IGNORE INTO media_installed VALUES(?,?)", p.revision, a.ID); err != nil {
 			return false, 0, err
 		}
@@ -402,6 +458,9 @@ func (s *store) remove(p *release, items []item) (int64, error) {
 				return freed, err
 			}
 			freed += n
+		}
+		if _, err := s.db.Exec("DELETE FROM media_pending WHERE revision=? AND item=?", p.revision, a.ID); err != nil {
+			return freed, err
 		}
 		if _, err := s.db.Exec("DELETE FROM media_installed WHERE revision=? AND item=?", p.revision, a.ID); err != nil {
 			return freed, err

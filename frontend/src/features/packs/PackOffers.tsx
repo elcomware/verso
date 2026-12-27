@@ -7,6 +7,7 @@ import { usePolicy } from '../../Policy'
 import { Dialog } from '../../pro/UI'
 
 export type Annual = {
+  release?: { id: string; version: number; revision: string }
   devices?: number
   product: number
   plan: number

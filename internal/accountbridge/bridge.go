@@ -252,7 +252,7 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 			if v.Packs[key].After(time.Now()) || v.Activated && !strings.HasPrefix(key, "pack.") {
 				continue
 			}
-			if v.Matrix[v.Tier.Public()][key] != 1 && string(v.Tier.Public()) != key {
+			if l.Release != nil || v.Matrix[v.Tier.Public()][key] != 1 && string(v.Tier.Public()) != key {
 				listings[key] = l
 			}
 		}

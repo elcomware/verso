@@ -99,6 +99,8 @@ type status struct {
 	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
 	Token        string     `json:"token,omitempty"`
 	Error        string     `json:"error,omitempty"`
+	// Exact edition references accompany only active pack licences.
+	PackReleases map[string]plans.PackRelease `json:"packReleases,omitempty"`
 }
 
 const DefaultDevices = 3

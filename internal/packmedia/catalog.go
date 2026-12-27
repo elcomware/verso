@@ -43,6 +43,9 @@ type item struct {
 	Requires   []string `json:"requires,omitempty"`
 }
 type manifest struct {
+	// The signed catalogue can require the exact annual purchase.
+	PurchaseOnly bool `json:"purchaseOnly,omitempty"`
+
 	Category   string   `json:"category,omitempty"`
 	CategoryFr string   `json:"categoryFr,omitempty"`
 	Tags       []string `json:"tags,omitempty"`

@@ -76,6 +76,8 @@ type result struct {
 	Checkout        string                   `json:"checkout"`
 	Sent            bool                     `json:"sent"`
 	OK              bool                     `json:"ok"`
+	// Exact edition references accompany only active pack licences.
+	PackReleases map[string]plans.PackRelease `json:"packReleases,omitempty"`
 }
 
 func (v result) valid(now time.Time) bool {

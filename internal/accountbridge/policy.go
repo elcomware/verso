@@ -40,6 +40,9 @@ func (client remote) decisionsFor(s session, connected bool, workspaceID string)
 		for name := range v.activePacks(time.Now()) {
 			if r != nil {
 				r[name] = 1
+				if release := v.PackReleases[name]; release.Valid() {
+					r[release.GrantKey(name)] = 1
+				}
 			}
 		}
 		if r != nil && (!connected || !v.Workspace.Allows("jobs.publish") && s.Token != "") {

@@ -9,7 +9,8 @@ import (
 // Listing is the customer-facing part of a private test configuration.
 // Neither API credentials nor operator-supplied URLs are part of the contract.
 type Listing struct {
-	Devices int `json:"devices,omitempty"`
+	Release *PackRelease `json:"release,omitempty"`
+	Devices int          `json:"devices,omitempty"`
 	Offer
 	ContentsFR string `json:"contentsFr"`
 	UsesFR     string `json:"usesFr"`
@@ -35,6 +36,9 @@ func (l Listing) Valid(key string) bool {
 	p := Default()
 	p.Offers[key] = l.Offer
 	pack := strings.HasPrefix(key, "pack.")
+	if l.Release != nil && (!pack || !l.Release.Valid()) {
+		return false
+	}
 	if p.Validate() != nil || (pack && l.Devices != 0) || (!pack && (l.Devices < 1 || l.Devices > 1000)) {
 		return false
 	}

@@ -26,6 +26,12 @@ Each directory named after its pack ID contains these files.
 
 The profile owns the SQLite index and `pack-originals` files. The host stages 256 KiB chunks by release and digest. It commits the selection after size, type, digest, dependencies and access checks pass. A changed release has a different staging path. Earlier originals stay under **Storage** and retain their pins. Restoring an earlier signed catalogue re-enables that release subject to current access. Preview or file data never grants access.
 
+## Purchase-only originals
+
+For a separately sold release set `purchaseOnly` to true in the signed catalogue. Configure the matching annual sandbox pack offer with a `release` object containing the exact `id`, integer `version` and `revision`. The revision is the lowercase SHA-256 digest of the original manifest bytes. Preserve that catalogue to support restoration. The service stores these terms with the verified purchase. A plan, a public pack name, an older grant without those terms or another revision cannot unlock the originals. Catalogues intended to be included with plans keep their existing rules.
+
+The device records selected files in its own SQLite index, including items still waiting for their first chunk. After interruption, reopen the same release in the same workspace and resume. Sign in separately on another installation to restore verified access and select what to download there. A refund restricts new use without rewriting existing designs. Real sandbox and physical device validation remain open.
+
 ## Evidence and remaining checks
 
 Run `go test -race -tags server ./internal/packmedia` and `bash packaging/acceptance.sh pack-media` after building the frontend and host. The Go tests include a generated temporary signing identity and local artwork. The browser test covers four widths, pause and resume after reload, a saved photo, protected removal and signed-out recovery. The existing `pack-store`, `pack-offers` and `pack-recovery` suites cover the bundled collection and simulated annual flows.

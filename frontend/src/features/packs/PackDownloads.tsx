@@ -130,7 +130,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   const left = Math.max(0, amount-done)
   const low = catalogue && catalogue.available >= 0 && left > catalogue.available
   const downloaded = pack?.items.filter(a => a.installed) ?? []
-  const pending = choices.filter(a => !a.installed && a.received > 0)
+  const pending = choices.filter(a => !a.installed && (a.pending || a.received > 0))
   const pendingBytes = sum(pending, 'received')
   const free = catalogue && catalogue.available >= 0 ? size(catalogue.available) : t('Unknown','Inconnu')
   const allSelected = choices.length > 0 && choices.every(a => a.installed || checked.includes(a.id))
@@ -239,8 +239,13 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
       turn(Math.floor(pack.items.indexOf(item) / 5))
     }
   }
+  const offer = pack && rights.annual?.[pack.rule]
+  const matching = offer?.release
+    ? offer.release.id === pack.id && offer.release.version === pack.version && offer.release.revision === pack.revision
+    : !pack?.purchaseOnly
   const licence = !pack ? '' : local ? t('Free','Gratuit') :
-    owned[pack.rule] ? t('Annual licence','Licence annuelle') :
+    pack.purchaseOnly && !pack.canUse ? t('Separate licence required','Licence distincte requise') :
+    owned[pack.rule] || pack.purchaseOnly ? t('Annual licence','Licence annuelle') :
     pack.canUse ? t('Included in plan','Inclus dans l’offre') : t('Access required','Accès requis')
   const heading = storage ? t('Pack storage','Stockage des packs') : install ? features.plans ? t('My purchases','Mes achats') : 'Installations' :
     pack ? title(pack) : t('Media packs','Packs multimédias')
@@ -260,7 +265,11 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
     {catalogue?.invalid && <p className="pd-alert">{t('An unverified release was hidden.','Une version non vérifiée a été masquée.')}</p>}
     {features.plans && install && !!Object.keys(owned).length && <div className="pd-owned">
       <h3>{t('Annual purchases','Achats annuels')}</h3>
-      {Object.entries(owned).map(([key,end]) => <button key={key} className="sb" onClick={() => inspect(key.slice(5))} disabled={!!busy}>
+      {Object.entries(owned).map(([key,end]) => <button key={key} className="sb" onClick={() => {
+        const purchased = releases.find(p => p.rule === key && p.purchaseOnly && p.canUse)
+        if (purchased) chooseRelease(purchased.revision)
+        else inspect(key.slice(5))
+      }} disabled={!!busy}>
         {key.slice(5)} · {new Date(end).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')} <ArrowRight />
       </button>)}
     </div>}
@@ -323,7 +332,8 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
                     dependent || required ? t('Required by another item','Nécessaire à un autre élément') :
                     storage && a.installed ? t('Unused','Non utilisé') :
                     a.installed ? t('Installed','Installé') :
-                    a.received ? t('Paused','En pause')+' · '+size(a.received) : mediaType(a.mime)}</small>
+                    a.received ? t('Paused','En pause')+' · '+size(a.received) :
+                    a.pending ? t('Queued','En attente') : mediaType(a.mime)}</small>
                 </span>
               </label>
               <b>{size(storage ? a.received : a.bytes)}</b>
@@ -379,7 +389,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <dt>{t('Installed size','Taille installée')}</dt><dd>{size(amount)}</dd>
             <dt>{t('Free space','Espace libre')}</dt><dd>{free}</dd>
           </dl>
-          {!!pendingBytes && <button className="sb" disabled={!!busy} onClick={()=>check(pending.map(a=>a.id))}>
+          {!!pending.length && <button className="sb" disabled={!!busy || !pack.canUse || !editable} onClick={()=>check(pending.map(a=>a.id))}>
             {t('Select paused items','Sélectionner les transferts suspendus')} · {size(pendingBytes)}
           </button>}
           {low && <p role="alert" className="pd-alert">{t('Free at least ','Libérez au moins ')+size(left-(catalogue?.available??0))}</p>}
@@ -423,7 +433,11 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <p>{local ? t('No payment or renewal. Original files are generated on this installation.','Aucun paiement ou renouvellement. Fichiers originaux générés sur cette installation.') :
               t('A separate annual pack renews independently from your Studio subscription. Verify pricing, renewal and refunds in the offer before checkout.',
                 'Un pack annuel se renouvelle indépendamment de votre abonnement Studio. Vérifiez le prix, le renouvellement et les remboursements.')}</p>
-            {features.plans && !local && !pack.canUse && (rights.annual?.[pack.rule] ?
+            {pack.purchaseOnly && <p>{t(
+              'This licence covers version '+pack.version+' of this collection only. Use Restore purchases on each device.',
+              'Cette licence couvre uniquement la version '+pack.version+' de cette collection. Restaurez vos achats sur chaque appareil.'
+            )}</p>}
+            {features.plans && !local && !pack.canUse && (offer && matching ?
               <AnnualButton offerKey={pack.rule} /> : <p>{t('Checkout unavailable.','Paiement indisponible.')}</p>)}
             <button className="sb" onClick={()=>show(undefined)}>{t('Back to previews','Retour aux aperçus')}</button>
           </>}

@@ -19,9 +19,16 @@ const annualSchema = `CREATE TABLE IF NOT EXISTS annual_grants(
  product TEXT NOT NULL,reference TEXT NOT NULL,terms TEXT NOT NULL,
  PRIMARY KEY(account,slot),UNIQUE(product,reference));`
 
+// Keep the existing flat offer fields readable for pre-release grants and
+// webhook refreshes. An older grant never acquires new release rights.
+type purchaseTerms struct {
+	plans.Offer
+	Release plans.PackRelease `json:"release,omitzero"`
+}
+
 type purchase struct {
 	slot, key, ref string
-	terms          plans.Offer
+	terms          purchaseTerms
 }
 
 func (s *service) verifier(p purchase) *freemius {
@@ -33,14 +40,17 @@ func (s *service) verifier(p purchase) *freemius {
 	if strings.HasPrefix(p.key, "pack.") {
 		t = plans.Free
 	}
-	return &freemius{devices: s.deviceLimit, annual: &p.terms, now: s.now, product: id(p.terms.Product), plans: map[string]plans.Tier{id(p.terms.Plan): t}, token: token, env: "1", client: &http.Client{Transport: s.annual.transport, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &freemius{devices: s.deviceLimit, annual: &p.terms.Offer, now: s.now, product: id(p.terms.Product), plans: map[string]plans.Tier{id(p.terms.Plan): t}, token: token, env: "1", client: &http.Client{Transport: s.annual.transport, Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 func (s *service) link(ctx context.Context, st status, key, secret string) (purchase, Grant, error) {
 	item, ok := st.Annual[key]
 	if !ok {
 		return purchase{}, Grant{}, ErrIneligible
 	}
-	p := purchase{key: key, terms: item.Offer, slot: "plan"}
+	p := purchase{key: key, terms: purchaseTerms{Offer: item.Offer}, slot: "plan"}
+	if item.Release != nil {
+		p.terms.Release = *item.Release
+	}
 	if strings.HasPrefix(key, "pack.") {
 		p.slot = key
 	}
@@ -66,6 +76,7 @@ func (s *service) link(ctx context.Context, st status, key, secret string) (purc
 func (s *service) restoreAnnual(ctx context.Context, st status, action, key, secret string) (status, error) {
 	st.Configured = true
 	st.Packs = map[string]time.Time{}
+	st.PackReleases = map[string]plans.PackRelease{}
 	st.PackIssues = map[string]string{}
 	var linked purchase
 	var proof Grant
@@ -180,6 +191,9 @@ func (s *service) restoreAnnual(ctx context.Context, st status, action, key, sec
 			st.ExpiresAt = &g.ExpiresAt
 		} else if strings.HasPrefix(p.key, "pack.") && p.slot == p.key {
 			st.Packs[p.key] = g.ExpiresAt
+			if p.terms.Release.Valid() {
+				st.PackReleases[p.key] = p.terms.Release
+			}
 		}
 	}
 	if action == "activate" && !confirmed {

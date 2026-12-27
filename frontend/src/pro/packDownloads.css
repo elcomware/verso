@@ -1,0 +1,199 @@
+.ss .pd-nav,.ss .pd-row,.ss .pd-between,.ss .pd-owned,.ss .pd-item,.ss .pd-item label,.ss .pd-search,.ss .pd-select {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.ss .pd-nav {
+  margin:15px 0 22px;
+  gap:5px 24px;
+  border-bottom:1px solid var(--line);
+}
+.ss .pd-nav button {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  font:15px DM;
+  min-height:48px;
+  border-bottom:3px solid transparent;
+  border-radius:0;
+  color:var(--sub);
+}
+.ss .pd-nav button[aria-pressed=true] {
+  color:var(--ink);
+  border-color:currentColor;
+  font-weight:700;
+}
+.ss .pd {
+  overflow-wrap:anywhere;
+  --green:#195d50;
+  --mint:#e7f3ef;
+}
+.ss .pd .pk-head { flex-wrap:wrap }
+.ss .pd .pk-head h1 { min-width:0 }
+.ss .pd button.sb, .ss .pd-dialog button.sb {
+  min-height:42px;
+  padding:9px 13px;
+  max-width:100%;
+  white-space:normal;
+}
+.ss .pd button[disabled] { opacity:.53 }
+.ss .pd :is(button,input,select):focus-visible { outline:2px solid #1a6ed6; outline-offset:2px }
+.ss .pd-between { justify-content:space-between }
+.ss .pd :is(.pd-summary,.pd-main),.ss .pd-dialog {
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  min-width:0;
+}
+.ss .pd-main {gap:19px}
+.ss .pd-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(285px,29%);
+  align-items:start;
+  gap:24px;
+}
+.ss .pd .pd-filters { gap:7px }
+.ss .pd .pd-filters .sb { min-height:36px }
+.ss .pd .pd-filters .sb[aria-pressed=true],.ss .pd-pill,.ss .pd-note {
+  background:var(--mint);
+  color:var(--green);
+  border-color:currentColor;
+}
+.ss .pd-pill {font:700 13px DM; padding:6px 10px;border-radius:6px}
+.ss .pd :is(.pd-summary,.pd-list,.pd-empty,.pd-owned) {
+  border-radius:13px;
+  padding:20px;
+  border:1px solid var(--line);
+}
+.ss .pd :is(.pd-empty,.pd-summary){background:var(--soft)}
+.ss .pd .pd-empty h3 {margin-bottom:12px}
+.ss .pd-summary h3 {font-size:19px}
+.ss .pd :is(.pd-summary p,small),.ss .pd-dialog p {
+  font:14px/1.5 Inter;
+  color:var(--sub);
+  letter-spacing:-.016em;
+}
+.ss .pd .pd-search,.ss .pd-select select {
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 14px;
+  font:14px Inter;
+  background:var(--paper);
+  color:var(--ink);
+  min-height:42px;
+}
+.ss .pd-search svg { color:var(--sub) }
+.ss .pd .pd-search input {
+  flex:1;
+  padding:0;
+  background:none;
+  width:0;
+  min-width:0;
+  font:inherit;
+  color:inherit;
+  border:none;
+}
+.ss .pd-select,.ss .pd-owned,.ss .pd-note,.ss .pd-alert { margin-bottom:16px }
+.ss .pd-select select {max-width:100%}
+.ss .pd-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:17px;
+}
+.ss .pd-grid .pd-tile {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  align-items:flex-start;
+  text-align:left;
+  border-radius:11px;
+  border:2px solid transparent;
+  padding:4px;
+  background:none;
+  white-space:normal;
+  transition:border-color .12s;
+}
+.ss .pd-tile b,.ss .pd-item b {font:700 15px/1.3 DM}
+.ss .pd-grid .pd-tile[aria-pressed=true] {border-color:var(--ink)}
+.ss .pd-grid .pd-tile small,.ss .pd-item small {display:block;font-size:13px}
+.ss .pd .pd-image,.ss .pd .pd-hero,.ss .pd-zoom {
+  position:relative;
+  width:100%;
+  display:grid;
+  place-items:center;
+  background:var(--soft);
+  border-radius:8px;
+  overflow:hidden;
+  aspect-ratio:1.35;
+}
+.ss .pd .pd-hero { aspect-ratio:1.3;background:var(--paper) }
+.ss .pd-zoom { aspect-ratio:auto; max-height:64vh; min-height:120px }
+.ss :is(.pd-image,.pd-hero,.pd-zoom) :is(img,video) {
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  object-fit:contain;
+}
+.ss .pd-image :is(img,video){ object-fit:cover }
+.ss .pd-zoom :is(img,video){max-height:64vh}
+.ss :is(.pd-zoom,.pd-hero) audio {width:100%;max-width:300px}
+.ss .pd .pd-image svg { position:absolute; width:24px;height:24px; }
+.ss .pd .pd-item .pd-image {width:56px;height:56px;flex:none}
+.ss .pd .pd-list {padding:1px 18px}
+.ss .pd .pd-item {padding:15px 0}
+.ss .pd .pd-item + .pd-item {border-top:1px solid var(--line)}
+.ss .pd .pd-item label {cursor:pointer;flex:1;min-width:0;flex-wrap:nowrap;gap:13px}
+.ss .pd .pd-item input {width:18px;height:18px;flex:none;accent-color:var(--green)}
+.ss .pd .pd-item>button {min-height:36px}
+.ss .pd .pd-summary dl {
+  display:grid;
+  grid-template-columns:1fr minmax(0,1fr);
+  gap:12px 8px;
+  margin:0;
+}
+.ss .pd-summary dt {color:var(--sub)}
+.ss .pd-summary dd {margin:0;text-align:right;font-weight:700}
+.ss .pd-summary progress {width:100%;height:13px;accent-color:var(--green)}
+.ss .pd :is(.pd-note,.pd-alert) {
+  display:flex;
+  gap:9px;
+  padding:12px;
+  border-radius:8px;
+  font:14px/1.45 Inter;
+  color:var(--green);
+}
+.ss .pd .pd-alert {background:#fff1e2;color:#8c371a}
+.ss .pd-dialog ul {margin:0;max-height:26vh;overflow:auto}
+@container (max-width:1040px){
+  .ss .pd-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ss .pd-layout {gap:16px}
+  .ss .pd .pd-item label {gap:8px}
+  .ss .pd .pd-item .pd-image {width:44px;height:44px}
+}
+@container (max-width:790px){
+  .ss .pd-layout {grid-template-columns:minmax(0,1fr)}
+  .ss .pd .pd-hero {max-height:240px}
+  .ss .pd-nav {gap:4px 14px}
+  .ss .pd .pd-summary dl {font-size:14px}
+  .ss .pd-grid .pd-tile .pd-image {aspect-ratio:1.5}
+}
+@container (max-width:535px){
+  .ss .pd-nav {display:grid;grid-template-columns:1fr 1fr;gap:0 6px;margin-block:9px 17px}
+  .ss .pd-nav button {font-size:14px;gap:6px;min-height:43px;text-align:left}
+  .ss .pd .pd-list {padding-inline:10px}
+  .ss .pd .pd-item label {flex:1 1 60%}
+  .ss .pd .pd-item>button {width:100%}
+  .ss .pd .pd-item> b {font-size:13px}
+  .ss .pd .pd-item label>span:last-child {min-width:0}
+  .ss .pd .pd-grid {gap:10px 6px}
+  .ss .pd .pd-tile {padding:3px}
+  .ss .pd .pd-tile b {font-size:14px}
+  .ss .pd .pd-tile small {font-size:12px}
+  .ss .pd .pd-summary {padding:14px}
+  .ss .pd button.sb {font-size:13px;padding:8px 10px;min-height:40px}
+  .ss .pd .pd-filters button.sb {flex:1;padding-inline:6px}
+  .ss .pd .pd-row {gap:6px}
+  .ss .pd .pd-main {gap:12px}
+}

@@ -27,6 +27,7 @@ import {
   type PackAsset,
   type Collection,
 } from './guidedProjects'
+import { PackDownloads, PackNavigation, type PackMode } from './PackDownloads'
 import { PackOffers } from './PackOffers'
 import './packStore.css'
 
@@ -438,10 +439,10 @@ function PackDialog({
                 </strong>
                 {active
                   ? allowed
-                    ? 'Installed on this device. Removing it keeps your designs.'
+                    ? 'Pinned on this device. Removing a built-in style keeps your designs and does not free disk space.'
                     : 'Installed here. Your current plan does not include this pack.'
                   : allowed
-                    ? 'Install to pin this style in Carousel and Infographic on this device.'
+                    ? 'Install pins this built-in style in Carousel and Infographic. No additional files are downloaded.'
                     : 'You can still preview and save the pack.'}
                 <span>
                   {rights.owned['pack.' + item.name]
@@ -464,6 +465,7 @@ function PackDialog({
 export function PackStore(props: Props) {
   const rights = usePolicy()
   const { shelf, currentPlan } = props
+  const [mode, chooseMode] = useState<PackMode>('bundled')
   const [section, go] = useState<(typeof shelves)[number]>('All packs')
   const [tier, plan] = useState('All plans')
   const [sector, industry] = useState('All industries')
@@ -495,6 +497,18 @@ export function PackStore(props: Props) {
     plan('All plans')
     industry('All industries')
   }
+  const inspect = (name: string) => {
+    const match = packs.find((p) => p.name === name)
+    if (!match) return
+    chooseMode('bundled')
+    choose('Carousel')
+    show(match)
+  }
+  if (mode !== 'bundled') return (
+    <section className="pack-store">
+      <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect} />
+    </section>
+  )
   return (
     <section className="pack-store">
       <div className="pk-head">
@@ -520,6 +534,7 @@ export function PackStore(props: Props) {
           ))}
         </div>
       </div>
+      <PackNavigation mode={mode} chooseMode={chooseMode} />
       {rights.signedIn && (
         <Organisation
           open={props.open}
@@ -528,7 +543,7 @@ export function PackStore(props: Props) {
           hidden={tier !== 'All plans' || sector !== 'All industries'}
         />
       )}
-      {section === 'All packs' && !filtered && <PackOffers />}
+      {section === 'All packs' && !filtered && <PackOffers inspect={inspect} />}
       <div className="pk-filters">
         <label className="pk-search">
           <Search />

@@ -1,0 +1,89 @@
+{
+  "id": "studio-paper",
+  "name": "Studio paper",
+  "french": "Papiers du studio",
+  "version": 1,
+  "rule": "pack.Studio collection",
+  "rights": "Free Studio originals. Edit, back up your projects and export finished posts.",
+  "rightsFr": "Fonds Studio gratuits. Modification, sauvegarde des projets et export des publications autorisés.",
+  "minEditor": 1,
+  "allowDelivery": true,
+  "allowEditing": true,
+  "allowExports": true,
+  "allowProjectCopies": true,
+  "previewCleared": true,
+  "items": [
+    {
+      "id": "horizon",
+      "name": "Ochre horizon",
+      "french": "Horizon ocre",
+      "mime": "image/jpeg",
+      "bytes": 374310,
+      "digest": "9d7865f2324c698c8967b64a84840b362cb80f877bc3e2d9780569cc770f530c",
+      "preview": "d7632d0a9391fb7a4cc7309a05b1370184183d767cacd00fa7650dee85e26c65"
+    },
+    {
+      "id": "arches",
+      "name": "Arcade",
+      "french": "Arcades",
+      "mime": "image/jpeg",
+      "bytes": 381145,
+      "digest": "95368e38ae257e28eca47e73df65e7781155c6fcad24f063ff0be9076e33ffcc",
+      "preview": "7d8c9523327898963d969d6fed00a0ea44d19bf7066ae26659a156e0f4a4bcc1"
+    },
+    {
+      "id": "orbital",
+      "name": "Orbital",
+      "french": "Orbites",
+      "mime": "image/jpeg",
+      "bytes": 380740,
+      "digest": "25e26a3cf2e23ca3b87a168418fc344cba24b71a1804f60ad511a6ef6224ac18",
+      "preview": "a75a3591b0f568c6efaf376ae14b083cd9748cee003b8df10e98af62732e3627"
+    },
+    {
+      "id": "steps",
+      "name": "Steps in sunlight",
+      "french": "Escalier au soleil",
+      "mime": "image/jpeg",
+      "bytes": 370980,
+      "digest": "f11e21d064ef73d7c7e93810e3f6942beca75cca8c81de46d4140359167ad483",
+      "preview": "2010c009332563aee36b212586f5772a1af162966f2627ee74192696369df3c2"
+    },
+    {
+      "id": "dunes",
+      "name": "Indigo dunes",
+      "french": "Dunes indigo",
+      "mime": "image/jpeg",
+      "bytes": 375445,
+      "digest": "8f769b8335b3e4570542346f611f6d9ba377cc190820052390f8d97ec313377b",
+      "preview": "15a4ab8dfc8544268f9e2de96f0b066ea694d9e6c02e3fedb93a9ee14372f8b1"
+    },
+    {
+      "id": "halo",
+      "name": "Apricot halo",
+      "french": "Halo abricot",
+      "mime": "image/jpeg",
+      "bytes": 406328,
+      "digest": "92bc28bb0b3078a527bcbdfb50a63708e4534accd8541b5b0a46aabd6bb91f81",
+      "preview": "f58a8665b1bd101d92af6ad501c106d03f5eaaab6c87442f9f9b69d240353d14"
+    },
+    {
+      "id": "forms",
+      "name": "Still forms",
+      "french": "Formes immobiles",
+      "mime": "image/jpeg",
+      "bytes": 372722,
+      "digest": "531db603704d3690ef5852c3edb65f79235a39cafb47ad97c7dd4839b7b25c7f",
+      "preview": "07d216a9d2df86057161ee9b9e606750a4b8a5c853eb5c324da230d32365d826"
+    },
+    {
+      "id": "tide",
+      "name": "Lagoon",
+      "french": "Lagon",
+      "mime": "image/jpeg",
+      "bytes": 399049,
+      "digest": "cf5616058b396838cc658e14c9ec5b46f2b82e32819371934fb7a9e819adb257",
+      "preview": "af97a8d3e0d4a70ba0c9233a240b8aa16fe1bf288073e3cc3906f5f9dd29f8ed"
+    }
+  ]
+}

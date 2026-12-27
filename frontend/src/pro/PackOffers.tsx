@@ -54,7 +54,7 @@ function listed(key: string, o?: Annual): o is Annual {
     )
   )
 }
-export function AnnualButton({ offerKey }: { offerKey: string }) {
+export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?: (name: string) => void }) {
   const { annual, fr } = usePolicy()
   const item = annual?.[offerKey]
   const [selected, select] = useState('')
@@ -142,6 +142,11 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
                     : 'Use your Studio email. Enter the emailed key in your account. Access starts after licence verification.'}
                 </p>
               </div>
+              {pack && inspect && (
+                <button className="sb" type="button" onClick={() => { select(''); inspect(name) }}>
+                  {fr ? 'Voir tous les modèles' : 'Preview all designs'}
+                </button>
+              )}
               {error && (
                 <p role="alert">
                   {fr
@@ -167,7 +172,7 @@ export function AnnualButton({ offerKey }: { offerKey: string }) {
   )
 }
 
-export function PackOffers() {
+export function PackOffers({ inspect }: { inspect?: (name: string) => void }) {
   const { annual, fr } = usePolicy()
   const keys = Object.keys(annual ?? {}).filter((k) => k.startsWith('pack.') && listed(k, annual?.[k]))
   if (!keys.length) return null
@@ -181,7 +186,7 @@ export function PackOffers() {
           {fr ? 'Abonnements indépendants · Test privé' : 'Separate subscriptions · Private sandbox'}
         </p>
         {keys.map((k) => (
-          <AnnualButton key={k} offerKey={k} />
+          <AnnualButton key={k} offerKey={k} inspect={inspect} />
         ))}
       </details>
     </section>

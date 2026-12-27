@@ -24,7 +24,7 @@ export function PackRecovery({ name }: { name: string }) {
             : 'Your plan still includes this pack.'
           : fr
             ? 'Vos créations sont conservées. L’accès à ce pack est suspendu pour les nouvelles créations.'
-            : 'Your saved designs are safe. Access to this pack is paused for new designs.'}
+            : 'Your saved projects are safe. Access to this pack is paused for new content.'}
       </span>
     </div>
   )

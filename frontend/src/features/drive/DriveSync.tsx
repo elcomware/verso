@@ -76,8 +76,8 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
       note(operation === 'send'
         ? t('Version saved in Drive.', 'Version enregistrée dans Drive.')
         : operation === 'both'
-          ? t('Both drafts are in Projects. Your original is unchanged.', 'Les deux projets sont enregistrés. Votre original est intact.')
-          : t('Local draft updated. Open it in Projects.', 'Projet local mis à jour. Ouvrez-le dans Projets.'))
+          ? t('Both drafts are in My projects. Your original is unchanged.', 'Les deux projets sont enregistrés. Votre original est intact.')
+          : t('Local draft updated. Open it in My projects.', 'Projet local mis à jour. Ouvrez-le dans Projets.'))
     })
   }
   function detail(label: string, project?: Project) {

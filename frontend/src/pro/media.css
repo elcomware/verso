@@ -130,23 +130,8 @@
   transform: scale(1.035);
 }
 .ss .ml-thumb[aria-pressed='true'] {
-  outline: 2px solid #202124;
+  outline: 2px solid var(--sv-accent);
   outline-offset: 3px;
-}
-.ss .ml-thumb i {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  background: white;
-  top: 11px;
-  right: 10px;
-}
-.ss .ml-thumb i svg {
-  width: 15px;
-  height: 15px;
 }
 .ss .ml-card > .sx {
   padding-top: 7px;

@@ -101,7 +101,7 @@ export function RevisionReview({x, back, close}: {x: EditorProps; back: () => vo
       x.reloadProject(doc)
       close()
       x.notify(action === 'both'
-        ? label('Both saved. Find the local copy in Projects.', 'Deux versions conservées. Copie locale dans Projets.')
+        ? label('Both saved. Find the local copy in My projects.', 'Deux versions conservées. Copie locale dans Projets.')
         : label('Saved and synced', 'Enregistré et synchronisé'))
     } catch (e) {
       fail(e instanceof Error && !(e instanceof TypeError) ? e.message : unavailable)

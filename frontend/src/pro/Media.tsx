@@ -5,7 +5,6 @@ import {
   HardDrive,
   Bookmark,
   Camera,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -30,7 +29,7 @@ import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } fr
 import { Dialog } from './UI'
 import { RecordingSearch } from './RecordingSearch'
 import { Generate, type Mode } from '../features/ai/Generate'
-import { Sparkles } from 'lucide-react'
+import { Component } from 'lucide-react'
 import { type Creation, labelFor } from './recordingLibrary'
 import { usePolicy } from '../Policy'
 import { OnlineMediaNotice, Stock } from './Stock'
@@ -467,11 +466,6 @@ function Browser({
             }}
           />
         )}
-        {choice?.id === a.id && (
-          <i>
-            <Check />
-          </i>
-        )}
       </button>
       <div className="sx">
         <b>{a.name}</b>
@@ -769,7 +763,7 @@ function Browser({
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
         {features.ai && <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
-          <Sparkles size={16}/>{fr?'Générer':'Generate'}
+          <Component size={16}/>{fr?'Générer':'Generate'}
         </button>}
         {tabs.map((name) => (
           <button

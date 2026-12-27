@@ -146,7 +146,7 @@ export function BrowserDrafts({ project, replace, save, status, opened, close }:
           <p>
             {browserDrafts
               ? t(
-                  'These copies stay in this browser, even after reconnecting. Bookmark this page to reopen them offline. Import a backup in Projects to move your edits back.',
+                  'These copies stay in this browser, even after reconnecting. Bookmark this page to reopen them offline. Import a backup in My projects to move your edits back.',
                   'Ces copies restent dans ce navigateur, même après la reconnexion. Ajoutez cette page aux favoris pour les rouvrir hors ligne. Importez une sauvegarde dans Projets pour transférer vos modifications.',
                 )
               : t(

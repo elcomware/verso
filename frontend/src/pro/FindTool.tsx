@@ -138,7 +138,7 @@ export default function FindTool({
     'On device',
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
-  tool('New design', Plus, 'create', 'create new templates starters post graphic')
+  tool('New content', Plus, 'create', 'create new design templates starters post graphic')
   if (write) tool('Write', PencilLine, write, 'draft text blank post raw content outline')
   tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
@@ -153,7 +153,7 @@ export default function FindTool({
   if (features.packs) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')
   if (features.planner) tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
-  tool('Projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
+  tool('My projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
   tool('Home', House, 'home', 'workspace dashboard studio')
   tool('Settings', Settings2, 'settings', 'workspace preferences profile appearance rename')
   tool('Account', UserRound, account, features.plans ? 'sign in billing licence subscription plan mini max ultimate' : 'sign in')
@@ -163,7 +163,7 @@ export default function FindTool({
   for (const project of projects) {
     const saved = favourites.has(project.id)
     entries.push({
-      group: saved ? 'Favourites' : 'Projects',
+      group: saved ? 'Favourites' : 'My projects',
       id: project.id,
       title: project.name,
       icon: FileImage,
@@ -206,7 +206,7 @@ export default function FindTool({
     const title = clean(e.title)
     if (!q && entries.slice(0, 4).includes(e)) return 0
     if (!q)
-      return e.group === 'Favourites' ? 1 : e.group === 'Projects' ? 2 : e.group === 'Tools' ? 3 : 4
+      return e.group === 'Favourites' ? 1 : e.group === 'My projects' ? 2 : e.group === 'Tools' ? 3 : 4
     if (title === q) return 0
     if (title.startsWith(q)) return 1
     if (title.includes(q)) return 2

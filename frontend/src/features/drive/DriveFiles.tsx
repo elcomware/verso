@@ -337,7 +337,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     if (saved.id !== copy.id || !Number.isSafeInteger(saved.revision) || saved.revision < 1)
       throw new DriveFailure(generic)
     window.dispatchEvent(new Event('studio:projectschange'))
-    return t('New copy in Projects · ', 'Nouvelle copie dans Projets · ') + saved.name
+    return t('New copy in My projects · ', 'Nouvelle copie dans Projets · ') + saved.name
   }
   const allowed = !!(
     canWrite &&

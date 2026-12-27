@@ -19,7 +19,7 @@ type Props = {
   apply: (page: Page) => void
 }
 
-// The same photographic collections as New design. Here a selection replaces
+// The same photographic collections as New content. Here a selection replaces
 // just one page of the existing project and keeps its timeline position.
 export function PageLayouts({ format, locale, page, starters, useLayout, apply }: Props) {
   const rights = usePolicy()

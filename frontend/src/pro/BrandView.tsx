@@ -870,7 +870,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             {modal === 'theme' && (
               <>
                 <p>
-                  Use {b.name} for new designs. This replaces the current default. Extra swatches, alternate
+                  Use {b.name} for new content. This replaces the current default. Extra swatches, alternate
                   logos, templates, notes and typography styles are stored on this device.
                 </p>
                 <button className="sb dark" disabled={busy || kits.busy} onClick={save}>

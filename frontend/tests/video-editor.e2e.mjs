@@ -7,7 +7,7 @@ const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/video-editor'
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
-const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, hasTouch: true })
+const page = await browser.newPage({ colorScheme: 'dark', viewport: { width: 1366, height: 768 }, hasTouch: true })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.setDefaultTimeout(7500)
@@ -69,6 +69,7 @@ const checkMotionPalette = async () => {
     ]) {
       for (const node of document.querySelectorAll(selector)) {
         if (!node.getClientRects().length) continue
+        if (node.matches('.pm-title') && getComputedStyle(node).borderRadius !== '0px') failures.push('Rounded title line')
         let parent = node
         while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') {
           parent = parent.parentElement
@@ -191,7 +192,11 @@ try {
   await tap('Back to canvas')
   await el('.pe-board canvas').first().waitFor()
   await el('.pe-root:not(.pm-root)').waitFor()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.waitForSelector('html[data-theme=light]')
   assert.equal(await el('.pe-root').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.waitForSelector('html[data-theme=dark]')
   await tap('Video editor')
   await el('.pm-title').first().waitFor()
   await checkMotionPalette()

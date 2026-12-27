@@ -68,6 +68,10 @@ import { buildDesign, jpegSource } from './pro/catalog'
 import type { View, Tool, EditorProps } from './pro/types'
 import { localNamespace, projectSaveMessage } from './platform'
 import './pro/titlebar.css'
+import { installDisplayMode } from './pro/DisplayMode'
+import './pro/displayMode.css'
+
+installDisplayMode()
 
 if (desktop) document.documentElement.dataset.host = 'desktop'
 const routes: View[] = [

@@ -175,6 +175,7 @@
   outline-offset: -2px;
 }
 .pe-root.pm-root .pm-line button.pm-title {
+  border-radius: 0;
   display: block;
   text-overflow: ellipsis;
   line-height: 1.2;

@@ -1,3 +1,4 @@
+import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from './PreferenceSync'
 import { GoogleAccount } from './GoogleAccount'
 import { ConnectedAccounts } from '../ConnectedAccounts'
@@ -1417,6 +1418,7 @@ function Settings({
       )}
       {tab === 'Preferences' && (
         <div className="ws-pane">
+          <DisplayMode fr={fr} />
           <h2>{fr ? 'Préférences du projet' : 'Project preferences'}</h2>
           {status.signedIn && currentRights.can('projects.read') && (
             <PreferenceSync workspace={x.workspace} prefs={prefs} username={username} fr={fr}

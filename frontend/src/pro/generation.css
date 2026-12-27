@@ -147,3 +147,59 @@
   .gen .gen-lookup{grid-template-columns:1fr auto}
   .gen .gen-lookup input{grid-column:1/-1}
 }
+
+.gen .gen-directory{
+  display:grid;gap:12px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.gen .gen-provider,.gen .gen-brief,.gen .gen-offer{
+  display:flex;flex-direction:column;gap:10px;min-width:0;
+}
+.gen .gen-provider{
+  padding:15px;border-radius:10px;background:var(--gen-bg);
+  border:1px solid var(--gen-border);
+}
+.gen .gen-provider>strong{font:700 17px DM,sans-serif}
+.gen .gen-provider>span,.gen .gen-offer strong{
+  color:var(--gen-active);font:700 14px/1.4 DM,sans-serif;
+}
+.gen .gen-provider .gen-row{margin-top:auto;gap:6px}
+.gen .gen-provider .gen-row button{padding:7px 10px;font-size:13px}
+.gen .gen-offer{background:var(--gen-tint);padding:12px;border-radius:9px}
+.gen .gen-offer .gen-title strong{flex:1 1 132px}
+.gen .gen-brief .gen-row select{flex:1 1 130px}
+.gen .gen-brief a{
+  display:inline-flex;align-items:center;gap:5px;min-height:32px;
+  color:var(--gen-active);text-underline-offset:3px;text-decoration:underline;
+  font:700 14px/1.4 DM,sans-serif;
+}
+.gen .gen-brief .gen-row a{min-height:40px;padding:0 5px}
+.gen .gen-brief a svg,.gen .gen-file svg{width:16px;height:16px;flex:none}
+.gen.gen .gen-brief label.gen-file{
+  border:1px dashed var(--gen-active);border-radius:8px;
+  padding:11px;display:flex;flex-direction:row;justify-content:center;
+  color:var(--gen-active);background:var(--gen-tint);
+  position:relative;align-items:center;cursor:pointer;overflow-wrap:anywhere;
+}
+.gen .gen-file:focus-within{outline:2px solid var(--gen-active);outline-offset:3px}
+.gen.gen .gen-file input[type=file]{
+  display:block;position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;
+}
+.gen.gen .gen-brief input[type=text]{
+  background:var(--gen-bg);border:1px solid var(--gen-border);color:var(--gen-ink);
+  font:14px/1.5 Inter,sans-serif;padding:9px 12px;min-width:0;width:100%;border-radius:8px;
+}
+.gen .gen-brief .gen-line{margin-top:6px}
+@container (max-width:435px){
+  .gen .gen-provider{padding:11px}
+  .gen .gen-provider .gen-row button{flex:1 1 74px}
+  .gen .gen-brief .gen-row a{padding:0}
+}
+
+.gen .gen-brief .gen-import-preview :is(img,video){max-height:180px}
+@container (min-width:1310px){
+  .gen .gen-directory{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container (max-width:605px){
+  .gen .gen-directory{grid-template-columns:1fr}
+}

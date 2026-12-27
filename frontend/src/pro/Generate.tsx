@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Sparkles, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
 import { palettes, shapes, sounds, specification } from './localMaterials'
+import { ProviderBrief } from './ProviderBrief'
+import { providers, webId } from './providerChoices'
 import './generation.css'
 
 export function PreviewFile({ item, compact=false }: {item:Creation; compact?:boolean}) {
@@ -56,9 +58,12 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
   const controller=useRef<AbortController|null>(null)
   const view=useRef<HTMLDivElement>(null)
   const available=[...builtins(fr),...models].filter(m=>m.kind===kind)
+  const directory=providers(fr)
+  const websites=directory.filter(p=>p.kinds.includes(kind))
+  const website=websites.find(p=>webId(p, kind)===choice)
   const engine=available.find(v=>v.id===choice)??(!choice?available[0]:undefined)
   const builtin=engine?.id.startsWith('local.')
-  const shown=rows.filter(row=>(mode==='history'||row.engine.kind===kind)&&(scope!=='picker'||row.engine.kind==='image'))
+  const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&(scope!=='picker'||row.engine.kind==='image'))
   const item=shown.find(c=>c.id===picked)??shown[0]
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
   useEffect(()=>{
@@ -128,10 +133,46 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
       report(e instanceof Error&&e.message?e.message:storageError)
     }finally{wait('')}
   }
+  async function saveImport(result:Creation){
+    let saved=false
+    await act(async()=>{
+      const next=await library(result).catch(()=>{throw Error(storageError)})
+      show(next)
+      pick(result.id)
+      saved=true
+      requestAnimationFrame(()=>view.current?.querySelector('.gen-result')?.scrollIntoView({block:'nearest'}))
+    })
+    return saved
+  }
   const target=scope==='motion'?t('Add to timeline','Ajouter au montage'):scope==='picker'?t('Use image','Utiliser l’image'):item?.engine.kind==='image'?t('Use in post','Créer un post'):t('Create video project','Créer un projet vidéo')
   const options=(
     <div className="gen-options">
       <div className="gen-title"><strong>{t('AI providers','Fournisseurs IA')}</strong><button onClick={()=>change('generate')}><ArrowLeft/>{t('Back','Retour')}</button></div>
+      <div className="gen-panel">
+        <h3>{t('Your own provider account','Votre compte fournisseur')}</h3>
+        <small>{t('Choose a tool, copy a prompt and generate on its website. Import your download here. Free allowances can change. Check your balance and any charges on the provider’s site.',
+          'Choisissez un outil, copiez une consigne et créez sur son site. Importez ensuite le résultat ici. Les offres gratuites évoluent. Vérifiez votre solde et les frais chez le fournisseur.')}</small>
+        <div className="gen-directory">
+          {directory.filter(p=>scope!=='picker'||p.kinds.includes('image')).map(p=>
+            <section className="gen-provider" key={p.id}>
+              <strong>{p.name}</strong>
+              <span>{p.allowance}</span>
+              <small>{p.guidance}</small>
+              <div className="gen-row">
+                {p.kinds.filter(k=>scope!=='picker'||k==='image').map(k=>{
+                  const Icon=icons[k]
+                  return <button key={k} aria-label={p.name+' · '+names[k]} onClick={()=>{
+                    chooseKind(k)
+                    choose(webId(p,k))
+                    change('generate')
+                    requestAnimationFrame(()=>view.current?.scrollIntoView({block:'nearest'}))
+                  }}><Icon/>{names[k]}</button>
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
       <div className="gen-panel">
         <h3>{t('On this device','Sur cet appareil')}</h3>
         {models.map(model=><div className="gen-line" key={model.id}>
@@ -140,11 +181,6 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
         </div>)}
         <small>{t('To enable local AI, install ComfyUI or Piper on the private studio host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Studio, then refresh. Models are downloaded separately.','Pour utiliser l’IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Studio, puis actualisez. Les modèles sont installés séparément.')}</small>
         <button onClick={()=>refresh(reload+1)}>{t('Refresh engines','Actualiser les moteurs')}</button>
-      </div>
-      <div className="gen-panel">
-        <h3>{t('Your own provider account','Votre compte fournisseur')}</h3>
-        <div className="gen-line"><strong>Hugging Face</strong><small>{t('Browser sign-in unavailable','Connexion par navigateur indisponible')}</small></div>
-        <small>{t('Cloud generation is disabled until direct billing to your account and secure credentials are verified. No shared credits or automatic fallback. Do not paste a password or API key into a prompt.','La génération en ligne reste désactivée avant vérification du paiement direct et du stockage sécurisé des accès. Aucun crédit partagé ni basculement automatique. Ne collez jamais une clé ou un mot de passe dans une consigne.')}</small>
       </div>
     </div>
   )
@@ -168,12 +204,19 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
     <div className="gen-layout">
       {mode==='generate'?<div className="gen-controls">
         <label>{t('Provider & model','Fournisseur et modèle')}
-          <select value={engine?.id||''} disabled={!!busy||!available.length} onChange={e=>{choose(e.target.value);parent('')}}>
-            {!engine&&<option value="">{t('Select a local engine','Choisir un moteur local')}</option>}
-            {available.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
+          <select value={website?choice:engine?.id||''} disabled={!!busy} onChange={e=>{choose(e.target.value);parent('');report('');say('')}}>
+            {!engine&&!website&&<option value="" disabled>{t('Select a provider','Choisir un fournisseur')}</option>}
+            {!!available.length&&<optgroup label={t('On this device','Sur cet appareil')}>
+              {available.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
+            </optgroup>}
+            <optgroup label={t('Your own account · website','Votre compte · site web')}>
+              {websites.map(p=><option key={p.id} value={webId(p,kind)}>{p.name} · {t('website','site web')}</option>)}
+            </optgroup>
           </select>
         </label>
-        {engine?<>
+        {website?<ProviderBrief key={choice+source} fr={fr} kind={kind} provider={website} busy={busy}
+          text={prompt[kind]} edit={value=>edit({...prompt,[kind]:value})}
+          source={source} save={saveImport}/>:engine?<>
           <small>{engine.format} · {engine.licence}</small>
           {source&&<div className="gen-help">{t('The original stays in History. Adjust settings to create a new version.','L’original reste dans l’historique. Modifiez les réglages pour créer une version.')}</div>}
           {builtin?kind==='audio'?<label>{t('Ambience','Ambiance')}
@@ -202,7 +245,7 @@ export function Generate({fr,mode,change,insert,scope,initial,initialKind,saveIm
               <button className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Sparkles/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
-        </>:<div className="gen-help">{t('No compatible engine is configured for this type. Check AI providers to set up a local model.','Aucun moteur compatible. Ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}
+        </>:<div className="gen-help">{t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}
       </div>:<div className="gen-controls">
         <div className="gen-title"><strong>{t('History','Historique')}</strong><small>{shown.length} / 40</small></div>
         {shown.map(c=><button key={c.id} disabled={!!busy} className="gen-history" aria-pressed={c.id===item?.id} onClick={()=>pick(c.id)}>

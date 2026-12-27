@@ -4,6 +4,7 @@ import { CalendarPlus, Clipboard, Download, FileCode, Copy, BookOpen } from 'luc
 import { native, saveBlob, studioFetch } from '../../platform'
 import { StudioHelp } from '../../pro/StudioHelp'
 import { articleIssue, htmlBody, markdownBody, textBody } from './articleText.ts'
+import { bookCoverHTML } from './bookCover.ts'
 import { articleBook, articleBundle } from './articleBook.ts'
 import { articleSite, calendarReminder, type Article } from './articlePlan'
 
@@ -17,7 +18,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
   const [payload, setPayload] = useState('')
   const [busy, setBusy] = useState(false)
   const book = a.kind === 'book'
-  const error = articleIssue(a.blocks, fr)
+  const error = articleIssue(a.blocks, fr, a.kind==='book')
   const invalidSite = !!a.site && !articleSite(a.site)
   const plain = textBody(a.blocks),
     html = htmlBody(a.blocks),
@@ -53,14 +54,17 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       say(t('Select the text below to copy it manually.', 'Sélectionnez le texte ci-dessous pour le copier.'))
     }
   }
-  async function save(kind: 'calendar' | 'book' | 'zip') {
+  async function save(kind: 'calendar' | 'book' | 'zip' | 'cover') {
     setBusy(true)
     say('')
     try {
       const name = a.id.slice(0, 12) + '-r' + a.revision
       let blob: Blob
       let filename: string
-      if (kind === 'calendar') {
+      if (kind === 'cover' && a.layout?.cover && !native) {
+        blob=new Blob([bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper)],{type:'text/html;charset=utf-8'})
+        filename='cover-'+name+'.html'
+      } else if (kind === 'calendar') {
         blob = new Blob([calendarReminder(a, fr)], { type: 'text/calendar' })
         filename = 'article-' + name + '.ics'
       } else if (kind === 'book' && !native) {
@@ -69,12 +73,15 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       } else {
         // The native picker supports ZIP. Keep its existing file allowlist.
         const { zipSync, strToU8 } = await import('fflate')
-        const entries = kind === 'book' ? { 'book.html': strToU8(articleBook(a, fr)) } : articleBundle(a, fr)
+        const entries:Record<string,Uint8Array> = kind === 'book' ? { 'book.html': strToU8(articleBook(a, fr)) } : articleBundle(a, fr)
+        if (kind==='book'&&a.layout?.cover)
+          entries['cover.html']=strToU8(bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper))
         blob = new Blob([new Uint8Array(zipSync(entries))], { type: 'application/zip' })
         filename = (kind === 'book' || book ? 'book-' : 'article-') + name + '.zip'
       }
       const result = await saveBlob(blob, filename)
       if (result === 'cancelled') say(t('Cancelled.', 'Annulé.'))
+      else if (kind==='cover') say(t('Print the spread at actual size.','Imprimez la couverture à taille réelle.'))
       else if (kind === 'calendar')
         say(t(
           'Import the reminder in your calendar. Update it manually if you change or cancel this date.',
@@ -84,9 +91,10 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         say(native
           ? t('Extract book.html and open it in a browser to read or print.', 'Extrayez book.html et ouvrez-le dans un navigateur pour lire ou imprimer.')
           : t('Open the HTML file in a browser to read or print.', 'Ouvrez le fichier HTML dans un navigateur pour lire ou imprimer.'))
+      else if (book && !a.layout?.cover) say(t('Extract book.html to read and print. Use article.json to edit a copy.', 'Extraire book.html pour lire et imprimer. Utilisez article.json pour modifier une copie.'))
       else if (book) say(t(
-        'The ZIP includes a printable book, editable draft, text files and any local photos.',
-        'Le ZIP contient le livre à imprimer, le brouillon, les fichiers texte et les éventuelles photos locales.',
+        'Open book.html to print the pages. A designed cover prints separately from cover.html.',
+        'Imprimez les pages depuis book.html. La couverture personnalisée se trouve dans cover.html.',
       ))
       else say(t(
         'The ZIP includes an offline book, editable draft, CMS files and any local photos.',
@@ -186,10 +194,13 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         <BookOpen size={15} />
         {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}
       </button>
+      {book&&a.layout?.cover&&!native&&<button onClick={()=>save('cover')} disabled={busy}>
+        <Download size={15}/>{t('Download cover spread','Télécharger la couverture')}
+      </button>}
       <StudioHelp fr={fr} icon={BookOpen} tone="blue" title={t('Read or print offline', 'Lire ou imprimer hors ligne')}>
         {t(
-          'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print on A4 paper or save as PDF.',
-          'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer au format A4 ou enregistrer en PDF.',
+          'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print or save as PDF.',
+          'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer ou enregistrer en PDF.',
         )}
       </StudioHelp>
       {invalidSite && (

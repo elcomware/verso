@@ -1,5 +1,10 @@
+import { bookStarters } from './bookStarters.ts'
+import { BookCoverEditor } from './BookCover'
+import { bookCoverSVG } from './bookCover.ts'
+import { defaultLayout } from './bookDesign.ts'
+import { BookPreview, BookProperties } from './BookTools'
 import { features } from '../release'
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft,
@@ -44,7 +49,7 @@ import './articles.css'
 import './writing.css'
 
 type Props = { fr: boolean; workspace: string; zone: string }
-type Stage = 'write' | 'preview'
+type Stage = 'write' | 'preview' | 'cover'
 const endpoint = '/api/articles'
 const invalidate = 'studio:articleschanged'
 function localZone(fallback: string) {
@@ -128,7 +133,12 @@ export function WritingGallery({kind,defaultLocale,...props}:Props & {kind:Kind;
     }).catch(()=>{if(live)fail(true)})
     return ()=>{live=false}
   },[pick,kind])
-  const starters=book?[t('Field guide','Guide pratique'), t('Collected essays','Recueil d’essais')]:
+  const fronts=useMemo(()=>book?bookStarters.map(entry=>{
+    const a=entry.make(newArticle('UTC',locale,'book'),locale==='fr')
+    return a.layout?.cover?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+      bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front')):''
+  }):[],[book,locale])
+  const starters=book?[t('Field guide','Guide pratique'), t('Collected essays','Recueil d’essais'),...bookStarters.map(s=>s.name[fr?1:0])]:
     [t('Feature story','Reportage'),t('How-to article','Tutoriel')]
   const filtered=rows.filter(r=>r.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   return <section className="ss-writing">
@@ -139,10 +149,10 @@ export function WritingGallery({kind,defaultLocale,...props}:Props & {kind:Kind;
           <option value="en">English</option><option value="fr">Français</option>
         </select>
       </div>
-      <div className="wr-templates">
+      <div className="wr-templates" data-books={book}>
         {[title,...starters].map((name,i)=><button type="button" key={i} onClick={()=>open({template:i})}>
-          <div className="wr-cover" data-look={i} data-book={book} aria-hidden="true">
-            {i===0?<Plus/>:<><small>{book?t('CHAPTER 01','CHAPITRE 01'):t('JOURNAL','JOURNAL')}</small>
+          <div className="wr-cover" data-art={!!fronts[i-3]} data-look={i} data-book={book} aria-hidden="true">
+            {fronts[i-3]?<img alt="" src={fronts[i-3]}/>:i===0?<Plus/>:<><small>{book?t('CHAPTER 01','CHAPITRE 01'):t('JOURNAL','JOURNAL')}</small>
             <b>{name}</b><i/><i/></>}
           </div>
           <strong>{name}<ChevronRight size={16}/></strong>
@@ -178,6 +188,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
     const draft=newArticle(localZone(zone),locale??(fr?'fr':'en'),kind)
     const french=draft.locale==='fr'
     const text=(k:Block['kind'],en='',f='')=>({...makeBlock(k),text:french?f:en})
+    if(book&&template>=3&&bookStarters[template-3])return bookStarters[template-3].make(draft,french)
     if(template===1)draft.blocks=book?
       [text('h2','Getting started','Pour commencer'),text('paragraph'),text('callout'),text('pagebreak'),
        text('h2','In practice','En pratique'),text('ordered')]:
@@ -229,7 +240,9 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
   const [conflict, stale] = useState(false)
   const lock = useRef(false)
   const a = current
-  const writing = a?.status === 'draft' && write && stage === 'write'
+  const writing = a?.status === 'draft' && write && stage !== 'preview'
+  const coverMode = writing && book && stage==='cover'
+  const designed = book && !!a && (!!a.layout||a.blocks.some(b=>b.print))
   const list = rows
     .filter((r) =>
       (r.title + ' ' + r.site + ' ' + r.excerpt)
@@ -708,10 +721,10 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
             onClick={()=>switchPanel(panel==='properties' ? '' : 'properties')}>
             <Settings2 size={16}/>{t('Properties','Propriétés')}
           </button>
-          <button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
+          {!coverMode&&<button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
             onClick={()=>switchPanel(panel==='outline' ? '' : 'outline')}>
             <ListTree size={16}/>{book?t('Chapters','Chapitres'):t('Outline','Plan')}
-          </button>
+          </button>}
           {panel && <button type="button" onClick={()=>switchPanel('',true)}>{t('Done','OK')}</button>}
         </div>}
         <div className="ar-scroll" ref={surface} aria-busy={busy} inert={busy || !!discard}>
@@ -798,17 +811,20 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
               ))}
             </div>
           ) : (
-            <div className="ar-columns pe-work" data-writing={writing} data-kind={kind} data-panel={panel}>
+            <div className="ar-columns pe-work" data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel}>
               <Grip side="inspector" fr={fr}/>
               <div className="ar-story" data-preview={!writing}
                 onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
                 <div className="ar-tools">
                   {draft && write ? (
                     <div>
-                      <button aria-pressed={writing} onClick={() => mode('write')}>
+                      <button aria-pressed={writing&&!coverMode} onClick={() => mode('write')}>
                         <PenLine size={15} />
                         {t('Write', 'Rédiger')}
                       </button>
+                      {book&&<button aria-pressed={coverMode} onClick={()=>{setPanel('');mode('cover')}}>
+                        <BookOpen size={15}/>{t('Cover','Couverture')}
+                      </button>}
                       <button aria-pressed={!writing} onClick={() => {setPanel(''); mode('preview')}}>
                         <Eye size={16} />
                         {t('Preview', 'Aperçu')}
@@ -823,7 +839,10 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                     {a.revision > 0 ? ' · r' + a.revision : ''}
                   </span>
                 </div>
-                <ArticleBody book={book} locale={a.locale} outline={outline} inspector={inspector}
+                {coverMode?<BookCoverEditor value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
+                  paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
+                !writing&&designed?<BookPreview a={a} fr={fr}/>:
+                <ArticleBody layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -863,7 +882,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                     {a.excerpt && <p className="ar-lead">{a.excerpt}</p>}
                   </>
                 )}
-                </ArticleBody>
+                </ArticleBody>}
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
                 <section className="wr-document">
@@ -876,7 +895,12 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                   </label>
                   <div ref={setInspector}/>
                 </section>
-                <section className="ar-feature">
+                {book&&writing&&<BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/>}
+                {book&&a.layout?.cover?<section className="bk-cover-card">
+                  <h3>{t('Book cover','Couverture')}</h3>
+                  <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+                    bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))}/>
+                </section>:<section className="ar-feature">
                   <h3><ImageIcon size={17}/>{book?t('Book cover','Couverture'):t('Sharing preview','Aperçu du partage')}</h3>
                   <div className="ar-share">
                     {cover?.src ? <img alt={cover.alt || ''} src={cover.src}/> :
@@ -896,7 +920,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                   </label>}
                   {cover && !book && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
                   {cover && book && <small>{t('Cover preview only. Printed photos stay in their original positions.', 'Aperçu de la couverture. Les photos imprimées conservent leur emplacement dans le texte.')}</small>}
-                </section>
+                </section>}
                 {!book && <section>
                   <h3>
                     <Globe2 size={17} />
@@ -1180,7 +1204,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                   </section>
                 )}
               </aside>
-              {writing&&<><Grip side="outline" fr={fr}/><div id="wr-tree" className="wr-outline" ref={setOutline}/></>}
+              {writing&&!coverMode&&<><Grip side="outline" fr={fr}/><div id="wr-tree" className="wr-outline" ref={setOutline}/></>}
             </div>
           )}
         </div>

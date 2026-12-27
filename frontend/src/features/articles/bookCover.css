@@ -1,0 +1,148 @@
+.book-cover {
+  container: cover / inline-size;
+  font: 500 13px/1.4 DM, system-ui, sans-serif;
+  color: var(--ink, #1d2521);
+  padding-block: 10px 20px;
+  --bc-tint: #e4eee8;
+  --bc-accent: #184c37;
+  --bc-bg: var(--paper, white);
+  --bc-border: var(--line, #dce0de);
+  --bc-soft: #f4f5f4;
+}
+.book-cover .bc-heading, .book-cover .bc-caption, .book-cover .bc-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.book-cover .bc-heading, .book-cover .bc-caption {justify-content: space-between}
+.book-cover .bc-heading strong {font-size: 19px; letter-spacing: -.035em}
+.ss .book-cover button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: transparent;
+  border-radius: 7px;
+  min-height: 36px;
+  font: 600 12px DM, system-ui, sans-serif;
+  color: inherit;
+  cursor: pointer;
+}
+.ss .book-cover button:hover:enabled {background: var(--bc-soft)}
+.ss .book-cover button.bc-primary,
+.ss .book-cover button.bc-primary:hover:enabled {background: var(--bc-accent); color: #fff}
+.ss .book-cover button:focus-visible {outline: 2px solid currentColor;outline-offset: 2px}
+.book-cover .bc-styles,
+.book-cover .bc-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.book-cover .bc-styles {gap: 9px; margin-block: 15px 18px}
+.ss .book-cover .bc-styles button {
+  justify-content: flex-start;
+  gap: 8px;
+  border: 1px solid var(--bc-border);
+  background: var(--bc-bg);
+  padding: 7px 10px;
+}
+.book-cover .bc-styles img {display: block; width: 28px; aspect-ratio: .71; box-shadow: 0 1px 4px #182a2126}
+.book-cover .bc-styles svg {margin-left: auto}
+.ss .book-cover .bc-styles button:is([aria-pressed=true],:hover) {
+  background: var(--bc-tint);
+  color: var(--bc-accent);
+  border-color: var(--bc-accent);
+}
+.book-cover .bc-work {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0,1fr) minmax(270px,30%);
+  gap: 20px;
+}
+.book-cover .bc-artboard {
+  display: grid;
+  place-items: center;
+  background: var(--bc-soft);
+  border: 1px solid var(--bc-border);
+  padding: clamp(10px, 2.5cqw, 26px);
+  border-radius: 10px;
+}
+.book-cover .bc-artboard img {
+  display:block;
+  width: min(100%, 80dvh);
+  height: auto;
+  box-shadow: 0 5px 14px #16232b1e, 0 1px 2px #16232b17;
+}
+.book-cover .bc-artboard:not([data-face=spread]) img {width:min(86%, 43dvh)}
+.book-cover .bc-caption {font-size: 12px; font-weight: 600; padding: 9px 0}
+.book-cover small {display:block; font: 400 12px/1.5 DM, system-ui, sans-serif; color:var(--sub, #596561)}
+.book-cover .bc-controls, .book-cover .bc-field {display: grid; gap: 14px}
+.book-cover .bc-switch {padding: 3px; border-radius: 8px; background:var(--bc-soft); gap:2px}
+.ss .book-cover .bc-switch button {padding-inline: 2px}
+.ss .book-cover .bc-switch button[aria-pressed=true] {
+  color: var(--bc-accent);
+  background: var(--bc-bg);
+  box-shadow: 0 1px 3px #182a2120;
+}
+.book-cover .bc-field {gap: 5px}
+.book-cover .bc-field > span, .book-cover .bc-colour > span {font-weight: 600; font-size: 13px}
+.book-cover .bc-field :is(input,select,textarea) {width: 100%; accent-color:var(--bc-accent)}
+.ss .book-cover .bc-field :is(input[type=text],select,textarea) {
+  font: 400 13px/1.4 DM, system-ui, sans-serif;
+  min-height: 38px;
+  padding: 8px;
+  color: inherit;
+  background: var(--bc-bg);
+  border: 1px solid var(--bc-border);
+  border-radius: 6px;
+}
+.book-cover .bc-field textarea {resize: vertical}
+.book-cover .bc-field input[type=range] {min-height: 26px; cursor: pointer}
+.book-cover .bc-row {display: grid; grid-template-columns: repeat(2,minmax(0,1fr));gap:10px}
+.book-cover .bc-colour {display: flex; align-items: center; gap: 8px; cursor: pointer}
+.ss .book-cover .bc-colour input[type=color] {
+  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  background: transparent;
+  border: 1px solid var(--bc-border);
+  cursor: pointer;
+  padding: 3px;
+}
+.book-cover .bc-colour input::-webkit-color-swatch-wrapper {padding: 0}
+.book-cover .bc-colour input::-webkit-color-swatch {border:0;border-radius:4px}
+@container cover (max-width: 705px) {
+  .book-cover .bc-work {grid-template-columns: minmax(0,1fr); gap:16px}
+  .book-cover .bc-row {gap:8px}
+  .ss .book-cover .bc-switch button {min-height: 40px}
+}
+@container cover (max-width: 475px) {
+  .book-cover .bc-styles {gap: 5px}
+  .ss .book-cover .bc-styles button {flex-direction: column; gap:5px; padding:6px 0}
+  .book-cover .bc-styles svg {display:none}
+  .book-cover .bc-heading strong {font-size: 17px}
+  .book-cover .bc-colour small {font-size: 11px}
+  .book-cover .bc-colour {gap: 5px}
+}
+@container cover (max-width: 245px) {
+  .book-cover .bc-switch {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .book-cover .bc-row {grid-template-columns: minmax(0,1fr)}
+}
+:root[data-theme=dark] .book-cover {
+  --bc-bg: #24292b;
+  --bc-tint: #19382f;
+  --bc-accent: #b1eaca;
+  --bc-border: #485052;
+  --bc-soft: #313638;
+  --sub: #c1c9c4;
+  color: #f7f9f8;
+}
+:root[data-theme=dark] .ss .book-cover button.bc-primary {color:#163a2a}
+@media (max-height:520px) {
+  .book-cover {padding-top:0}
+  .book-cover .bc-styles {margin-block:6px 10px}
+  .ss .book-cover .bc-styles button {padding-block:4px}
+  .book-cover .bc-styles img {width:20px}
+}

@@ -7,7 +7,9 @@ src = work / "build"
 dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
-outfile = work / f"Sivora-{version}-Linux-x64.zip"
+revision = sys.argv[2] if len(sys.argv) > 2 else ''
+assert revision in ('', '-R2', '-R3')
+outfile = work / f"Sivora-{version}-Linux-x64{revision}.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())
 assert set(modules) == set("video articles ai packs plans google drive planner teams".split())
@@ -77,7 +79,7 @@ for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
         else 'Use a local profile for this private test. Skip exercises that require accounts or external services.')
     files[name] = ('> '+note+'\n\n'+guide).encode()
     assert all(link.startswith(('studio-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
-files['BUILD.txt'] = f"""Sivora {version}   Linux x86-64
+files['BUILD.txt'] = f"""Sivora {version}{revision}   Linux x86-64
 Unsigned private owner test • 27 December 2026
 Source revision    {marker('commit.sha')}
 Source tree        {marker('tree.sha')}

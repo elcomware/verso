@@ -59,12 +59,23 @@ await measure(async (page) => {
   assert.match(await page.locator('.sh-info').innerText(), /4 pages/)
   const [first] = await api()
   await page.getByTitle('Options for ' + first.name).click()
+  // Observe the actual save for this duplicate. Rendering its first page
+  // may finish well before the deferred local write under load.
+  const writing = page.waitForResponse(response =>
+    response.request().method() === 'PUT' &&
+    response.url().startsWith(url + '/api/projects/') &&
+    response.url() !== url + '/api/projects/' + first.id)
   await page.getByRole('button', { name: 'Duplicate design' }).click()
   await page.locator('.pe-board canvas[width="4096"][height="4096"]').first().waitFor()
-  await page.waitForFunction(async () => (await (await fetch('/api/projects')).json()).length === 6)
+  const receipt = await writing
+  assert.ok(receipt.ok(), 'Automatic save of the duplicate failed')
+  const {id,revision} = await receipt.json()
+  assert.equal(revision, 1)
+  assert.notEqual(id, first.id)
   const rows = await api()
   assert.equal(rows.length, 6)
-  assert.notEqual(rows[0].id, first.id)
+  assert.equal(rows[0].id, id)
+  assert.ok(rows.some(row => row.id === first.id))
   const copy = await api('/' + rows[0].id)
   assert.equal(copy.pages.length, 4)
   assert.equal(copy.pages[3].en.title, 'Frame 3')

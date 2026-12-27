@@ -22,10 +22,10 @@ try {
     await saveLocal(page, false)
   }
   const importDesign = async (input) => {
-    await click('Projects')
+    await click('My projects')
     await click('Shared with me')
     const choose = page.waitForEvent('filechooser')
-    await click('Import design')
+    await click('Import project')
     await (await choose).setFiles(input)
     await save()
   }
@@ -123,9 +123,9 @@ try {
     await click('Save changes')
   }
   const reopen = async () => {
-    await $('.ss-side').getByRole('button', { name: 'Projects', exact: true }).click()
+    await $('.ss-side').getByRole('button', { name: 'My projects', exact: true }).click()
     await click('Options for Studio Riviera')
-    await click('Open design')
+    await click('Open project')
     await board.waitFor()
   }
   await renameWorkspace('Editorial Desk')
@@ -307,8 +307,8 @@ try {
   await page.getByRole('button', { name: /^Editable project/ }).click()
   const exported = await download(() => click('Save JSON'))
   assert.deepEqual(JSON.parse(exported), before)
-  await click('Projects')
-  await page.locator('.ss-side').getByRole('button', {name:'New design', exact:true}).click()
+  await click('My projects')
+  await page.locator('.ss-side').getByRole('button', {name:'New content', exact:true}).click()
   await page.getByLabel('Template collection').selectOption({label:'My templates'})
   await $('.sh-open').filter({ hasText: 'Studio Riviera' }).click()
   await click('Expand preview')
@@ -366,7 +366,7 @@ try {
   const pages = async () => (await api('projects/' + oldId)).pages
   assert.deepEqual(await pages(), older.pages)
   await tool('Brand').click()
-  await label('Brand name').fill('New design')
+  await label('Brand name').fill('New content')
   await label('ink hex').fill('#404040')
   await page.getByLabel('Heading font').selectOption('Inter')
   await label('Upload brand logo').setInputFiles(second)
@@ -389,7 +389,7 @@ try {
   await save()
   const [changed, untouched] = await pages()
   assert.deepEqual(untouched, older.pages[1])
-  assert.equal(changed.brand.name, 'New design')
+  assert.equal(changed.brand.name, 'New content')
   assert.notEqual(changed.brand.logo, pageOne.brand.logo)
   assert.equal(changed.brand.heading, 'Inter')
   assert.deepEqual(headline(changed), headline(pageOne))

@@ -87,7 +87,7 @@ try {
   const account = page.locator('dialog.billing')
   await account.locator('.plan-current').getByText('Mini', { exact: true }).waitFor()
   await account.getByText('Product pulse', { exact: true }).waitFor()
-  await account.getByText(/Your saved designs are safe/).waitFor()
+  await account.getByText(/Your saved projects are safe/).waitFor()
   await click('Refresh purchases')
   await account.getByLabel('Account and plan language').selectOption('fr')
   await account.getByText('The ritual · Remboursement signalé').waitFor()

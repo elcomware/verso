@@ -43,8 +43,8 @@ async function showLayers() {
   await at('.pe-tree').waitFor()
 }
 async function templates(master) {
-  await tap('Projects')
-  await at('.ss-side').getByRole('button', { name: 'New design', exact: true }).click()
+  await tap('My projects')
+  await at('.ss-side').getByRole('button', { name: 'New content', exact: true }).click()
   await field('Template collection').selectOption({ label: 'My templates' })
   await at('.sh-open')
     .filter({ has: page.getByText(master.name, { exact: true }) })

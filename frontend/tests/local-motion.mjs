@@ -141,7 +141,8 @@ export async function localMotion(page, url) {
 
   // Reopen the same project in the same document. Home must not reset the
   // last scene. Keep an unsaved edit and simulate a full disk during switch.
-  await button('Open design').click()
+  await page.getByRole('button',{name:'My projects',exact:true}).first().click()
+  await page.locator('.ws-project .ws-open').first().click()
   const pages = page.locator('.pe-thumbs .pe-tile[aria-pressed]')
   await pages.nth(2).and(page.locator('[aria-pressed=true]')).waitFor()
   const endpoint = url + '/api/' + path

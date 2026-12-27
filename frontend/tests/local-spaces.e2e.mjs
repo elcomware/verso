@@ -23,7 +23,7 @@ try {
     await button('Add client').click()
     await page.locator('.org-form input:focus').waitFor()
     await page.getByLabel('Organisation name').fill(name)
-    await page.getByRole('combobox', { name: 'Time zone' }).selectOption('Africa/Lome')
+    await page.locator('.org-form').getByRole('combobox', { name: 'Time zone' }).selectOption('Africa/Lome')
     await button('Create and open').click()
     await named(name)
     assert.match(await badge.innerText(), /Mini/)

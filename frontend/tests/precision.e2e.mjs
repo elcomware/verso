@@ -22,8 +22,8 @@ const options = async () => {
   await page.keyboard.press('Escape')
 }
 try {
-  await page.goto(url + '/#home')
-  await tap('Use template')
+  await page.goto(url + '/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await loc('.pe-board canvas[width="1080"]').waitFor()
   await options()
   await tap('Video editor')

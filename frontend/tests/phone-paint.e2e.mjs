@@ -35,11 +35,11 @@ async function saved() {
   return await (await page.request.get(base + '/api/projects/' + item.id)).json()
 }
 try {
-  await page.goto(base + '/#home')
-  await tap('Use template')
+  await page.goto(base + '/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   for (const name of [
-    'Projects',
+    'My projects',
     'Edit on canvas',
     'Delete current page',
     'More',

@@ -102,9 +102,9 @@ try {
   const master = await project(original)
   await page.reload()
   await board.waitFor()
-  await click('Projects')
-  await $('.ss-side').getByRole('button', { name: 'New design', exact: true }).click()
-  await click('Blank design')
+  await click('My projects')
+  await $('.ss-side').getByRole('button', { name: 'New content', exact: true }).click()
+  await click('Blank canvas')
   await save()
   const current = (await api('projects')).find((d) => d.id !== original)
   assert.ok(current)
@@ -138,8 +138,8 @@ try {
   await click('Install pack')
   await tool('Use Sample').waitFor()
   await click('Close tools')
-  await click('Projects')
-  await page.locator('.ss-side').getByRole('button', {name:'New design', exact:true}).click()
+  await click('My projects')
+  await page.locator('.ss-side').getByRole('button', {name:'New content', exact:true}).click()
   await page.getByLabel('Template collection').selectOption({label:'My templates'})
   await $('.sh-open').filter({ hasText: 'Atelier master' }).click()
   await $('.sh-sheet canvas[data-rendered]').waitFor()
@@ -160,8 +160,8 @@ try {
   await tool('Brand').click()
   await click('Close tools')
   for (const [view, action] of [
-    ['templates', 'Blank design'],
-    ['create', 'Blank design'],
+    ['templates', 'Blank canvas'],
+    ['create', 'Blank canvas'],
   ]) {
     const previous = new Set((await api('projects')).map((x) => x.id))
     await page.evaluate((v) => {
@@ -178,9 +178,9 @@ try {
   await drawer.getByText(/New projects will use neutral styling/).waitFor()
   assert.equal((await api('kits')).brand, null)
   await click('Close tools')
-  await click('Projects')
+  await click('My projects')
   await click('Options for Atelier master')
-  await click('Open design')
+  await click('Open project')
   await board.waitFor()
   assert.deepEqual(await project(original), master)
   assert.deepEqual((await project(current.id)).pages[0].background, chosen)

@@ -9,7 +9,7 @@ for (let i = 0; i < 20; i++) {
     browserVersion = browser.version()
     const start = performance.now()
     await page.goto(url + '/#home')
-    const create = page.locator('.sh-home').getByRole('button', { name: /^Carousel/ })
+    const create = page.getByRole('button', { name: 'New content', exact:true }).first()
     await create.click({ trial: true })
     await page.evaluate(() => document.fonts.ready)
     await waitFrames(page)

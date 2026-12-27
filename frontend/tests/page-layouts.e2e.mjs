@@ -16,8 +16,8 @@ const read = async () => {
   return (await page.request.get(app + '/api/projects/' + record.id)).json()
 }
 try {
-  await page.goto(app + '/#home')
-  await tap('Use template')
+  await page.goto(app + '/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   const before = await read()
   assert.ok(before.pages.length > 1)

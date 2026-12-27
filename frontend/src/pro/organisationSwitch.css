@@ -1,41 +1,272 @@
-.ss .org-panel{display:grid;gap:14px;min-width:0;margin:0;padding:0;border:none;color:#202520}
-.ss .org-panel h3,.ss .org-panel p{margin:0}
-.ss .org-panel h3{font:700 17px/1.35 "DM Sans",sans-serif;letter-spacing:-.45px}
-.ss .org-panel p{line-height:1.55;color:#606965;font-size:14px}
-.ss .org-panel [role=alert]{color:#9d361d;background:#fff1eb;border-radius:8px;padding:10px}
-.ss .org-panel [role=status]{color:#135f4e}
-.ss .org-panel svg{width:17px;height:17px;flex:none;vertical-align:middle}
-.ss .org-panel :is(h3,p)>svg{margin-right:7px}
-.org-actions,.org-row,.org-entry,.org-select{display:flex;align-items:center;gap:10px;min-width:0}
-.org-actions,.org-row{flex-wrap:wrap}
-.org-row{justify-content:space-between}
-.org-entry{border:1px solid #dfe2df;border-radius:11px;padding-right:10px;background:#fff}
-.org-entry.chosen{background:#eef6f3;border-color:#388371}
-.ss button.org-select{display:flex;align-items:center;gap:13px;background:none;color:inherit;text-align:left;flex:1;min-width:0;border:none;border-radius:10px;padding:13px}
-.org-select span,.org-row.member span{flex:1;min-width:0;overflow-wrap:anywhere}
-.org-select b{display:block;font-size:15px}
-.ss .org-entry .org-select i{display:grid;place-items:center;width:39px;height:39px;border-radius:9px;background:#f1f1ee;flex:none}
-.ss .org-entry.chosen .org-select i{background:#1c5f50;color:white}
-.ss .org-select i svg{width:21px;height:21px}
-.ss .org-panel small{display:block;font-size:13px;margin-top:3px;color:#57605c}
-.ss .org-panel label{font-size:14px;font-weight:600;display:grid;gap:7px;min-width:0}
-.ss .org-panel :is(input,select){color:#222523;width:100%;background:white;border:1px solid #cfd4d1;border-radius:8px;padding:10px;font-family:inherit;font-size:15px;font-weight:400;line-height:1.4;min-width:0;min-height:43px}
-.ss .org-actions select{width:auto;max-width:100%}
-.org-form{display:grid;gap:13px;min-width:0}
-.org-fields{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}
-.org-row.member{padding-bottom:12px;border-bottom:1px solid #e6e8e6}
-.ss .org-back,.org-form>button{justify-self:start}
-.org-panel:disabled{opacity:.74}
-@media(max-width:520px){.org-fields{grid-template-columns:1fr}.org-row.member span{flex-basis:100%}.ss .org-entry{flex-wrap:wrap;gap:0}.org-entry>.org-actions{width:100%;padding:0 0 10px 12px}.ss .org-panel button.sb{white-space:normal;max-width:100%;min-height:42px}.ss .org-panel select{max-width:100%}.ss .org-panel{gap:12px}.org-panel .org-actions{gap:7px}.org-panel .org-actions select{flex:1}}
-.ss.ss-welcome{height:100dvh;overflow:auto;background:#f6f6f3;color:#222;display:flex;flex-direction:column}
-.ss-welcome .wel-top{display:flex;gap:18px;align-items:center;padding:16px 24px;background:white;border-bottom:1px solid #e0e2df}
-.ss-welcome .wel-card{margin:auto;width:min(446px,calc(100% - 24px));padding:24px 0}
-.ss-welcome .wel-form{border:1px solid #dedfdd;padding:clamp(18px,4vw,32px);background:white;border-radius:16px;display:grid;gap:18px}
-.ss-welcome .wel-form h1{margin:0;font-size:30px;line-height:1.18;letter-spacing:-.9px}
-.ss-welcome .wel-form p{margin:0;font-size:14px;color:#535b58;line-height:1.6}
-.ss-welcome .wel-form label{display:grid;font-size:14px;font-weight:bold;gap:6px}
-.ss-welcome input{padding:12px 13px;border:1px solid #ccd0ce;border-radius:8px;color:#232525;background:white;font-size:16px;min-width:0}
-.ss-welcome .wel-form [role=alert]{color:#a12e1c}
-.ss-welcome .wel-form button{min-height:45px;justify-content:center;font-size:15px}
-.ss-welcome .wel-form .wel-link{background:none;border:0;font-weight:600;color:#175c50;min-height:28px}
-.ss-welcome .wel-guest{margin:15px auto 0;display:block;color:#414844;background:none;border:0;padding:9px}
+.ss .org-panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: #202520;
+}
+.ss .org-panel h3,
+.ss .org-panel p {
+  margin: 0;
+}
+.ss .org-panel h3 {
+  font:
+    700 17px/1.35 'DM Sans',
+    sans-serif;
+  letter-spacing: -0.45px;
+}
+.ss .org-panel p {
+  line-height: 1.55;
+  color: #606965;
+  font-size: 14px;
+}
+.ss .org-panel [role='alert'] {
+  color: #9d361d;
+  background: #fff1eb;
+  border-radius: 8px;
+  padding: 10px;
+}
+.ss .org-panel [role='status'] {
+  color: #135f4e;
+}
+.ss .org-panel svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  vertical-align: middle;
+}
+.ss .org-panel :is(h3, p) > svg {
+  margin-right: 7px;
+}
+.org-actions,
+.org-row,
+.org-entry,
+.org-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.org-actions,
+.org-row {
+  flex-wrap: wrap;
+}
+.org-row {
+  justify-content: space-between;
+}
+.org-entry {
+  border: 1px solid #dfe2df;
+  border-radius: 11px;
+  padding-right: 10px;
+  background: #fff;
+}
+.org-entry.chosen {
+  background: #eef6f3;
+  border-color: #388371;
+}
+.ss button.org-select {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+}
+.org-select span,
+.org-row.member span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.org-select b {
+  display: block;
+  font-size: 15px;
+}
+.ss .org-entry .org-select i {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 9px;
+  background: #f1f1ee;
+  flex: none;
+}
+.ss .org-entry.chosen .org-select i {
+  background: #1c5f50;
+  color: white;
+}
+.ss .org-select i svg {
+  width: 21px;
+  height: 21px;
+}
+.ss .org-panel small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+  color: #57605c;
+}
+.ss .org-panel label {
+  font-size: 14px;
+  font-weight: 600;
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.ss .org-panel :is(input, select) {
+  color: #222523;
+  width: 100%;
+  background: white;
+  border: 1px solid #cfd4d1;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  min-width: 0;
+  min-height: 43px;
+}
+.ss .org-actions select {
+  width: auto;
+  max-width: 100%;
+}
+.org-form {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.org-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 14px;
+}
+.org-row.member {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e6e8e6;
+}
+.ss .org-back,
+.org-form > button {
+  justify-self: start;
+}
+.org-panel:disabled {
+  opacity: 0.74;
+}
+@media (max-width: 520px) {
+  .org-fields {
+    grid-template-columns: 1fr;
+  }
+  .org-row.member span {
+    flex-basis: 100%;
+  }
+  .ss .org-entry {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .org-entry > .org-actions {
+    width: 100%;
+    padding: 0 0 10px 12px;
+  }
+  .ss .org-panel button.sb {
+    white-space: normal;
+    max-width: 100%;
+    min-height: 42px;
+  }
+  .ss .org-panel select {
+    max-width: 100%;
+  }
+  .ss .org-panel {
+    gap: 12px;
+  }
+  .org-panel .org-actions {
+    gap: 7px;
+  }
+  .org-panel .org-actions select {
+    flex: 1;
+  }
+}
+.ss.ss-welcome {
+  height: 100dvh;
+  overflow: auto;
+  background: #f6f6f3;
+  color: #222;
+  display: flex;
+  flex-direction: column;
+}
+.ss-welcome .wel-top {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 24px;
+  background: white;
+  border-bottom: 1px solid #e0e2df;
+}
+.ss-welcome .wel-card {
+  margin: auto;
+  width: min(446px, calc(100% - 24px));
+  padding: 24px 0;
+}
+.ss-welcome .wel-form {
+  border: 1px solid #dedfdd;
+  padding: clamp(18px, 4vw, 32px);
+  background: white;
+  border-radius: 16px;
+  display: grid;
+  gap: 18px;
+}
+.ss-welcome .wel-form h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.18;
+  letter-spacing: -0.9px;
+}
+.ss-welcome .wel-form p {
+  margin: 0;
+  font-size: 14px;
+  color: #535b58;
+  line-height: 1.6;
+}
+.ss-welcome .wel-form label {
+  display: grid;
+  font-size: 14px;
+  font-weight: bold;
+  gap: 6px;
+}
+.ss-welcome input {
+  padding: 12px 13px;
+  border: 1px solid #ccd0ce;
+  border-radius: 8px;
+  color: #232525;
+  background: white;
+  font-size: 16px;
+  min-width: 0;
+}
+.ss-welcome .wel-form [role='alert'] {
+  color: #a12e1c;
+}
+.ss-welcome .wel-form button {
+  min-height: 45px;
+  justify-content: center;
+  font-size: 15px;
+}
+.ss-welcome .wel-form .wel-link {
+  background: none;
+  border: 0;
+  font-weight: 600;
+  color: #175c50;
+  min-height: 28px;
+}
+.ss-welcome .wel-guest {
+  margin: 15px auto 0;
+  display: block;
+  color: #414844;
+  background: none;
+  border: 0;
+  padding: 9px;
+}

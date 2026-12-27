@@ -1,3 +1,4 @@
+import { GoogleAccount } from './GoogleAccount'
 import { ConnectedAccounts } from '../ConnectedAccounts'
 import { OrganisationSwitcher } from './OrganisationSwitcher'
 import type { Status } from '../Billing'
@@ -1393,6 +1394,7 @@ function Settings({
                   <UserRound /> {status.accountEnabled ? accountLabel : fr ? 'Configurer le serveur de comptes' : 'Connect account server'}
                 </button>
               )}
+              {status.accountEnabled && <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />}
             </div>
             <aside style={{ minHeight: 0 }}>
               <h2>{access}</h2>

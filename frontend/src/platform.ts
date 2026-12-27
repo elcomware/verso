@@ -24,6 +24,8 @@ async function rawStudioFetch(path: string, init: RequestInit = {}): Promise<Res
   if (browserDrafts) return browserRequest(path, init)
   if (!native) return fetch(path, init)
   if (init.signal?.aborted) throw init.signal.reason
+  if (path.startsWith('/api/drive/upload?') || path.startsWith('/api/drive/download?'))
+    return nativeDrive(path, init)
   if (init.body != null && typeof init.body !== 'string') throw new Error('Expected a JSON request.')
   const { status, headers, body } = await invoke<{
     status: number
@@ -140,9 +142,17 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
   const headers = new Headers(init.headers)
   headers.set(workspaceHeader, workspace)
   const result = await rawStudioFetch(path, { ...init, headers })
+  if (path === '/api/billing' && result.ok && selectedWorkspace) {
+    const state = await result.clone().json()
+    if (state.workspace?.id === selectedWorkspace) activeZone = state.workspace.organisation?.zone
+  }
   if ((result.status === 403 || (init.method === 'PUT' && result.headers.has('X-Studio-Offline'))) &&
       !path.startsWith('/api/billing') && typeof window !== 'undefined')
     window.dispatchEvent(new Event('studio:accesschange'))
+  if (result.status === 403 && path.startsWith('/api/drive'))
+    window.dispatchEvent(new Event('studio:driveexpired'))
+  if (init.method === 'PUT' && result.ok && /^\/api\/projects\/[\w-]+$/.test(path))
+    window.dispatchEvent(new CustomEvent('studio:saved',{detail:path.split('/').at(-1)}))
   const sync = result.headers.get('X-Studio-Sync')
   if (sync && result.ok) {
     const id = path.match(/^\/api\/(?:projects|project-sync)\/([\w-]+)$/)?.[1]
@@ -296,4 +306,64 @@ export async function encodeDesktopVideo(
   } finally {
     if (!finished) await invoke<void>('AbortVideo').catch(() => undefined)
   }
+}
+
+// Only native webviews need the bounded binary-to-JSON transport. Every part
+// carries the workspace generation established at bootstrap.
+async function nativeDrive(path:string, init: RequestInit):Promise<Response> {
+  const headers = new Headers(init.headers)
+  headers.set('Content-Type','application/json')
+  const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('')
+  const q = new URLSearchParams(path.split('?')[1])
+  const part = (op:string,fields:object={}) => rawStudioFetch('/api/drive/part',{
+    method:'POST', headers, body: JSON.stringify({op,key,...fields}),
+    signal:op==='cancel'?undefined:init.signal
+  })
+  const step=320*1024
+  let done=false
+  try {
+    if (path.startsWith('/api/drive/upload?')) {
+      const data=init.body
+      if (!(data instanceof Blob) || !data.size || data.size>48*1024*1024) throw Error('Invalid Drive upload.')
+      for(let offset=0;offset<data.size;offset+=step) {
+        const response=await part('upload',{offset,total:data.size,media:data.type,
+          parent:q.get('parent')??'',name:q.get('name'),data:await base64(data.slice(offset,offset+step))})
+        if(!response.ok)return response
+        if(offset+step>=data.size){done=true;return response}
+        if((await response.json()).offset!==offset+step)throw Error('Drive upload interrupted.')
+      }
+    }else{
+      const parts:BlobPart[]=[]
+      let offset=0,total=0,media=''
+      do{
+        const r=await part(offset?'read':'download',{offset,id:q.get('id')})
+        if(!r.ok)return r
+        const item=await r.json()
+        if(!offset){total=item.total;media=item.media}
+        if(!Number.isSafeInteger(total)||total<=0||total>48*1024*1024||item.total!==total||item.media!==media||!media)throw Error('Invalid transfer.')
+        const bytes=Uint8Array.from(atob(item.data),s=>s.charCodeAt(0))
+        if(bytes.length!==Math.min(step,total-offset))throw Error('Invalid Drive part.')
+        parts.push(bytes)
+        offset+=bytes.length
+      }while(offset<total)
+      done=true
+      return new Response(new Blob(parts,{type:media}),{headers:{'Content-Type':media}})
+    }
+    throw Error('Empty Drive file.')
+  }finally{
+    if(!done)await part('cancel').catch(()=>{})
+  }
+}
+
+export function googleAuthAddress(address: string) {
+  const u = new URL(address)
+  if (u.origin!=='https://accounts.google.com' || u.pathname!=='/o/oauth2/v2/auth' || u.username || u.password || !u.searchParams.get('state') || u.hash)
+    throw Error('Invalid Google sign-in address.')
+  return u.href
+}
+export async function openGoogle(address:string) {
+  const url=googleAuthAddress(address)
+  if (desktop) await (await import('@wailsio/runtime')).Browser.OpenURL(url)
+  else if(native) await invoke('OpenGoogle',url)
+  else window.open(url,'_blank','noopener,noreferrer')
 }

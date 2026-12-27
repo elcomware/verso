@@ -1,0 +1,313 @@
+import { useEffect, useState } from 'react'
+import { localNamespace, studioFetch } from '../platform'
+import { request } from '../project'
+import type { Project, Summary } from '../model'
+import { driveDigest, driveProjectBlob, validEntry, type Listing } from './driveDraft'
+
+type Item = { id: string; digest?: string; time?: number; status?: 'current' | 'waiting' | 'blocked' }
+const changed = 'studio:backup'
+const store = () => localNamespace() + '.drive-backup.v1'
+function available(id: string) {
+  try {
+    const removed = JSON.parse(localStorage.getItem(localNamespace() + '.trash') || '[]')
+    return Array.isArray(removed) && !removed.includes(id)
+  } catch {
+    return false
+  }
+}
+function read(): Item[] {
+  try {
+    const rows = JSON.parse(localStorage.getItem(store()) || '[]')
+    if (Array.isArray(rows))
+      return rows.filter((x) => x && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.id))
+  } catch {
+    /* No consent is the default. */
+  }
+  return []
+}
+function write(items: Item[]) {
+  localStorage.setItem(store(), JSON.stringify(items))
+  window.dispatchEvent(new Event(changed))
+}
+function record(id: string, result: Partial<Item>) {
+  const current = read()
+  if (current.some((item) => item.id === id))
+    write(current.map((item) => (item.id === id ? { ...item, ...result } : item)))
+}
+let working: Promise<void> | undefined
+export function backUpNow(force = false) {
+  if (working) return working
+  working = run(force).finally(() => {
+    working = undefined
+    window.dispatchEvent(new Event(changed))
+  })
+  return working
+}
+async function run(force: boolean) {
+  const scope = store()
+  const selected = read()
+  if (!selected.length) return
+  let online = false
+  if (navigator.onLine)
+    try {
+      const res = await studioFetch('/api/account/google/status', { cache: 'no-store' })
+      online = res.ok && (await res.json()).drive === true
+    } catch {
+      /* Retry only while Studio is open. */
+    }
+  for (const item of selected) {
+    const id = item.id
+    const allowed = () => scope === store() && available(id) && read().some((x) => x.id === id)
+    if (!allowed()) continue
+    try {
+      if (!online) {
+        record(id, { status: 'waiting' })
+        continue
+      }
+      const project = await request<Project>('/' + encodeURIComponent(id))
+      if (project.id !== id) throw Error()
+      const data = driveProjectBlob(project)
+      const digest = await driveDigest(data)
+      if (digest === item.digest && !force) {
+        if (item.status !== 'current') record(id, { status: 'current' })
+        continue
+      }
+      if (!force && item.time && Date.now() - item.time < 15 * 60_000) {
+        record(id, { status: 'waiting' })
+        continue
+      }
+      const label =
+        Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim())
+          .slice(0, 52)
+          .join('') || 'Studio'
+      const name = label + ' · r' + project.revision + ' · ' + digest.slice(0, 16) + '.json'
+      if (!allowed()) continue
+      const root = await studioFetch('/api/drive', { cache: 'no-store' })
+      if (!root.ok) throw Error()
+      const listing: Listing = await root.json()
+      if (!validEntry(listing.folder) || !listing.folder.folder || !Array.isArray(listing.entries))
+        throw Error()
+      const existing = listing.entries.find((file) => file.name === name)
+      if (!allowed()) continue
+      let saved = existing
+      if (!saved) {
+        const response = await studioFetch(
+          '/api/drive/upload?' + new URLSearchParams({ name, parent: listing.folder.id }),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': data.type },
+            body: data,
+          },
+        )
+        if (!response.ok) throw Error()
+        saved = await response.json()
+      }
+      if (
+        !saved ||
+        !validEntry(saved) ||
+        saved.digest !== digest ||
+        saved.size !== data.size ||
+        saved.mime !== data.type ||
+        saved.parentId !== listing.folder.id ||
+        saved.name !== name
+      )
+        throw Error()
+      if (allowed()) record(id, { status: 'current', time: Date.now(), digest })
+    } catch {
+      if (allowed()) record(id, { status: 'blocked' })
+    }
+  }
+}
+
+// Only explicit, installation-specific selections are considered. No
+// background job runs while Studio is closed or a different user is active.
+export function useDriveBackups(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    let timer = 0
+    const run = () => {
+      if (!document.hidden && read().length) void backUpNow().catch(() => {})
+    }
+    const later = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(run, 30_000)
+    }
+    const saved = (ev: Event) => {
+      const id = (ev as CustomEvent<string>).detail
+      if (read().some((d) => d.id === id)) {
+        try {
+          record(id, { status: 'waiting' })
+        } catch {
+          return
+        }
+        later()
+      }
+    }
+    later()
+    const interval = window.setInterval(run, 5 * 60_000)
+    window.addEventListener('studio:saved', saved)
+    window.addEventListener('online', run)
+    window.addEventListener('studio:drivechange', run)
+    return () => {
+      clearTimeout(timer)
+      clearInterval(interval)
+      window.removeEventListener('studio:saved', saved)
+      window.removeEventListener('online', run)
+      window.removeEventListener('studio:drivechange', run)
+    }
+  }, [enabled])
+}
+
+export function DriveBackups({
+  fr,
+  save,
+  connected,
+}: {
+  fr: boolean
+  save: () => Promise<void>
+  connected: boolean
+}) {
+  const t = (a: string, b: string) => (fr ? b : a)
+  const [items, list] = useState(read)
+  const [rows, show] = useState<Summary[]>([])
+  const [pick, select] = useState('')
+  const [error, fail] = useState(false)
+  const [busy, wait] = useState(false)
+  const [expanded, open] = useState(false)
+  useEffect(() => {
+    const update = () => list(read())
+    window.addEventListener(changed, update)
+    window.addEventListener('storage', update)
+    return () => {
+      window.removeEventListener(changed, update)
+      window.removeEventListener('storage', update)
+    }
+  }, [])
+  async function act(action: () => Promise<void>) {
+    if (busy) return
+    wait(true)
+    fail(false)
+    try {
+      await action()
+    } catch {
+      fail(true)
+    } finally {
+      wait(false)
+    }
+  }
+  if (!connected && !items.length) return null
+  return (
+    <div className="drive-backups">
+      <button
+        type="button"
+        className="sb"
+        aria-expanded={expanded}
+        onClick={() => {
+          open(!expanded)
+          if (!expanded)
+            void act(async () => {
+              await save()
+              show((await request<Summary[]>('')) || [])
+            })
+        }}
+      >
+        {t('Automatic draft backups', 'Sauvegardes automatiques')} · {items.length}
+      </button>
+      {expanded && (
+        <>
+          <p>
+            {t(
+              'Save selected drafts, review comments and embedded images to your Drive while Studio is open. New versions use more space, at most once every 15 minutes per changed draft. Audio and video originals stay here.',
+              'Sauvegardez les projets sélectionnés, leurs commentaires et leurs images dans Drive quand Studio est ouvert. Chaque version prend de la place, au plus une par projet modifié toutes les 15 minutes. Les originaux audio et vidéo restent ici.',
+            )}
+          </p>
+          {connected && (
+            <div className="google-actions">
+              <select
+                disabled={busy}
+                value={pick}
+                aria-label={t('Choose a draft', 'Choisir un projet')}
+                onChange={(e) => select(e.target.value)}
+              >
+                <option value="">{t('Choose a draft', 'Choisir un projet')}</option>
+                {rows
+                  .filter((r) => available(r.id) && !items.some((x) => x.id === r.id))
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+              </select>
+              <button
+                className="sb"
+                type="button"
+                disabled={busy || !pick}
+                onClick={() =>
+                  void act(async () => {
+                    const current = read()
+                    if (!current.some((x) => x.id === pick))
+                      write([...current, { id: pick, status: 'waiting' }])
+                    select('')
+                    await backUpNow()
+                  })
+                }
+              >
+                {t('Enable backup', 'Activer la sauvegarde')}
+              </button>
+            </div>
+          )}
+          {items.map((item) => (
+            <div key={item.id} className="google-actions">
+              <span>
+                {rows.find((p) => p.id === item.id)?.name || t('Saved draft', 'Projet enregistré')}
+                <small>
+                  {!available(item.id)
+                    ? t('Paused while in trash', 'En pause dans la corbeille')
+                    : !connected
+                      ? t('Reconnect Drive', 'Reconnectez Drive')
+                      : item.status === 'blocked'
+                        ? t(
+                            'Check access, storage or private content',
+                            'Vérifiez les accès, le stockage ou le contenu privé',
+                          )
+                        : item.status === 'current' && item.time
+                          ? t('Last backup ', 'Sauvegarde du ') +
+                            new Date(item.time).toLocaleString(fr ? 'fr' : 'en')
+                          : t('Pending', 'En attente')}
+                </small>
+              </span>
+              <button
+                type="button"
+                className="sb"
+                disabled={busy}
+                onClick={() => void act(async () => write(read().filter((x) => x.id !== item.id)))}
+              >
+                {t('Stop backup', 'Arrêter')}
+              </button>
+            </div>
+          ))}
+          {items.length > 0 && connected && (
+            <button
+              className="sb"
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  await save()
+                  await backUpNow(true)
+                })
+              }
+            >
+              {t('Back up now', 'Sauvegarder maintenant')}
+            </button>
+          )}
+          {error && (
+            <p role="alert">
+              {t('Check the local draft and storage.', 'Vérifiez le projet local et le stockage.')}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

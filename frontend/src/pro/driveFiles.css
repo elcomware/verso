@@ -1,0 +1,276 @@
+dialog.studio-drive {
+  position: fixed;
+  inset: 0;
+  display: none;
+  width: min(800px, calc(100vw - 38px));
+  max-width: 100%;
+  height: fit-content;
+  max-height: 100%;
+  margin: auto;
+  border: none;
+  background: #fff;
+  color: #222629;
+  border-radius: 16px;
+  box-shadow: 0 24px 85px #15233144;
+  color-scheme: light;
+  font:
+    14px/1.45 Inter,
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+}
+dialog.studio-drive[open] {
+  display: block;
+}
+.studio-drive::backdrop {
+  background: #10192165;
+}
+.studio-drive * {
+  box-sizing: border-box;
+}
+.studio-drive :is(nav, header, button, select, fieldset, h2, h3, p, input, small, label, form) {
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  border: none;
+  height: auto;
+  width: auto;
+  min-width: 0;
+  color: inherit;
+  background: none;
+  text-transform: none;
+  box-shadow: none;
+  letter-spacing: normal;
+}
+.studio-drive .df-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 38px);
+  overflow-wrap: anywhere;
+}
+.studio-drive header,
+.studio-drive .df-actions,
+.studio-drive nav,
+.studio-drive button,
+.studio-drive .df-item,
+.studio-drive .df-item > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio-drive header {
+  border-bottom: 1px solid #e1e3e1;
+  padding: 18px 24px;
+  gap: 15px;
+  flex-shrink: 0;
+}
+.studio-drive .df-scroll {
+  display: flex;
+  gap: 14px;
+  flex-direction: column;
+  padding: 20px 24px;
+  min-height: 0;
+  overflow: auto;
+}
+.studio-drive h2 {
+  font:
+    700 24px/1.22 'DM Sans',
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.65px;
+}
+.studio-drive h3 {
+  font:
+    700 18px/1.28 'DM Sans',
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.25px;
+}
+.studio-drive button {
+  font:
+    600 13px/1.3 Inter,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  min-height: 40px;
+  padding: 8px 12px;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid #d8dcdd;
+  text-align: left;
+}
+.studio-drive button:hover {
+  background: #f2f4f3;
+}
+.studio-drive :focus-visible {
+  outline: 2px solid #96703d;
+  outline-offset: 1px;
+}
+.studio-drive button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.studio-drive .df-dark {
+  background: #212527;
+  color: white;
+  border-color: transparent;
+}
+.studio-drive .df-dark:enabled:hover {
+  background: #2a4442;
+}
+.studio-drive header button,
+.studio-drive .df-item button {
+  border: none;
+}
+.studio-drive header button,
+.studio-drive .df-buttons,
+.studio-drive nav > button:last-child {
+  margin-left: auto;
+}
+.studio-drive svg,
+.studio-drive .df-buttons,
+.studio-drive nav > button {
+  flex-shrink: 0;
+}
+.studio-drive fieldset,
+.studio-drive form,
+.studio-drive label {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio-drive small,
+.studio-drive p {
+  display: block;
+  color: #57606b;
+}
+.studio-drive small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.studio-drive label {
+  font-weight: 600;
+  gap: 6px;
+}
+.studio-drive .df-actions {
+  flex-wrap: wrap;
+}
+.studio-drive form {
+  background: #f7f8f6;
+  border: 1px solid #e1e4e2;
+  border-radius: 12px;
+  padding: 17px;
+}
+.studio-drive form .df-actions {
+  justify-content: end;
+  margin-top: 4px;
+}
+.studio-drive :is(select, input:not([type='checkbox'])) {
+  border-radius: 8px;
+  border: 1px solid #cbd0d0;
+  padding: 9px 12px;
+  font-weight: 400;
+  font-size: 15px;
+  width: 100%;
+  min-height: 44px;
+  background: white;
+}
+.studio-drive .df-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 400;
+}
+.studio-drive input[type='checkbox'] {
+  height: 19px;
+  width: 19px;
+  flex: none;
+  margin: 1px 0;
+  accent-color: #165c4f;
+}
+.studio-drive nav > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.studio-drive nav > div button {
+  border: none;
+  padding: 4px 7px;
+  min-height: 35px;
+}
+.studio-drive nav [aria-current] {
+  color: #165c4f;
+}
+.studio-drive .df-item {
+  border-top: 1px solid #e2e5e5;
+  padding: 10px 0;
+  gap: 12px;
+}
+.studio-drive .df-item > div:first-child,
+.studio-drive .df-open {
+  min-width: 0;
+  flex: 1;
+  justify-content: start;
+  font-weight: 600;
+  font-size: 14px;
+  gap: 13px;
+  padding: 8px;
+}
+.studio-drive .df-item span {
+  min-width: 0;
+}
+.studio-drive .df-buttons {
+  gap: 2px;
+}
+.studio-drive .df-empty,
+.studio-drive .df-error,
+.studio-drive .df-ok {
+  padding: 13px 16px;
+  border-radius: 8px;
+  background: #f3f5f4;
+}
+.studio-drive .df-error {
+  color: #983025;
+  background: #fef0ed;
+}
+.studio-drive .df-ok {
+  color: #125e4b;
+  background: #e9f4f0;
+}
+@media (max-width: 600px) {
+  dialog.studio-drive {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .studio-drive .df-frame {
+    max-height: 100dvh;
+  }
+  .studio-drive header,
+  .studio-drive .df-scroll {
+    padding: 14px 16px;
+  }
+  .studio-drive .df-scroll {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .studio-drive .df-item {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .studio-drive .df-item > div:first-child,
+  .studio-drive .df-open {
+    flex-basis: 100%;
+  }
+  .studio-drive form {
+    padding: 14px;
+  }
+  .studio-drive .df-actions button {
+    flex: auto;
+  }
+}

@@ -96,104 +96,136 @@ async function signIn(url, email, width) {
   return { page, api, account: profile.accountId }
 }
 const out = process.env.STUDIO_RESULTS || 'test-results'
-await mkdir(out,{recursive:true})
+await mkdir(out, { recursive: true })
 const list = async (page) => {
-  const toggle = button(page,'Switch workspace')
-  if(!await toggle.isVisible()) await page.getByTitle('Toggle sidebar').click()
+  const toggle = button(page, 'Switch workspace')
+  if (!(await toggle.isVisible())) await page.getByTitle('Toggle sidebar').click()
   await toggle.click()
-  const dialog=page.getByRole('dialog',{name:'Workspaces'})
+  const dialog = page.getByRole('dialog', { name: 'Workspaces' })
   await dialog.locator('fieldset:enabled').waitFor()
   return dialog
 }
-const credentials=async(page,url)=>{
- const r=await page.request.get(url+'/api/billing')
- const profile=await r.json()
- return {profile, headers:{'x-studio-workspace':r.headers()['x-studio-workspace']}}
+const credentials = async (page, url) => {
+  const r = await page.request.get(url + '/api/billing')
+  const profile = await r.json()
+  return { profile, headers: { 'x-studio-workspace': r.headers()['x-studio-workspace'] } }
 }
-async function enter(page,button){
- await Promise.all([page.waitForEvent('load'),button.click()])
- await page.locator('.ss-home').waitFor()
+async function enter(page, button) {
+  await Promise.all([page.waitForEvent('load'), button.click()])
+  await page.locator('.ss-home').waitFor()
 }
 try {
- const service=build('accounts','./cmd/accounts')
- const studio=build('studio','-tags','server','.')
- const origin=await launch(service,'central')
- const [url,other]=await Promise.all([launch(studio,'installation',origin),launch(studio,'mobile',origin)])
- browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined})
- const welcome=await browser.newPage({viewport:{width:360,height:790}})
- await welcome.goto(url)
- await welcome.getByRole('heading',{name:'Sign in or create an account'}).waitFor()
- await welcome.screenshot({path:out+'/account.png'})
- await welcome.close()
- const {page,api}=await signIn(url,author,1366)
- const guest='editor@example.test'
- const {page:mobile}=await signIn(other,guest,360)
- const create=async(name)=>{
-  const dialog=await list(page)
-  await click(dialog,'Create organisation')
-  await page.getByLabel('Organisation name').fill(name)
-  await enter(page,button(page,'Create and open'))
-  const info=await credentials(page,url)
-  assert.equal(info.profile.workspace.organisation.name,name)
-  assert.notEqual(info.profile.accountId,info.profile.workspace.id)
-  return info
- }
- const first=await create('XYZ')
- await assert.rejects(api('projects'),/409/)
- const project={id:'same-id',name:'Only XYZ',schema:2,locale:'en',format:'portrait',revision:0,pages:[{id:'p1',duration:5,zoom:100,size:82,align:'left',logo:'none',accent:'silver'}]}
- const save=async(headers,doc)=>{
-  const r=await page.request.put(url+'/api/projects/same-id',{data:doc,headers})
-  assert.equal(r.status(),200,await r.text())
-  return r.json()
- }
- const meta=await save(first.headers,project)
- const optin=await page.request.post(url+'/api/project-sync/same-id',{data:{revision:meta.revision,enabled:true},headers:first.headers})
- assert.equal((await optin.json()).state,'synced')
- const second=await create('123')
- assert.notEqual(first.profile.organisationId,second.profile.organisationId)
- const empty=await page.request.get(url+'/api/projects',{headers:second.headers})
- assert.deepEqual(await empty.json(),[])
- await save(second.headers,{...project,name:'Only 123'})
- const old=await page.request.get(url+'/api/projects',{headers:first.headers})
- assert.equal(old.status(),409)
- let dialog=await list(page)
- await page.screenshot({path:out+'/workspaces.png'})
- await click(dialog,'Manage XYZ')
- await page.getByLabel('Studio account email').fill(guest)
- await click(page,'Invite')
- await page.getByText('Invitation pending',{exact:true}).waitFor()
- await page.screenshot({path:out+'/members.png'})
- const mobileDialog=await list(mobile)
- await click(mobileDialog,'Accept')
- await mobileDialog.locator('fieldset:enabled').waitFor()
- assert.equal(await mobileDialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true)
- await mobile.screenshot({path:out+'/phone.png'})
- await enter(mobile,mobileDialog.getByRole('button',{name:/XYZ/}))
- const member=await credentials(mobile,other)
- assert.equal(member.profile.workspace.role,'editor')
- assert.equal(member.profile.organisationId,first.profile.organisationId)
- const shared=await mobile.request.get(other+'/api/projects',{headers:member.headers})
- assert.deepEqual((await shared.json()).map(p=>p.name),['Only XYZ'])
- await click(page,'Remove '+guest)
- await click(page,'Remove access')
- await page.getByText('Membership updated.',{exact:true}).waitFor()
- const blocked=await mobile.request.get(other+'/api/projects',{headers:member.headers})
- assert.equal(blocked.status(),403)
- await mobile.reload()
- await button(mobile,'Switch workspace').waitFor()
- await enter(mobile,(await list(mobile)).getByRole('button',{name:/Personal workspace/}))
- const personal=await credentials(mobile,other)
- assert.equal(personal.profile.workspace.id,personal.profile.accountId)
- assert.deepEqual(errors,[])
- console.log('Two organisations, two installations, private local databases, protected membership and selected project sync passed.')
-} catch(e) {
- for (const ctx of browser?.contexts()??[]) for (const p of ctx.pages()) console.error((await p.locator('body').innerText().catch(()=>'' )).slice(-630))
- throw e
+  const service = build('accounts', './cmd/accounts')
+  const studio = build('studio', '-tags', 'server', '.')
+  const origin = await launch(service, 'central')
+  const [url, other] = await Promise.all([
+    launch(studio, 'installation', origin),
+    launch(studio, 'mobile', origin),
+  ])
+  browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
+  const welcome = await browser.newPage({ viewport: { width: 360, height: 790 } })
+  await welcome.goto(url)
+  await welcome.getByRole('heading', { name: 'Sign in or create an account' }).waitFor()
+  await welcome.screenshot({ path: out + '/account.png' })
+  await welcome.close()
+  const { page, api } = await signIn(url, author, 1366)
+  const guest = 'editor@example.test'
+  const { page: mobile } = await signIn(other, guest, 360)
+  const create = async (name) => {
+    const dialog = await list(page)
+    await click(dialog, 'Create organisation')
+    await page.getByLabel('Organisation name').fill(name)
+    await enter(page, button(page, 'Create and open'))
+    const info = await credentials(page, url)
+    assert.equal(info.profile.workspace.organisation.name, name)
+    assert.notEqual(info.profile.accountId, info.profile.workspace.id)
+    return info
+  }
+  const first = await create('XYZ')
+  await assert.rejects(api('projects'), /409/)
+  const project = {
+    id: 'same-id',
+    name: 'Only XYZ',
+    schema: 2,
+    locale: 'en',
+    format: 'portrait',
+    revision: 0,
+    pages: [{ id: 'p1', duration: 5, zoom: 100, size: 82, align: 'left', logo: 'none', accent: 'silver' }],
+  }
+  const save = async (headers, doc) => {
+    const r = await page.request.put(url + '/api/projects/same-id', { data: doc, headers })
+    assert.equal(r.status(), 200, await r.text())
+    return r.json()
+  }
+  const meta = await save(first.headers, project)
+  const optin = await page.request.post(url + '/api/project-sync/same-id', {
+    data: { revision: meta.revision, enabled: true },
+    headers: first.headers,
+  })
+  assert.equal((await optin.json()).state, 'synced')
+  const second = await create('123')
+  assert.notEqual(first.profile.organisationId, second.profile.organisationId)
+  const empty = await page.request.get(url + '/api/projects', { headers: second.headers })
+  assert.deepEqual(await empty.json(), [])
+  await save(second.headers, { ...project, name: 'Only 123' })
+  const old = await page.request.get(url + '/api/projects', { headers: first.headers })
+  assert.equal(old.status(), 409)
+  let dialog = await list(page)
+  await page.screenshot({ path: out + '/workspaces.png' })
+  await click(dialog, 'Manage XYZ')
+  await page.getByLabel('Studio account email').fill(guest)
+  await click(page, 'Invite')
+  await page.getByText('Invitation pending', { exact: true }).waitFor()
+  await page.screenshot({ path: out + '/members.png' })
+  const mobileDialog = await list(mobile)
+  await click(mobileDialog, 'Accept')
+  await mobileDialog.locator('fieldset:enabled').waitFor()
+  assert.equal(await mobileDialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true)
+  await mobile.screenshot({ path: out + '/phone.png' })
+  await enter(mobile, mobileDialog.getByRole('button', { name: /XYZ/ }))
+  const member = await credentials(mobile, other)
+  assert.equal(member.profile.workspace.role, 'editor')
+  assert.equal(member.profile.organisationId, first.profile.organisationId)
+  const shared = await mobile.request.get(other + '/api/projects', { headers: member.headers })
+  assert.deepEqual(
+    (await shared.json()).map((p) => p.name),
+    ['Only XYZ'],
+  )
+  await click(page, 'Remove ' + guest)
+  await click(page, 'Remove access')
+  await page.getByText('Membership updated.', { exact: true }).waitFor()
+  const blocked = await mobile.request.get(other + '/api/projects', { headers: member.headers })
+  assert.equal(blocked.status(), 403)
+  await mobile.reload()
+  await button(mobile, 'Switch workspace').waitFor()
+  await enter(mobile, (await list(mobile)).getByRole('button', { name: /Personal workspace/ }))
+  const personal = await credentials(mobile, other)
+  assert.equal(personal.profile.workspace.id, personal.profile.accountId)
+  assert.deepEqual(errors, [])
+  console.log(
+    'Two organisations, two installations, private local databases, protected membership and selected project sync passed.',
+  )
+} catch (e) {
+  for (const ctx of browser?.contexts() ?? [])
+    for (const p of ctx.pages())
+      console.error(
+        (
+          await p
+            .locator('body')
+            .innerText()
+            .catch(() => '')
+        ).slice(-630),
+      )
+  throw e
 } finally {
- await browser?.close()
- await Promise.all(children.map(async child=>{
-   if(child.exitCode!==null||child.signalCode!==null)return
-   const stopped=once(child,'exit');child.kill('SIGINT');await stopped
- }))
- await rm(home,{recursive:true,force:true})
+  await browser?.close()
+  await Promise.all(
+    children.map(async (child) => {
+      if (child.exitCode !== null || child.signalCode !== null) return
+      const stopped = once(child, 'exit')
+      child.kill('SIGINT')
+      await stopped
+    }),
+  )
+  await rm(home, { recursive: true, force: true })
 }

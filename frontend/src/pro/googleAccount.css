@@ -1,0 +1,90 @@
+.ss .google-control {
+  min-width: 0;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #dedfdd;
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.ss .google-control h3 {
+  font-size: 17px;
+  letter-spacing: -0.45px;
+  margin: 0;
+}
+.ss .google-control p {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 14px;
+  color: #49544e;
+}
+.ss .google-control.google-welcome {
+  padding-top: 0;
+  border: 0;
+  margin: 0;
+}
+.ss .google-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ss .google-welcome .google-actions > button {
+  flex: 1;
+}
+.ss .google-control .sb {
+  min-height: 42px;
+  max-width: 100%;
+  white-space: normal;
+}
+.ss .google-code,
+.ss .google-code label {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.ss .google-code input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #ccd0ce;
+  border-radius: 8px;
+  background: white;
+  color: #232525;
+  font-size: 16px;
+  letter-spacing: 2px;
+  box-sizing: border-box;
+}
+.ss .google-control [role='alert'] {
+  color: #a12e1c;
+}
+.ss .drive-backups {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  justify-items: start;
+}
+.ss .drive-backups .google-actions {
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+.ss .drive-backups span {
+  font-size: 14px;
+  min-width: 0;
+  flex: 1;
+}
+.ss .drive-backups small {
+  display: block;
+  color: #53635b;
+  font-weight: 400;
+}
+.ss .drive-backups select {
+  flex: 1;
+  border: 1px solid #cbd3cf;
+  border-radius: 9px;
+  background: white;
+  color: #222825;
+  max-width: 100%;
+  min-width: 135px;
+  padding: 11px 8px;
+  font-size: 14px;
+}

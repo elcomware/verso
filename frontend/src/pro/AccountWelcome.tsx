@@ -1,43 +1,114 @@
+import { GoogleAccount } from './GoogleAccount'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { type useAccess } from '../Billing'
-import { desktop,desktopWindow } from '../platform'
+import { desktop, desktopWindow } from '../platform'
 import WindowControls from '../WindowControls'
 import { Mark } from './UI'
 import './organisationSwitch.css'
 
 const noDraft = async () => {}
-export function AccountWelcome({access,guest}:{access:ReturnType<typeof useAccess>;guest:()=>void}) {
-  const [email,address]=useState('')
-  const [code,enter]=useState('')
-  const [sent,next]=useState(false)
-  const [error,warn]=useState('')
-  const fr=access.language==='fr'||(access.language==='auto'&&navigator.language.startsWith('fr'))
-  const t=(en:string,f:string)=>fr?f:en
-  return <div className="ss ss-welcome" lang={fr?'fr':'en'}>
-    <header className="wel-top"><Mark/><span className="spacer ws-drag"/>
-      {desktop&&<WindowControls fr={fr} host={desktopWindow} save={noDraft} busy={access.pending} warn={warn}/>}
-    </header>
-    <main className="wel-card">
-      <form className="wel-form" onSubmit={async e=>{
-        e.preventDefault()
-        if(access.pending)return
-        if(sent){
-          const ok=await access.check('verify',{email:email.trim(),code},noDraft)
-          if(!ok)enter('')
-        }else if(await access.check('request',{email:email.trim()}))next(true)
-      }}>
-        <h1>{sent?t('Check your email','Consultez vos e-mails'):t('Sign in or create an account','Connexion ou création de compte')}</h1>
-        <p>{sent?t('Enter the code sent to ','Saisissez le code envoyé à ')+email.trim()+t('. It expires in 10 minutes.','. Il expire dans 10 minutes.'):
-          t('Use one verified email for your personal projects and the organisations you manage. New accounts are created when you verify your address.',
-          'Une adresse vérifiée suffit pour vos projets personnels et vos organisations. La vérification crée votre compte si nécessaire.')}</p>
-        {sent?<label>{t('8-digit code','Code à 8 chiffres')}<input key="otp" required autoFocus value={code} inputMode="numeric" pattern="[0-9]{8}" autoComplete="one-time-code" onChange={e=>enter(e.target.value.replace(/\D/g,'').slice(0,8))}/></label>:
-          <label>{t('Account email','Adresse e-mail')}<input type="email" required value={email} maxLength={254} autoComplete="email" onChange={e=>address(e.target.value)}/></label>}
-        {(error||access.status.error)&&<p role="alert">{error||access.status.error}</p>}
-        <button className="sb dark" disabled={access.pending||(sent&&code.length!==8)}>{sent?t('Sign in','Se connecter'):t('Send sign-in code','Envoyer le code')} <ArrowRight size={17}/></button>
-        {sent&&<button type="button" className="wel-link" disabled={access.pending} onClick={()=>{next(false);enter('');access.clearError()}}>{t('Change email or resend','Modifier l’adresse ou renvoyer')}</button>}
-      </form>
-      <button className="wel-guest" disabled={access.pending} onClick={guest}>{t('Continue on this device as a guest','Continuer en tant qu’invité')}</button>
-    </main>
-  </div>
+export function AccountWelcome({
+  access,
+  guest,
+}: {
+  access: ReturnType<typeof useAccess>
+  guest: () => void
+}) {
+  const [email, address] = useState('')
+  const [code, enter] = useState('')
+  const [sent, next] = useState(false)
+  const [error, warn] = useState('')
+  const fr = access.language === 'fr' || (access.language === 'auto' && navigator.language.startsWith('fr'))
+  const t = (en: string, f: string) => (fr ? f : en)
+  return (
+    <div className="ss ss-welcome" lang={fr ? 'fr' : 'en'}>
+      <header className="wel-top">
+        <Mark />
+        <span className="spacer ws-drag" />
+        {desktop && (
+          <WindowControls fr={fr} host={desktopWindow} save={noDraft} busy={access.pending} warn={warn} />
+        )}
+      </header>
+      <main className="wel-card">
+        <form
+          className="wel-form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (access.pending) return
+            if (sent) {
+              const ok = await access.check('verify', { email: email.trim(), code }, noDraft)
+              if (!ok) enter('')
+            } else if (await access.check('request', { email: email.trim() })) next(true)
+          }}
+        >
+          <h1>
+            {sent
+              ? t('Check your email', 'Consultez vos e-mails')
+              : t('Sign in or create an account', 'Connexion ou création de compte')}
+          </h1>
+          <p>
+            {sent
+              ? t('Enter the code sent to ', 'Saisissez le code envoyé à ') +
+                email.trim() +
+                t('. It expires in 10 minutes.', '. Il expire dans 10 minutes.')
+              : t(
+                  'Use one verified email for your personal projects and the organisations you manage. New accounts are created when you verify your address.',
+                  'Une adresse vérifiée suffit pour vos projets personnels et vos organisations. La vérification crée votre compte si nécessaire.',
+                )}
+          </p>
+          {!sent && <GoogleAccount status={access.status} welcome fr={fr} save={noDraft} />}
+          {sent ? (
+            <label>
+              {t('8-digit code', 'Code à 8 chiffres')}
+              <input
+                key="otp"
+                required
+                autoFocus
+                value={code}
+                inputMode="numeric"
+                pattern="[0-9]{8}"
+                autoComplete="one-time-code"
+                onChange={(e) => enter(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              />
+            </label>
+          ) : (
+            <label>
+              {t('Account email', 'Adresse e-mail')}
+              <input
+                type="email"
+                required
+                value={email}
+                maxLength={254}
+                autoComplete="email"
+                onChange={(e) => address(e.target.value)}
+              />
+            </label>
+          )}
+          {(error || access.status.error) && <p role="alert">{error || access.status.error}</p>}
+          <button className="sb dark" disabled={access.pending || (sent && code.length !== 8)}>
+            {sent ? t('Sign in', 'Se connecter') : t('Send sign-in code', 'Envoyer le code')}{' '}
+            <ArrowRight size={17} />
+          </button>
+          {sent && (
+            <button
+              type="button"
+              className="wel-link"
+              disabled={access.pending}
+              onClick={() => {
+                next(false)
+                enter('')
+                access.clearError()
+              }}
+            >
+              {t('Change email or resend', 'Modifier l’adresse ou renvoyer')}
+            </button>
+          )}
+        </form>
+        <button className="wel-guest" disabled={access.pending} onClick={guest}>
+          {t('Continue on this device as a guest', 'Continuer en tant qu’invité')}
+        </button>
+      </main>
+    </div>
+  )
 }

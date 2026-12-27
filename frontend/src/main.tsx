@@ -1,3 +1,4 @@
+import { useDriveBackups } from './pro/DriveBackups'
 import { BrowserDrafts } from './offline/BrowserDrafts'
 import { addCredit, copyForSize } from './copyVariants'
 import { PostCopy } from './pro/PostCopy'
@@ -118,7 +119,7 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not comp
 function Studio() {
   const access = useAccess()
   const can = workspaceAccess(access.status)
-  const [welcome, showWelcome] = useState(!location.hash && !location.search)
+  const [welcome, showWelcome] = useState(!location.hash && !new URLSearchParams(location.search).has('start'))
   // Mount project tools (including autosave and keyboard commands) only after
   // the account has been identified and the server has granted editor access.
   if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
@@ -165,6 +166,7 @@ function EditorStudio({ access, can }: {
   }, [])
 
   const { kits, p, edit, cancelEdit, save, lastRevision, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  useDriveBackups(ready && !!access.status.signedIn && access.status.workspace?.role === 'owner')
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)

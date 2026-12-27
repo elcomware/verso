@@ -175,7 +175,7 @@ export function useAccess() {
       if (switching && result.ok) {
         closeOtherReviews()
         if (data.error) window.alert(data.error)
-        if (action === 'verify' && !location.hash) history.replaceState(null, '', location.pathname + '#home')
+        if (action === 'verify' && !location.hash) history.replaceState(null, '', '#home')
         location.reload()
         return true
       }

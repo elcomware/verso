@@ -231,7 +231,7 @@
       "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets.",
       "status": "Review",
       "evidence": "Linux Wails 3.2.0 on a disposable X11 display under Xfwm4 passed native drag, minimise, reactivate, maximise, restore and keyboard close at 39cc6f55. Earlier six-target builds do not establish Windows or macOS interaction parity. Check current builds on those desktops. SS4 engineering, 27 Dec 2026. The Linux Xvfb test moved, maximised, restored and minimised the Wails window. The two language exports survived restarts.",
-      "verification": "packaging/linux-journey.py and docs/native.md See docs/alpha12-verification.md."
+      "verification": "packaging/linux-journey.py and docs/native.md See docs/alpha12-verification.md. The owner ZIP passed window drag, minimise, maximise, restore, close and restart in Wails on xfwm and Xvfb. See docs/sivora-verification.md."
     },
     {
       "id": "EW-004",
@@ -244,7 +244,8 @@
       "dependencies": "EW-002, EW-003",
       "acceptance": "Render EN and FR at 1080 × 1350 in React and TypeScript. Check text and fallback rendering via shared Go use cases on web, desktop, Android and iOS.",
       "status": "Backlog",
-      "evidence": "Chromium exercises portrait layouts in both languages. Verify installed fonts, fallback and output on the remaining targets."
+      "evidence": "Chromium exercises portrait layouts in both languages. Verify installed fonts, fallback and output on the remaining targets.",
+      "verification": "The Linux and Chromium runs exported both languages at 1080 × 1350 and checked the edited text after restart. See docs/sivora-verification.md."
     },
     {
       "id": "EW-005",
@@ -663,7 +664,7 @@
       "acceptance": "Install the matching FFmpeg pack per desktop. Encode 450 frames as a 15-second vertical MP4. Stills remain usable with the encoder absent.",
       "status": "Review",
       "evidence": "The Wails desktop editor now uses a local FFmpeg executable for silent, fixed-rate projects when WebCodecs cannot encode H.264. No codec is bundled. Optional encoder installation and distribution approval are open. SS4 engineering, 27 Dec 2026. The native Linux caption run decoded 450 silent H.264 frames at 1080 × 1920 and 30 fps. Missing encoder and retry paths also passed in the desktop fallback fixture.",
-      "verification": "The Linux Xvfb GTK run produced two 15 s 1080 × 1920 30 fps videos with 450 ordered frame timestamps each. The desktop-video simulation covered missing encoders. Other systems and required distribution decisions remain open. See docs/alpha12-verification.md. The Linux owner test used a separate FFmpeg for a 15 s portrait export. No encoder is bundled. See docs/alpha12-linux-verification.md."
+      "verification": "The Linux Xvfb GTK run produced two 15 s 1080 × 1920 30 fps videos with 450 ordered frame timestamps each. The desktop-video simulation covered missing encoders. Other systems and required distribution decisions remain open. See docs/alpha12-verification.md. The Linux owner test used a separate FFmpeg for a 15 s portrait export. No encoder is bundled. See docs/alpha12-linux-verification.md. The packaged Linux binary completed the native 450-frame 1080 × 1920 fallback after two cancellation checks. See docs/sivora-verification.md."
     },
     {
       "id": "EW-035",
@@ -677,7 +678,7 @@
       "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems.",
       "status": "Review",
       "evidence": "GTK picker cancellation, mid-render abort, cleanup, saved-project preservation and successful retry passed on Linux. A second desktop OS and broader colour and transition checks remain open. The browser decoder now waits for an actual first picture and samples just inside frame boundaries. A rotated source is compared to all 60 expected presentation timestamps. Cross-system performance, interruption and restart still require device evidence. SS4 engineering, 27 Dec 2026. On Linux, cancelling in the picker and during encoding left no partial output. Retry produced a 15-second silent MP4, with caption changes on frames 150 and 300. Other operating systems still need a pass.",
-      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md. Repeated clip-preview runs and the 60-frame silent and captioned MP4 checks passed, including delayed decoding at time zero. See docs/alpha12-verification.md. An edited 1080 × 1350 MP4 matched 45 Orbit and 36 Crossing frames. The native picker and encoder cancellation test included a 450-frame retry. See docs/alpha12-linux-verification.md."
+      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md. Repeated clip-preview runs and the 60-frame silent and captioned MP4 checks passed, including delayed decoding at time zero. See docs/alpha12-verification.md. An edited 1080 × 1350 MP4 matched 45 Orbit and 36 Crossing frames. The native picker and encoder cancellation test included a 450-frame retry. See docs/alpha12-linux-verification.md. Both native cancellations, clean retry, 450 timestamps and caption transitions passed. The trimmed two-source export matched all 159 downsampled frame references within one source frame. See docs/sivora-verification.md."
     },
     {
       "id": "EW-036",
@@ -761,7 +762,7 @@
       "acceptance": "Record start time, RAM, edit latency, PNG, PDF and video timings by device. Compare against budgets and retest regressions.",
       "status": "Review",
       "evidence": "Browser measurements and a laptop retest are recorded in docs/performance.md. Start, memory, editing and drag budgets are missed on this shared host. Physical device targets and optimisation remain open. SS4 engineering, 27 Dec 2026. Chromium 158 timed 20 starts, 100 edits, dragging and verified PNG, PDF and video downloads per profile. Idle RSS and minimum drag speed missed the proposed budgets. See docs/performance.md.",
-      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback. See docs/alpha12-verification.md. Measured display-sized drag previews, delayed autosave during movement and bounded thumbnails. Idle RSS and sustained frame-rate gates remain open. See docs/alpha12-linux-verification.md."
+      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback. See docs/alpha12-verification.md. Measured display-sized drag previews, delayed autosave during movement and bounded thumbnails. Idle RSS and sustained frame-rate gates remain open. See docs/alpha12-linux-verification.md. Bounded previews and incremental painting passed. The two browser layouts used 407.9 and 391.6 MB idle RSS. Drag medians reached 60 and 53.1 fps with dips below 50. See docs/sivora-verification.md."
     },
     {
       "id": "EW-042",
@@ -788,7 +789,8 @@
       "dependencies": "EW-037, EW-038, EW-039",
       "acceptance": "Compare A/V sync, poster, captions, muted playback and crop on two phones. Test disk-full, invalid media and missing-encoder recovery.",
       "status": "Backlog",
-      "evidence": "Two-phone playback, audio sync and media fault trials are missing."
+      "evidence": "Two-phone playback, audio sync and media fault trials are missing.",
+      "verification": "Injected partial writes, ENOSPC, file retention, cleanup and video retry passed. Two physical phones remain outstanding. See docs/sivora-verification.md."
     },
     {
       "id": "EW-044",
@@ -815,7 +817,7 @@
       "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide.",
       "status": "Review",
       "evidence": "Three bilingual offline campaigns in separate virtual Linux GTK profiles passed editing, reopen, narrow preview, picker cancellation, window control and PNG export. Saved revisions and both titles survived test-package upgrade and rollback. See linux-upgrade.md for the offline guide and WebKit test exception. Full repeat after a real upgrade, physical Linux, Windows and macOS are pending. SS4 engineering, 27 Dec 2026. An unconfigured Linux guest created an offline profile and reopened a client on Xvfb. No Google account was needed. Profile naming confers no access.",
-      "verification": "docs/screen-audit.md and packaging/smoke.py See docs/alpha12-verification.md."
+      "verification": "docs/screen-audit.md and packaging/smoke.py See docs/alpha12-verification.md. Verified the isolated Linux launcher and local restart, editable documents, the bilingual editor, real clips and book ZIP. See docs/sivora-verification.md."
     },
     {
       "id": "EW-046",
@@ -885,7 +887,7 @@
       "acceptance": "Run the server with a PostgreSQL adapter, a durable job queue and private media. Verify restore and record CPU, memory and disk use.",
       "status": "Review",
       "evidence": "On a single Linux CPU the private HTTP integration restored a PostgreSQL project store and a durable SQLite planner. It verified 25 bilingual documents, 25 manual reminders, exact private PNGs, separate workspaces and a cancellation after restart. The regular server still starts on SQLite. Whole-host limits and the complete staging environment are unverified.",
-      "verification": "d575736c. TestPrivateRestore with PostgreSQL 16.2, pg_dump and pg_restore. The final process used 0.439 CPU seconds and 21,188 KiB peak RSS including the test client, excluding database processes. See postgres-rehearsal.md and restore-rehearsal.md."
+      "verification": "d575736c. TestPrivateRestore with PostgreSQL 16.2, pg_dump and pg_restore. The final process used 0.439 CPU seconds and 21,188 KiB peak RSS including the test client, excluding database processes. See postgres-rehearsal.md and restore-rehearsal.md. Added an opt-in single-user project-store composition after packaging. SQLite stand-in tests passed. The PostgreSQL driver and server were unavailable for the new path. See docs/sivora-verification.md."
     },
     {
       "id": "EW-051",
@@ -1302,7 +1304,8 @@
       "dependencies": "EW-078, EW-079",
       "acceptance": "Verify VoiceOver and TalkBack labels, focus, large text, interrupted playback and resumed sync on named test devices.",
       "status": "Backlog",
-      "evidence": "No VoiceOver, TalkBack, large text and interrupted sync evidence on named devices."
+      "evidence": "No VoiceOver, TalkBack, large text and interrupted sync evidence on named devices.",
+      "verification": "Tested 16 keyboard layouts, navigation labels, text magnification and copy retention in Chromium. Real TalkBack and VoiceOver remain outstanding. See docs/sivora-verification.md."
     },
     {
       "id": "EW-081",
@@ -1428,7 +1431,7 @@
       "acceptance": "A new team member completes the reference brief from the guide. Capture time, correction count and unresolved support issues.",
       "status": "Review",
       "evidence": "English and French quickstarts include a five-page brief, manual handoff, approvals, recovery and a blank trial worksheet. A new marketing user still needs to complete an unassisted measured trial. SS4 engineering, 27 Dec 2026. Both quickstarts now cover the top commands, side panels, recovery, Articles and Books. First-time user observation is still pending.",
-      "verification": "Automated English and French exercises produced five-page PDFs and verified reminders, approval and local queue cleanup. No human completion time or correction count recorded. See docs/alpha12-verification.md."
+      "verification": "Automated English and French exercises produced five-page PDFs and verified reminders, approval and local queue cleanup. No human completion time or correction count recorded. See docs/alpha12-verification.md. The English and French reference exercises each produced a five-page PDF with four manual reviews plus an immediate reminder. All ten jobs were cancelled. The human trial remains outstanding. See docs/sivora-verification.md."
     },
     {
       "id": "EW-090",
@@ -1581,7 +1584,7 @@
       "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
       "status": "Review",
       "evidence": "The native Linux GTK run saved independent English and French titles, reopened twice and compared the compact canvas and preview with decoded 1080 × 1350 exports. Observed 964 ms and 724 ms for shortcut through observed SQLite save. Chromium touch coverage includes phone editing and sharing simulation. Complete physical phone and baseline comparisons remain open. SS4 engineering, 27 Dec 2026. The two-column artwork survived nested edits, a locked child, page copy, undo and offline reopening. Both language exports matched the design area and decoded visibility boundaries. Physical phone comparison remains open.",
-      "verification": "packaging/linux-journey.py, docs/native.md and frontend/tests/android.e2e.mjs See docs/alpha12-verification.md. Trimmed, reordered and reopened two local videos. Verified all 81 frames, 92 A4 book pages, linked contents and separate print spreads. See docs/alpha12-linux-verification.md."
+      "verification": "packaging/linux-journey.py, docs/native.md and frontend/tests/android.e2e.mjs See docs/alpha12-verification.md. Trimmed, reordered and reopened two local videos. Verified all 81 frames, 92 A4 book pages, linked contents and separate print spreads. See docs/alpha12-linux-verification.md. The shared four-stage flow, native bilingual round trip, keyboard interaction, video assembly and book export passed on Linux. See docs/sivora-verification.md."
     },
     {
       "id": "EW-101",
@@ -1756,7 +1759,7 @@
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
       "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. Browser coverage now includes focus after inline edits and preview, disclosure state, page shortcuts and accessible descriptions in editor-keyboard.e2e.mjs. SS4 engineering, 27 Dec 2026. The shared command bar and search passed keyboard activation, focus return, hit tests and panel resizing through 1101–1440 px. The owner requested properties on the left and structure on the right. Full product review remains open.",
-      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md. The seven creation modes, inspector, outline, compact scene controls and responsive book-cover controls passed editor checks. See docs/alpha12-linux-verification.md."
+      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md. The seven creation modes, inspector, outline, compact scene controls and responsive book-cover controls passed editor checks. See docs/alpha12-linux-verification.md. Exercised 50 desktop commands across four stages, compact Inspector access, ribbon folding and scrolling and eight search dispatches. Nested controls remain under review. See docs/sivora-verification.md."
     },
     {
       "id": "EW-114",
@@ -1784,7 +1787,7 @@
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
       "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. English keyboard and French touch paths now cover edit, preview, return and PNG export. See screen-audit.md. SS4 engineering, 27 Dec 2026. Seven creation choices passed at 320, 360, 768, 1024, 1366 and 1440 px. Linux exercised new documents and both language exports. Trash survived browser restart, restore and same-ID client isolation.",
-      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md. Checked 433 workspace and 88 editor layouts, a two-source video edit and book interiors with front, spine and back cover export. Physical devices still need review. See docs/alpha12-linux-verification.md."
+      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md. Checked 433 workspace and 88 editor layouts, a two-source video edit and book interiors with front, spine and back cover export. Physical devices still need review. See docs/alpha12-linux-verification.md. Verified responsive fit, both themes, project reopen, desktop window controls, EN/FR manual publishing practice and real sample video export. See docs/sivora-verification.md."
     },
     {
       "id": "EW-116",

@@ -19,8 +19,8 @@ const expectMode = async (mode, theme) => {
     assert.equal((await page.locator('.studio-mode [aria-pressed=true]').innerText()).toLowerCase(), mode)
 }
 const snap = (name) => page.screenshot({ path: out + '/' + name + '.png' })
-const contrast = async (selector, dark) => {
-  const { fg, bg } = await page.locator(selector).first().evaluate(async (node) => {
+const contrast = async (field, dark) => {
+  const { fg, bg } = await field.first().evaluate(async (node) => {
     await Promise.allSettled(node.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished))
     const luminance = (color) => {
       const [r, g, b] = color.match(/[\d.]+/g).map((v) => +v / 255)
@@ -31,8 +31,8 @@ const contrast = async (selector, dark) => {
     while (getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)') panel = panel.parentElement
     return { fg: luminance(getComputedStyle(node).color), bg: luminance(getComputedStyle(panel).backgroundColor) }
   })
-  assert.equal(bg < 0.2, dark, selector + ' background ' + bg)
-  assert.ok((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) >= 4.5, selector + ' contrast')
+  assert.equal(bg < 0.2, dark, field + ' background ' + bg)
+  assert.ok((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) >= 4.5, field + ' contrast')
 }
 const open = async (route) => {
   await page.goto(base + '/#' + route)
@@ -59,12 +59,16 @@ try {
     const box = await button(mode).boundingBox()
     assert.ok(box.x >= 0 && box.x + box.width <= 360, mode + ' fits a phone')
   }
-  await contrast('.studio-mode small', true)
+  await contrast(page.locator('.studio-mode small'), true)
   await snap('settings-360-dark')
   await open('planner')
   await button('Articles').click()
-  await page.waitForSelector('.ab-text')
-  await contrast('.ab-text', true)
+  const article = page.locator('dialog.studio-articles')
+  await article.locator('.ar-scroll[aria-busy="false"]').waitFor()
+  if (await button('New article').isVisible()) await button('New article').click()
+  const paragraph = article.getByRole('textbox', { name: 'Paragraph 1', exact: true })
+  await paragraph.fill('Check the first paragraph in dark mode.')
+  await contrast(paragraph, true)
   await snap('articles-360-dark')
   await page.setViewportSize({ width: 1280, height: 840 })
   await open('settings')
@@ -73,11 +77,11 @@ try {
   await expectMode('system', 'light')
   await open('motion')
   await page.waitForSelector('.pm-title')
-  await contrast('.pm-title', false)
+  await contrast(page.locator('.pm-title'), false)
   await snap('motion-light')
   await page.emulateMedia({ colorScheme: 'dark' })
   await expectMode('system', 'dark')
-  await contrast('.pm-title', true)
+  await contrast(page.locator('.pm-title'), true)
   await open('canvas')
   const board = page.locator('.pe-board canvas').first()
   await board.waitFor()

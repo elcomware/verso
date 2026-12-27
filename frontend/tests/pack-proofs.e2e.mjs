@@ -7,7 +7,7 @@ const out = process.env.STUDIO_RESULTS || 'test-results/pack-proofs'
 await mkdir(out, { recursive: true })
 const proof = await build({
   stdin: {
-    contents: ['model', 'render', 'scene', 'artGuard', 'pro/guidedProjects', 'editions', 'pro/Campaigns', 'pro/motion']
+    contents: ['model', 'render', 'scene', 'artGuard', 'pro/guidedProjects', 'editions', 'pro/Campaigns', 'features/video/motion']
       .map((s) => "export * from './src/" + s + "'")
       .join(';'),
     resolveDir: process.cwd(),

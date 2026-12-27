@@ -23,10 +23,12 @@ for (let i = 0; i < 10; i++) line.copy(speech, (i * 3 * 48000 + 4800) * 2)
 const wav = ffmpeg([...pcm.slice(0, -1), '-i', '-', '-f', 'wav', '-'], speech)
 const bundle = await build({
   stdin: {
-    contents: ['model', 'export', 'pro/motionAudio']
+    contents: ['model', 'export', 'features/video/motionAudio']
       .map((s) => "export * from './src/" + s + "'").join(';'),
     resolveDir: process.cwd(),
   },
+  // Use the default private watermark policy without reading a developer environment.
+  define: { 'import.meta.env': '{}' },
   bundle: true, format: 'iife', globalName: 'bench', loader: { '.jpg': 'dataurl' }, write: false,
 })
 

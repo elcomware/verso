@@ -1,6 +1,24 @@
 # Social Studio screen review
 
-**26 December 2026 · Private source after alpha.10**
+## All-feature private check · 27 December 2026
+
+UX-11 compared the seven 3200 × 2000 references against the working editor at 1600 × 1000 and reviewed the corresponding 390 × 844 layouts. The Chromium public walkthrough also checked the other five navigation views on a narrow viewport. No document overflow or script errors were reported. These are engineering observations. Owner review, physical hardware and the full release checklist are separate.
+
+| View | Desktop comparison | Narrow layout |
+| --- | --- | --- |
+| Landing | Retains the hero, navigation and illustrated workspace. Company links have changed. | Content stacks and the main action remains available. |
+| Home | A guest greeting replaces the named sample user. New shortcuts include carousels, infographics, diagrams and media search. | Shortcuts wrap before recent work. |
+| Templates | New design combines the original gallery with creation tabs and photo search. | The smaller gallery uses the same workflow. |
+| Canvas | Layers and properties flank the artwork. Inline text tools and mode switching add controls to the reference. | Controls reflow around the working area. |
+| Motion | The editor follows System, Light and Dark. The original reference is dark. The timeline has straight ends and does not invent an audio waveform. | The timeline and controls fit beneath the preview. |
+| Brand kit | Editable examples are marked as examples. | Cards stack. |
+| Planner | The selected date, example labels and Articles action differ from the reference. Example posts do not confer permission to publish. | The narrower planner keeps manual handoff available. |
+
+The walkthrough exported a PNG, five-page ZIP and nine diagram examples. The appearance regression test now types into the current rich paragraph field at 360 px and checks dark contrast. System changes and manual overrides followed the selected preference without changing canvas pixels. English keyboard and French touch checks covered inline editing, preview, focus return and export.
+
+A private x64 ZIP passed its integrity check. Both extracted executables matched the full local binaries byte for byte. The Wails application ran under Xvfb with a disposable session bus and a WebKit sandbox exception limited to the test environment. It reopened the edited campaign and produced independent English and French 1080 × 1350 PNGs. The extracted loopback server passed the [SQLite recovery rehearsal](restore-rehearsal.md). See [Linux packaging](linux-upgrade.md) for the additional three-campaign upgrade and rollback trial. No new archive was distributed.
+
+## Previous checks · 26 December 2026
 
 This is an engineering record. Hold new Android, desktop and web test distributions until the full Scrum plan is complete. Keep accounts, purchases and publishing private. The alpha.10 release record remains separate.
 

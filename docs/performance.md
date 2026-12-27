@@ -20,6 +20,10 @@ Both profiles exceeded the launch, memory and input references. Drag rates fell 
 
 A repeat of the laptop editor workload measured 348.9 ms input p95 and 5.0–16.5 fps while dragging. The verified PNG took 0.426 s and the PDF took 3.825 s. The edit and drag misses persisted.
 
+## Video recheck · 27 December 2026
+
+With all features enabled, the WebCodecs rehearsal encoded a 30-second vertical sequence at 1080 × 1920. FFmpeg decoded 900 H.264 frames and an Opus voice track for each layout. All nine cuts and ten caption entries matched the expected frames. The largest measured caption-to-voice offset was 0.1 ms. The laptop viewport took 13.512 s and the simulated phone took 12.658 s. Both ran on the same shared Linux host while other tests were active. The results verify the export and timing path only. They do not establish a phone performance baseline or close the Home, memory, input and drag checks above.
+
 ## Reproduce locally
 
 Build the frontend and production loopback server as in [alpha testing](alpha-testing.md). This run used Node 24.24, FFmpeg 7.1.6 and Poppler 26.05. Use the project's installed frontend dependencies, Chromium with H.264 and AAC or Opus WebCodecs support, FFmpeg with the flite filter and slt voice, ffprobe and Poppler pdftoppm. Set STUDIO_BROWSER to the local browser executable if needed. From the repository root, run the profiles sequentially.

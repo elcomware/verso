@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 // Keep the signatures of hooks that the shell must call on every render.
 const none = name => 'export const ' + name + ' = () => null'
 const adapters = {
-  articles: { Articles: none('ArticlesButton') },
+  articles: { Articles: none('ArticlesButton') + '; ' + none('WritingGallery') },
   drive: {
     DriveBackups: none('DriveBackups') + '; export function useDriveBackups() {}',
     DriveFiles: none('DriveFiles'),

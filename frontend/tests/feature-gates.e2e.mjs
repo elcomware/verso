@@ -35,7 +35,7 @@ const absent = async (screen, names, area = page) => {
     if (buttons.includes(name)) errors.add(screen + ' exposed ' + name)
   }
 }
-const nav = ['Planner', 'Pack store', 'Plans', 'Connected accounts', 'Video templates', 'Articles']
+const nav = ['Planner', 'Pack store', 'Plans', 'Connected accounts', 'Video templates', 'Articles', 'Books']
 const shot = (name) => page.screenshot({ path: output + '/' + name + '.png' })
 page.on('pageerror', (error) => errors.add(error.message))
 page.on('response', (res) => {
@@ -82,7 +82,7 @@ try {
   await page.keyboard.press('Control+k')
   const search = page.getByLabel('Search tools, projects and templates', { exact: true })
   await search.waitFor()
-  for (const query of ['planner', 'pack store', 'video']) {
+  for (const query of ['planner', 'pack store', 'video', 'articles', 'books']) {
     await search.fill(query)
     await absent('Search for ' + query, nav)
   }
@@ -130,15 +130,16 @@ try {
   await page.locator('.new-modes').waitFor()
   await absent('Mobile creation', [...nav, 'Video', 'Blank video'])
   await shot('mobile')
-  for (const hash of ['videos', 'motion', 'planner', 'packs']) {
-    const target = ['motion', 'videos'].includes(hash) ? '.pe-board canvas' : '.ss-home'
+  for (const hash of ['videos', 'motion', 'planner', 'packs', 'articles', 'books']) {
+    const target = ['motion', 'videos'].includes(hash) ? '.pe-board canvas' :
+      ['articles','books'].includes(hash) ? '.new-modes' : '.ss-home'
     await visit('settings', '.ws-settings')
     await page.evaluate((value) => { location.hash = value }, hash)
     await page.locator(target).first().waitFor()
     // Some aliases canonicalise the URL, so explicitly open the original hash.
     await visit(hash, target)
     await absent('Hash ' + hash, [...nav, 'Blank video'])
-    if (await page.locator('.ss-videos, .ss-planner, .ss-packs, .pm-title').count())
+    if (await page.locator('.ss-videos, .ss-planner, .ss-packs, .pm-title, .ss-writing, .studio-articles').count())
       errors.add('Reached disabled route ' + hash)
   }
   assert.deepEqual([...errors], [])

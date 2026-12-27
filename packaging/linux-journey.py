@@ -218,7 +218,7 @@ class Studio:
     def french(self):
         self.size(1380, 900)
         self.shot("language")
-        self.click(350, 870)
+        self.click(1255, 870)  # Language selector below the brand kit in the right sidebar.
         sleep(.4)
         key("End", "Return")
         until("French selection", lambda: (project(self.db) or (None,))[-1] == "fr")

@@ -1,0 +1,11 @@
+{
+  "name": "@verso/agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "example": "node example.mjs"
+  }
+}

@@ -109,6 +109,16 @@ await measure(async (page, browser) => {
   assert.deepEqual(await api(), [], 'Use a disposable host')
   const button = (name) => page.getByRole('button', { name, exact: true })
   const activate = (item) => phone ? item.tap() : item.click()
+  // Compare all PNG bytes with the unmarked editor canvas. Use the preview
+  // workspace's actual optional watermark control, never a billing override.
+  await page.goto(url + '/#settings')
+  await activate(button('Preferences'))
+  await activate(button('Edit watermarks'))
+  const mark = page.getByLabel('Show Social Studio', { exact: true })
+  assert.ok(await mark.isEnabled(), 'The benchmark needs an optional watermark in the local preview')
+  await mark.uncheck()
+  await activate(button('Save watermarks'))
+  await page.locator('dialog.wm-panel').waitFor({ state: 'detached' })
   await page.goto(url + '/#projects')
   await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
     name: 'studio.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(campaign)),

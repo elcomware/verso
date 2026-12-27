@@ -1,6 +1,6 @@
 import { accountText } from '../accountMessages'
 import { features } from '../features/release'
-import { ArticlesButton } from '../features/articles/Articles'
+import { ArticlesButton, WritingGallery } from '../features/articles/Articles'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../features/teams/PreferenceSync'
 import { GoogleAccount } from '../features/google/GoogleAccount'
@@ -15,6 +15,7 @@ import { PlanList } from '../features/plans/PlanList'
 import { benefits, frenchBenefits, type Plan } from '../features/plans/plans'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
+  BookOpen, Newspaper,
   ChevronDown,
   ChevronsUpDown,
   Building2,
@@ -78,6 +79,7 @@ import { Home, Templates } from './Home'
 import { Guided } from './Guided'
 import { BrandView } from './BrandView'
 import { Watermarks } from './Watermarks'
+import { WorkspaceTrash, useTrash } from './WorkspaceTrash'
 import { useWorkspaceLook, WorkspaceAppearance } from './WorkspaceAppearance'
 import { Create } from './Create'
 import FindTool from './FindTool'
@@ -136,6 +138,8 @@ const creationModes = [
   ['info', 'Infographic', ChartNoAxesCombined],
   ['diagrams', 'Diagrams', Network],
   ['videos', 'Video', Film],
+  ['articles', 'Articles', Newspaper],
+  ['books', 'Books', BookOpen],
 ] as const
 
 const overlaySidebar = window.matchMedia(
@@ -167,6 +171,7 @@ export function Workspace(x: WorkProps) {
   const previewLabel = rights.fr ? 'Aperçu' : 'Preview'
   const planLabel = x.previewPlan ? currentPlan + ' · ' + previewLabel : currentPlan
   const visible = (key: string) =>
+    (!['articles','books'].includes(key) || (features.articles && rights.can('projects.read'))) &&
     (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
   const view = visible(x.view) ? x.view : 'home'
   const look = useWorkspaceLook(workspace)
@@ -189,8 +194,8 @@ export function Workspace(x: WorkProps) {
   const identity = x.accountStatus.localOrganisation
     ? workspace.replace(/\.organisation\.[0-9a-f]{32}$/, '')
     : workspace
-  const [trash, bin] = useStored<string[]>(workspace + '.trash', []),
-    [stars, fav] = useStored<string[]>(workspace + '.stars', []),
+  const { trash, change: moveToTrash, available: trashAvailable } = useTrash(workspace, notify)
+  const [stars, fav] = useStored<string[]>(workspace + '.stars', []),
     [username, U] = useStored(identity + '.profile', ''),
     [team, W] = useStored(workspace + '.team', '')
   const [avatar, A] = useStored(identity + '.avatar', '')
@@ -300,9 +305,10 @@ export function Workspace(x: WorkProps) {
   // Old template links and the New design command open the same gallery.
   const section = view === 'templates' ? 'create' : view
   const creating = creationModes.some(([v]) => v === section)
+  const writingMode = section === 'articles' || section === 'books'
   const galleryOpen = section === 'create'
   const activeView = creating ? 'create' : view
-  const title = navs.find(([v]) => v === activeView)?.[1]
+  const title = activeView === 'trash' && rights.fr ? 'Corbeille' : navs.find(([v]) => v === activeView)?.[1]
   const visit = (v: View, tab = 'Workspace') => {
     D(false)
     S('')
@@ -345,7 +351,7 @@ export function Workspace(x: WorkProps) {
       onClick={() => (v === 'stock' ? online() : visit(v))}
     >
       <I size={18} />
-      {n}
+      {v === 'trash' && rights.fr ? 'Corbeille' : n}
     </button>
   )
 
@@ -511,24 +517,25 @@ export function Workspace(x: WorkProps) {
             <header className="new-head">
               <div className="new-title">
                 <h1>New design</h1>
-                <button className="sb dark" onClick={view === 'videos' ? () => x.newVideo({
+                {!writingMode && <button className="sb dark" onClick={view === 'videos' ? () => x.newVideo({
                   ...createProject(), locale: org?.locale ?? 'en', name: 'Untitled video', format: 'story', platform: 'Other',
                   pages: [blankPage(kits.data.brand ?? undefined)],
                 }) : newBlank}>
                   <Plus />{view === 'videos' ? 'Blank video' : 'Blank design'}
-                </button>
+                </button>}
               </div>
-              <nav className="new-modes" aria-label="Start with"
-                style={features.video ? undefined : { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+              <nav className="new-modes" aria-label="Start with">
                 {creationModes.filter(([key]) => visible(key)).map(([key, label, Icon]) => (
                   <button key={key} aria-current={section === key ? 'page' : undefined}
                     onClick={() => visit(key)}>
-                    <Icon aria-hidden="true" />{label}
+                    <Icon aria-hidden="true" />{rights.fr?({Templates:'Modèles',Carousel:'Carrousel',Infographic:'Infographie',Diagrams:'Diagrammes',Video:'Vidéo',Articles:'Articles',Books:'Livres'})[label]:label}
                   </button>
                 ))}
               </nav>
             </header>
           )}
+          {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
+            zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
           {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
           {view === 'videos' && <FilmStarters open={x.newVideo} defaultLocale={org?.locale} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
@@ -560,28 +567,13 @@ export function Workspace(x: WorkProps) {
               prefs={prefs}
               team={teamName}
               settings={() => visit('settings')}
-              trash={(v) => bin([...trash, v])}
+              trash={moveToTrash}
             />
           )}
           {view === 'trash' && (
-            <>
-              <h1>Trash</h1>
-              <p style={{ margin: '24px 0' }}>
-                Projects hidden from your library stay on this device until you restore them.
-              </p>
-              {list
-                .filter((v) => trash.includes(v.id))
-                .map((v) => (
-                  <div className="srow" key={v.id}>
-                    <b>{v.name}</b>
-                    <span className="spacer" />
-                    <button className="sb" onClick={() => bin(trash.filter((id) => id !== v.id))}>
-                      Restore
-                    </button>
-                  </div>
-                ))}
-              {!trash.length && <small>Trash is empty</small>}
-            </>
+            <WorkspaceTrash items={list.filter(v => trash.includes(v.id))} available={trashAvailable}
+              restore={id => moveToTrash(id, true)} projects={() => visit('projects')}
+              language={prefs.language} zone={prefs.zone} />
           )}
           {view === 'settings' && (
             <Settings
@@ -625,7 +617,7 @@ export function Workspace(x: WorkProps) {
                 'Offline photos and uploads · Open Media library, then On device.',
                 plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
                 canSwitch ? 'Organisations and clients · Choose Switch workspace above Home.' : 'Workspace name and storage · Select the workspace name above Home.',
-                features.video ? 'New design · Choose a template, carousel, infographic, diagram or video.' : 'New design · Choose a template, carousel, infographic or diagram.',
+                features.video ? 'New design · Choose a template, carousel, infographic, diagram, video, article or book.' : 'New design · Choose a template, carousel, infographic or diagram.',
                 'Page templates · In Canvas, choose Templates to replace only the current page.',
                 'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
                 'Feather an image · Select the photo, choose Feather and drag from transparent to solid.',
@@ -1034,6 +1026,10 @@ function Projects({
             )}
             <h2>{root?.name || (tab === 'All projects' ? 'Recent designs' : tab)}</h2>
             <span className="spacer" />
+            <button type="button" className="sx ws-view-trash" onClick={() => go('trash')}
+              aria-label={fr ? 'Voir la corbeille' : 'View Trash'}>
+              <Trash2 size={16} />{fr ? 'Corbeille' : 'Trash'}
+            </button>
             <button className="sx" onClick={settings}>
               <small>{team}</small>
               <ChevronDown size={14} />
@@ -1136,7 +1132,8 @@ function Projects({
               <p>
                 {edit
                   ? 'Remove this folder? All designs will be kept.'
-                  : 'Move this design to trash? You can restore it later.'}
+                  : fr ? 'Placer cette création dans la corbeille ? Vous pourrez la restaurer. Les publications planifiées restent inchangées.'
+                    : 'Move this design to Trash? You can restore it later. Scheduled posts are unchanged.'}
               </p>
               <button
                 className="sb dark"
@@ -1146,10 +1143,10 @@ function Projects({
                   close()
                 }}
               >
-                {edit ? 'Confirm removal' : 'Confirm move'}
+                {edit ? 'Confirm removal' : fr ? 'Confirmer le déplacement' : 'Confirm move'}
               </button>
               <button className="sb" onClick={() => ask(false)}>
-                Cancel
+                {fr ? 'Annuler' : 'Cancel'}
               </button>
             </div>
           ) : targetProject ? (
@@ -1205,7 +1202,7 @@ function Projects({
                   }}
                 >
                   <Trash2 size={16} />
-                  Move to trash
+                  {fr ? 'Placer dans la corbeille' : 'Move to Trash'}
                 </button>
               )}
             </div>

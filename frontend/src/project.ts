@@ -1,6 +1,7 @@
 import { useKits, library } from './Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { browserDrafts, studioFetch } from './platform'
+import { readTrash } from './projectTrash'
+import { browserDrafts, localNamespace, studioFetch } from './platform'
 import { createProject, type Project, type Summary } from './model'
 export async function request<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const r = await studioFetch('/api/projects' + url, opts)
@@ -75,7 +76,9 @@ export function useProjects() {
       try {
         const [list, assets] = await Promise.all([request<Summary[]>(''), library().catch(() => null)])
         if (assets) kits.set(assets)
-        if (list.length) replace(await request<Project>('/' + list[0].id))
+        const trash = readTrash(localNamespace()) ?? []
+        const recent = list.find(doc => !trash.includes(doc.id))
+        if (recent) replace(await request<Project>('/' + recent.id))
         else if (new URLSearchParams(location.search).get('start') === 'post') {
           replace(createProject(assets?.brand ?? undefined))
         } else {

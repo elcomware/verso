@@ -1,7 +1,10 @@
+import { usePolicy } from '../Policy'
 import { features } from '../features/release'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import {
   ArrowRight,
+  BookOpen,
+  Newspaper,
   Bookmark,
   CalendarDays,
   CircleHelp,
@@ -133,6 +136,11 @@ export default function FindTool({
   tool('Quick create', ListOrdered, 'quick', 'carousel slides paste outline')
   tool('Infographics', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
+  const { can } = usePolicy()
+  if (features.articles && can('projects.read')) {
+    tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
+    tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
+  }
   if (features.video) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
   if (features.packs) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')

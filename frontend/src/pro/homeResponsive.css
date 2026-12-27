@@ -31,6 +31,9 @@
 }
 .ws-compact .ss-header > .smark {
   color: var(--ink);
+  /* Let the two words stack before a plan badge can leave the viewport. */
+  white-space: normal;
+  line-height: 1.1;
 }
 .ws-compact .ss-header > b {
   display: block;

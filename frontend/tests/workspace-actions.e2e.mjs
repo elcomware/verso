@@ -237,7 +237,7 @@ try {
   await tap('Close', sheet)
   await page.goto(url + '/#projects')
   await tap('Options for ' + project.name)
-  await button(sheet, 'Move to trash').waitFor()
+  await button(sheet, 'Move to Trash').waitFor()
   await tap('Close', sheet)
   console.log('Private owner can review the saved output and manage the project.')
 
@@ -254,7 +254,7 @@ try {
   await page.goto(url + '/#projects')
   await tap('Options for ' + project.name)
   await button(sheet, 'Open design').waitFor()
-  await hidden('Move to trash')
+  await hidden('Move to Trash')
   await tap('Close', sheet)
   await page.goto(url + '/#planner')
   await tap('Actions for ' + project.name)

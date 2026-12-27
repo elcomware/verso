@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 )
 
@@ -24,26 +25,37 @@ func main() {
 	data := flag.String("data", filepath.Join(home, "Elcomware", "SocialStudioWeb"), "local project directory")
 	port := flag.Int("port", 7891, "local HTTP port")
 	flag.Parse()
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer listener.Close()
 	h, stop, err := studioHandler(*data)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer stop()
-	addr := fmt.Sprintf("127.0.0.1:%d", *port)
-	srv := &http.Server{Addr: addr, Handler: localHandler(h, *port), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second}
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	addr := listener.Addr().String()
+	srv := &http.Server{Addr: addr, Handler: localHandler(h, listener.Addr().(*net.TCPAddr).Port), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		<-ctx.Done()
 		c, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_ = srv.Shutdown(c)
+		if err := srv.Shutdown(c); err != nil {
+			_ = srv.Close()
+		}
 	}()
 	log.Printf("Elcomware Social Studio  •  http://%s", addr)
-	if e := srv.ListenAndServe(); e != nil && !errors.Is(e, http.ErrServerClosed) {
+	if e := srv.Serve(listener); e != nil && !errors.Is(e, http.ErrServerClosed) {
 		log.Print(e)
 		os.Exit(1)
 	}
+	// Serve returns when the listener closes. Drain requests before stopping the queue and database.
+	<-stopped
 }
 func localHandler(next http.Handler, port int) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

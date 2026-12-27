@@ -71,6 +71,9 @@ for module in 'lucide-react fflate react react-dom mp4-muxer pdf-lib @pdf-lib/up
 files['licenses/software.txt'] = ('\n\n----------------------------------------\n\n'.join(notices)+'\n').encode()
 for f in [*sorted((dist / 'fonts').glob('*.txt')), dist / 'provider-notices.txt']:
     files['licenses/'+f.name] = f.read_bytes()
+if (dist / 'spelling').is_dir():
+    for name in ('notices.txt', 'sources.zip'):
+        files['licenses/dictionary-' + name] = (dist / 'spelling' / name).read_bytes()
 for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
     guide = (base.parents[1]/'docs'/name).read_text()
     guide = re.sub(r' See \[[^]]+\]\((?:cms-delivery|export-watermarks)\.md\)\.', '', guide)

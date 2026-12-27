@@ -11,7 +11,7 @@ export type Voice = {
   closing: [question: string, invitation: string]
 }
 export type Topic = {
-  domain?: 'admissions' | 'website'
+  domain: 'admissions' | 'website' | 'workflow' | 'brand' | 'teaching' | 'workshop'
   cues: string[]
   kinds: Kind[]
   goal: Goal
@@ -116,6 +116,7 @@ export const topics: Topic[] = [
     },
   },
   {
+    domain: 'workflow',
     cues: ['workflow', 'workflows', 'business process', 'automation', 'automatisation', 'paperwork', 'business software',
       'digital transformation', 'transformation numérique', 'flux de travail', 'processus', 'gestion des tâches', 'logiciel',
       'custom software', 'process improvement', 'approvals', 'digitalisation'],
@@ -164,6 +165,7 @@ export const topics: Topic[] = [
     },
   },
   {
+    domain: 'brand',
     cues: ['brand', 'branding', 'rebrand', 'rebranding', 'brand identity', 'logo', 'visual identity', 'brand kit',
       'identité visuelle', 'identité de marque', 'image de marque', 'charte graphique', 'marque'],
     kinds: ['carousel','book','post'], goal: 'guide',
@@ -211,6 +213,7 @@ export const topics: Topic[] = [
     },
   },
   {
+    domain: 'teaching',
     cues: ['teacher', 'teachers', 'teaching', 'student learning', 'lesson', 'classroom', 'learning outcomes', 'pedagogy',
       'lecture en classe', 'enseignants', 'enseignant', 'enseignement', 'pédagogie', 'évaluation en classe', 'apprentissage'],
     kinds: ['article','carousel','video'], goal: 'explain',
@@ -258,6 +261,7 @@ export const topics: Topic[] = [
     },
   },
   {
+    domain: 'workshop',
     cues: ['workshop', 'workshops', 'formation professionnelle', 'training course', 'webinar', 'webinaire', 'atelier',
       'ateliers', 'seminar', 'séminaire', 'masterclass', 'training session'],
     kinds: ['post','video','carousel'], goal: 'invite',

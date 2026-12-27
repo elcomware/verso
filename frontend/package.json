@@ -26,6 +26,10 @@
     "@playwright/test": "^1.57.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "dictionary-en": "4.0.0",
+    "dictionary-en-gb": "3.0.0",
+    "dictionary-fr": "3.0.0",
+    "hunspell-reader": "10.7.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.0"
   }

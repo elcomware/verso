@@ -1,3 +1,4 @@
+import { dictionaryAssets } from './dictionaries.mjs'
 import { audioAssets } from './audioAssets.mjs'
 import { planned } from '../packaging/release.mjs'
 import { featureModules } from './featureModules.mjs'
@@ -45,6 +46,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       featureModules(disabled),
       audioAssets(),
+      dictionaryAssets(),
       {
         name: 'studio-browser-drafts',
         apply: 'build',
@@ -61,13 +63,16 @@ export default defineConfig(({ command, mode }) => {
               if (/^[\w.-]+\.(?:ttf|jpg)$/.test(name)) publicFiles.push(directory + '/' + name)
           }
           const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2)$/.test(path))
+          const dictionaries = Object.keys(bundle).filter(path => path.startsWith('spelling/')).sort()
           const assets = [
+            ...dictionaries.map(path => '/' + path),
             '/offline/studio.html',
             ...cards.map(card => card.meta.url),
             ...[...new Set([...files, ...publicFiles])].sort().map((path) => '/' + path),
           ]
           const version = createHash('sha256').update(shell).update(JSON.stringify(assets))
           for (const path of publicFiles) version.update(readFileSync(resolve('public', path)))
+          for (const path of dictionaries) version.update(bundle[path].source)
           const worker = readFileSync(resolve('src/offline/worker.js'), 'utf8')
             .replace('__STUDIO_ASSETS__', JSON.stringify(assets))
             .replace('__STUDIO_VERSION__', version.digest('hex').slice(0, 20))

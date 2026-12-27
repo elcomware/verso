@@ -1,0 +1,83 @@
+// A dictionary can validate spellings, but it cannot say which verbs make
+// sense with a particular object. The editorial layer supplies those pairs.
+import type { Brief, Goal, Language } from './types.ts'
+import type { Topic } from './lexicon.ts'
+import type { Speller } from './spelling.ts'
+import { explain } from './engine.ts'
+
+type Frame = [verbs: [string, string], object: string]
+type Context = Topic['domain'] | 'general'
+type Pairs = Record<Context, Record<Language, Frame>>
+const frames: Pairs = {
+  admissions: {
+    en: [['check', 'review'], 'the list of required documents'],
+    fr: [['vérifier', 'consulter'], 'la liste des pièces à fournir'],
+  },
+  website: {
+    en: [['test', 'check'], 'the contact form on a phone'],
+    fr: [['tester', 'vérifier'], 'le formulaire de contact sur un téléphone'],
+  },
+  workflow: {
+    en: [['trace', 'review'], 'the path of a single request'],
+    fr: [['examiner', 'retracer'], 'le parcours d’une demande'],
+  },
+  brand: {
+    en: [['check', 'test'], 'the logo at its smallest size'],
+    fr: [['tester', 'vérifier'], 'le logo au plus petit format'],
+  },
+  teaching: {
+    en: [['compare', 'review'], 'two examples of student work'],
+    fr: [['comparer', 'examiner'], 'deux exemples de travaux scolaires'],
+  },
+  workshop: {
+    en: [['prepare', 'choose'], 'one question for the workshop'],
+    fr: [['préparer', 'sélectionner'], 'une question pour la séance'],
+  },
+  general: {
+    en: [['choose', 'identify'], 'one concrete example'],
+    fr: [['sélectionner', 'identifier'], 'un exemple concret'],
+  },
+}
+
+export type Sentence = { role: Goal; text: string; verb: string }
+const byGoal: Record<Goal, Goal[]> = {
+  guide: ['guide', 'explain', 'invite'],
+  invite: ['invite', 'guide', 'explain'],
+  explain: ['explain', 'guide', 'invite'],
+}
+
+// Scope is deliberately narrow. French imperatives here are regular -er
+// verbs in the second person plural. Other verbs need their own rules.
+function realise(lang: Language, role: Goal, verb: string, object: string) {
+  const upper = (s: string) => s[0].toUpperCase() + s.slice(1)
+  if (lang === 'en') {
+    if (role === 'guide') return upper(verb) + ' ' + object + '.'
+    if (role === 'explain') return 'How would you ' + verb + ' ' + object + '?'
+    return 'Could we ' + verb + ' ' + object + ' together?'
+  }
+  if (!verb.endsWith('er')) return ''
+  if (role === 'guide') return upper(verb.slice(0, -2)) + 'ez ' + object + '.'
+  if (role === 'explain') return 'Comment ' + verb + ' ' + object + ' ?'
+  return 'Pourrions-nous ' + verb + ' ' + object + ' ensemble ?'
+}
+
+// The host lends a language index. No files, imports of the host or implicit
+// loading. Return options only. Never write the action or touch locked text.
+export function sentences(brief: Brief, bank: Pick<Speller, 'has'>, seed = 0): Sentence[] {
+  if (!brief.topic.trim()) return []
+  const context = (explain(brief).domain ?? 'general') as Context
+  const [verbs, object] = frames[context][brief.lang]
+  const picks: Sentence[] = []
+  for (const role of byGoal[brief.goal]) {
+    for (let i = 0; i < verbs.length; i++) {
+      const verb = verbs[(Math.abs(Math.trunc(seed)) + picks.length + i) % verbs.length]
+      const text = realise(brief.lang, role, verb, object)
+      const words = text.match(/\p{L}+(?:['’]\p{L}+)*/gu)
+      if (words && bank.has(verb) && words.every(w => bank.has(w))) {
+        picks.push({ role, verb, text })
+        break
+      }
+    }
+  }
+  return picks
+}

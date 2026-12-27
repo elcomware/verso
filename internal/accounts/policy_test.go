@@ -4,14 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/project"
 	"net/http/httptest"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 func TestPlanAdministration(t *testing.T) {

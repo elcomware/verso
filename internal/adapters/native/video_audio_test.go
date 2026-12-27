@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/adapters/ffmpeg"
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/adapters/ffmpeg"
+	"github.com/elcomware/verso/internal/application"
 )
 
 // Exercise the real AAC encoder and native ordering contract. Short,

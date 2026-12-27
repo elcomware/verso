@@ -2,7 +2,7 @@ package accounts
 
 import (
 	"encoding/json"
-	"github.com/elcomware/social-studio/internal/collection"
+	"github.com/elcomware/verso/internal/collection"
 	"net/http/httptest"
 	"testing"
 	"time"

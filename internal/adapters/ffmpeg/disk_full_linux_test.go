@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/application"
 )
 
 // Inject a partial second write at the stream boundary. Never fill a volume

@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/project"
 )
 
 func allowed(mime string) bool {

@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/accounts"
+	"github.com/elcomware/verso/internal/accounts"
 )
 
 func TestHostedGoogleIsSeparateFromLocalSandbox(t *testing.T) {

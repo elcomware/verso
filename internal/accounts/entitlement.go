@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 // Keep the approved purchase mapping with the licence reference. Editing

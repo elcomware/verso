@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 // Freemius uses a product-scoped API token stored only on the account host.

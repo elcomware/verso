@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 // EW-071. One slide is still in staging when the worker stops. Reopening

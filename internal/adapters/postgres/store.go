@@ -10,8 +10,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/application"
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/project"
 )
 
 type Store struct {

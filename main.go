@@ -14,16 +14,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/accountbridge"
-	"github.com/elcomware/social-studio/internal/adapters/httpapi"
-	"github.com/elcomware/social-studio/internal/adapters/sqlite"
-	"github.com/elcomware/social-studio/internal/application"
-	"github.com/elcomware/social-studio/internal/billing"
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/kit"
-	"github.com/elcomware/social-studio/internal/media"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/accountbridge"
+	"github.com/elcomware/verso/internal/adapters/httpapi"
+	"github.com/elcomware/verso/internal/adapters/sqlite"
+	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/billing"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/kit"
+	"github.com/elcomware/verso/internal/media"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 //go:embed all:frontend/dist

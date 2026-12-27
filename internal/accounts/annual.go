@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 type approval struct {

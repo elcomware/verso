@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/preferences"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/preferences"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 func TestPersonalAndOrganisationPreferences(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/testgoogle"
+	"github.com/elcomware/verso/internal/testgoogle"
 )
 
 // Only the executable built by go test -c can select this local provider.

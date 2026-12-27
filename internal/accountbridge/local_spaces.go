@@ -17,9 +17,9 @@ import (
 	_ "time/tzdata"
 	"unicode/utf8"
 
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 // Local organisations are separate data stores, never team memberships. The

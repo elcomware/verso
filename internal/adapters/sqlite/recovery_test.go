@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/adapters/sqlite"
-	"github.com/elcomware/social-studio/internal/application"
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/adapters/sqlite"
+	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/project"
 )
 
 // Abrupt exit in a subprocess leaves an uncommitted replacement behind.

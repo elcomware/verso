@@ -52,7 +52,7 @@ func main() {
 	mark := readIcon("build/appicon.png", 1024)
 	// Fail on accidental fallback to the Wails example or a mismatched palette.
 	if mark.RGBAAt(512, 96) != graphite || mark.RGBAAt(512, 512) != color.RGBAModel.Convert(paper) {
-		log.Fatal("expected Social Studio's two-colour mark in build/appicon.png")
+		log.Fatal("expected Verso's two-colour mark in build/appicon.png")
 	}
 	saveIcon("build/ios/icon.png", mark)
 	// Use an 80 dp copy of the artwork inside Android's 108 dp layer. This

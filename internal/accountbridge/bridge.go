@@ -13,9 +13,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 const workspaceHeader = "X-Studio-Workspace"

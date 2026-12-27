@@ -8,8 +8,8 @@ import (
 	"mime"
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/project"
 )
 
 func Mount(mux *http.ServeMux, db *sql.DB, dir string, source plans.Source) error {

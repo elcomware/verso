@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/preferences"
+	"github.com/elcomware/verso/internal/preferences"
 )
 
 func (b *bridge) preferences(w http.ResponseWriter, r *http.Request) {

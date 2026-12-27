@@ -151,7 +151,7 @@ func (c *Client) workspace(ctx context.Context, create bool) (file, error) {
 		m.Lock()
 		defer m.Unlock()
 	}
-	app, err := c.special(ctx, "root", c.owner, "app", "Social Studio", create)
+	app, err := c.special(ctx, "root", c.owner, "app", "Verso", create)
 	if err != nil {
 		return file{}, err
 	}

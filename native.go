@@ -15,7 +15,7 @@ import (
 	"runtime"
 	"sync/atomic"
 
-	"github.com/elcomware/social-studio/internal/adapters/native"
+	"github.com/elcomware/verso/internal/adapters/native"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -54,7 +54,7 @@ func (b *Bridge) SetCloseGuard(active bool) { b.guard.Store(active) }
 
 func windowOptions(mobile bool) application.WebviewWindowOptions {
 	o := application.WebviewWindowOptions{
-		Title: "Sivora", URL: "/", Width: 1380, Height: 900,
+		Title: "Verso", URL: "/", Width: 1380, Height: 900,
 		BackgroundColour: application.NewRGB(32, 34, 38),
 	}
 	if !mobile {
@@ -108,7 +108,7 @@ func main() {
 	}
 	bridge := &Bridge{api: handler}
 	app := application.New(application.Options{
-		Name:                        "Sivora",
+		Name:                        "Verso",
 		Description:                 "Offline social design and export",
 		Icon:                        icon,
 		Assets:                      application.AssetOptions{Handler: handler},

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 func TestOrganisationReviewScopeAndRevocation(t *testing.T) {

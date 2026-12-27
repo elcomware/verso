@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 func TestResumeAndDeduplicateOriginals(t *testing.T) {

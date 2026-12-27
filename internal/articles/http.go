@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 const table = `

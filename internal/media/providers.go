@@ -15,7 +15,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/elcomware/social-studio/internal/media/core"
+	"github.com/elcomware/verso/internal/media/core"
 )
 
 const userAgent = "SocialStudio/1.0 (https://elcomware.com; contact@elcomware.com)"

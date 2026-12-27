@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/accounts"
+	"github.com/elcomware/verso/internal/accounts"
 )
 
 func TestPrivateWorkspaceRoleCommand(t *testing.T) {

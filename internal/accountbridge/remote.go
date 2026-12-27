@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 var validID = regexp.MustCompile("^[a-f0-9]{32}$")

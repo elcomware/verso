@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 func mountSources(mux *http.ServeMux, s *projectsync.Service) {

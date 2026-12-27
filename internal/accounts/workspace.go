@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 // The initial private pilot has one personal workspace per account. Create

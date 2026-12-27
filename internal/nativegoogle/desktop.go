@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/drive"
+	"github.com/elcomware/verso/internal/drive"
 )
 
 const (
@@ -107,7 +107,7 @@ func begin(clientID, secret string, wantDrive bool, transport http.RoundTripper,
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Sivora</title><h1>Sivora</h1><p>Return to Sivora to check your sign-in. You can close this tab.</p></html>`)
+		io.WriteString(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Verso</title><h1>Verso</h1><p>Return to Verso to check your sign-in. You can close this tab.</p></html>`)
 		go func() {
 			// Let the browser receive its receipt, then release the port before
 			// contacting Google. Never use identity or token fields in the callback.

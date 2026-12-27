@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/project"
 	_ "modernc.org/sqlite"
 	"time"
 )

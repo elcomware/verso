@@ -7,7 +7,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/preferences"
+	"github.com/elcomware/verso/internal/preferences"
 )
 
 const preferenceSchema = `CREATE TABLE IF NOT EXISTS account_preferences(

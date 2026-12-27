@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/media/core"
+	"github.com/elcomware/verso/internal/media/core"
 )
 
 type ticket struct {

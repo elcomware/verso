@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 // The authenticated session determines billing. Authorised membership determines storage.

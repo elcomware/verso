@@ -2,7 +2,7 @@ package accountbridge
 
 import (
 	"encoding/json"
-	"github.com/elcomware/social-studio/internal/drive"
+	"github.com/elcomware/verso/internal/drive"
 	"io"
 	"net/http"
 	"sync"

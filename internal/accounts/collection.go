@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/collection"
+	"github.com/elcomware/verso/internal/collection"
 )
 
 //go:embed organisation.json

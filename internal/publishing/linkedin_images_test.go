@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 type linkedinOffline struct{ linkedInTransport }

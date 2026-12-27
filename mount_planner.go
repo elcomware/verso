@@ -7,9 +7,9 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/publishing"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/publishing"
 )
 
 const omittedPlanner features.Module = 0

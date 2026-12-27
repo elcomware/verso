@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 func TestDiscoveryAcrossRevisions(t *testing.T) {

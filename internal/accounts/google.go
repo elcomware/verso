@@ -200,11 +200,11 @@ func (s *service) googleCallback(w http.ResponseWriter, r *http.Request, locale 
 	w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 	label := func(key string) string { return html.EscapeString(locale.text(key)) }
 	head := `<!doctype html><html lang="` + string(locale) + `"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sivora</title><style nonce="` + nonce + `">
+    <title>Verso</title><style nonce="` + nonce + `">
     body{background:#f4f6fb;color:#17243c;font:1rem/1.55 system-ui,sans-serif;padding:1rem;margin:0}
     main{background:white;border:1px solid #dbe2ee;border-radius:1.25rem;padding:clamp(1.2rem,4vw,2.4rem);margin:8vh auto;max-width:28rem;overflow-wrap:anywhere}
     strong{color:#5040c3}h1{font-size:1.55rem;line-height:1.2}code{display:block;color:#372ca8;background:#f2f1ff;border-radius:.6rem;text-align:center;font-size:clamp(1.1rem,6vw,1.8rem);letter-spacing:.18em;padding:.5em 0;user-select:all}
-    </style><main><strong>Sivora</strong>`
+    </style><main><strong>Verso</strong>`
 	bad := func() {
 		w.WriteHeader(http.StatusBadRequest)
 		fmt.Fprint(w, head, "<h1>", label("callback_title"), "</h1><p>", label("callback_failed"), "</p></main></html>")

@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 const personalReviewSchema = `

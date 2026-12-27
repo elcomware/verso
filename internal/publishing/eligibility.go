@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 // The operator keeps this evidence file outside the project. Read it on each

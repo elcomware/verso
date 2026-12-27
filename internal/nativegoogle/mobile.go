@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/drive"
+	"github.com/elcomware/verso/internal/drive"
 )
 
 // Mobile providers open the system UI themselves. Only a native callback can

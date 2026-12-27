@@ -15,8 +15,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 var instagramNumber = regexp.MustCompile(`^[1-9][0-9]{0,31}$`)

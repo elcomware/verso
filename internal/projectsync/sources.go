@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/project"
+	"github.com/elcomware/verso/internal/project"
 )
 
 var (

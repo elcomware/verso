@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/application"
 )
 
 func TestNoEncoderRequired(t *testing.T) {

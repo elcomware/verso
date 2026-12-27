@@ -15,8 +15,8 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 // Mount starts the durable queue. Stop it before closing the database.

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/media/core"
+	"github.com/elcomware/verso/internal/media/core"
 )
 
 func TestRecordingSelectionAndCredit(t *testing.T) {

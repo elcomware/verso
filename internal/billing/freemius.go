@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 // No product secret, developer token or user identity is needed by these
@@ -92,7 +92,7 @@ func id(n json.Number) int64 {
 }
 
 func (f freemius) activate(ctx context.Context, c credentials) (int64, error) {
-	c.Title = "Elcomware Social Studio · " + c.UID[:6]
+	c.Title = "Elcomware Verso · " + c.UID[:6]
 	var result struct {
 		Product json.Number `json:"plugin_id"`
 		Install json.Number `json:"install_id"`

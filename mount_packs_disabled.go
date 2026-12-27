@@ -6,8 +6,8 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 const omittedPacks = features.Packs

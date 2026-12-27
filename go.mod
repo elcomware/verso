@@ -1,4 +1,4 @@
-module github.com/elcomware/social-studio
+module github.com/elcomware/verso
 
 go 1.26.0
 

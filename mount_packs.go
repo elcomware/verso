@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/elcomware/social-studio/internal/billing"
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/packmedia"
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/billing"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/packmedia"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 const omittedPacks features.Module = 0

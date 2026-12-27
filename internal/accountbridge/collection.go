@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/collection"
+	"github.com/elcomware/verso/internal/collection"
 )
 
 // A private installation is bound to both the authenticated account and

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 func reviewFixture(t *testing.T, automatic bool) (core.Queue, *sql.DB, core.Snapshot, *fake) {

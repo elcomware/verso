@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/elcomware/social-studio/internal/media"
+	"github.com/elcomware/verso/internal/media"
 )
 
 // Run with any combination of studio_no_* tags. An absent or older web

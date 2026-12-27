@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/elcomware/social-studio/internal/adapters/ffmpeg"
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/adapters/ffmpeg"
+	"github.com/elcomware/verso/internal/application"
 )
 
 // Desktop only. Wails sees the suggested filename, timing, audio and frame chunks.

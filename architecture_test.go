@@ -12,7 +12,7 @@ import (
 // Ensure the application can run unchanged with another host and store.
 // Only portable domain logic and standard-library value operations belong here.
 func TestCoreImports(t *testing.T) {
-	const domain = "github.com/elcomware/social-studio/internal/project"
+	const domain = "github.com/elcomware/verso/internal/project"
 	allowed := map[string]bool{
 		"bytes": true, "context": true, "encoding/base64": true, "errors": true,
 		"image": true, "image/jpeg": true, "unicode/utf16": true, "image/png": true, "regexp": true,

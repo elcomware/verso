@@ -21,14 +21,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/accountbridge"
-	"github.com/elcomware/social-studio/internal/adapters/httpapi"
-	"github.com/elcomware/social-studio/internal/adapters/sqlite"
-	"github.com/elcomware/social-studio/internal/application"
-	"github.com/elcomware/social-studio/internal/packmedia"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/accountbridge"
+	"github.com/elcomware/verso/internal/adapters/httpapi"
+	"github.com/elcomware/verso/internal/adapters/sqlite"
+	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/packmedia"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 const purchaseRule = "pack.The ritual"

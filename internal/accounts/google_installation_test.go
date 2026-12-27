@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/accountbridge"
-	"github.com/elcomware/social-studio/internal/plans"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/accountbridge"
+	"github.com/elcomware/verso/internal/plans"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 // Exercise both sides of the private API together. The account database and

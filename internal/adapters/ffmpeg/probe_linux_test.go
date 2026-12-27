@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/application"
 )
 
 // Run in its own test process. Read Linux process high-water marks after the

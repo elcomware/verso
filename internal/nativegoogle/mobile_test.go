@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/drive"
+	"github.com/elcomware/verso/internal/drive"
 )
 
 func TestAndroidVerifiedAccountAndGrant(t *testing.T) {

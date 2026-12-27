@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/collection"
+	"github.com/elcomware/verso/internal/collection"
 )
 
 func TestPrivateInstallation(t *testing.T) {

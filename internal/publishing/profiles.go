@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 const profileSchema = `

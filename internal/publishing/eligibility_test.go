@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 // Synthetic grants accompany test-only adapters. Production has no implicit

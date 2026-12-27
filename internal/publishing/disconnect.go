@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 // Only the host can approve a connection. An owner may decline its use in

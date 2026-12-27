@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/accounts"
+	"github.com/elcomware/verso/internal/accounts"
 )
 
 const exampleWeb = `{"web":{"client_id":"fixture.apps.googleusercontent.com","client_secret":"sample-not-a-real-secret","project_id":"example","redirect_uris":["https://example.org/v1/google/callback","http://127.0.0.1:7892/v1/google/callback"]}}`

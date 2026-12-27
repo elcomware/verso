@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/application"
 )
 
 // Only the desktop host binds this stream. One in-flight PNG is reused across

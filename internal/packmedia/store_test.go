@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/adapters/sqlite"
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/adapters/sqlite"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 func must(t *testing.T, err error) {

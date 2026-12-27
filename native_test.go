@@ -13,7 +13,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/adapters/native"
+	"github.com/elcomware/verso/internal/adapters/native"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 

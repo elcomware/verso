@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 // This callback is bound to a single workspace. Queue workers always fetch

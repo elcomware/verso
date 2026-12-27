@@ -5,7 +5,7 @@ package media
 import (
 	"net/http"
 
-	"github.com/elcomware/social-studio/internal/generation"
+	"github.com/elcomware/verso/internal/generation"
 )
 
 const GenerationBuilt = true

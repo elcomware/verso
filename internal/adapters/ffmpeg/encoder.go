@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/elcomware/social-studio/internal/application"
+	"github.com/elcomware/verso/internal/application"
 )
 
 var ErrUnavailable = errors.New("local FFmpeg is unavailable")

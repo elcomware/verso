@@ -7,9 +7,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/adapters/native"
-	"github.com/elcomware/social-studio/internal/media"
-	"github.com/elcomware/social-studio/internal/media/core"
+	"github.com/elcomware/verso/internal/adapters/native"
+	"github.com/elcomware/verso/internal/media"
+	"github.com/elcomware/verso/internal/media/core"
 )
 
 // Opt in to one interactive query and a single selected import per provider.

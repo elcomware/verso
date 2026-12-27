@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/media/core"
+	"github.com/elcomware/verso/internal/media/core"
 )
 
 const pixabayData = `{"totalHits":48,"hits":[{"type":"photo","tags":"Blue, Coast","pageURL":"https://pixabay.com/photos/beach-81/","user":"Lee","userImageURL":"https://example.invalid/private","imageWidth":1500,"imageHeight":1000,"previewURL":"https://cdn.pixabay.com/photo/blue_150.jpg","largeImageURL":"https://pixabay.com/get/blue_1280.jpg"}]}`

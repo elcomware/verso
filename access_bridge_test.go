@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/accountbridge"
-	"github.com/elcomware/social-studio/internal/accounts"
-	"github.com/elcomware/social-studio/internal/testgoogle"
+	"github.com/elcomware/verso/internal/accountbridge"
+	"github.com/elcomware/verso/internal/accounts"
+	"github.com/elcomware/verso/internal/testgoogle"
 )
 
 func TestMain(m *testing.M) { testgoogle.Install(); os.Exit(m.Run()) }

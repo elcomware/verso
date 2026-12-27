@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/adapters/native"
-	"github.com/elcomware/social-studio/internal/media/core"
+	"github.com/elcomware/verso/internal/adapters/native"
+	"github.com/elcomware/verso/internal/media/core"
 )
 
 type fake func(*http.Request) *http.Response

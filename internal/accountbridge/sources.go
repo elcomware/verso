@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/projectsync"
 )
 
 func (c projectClient) Source(ctx context.Context, id, slot string, index int, revision int64, in *projectsync.Piece) (projectsync.Piece, error) {

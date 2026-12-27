@@ -19,10 +19,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/elcomware/social-studio/internal/drive"
-	"github.com/elcomware/social-studio/internal/features"
-	"github.com/elcomware/social-studio/internal/nativegoogle"
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/drive"
+	"github.com/elcomware/verso/internal/features"
+	"github.com/elcomware/verso/internal/nativegoogle"
+	"github.com/elcomware/verso/internal/plans"
 	_ "modernc.org/sqlite"
 )
 

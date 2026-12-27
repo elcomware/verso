@@ -10,8 +10,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/elcomware/social-studio/internal/accounts"
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/accounts"
+	"github.com/elcomware/verso/internal/plans"
 )
 
 type googleWeb struct {

@@ -7,11 +7,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/elcomware/social-studio/internal/accountbridge"
-	"github.com/elcomware/social-studio/internal/accounts"
-	"github.com/elcomware/social-studio/internal/project"
-	"github.com/elcomware/social-studio/internal/projectsync"
-	"github.com/elcomware/social-studio/internal/testgoogle"
+	"github.com/elcomware/verso/internal/accountbridge"
+	"github.com/elcomware/verso/internal/accounts"
+	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/projectsync"
+	"github.com/elcomware/verso/internal/testgoogle"
 )
 
 func TestProjectVersionChoices(t *testing.T) {

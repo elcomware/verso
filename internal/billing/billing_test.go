@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/plans"
+	"github.com/elcomware/verso/internal/plans"
 
 	_ "modernc.org/sqlite"
 )

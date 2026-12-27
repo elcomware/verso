@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 
-	"github.com/elcomware/social-studio/internal/publishing/core"
+	"github.com/elcomware/verso/internal/publishing/core"
 )
 
 // Keep the source pages in the same transaction as their delivery and review.

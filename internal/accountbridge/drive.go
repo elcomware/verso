@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/drive"
+	"github.com/elcomware/verso/internal/drive"
 )
 
 // A personal Drive is never implicitly a team drive. Only the owner of

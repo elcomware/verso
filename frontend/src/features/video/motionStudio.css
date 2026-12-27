@@ -269,3 +269,51 @@
     max-height: 60%;
   }
 }
+
+/* Keep the ruler, title, picture and sound aligned with their labels. A
+   taller monitor should give the extra pixels to the picture, not the lanes. */
+.pe-root.pm-root:not(.pm-full) .pm-timeline {
+  --transport:44px;
+  --lanes:21px minmax(0,1fr) minmax(0,1.38fr) minmax(0,1fr);
+  height:clamp(172px,21dvh,194px);
+  min-height:0;
+}
+.pe-root.pm-root:not(.pm-full) .pm-timeline .pm-controls {
+  height:var(--transport);min-height:var(--transport);padding-inline:12px;
+}
+.pe-root.pm-root .pm-timeline .pm-scroll {padding:0 14px 8px}
+.pe-root.pm-root .pm-timeline .pm-names {width:116px;padding:0 12px 8px;flex:none;font-size:12px}
+.pe-root.pm-root .pm-timeline :is(.pm-names,.pm-rows) {
+  grid-template-rows:var(--lanes);gap:4px;
+}
+.pe-root.pm-root .pm-timeline .pm-ruler small {top:1px}
+.pe-root.pm-root .pm-timeline :is(.pm-title,.pm-clip,.pm-sound) {
+  min-height:0;height:100%;padding-block:2px;line-height:1.2;
+}
+.pe-root.pm-root .pm-timeline .pm-clip canvas {object-fit:contain;max-width:46px}
+.pe-root.pm-root .pm-timeline button.pm-sound {
+  grid-template-rows:minmax(0,1fr);grid-template-columns:16px minmax(0,auto) 1fr;
+  align-items:center;gap:6px;
+}
+.pe-root.pm-root .pm-timeline button.pm-sound svg:nth-child(2) {grid-column:3;min-width:0}
+@media(max-width:810px){
+  .pe-root.pm-root .pm-timeline .pm-scroll {padding-inline:8px}
+  .pe-root.pm-root .pm-timeline .pm-names {width:46px;padding-inline:0}
+}
+@media(max-height:530px) {
+  .pe-root.pm-root:not(.pm-full) .pm-timeline {
+    --transport:36px;--lanes:16px 1fr 1.15fr 1fr;height:126px;
+  }
+  .pe-root.pm-root .pm-timeline :is(.pm-names,.pm-rows) {gap:2px}
+  .pe-root.pm-root .pm-timeline :is(.pm-title,.pm-sound,.pm-clip) {padding-block:0;font-size:11px}
+  .pe-root.pm-root .pm-timeline :is(.pm-names,.pm-scroll) {padding-bottom:4px}
+}
+@media(max-width:1100px) {
+  .pe-root.pm-root .pe-work .pe-rail button.pe-btn[title='Browse project media'] {display:inline-flex}
+  .pe-root.pm-root:not(.pm-full) .pm-timeline .pm-controls {min-width:0;padding-inline:4px}
+  .pe-root.pm-root .pm-timeline {min-width:0}
+}
+@media(min-width:560px) and (max-width:1100px) and (max-height:530px) {
+  .pe-root.pm-root.pm-root:not(.pm-full) .pm-timeline {height:auto}
+  .pe-root.pm-root.pm-root:not(.pm-full) {grid-template-rows:46px minmax(0,1fr) 41px 51px}
+}

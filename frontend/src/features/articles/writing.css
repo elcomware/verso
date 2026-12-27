@@ -79,3 +79,8 @@ dialog.ss.studio-articles[open]:has(.ar-columns) {width:100vw;height:100dvh;max-
   .studio-articles.ss .ar-columns[data-writing=true] > :is(aside,.wr-outline) {order:-1;overflow:auto;max-height:40dvh;overscroll-behavior:contain}
   .studio-articles.ss .wr-outline nav button {min-height:42px}
 }
+/* From 881px, the selected block has a 38px vertical action strip.
+   Reserve this gutter until the document docks between both panels. */
+@media(min-width:881px) and (max-width:1100px) {
+  .studio-articles .ar-columns .ar-story {padding-inline:30px 44px}
+}

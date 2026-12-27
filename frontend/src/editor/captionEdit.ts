@@ -1,4 +1,5 @@
 import type { Piece } from '../features/planner/socialSchedule.ts'
+import { correctionMarks } from '../features/spelling/correction.ts'
 
 // Feed captions and screen readers always get the actual text. A manual
 // clipboard copy can additionally carry one supported emphasis per range.
@@ -48,6 +49,8 @@ export function reviseCaption(d:CaptionDraft,text:string):CaptionDraft {
   if(a>0 && /[\uDC00-\uDFFF]/.test(text.charAt(a)))a--
   if(b>0 && /[\uDC00-\uDFFF]/.test(text.charAt(text.length-b)))b--
   const values=marks(d)
+  const correction=correctionMarks(prev,text,values)
+  if(correction)return {text,styles:compact(text,correction)}
   const inserted=new Array<Mark>(text.length-a-b).fill(values[a-1]??'text')
   return {text,styles:compact(text,[...values.slice(0,a),...inserted,...values.slice(prev.length-b)])}
 }

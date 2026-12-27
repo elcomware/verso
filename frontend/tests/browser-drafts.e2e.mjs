@@ -101,7 +101,7 @@ try {
   assert.ok(cache.paths.includes('/offline/studio.html'))
   assert.ok(
     cache.paths.every((path) =>
-      /^\/(offline\/studio\.html|assets\/[\w.-]+\.(js|css|woff2)|fonts\/[\w.-]+\.ttf|studio\/[\w.-]+\.jpg|icon\.png|studio\.svg)$/.test(
+      /^\/(offline\/studio\.html|assets\/[\w.-]+\.(js|css|woff2)|fonts\/[\w.-]+\.ttf|studio\/[\w.-]+\.jpg|spelling\/(en\.bin|fr\.bin|notices\.txt|sources\.zip)|icon\.png|studio\.svg)$/.test(
         path,
       ),
     ),
@@ -113,6 +113,15 @@ try {
   page = await context.newPage()
   const response = await page.goto(bookmark)
   assert.equal(response.fromServiceWorker(), true)
+  // Resolve only fixed bundled language assets with the network disconnected.
+  for (const name of ['en.bin','fr.bin','notices.txt','sources.zip']) {
+    const path = '/spelling/' + name
+    assert.ok(cache.paths.includes(path))
+    assert.ok(await page.evaluate(async path => {
+      const r = await fetch(path, {credentials: 'omit'})
+      return r.ok && (await r.arrayBuffer()).byteLength > 1000
+    }, path))
+  }
   await board()
   await click('Continue editing')
   await title('Before leaving')

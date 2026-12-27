@@ -1,3 +1,5 @@
+import { wizardDocument } from './wizardDocument.ts'
+import type { WizardDocument } from '../wizard/outputs.ts'
 import { bookStarters } from './bookStarters.ts'
 import { DocumentCaption, DocumentPost } from './DocumentPost'
 import type { PostCaptions } from '../../postCopy'
@@ -74,7 +76,7 @@ const zones = (zone: string) =>
   )
 
 export type Kind = 'article'|'book'
-export type Pick = {row?:string; template?:number}
+export type Pick = {row?:string; template?:number; wizard?:WizardDocument}
 export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='article', initial, locale }: Props & {
   close: () => void; queueOnly?:boolean; kind?:Kind; initial?:Pick; locale?:'en'|'fr'
 }) {
@@ -315,7 +317,16 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     const available=data.filter(r=>(r.kind||'article')===kind)
     setRows(available)
     loaded(true)
-    if(first&&initial?.row) {
+    if (first && initial?.wizard) {
+      const seed = initial.wizard
+      if (!write || queueOnly || seed.kind !== kind) throw Error(fail)
+      select(wizardDocument(seed, localZone(zone)))
+      dirty(true)
+      // As with manual drafts, this is a local social preview only. Never
+      // save the network introduction as the article's CMS excerpt.
+      setNetwork(seed.network)
+      setCaptions({ [seed.network]: seed.caption })
+    } else if(first&&initial?.row) {
       const row=available.find(r=>r.id===initial.row)
       if(!row)throw Error(fail)
       select(await api<Article>('/'+row.id))

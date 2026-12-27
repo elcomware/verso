@@ -463,3 +463,15 @@
   .ss .g-keyhint {display:none}
   :root[data-theme] .ss .smenu button {min-height:42px}
 }
+.ss .sv-create-actions .sb.cw-entry {color:var(--sv-accent);border-color:var(--sv-line)}
+.ss .sv-create-actions .sb.cw-entry:hover:enabled {background:var(--sv-soft)}
+@media (max-width:740px){
+  .ss .ss-creating .new-title{flex-wrap:wrap}
+  .ss .ss-creating .new-title .sv-create-actions{flex-wrap:wrap}
+  .ss .ss-creating .new-title .sv-create-actions .sb.cw-entry{padding-inline:9px;gap:5px}
+}
+@media (max-width:540px){
+  .ss .ss-creating .new-title .sv-create-actions{width:100%}
+  .ss .ss-creating .new-title .sv-create-actions .sb.cw-entry{margin-inline-end:auto;font-size:12px}
+  .ss .ss-creating .new-title .sv-create-actions .sb.cw-entry svg{display:none}
+}

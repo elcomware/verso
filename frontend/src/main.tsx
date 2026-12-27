@@ -80,6 +80,7 @@ import './editor/workflow.css'
 import './editor/studio.css'
 import './editor/properties.css'
 import { Manuscript, Publication } from './editor/ProjectFlow'
+import { Spellcheck } from './features/spelling/Spellcheck'
 
 installDisplayMode()
 
@@ -327,7 +328,8 @@ function EditorStudio({ access, can }: {
     choose(t)
     open(true)
   }
-  async function switchTo(doc: Project, next?: View) {
+  async function switchTo(doc: Project, next?: View, wizard=false) {
+    if(wizard && doc.pages.length>rights.pages)throw Error(rights.fr?'Trop de pages pour cette offre.':'This format exceeds the current page limit.')
     if(!doc.revision && doc.pages.length>rights.pages && rights.matrix) return plan('Page limit · '+rights.pages)
     try {
       await save()
@@ -339,6 +341,7 @@ function EditorStudio({ access, can }: {
       select(next === 'motion' && !doc.revision && doc.pages[0].edition === 'film' ? 1 : 0)
       open(false)
     } catch (e) {
+      if(wizard)throw e
       notify(errMsg(e))
     }
   }
@@ -921,6 +924,7 @@ function EditorStudio({ access, can }: {
   if (!ready) return <div className="boot">Opening Verso…</div>
   return (
     <PolicyContext.Provider value={rights}>
+      <Spellcheck key={workspace} workspace={workspace} locale={lang} fr={rights.fr} />
       {view === 'landing' ? (
         <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
       ) : view === 'write' ? (
@@ -943,6 +947,7 @@ function EditorStudio({ access, can }: {
           go={go}
           importFile={importFile}
           open={openPro}
+          openWizard={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
           write={() => {
             const locale = accountLanguage === 'fr' ? 'fr' : 'en'
             const fresh = createProject(kits.data.brand ?? neutral)

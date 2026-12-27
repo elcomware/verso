@@ -16,9 +16,10 @@ import './creation.css'
 import { FilmStarters } from '../features/video/FilmStarters'
 import { PlanList } from '../features/plans/PlanList'
 import { benefits, frenchBenefits, type Plan } from '../features/plans/plans'
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   FilePenLine,
+  ListTree,
   Copy,
   ChevronDown,
   ChevronsUpDown,
@@ -87,7 +88,9 @@ import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 import './homeResponsive.css'
 import './releaseDesk.css'
+const ContentWizard=lazy(()=>import('../features/wizard/Wizard'))
 export type WorkProps = {
+  openWizard?: (p:Project)=>Promise<void>
   write?: () => void
   newVideo: (p: Project) => void
   view: View
@@ -170,6 +173,7 @@ export function Workspace(x: WorkProps) {
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
   const [choosing, choose] = useState<'' | 'list' | 'create'>('')
   const manage = () => { D(false); choose('list') }
+  const [wizard, showWizard]=useState(false)
   const [builder, build] = useState<{mode:'quick'|'info';kind?:Procedure}>()
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
   const portable = overlay && !desktop
@@ -279,6 +283,7 @@ export function Workspace(x: WorkProps) {
   useEffect(() => {
     D(false)
     S('')
+    showWizard(false)
     if (view !== 'diagrams') setStarter(null)
     build(current=>current?.mode===view?current:undefined)
     document.querySelector('.ss-body')?.scrollTo(0, 0)
@@ -496,6 +501,10 @@ export function Workspace(x: WorkProps) {
       <div className="new-title">
         <h1>{rights.fr?'Nouveau contenu':'New content'}</h1>
         <div className="sv-create-actions">
+          <button type="button" className="sb cw-entry" title={rights.fr?'Assistant de contenu':'Content wizard'}
+            aria-label={rights.fr?'Assistant de contenu':'Content wizard'} onClick={()=>showWizard(true)}>
+            <ListTree/><span>{rights.fr?'Assistant de contenu':'Content wizard'}</span>
+          </button>
           {!writingMode && x.write && <button type="button" className="sb sv-write" title={rights.fr?'Rédiger':'Write'} onClick={x.write}>
             <FilePenLine/> {rights.fr?'Rédiger':'Write'}
           </button>}
@@ -517,6 +526,9 @@ export function Workspace(x: WorkProps) {
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
+      {wizard&&creating&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
+        <ContentWizard key={workspace} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
+      </Suspense>}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}
         {canSwitch && choosing && <OrganisationSwitcher status={x.accountStatus} save={x.save} fr={rights.fr}

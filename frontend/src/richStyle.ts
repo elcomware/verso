@@ -1,4 +1,5 @@
 import { renderFace } from './fonts/localFonts.ts'
+import { correctionMarks } from './features/spelling/correction.ts'
 import { validFace, type Face } from './fonts/faces.ts'
 import type { CSSProperties } from 'react'
 
@@ -79,6 +80,8 @@ export function reviseRichText(runs: RichRun[], before: string, after: string): 
   while (start < before.length && before[start] === after[start]) start++
   while (end < Math.min(before.length, after.length) - start && before.at(-1-end) === after.at(-1-end)) end++
   const original = expand(before.length, runs)
+  const correction = correctionMarks(before, after, original)
+  if (correction) return compress(correction)
   const inherit = original[Math.max(0, start - 1)] ?? empty
   return compress([
     ...original.slice(0, start),

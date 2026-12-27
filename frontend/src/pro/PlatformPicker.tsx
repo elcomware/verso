@@ -232,7 +232,7 @@ export function PlatformSettings({
               · {[top, right, bottom, left].join(' / ')}
             </p>
             <p>
-              {fr ? 'Guide Studio' : 'Studio guide'} v{rule.version} · {rule.checkedOn} ·{' '}
+              {fr ? 'Guide Sivora' : 'Sivora guide'} v{rule.version} · {rule.checkedOn} ·{' '}
               {rule.route === 'manual-handoff'
                 ? fr
                   ? 'Envoi manuel'

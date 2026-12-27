@@ -1,3 +1,5 @@
+import { Group as RibbonGroup } from '../../editor/Workflow'
+import { Captions as CaptionIcon } from 'lucide-react'
 import { features } from '../release'
 import { Generate, type Mode } from '../ai/Generate'
 import { credited } from '../../pro/recordingProject'
@@ -723,7 +725,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   return (
     <div
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
-      className={'pe-root pm-root ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
+      className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
       <EditorHead
         playhead={time}
@@ -798,7 +800,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         }}
       />
 
-      <div className="pe-work">
         <Rail
           fr={fr}
           extra={[
@@ -806,10 +807,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             ['Safe area', ScanLine, () => guide(!safe)],
             ['Resize', ScanLine, () => { play(false); x.openTool('Resize') }, 'Change platform and size'],
           ]}
+          shortcuts={<RibbonGroup label={fr?'Séquences':'Footage'}>
+            <Tool title={fr?'Ajouter une vidéo':'Import footage'} icon={Upload} run={pickClip}>{fr?'Importer':'Import clip'}</Tool>
+            <Tool title={fr?'Parcourir les exemples':'Browse sample clips'} icon={Clapperboard} run={showSamples}>{fr?'Exemples':'Samples'}</Tool>
+            {rights.enabled('video.captions')&&<Tool title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} run={()=>{play(false);show('Timed captions')}}>{fr?'Sous-titres':'Captions'}</Tool>}
+          </RibbonGroup>}
           items={actions}
           active={tab === 'Motion' ? 'Effects' : tab}
           help={() => show('Help & shortcuts')}
         />
+      <div className="pe-work">
         <div className={'pm-bin' + (dialog === 'Project media' ? ' pm-library-open' : '')}>
           <div className="pe-row">
             {dialog === 'Project media' && (

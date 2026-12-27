@@ -194,7 +194,7 @@ try {
   await el('.pe-root:not(.pm-root)').waitFor()
   await page.emulateMedia({ colorScheme: 'light' })
   await page.waitForSelector('html[data-theme=light]')
-  assert.equal(await el('.pe-root').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(255, 255, 255)')
+  assert.equal(await el('.pe-root').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(251, 250, 246)')
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.waitForSelector('html[data-theme=dark]')
   await tap('Video editor')

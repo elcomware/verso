@@ -110,8 +110,8 @@ function MarkDialog({ project, page, current, close }: {
         <h2 id="wm-title">{current ? t('Project watermarks','Filigranes du projet') : t('Workspace watermarks','Filigranes de l’espace')}</h2>
         <StudioHelp fr={fr} title={t('Where will marks appear?', 'Où apparaîtront les filigranes ?')} icon={BadgeCheck}
           footer={t('Existing exports and scheduled images stay unchanged.', 'Les exports et images déjà programmées restent inchangés.')}>
-          {t('Studio adds the marks to images, carousel pages, PDFs and every exported video frame. Your own brand stays separate from the Studio logo. Settings apply on this device. Editable files keep their original layers.',
-          'Les filigranes sont ajoutés aux images, carrousels, PDF et à chaque image des vidéos exportées. Votre marque reste distincte du logo Studio. Ces réglages restent sur cet appareil. Les fichiers modifiables gardent leurs calques.')}
+          {t('Sivora adds the marks to images, carousel pages, PDFs and every exported video frame. Your own brand stays separate from the Sivora logo. Settings apply on this device. Editable files keep their original layers.',
+          'Les filigranes sont ajoutés aux images, carrousels, PDF et à chaque image des vidéos exportées. Votre marque reste distincte du logo Sivora. Ces réglages restent sur cet appareil. Les fichiers modifiables gardent leurs calques.')}
         </StudioHelp>
         <button type="button" className="wm-close" aria-label={t('Close watermarks', 'Fermer les filigranes')} onClick={close}><X size={19}/></button>
       </div>

@@ -27,7 +27,7 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   return (
     <small className="post-count" data-over={over} lang={fr ? 'fr' : 'en'}>
       {channelFor(channel)?.name || 'Page'} · {count} / {target}{' '}
-      {fr ? 'caractères · objectif Studio' : 'characters · Studio writing target'}
+      {fr ? 'caractères · objectif Sivora' : 'characters · Sivora writing target'}
       {over && <b> · {fr ? 'Dépassé' : 'Over target'}</b>}
     </small>
   )

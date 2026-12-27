@@ -62,12 +62,12 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
       setCloseError(
         saved
           ? t(
-              'Your edits were saved, but Studio could not finish checking the queue or closing the window.',
-              'Vos modifications sont enregistrées. Studio n’a pas pu vérifier les publications ou fermer la fenêtre.',
+              'Your edits were saved, but Sivora could not finish checking the queue or closing the window.',
+              'Vos modifications sont enregistrées. Sivora n’a pas pu vérifier les publications ou fermer la fenêtre.',
             )
           : t(
-              'Studio could not verify the last save.',
-              'Studio n’a pas pu vérifier le dernier enregistrement.',
+              'Sivora could not verify the last save.',
+              'Sivora n’a pas pu vérifier le dernier enregistrement.',
             ),
       )
       confirmClose()
@@ -164,8 +164,8 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
           {closeError
             ? closeError +
               t(
-                ' Keep Studio open to make an editable backup. Closing pauses queued posts on this device.',
-                ' Gardez Studio ouvert pour créer une sauvegarde modifiable. Fermer suspend la file de publication sur cet appareil.',
+                ' Keep Sivora open to make an editable backup. Closing pauses queued posts on this device.',
+                ' Gardez Sivora ouvert pour créer une sauvegarde modifiable. Fermer suspend la file de publication sur cet appareil.',
               )
             : fr
               ? (pending === 1

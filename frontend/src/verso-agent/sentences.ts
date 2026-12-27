@@ -3,15 +3,24 @@
 import type { Brief, Goal, Language } from './types.ts'
 import type { Topic } from './lexicon.ts'
 import type { Speller } from './spelling.ts'
+import { readerFor } from './reference.ts'
 import { explain } from './engine.ts'
 
 type Frame = [verbs: [string, string], object: string]
-type Context = Topic['domain'] | 'general'
+type Context = Topic['domain'] | 'general' | 'family' | 'staff'
 type Pairs = Record<Context, Record<Language, Frame>>
 const frames: Pairs = {
   admissions: {
     en: [['check', 'review'], 'the list of required documents'],
     fr: [['vérifier', 'consulter'], 'la liste des pièces à fournir'],
+  },
+  family: {
+    en: [['check', 'review'], 'your application before sending it'],
+    fr: [['vérifier', 'examiner'], 'votre dossier avant de le transmettre'],
+  },
+  staff: {
+    en: [['check', 'review'], 'the application before contacting the family'],
+    fr: [['vérifier', 'examiner'], 'le dossier avant de contacter la famille'],
   },
   website: {
     en: [['test', 'check'], 'the contact form on a phone'],
@@ -66,7 +75,9 @@ function realise(lang: Language, role: Goal, verb: string, object: string) {
 export function sentences(brief: Brief, bank: Pick<Speller, 'has'>, seed = 0): Sentence[] {
   if (!brief.topic.trim()) return []
   const context = (explain(brief).domain ?? 'general') as Context
-  const [verbs, object] = frames[context][brief.lang]
+  const reader = readerFor(brief.audience)
+  const view = context === 'admissions' && reader !== 'unspecified' ? reader : context
+  const [verbs, object] = frames[view][brief.lang]
   const picks: Sentence[] = []
   for (const role of byGoal[brief.goal]) {
     for (let i = 0; i < verbs.length; i++) {

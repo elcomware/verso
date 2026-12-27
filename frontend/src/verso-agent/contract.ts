@@ -1,6 +1,7 @@
 // Verso Agent v1 data and operations. All inputs are plain values.
 // The caller owns the state. The agent never keeps a reference between calls.
 import type { Angle, Brief, Copy, Goal, Heading, Kind, Language, Platform } from './types.ts'
+import type { Context, Finding, Scope } from './reference.ts'
 import type { sentences } from './sentences.ts'
 import type { ModeDecision, ModeReport } from './modes.ts'
 
@@ -73,6 +74,8 @@ export interface AgentV1 {
   readonly mode: 'none'
   modeDecision(report?: ModeReport): ModeDecision
   start(language: Language, preferences?: Preferences): Campaign
+  context(brief: Brief, format: Kind, scope: Scope): Context
+  reviewSentence(text: string, plan: Context): Finding[]
   readonly sentences: typeof sentences
   analyse(brief: Brief): Analysis
   explain(brief: Brief, weights?: HeadingOptions['weights']): Explanation

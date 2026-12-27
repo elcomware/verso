@@ -1,3 +1,4 @@
+import { readerFor } from './reference.ts'
 import type { HeadingOptions } from './contract.ts'
 // Local, deterministic composition. Only the topic is indexed. Original facts,
 // user edits, titles and actions are never case-folded, stitched or truncated.
@@ -45,8 +46,7 @@ export function explain(brief: Brief, weights: HeadingOptions['weights'] = {}) {
 
 function voiceFor(brief: Brief, match = profile(brief)) {
   const {lang} = brief
-  if (match?.domain === 'admissions' &&
-      /^(parents?|families|familles?|guardians?|responsables legaux)\b/.test(normal(brief.audience))) return familyView[lang]
+  if (match?.domain === 'admissions' && readerFor(brief.audience) === 'family') return familyView[lang]
   if (match?.domain === 'website' &&
       /\b(schools?|ecoles?|colleges?|lycees?|scolaire|scolaires)\b/.test(normal(brief.topic))) return schoolWeb[lang]
   return match?.[lang]

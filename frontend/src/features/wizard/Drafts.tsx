@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Lock, LockOpen, RotateCcw, Undo2 } from 'lucide-react'
 import { maxCount,check,build,size,source,defaults,type Variant } from '../../verso-agent/index.ts'
 import { Heading,names,type Panel } from './Brief'
-import type { Section } from '../../verso-agent/index.ts'
+import { versoAgent, type Context, type Section } from '../../verso-agent/index.ts'
 import { platforms } from '../../model'
 
 export type DraftProps=Panel&{fr:boolean;pages:number;notice:(s:string)=>void}
@@ -35,10 +35,26 @@ export function Caption({s,t,change}:Panel){
   </>
 }
 
+function Agreement({text,plan,apply,max,t}:{text:string;plan:Context;apply:(value:string)=>void;max:number;t:Panel['t']}){
+  const [skipped,skip]=useState<{text:string;positions:number[]}>()
+  const positions=skipped?.text===text?skipped.positions:[]
+  const matches=useMemo(()=>versoAgent.reviewSentence(text,plan),[text,plan])
+  const fix=matches.find(item=>!positions.includes(item.from))
+  if(!fix)return null
+  const updated=text.slice(0,fix.from)+fix.suggestion+text.slice(fix.to)
+  return <div className="cw-agreement">
+    <span>{fix.explanation}</span>
+    {updated.length<=max&&<button onClick={()=>apply(updated)}>
+      {t('Replace','Remplacer')} “{fix.original}” {t('with','par')} “{fix.suggestion}”</button>}
+    <button onClick={()=>skip({text,positions:[...positions,fix.from]})}>{t('Keep original','Conserver')}</button>
+  </div>
+}
+
 export function Drafts(p:DraftProps){
   const {s,t,change,fr,pages,notice}=p
   const kind=s.active,v=s.variants[kind]
   const current=v??defaults(kind,pages)
+  const plan=useMemo(()=>versoAgent.context(s.brief,kind,'paragraph'),[s.brief,kind])
   const [count,setCount]=useState(String(current.count))
   const [budget,setBudget]=useState(String(current.budget))
   const [last,remember]=useState<Variant>()
@@ -54,10 +70,10 @@ export function Drafts(p:DraftProps){
     if(!result.ok){notice(result.error);return}
     replace(result.draft,true)
   }
-  function edit(index:number,part:Partial<Section>){
+  function edit(index:number,part:Partial<Section>,undo=false){
     if(!v)return
     const sections=v.copy.sections.map((a,i)=>i===index?{...a,locked:true,...part}:a)
-    replace({...v,copy:{...v.copy,sections}})
+    replace({...v,copy:{...v.copy,sections}},undo)
   }
   function move(index:number,amount:number){
     if(!v)return
@@ -105,6 +121,7 @@ export function Drafts(p:DraftProps){
             <input aria-label={t('Heading','Intertitre')+n} value={item.title} maxLength={300} onChange={e=>edit(i,{title:e.target.value})}/>
             <textarea aria-label={t('Paragraph','Paragraphe')+n} value={item.body} rows={long?4:2} maxLength={long?16000:4000}
               onChange={e=>edit(i,{body:e.target.value})}/>
+            <Agreement text={item.body} plan={plan} max={long?16000:4000} apply={body=>edit(i,{body},true)} t={t}/>
           </section>
         })}
       </div>

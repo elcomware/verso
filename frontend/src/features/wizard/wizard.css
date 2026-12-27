@@ -202,3 +202,5 @@ dialog.cw-shell[open] {
   .cw-shell .cw-progress button{min-height:28px}
 }
 .cw-actions{margin-top:-16px}.cw-actions .cw-options{margin-top:6px}
+.cw-agreement{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;border-inline-start:2px solid var(--sv-accent);padding-inline-start:10px;margin-block:6px;font-size:13px;color:var(--sv-muted)}
+.cw-shell .cw-agreement button{color:var(--sv-accent);padding:6px 4px;min-height:31px}

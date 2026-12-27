@@ -66,6 +66,10 @@ try {
       for (const w of ['personnalisées','l’école','développement','aujourd’hui']) assert.ok(bank.has(w), w)
     } else for (const w of ['organisation','organization','colour','color','infographics']) assert.ok(bank.has(w),w)
     assert.ok(bank.has('LinkedIn'))
+    for (const audience of ['parents','staff']) {
+      const brief = {...versoAgent.start(lang).brief, topic:'School admissions', audience}
+      assert.equal(versoAgent.sentences(brief,bank).length,3)
+    }
     for (const topic of ['School admissions','Website design','workflow','brand','teacher','workshop','orchard diary']) {
       for (const goal of ['guide','invite','explain']) {
         const brief={ ...versoAgent.start(lang).brief, topic, goal }
@@ -145,6 +149,27 @@ try {
   await shot('sentences')
   await picks.first().click()
   assert.equal(await action.inputValue(),chosen)
+  await button('Find a headline',shell).click()
+  await shell.locator('.cw-options button').first().click()
+  await button('Create drafts',shell).click()
+  await button('Post',shell.locator('.cw-strip')).click()
+  const first=shell.getByLabel('Paragraph 1',{exact:true})
+  const wrong='Les écoles vérifie les nouvelles demandes.'
+  const right='Les écoles vérifient les nouvelles demandes.'
+  await first.fill(wrong)
+  assert.equal(await first.inputValue(),wrong)
+  await button('Keep original',shell).click()
+  assert.equal(await first.inputValue(),wrong)
+  await first.fill('L’école vérifient la nouvelle demande.')
+  await first.fill(wrong+' Ensuite.')
+  await shell.locator('.cw-agreement').waitFor()
+  await shell.locator('.cw-agreement').scrollIntoViewIfNeeded()
+  await shot('grammar')
+  await button('Replace “vérifie” with “vérifient”',shell).click()
+  assert.equal(await first.inputValue(),right+' Ensuite.')
+  assert.equal(await button('Unlock section 1',shell).count(),1)
+  await shell.getByTitle('Undo rewrite or move').click()
+  assert.equal(await first.inputValue(),wrong+' Ensuite.')
   assert.ok(!loads.some(p=>!['/spelling/en.bin','/spelling/fr.bin'].includes(p)))
   assert.deepEqual(errors,[])
   console.log('Spelling, offline source credits, missing-index retry, accepted edits, ignored and remembered terms, mobile and language switching passed.')

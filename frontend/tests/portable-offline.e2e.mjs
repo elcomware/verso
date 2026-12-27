@@ -15,7 +15,7 @@ try {
     window.studio = Object.assign(
       {},
       ...(await Promise.all(
-        ['/src/portable.ts', '/src/model.ts', '/src/timing.ts', '/src/pro/motionAudio.ts'].map(
+        ['/src/portable.ts', '/src/model.ts', '/src/timing.ts', '/src/features/video/motionAudio.ts'].map(
           (path) => import(path),
         ),
       )),

@@ -1,0 +1,349 @@
+// EW-113. Inventory the production editor's accessible commands, then verify
+// their effects in an isolated profile. No clipboard, picker or export mocks.
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const out=process.env.STUDIO_RESULTS||'test-results/ribbon-actions'
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const desktop={width:1440,height:900}
+const page=await browser.newPage({viewport:desktop,locale:'en-GB'})
+page.setDefaultTimeout(12000)
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+const loc=selector=>page.locator(selector)
+const bar=loc('.sv-ribbon')
+const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true})
+const command=name=>button(name,bar)
+const dialog=name=>page.getByRole('dialog',{name,exact:true})
+const press=key=>page.keyboard.press(key)
+const labels={
+  write:['Build from text','New page','Paragraph','Bold','Italic','Underline','Strike','Highlight',
+    'Uppercase','Lowercase','Page','Continuous','Source','Duplicate','Delete'],
+  design:['Templates','Insert','Text','Find free images','Media library','Backgrounds','Brand','Layers',
+    'More','New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
+  video:['Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
+    'More','Import footage','Browse sample clips','Edit captions','Find a tool','Help & shortcuts'],
+  publish:['Image','Carousel','PDF','MP4','Backup','Caption','Schedule post'],
+}
+// Captions can be shorter than tooltips. Lock down both, including the
+// intentional icon-only Help control and the full keyboard hint.
+const captions={
+  'Find free images':'Free images','Media library':'Media','Copy this page':'Duplicate',
+  'See all pages':'Overview','Find a tool':'Find tool Ctrl /','Help & shortcuts':'',
+  'Browse project media':'Clips','Import footage':'Import clip','Browse sample clips':'Samples',
+  'Edit captions':'Captions',
+}
+const report={}
+let mode
+async function settle() {
+  await page.evaluate(async()=>{
+    await document.fonts.ready
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  })
+}
+async function inventory(stage) {
+  mode=stage
+  await loc('.sv-modes [data-stage="'+stage+'"][aria-current="step"]').waitFor()
+  await bar.waitFor()
+  await settle()
+  assert.deepEqual(await loc('.sv-modes button').allInnerTexts(),['Write','Design','Video','Publish'])
+  assert.equal(await bar.getAttribute('aria-label'),({write:'Writing tools',publish:'Publishing tools'})[stage]??'Project tools')
+  assert.equal(await loc('.sv-modes [aria-current=step]').count(),1)
+  assert.equal(await loc('.sv-modes [aria-pressed=true]').count(),1)
+  const commands=await bar.locator('.sv-band button,.sv-end button').evaluateAll(items=>items.map(b=>({
+    name:b.getAttribute('aria-label'),title:b.title,group:b.closest('[role=group]')?.getAttribute('aria-label')||'Ribbon',
+    caption:b.innerText.trim(),disabled:b.disabled,
+  })))
+  report[stage]={commands,actions:[]}
+  assert.deepEqual(commands.map(c=>c.name),labels[stage],stage+' command inventory changed')
+  for(const c of commands) {
+    assert.equal(c.name,c.title)
+    assert.ok(c.group&&c.name)
+    assert.equal(c.caption.replace(/\s+/g,' '),captions[c.name]??c.name,c.name+' desktop caption')
+    assert.equal(c.disabled,stage==='write'&&c.name==='Delete',stage+' initial state of '+c.name)
+    const b=command(c.name)
+    await b.scrollIntoViewIfNeeded()
+    assert.ok(await b.evaluate(el=>{
+      const box=el.getBoundingClientRect()
+      return box.width>=24&&box.height>=24&&el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
+    }),stage+' hit area of '+c.name)
+    assert.equal(await command(c.name).count(),1)
+  }
+  const enabled=bar.locator('.sv-group button:enabled')
+  await enabled.first().focus()
+  for(const [key,target] of [['ArrowRight',enabled.nth(1)],['End',enabled.last()],['Home',enabled.first()]]){
+    await press(key)
+    assert.ok(await target.evaluate(el=>el===document.activeElement),stage+' '+key)
+  }
+  await command('Collapse ribbon').click()
+  assert.equal(await bar.locator('.sv-band').isVisible(),false)
+  assert.equal(await command('Expand ribbon').getAttribute('aria-expanded'),'false')
+  await command('Expand ribbon').click()
+  assert.equal(await command('Collapse ribbon').getAttribute('aria-expanded'),'true')
+  await page.setViewportSize({width:360,height:800})
+  await settle()
+  report[stage].controls=['Collapse ribbon','Expand ribbon']
+  const strip=bar.locator('.sv-band')
+  if(await strip.evaluate(el=>el.scrollWidth>el.clientWidth+1)) {
+    assert.ok(await command('Previous tools').isDisabled(),stage+' start of strip')
+    await command('Next tools').click()
+    await page.waitForFunction(()=>document.querySelector('.sv-band').scrollLeft>1)
+    await command('Previous tools').click()
+    await page.waitForFunction(()=>document.querySelector('.sv-band').scrollLeft<=1)
+    report[stage].controls.push('Next tools','Previous tools')
+  }
+  await page.setViewportSize(desktop)
+  await settle()
+}
+async function click(name) {
+  const c=command(name)
+  assert.ok(await c.isEnabled(),mode+' '+name+' disabled')
+  await c.click()
+  report[mode].actions.push(name)
+}
+async function dismiss(panel) {
+  await press('Escape')
+  await panel.waitFor({state:'hidden'})
+}
+async function opens(label,name) {
+  await click(label)
+  await dialog(name).waitFor()
+  await dismiss(dialog(name))
+}
+async function find(name) {
+  await press('Control+/')
+  const finder=dialog('Find a tool')
+  const search=finder.getByRole('searchbox')
+  await search.fill(name)
+  assert.equal(await finder.locator('.ss-commands button').first().getAttribute('aria-label'),name)
+  await search.press('Enter')
+  await finder.waitFor({state:'hidden'})
+  report[mode].palette.push(name)
+}
+async function tools() {
+  for(const [name,title] of [['Find free images','Find free images'],['Media library','Choose an image'],
+    ['Brand','Brand settings'],['Help & shortcuts','Help & shortcuts']])await opens(name,title)
+  await click('Find a tool')
+  const finder=dialog('Find a tool')
+  const search=finder.getByRole('searchbox')
+  report[mode].palette=[]
+  const entries=await finder.locator('.ss-commands button').allInnerTexts()
+  assert.equal(new Set(entries).size,entries.length,'Duplicate command in tool search')
+  report[mode].finderInventory=entries
+  const paletteOnly=mode==='video'?['Import video','Safe area','Change platform and size']:
+    ['Change platform and size','Safe area','Fit canvas','Focus canvas','Inspector']
+  assert.deepEqual(entries,[...labels[mode].slice(0,9),...paletteOnly,'Help & shortcuts'])
+  await search.fill('unknown operation')
+  assert.equal(await finder.getByRole('status').innerText(),'No matching tools')
+  await search.fill('safe area')
+  const safe=button('Safe area',loc('.pe-tools'))
+  const before=await safe.getAttribute('aria-pressed')
+  await search.press('Enter')
+  await finder.waitFor({state:'hidden'})
+  assert.notEqual(await safe.getAttribute('aria-pressed'),before)
+  report[mode].palette.push('Safe area')
+  await find('Change platform and size')
+  await dialog('Platform and size').waitFor()
+  await dismiss(dialog('Platform and size'))
+  if(mode==='video'){
+    // Exercise cancellation via the same live input as the Import shortcut.
+    const pending=page.waitForEvent('filechooser')
+    await find('Import video')
+    const picker=await pending
+    const count=await loc('.pm-clip').count()
+    await picker.setFiles([])
+    await settle()
+    assert.equal(await loc('.pm-clip').count(),count)
+    return
+  }
+  const zoom=page.getByLabel('Canvas zoom',{exact:true})
+  await button('Zoom out').click()
+  assert.equal(await zoom.inputValue(),'custom')
+  await find('Fit canvas')
+  assert.equal(await zoom.inputValue(),'fit')
+  await find('Focus canvas')
+  await loc('.pe-focus').waitFor()
+  await button('Focus canvas',loc('.pe-tools')).click()
+  await bar.waitFor()
+  await button('Toggle inspector').click()
+  await loc('.pe-inspect').waitFor({state:'hidden'})
+  await find('Inspector')
+  await loc('.pe-inspect').waitFor()
+  for(const [name,target] of [['Rulers','.sv-rulers'],['Grid','.sv-grid']]){
+    await button(name).click()
+    await loc(target).waitFor()
+    await button(name).click()
+    await loc(target).waitFor({state:'hidden'})
+  }
+}
+const edit=async stage=>{
+  await loc('.sv-modes [data-stage="'+stage+'"]').click()
+  await inventory(stage)
+}
+try {
+  await page.goto(base+'/#home')
+  await button('Write').click()
+  await inventory('write')
+  const title=page.getByRole('textbox',{name:'Headline',exact:true})
+  const body=page.getByRole('textbox',{name:'Supporting text',exact:true})
+  await title.fill('Studio notes')
+  await body.fill('Field journal')
+  await body.press('Control+a')
+  await body.press('Control+c')
+  await body.fill('replace this')
+  await body.press('Control+a')
+  await body.press('Control+v')
+  await page.waitForFunction(()=>document.querySelector('.sv-paper [data-field=body] [role=textbox]')?.innerText==='Field journal')
+  assert.ok(await command('Delete').isDisabled(),'The only page must survive')
+  for(const name of ['Bold','Italic','Underline','Strike','Highlight']) {
+    await body.press('Control+a')
+    const before=await command(name).getAttribute('aria-pressed')
+    await click(name)
+    assert.notEqual(await command(name).getAttribute('aria-pressed'),before,name)
+  }
+  const styling=await body.locator('span').first().evaluate(el=>({
+    weight:el.style.fontWeight,italic:el.style.fontStyle,decoration:el.style.textDecorationLine,fill:el.style.backgroundColor,
+  }))
+  assert.equal(styling.weight,'700')
+  assert.equal(styling.italic,'italic')
+  assert.match(styling.decoration,/underline/)
+  assert.match(styling.decoration,/line-through/)
+  assert.equal(styling.fill,'rgb(247, 221, 142)')
+  for(const [name,expected] of [['Uppercase','FIELD JOURNAL'],['Lowercase','field journal']]) {
+    await body.press('Control+a')
+    await click(name)
+    assert.equal(await body.innerText(),expected)
+  }
+  await click('Source')
+  await loc('.sv-paper textarea').first().waitFor()
+  for(const name of labels.write.slice(3,10))assert.ok(await command(name).isDisabled(),name+' in Source')
+  await click('Page')
+  await body.waitFor()
+  await click('Paragraph')
+  await page.getByRole('textbox',{name:'Paragraph',exact:true}).fill('Third line')
+  await click('Duplicate')
+  await click('Continuous')
+  assert.deepEqual(await loc('.sv-paper [data-field=title] [role=textbox]').allInnerTexts(),['Studio notes','Studio notes'])
+  await click('Delete')
+  await button('Delete page',dialog('Delete page 2?')).click()
+  assert.equal(await loc('.sv-paper').count(),1)
+  await click('New page')
+  assert.equal(await loc('.sv-paper').count(),2)
+  await click('Build from text')
+  assert.equal(await dialog('Build from text').getByLabel('Cover title',{exact:true}).inputValue(),'Studio notes')
+  await dismiss(dialog('Build from text'))
+
+  // A fresh multi-page template exercises the layer clipboard and all four
+  // workspace types without requiring network media or a publishing account.
+  await page.goto(base+'/#create')
+  await button('Use template').first().click()
+  await inventory('design')
+  await tools()
+  await opens('Templates','Page templates')
+  await opens('Backgrounds','Backgrounds')
+  await opens('More','More tools')
+  await click('Insert')
+  await loc('.pe-insert-scroll').waitFor()
+  await click('Layers')
+  await loc('.pe-tree').waitFor()
+  const layers=loc('.pe-tree .pe-layer')
+  const paste=page.getByTitle('Paste layers',{exact:true})
+  assert.ok(await paste.isDisabled())
+  const count=await layers.count()
+  await click('Text')
+  assert.equal(await layers.count(),count+1)
+  await page.getByTitle('Copy layer',{exact:true}).click()
+  assert.ok(await paste.isEnabled())
+  await click('New page')
+  const blank=await layers.count()
+  await paste.click()
+  assert.equal(await layers.count(),blank+1)
+  await click('Copy this page')
+  await click('See all pages')
+  assert.equal(await dialog('Pages').locator('.pe-tile').count(),7)
+  await dismiss(dialog('Pages'))
+  await page.setViewportSize({width:960,height:768})
+  await settle()
+  const compactInspector=command('Open inspector')
+  await compactInspector.waitFor()
+  assert.equal(await compactInspector.getAttribute('title'),'Open inspector')
+  report.design.compactCommand='Open inspector'
+  await click('Open inspector')
+  await loc('.pe-inspect').waitFor()
+  await press('Escape')
+  await page.setViewportSize(desktop)
+
+  await edit('video')
+  await tools()
+  await opens('More','Clip tools')
+  await opens('Edit captions','Timed captions')
+  await click('Browse project media')
+  await loc('.pm-library-open').waitFor()
+  await button('Close project media').click()
+  for(const [name,tab] of [['Text','Text'],['Effects','Motion'],['Audio','Audio']]){
+    await click(name)
+    assert.equal(await button(tab+' settings',loc('.pm-tabs')).getAttribute('aria-pressed'),'true')
+  }
+  await click('Browse sample clips')
+  await loc('.pm-samples video').first().waitFor()
+  await button('Add Orbit clip').click()
+  await button('Video settings').click()
+  await page.getByLabel('Trim start',{exact:true}).waitFor()
+  const clips=loc('.pm-clip')
+  const n=await clips.count()
+  const chooser=page.waitForEvent('filechooser')
+  await click('Import footage')
+  const picker=await chooser
+  assert.match(await picker.element().getAttribute('accept'),/video/)
+  const {default:encoded}=await import('../src/features/video/samples/crossing.ts')
+  await picker.setFiles({name:'crossing.mp4',mimeType:'video/mp4',buffer:Buffer.from(encoded,'base64')})
+  await clips.nth(n).waitFor()
+  const playhead=page.getByRole('slider',{name:'Timeline playhead'})
+  await playhead.press('End')
+  await click('Split')
+  await page.getByText('Move the playhead at least one second inside the clip.',{exact:true}).first().waitFor()
+  assert.equal(await clips.count(),n+1)
+  await playhead.press('PageDown')
+  await click('Split')
+  assert.equal(await clips.count(),n+2)
+
+  await edit('publish')
+  for(const [name,expected] of [['Image','PNG'],['Carousel','PNG + JPEG carousel'],['PDF','PDF document'],
+    ['MP4','MP4 motion'],['Backup','Portable backup']]) {
+    await click(name)
+    const exportPanel=dialog('Export design')
+    await exportPanel.waitFor()
+    const selected=exportPanel.locator('.types .chosen[aria-pressed=true]')
+    assert.equal(await selected.evaluate(el=>el.firstChild.textContent.trim()),expected)
+    await dismiss(exportPanel)
+  }
+  await click('Caption')
+  const caption=loc('textarea[aria-label="Post caption"]')
+  await settle()
+  assert.ok(await caption.evaluate(el=>document.activeElement===el))
+  await caption.fill('An edit from two clips')
+  await click('Schedule post')
+  await loc('dialog.ew-planner').waitFor()
+  await dismiss(loc('dialog.ew-planner'))
+  assert.equal(await caption.inputValue(),'An edit from two clips')
+  for(const [stage,expected] of Object.entries(labels)){
+    assert.deepEqual(expected.filter(name=>!report[stage].actions.includes(name)),[],stage+' untested')
+    const tested=[...report[stage].actions,...(report[stage].palette||[])]
+    assert.deepEqual((report[stage].finderInventory||[]).filter(name=>!tested.includes(name)),[],stage+' search-only command untested')
+    console.log(stage,expected.length,'desktop commands,',report[stage].controls.length,'ribbon controls,',
+      report[stage].palette?.length||0,'search dispatches verified')
+  }
+  assert.ok(report.design.actions.includes('Open inspector'))
+  assert.deepEqual(errors,[])
+  console.log('Compact inspector, disabled commands, clipboard, clip import and split, and export format selection passed.')
+} catch(e) {
+  console.log(mode,report[mode]?.actions,errors)
+  await page.screenshot({path:out+'/failure.png',animations:'disabled'})
+  throw e
+} finally {
+  await writeFile(out+'/inventory.json',JSON.stringify(report,null,2)+'\n')
+  await browser.close()
+}

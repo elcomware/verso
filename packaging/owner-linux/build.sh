@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 tools="$PWD/packaging/owner-linux"
 rev=$(git rev-parse --verify "${1:?Supply the tested commit}^{commit}")
 tree=$(git rev-parse "$rev^{tree}")
-[[ $tree = 3c9089ea3a89b196052bf56ae8d130ead0235432 ]] || {
+[[ $tree = 5001ededba211242c36b17d49adcffa6fe6b96bd ]] || {
   echo "Choose the verified alpha.12 source tree. Other trees need their own review." >&2
   exit 1
 }
@@ -15,7 +15,7 @@ work=${2:?Supply a new, absolute output folder outside the repository}
 mkdir -m 700 -- "$work"
 printf '%s\n' "$tree" > "$work/tree.sha"
 # Use the verified remote revision even for a tree reconstructed from a local mirror.
-printf '%s\n' 60f04101613bda5a1ece5b68e4581e5a2fc4c283 > "$work/commit.sha"
+printf '%s\n' afe241de3e9000817de5a0aa3c8501e54f917bb0 > "$work/commit.sha"
 mkdir "$work/build"
 git archive "$rev" -- . ':!docs/elcomware_brand_assets.zip' | tar -xf - -C "$work/build"
 cd "$work/build"

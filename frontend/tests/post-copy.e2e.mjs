@@ -155,7 +155,7 @@ try {
   await approved.locator('summary').tap()
   await tap('Insérer #Lomé')
   assert.equal(await caption.inputValue(), 'Rendez-vous à Lomé #Lomé')
-  await at('.post-copy .post-count').filter({ hasText: 'objectif Studio' }).waitFor()
+  await at('.post-copy .post-count').filter({ hasText: 'objectif Sivora' }).waitFor()
   assert.ok(await at('.tool-sheet').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
   await page.screenshot({ path: out + '/caption-phone.png' })
   await tap('Retirer @team')

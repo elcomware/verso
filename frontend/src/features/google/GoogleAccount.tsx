@@ -43,6 +43,7 @@ function changeProfile(guest: boolean) {
 
 function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props) {
   const local = status.localGoogle === true
+  const googleOnly = local || status.googleOnly === true
   const signed = local ? !!status.localProfile : !!status.signedIn
   const t = (en: string, f: string) => (fr ? f : en)
   const [info, set] = useState<Connection>()
@@ -57,8 +58,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
   const mounted = useRef(true)
   const pending = useRef(false)
   useEffect(() => {
-    onFlow?.(!!challenge || (local && busy))
-  }, [challenge, onFlow, local, busy])
+    onFlow?.(!!challenge || (googleOnly && busy))
+  }, [challenge, onFlow, googleOnly, busy])
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -91,7 +92,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
           }
         })
         .catch(() => {
-          if (live && (!welcome || local)) warn(failed)
+          if (live && (!welcome || googleOnly)) warn(failed)
         })
     update()
     window.addEventListener('focus', update)
@@ -101,7 +102,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
       window.removeEventListener('focus', update)
       window.removeEventListener('studio:driveexpired', update)
     }
-  }, [status.accountId, status.localProfile?.id, local])
+  }, [status.accountId, status.localProfile?.id, local, googleOnly])
   // A desktop browser returns to a one-use native loopback listener. On
   // mobile the operating system delivers the result to native code. Neither
   // path needs a code, a bearer token or an identity from this webview.
@@ -207,6 +208,10 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
             'Choose the Google account with the same verified email as your Studio profile.',
             'Choisissez le compte Google dont l’adresse vérifiée correspond à celle de votre profil Studio.',
           ))
+        } else if (res.status === 409 && googleOnly) {
+          prompt(undefined)
+          enter('')
+          warn(t('Restart sign-in and choose your original Google account.', 'Reconnectez-vous avec votre compte Google d’origine.'))
         } else if (res.status === 409)
           warn(
             t(
@@ -226,7 +231,11 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
       }
       const body = await res.json()
       if (action === 'logout') {
-        if (!body.localGoogle || body.localProfile || body.signedIn || body.accountEnabled) throw Error()
+        // The hosted bridge returns an unsigned guest report without the
+        // Google-only flag. The next bootstrap reads the server mode again.
+        if (body.signedIn !== false || body.localProfile ||
+            (local ? !body.localGoogle || body.accountEnabled : !body.accountEnabled || !status.googleOnly)) throw Error()
+        if (body.error) window.alert(body.error)
         changeProfile(true)
         return
       }
@@ -259,15 +268,15 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
       block(false)
     }
   }
-  if (!info?.enabled && welcome && !local) return null
+  if (!info?.enabled && welcome && !googleOnly) return null
   const action: Mode = !signed ? 'login' : local || info?.linked ? 'drive' : 'link'
   const canUse = signed && owner && !!info?.drive
   return (
     <div className={'google-control' + (welcome ? ' google-welcome' : '')}>
-      {!welcome && <h3>{local ? t('Google profile', 'Profil Google') : signed ? 'Google Drive' : 'Google'}</h3>}
-      {local && status.localProfile && (
+      {!welcome && <h3>{googleOnly ? t('Google profile', 'Profil Google') : signed ? 'Google Drive' : 'Google'}</h3>}
+      {googleOnly && signed && (
         <div className="google-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <strong style={{ minWidth: 0 }}>{status.localProfile.email}</strong>
+          <strong style={{ minWidth: 0 }}>{local ? status.localProfile?.email : t('Temporary test workspace', 'Espace de test temporaire')}</strong>
           <button type="button" className="sb" disabled={busy || !!challenge} onClick={() => void call('logout')}>
             {t('Sign out', 'Se déconnecter')}
           </button>

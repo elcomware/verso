@@ -7,9 +7,11 @@ import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
 import { usePolicy } from '../../Policy'
 import { PlanList } from './PlanList'
+import { GoogleAccount } from '../google/GoogleAccount'
 import { PackRecovery, type Issue } from '../packs/PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 export type Status = {
+  googleOnly?: boolean
   localGoogle?: boolean
   localProfile?: { id: string; email: string }
   organisationId?: string
@@ -130,7 +132,7 @@ export function useAccess() {
   const clearError = () => set((prev) => ({ ...prev, error: undefined }))
   const running = useRef(false)
   async function check(action: Action = '', fields: Record<string, string> = {}, save?: Save) {
-    if (running.current) return false
+    if (running.current || (status.googleOnly && action && action !== 'logout')) return false
     running.current = true
     wait(true)
     try {
@@ -179,6 +181,7 @@ export function useAccess() {
         closeOtherReviews()
         if (data.error) window.alert(data.error)
         if (action === 'verify' && !location.hash) history.replaceState(null, '', '#home')
+        if (action === 'logout' && status.googleOnly) history.replaceState(null, '', location.pathname)
         location.reload()
         return true
       }
@@ -259,7 +262,7 @@ export function useAccess() {
     return () => clearTimeout(timer)
   }, [status])
   // Only an unconfigured private preview can simulate another plan.
-  const preview = features.plans && status.preview && !status.configured && !status.signedIn ? setTrial : undefined
+  const preview = features.plans && !status.googleOnly && status.preview && !status.configured && !status.signedIn ? setTrial : undefined
   const current: Plan = preview
     ? trial
     : status.expiresAt && !(Date.parse(status.expiresAt) > Date.now())
@@ -284,17 +287,18 @@ export function useAccess() {
 type Access = ReturnType<typeof useAccess>
 export function PlanButton({ access, open }: { access: Access; open: () => void }) {
   const { fr } = usePolicy()
+  const title = access.status.googleOnly ? (fr ? 'Compte' : 'Account') : (fr ? 'Offre Studio' : 'Studio plan')
   const label =
     access.status.accountEnabled && !access.status.signedIn
       ? fr
         ? 'Se connecter'
         : 'Sign in'
-      : access.label
+      : access.status.googleOnly ? title : access.label
   return (
     <button
       className="plan-button"
-      title={fr ? 'Offre Studio' : 'Studio plan'}
-      aria-label={(fr ? 'Offre Studio · ' : 'Studio plan · ') + label}
+      title={title}
+      aria-label={title === label ? title : title + ' · ' + label}
       onClick={open}
     >
       <BadgeCheck />
@@ -304,6 +308,7 @@ export function PlanButton({ access, open }: { access: Access; open: () => void 
 }
 export function PlanDialog({ access, close, save }: { access: Access; close: () => void; save: Save }) {
   const { status: s, label, check, pending, reason } = access
+  const plans = features.plans && !s.googleOnly
   const [admin, manage] = useState(false)
   const [key, write] = useState('')
   const [offer, choose] = useState('')
@@ -394,7 +399,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       ref={dialog}
       className="dialog billing"
       lang={fr ? 'fr' : 'en'}
-      aria-label={!features.plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offre Studio' : 'Studio plan'}
+      aria-label={!plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offre Studio' : 'Studio plan'}
       onCancel={(e) => {
         e.preventDefault()
         if (!pending && !busy) close()
@@ -402,7 +407,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
     >
       <div className="section">
         <h2>
-          {!features.plans ? (fr ? 'Compte' : 'Account') : s.accountEnabled
+          {!plans ? (fr ? 'Compte' : 'Account') : s.accountEnabled
             ? fr
               ? 'Compte et offre'
               : 'Account and plan'
@@ -412,7 +417,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         </h2>
         <select
           className="account-language"
-          aria-label={fr ? 'Langue du compte et des offres' : 'Account and plan language'}
+          aria-label={!plans ? (fr ? 'Langue du compte' : 'Account language') : fr ? 'Langue du compte et des offres' : 'Account and plan language'}
           value={access.language}
           onChange={(e) => access.changeLanguage(e.target.value)}
         >
@@ -426,13 +431,13 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         </select>
         <button
           disabled={pending || busy}
-          title={fr ? 'Fermer les offres' : 'Close plan'}
+          title={!plans ? (fr ? 'Fermer' : 'Close account') : fr ? 'Fermer les offres' : 'Close plan'}
           onClick={close}
         >
           <X />
         </button>
       </div>
-      {features.plans && <><div className="plan-current">
+      {plans && <><div className="plan-current">
         <BadgeCheck />
         <strong>{fr && access.preview ? 'Aperçu · ' + access.current : label}</strong>
         {s.configured && s.sandbox && <b>{fr ? 'Mode test' : 'Sandbox'}</b>}
@@ -460,7 +465,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         </>
       )}
       </>}
-      {features.teams && s.editableServer && !s.signedIn && (
+      {features.teams && !s.googleOnly && s.editableServer && !s.signedIn && (
         <section
           className="studio-account server-settings"
           aria-label={fr ? 'Serveur de comptes' : 'Account server'}
@@ -601,6 +606,10 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 </div>
               )}
             </>
+          ) : s.googleOnly ? (
+            <div className="ss" style={{ display: 'contents' }}>
+              <GoogleAccount status={s} fr={fr} save={save} welcome />
+            </div>
           ) : (
             <form
               onSubmit={async (e) => {
@@ -686,7 +695,9 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             </form>
           )}
           <small>
-            {s.projectSync
+            {s.googleOnly
+              ? fr ? 'Espace de test temporaire.' : 'This test workspace is temporary.'
+              : s.projectSync
               ? fr
                 ? 'Seuls les projets sélectionnés sont synchronisés.'
                 : 'Only projects you select can sync with this account.'
@@ -699,7 +710,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </small>
         </section>
       )}
-      {features.plans && <>
+      {s.error && <p role="alert">{display(s.error)}</p>}
+      {plans && <>
       {features.packs && Object.entries(owned).map(([name, end]) => (
         <div className="plan-current" key={name}>
           <BadgeCheck />
@@ -731,7 +743,6 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </button>
         </section>
       )}
-      {s.error && <p role="alert">{display(s.error)}</p>}
       {!access.preview && <PlanList compact current={access.current} />}
       <small>
         {fr

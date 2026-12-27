@@ -17,6 +17,7 @@ export function AccountWelcome({
   guest: () => void
 }) {
   const local = access.status.localGoogle === true
+  const googleOnly = local || access.status.googleOnly === true
   const [google, setGoogle] = useState(false)
   const [email, address] = useState('')
   const [code, enter] = useState('')
@@ -38,7 +39,7 @@ export function AccountWelcome({
           className="wel-form"
           onSubmit={async (e) => {
             e.preventDefault()
-            if (local || access.pending || google) return
+            if (googleOnly || access.pending || google) return
             if (sent) {
               const ok = await access.check('verify', { email: email.trim(), code }, noDraft)
               if (!ok) enter('')
@@ -48,7 +49,7 @@ export function AccountWelcome({
           <h1>
             {google
               ? t('Sign in with Google', 'Se connecter avec Google')
-              : local
+              : googleOnly
                 ? t('Welcome', 'Bienvenue')
                 : sent
                   ? t('Check your email', 'Consultez vos e-mails')
@@ -56,7 +57,12 @@ export function AccountWelcome({
           </h1>
           {!google && (
             <p>
-              {local
+              {googleOnly && !local
+                ? t(
+                    'This test workspace is temporary. Sign in with Google or continue as a guest. Your guest projects stay separate.',
+                    'Cet espace de test est temporaire. Connectez-vous avec Google ou continuez en tant qu’invité. Vos projets invités restent séparés.',
+                  ) + (features.drive ? t(' Connecting Drive is optional.', ' La connexion à Drive est facultative.') : '')
+                : local
                 ? t(
                     'Sign in to open your own projects on this device. Guest projects stay separate.',
                     'Connectez-vous pour ouvrir vos projets sur cet appareil. Les projets invités restent séparés.',
@@ -74,8 +80,8 @@ export function AccountWelcome({
           {!sent && (
             <GoogleAccount status={access.status} welcome onFlow={setGoogle} fr={fr} save={noDraft} />
           )}
-          {local && error && <p role="alert">{error}</p>}
-          {!local && !google && (
+          {googleOnly && error && <p role="alert">{error}</p>}
+          {!googleOnly && !google && (
             <>
               {sent ? (
                 <label>
@@ -126,7 +132,7 @@ export function AccountWelcome({
             </>
           )}
         </form>
-        <button className="wel-guest" disabled={access.pending || (local && google)} onClick={guest}>
+        <button className="wel-guest" disabled={access.pending || (googleOnly && google)} onClick={guest}>
           {t('Continue on this device as a guest', 'Continuer en tant qu’invité')}
         </button>
       </main>

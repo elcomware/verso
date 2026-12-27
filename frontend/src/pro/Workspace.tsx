@@ -159,6 +159,7 @@ function useStored<T>(key: string, def: T) {
 export function Workspace(x: WorkProps) {
   const rights=usePolicy()
   const { p, kits, go, workspace, open, windows, notify, start, currentPlan } = x
+  const plans = features.plans && !x.accountStatus.googleOnly
   const canPlan = features.planner && rights.can('jobs.read')
   const canSwitch = features.teams && x.accountStatus.signedIn && !x.accountStatus.localGoogle
   const visible = (key: string) =>
@@ -370,13 +371,13 @@ export function Workspace(x: WorkProps) {
       </div>
       <button
         className="sprofile"
-        aria-label={features.plans ? 'Profile and plan' : rights.fr ? 'Profil' : 'Profile'}
+        aria-label={plans ? 'Profile and plan' : rights.fr ? 'Profil' : 'Profile'}
         onClick={() => visit('settings', 'Account')}
       >
         <b>{picture}</b>
         <span>
           <strong>{profile}</strong>
-          <small>{features.plans ? currentPlan + (x.previewPlan ? ' preview' : ' plan') : rights.fr ? 'Compte' : 'Account'}</small>
+          <small>{plans ? currentPlan + (x.previewPlan ? ' preview' : ' plan') : rights.fr ? 'Compte' : 'Account'}</small>
         </span>
         <ChevronRight size={16} />
       </button>
@@ -425,7 +426,12 @@ export function Workspace(x: WorkProps) {
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
-      {features.plans && <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
+      {x.accountStatus.googleOnly && (
+        <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Ouvrir le compte' : 'Open account'}>
+          {rights.fr ? 'Compte' : 'Account'}
+        </button>
+      )}
+      {plans && <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
         {!portable && <Layers2 aria-hidden size={15} />} {rights.fr ? 'Offres' : 'Plans'}
       </button>}
       {!portable && articles && <div className="ag-head">{articles}</div>}
@@ -488,7 +494,7 @@ export function Workspace(x: WorkProps) {
               </nav>
             </header>
           )}
-          {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>{features.plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
+          {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
           {view === 'videos' && <FilmStarters open={x.newVideo} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
           {view === 'planner' && canPlan && (
@@ -503,7 +509,7 @@ export function Workspace(x: WorkProps) {
               onMode={go}
               open={open}
               currentPlan={currentPlan}
-              plan={features.plans ? x.account : () => visit('settings', 'Account')}
+              plan={plans ? x.account : () => visit('settings', 'Account')}
               media={x.media}
               previewPlan={!!x.previewPlan}
               templates={() => go('create')}
@@ -582,7 +588,7 @@ export function Workspace(x: WorkProps) {
                 'Find tools, designs or an image source · Ctrl K',
                 'Online photos · Choose Free images under Resources. Select your sources before you search.',
                 'Offline photos and uploads · Open Media library, then On device.',
-                features.plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
+                plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
                 'Workspace name and storage · Select the workspace name above Home.',
                 features.video ? 'New design · Choose a template, carousel, infographic, diagram or video.' : 'New design · Choose a template, carousel, infographic or diagram.',
                 'Page templates · In Canvas, choose Templates to replace only the current page.',
@@ -1238,9 +1244,10 @@ function Settings({
   const status = x.accountStatus
   const { fr, rules, pages } = currentRights
   const localGoogle = features.google && status.localGoogle
+  const plans = features.plans && !status.googleOnly
   const hosting = features.teams && !status.localGoogle
   const publishing = features.planner && currentRights.can('jobs.read')
-  const profileLabel = features.plans
+  const profileLabel = plans
     ? fr ? 'Profil et abonnement' : 'Profile and plan'
     : fr ? 'Profil' : 'Profile'
   const access = fr
@@ -1394,7 +1401,7 @@ function Settings({
       )}
       {tab === 'Account' && (
         <>
-          <div className="ws-account" style={features.plans ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
+          <div className="ws-account" style={plans ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <div>
               <h2>{fr ? 'Profil' : 'Profile'}</h2>
               <div className="sx ws-identity">
@@ -1409,8 +1416,8 @@ function Settings({
                 </button>
               </div>
               <hr />
-              {!localGoogle && hosting && <h2>{fr ? 'Connexion' : 'Sign-in'}</h2>}
-              {!localGoogle && hosting && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
+              {hosting && !status.googleOnly && <h2>{fr ? 'Connexion' : 'Sign-in'}</h2>}
+              {hosting && !status.googleOnly && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
                 {!features.plans && status.accountEnabled
                   ? fr ? 'Les projets invités restent séparés de votre compte.' : 'Guest projects stay separate from your account.'
                   : status.signedIn
@@ -1421,14 +1428,14 @@ function Settings({
                     ? (fr ? 'Connectez-vous pour utiliser votre abonnement. Vos projets invités réapparaissent à la déconnexion.' : 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.')
                     : (fr ? 'Ce profil est local. Vous pouvez travailler sans vous connecter.' : 'This installation uses a local profile. You can work without signing in.')}
               </p>}
-              {hosting && (status.accountEnabled || status.editableServer) && (
+              {hosting && !status.googleOnly && (status.accountEnabled || status.editableServer) && (
                 <button className="sb" onClick={x.account}>
                   <UserRound /> {status.accountEnabled ? accountLabel : fr ? 'Configurer le serveur de comptes' : 'Connect account server'}
                 </button>
               )}
               {features.google && (localGoogle || status.accountEnabled) && <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />}
             </div>
-            {features.plans && <aside style={{ minHeight: 0 }}>
+            {plans && <aside style={{ minHeight: 0 }}>
               <h2>{access}</h2>
               <p>
                 {x.previewPlan
@@ -1440,7 +1447,7 @@ function Settings({
               </button>
             </aside>}
           </div>
-          {features.plans && <>
+          {plans && <>
           <div className="sx ws-title">
             <h2>{fr ? 'Comparer les offres' : 'Compare plans'}</h2>
           </div>

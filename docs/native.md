@@ -21,6 +21,8 @@ A frontend change requires a fresh frontend build and a new Go binary. Each nati
 
 ## Desktop and local server
 
+See [private Debian packaging and rollback](linux-upgrade.md) for the offline guide, test-only upgrade procedure and limits.
+
 Run one command for the target you need. Package each target in a separate checkout if building concurrently. Windows builds work on a Linux host.
 
 | Command | Result | Run requirements |

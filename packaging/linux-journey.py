@@ -199,12 +199,13 @@ class Studio:
 
     def edit(self, locale, text):
         self.size(820, 530)
+        x("windowactivate", "--sync", self.win)
         self.shot(locale + "-before")
         self.click(780, 320)
-        sleep(.6)
+        sleep(1.0)
         key("ctrl+a")
-        x("type", "--delay", 50, text)
-        sleep(.2)
+        x("type", "--clearmodifiers", "--delay", 70, text)
+        self.shot(locale + "-typed")
         start = monotonic()
         key("ctrl+Return")
         key("ctrl+s")
@@ -262,11 +263,11 @@ class Studio:
             return img.convert("RGB")
 
 
-def journey(studio):
+def journey(studio, english_title='Meet the team', french_title='Notre collectif'):
     original = studio.start()
     print("Initial autosave", original)
     studio.window_actions()
-    studio.edit("en", "Meet the team")
+    studio.edit("en", english_title)
     en = project(studio.db)
     if en[0] <= original[0] or en[2] != original[2]:
         raise ValueError("English edit did not advance revision independently")
@@ -288,7 +289,7 @@ def journey(studio):
     english = studio.export("en")
     artwork(en_screen, english)
     studio.french()
-    studio.edit("fr", "Notre collectif")
+    studio.edit("fr", french_title)
     fr = project(studio.db)
     if fr[0] <= en[0] or fr[1] != en[1]:
         raise ValueError("French edit did not advance revision independently")

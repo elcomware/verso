@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleHelp,
+  ExternalLink,
   HardDrive,
   Link2,
   LockKeyhole,
@@ -13,10 +14,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import bluesky from './pro/marks/bluesky.svg?inline'
 import { Network } from './pro/UI'
 import { StudioHelp } from './pro/StudioHelp'
-import { studioFetch } from './platform'
+import { desktop, native, studioFetch } from './platform'
 import { usePolicy } from './Policy'
 import './connectedAccounts.css'
 
@@ -44,7 +44,6 @@ export function identityAvailable(network: SocialNetwork, account?: string) {
   )
 }
 
-const codes: Record<string, string> = { facebook: 'fb', instagram: 'ig', linkedin: 'in', tiktok: 'tt' }
 const hosted = ['linkedin', 'facebook', 'bluesky', 'mastodon']
 const kinds: Record<string, string[]> = {
   facebook: ['page'],
@@ -60,6 +59,34 @@ const labels: Record<string, string[]> = {
   board: ['Board', 'Tableau'],
 }
 const profilesURL = '/api/channels/profiles'
+
+// Build public links only from a saved, unambiguous profile name. Never
+// navigate to an arbitrary address in a customer-entered identifier.
+function ProfileLink({ profile, fr }: { profile: Target; fr: boolean }) {
+  const { channel, handle, kind } = profile
+  const slug = handle.replace(/^@/, '')
+  const url = channel === 'linkedin' && /^[a-z0-9][a-z0-9-]{1,99}$/i.test(slug)
+    ? 'https://www.linkedin.com/' + (kind === 'organisation' ? 'company/' : 'in/') + slug + '/'
+    : channel === 'bluesky' && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(slug)
+      ? 'https://bsky.app/profile/' + slug
+      : ''
+  if (!url) return <>{handle}</>
+  const content = <><Network id={channel} member handle={handle} decorative />{handle}</>
+  if (native && !desktop) return <span>{content}</span>
+  return (
+    <a className="sc-public" href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+      aria-label={(fr ? 'Ouvrir le profil de ' : 'Open profile for ') + handle}
+      onClick={event => {
+        if (!desktop) return
+        event.preventDefault()
+        void import('@wailsio/runtime').then(({ Browser }) => Browser.OpenURL(url)).catch(() => {
+          window.prompt(fr ? 'Copiez cette adresse dans votre navigateur' : 'Copy this address into your browser', url)
+        })
+      }}>
+      {content}<ExternalLink aria-hidden size={13} />
+    </a>
+  )
+}
 
 export async function accountList() {
   const [networks, profiles] = await Promise.all([
@@ -197,7 +224,7 @@ export function ConnectedAccounts({
             onClick={() => choose(n.id)}
             aria-pressed={selected === n.id}
           >
-            <Network id={codes[n.id] || n.id} size={25} />
+            <Network id={n.id} size={25} member={count > 0} decorative />
             <b>{n.name}</b>
             {count > 0 && <span className="sc-count">{count}</span>}
             {n.connected && <CheckCircle2 size={15} />}
@@ -261,7 +288,7 @@ export function ConnectedAccounts({
             {current && (
               <>
                 <div className="sc-title">
-                  <Network id={codes[current.id] || current.id} size={34} />
+                  <Network id={current.id} size={34} member={profiles.some(p => p.channel === current.id)} decorative />
                   <h2>{current.name}</h2>
                 </div>
                 {!!current.accounts?.length && (
@@ -401,10 +428,7 @@ export function ConnectedAccounts({
                           <b>{p.name}</b>
                           <small>
                             {labels[p.kind]?.[Number(fr)]} ·{' '}
-                            {p.channel === 'bluesky' && /^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(p.handle) && (
-                              <img src={bluesky} className="profile-butterfly" alt="" />
-                            )}
-                            {p.handle}
+                            <ProfileLink profile={p} fr={fr} />
                           </small>
                         </div>
                         {manage && (

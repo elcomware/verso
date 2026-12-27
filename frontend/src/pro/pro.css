@@ -254,42 +254,6 @@
 .ss .srow > b {
   font-size: 14px;
 }
-.ss .particle {
-  display: inline-flex;
-  width: var(--sz);
-  height: var(--sz);
-  align-items: center;
-  justify-content: center;
-  border-radius: 23%;
-  color: white;
-  font: bold calc(0.7 * var(--sz))/1 Arial;
-  flex: none;
-  letter-spacing: -0.04em;
-}
-.ss .particle.ig {
-  background: radial-gradient(
-    circle at 25% 105%,
-    #ffd464 3%,
-    #ff6033 28%,
-    #e92866 54%,
-    #b228ba 74%,
-    #5d53d7 97%
-  );
-}
-.ss .particle.in {
-  background: #0867b1;
-}
-.ss .particle.fb {
-  background: #1877f2;
-  border-radius: 50%;
-}
-.ss .particle.tt {
-  background: black;
-  text-shadow:
-    1px 1px 0 #fd2350,
-    -1px -1px 0 #25f4ee;
-}
-
 .ssart {
   position: relative;
   container-type: inline-size;

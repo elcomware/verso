@@ -1,30 +1,67 @@
+/* A fixed box also keeps inlined marks visible offline and in native WebViews. */
 .provider-mark.provider-mark {
+  width: var(--sz);
+  height: var(--sz);
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
   overflow: hidden;
   flex: none;
-  font-style: normal;
+  box-sizing: border-box;
+  border-radius: 23%;
+  background: #fff;
 }
-.provider-mark.provider-mark > i,
 .provider-mark.provider-mark > img {
-  display: grid;
-  place-items: center;
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
+  display: block;
   object-fit: contain;
+  max-width: none;
+  max-height: none;
   padding: 0;
-  background: #f0f3f5;
-  color: #253846;
-  font: 700 calc(var(--sz) * 0.51)/1 Arial, sans-serif;
-  letter-spacing: -0.03em;
-  border-radius: inherit;
+  pointer-events: none;
 }
-.provider-mark.provider-mark > img {
-  background: white;
-  padding: 1px;
+/* Centre the original artwork within its presentation margins. Only the
+   blank outer canvas is outside the viewport. No filters or recolouring. */
+.provider-mark[data-network='facebook'] > img {
+  object-fit: cover;
+  transform: scale(1.5);
 }
-.social-accounts .profile-butterfly {
-  width: 18px;
-  height: auto;
-  vertical-align: middle;
-  margin-inline-end: 5px;
+.provider-mark[data-network='facebook'] {
+  border-radius: 50%;
 }
+.social-accounts .provider-mark[data-network='facebook'] > img {
+  transform: scale(1.45);
+}
+.provider-mark[data-network='instagram'] > img {
+  object-fit: cover;
+  transform: scale(1.94);
+}
+.provider-mark[data-network='threads'] > img {
+  object-fit: cover;
+  transform: scale(1.2);
+}
+.provider-mark[data-network='bluesky'] > img,
+.provider-mark[data-network='mastodon'] > img {
+  width: 92%;
+  height: 92%;
+}
+.provider-mark[data-network='linkedin'][data-art='logo'] {
+  border-radius: 0;
+}
+.provider-mark[data-art='symbol'] { background: #e7eef2; color: #254555; }
+.provider-mark[data-art='symbol'] > svg {
+  display: block;
+  width: 68%;
+  height: 68%;
+  color: inherit;
+  fill: none;
+}
+.provider-mark[data-art='symbol'][data-network='linkedin'] { background: #e2efff; color: #125caa; }
+.provider-mark[data-art='symbol'][data-network='bluesky'] { background: #e1f5ff; color: #0667bc; }
+.provider-mark[data-network='tiktok'] { background: #343342; color: #fff; }
+.provider-mark[data-network='x'] { background: #25292d; color: #fff; }
+.provider-mark[data-network='youtube'] { background: #ffeeec; color: #b32320; }
+.provider-mark[data-network='pinterest'] { background: #ffebf1; color: #b8133a; }
+.provider-mark[data-network='whatsapp'] { background: #d7f7e7; color: #006844; }
+.provider-mark[data-network='snapchat'] { background: #fff2c9; color: #634600; }

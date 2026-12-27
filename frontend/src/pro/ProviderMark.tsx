@@ -1,41 +1,56 @@
-import { MessageSquareText } from 'lucide-react'
+import {
+  AudioLines, BriefcaseBusiness, Clapperboard, Cloud, Globe2,
+  MessageCircle, MessageSquareText, Pin, ScanFace, type LucideIcon,
+} from 'lucide-react'
 import { platforms, type Platform } from '../model'
+import facebook from './marks/facebook.png?inline'
+import instagram from './marks/instagram.png?inline'
+import threads from './marks/threads.png?inline'
+import linkedin from './marks/linkedin.svg?inline'
+import bluesky from './marks/bluesky.svg?inline'
 import mastodon from './marks/mastodon.svg?inline'
 import './providerMark.css'
 
-// Keep account lists, cards, and design presets consistent. Marks with unclear
-// permission for this context use plain abbreviations, never drawn substitutes.
-const labels: Record<Platform, string> = {
-  Instagram: 'IG', Facebook: 'FB', LinkedIn: 'LI', TikTok: 'TT',
-  YouTube: 'YT', X: 'X', Pinterest: 'PI', Threads: 'TH',
-  WhatsApp: '', Bluesky: 'BK', Mastodon: 'MA', Snapchat: 'SC', Other: '…',
+// Only use a provider's own artwork in placements covered by its guidelines.
+// A format preset does not establish membership or authorise a connection.
+const marks: Partial<Record<Platform, string>> = {
+  Facebook: facebook, Instagram: instagram, Threads: threads, Mastodon: mastodon,
 }
-
-export function ProviderMark({ id, size = 19, preset = false }: {
+const symbols: Partial<Record<Platform, LucideIcon>> = {
+  LinkedIn: BriefcaseBusiness, TikTok: AudioLines, YouTube: Clapperboard,
+  X: MessageSquareText, Pinterest: Pin, WhatsApp: MessageCircle,
+  Bluesky: Cloud, Snapchat: ScanFace,
+}
+export type MarkProps = {
   id: string
   size?: number
   preset?: boolean
-}) {
-  const key = id.toLowerCase()
-  const name = platforms.find(p => p.toLowerCase() === key || (!!labels[p] && labels[p].toLowerCase() === key))
-    ?? (key === 'in' ? 'LinkedIn' : 'Other')
+  decorative?: boolean
+  member?: boolean
+  handle?: string
+}
+
+export function ProviderMark({ id, size = 19, preset, decorative, member, handle }: MarkProps) {
+  const name = platforms.find(p => p.toLowerCase() === id.toLowerCase()) ?? 'Other'
   const title = name === 'Other' ? id : name
+  const art = name === 'LinkedIn' && member ? linkedin :
+    name === 'Bluesky' && handle && /^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(handle) ? bluesky :
+    marks[name]
+  const Symbol = symbols[name] ?? Globe2
+  const hidden = preset || decorative
   return (
     <span
-      className={`provider-mark ${preset ? 'platform-mark' : 'particle'}`}
+      className={'provider-mark ' + (preset ? 'platform-mark' : 'particle')}
+      data-network={name.toLowerCase()}
+      data-art={art ? 'logo' : 'symbol'}
       style={{ '--sz': size + 'px' } as React.CSSProperties}
       title={title}
-      role={preset ? undefined : 'img'}
-      aria-label={preset ? undefined : title}
-      aria-hidden={preset || undefined}
+      role={hidden ? undefined : 'img'}
+      aria-label={hidden ? undefined : title}
+      aria-hidden={hidden || undefined}
     >
-      {name === 'Mastodon' ? (
-        <img src={mastodon} alt="" />
-      ) : name === 'WhatsApp' ? (
-        <i><MessageSquareText aria-hidden="true" size={size * 0.68} /></i>
-      ) : (
-        <i>{labels[name]}</i>
-      )}
+      {art ? <img src={art} alt="" draggable={false} /> :
+        <Symbol aria-hidden size={Math.round(size * 0.67)} strokeWidth={2.1} />}
     </span>
   )
 }

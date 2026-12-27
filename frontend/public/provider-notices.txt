@@ -24,10 +24,29 @@ https://github.com/mastodon/mastodon/blob/main/app/javascript/images/logo.svg
 Git blob 11d0c30c56271bf7d31fff8115aca14ad6a9740c
 
 Bluesky and the butterfly logo belong to Bluesky Social PBC.
-The butterfly accompanies a non-interactive Bluesky account handle.
+The butterfly accompanies a Bluesky handle or profile link.
 https://bsky.social/about/support/trademarks
 Vector source, gilbarbara/logos, logos/bluesky.svg
 Git blob bfc1c544765841372117e5098a721c32883c6e42
+
+Facebook, Instagram and Threads are trademarks of Meta Platforms, Inc.
+The original PNG artwork comes from the respective Meta brand resource
+pages. The source files are retained intact, with margins fitted in CSS.
+https://www.meta.com/brand/resources/facebook/logo/
+422083590_1312812522712666_5569536549360094726_n.png
+SHA256 4665b963cbe0d74bf03f5120ae003dc6d3dd565440cf5f66b334e888af9138c8
+https://www.meta.com/brand/resources/instagram/instagram-brand/
+773870005_1539217234166972_6845110509178530175_n.png
+SHA256 44a93d273c92f7869e3322debe54e5bac40618c91aca7242ad9756bcda9c18a1
+https://www.meta.com/brand/resources/threads/
+690606377_2243549756470658_2732123317048440159_n.png
+SHA256 be64d6dae8c4f9e8e185acff11bab5af9ed9bce8967b5e5b786349e0f20a3012
+
+LinkedIn and the In logo are trademarks of LinkedIn Corporation.
+Used to identify saved LinkedIn accounts.
+https://brand.linkedin.com/in-logo
+Vector source, gilbarbara/logos, logos/linkedin-icon.svg
+Git blob 76611ba4995417d1ced806ed3de0fcd377e4a31b
 
 SVGL source repository notice. This licence does not grant trademark rights.
 

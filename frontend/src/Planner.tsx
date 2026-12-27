@@ -37,6 +37,7 @@ import { id as newId, type Locale } from './model'
 import { channelFor, type PostCaptions } from './postCopy'
 import { WritingCount } from './pro/PostCopy'
 import { StudioHelp } from './pro/StudioHelp'
+import { ProviderMark } from './pro/ProviderMark'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'
@@ -1130,6 +1131,7 @@ export default function Planner({
                             <span className="ep-checkbox">
                               {checked && <Check size={12} strokeWidth={3} />}
                             </span>
+                            <ProviderMark id={channel.id} decorative member={profiles.some(p => p.channel === channel.id)} />
                             {channel.name}
                             {channel.connected && <span aria-hidden="true" className="ep-connected" />}
                           </button>
@@ -1151,6 +1153,8 @@ export default function Planner({
                             <span className="ep-checkbox">
                               {selection.includes(c.id) && <Check size={12} />}
                             </span>
+                            <ProviderMark id={c.network || c.id} decorative member={!!c.profileID}
+                              handle={profiles.find(p => p.id === c.profileID)?.handle} />
                             {c.name} ·{' '}
                             {c.connected ? (fr ? 'Associé' : 'Connected') : fr ? 'Manuel' : 'Manual'}
                           </button>

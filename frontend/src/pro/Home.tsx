@@ -61,6 +61,7 @@ type QueueItem = {
   auto: boolean
   scheduledAt: string
   channel: string
+  target?: { handle: string }
   example?: string
   kind?: string
 }
@@ -96,7 +97,6 @@ const examples: QueueItem[] = [
     kind: 'Video',
   },
 ]
-const nets: Record<string, string> = { instagram: 'ig', linkedin: 'in', facebook: 'fb', tiktok: 'tt' }
 const sampleCards = [
   ['coast', 'Coastal Forms', 'Carousel', 5],
   ['sound', 'Sound in focus', 'Post', 1],
@@ -151,7 +151,7 @@ function Picture({ job }: { job: QueueItem }) {
   return (
     <div className="sh-thumb">
       {job.example || src ? <img alt="" src={job.example ? stock[job.example] : src} /> : <Image />}
-      <Network id={nets[job.channel] || job.channel} size={18} />
+      <Network id={job.channel} member={!!job.target} />
     </div>
   )
 }

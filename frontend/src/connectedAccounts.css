@@ -5,7 +5,7 @@ dialog.social-accounts {
   width: min(880px, calc(100vw - 32px));
   max-width: 100%;
   max-height: 100%;
-  height: auto;
+  height: fit-content;
   margin: auto;
   padding: 0;
   border: none;
@@ -254,44 +254,18 @@ dialog.social-accounts[open] {
     font-size: 20px;
   }
 }
-.social-accounts .particle {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--sz);
-  height: var(--sz);
-  font: bold calc(0.68 * var(--sz))/1 Arial;
-  border-radius: 23%;
-  color: white;
-  text-transform: uppercase;
-  background: #243c46;
+.social-accounts .sc-public {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 8px;
+  color: inherit;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.social-accounts .particle.in {
-  background: #0867b1;
-  text-transform: none;
-}
-.social-accounts .particle.fb {
-  background: #1877f2;
-  text-transform: none;
-  border-radius: 50%;
-}
-.social-accounts .particle.ig {
-  background: linear-gradient(40deg, #fc8f2d, #dc2846, #872db5);
-}
-.social-accounts .particle.tt,
-.social-accounts .particle.x {
-  background: black;
-}
-.social-accounts .particle.bluesky {
-  background: #1866cb;
-}
-.social-accounts .particle.mastodon {
-  background: #5747c4;
-}
-.social-accounts .particle.youtube,
-.social-accounts .particle.pinterest {
-  background: #c6212d;
-}
-.social-accounts .particle.whatsapp {
-  background: #08844c;
+.social-accounts .sc-public:focus-visible {
+  outline: 2px solid #976d28;
+  outline-offset: 3px;
 }

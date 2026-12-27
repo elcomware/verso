@@ -243,9 +243,9 @@ export function Landing({
               </div>
               <div className="scheduled">
                 <CircleCheck color="#19845c" size={16} /> Scheduled <span />
-                <Network id="ig" size={17} />
-                <Network id="fb" size={17} />
-                <Network id="in" size={17} />
+                <Network id="instagram" size={19} />
+                <Network id="facebook" size={19} />
+                <Network id="linkedin" size={19} />
               </div>
             </div>
           </div>

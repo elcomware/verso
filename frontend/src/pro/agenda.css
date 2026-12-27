@@ -521,11 +521,6 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.ss .agenda .particle:not(.ig, .in, .tt, .fb) {
-  background: #345582;
-  color: #fff;
-  text-transform: uppercase;
-}
 @container ag (max-width:1215px) {
   .ag-layout {
     gap: 20px;
@@ -712,7 +707,7 @@
   .ag-day i,
   .ag-day small { display: none; }
   .ag-day span:last-child { max-width: 100%; overflow: hidden; }
-  .ss .agenda .ag-day .particle { --sz: 13px !important; }
+  .ss .agenda .ag-day .particle:not([data-network='facebook']) { --sz: 13px !important; }
   .ag-section { font-size: 12px; gap: 6px; }
   .ag-section strong { font-size: 16px; }
   .ag-foot { flex-wrap: wrap; gap: 6px; padding-top: 8px; margin-top: 18px; }

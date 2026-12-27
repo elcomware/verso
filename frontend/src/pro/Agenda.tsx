@@ -2,6 +2,7 @@ import { StyledCaption } from '../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
+  CircleUserRound,
   Bookmark,
   CalendarCheck,
   CalendarDays,
@@ -85,12 +86,6 @@ type Job = {
   confirmedAt?: string
   example?: string
   format?: string
-}
-const channelCodes: Record<string, string> = {
-  instagram: 'ig',
-  linkedin: 'in',
-  tiktok: 'tt',
-  facebook: 'fb',
 }
 const names: Record<string, string> = {
   instagram: 'Instagram',
@@ -350,11 +345,9 @@ function Post({ row, workspace }: { row: Job; workspace: string }) {
   return (
     <div className="ag-post">
       <div className="ag-user">
-        <span>
-          {row.example === 'coast' || row.example === 'film' ? 'ORA' : account.slice(0, 2).toUpperCase()}
-        </span>
+        <span aria-hidden><CircleUserRound size={20} /></span>
         <strong>{account}</strong>
-        <Network id={channelCodes[row.channel] || row.channel} size={20} />
+        <Network id={row.channel} member={!!row.target} handle={row.target?.handle} size={20} />
       </div>
       <div className="ag-frame">
         <JobImage row={row} page={page} />
@@ -702,7 +695,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
           {!icons.length ? (
             <Minus size={14} />
           ) : (
-            icons.slice(0, 2).map((c) => <Network key={c} id={channelCodes[c] || c} size={16} />)
+            icons.slice(0, 2).map((c) => <Network key={c} id={c} member={jobs.some(j => j.channel === c && !!j.target)} />)
           )}
           {icons.length > 2 && <small>+{icons.length - 2}</small>}
         </span>
@@ -747,7 +740,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
                   className="ag-channel"
                   title={[names[r.channel], r.target?.handle || r.account].filter(Boolean).join(' · ')}
                 >
-                  <Network id={channelCodes[r.channel] || r.channel} />
+                  <Network id={r.channel} member={!!r.target} handle={r.target?.handle} />
                   <span>{r.target?.handle || r.account || names[r.channel] || r.channel}</span>
                 </span>
                 <Badge row={r} />
@@ -1068,7 +1061,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
           {channels.length ? (
             channels.map((c) => (
               <div className="srow" key={c.id}>
-                <Network id={channelCodes[c.id] || c.id} />
+                <Network id={c.id} decorative />
                 <b>{c.name}</b>
                 <span className="spacer" />
                 <small>
@@ -1120,7 +1113,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
           ) : (
             <>
               <div className="ag-summary">
-                <Network id={channelCodes[active.channel] || active.channel} />
+                <Network id={active.channel} member={!!active.target} handle={active.target?.handle} decorative />
                 <div>
                   <strong>
                     {names[active.channel] || active.channel}

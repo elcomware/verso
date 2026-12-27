@@ -27,6 +27,20 @@ try {
   await page.getByTitle('Project options').click()
   await click('Schedule post')
   await click('Connected accounts', planner)
+  const tiles = accounts.locator('.sc-network .provider-mark')
+  await tiles.first().waitFor()
+  assert.equal(await tiles.count(), (await get('channels')).length)
+  assert.ok(await tiles.evaluateAll((els) => els.every(el =>
+    !el.textContent.trim() && el.querySelector('svg,img') && el.offsetWidth >= 19
+  )), 'Every service has a visible graphic, never initials')
+  for (const id of ['instagram', 'facebook', 'threads', 'mastodon']) {
+    const mark = accounts.locator('.sc-network [data-network="' + id + '"] img')
+    assert.ok(await mark.evaluate(async el => {
+      await el.decode()
+      return el.src.startsWith('data:image/') && el.naturalWidth > 0
+    }), id + ' must use the bundled artwork, including offline')
+  }
+  assert.equal(await accounts.locator('.sc-network [data-network="linkedin"] img').count(), 0)
   for (const index of [1, 2]) {
     await click('Add profile', accounts)
     await accounts.getByLabel('Display name').fill('Atelier ' + index)
@@ -37,12 +51,19 @@ try {
       .nth(index - 1)
       .waitFor()
   }
+  const firstLink = accounts.getByRole('link', { name: 'Open profile for @atelier1' })
+  assert.equal(await firstLink.getAttribute('href'), 'https://www.linkedin.com/company/atelier1/')
+  assert.equal(await firstLink.getAttribute('rel'), 'noopener noreferrer')
+  assert.equal(await accounts.locator('.sc-network [data-network="linkedin"] img').count(), 1)
+  await firstLink.locator('img').evaluate(el => el.decode())
   await screenshot('profiles')
   await page.setViewportSize({ width: 360, height: 806 })
   await fits(accounts)
   await fits(accounts.locator('.sc-info'))
   await screenshot('profiles-phone')
   await click('Close accounts', accounts)
+  await fits(planner.locator('.ep-channels'))
+  assert.equal(await planner.locator('.ep-channels .provider-mark').count(), (await get('channels')).length)
   await page.setViewportSize(desktop)
   for (const index of [1, 2]) {
     await planner

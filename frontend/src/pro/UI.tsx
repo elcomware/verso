@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { ProviderMark } from './ProviderMark'
+export { ProviderMark as Network } from './ProviderMark'
 import { X } from 'lucide-react'
 export function Mark({ size = 31 }: { size?: number }) {
   return (
@@ -8,9 +8,6 @@ export function Mark({ size = 31 }: { size?: number }) {
       Social Studio
     </span>
   )
-}
-export function Network({ id, size = 19 }: { id: string; size?: number }) {
-  return <ProviderMark id={id} size={size} />
 }
 export function Dialog({
   title,

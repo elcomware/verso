@@ -1,5 +1,80 @@
 # EW-041 · Browser measurements
 
+## Sivora · 27 December 2026
+
+The first Sivora ZIP (afe241de) and the R3 publishing build (be090106) ran on the same shared Linux x86-64 host. Chromium 158.0.8127.0 used software rendering, 1440 × 950 at 1× and a touch-emulated 360 × 806 at 2×. This is a browser benchmark. Running two layouts on a Linux server does not measure a physical phone.
+
+### Ten visits to the same saved design
+
+Open a five-page Coastal Forms project, go to Projects, return to Home and repeat. The initial visit and nine reopens use the same saved ID. Sample after each transition and again ten seconds after the final Home visit. Do not force garbage collection or restart the browser between visits.
+
+| Whole browser RSS | Laptop layout | Phone layout |
+| --- | ---: | ---: |
+| First ZIP, largest sample | 956.5 MB | 668.7 MB |
+| First ZIP, ten seconds later | 716.6 MB | 652.9 MB |
+| R2 after preview changes, largest sample | 632.8 MB | 587.1 MB |
+| R2 ten seconds later | 576.5 MB | 540.5 MB |
+| R3 with social previews, largest sample | 616.3 MB | 580.7 MB |
+| R3 ten seconds later | 572.9 MB | 538.4 MB |
+
+These are sampled peaks for individual runs. Total RSS counts some shared memory more than once. The R3 settled private-memory readings were 234.8 MB and 202.3 MB. Each Home visit had four canvases and each editor visit had six. The new check keeps a reference across unmount and verifies that the detached artboard and Home canvases have released their bitmap storage. Counts alone do not detect retained pixels.
+
+The current saved revision supplies a cover only when workspace, read permission, project identity, name, revision and save time match. Projects retains just the visible first pages and cancels unfinished reads. The preview test counted zero redundant full reads for a clean matching cover. A changed revision forced another request, opening still required a fresh read, and a denied read kept the editor closed.
+
+### R3 after integrating the publishing previews
+
+The Home runs overlapped other local tasks. The editor runs used the same build and overlapped parts of packaging. Results include both slow passes and faster ones.
+
+| Check | Laptop layout | Phone layout |
+| --- | ---: | ---: |
+| Home p95 over 20 starts | 479.7 ms | 515.7 ms |
+| Whole browser RSS at 60 seconds | 407 MB | 390.8 MB |
+| Empty browser RSS at 60 seconds | 308.7 MB | 307.5 MB |
+| Total proportional set size | 150.9 MB | 137.6 MB |
+| Private memory | 90.9 MB | 84 MB |
+| Edit p95 over 100 changes | 33.4 ms | 31.8 ms |
+| Drag median across ten runs | 60.0 fps | 53.1 fps |
+| Slowest drag | 51.1 fps | 36.3 fps |
+| At or above 50 fps | 10 of 10 | 8 of 10 |
+| Verified PNG | 218.3 ms | 205.8 ms |
+| Verified ten-page PDF | 529.3 ms | 550.2 ms |
+
+### Original Sivora build measurements
+
+| Check | Laptop layout | Phone layout |
+| --- | ---: | ---: |
+| Home p95, 20 starts | 891.0 ms | 1,029.6 ms |
+| Whole browser RSS at 60 s | 407.9 MB | 391.6 MB |
+| Empty browser at 60 s | 309.3 MB | 306.6 MB |
+| Renderer RSS | 169.0 MB | 161.0 MB |
+| Total proportional set size | 128.7 MB | 117.5 MB |
+| Private memory | 87.4 MB | 80.7 MB |
+| Edit p95 over 100 changes | 31.6 ms | 23.4 ms |
+| Median of ten drags | 60.0 fps | 53.1 fps |
+| Slowest drag | 37.3 fps | 40.6 fps |
+| Runs at or above 50 fps | 9 of 10 | 8 of 10 |
+| Verified PNG | 220.7 ms | 263.5 ms |
+| Verified ten-page PDF | 816.4 ms | 602.7 ms |
+| 30 s H.264 and Opus export | 14.189 s | 10.090 s |
+
+In the earlier owner package below, memory at 60 seconds was 420.1 MB and 407.3 MB. Drag checks use the same ten-page design and include a pixel comparison of a PNG plus a ten-page PDF check. The video exercise decoded all 900 frames. The maximum measured voice and caption offset was 0.1 ms. Other local tests ran at the same time as some measurements.
+
+On the separate Wails desktop, the first Sivora ZIP ran on a 1380 × 900 virtual X11 desktop. At 60 seconds the three processes for Home totalled 424.6 MB RSS, 293.3 MB proportional and 228.4 MB private. Another run measured 491.0 MB summed RSS on Coastal Forms and 476.3 MB after returning to Home for 60 seconds. The desktop runtime and Chromium have different process models.
+
+### Reproduction
+
+After building the server and frontend, use disposable profiles and a new results directory. Save logs separately when repeating a run. The benchmark variant deliberately stays out of the default integration suite because each Home control requires two one-minute idle periods.
+
+```sh
+export STUDIO_RESULTS="$(mktemp -d)"
+for layout in laptop phone
+do
+  STUDIO_BENCH_LAYOUT="$layout" bash packaging/acceptance.sh performance-reopen performance-home performance performance-video
+done
+```
+
+**EW-041 remains in Review.** Retain the original 250 MB process-tree and 50 fps minimum criteria. The empty browser alone exceeds the RSS target. Repeat measurements on dedicated hardware with native graphics, actual touch and pointer input before drawing conclusions about device performance.
+
 ## Linux owner package · 27 December 2026
 
 [Application revision 60f0410](alpha12-linux-verification.md) ran on the same shared x64 host, Chromium 158.0.8127.0 with GPU and accelerated video encoding disabled. These are browser processes at 1440 × 950 and 360 × 806, with scale factors 1 and 2. The phone layout uses touch emulation. Startup and idle samples overlapped other local verification. The final editor benchmarks ran sequentially after the focused regression sweep.

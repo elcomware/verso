@@ -1,6 +1,6 @@
 # Social Studio
 
-**Private development after 1.0.0-alpha.10** · The previous test builds predate these changes. New distributions are on hold.
+**1.0.0-alpha.11 testing** · [Linux and Android verification](docs/alpha11-verification.md). Keep live services and public release off.
 
 All nine modules are enabled for private testing. Review [features.json](features.json) and [how to build a specific edition](docs/release-features.md). Installed builds support Google or guest access without a Studio server when configured. [Test Google and Drive locally](docs/google-account.md) before hosting.
 
@@ -14,7 +14,7 @@ Choose **Settings → Preferences** for System, Light or Dark and [workspace wat
 
 ## Try it locally
 
-The previous alpha.10 checkpoint included a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.10 verification](docs/alpha10-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.
+For the Linux ZIP, extract it and run `./start-test` from the Social-Studio folder to isolate test drafts. The Android APK is for **first installations only**. Keep alpha.10 and its local data on existing phones. Review the [current instructions and hashes](docs/alpha11-verification.md) and [verified stories](docs/scrum-audit.md).
 
 Choose **Platform and size** above the canvas or video preview. Pick a network, check the preview and apply it to the design. The selected platform is saved even when two networks share the same size. The same choices are available under Templates and Prepare for in guided creation. Planner handles connected accounts separately.
 

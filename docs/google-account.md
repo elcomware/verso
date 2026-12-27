@@ -13,13 +13,14 @@ For private testing, enable `google` and optionally `drive` in [features.json](.
 
 ## Google project for private testing
 
-On 27 December 2026 the [Social Studio project](https://console.cloud.google.com/auth/clients?project=elcomware-social-studio) was in External Testing with three test users, Drive API enabled and these five registrations. The identity scopes are `openid` and `userinfo.email`. Only the optional Drive step adds `drive.file`. Maintain the tester list in Google Cloud.
+On 27 December 2026 the [Social Studio project](https://console.cloud.google.com/auth/clients?project=elcomware-social-studio) was in External Testing with three test users, Drive API enabled and these six registrations. The identity scopes are `openid` and `userinfo.email`. Only the optional Drive step adds `drive.file`. Maintain the tester list in Google Cloud.
 
 | Client | Purpose |
 | --- | --- |
 | Social Studio Desktop | Linux, Windows and macOS |
 | Social Studio iOS | Bundle ID `com.elcomware.socialstudio` |
 | Social Studio Android Private Alpha | Package `com.elcomware.socialstudio` with the private alpha.9 and alpha.10 signing certificate. Register any different release or Play signing certificate separately. |
+| Social Studio Android Alpha 11 Test | First installations of `com.elcomware.socialstudio` signed with SHA-1 `70:93:98:0B:72:53:09:C4:B3:D0:14:1D:E3:BE:0D:A5:30:C2:7D:DD`. Retain the earlier registration. |
 | Social Studio Android Sign-In Audience | Web client ID for the Android account chooser |
 | Social Studio Web Local Testing | Local browser trial with the exact callback below |
 

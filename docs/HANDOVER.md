@@ -1,4 +1,4 @@
-# Continuation guide · private source after 1.0.0-alpha.10
+# Continuation guide · 1.0.0-alpha.11 testing
 
 Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
@@ -11,7 +11,9 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 
 ## Latest private engineering checkpoint · 27 December 2026
 
-**All nine modules remain enabled for testing.** Keep `features.json` under developer control and keep local secrets outside Git. Leave public deployment, real social and CMS posting, live payments and the distribution of new testing packages on hold. AI uses local compute or the creator's own provider access. No release version changed.
+**The owner requested an alpha.11 testing exception.** See the [package hashes, signing limits, startup and checks](alpha11-verification.md) from source `73edce4b`. Keep all nine modules enabled. Preserve developer-only selection, local storage, user-funded AI and the hold on live payments, real posting, public hosting and production distribution. The earlier package hold below is historical for this round.
+
+**Android** uses the original app ID and a new test certificate for first installs. Preserve all previous installations. No in-place upgrade or parallel installation with alpha.10 is possible using this file. Keep the private signing material outside Git and the test packages. Secure a durable owner-controlled backup before the build environment is retired. The additional Android OAuth registration leaves the old one in place. Drive returned the matching APK digest. Access was owner-only at verification. Before expanding it, confirm the allowed audience for testing the bundled assets. Both Google accounts checked showed developer registration in Play Console. No registration fee was paid.
 
 The [Scrum audit](scrum-audit.md) records **94 of 135 complete**, 20 under review, 13 in the backlog and 8 blocked. The [workbook](Elcomware-Social-Studio-Backlog.xlsx) and Pro report are generated from [backlog.json](backlog.json). Check the current remote main before starting. The GitHub tree at `b5859a29` was recovered and checked against all 801 source paths after a temporary environment was replaced.
 
@@ -131,9 +133,9 @@ The annual channel test crashed in the unfinished permission change when a test 
 
 Continue physical sharing checks and the EW-100, EW-113, EW-115 and UX-11 keyboard workflow. Keep the full acceptance runner and physical tests distinct.
 
-## Current private checkpoint
+## Earlier private checkpoint before the alpha.11 request
 
-**Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
+**Historical distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
 Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 83 passed engineering acceptance, 14 remain in the backlog, 29 require review and 9 are blocked. Keep 10 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 

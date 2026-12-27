@@ -43,3 +43,18 @@ test('disposal prevents late decodes from repopulating a renderer cache', async 
   clear()
   assert.notEqual(load('a'), retry)
 })
+
+test('idle editor drops decodes, fresh hits extend retention, and explicit disposal wins', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { load, clear } = imageCache(async () => image(), 10000, 16, 15000)
+  const first = await load('photo')
+  t.mock.timers.tick(14000)
+  assert.equal(await load('photo'),first)
+  t.mock.timers.tick(14000)
+  assert.equal(await load('photo'),first)
+  t.mock.timers.tick(15000)
+  const second = await load('photo')
+  assert.notEqual(second,first)
+  clear()
+  assert.notEqual(await load('photo'),second)
+})

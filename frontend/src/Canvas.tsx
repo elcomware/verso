@@ -1,4 +1,4 @@
-import { FontPicker } from './fonts/FontPicker'
+import { FontPicker, useLocalFaces } from './fonts/FontPicker'
 import React, { useEffect, useState, useRef, useLayoutEffect } from 'react'
 import {
   Bold,
@@ -85,7 +85,8 @@ type Grab = {
 type MarkKey = 'bold' | 'italic' | 'underline'
 
 export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board }: Args) {
-  const [, refresh] = useState(0)
+  const [fontRevision, refresh] = useState(0)
+  const localFaces = useLocalFaces()
   const [selection, pick] = useState(''),
     [selectedFolder, targetFolder] = useState<string>(),
     [single, isolate] = useState(false),
@@ -127,7 +128,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   useEffect(() => {
     void fonts.then(() => refresh((n) => n + 1)).catch(() => {})
   }, [])
-  const scene = compose(p, format, lang),
+  // Selection, rulers and panel state do not affect glyph metrics. A font
+  // becoming available does, even if the document itself never changed.
+  const scene = React.useMemo(() => compose(p, format, lang), [p, format, lang, localFaces, fontRevision]),
     { w, h } = scene
   const item = scene.items.find((it) => it.l.id === selection),
     l = item?.l
@@ -1086,6 +1089,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     ) : null
   return {
     preview,
+    preparedScene: fontRevision ? scene : undefined,
     restoreFrame,
     selection,
     fr,

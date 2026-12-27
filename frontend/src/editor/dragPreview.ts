@@ -1,4 +1,5 @@
 import { beginPreview } from './gestureSave'
+import { copyPixels, type Damage } from './frameBuffer'
 import type { Layer } from '../layers'
 import { stack } from '../layers'
 import type { Format, Locale, Page } from '../model'
@@ -7,6 +8,22 @@ import { load, paint } from '../render'
 import { compose, drawScene, type Scene } from '../scene'
 import { grips } from '../geometry'
 import { layerGroup } from '../layerGroupGeometry'
+
+// Restore just the previous shape from the unmodified underlay. Include
+// antialiasing at both edges and clamp to pixel coordinates, even if the
+// shape is rotated or extends beyond the document.
+function bounds(scene: Scene, canvas: HTMLCanvasElement): Damage {
+  const { x, y, w, h, l } = scene.items[0]
+  const angle = (l.angle ?? 0) * Math.PI / 180
+  const cos = Math.abs(Math.cos(angle)), sin = Math.abs(Math.sin(angle))
+  const rx = (w * cos + h * sin) / 2, ry = (h * cos + w * sin) / 2
+  const sx = canvas.width / scene.w, sy = canvas.height / scene.h
+  const left = Math.max(0, Math.floor((x + w / 2 - rx) * sx) - 2)
+  const top = Math.max(0, Math.floor((y + h / 2 - ry) * sy) - 2)
+  const right = Math.min(canvas.width, Math.ceil((x + w / 2 + rx) * sx) + 2)
+  const bottom = Math.min(canvas.height, Math.ceil((y + h / 2 + ry) * sy) + 2)
+  return { x: left, y: top, w: right - left, h: bottom - top }
+}
 
 // A gesture has one display-sized back buffer. Keep the source pixels and
 // document history untouched until release. Never queue up decodes on fast input.
@@ -24,6 +41,7 @@ export function dragPreview(
   const top = initial.items.at(-1)?.l
   const vector = !folder && top?.id===selected && !top.field && ['box','line','ellipse'].includes(top.kind)
   let baseReady = false
+  let previous: Damage | undefined
   const originalBounds = new Map(initial.items.map(item=>[item.l.id,item]))
   const nodes = new Map(Array.from(surface.querySelectorAll<HTMLElement>('.hit[data-layer]'), el => [el.dataset.layer,el]))
   const handles = surface.querySelector<HTMLElement>('.grip-frame')
@@ -80,15 +98,14 @@ export function dragPreview(
       if (closed) return
       // Swap pixels and hit frames in the same turn. Text reflow, rotated
       // outlines, photo crops and paint order follow the real scene renderer.
-      canvas.width = buffer.width
-      if (canvas.height !== buffer.height) canvas.height = buffer.height
-      const ctx = canvas.getContext('2d')!
-      ctx.drawImage(buffer, 0, 0)
+      const ctx = copyPixels(canvas, buffer, previous)
       if (vector) {
         ctx.save()
-        ctx.scale(canvas.width/scene.w,canvas.height/scene.h)
-        await drawScene(ctx,scene,sample,null,load,'')
-        ctx.restore()
+        try {
+          ctx.scale(canvas.width/scene.w,canvas.height/scene.h)
+          await drawScene(ctx,scene,sample,null,load,'')
+          previous = bounds(scene, canvas)
+        } finally { ctx.restore() }
       }
       if (!closed) overlay(scene)
     } catch {

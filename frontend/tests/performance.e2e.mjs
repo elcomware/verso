@@ -35,22 +35,24 @@ async function edits(page) {
   const delays = []
   for (let i = 1; i <= 100; i++) {
     await page.keyboard.press('Control+a')
-    // Each paint resets the canvas width. Wait for this mutation and two
-    // animation frames after beforeinput so a redraw has had time to appear.
+    // Observe the actual stage blit and two animation frames after beforeinput.
+    // Stable-size frames deliberately leave the canvas dimensions unchanged.
     await editor.evaluate((el) => {
       const canvas = document.querySelector('.pe-board canvas')
       window.inputDelay = new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(Error('No canvas update after input')), 10000)
         el.addEventListener('beforeinput', () => {
           const start = performance.now()
-          const watcher = new MutationObserver(() => {
-            watcher.disconnect()
+          const context = canvas.getContext('2d')
+          const copy = context.drawImage
+          context.drawImage = function(...args) {
+            copy.apply(this, args)
+            delete context.drawImage
             requestAnimationFrame(() => requestAnimationFrame(() => {
               clearTimeout(timeout)
               resolve(performance.now() - start)
             }))
-          })
-          watcher.observe(canvas, { attributeFilter: ['width'] })
+          }
         }, { once: true })
       })
     })
@@ -80,11 +82,17 @@ async function drag(page, direction) {
   }
   await waitFrames(page)
   await page.evaluate(() => {
+    // Record only successful copies on the visible stage, including the
+    // reduced rectangle during top-layer moves. Ignore scratch canvases.
+    const context = document.querySelector('.pe-board canvas').getContext('2d')
+    const copy = context.drawImage
     const stamps = new Set()
-    const observer = new MutationObserver(() => requestAnimationFrame((t) => stamps.add(t)))
-    observer.observe(document.querySelector('.pe-board canvas'), { attributeFilter: ['width'] })
+    context.drawImage = function(...args) {
+      copy.apply(this, args)
+      requestAnimationFrame(t => stamps.add(t))
+    }
     window.finishDrag = () => {
-      observer.disconnect()
+      delete context.drawImage
       return Array.from(stamps)
     }
   })
@@ -114,7 +122,7 @@ await measure(async (page, browser) => {
   await page.goto(url + '/#settings')
   await activate(button('Preferences'))
   await activate(button('Edit watermarks'))
-  const mark = page.getByLabel('Show Social Studio', { exact: true })
+  const mark = page.getByLabel('Show Sivora', { exact: true })
   assert.ok(await mark.isEnabled(), 'The benchmark needs an optional watermark in the local preview')
   await mark.uncheck()
   await activate(button('Save watermarks'))

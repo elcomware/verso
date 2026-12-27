@@ -7,15 +7,22 @@ async function decode(src: string) {
 
 // Count the source (often an inline data URL) and estimated RGBA bytes. Only
 // settled images are retained. Concurrent paints share an in-progress decode.
-export function imageCache(decodeImage = decode, budget = 24 * 1024 * 1024, limit = 16) {
+export function imageCache(decodeImage = decode, budget = 24 * 1024 * 1024, limit = 16, idleMs = 0) {
   const pending = new Map<string, Promise<HTMLImageElement>>()
   const ready = new Map<string, { image: Promise<HTMLImageElement>; bytes: number }>()
   let retained = 0
+  let idle: ReturnType<typeof setTimeout> | undefined
+  function keepWarm() {
+    if (idleMs <= 0) return
+    clearTimeout(idle)
+    idle = setTimeout(clear, idleMs)
+  }
   function load(src: string): Promise<HTMLImageElement> {
     const hit = ready.get(src)
     if (hit) {
       ready.delete(src)
       ready.set(src, hit)
+      keepWarm()
       return hit.image
     }
     const decoding = pending.get(src)
@@ -33,6 +40,7 @@ export function imageCache(decodeImage = decode, budget = 24 * 1024 * 1024, limi
         }
         ready.set(src, { image, bytes })
         retained += bytes
+        keepWarm()
       }
       return element
     }, (error) => {
@@ -43,6 +51,7 @@ export function imageCache(decodeImage = decode, budget = 24 * 1024 * 1024, limi
     return image
   }
   function clear() {
+    clearTimeout(idle)
     ready.clear()
     pending.clear()
     retained = 0

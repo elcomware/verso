@@ -5,10 +5,19 @@ import { mix } from './brand'
 import { artwork } from './art'
 import { treatment } from './artwork'
 import { protectCopy } from './artGuard'
-import { compose, drawScene } from './scene'
+import { compose, drawScene, releasePhotoScratch } from './scene'
 import { type Format, type Page, type Locale, formatInfo, accents } from './model'
 type Ctx = CanvasRenderingContext2D
-export const { load } = imageCache()
+// Short bursts of edits share decodes. Idle or background windows release
+// their references independently of the separately managed video renderer.
+const images = imageCache(undefined, 24 * 1024 * 1024, 16, 15_000)
+export const { load } = images
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    images.clear()
+    releasePhotoScratch()
+  }
+})
 
 // The library can show starter cards without loading the entire artwork
 // font catalogue. Keep one shared readiness promise from the first paint.
@@ -322,9 +331,13 @@ export async function paint(
   ])
   const w = 1080,
     h = (height * w) / width
-  canvas.width = Math.round(width * scale)
-  canvas.height = Math.round(height * scale)
+  const pw = Math.round(width * scale), ph = Math.round(height * scale)
   const c = canvas.getContext('2d')!
+  if (canvas.width !== pw || canvas.height !== ph) {
+    if (canvas.width !== pw) canvas.width = pw
+    if (canvas.height !== ph) canvas.height = ph
+  } else if (typeof c.reset === 'function') c.reset()
+  else canvas.width = pw // Older WebKit also needs a fresh transform and clip.
   c.scale(canvas.width / w, canvas.height / h)
   const options = treatment(p, format)
   if (!pic) pattern(c, p, w, h, t, format)
@@ -368,7 +381,11 @@ export async function photo(file: File, logo = false, max = 2400) {
     cv.width = Math.max(1, image.width * f)
     cv.height = Math.max(1, image.height * f)
     cv.getContext('2d')!.drawImage(image, 0, 0, cv.width, cv.height)
-    return logo ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.89)
+    try {
+      return logo ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.89)
+    } finally {
+      cv.width = 0
+    }
   } finally {
     URL.revokeObjectURL(src)
   }

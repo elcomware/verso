@@ -339,7 +339,13 @@ export async function drawScene(
 // The scratch surface contains only this photo, so destination-in never
 // changes previous layers. Size it for the actual preview or export, not the
 // untrimmed source. Rendering is synchronous between acquiring and drawing it.
-let scratch: HTMLCanvasElement
+let scratch: HTMLCanvasElement | undefined
+let idle: ReturnType<typeof setTimeout> | undefined
+export function releasePhotoScratch() {
+  clearTimeout(idle)
+  if (scratch) scratch.width = 0
+  scratch = undefined
+}
 function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   const { l, w, h } = it
   const frame = photoFrame(it)
@@ -415,4 +421,8 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   c.resetTransform()
   c.drawImage(scratch, x, y)
   c.restore()
+  // Reuse while cropping, feathering or rendering a sequence. Do not pin
+  // the last 4096 × 4096 mask (up to 64 MiB) for the rest of the session.
+  clearTimeout(idle)
+  idle = setTimeout(releasePhotoScratch, 1200)
 }

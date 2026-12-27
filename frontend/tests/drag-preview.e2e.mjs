@@ -11,7 +11,7 @@ page.setDefaultTimeout(5500)
 const errors = []
 page.on('pageerror', e=>errors.push(e.message))
 const project = createProject()
-const rect = {id:'moving',kind:'box',x:.14,y:.26,w:.16,h:.10,ink:'#9c4d2d'}
+const rect = {id:'moving',kind:'box',x:.14,y:.26,w:.16,h:.10,angle:31,ink:'#9c4d2d'}
 project.pages = [{ ...blankPage(), layers:[rect] }]
 const layer = page.locator('.pe-board [data-layer="moving"]')
 const canvas = page.locator('.pe-board canvas').first()
@@ -33,7 +33,7 @@ try {
   await full()
   const original=await layer.boundingBox()
   const x=original.x+original.width/2, y=original.y+original.height/2
-  const dx=original.width*2
+  const dx=(await canvas.boundingBox()).width*.32 // Axis-aligned displacement despite rotation.
   assert.equal(await painted(.22),true)
   for(const action of ['Escape','pointercancel','lostpointercapture','blur','commit']) {
     await page.mouse.move(x,y)
@@ -44,7 +44,38 @@ try {
     assert.ok(Math.abs((await layer.boundingBox()).x-original.x-dx)<1.5)
     assert.equal(await painted(.22),false)
     assert.equal(await painted(.54),true)
-    if (action==='Escape') await page.keyboard.press(action)
+    if (action==='Escape') {
+      await canvas.evaluate(el=>{
+        const baseline = el.toDataURL()
+        const ctx = el.getContext('2d')
+        const copy = ctx.drawImage
+        const fractions = []
+        let resets = 0
+        const changes = new MutationObserver(list => { resets += list.length })
+        changes.observe(el,{attributeFilter:['width','height']})
+        ctx.drawImage = function(...args) {
+          copy.apply(this,args)
+          fractions.push(args.length===9 ? args[3]*args[4]/(el.width*el.height) : 1)
+        }
+        window.finishProbe = () => {
+          changes.disconnect()
+          delete ctx.drawImage
+          return {resets,fractions,same:el.toDataURL()===baseline}
+        }
+      })
+      // A rotated rectangle needs its corners restored, even at fractional scale.
+      await page.mouse.move(x+dx*.45,y+10,{steps:5})
+      await frames()
+      assert.equal(await painted(.54),false)
+      await page.mouse.move(x+dx,y,{steps:5})
+      await frames()
+      const {resets,fractions,same}=await page.evaluate(()=>window.finishProbe())
+      assert.equal(resets,0,'A drag resized the same backing store')
+      assert.equal(same,true,'Restoring the rotated layer left stale pixels')
+      assert.ok(fractions.length>=2 && fractions.every(f=>f>0 && f<.1),'Expected small dirty rectangles')
+      console.log('Stage copies',fractions.length,'peak area',Math.max(...fractions).toFixed(3))
+      await page.keyboard.press(action)
+    }
     else if (action==='blur') await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
     else if (action!=='commit') await layer.dispatchEvent(action,{pointerId:1,isPrimary:true})
     await page.mouse.up()

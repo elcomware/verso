@@ -33,7 +33,7 @@ Dans **Projets**, ouvrez les options d’une création enregistrée et choisisse
 
 Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lomé. Exportez le document. Prévoyez deux rappels hebdomadaires pour chacun des deux profils fictifs. Gardez les réseaux sociaux fermés. La connexion aux réseaux et la publication réelle restent à vérifier.
 
-1. Ouvrez **Home → Infographic**. Dans **Heading**, saisissez *Portes ouvertes à Lomé*. Choisissez **Paste list**, collez ces quatre lignes puis **Use lines**.
+1. Depuis **Home**, choisissez **Infographic → Build from text**. Gardez **Steps** sélectionné. Dans **Heading**, saisissez *Portes ouvertes à Lomé*. Choisissez **Paste list**, collez ces quatre lignes puis **Use lines**.
 
    ```text
    Réservez votre place | Entrée gratuite
@@ -43,10 +43,10 @@ Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lom�
    ```
 
 2. Sélectionnez une photo dans **Choose cover photo**. Choisissez **Create 5 pages → Open in editor**, puis **Language → Français** et **Save project**. Rouvrez le projet dans **Projects**. Vérifiez les accents, l’ordre, les horaires et le contraste. Choisissez **Export → PDF document → Save PDF**. Examinez les cinq pages.
-3. Sélectionnez la couverture. Ouvrez **Project options → Schedule post**. Seule l’image de cette page sera jointe. Dans **Comptes associés → LinkedIn → Ajouter un profil**, enregistrez deux profils **Organisation**, *Sivora* avec `@studio_demo` et *Partenaire* avec `@partner_demo`. Ces repères manuels ne donnent aucun accès au réseau. Fermez les comptes.
+3. Sélectionnez la couverture. Ouvrez **Project options → Schedule post**. Seule l’image de cette page sera jointe. Dans **Comptes associés → LinkedIn → Ajouter un profil**, enregistrez deux profils **Organisation**, *Sivora* avec `@studio_demo` et *Partenaire* avec `@partner_demo`. Ces repères manuels ne donnent aucun accès au réseau. Choisissez **Fermer les comptes**.
 4. Cochez uniquement le profil manuel Sivora. Décrivez l’image dans **Alt text**. Dans **Légende partagée**, saisissez *Portes ouvertes à Lomé. Samedi à 9 h. Entrée gratuite.* Sélectionnez la première phrase et choisissez **Gras**.
 5. Choisissez **Now → Add to queue**. Dans **Queue**, vérifiez **Image**, **Caption** et **Copier le texte enrichi** à l’échéance. Collez le texte dans une note privée. L’application de destination détermine les styles conservés. Les légendes personnalisées et les envois automatiques utilisent du texte brut. Choisissez **Cancel delivery → Confirm cancellation**. Laissez **I posted this** intact. Cette déclaration personnelle ne fournit aucun reçu du réseau.
-6. Revenez à **Compose**. Cochez les deux profils, vérifiez la légende et choisissez **Schedule**. Réglez le premier envoi au lundi suivant à 9 h, **Africa/Lome**, **Chaque semaine**, intervalle **1**, **2** publications par compte. Vérifiez les deux dates et les **4 validations individuelles**. Choisissez **Préparer la validation**.
+6. Revenez à **Compose**. Cochez les deux profils. Vérifiez que la première phrase apparaît en gras dans l’aperçu. Dans la zone de saisie, elle reste entourée de doubles astérisques. Choisissez **Schedule**. Réglez le premier envoi au lundi suivant à 9 h, **Africa/Lome**, **Chaque semaine**, intervalle **1**, **2** publications par compte. Vérifiez les deux dates et les **4 validations individuelles**. Choisissez **Préparer la validation**.
 7. Dans **Queue**, choisissez **Examiner le contenu enregistré** pour chaque ligne. Vérifiez le profil, l’heure, le public, l’image et le texte. Le propriétaire saisit son nom, coche la validation manuelle puis choisit **Approuver l’envoi** pour chaque occurrence. Modifier le projet peut suspendre les validations. Sur la première date de chaque série, choisissez **Annuler à partir d’ici → Confirmer la série**.
 
 ## Préparer un article
@@ -57,7 +57,7 @@ Ouvrez **New design → Articles**. Choisissez la langue de rédaction, ajoutez 
 
 Dans **New design → Livres**, choisissez la langue de rédaction. Ouvrez **Nouveau livre** ou un modèle. Saisissez le titre du livre, celui du premier chapitre et un paragraphe. **Ajouter un chapitre** insère un saut de page, un titre et un paragraphe. Utilisez **Rechercher un bloc** pour retrouver un passage et **Propriétés** pour modifier le bloc sélectionné. Choisissez **Enregistrer**. Le brouillon reste accessible sous **Vos livres** dans cet espace.
 
-Choisissez **Aperçu → Exporter le livre ZIP**. Ouvrez **book.html** hors ligne pour lire ou imprimer au format A4. À partir de deux titres principaux, le livre contient un sommaire cliquable. Les photos locales sont intégrées. Les médias en ligne apparaissent sous forme de texte. Pour modifier une copie, choisissez **Livres → Parcourir et importer → Importer un brouillon** et ouvrez **article.json** dans le dossier extrait du ZIP.
+Choisissez **Publier**, puis **Exporter le livre ZIP** dans le panneau de droite. Si le bouton est désactivé, enregistrez d’abord le brouillon. Ouvrez **book.html** hors ligne pour lire ou imprimer au format A4. À partir de deux titres principaux, le livre contient un sommaire cliquable. Les photos locales sont intégrées. Les médias en ligne apparaissent sous forme de texte. Pour modifier une copie, choisissez **Livres → Parcourir et importer → Importer un brouillon** et ouvrez **article.json** dans le dossier extrait du ZIP.
 
 ## Médias et sauvegardes
 

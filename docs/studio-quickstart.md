@@ -33,7 +33,7 @@ In **Projects**, open the options on a saved design and choose **Move to Trash**
 
 Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it for review. Prepare two weekly reminders per manual profile for the fictional workshop and partner. Keep the social networks closed. Real social sign-in and live delivery have not been verified.
 
-1. Open **Home → Infographic**. Set **Heading** to *Open studio in Lomé*. Choose **Paste list**, paste these four lines and choose **Use lines**.
+1. From **Home**, choose **Infographic → Build from text**. Keep **Steps** selected. Set **Heading** to *Open studio in Lomé*. Choose **Paste list**, paste these four lines and choose **Use lines**.
 
    ```text
    Book your place | Free entry
@@ -44,9 +44,9 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
 
 2. Choose a cover in **Choose cover photo**. Select **Create 5 pages → Open in editor → Save project**. Reopen it in **Projects**. Check the accents, order, times and text contrast. Choose **Export → PDF document → Save PDF** and inspect all five pages.
 3. Select the cover. **Project options → Schedule post** attaches just this image. In **Connected accounts → LinkedIn → Add profile**, save two **Organisation** profiles, *Sivora* with `@studio_demo` and *Partner* with `@partner_demo`. These are manual labels. They grant no social access. Never enter a password or key.
-4. Close accounts. Select only the manual Sivora profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
+4. Choose **Close accounts**. Select only the manual Sivora profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
 5. Choose **Now → Add to queue**. In **Queue**, check **Image**, **Caption** and **Copy formatted caption** when due. Paste into a private draft and compare the words. The receiving app controls the styling. Custom captions and automatic delivery use plain text. Choose **Cancel delivery → Confirm cancellation**. **I posted this** records a personal declaration without a provider receipt. Leave it untouched.
-6. Return to **Compose**. Select both saved profiles, check the caption, then **Schedule**. Set next Monday at 09:00, **Africa/Lome**, **Weekly**, interval **1**, **2** posts per account. Verify both dates and **4 individual approvals**. Choose **Prepare for review**.
+6. Return to **Compose**. Select both saved profiles. Check the preview for bold text. The editing box keeps the double asterisks around the first sentence. Choose **Schedule**. Set next Monday at 09:00, **Africa/Lome**, **Weekly**, interval **1**, **2** posts per account. Verify both dates and **4 individual approvals**. Choose **Prepare for review**.
 7. In **Queue**, open **Review saved output** on each row. Verify the account, time, audience, image and words. Enter your name as the test owner, check the manual handoff box and select **Approve delivery** separately for each. Saving source changes can put approvals on hold. Cancel each test series from its earliest date with **Cancel from here → Confirm series cancellation**.
 
 ## Prepare an article
@@ -57,7 +57,7 @@ Open **New design → Articles**. Choose the writing language and add a headline
 
 In **New design → Books**, choose your writing language. Open **New book** or a starter. Fill in the title, first heading and paragraph. **Add chapter** inserts a page break, heading and paragraph. Use **Search blocks** to find a passage and **Properties** to adjust the selected block. Choose **Save draft**. Your book reopens in **Your books** in this workspace.
 
-Choose **Preview → Export book ZIP**. Open **book.html** offline to read or print on A4 paper. Two or more main headings create a linked table of contents. Local photos are embedded. Remote media appears as text. To edit a separate copy, use **Books → Browse & import → Import a draft** and select **article.json** from the extracted ZIP.
+Choose **Publish**, then **Export book ZIP** in the right panel. If export is disabled, choose **Save draft** first. Open **book.html** offline to read or print on A4 paper. Two or more main headings create a linked table of contents. Local photos are embedded. Remote media appears as text. To edit a separate copy, use **Books → Browse & import → Import a draft** and select **article.json** from the extracted ZIP.
 
 ## Media and backups
 

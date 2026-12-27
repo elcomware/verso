@@ -90,7 +90,7 @@ jobs:
       - name: Build server
         run: |
           mkdir -p bin
-          CGO_ENABLED=0 go build -buildvcs=false -tags server,production -trimpath -ldflags="-s -w" -o bin/social-studio-server .
+          bash packaging/build-server.sh
           tar -C bin -czf social-studio-server-linux-amd64.tar.gz social-studio-server
       - name: Exercise phone touch, local save and PNG export with a simulated Android bridge
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[android-alpha]')

@@ -92,7 +92,7 @@ func openStudio(dataDir string, connected bool, source plans.Source, cloud proje
 		mediaMux := http.NewServeMux()
 		media.Mount(mediaMux)
 		mux.HandleFunc("/api/media/", func(w http.ResponseWriter, r *http.Request) {
-			if source(r.Context())["assets.online"] != 1 {
+			if !strings.HasPrefix(r.URL.Path, "/api/media/generation/") && source(r.Context())["assets.online"] != 1 {
 				http.Error(w, `{"error":"Online media unavailable for this plan."}`, 403)
 				return
 			}

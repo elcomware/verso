@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/elcomware/social-studio/internal/generation"
 	"github.com/elcomware/social-studio/internal/media/core"
 )
 
@@ -64,6 +65,7 @@ func (r *refs) Lookup(id string) (core.Candidate, bool) {
 }
 
 func Mount(mux *http.ServeMux) {
+	generation.Mount(mux)
 	providers := credentials{
 		pexels:    strings.TrimSpace(os.Getenv("STUDIO_PEXELS_API_KEY")),
 		pixabay:   strings.TrimSpace(os.Getenv("STUDIO_PIXABAY_API_KEY")),
@@ -113,6 +115,7 @@ func mount(mux *http.ServeMux, keys credentials, transport http.RoundTripper) {
 			write(w, code, body)
 		})
 	}
+	mountRecordings(client, handle)
 	mux.HandleFunc("GET /api/media/sources", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, map[string]any{"sources": catalog.Sources()})
 	})

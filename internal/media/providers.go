@@ -244,8 +244,11 @@ func normalLicense(s string) string {
 }
 
 func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.Candidate, bool, error) {
+	return searchCommons(ctx, p, q, size, "bitmap")
+}
+func searchCommons(ctx context.Context, p provider, q core.Query, size int, kind string) ([]core.Candidate, bool, error) {
 	args := url.Values{
-		"action": {"query"}, "format": {"json"}, "formatversion": {"2"}, "generator": {"search"}, "gsrsearch": {q.Text + " filetype:bitmap"}, "gsrnamespace": {"6"}, "gsrlimit": {strconv.Itoa(size)}, "gsroffset": {strconv.Itoa((q.Page - 1) * size)},
+		"action": {"query"}, "format": {"json"}, "formatversion": {"2"}, "generator": {"search"}, "gsrsearch": {q.Text + " filetype:" + kind}, "gsrnamespace": {"6"}, "gsrlimit": {strconv.Itoa(size)}, "gsroffset": {strconv.Itoa((q.Page - 1) * size)},
 		"prop": {"imageinfo"}, "iiprop": {"url|size|mime|extmetadata"}, "iiurlwidth": {"330"}, "iiextmetadatafilter": {"Artist|Attribution|Restrictions|LicenseShortName|LicenseUrl"}, "iiextmetadatalanguage": {"en"},
 	}
 	type commonsPage struct {
@@ -258,6 +261,7 @@ func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.
 				ImageInfo     []struct {
 					URL, ThumbURL, Mime string
 					Width, Height       int
+					Size                int64
 					ExtMetadata         map[string]struct{ Value string }
 				}
 			}
@@ -306,7 +310,14 @@ func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.
 			continue
 		}
 		v := page.ImageInfo[0]
-		if v.Mime != "image/jpeg" && v.Mime != "image/png" || !trusted(v.URL, "upload.wikimedia.org") || !trusted(v.ThumbURL, "upload.wikimedia.org", "thumb.wikimedia.org") {
+		if !trusted(v.URL, "upload.wikimedia.org") {
+			continue
+		}
+		if kind == "bitmap" {
+			if v.Mime != "image/jpeg" && v.Mime != "image/png" || !trusted(v.ThumbURL, "upload.wikimedia.org", "thumb.wikimedia.org") {
+				continue
+			}
+		} else if v.Size <= 0 || v.Size > 16<<20 || !allowedRecording(kind, v.Mime) {
 			continue
 		}
 		meta := v.ExtMetadata
@@ -322,7 +333,7 @@ func wikimedia(ctx context.Context, p provider, q core.Query, size int) ([]core.
 			Preview: v.ThumbURL, Original: v.URL,
 		}
 		// Use Commons' own resized image for large originals.
-		if v.Width > 1920 && strings.Contains(c.Preview, "/thumb/") {
+		if kind == "bitmap" && v.Width > 1920 && strings.Contains(c.Preview, "/thumb/") {
 			a, b, ok := strings.Cut(c.Preview, "/330px-")
 			if ok {
 				c.Original = a + "/1920px-" + b

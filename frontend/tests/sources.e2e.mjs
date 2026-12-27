@@ -114,10 +114,11 @@ try {
   await box('Openverse').waitFor()
   assert.ok(await box('All available sources').isChecked())
   for (const s of sources) {
+    if (!s.enabled) {assert.equal(await box(s.name).count(), 0); continue}
     assert.equal(await box(s.name).isEnabled(), s.enabled)
     assert.equal(await box(s.name).isChecked(), s.enabled)
   }
-  assert.equal(await picker.getByText('API key required').count(), 2)
+  assert.equal(await picker.getByText('API key required').count(), 0)
   await query.fill('pottery')
   assert.equal(queries.length, 0, 'No query leaves the app before submitting')
   await click('Search')

@@ -70,8 +70,6 @@ const sources = [
   ['Openverse', 'openverse', 'open source creative commons cc0'],
   ['Wikimedia Commons', 'wikimedia', 'wiki wikipedia commons'],
   ['Art Institute of Chicago', 'artic', 'museum gallery public domain'],
-  ['Pexels', 'pexels', ''],
-  ['Pixabay', 'pixabay', ''],
 ]
 const clean = (s: string) =>
   s
@@ -183,7 +181,7 @@ export default function FindTool({
       title,
       icon: Globe2,
       aliases: 'stock free images photos api online ' + source + ' ' + synonyms,
-      detail: ['pexels', 'pixabay'].includes(source) ? 'API key required' : 'Online',
+      detail: 'Online',
       run: () => image(subject === query.trim() ? '' : subject, source),
     })
   }
@@ -212,7 +210,7 @@ export default function FindTool({
     .map(({ e }) => e)
   if (
     q &&
-    !/^(api|stock|wiki|free photos|free images|openverse|pexels|pixabay|artic|wikimedia)$/.test(q)
+    !/^(api|stock|wiki|free photos|free images|openverse|artic|wikimedia)$/.test(q)
   )
     found.push({
       group: 'Online',

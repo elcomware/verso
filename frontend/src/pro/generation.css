@@ -1,0 +1,149 @@
+.gen {
+  --gen-ink:#202124;
+  --gen-muted:#62686e;
+  --gen-bg:#fff;
+  --gen-sub:#f7f7f5;
+  --gen-border:#dcdedc;
+  --gen-active:#18624f;
+  --gen-tint:#eaf4ef;
+  color:var(--gen-ink);
+  container-type:inline-size;
+  min-width:0;
+  line-height:1.45;
+  font:14px/1.4 Inter,sans-serif;
+  overflow-wrap:anywhere;
+}
+.pm-root .pm-bin>.gen {
+  --gen-ink:var(--ei);
+  --gen-muted:var(--em);
+  --gen-bg:var(--ep);
+  --gen-sub:var(--ef);
+  --gen-border:#52565c;
+  --gen-active:var(--pm-mint);
+  --gen-tint:var(--pm-green);
+  flex:none;
+  padding-bottom:16px;
+}
+.gen .gen-head,.gen .gen-types,.gen .gen-actions,.gen .gen-line,.gen .gen-title,.gen .gen-tools,
+.gen .gen-group,.gen .gen-row {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  min-width:0;
+}
+.gen .gen-head,.gen .gen-title,.gen .gen-line {
+  justify-content:space-between;
+}
+.gen .gen-head{margin:0 0 20px}
+.gen .gen-layout{
+  display:grid;
+  grid-template-columns:minmax(280px,38%) minmax(0,1fr);
+  gap:28px;
+  align-items:start;
+}
+.gen .gen-panel,.gen .gen-controls,.gen .gen-options,.gen .gen-palettes,.gen .gen-empty{
+  display:flex;flex-direction:column;gap:16px;min-width:0;
+}
+.gen .gen-panel{
+  border-radius:13px;background:var(--gen-sub);
+  border:1px solid var(--gen-border);padding:20px;
+}
+.gen .gen-title strong,.gen .gen-title h3,.gen .gen-panel h3{font:700 19px/1.2 DM,sans-serif;color:var(--gen-ink);margin:0}
+.gen .gen-line{border-top:1px solid var(--gen-border);padding-top:15px}
+.gen .gen-line>*{min-width:0}
+.gen .gen-line>small{flex:1 1 128px}
+.gen .gen-actions {justify-content:flex-end}
+.gen .gen-controls label,.gen .gen-panel label,.gen .gen-palettes{display:flex;flex-direction:column;gap:8px;font:700 14px/1.4 DM,sans-serif}
+.gen .gen-row label{flex:1;min-width:72px}
+.gen .gen-controls small,.gen .gen-panel small,.gen .gen-empty small{
+  font:13px/1.45 Inter,sans-serif;color:var(--gen-muted);display:block;white-space:normal;
+}
+.gen.gen button,.gen.gen textarea,.gen.gen select{
+  min-height:41px;
+  height:auto;
+  background:var(--gen-bg);
+  border:1px solid var(--gen-border);
+  border-radius:8px;
+  color:var(--gen-ink);
+  padding:9px 13px;
+  white-space:normal;
+  font:700 14px/1.3 DM,sans-serif;
+  max-width:100%;
+  min-width:0;
+  margin:0;
+  gap:8px;
+}
+.gen.gen select,.gen.gen textarea{
+  width:100%;
+  font:14px/1.55 Inter,sans-serif;
+  outline-offset:1px;
+  resize:vertical;
+}
+.gen.gen button{
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.gen.gen button:disabled{opacity:.54;cursor:not-allowed}
+.gen.gen button[aria-pressed=true],.gen.gen button:hover:enabled{
+  color:var(--gen-active);
+  background:var(--gen-tint);border-color:var(--gen-active);
+}
+.gen.gen button.gen-main{background:var(--gen-ink);color:var(--gen-bg);border-color:var(--gen-ink)}
+.gen.gen button.gen-main:hover:enabled{background:var(--gen-active);color:var(--gen-bg)}
+.gen.gen button svg,.gen .gen-status svg{width:17px;height:17px;flex:none;stroke-width:1.7}
+.gen.gen label.gen-check{display:flex;flex-direction:row;align-items:flex-start;gap:10px;font:14px/1.5 Inter,sans-serif;cursor:pointer}
+.gen.gen.gen .gen-check input[type=checkbox]{width:17px;height:17px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--gen-active)}
+.gen .gen-palettes button{justify-content:flex-start;gap:20px}
+.gen .gen-palettes span{display:flex;flex:1;max-width:180px;height:23px;border-radius:5px;overflow:hidden}
+.gen .gen-palettes i{flex:1}
+.gen .gen-status,.gen .gen-help,.gen .gen-error{
+  color:var(--gen-active);background:var(--gen-tint);border-radius:7px;padding:12px;line-height:1.5;
+}
+.gen .gen-status{display:flex;align-items:center;gap:6px;padding:5px 9px;font:700 13px DM,sans-serif}
+.gen .gen-error {background:#fcece6;color:#912e0e;margin-bottom:16px}
+.gen>.gen-help{margin-bottom:16px}
+.gen .gen-help .gen-actions{margin-top:12px}
+.gen .gen-preview{display:flex;min-width:0;align-items:center;justify-content:center;overflow:hidden;border-radius:8px}
+.gen .gen-preview :is(img,video){display:block;max-height:min(395px,46vh);width:100%;object-fit:contain;background:var(--gen-bg)}
+.gen .gen-preview audio{width:100%;margin:13px 0}
+.gen .gen-empty{text-align:center;align-items:center;justify-content:center;min-height:290px;padding:20px}
+.gen .gen-empty svg{width:38px;height:38px;stroke-width:1.3;color:var(--gen-muted)}
+.gen .gen-history{text-align:left;justify-content:flex-start}
+.gen .gen-group{justify-content:center}
+.gen .gen-thumb,.gen.gen button.gen-thumb{
+  display:flex;align-items:center;justify-content:center;flex:none;padding:3px;
+  height:52px;width:58px;border-radius:7px;overflow:hidden;
+}
+.gen .gen-thumb :is(video,img){width:100%;height:100%;object-fit:cover;border-radius:4px}
+@container (max-width:740px){
+  .gen .gen-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+  .gen .gen-head{margin-bottom:16px}
+  .gen .gen-types,.gen .gen-tools{width:100%}
+  .gen .gen-types button,.gen .gen-tools button{flex:1}
+  .gen .gen-panel{padding:14px}
+  .gen .gen-empty{min-height:115px;padding:0;gap:8px}
+}
+@container (max-width:435px){
+  .gen.gen .gen-types,.gen.gen .gen-tools,.gen .gen-group{gap:5px}
+  .gen.gen button,.gen.gen select,.gen.gen textarea{font-size:13px;padding:8px}
+  .gen .gen-types button svg{display:none}
+  .gen .gen-tools button svg{width:14px;height:14px}
+  .gen .gen-panel{padding:11px}
+  .gen.gen .gen-group button.gen-thumb{flex:1 1 42px;max-width:54px}
+  .gen .gen-empty svg{width:25px;height:25px}
+  .gen .gen-actions button{flex:1 1 auto}
+  .gen.gen .gen-types button{padding-inline:4px}
+  .gen .gen-preview :is(img,video){max-height:265px}
+  .gen .gen-controls,.gen .gen-panel{gap:12px}
+}
+.gen .gen-lookup{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(150px,210px) auto}
+.gen .gen-lookup input{background:var(--gen-bg);color:var(--gen-ink);font:14px/1.5 Inter,sans-serif;border:1px solid var(--gen-border);border-radius:8px;padding:10px 14px;min-width:0}
+.gen .gen-lookup+.gen-line{margin:16px 0 22px}
+.gen .gen-line a{color:var(--gen-active);text-decoration:underline}
+@container(max-width:520px){
+  .gen .gen-lookup{grid-template-columns:1fr auto}
+  .gen .gen-lookup input{grid-column:1/-1}
+}

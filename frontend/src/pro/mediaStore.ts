@@ -5,7 +5,7 @@ import type { Pack } from '../brand'
 export type Asset = {
   id: string
   name: string
-  source: 'Included on device' | 'My uploads' | 'Online stock' | 'Installed pack'
+  source: 'Included on device' | 'My uploads' | 'Online stock' | 'Installed pack' | 'Generated'
   category: string
   src: string
   kind: 'Photo' | 'Background'

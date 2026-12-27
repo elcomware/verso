@@ -97,28 +97,31 @@ export function useMotionAudio(
   function set(value?: Soundtrack) {
     setTracks((prev) => ({ ...prev, [slot]: value }))
   }
-  async function choose(file?: File) {
-    if (busy) return
+  async function choose(file?: File, target: Slot = slot) {
+    if (busy) return false
     const version = ++revision.current
     silence()
     wait(true)
     try {
       const next = file
-        ? await importTrack(project, file, slot)
-        : await discardTrack(project, slot).then(() => undefined)
+        ? await importTrack(project, file, target)
+        : await discardTrack(project, target).then(() => undefined)
       if (version === revision.current) {
-        set(next)
-        problem((prev) => ({ ...prev, [slot]: '' }))
+        setTracks(prev=>({...prev,[target]:next}))
+        if(target!==slot)selectSlot(target)
+        problem((prev) => ({ ...prev, [target]: '' }))
+        return true
       }
     } catch (e) {
       if (version === revision.current) {
         // An invalid replacement cannot change the stored file or stop its export.
-        if (file && sound) notify(e instanceof Error ? e.message : 'Could not load this track.')
-        else warn(e, slot)
+        if (file && tracks[target]) notify(e instanceof Error ? e.message : 'Could not load this track.')
+        else warn(e, target)
       }
     } finally {
       if (version === revision.current) wait(false)
     }
+    return false
   }
   function mix(change: Partial<Mix>) {
     if (!sound || busy) return

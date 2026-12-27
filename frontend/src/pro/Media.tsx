@@ -27,6 +27,11 @@ import { blankPage, createProject, id, type Page } from '../model'
 import { stack } from '../layers'
 import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
 import { Dialog } from './UI'
+import { RecordingSearch } from './RecordingSearch'
+import { Generate, type Mode } from './Generate'
+import { Sparkles } from 'lucide-react'
+import { type Creation, labelFor } from './generation'
+import { usePolicy } from '../Policy'
 import { Stock } from './Stock'
 import type { WorkProps } from './Workspace'
 import { jpegSource } from './catalog'
@@ -89,6 +94,10 @@ function Browser({
   x?: WorkProps
   picker?: Omit<PickerProps, 'workspace'>
 }) {
+  const rights=usePolicy()
+  const [medium,showMedium]=useState<'image'|'video'|'audio'>('image')
+  const [mode,view]=useState<Mode>()
+  const [creativePrompt,seedPrompt]=useState('')
   const [online, setOnline] = useState(false)
   const [notice, announce] = useState('')
   const [broken, failImage] = useState<string[]>([])
@@ -192,6 +201,8 @@ function Browser({
   function reset(t: Tab) {
     announce('')
     setOnline(false)
+    view(undefined)
+    showMedium('image')
     visit(t)
     change(0)
     filter('All subjects')
@@ -364,7 +375,26 @@ function Browser({
       working(false)
     }
   }
-  async function use(a: Asset, layer = false) {
+  async function generatedImage(item: Creation) {
+    const info=await prepareImage(item.file)
+    const name=labelFor(item,fr)
+    const asset: Asset={...asAsset(info.src,name,item.credit),...info,source:'Generated',category:'Generated',tags:'',rights:item.engine.licence,origin:item.engine.provider+' · '+item.engine.model}
+    return asset
+  }
+  async function insertResult(item:Creation,layer:boolean){
+    if(item.engine.kind==='image'){
+      const {outputFormat}=await import('./generatedProject')
+      return use(await generatedImage(item),layer,outputFormat(item))
+    }
+    if(!x)return
+    if(item.engine.kind!=='video'&&!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
+    const {newMovie}=await import('./generatedProject')
+    x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
+  }
+  function generateFrom(text:string) {
+    seedPrompt(text);setOnline(false);view('generate');report('');announce('')
+  }
+  async function use(a: Asset, layer = false,format?:import('../model').Format) {
     if (busy) return
     working(true)
     report('')
@@ -404,7 +434,7 @@ function Browser({
         page.background = { name: name.slice(0, 80), src: url }
         page.shade = 0
       }
-      x.open({ ...createProject(), name, pages: [page] })
+      x.open({ ...createProject(), name, ...(format?{format}:{}), pages: [page] })
     } catch (e) {
       report(message(e))
     } finally {
@@ -460,6 +490,7 @@ function Browser({
   function openOnline() {
     report('')
     show(null)
+    view(undefined)
     setOnline(true)
   }
   const onlineOffer = (
@@ -719,7 +750,7 @@ function Browser({
       <div className="sx ml-top">
         {!picker && <h1>Media library</h1>}
         {gap}
-        {!online && groupButton}
+        {!online && !mode && groupButton}
         <button className="sb ml-camera" disabled={busy} onClick={() => openFiles(camera.current)}>
           <Camera />
           {fr ? 'Prendre une photo' : 'Take photo'}
@@ -728,7 +759,7 @@ function Browser({
       </div>
       <nav className="ml-tabs" aria-label="Media sources">
         <button
-          aria-current={!online && tab === 'On device' ? 'page' : undefined}
+          aria-current={!online && !mode && tab === 'On device' ? 'page' : undefined}
           onClick={() => reset('On device')}
         >
           <HardDrive size={16} /> On device
@@ -736,10 +767,13 @@ function Browser({
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> Find free images
         </button>
+        <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
+          <Sparkles size={16}/>{fr?'Générer':'Generate'}
+        </button>
         {tabs.map((name) => (
           <button
             key={name}
-            aria-current={!online && tab === name ? 'page' : undefined}
+            aria-current={!online && !mode && tab === name ? 'page' : undefined}
             onClick={() => reset(name)}
           >
             {name}
@@ -756,15 +790,26 @@ function Browser({
           {notice}
         </p>
       )}
-      {online ? (
-        <Stock
+      {mode ? (
+        <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
+          initial={creativePrompt} initialKind={medium} insert={insertResult}
+          saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
+      ) : online ? (<>
+        {!picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
+          {(['image','video','audio'] as const).map((v,n)=><button key={v} aria-pressed={v===medium} onClick={()=>showMedium(v)}>
+            {[fr?'Images':'Images',fr?'Vidéo':'Video','Audio'][n]}
+          </button>)}
+        </div></div></div>}
+        {medium!=='image'?<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>:<Stock
           inline
           initialQuery={query}
+          onGenerate={generateFrom}
           saveOnly={!picker}
           onPick={stockPhoto}
           close={() => setOnline(false)}
           onOffline={() => reset('On device')}
-        />
+        />}
+      </>
       ) : (
         <div className="ml-grid">
           <div className="ml-library">

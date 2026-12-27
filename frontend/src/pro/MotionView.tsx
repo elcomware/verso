@@ -1,3 +1,6 @@
+import { Generate, type Mode } from './Generate'
+import { credited } from './generatedProject'
+import type { Creation } from './generation'
 import { isPreset } from '../brandMotion'
 import { BrandPresets } from './BrandPresets'
 import { pageForSize, sharedPatch } from '../copyVariants'
@@ -119,6 +122,7 @@ function Slider({
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
   const rights=usePolicy()
+  const [generation,setGeneration]=useState<Mode>('generate')
   const { p, edit, notify, select } = x
   const track = p.locale === 'fr' ? p.captionsFr : p.captions
   const [w, h] = formatInfo(p.format),
@@ -439,7 +443,23 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
     select(Math.min(i, p.pages.length - 2))
     T(i < p.pages.length - 1 ? starts[i] : starts[i - 1])
   }
-  async function source(file: File, relink = false) {
+  async function generated(c:Creation){
+    if(c.engine.kind==='audio'||c.engine.kind==='voice'){
+      if(!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
+      const target=c.engine.kind==='voice'?'voice':'soundtrack'
+      if(tracks[target])throw Error(fr?'Retirez la piste actuelle avant de la remplacer.':'Remove the existing track before replacing it.')
+      if(!await choose(c.file,target))throw Error(fr?'Ce son est indisponible.':'Cannot add this track.')
+      if(c.credit)edit({pages:p.pages.map((g,n)=>n===i?credited(g,c.credit):g)})
+      open('Audio')
+    }else{
+      if(p.pages.length>=rights.pages)throw Error(fr?'Limite de scènes atteinte.':'Scene limit reached.')
+      await source(c.file,false,c)
+    }
+    switchBin('Project')
+    show('')
+    query('')
+  }
+  async function source(file: File, relink = false, creation?:Creation) {
     play(false)
     try {
       if (file.type.startsWith('audio/')) {
@@ -494,8 +514,9 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
         }
       } else g.picture = await photo(file)
       g.shade = 0
-      insert(g, opts)
+      insert(creation?credited(g,creation.credit):g, opts)
     } catch (e) {
+      if(creation)throw e
       notify(e instanceof Error ? e.message : 'Cannot import media.')
     }
   }
@@ -751,12 +772,17 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             )}
             {dialog !== 'Project media' && <b>Media</b>}
             <span />
+            <Tool title={fr?'Générer':'Generate'} icon={Sparkles} active={bin==='Generate'} run={()=>{
+              play(false)
+              setGeneration('generate')
+              switchBin('Generate')
+            }}/>
             <Tool title="Import" icon={Upload} kind="black" run={pickClip}>
               Import
             </Tool>
           </div>
           <div className="pm-tabs">
-            {['Project', 'Stock', 'Saved', 'Built-in'].map((n) => (
+            {(bin==='Generate'?['Project','Stock','Generate']:['Project', 'Stock', 'Saved', 'Built-in']).map((n) => (
               <Tool
                 title={n}
                 active={bin === n}
@@ -776,6 +802,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
               </Tool>
             ))}
           </div>
+          {bin==='Generate'?<Generate fr={fr} mode={generation} change={setGeneration} insert={generated} scope="motion" initialKind="video"/>:<>
           <label className="pe-row">
             <Search />
             <input
@@ -840,6 +867,7 @@ export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
             </span>
             <Plus />
           </button>
+          </>}
         </div>
         <div className="pm-monitor">
           <div className="pe-tools">

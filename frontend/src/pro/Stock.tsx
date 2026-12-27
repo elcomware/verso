@@ -61,6 +61,7 @@ type Props = {
   inline?: boolean
   saveOnly?: boolean
   onOffline?: () => void
+  onGenerate?: (query:string) => void
 }
 const choices = {
   all: 'All licences',
@@ -116,7 +117,7 @@ function originName(item: Item) {
   return ''
 }
 
-function Reference({ href, children }: { href: string; children: ReactNode }) {
+export function Reference({ href, children }: { href: string; children: ReactNode }) {
   let url: URL
   try {
     url = new URL(href)
@@ -154,6 +155,7 @@ export function Stock({
   inline = false,
   saveOnly = false,
   onOffline,
+  onGenerate,
 }: Props) {
   const [sources, setSources] = useState<Source[]>([])
   const [loading, setLoading] = useState(true)
@@ -186,7 +188,7 @@ export function Stock({
   const enabled = available.filter((s) => chosen === null || chosen.includes(s.id))
   const active = enabled.filter((s) => license === 'all' || s.licenses.includes(license))
   const allOn = available.length > 0 && available.length === enabled.length
-  const source = allOn ? 'all' : enabled.map((s) => s.id).join(',')
+  const source = allOn && !pexels && !pixabay ? 'all' : enabled.map((s) => s.id).join(',')
   const canSearch = active.length > 0 && !loading
   function selectSources(next: string[] | null) {
     setChosen(next)
@@ -228,7 +230,14 @@ export function Stock({
     setLoading(true)
     request<{ sources: Source[] }>('sources')
       .then((v) => {
-        if (active) setSources(v.sources)
+        if (active) {
+          const options=v.sources.filter(s=>s.enabled)
+          setSources(options)
+          if(!initialSource||initialSource==='all'){
+            const standard=options.filter(v=>v.id!=='pixabay'&&v.id!=='pexels')
+            if(standard.length!==options.length)setChosen(standard.map(v=>v.id))
+          }
+        }
       })
       .catch((e) => {
         if (active) setError(e.message)
@@ -517,6 +526,7 @@ export function Stock({
       </form>
       <div className="sk-meta">
         <small>Search sends your words and filters to selected sources.</small>
+        {onGenerate&&query.trim()&&<button className="sb small" type="button" onClick={()=>onGenerate(query)}>Generate from this search</button>}
         {result && (
           <small role="status">
             {result.items.length} {result.items.length === 1 ? 'image' : 'images'} on page {result.page}

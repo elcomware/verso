@@ -1,6 +1,12 @@
-# Continuation guide · 1.0.0-alpha.11 testing
+# Continuation guide · 1.0.0-alpha.12 private development
 
-Work from a fresh checkout of **elcomware/social-studio** on **main**. The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
+**Resume from the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository.** The last tested code and harness revision is `9fb8783450c831e5bc81f005497a3f7c62c5f1f6`. Subsequent SS4 audit commits record evidence. Compare the remote tip and preserve newer work. Read [current tests, holds and reproduction](alpha12-verification.md), [reference adaptations](FROM-STUDIORA.md) and [the board](backlog.json).
+
+New design includes Articles and Books. Keep desktop properties on the left, pages and structure on the right and the selected tools above the artwork. Preserve the local, reversible Trash and both export paths. The previous recovery point remains on `handoff/alpha12-canvas-video-20261227`. The owner-only artwork is separate. Keep real services, release automation, invitations, distribution and merging on hold pending owner approval.
+
+## Earlier alpha.11 guide
+
+The repository is private because docs contains the original brand pack. Read this file and the latest build run before changing code. Keep project data and publishing credentials out of Git. Push small tested checkpoints and update this guide as gates change.
 
 ## Decisions to preserve
 
@@ -9,7 +15,7 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Keep company logos and URLs out of editable designs unless chosen by the creator. Apply the separate Studio export policy below. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
-## Latest private engineering checkpoint · 27 December 2026
+## Previous private engineering checkpoint · 27 December 2026
 
 **The owner requested an alpha.11 testing exception.** See the [package hashes, signing limits, startup and checks](alpha11-verification.md) from source `73edce4b`. Keep all nine modules enabled. Preserve developer-only selection, local storage, user-funded AI and the hold on live payments, real posting, public hosting and production distribution. The earlier package hold below is historical for this round.
 

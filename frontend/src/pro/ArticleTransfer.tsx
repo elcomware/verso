@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarPlus, Clipboard, Download, FileCode, Copy } from 'lucide-react'
 import { saveBlob, studioFetch } from '../platform'
+import { StudioHelp } from './StudioHelp'
 import { articleIssue, htmlBody, markdownBody, textBody } from './articleText.ts'
 import { articleFile, articleSite, calendarReminder, type Article } from './articlePlan'
 
@@ -147,13 +148,14 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       <h3>
         <Clipboard size={17} />
         {t('Copy to your CMS', 'Copier vers le CMS')}
+        <StudioHelp fr={fr} icon={Clipboard} tone="blue" title={t('How to paste an article', 'Comment coller un article')}
+          footer={t('Only links to images are included.', 'Les images sont fournies sous forme de liens.')}>
+          {t(
+            'Create a draft on your site. Paste the title and formatted body separately. If formatting changes, try HTML in the source editor. Check images, links and spacing before publishing.',
+            'Créez un brouillon sur le site. Collez séparément le titre et le contenu enrichi. Si le rendu change, essayez le mode HTML. Vérifiez les images, les liens et les espaces avant publication.',
+          )}
+        </StudioHelp>
       </h3>
-      <p>
-        {t(
-          'Create a draft on your site. Paste the title and body separately. Check images, links and spacing before publishing.',
-          'Créez un brouillon sur le site. Collez séparément le titre et le contenu. Vérifiez les images, les liens et les espaces.',
-        )}
-      </p>
       <div className="ar-copy">
         <select
           aria-label={t('Copy format', 'Format de copie')}

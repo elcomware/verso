@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, ExternalLink, FileUp, Plus } from 'lucide-react'
+import { StudioHelp } from './StudioHelp'
 import { desktop, localNamespace, native } from '../platform'
 import { id } from '../model'
 import type { Creation, Kind } from './generation'
@@ -104,6 +105,11 @@ export function ProviderBrief({fr, kind, provider, busy, text, edit, source, sav
     <div className="gen-offer">
       <div className="gen-title">
         <strong>{provider.allowance}</strong>
+        <StudioHelp fr={fr} title={t('Using your own account', 'Utiliser votre compte')} tone="amber"
+          footer={t('Check the price before generating.', 'Vérifiez le prix avant la génération.')}>
+          {t('Copy the text, open the provider website and sign in there. Use your own free credits or subscription. Download the result and import it below. Studio does not see your balance or make purchases.',
+            'Copiez le texte, accédez au site du fournisseur et connectez-vous. Utilisez vos crédits gratuits ou votre abonnement. Téléchargez le résultat et importez-le ici. Studio ne voit pas votre solde et ne fait aucun achat.')}
+        </StudioHelp>
         <Site url={provider.pricing} fr={fr}>{t('Plans', 'Offres')}</Site>
       </div>
       <small>{provider.guidance}</small>
@@ -131,8 +137,8 @@ export function ProviderBrief({fr, kind, provider, busy, text, edit, source, sav
       </button>
       <Site url={provider.site} fr={fr}>{t('Open ', 'Ouvrir ') + provider.name}</Site>
     </div>
-    <small>{t('Paste the text on the site and check the price with your account. Studio sends nothing. Keep private data and keys out of prompts.',
-      'Collez le texte sur le site et vérifiez le prix avec votre compte. Studio ne transmet rien. Évitez les données privées et les clés.')}</small>
+    <small>{t('Check the price on the site. Keep private data and keys out of prompts.',
+      'Vérifiez le prix sur le site. Évitez les données privées et les clés.')}</small>
     <div className="gen-line">
       <strong>{t('Import your download', 'Importer le résultat')}</strong>
       <small>{destination.label} · {fr ? '16 Mio max.' : '16 MiB max'}</small>

@@ -1,0 +1,35 @@
+.studio-help-trigger, .studio-help-panel {
+  --help-tone: #12644d; --help-wash: #e7f5ee;
+  --help-bg: #fff; --help-ink: #19231e; --help-line: #d3ddd9;
+}
+[data-tone=blue]:is(.studio-help-trigger,.studio-help-panel){--help-tone:#235790;--help-wash:#e7f1ff}
+[data-tone=amber]:is(.studio-help-trigger,.studio-help-panel){--help-tone:#834306;--help-wash:#fff2d9}
+html[data-theme=dark] :is(.studio-help-trigger,.studio-help-panel){
+  --help-bg:#202429;--help-ink:#eef1f6;--help-line:#464e55;--help-tone:#93e3c1;--help-wash:#193d32
+}
+html[data-theme=dark] [data-tone=amber]:is(.studio-help-trigger,.studio-help-panel){--help-tone:#ffda98;--help-wash:#462e16}
+html[data-theme=dark] [data-tone=blue]:is(.studio-help-trigger,.studio-help-panel){--help-tone:#bddbff;--help-wash:#233952}
+body button.studio-help-trigger.studio-help-trigger, body dialog.studio-help-panel .studio-help-head button {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; vertical-align:middle; border:none;
+  width:30px; min-width:30px; height:30px; min-height:30px; border-radius:50%; background:var(--help-wash);
+  color:var(--help-tone); cursor:pointer; padding:0; margin:0;
+}
+body button.studio-help-trigger:hover,body dialog.studio-help-panel button:focus-visible {outline:2px solid var(--help-tone);outline-offset:1px}
+body dialog.studio-help-panel {
+  box-sizing:border-box; background:var(--help-bg); color:var(--help-ink); padding:0; border:1px solid var(--help-line);
+  margin:auto; position:fixed; inset:0; width:min(410px,92vw); max-height:85dvh; height:auto; overflow:auto;
+  border-radius:17px; text-align:left; font:400 14px/1.55 Inter,system-ui,sans-serif; box-shadow:0 22px 58px #0c141c33;
+  white-space:normal; letter-spacing:normal; text-transform:none;
+}
+body dialog.studio-help-panel:not([open]){display:none}
+body dialog.studio-help-panel[open]{display:block}
+body dialog.studio-help-panel::backdrop{background:#0b161d66}
+body .studio-help-head,body .studio-help-foot {display:flex; align-items:center; gap:11px; padding:14px 18px}
+body .studio-help-head svg{color:var(--help-tone)}
+body .studio-help-head strong{flex:1; font:650 16px/1.35 Inter,system-ui,sans-serif; color:var(--help-ink)}
+body .studio-help-body{padding:2px 18px 18px; color:var(--help-ink); font-weight:400}
+body .studio-help-foot{border-top:1px solid var(--help-line);flex-wrap:wrap; font-size:13px}
+body .studio-help-foot span{flex:1 1 150px}
+body .studio-help-foot :is(button,a){color:var(--help-tone); display:inline-flex;gap:5px;align-items:center;font-weight:600}
+body .studio-help-foot button{cursor:pointer;border:0;border-radius:8px;padding:9px 12px;background:var(--help-wash)}
+@media(pointer:coarse){body button.studio-help-trigger.studio-help-trigger{width:40px;height:40px}}

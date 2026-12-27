@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
-import { syncFolder, versionName } from '../src/pro/driveVersions.ts'
+import { syncFolder, versionName } from '../src/features/drive/driveVersions.ts'
 import { createProject } from '../src/model.ts'
 
 const out = process.env.STUDIO_RESULTS || 'test-results/drive-files'

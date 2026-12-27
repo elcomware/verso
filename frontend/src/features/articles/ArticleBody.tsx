@@ -6,10 +6,10 @@ import {
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
 import { articleKinds, articleLimit, articleURL, makeBlock, mediaKinds, moveBlock, textKinds, type Block } from './articleText.ts'
-import { applyRichStyle, changeRichCase, reviseRichText, type RichRun, type RichStyle, type LetterCase } from '../richStyle.ts'
+import { applyRichStyle, changeRichCase, reviseRichText, type RichRun, type RichStyle, type LetterCase } from '../../richStyle.ts'
 import { labels, EquationEdit, MediaEdit, Reader, TableEdit } from './ArticleElements'
 import { cursor, RichField, selectText, type SelectionRange } from './RichField'
-import { StudioHelp } from './StudioHelp'
+import { StudioHelp } from '../../pro/StudioHelp'
 import './articleBody.css'
 
 type Props = { blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }

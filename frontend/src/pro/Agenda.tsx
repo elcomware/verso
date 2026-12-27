@@ -40,7 +40,7 @@ import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
 import { StudioHelp } from './StudioHelp'
 import { usePolicy } from '../Policy'
-import { ArticlesButton } from './Articles'
+import { ArticlesButton } from '../features/articles/Articles'
 import { ReviewInbox } from './ReviewInbox'
 import './agenda.css'
 

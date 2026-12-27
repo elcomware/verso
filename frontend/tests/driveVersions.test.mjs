@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compareVersions, history, parseVersion, versionName } from '../src/pro/driveVersions.ts'
-import { validDriveName } from '../src/pro/driveDraft.ts'
+import { compareVersions, history, parseVersion, versionName } from '../src/features/drive/driveVersions.ts'
+import { validDriveName } from '../src/features/drive/driveDraft.ts'
 
 const hash = (letter) => letter.repeat(64)
 const project = { name: 'École / 界'.repeat(42), id: 'p'.repeat(64) }

@@ -9,7 +9,7 @@ import {
   driveDigest,
   validDriveName,
   localOriginalName,
-} from '../src/pro/driveDraft.ts'
+} from '../src/features/drive/driveDraft.ts'
 
 test('Drive snapshots preserve exact saved JSON and restore with fresh identities', async () => {
   const project = { ...createProject(), revision: 4 }

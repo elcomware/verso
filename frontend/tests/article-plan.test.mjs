@@ -7,7 +7,7 @@ import {
   articleFile,
   readArticleFile,
   newArticle,
-} from '../src/pro/articlePlan.ts'
+} from '../src/features/articles/articlePlan.ts'
 
 test('article times resolve the selected occurrence, invalid clock gaps never move silently', () => {
   const zone = 'America/New_York'

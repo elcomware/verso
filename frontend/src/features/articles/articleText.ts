@@ -1,6 +1,6 @@
-import { validRichStyle, type RichRun } from '../richStyle.ts'
+import { validRichStyle, type RichRun } from '../../richStyle.ts'
 import { displayMath } from './articleMath.ts'
-import { id } from '../model.ts'
+import { id } from '../../model.ts'
 
 export type Block = {
   id: string

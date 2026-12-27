@@ -1,7 +1,7 @@
 // Studio writes ordinary immutable draft JSON into its own Drive folder.
 // The previous file digest records ancestry. Device clocks and local revision
 // numbers are display metadata, never an instruction to replace a draft.
-import type { Summary } from '../model.ts'
+import type { Summary } from '../../model.ts'
 import { draftLimit, draftMime, validEntry, type DriveEntry } from './driveDraft.ts'
 
 export const syncFolder = 'Synced drafts'

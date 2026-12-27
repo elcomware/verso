@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   articleIssue, articleSpans, articleURL, htmlBody, makeBlock, markdownBody, moveBlock, textBody,
-} from '../src/pro/articleText.ts'
+} from '../src/features/articles/articleText.ts'
 
 const paragraph = (text) => ({ ...makeBlock('paragraph'), text })
 const image = {

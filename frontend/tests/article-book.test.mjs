@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { unzipSync, zipSync, strFromU8 } from 'fflate'
-import { articleBook, articleBundle } from '../src/pro/articleBook.ts'
-import { newArticle, readArticleFile } from '../src/pro/articlePlan.ts'
-import { htmlBody } from '../src/pro/articleText.ts'
+import { articleBook, articleBundle } from '../src/features/articles/articleBook.ts'
+import { newArticle, readArticleFile } from '../src/features/articles/articlePlan.ts'
+import { htmlBody } from '../src/features/articles/articleText.ts'
 
 const data = 'data:image/jpeg;base64,/9j/2Q=='
 const chapter = {

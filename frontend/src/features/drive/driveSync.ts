@@ -1,6 +1,6 @@
-import type { Project, Summary } from '../model'
-import { localNamespace, studioFetch } from '../platform'
-import { request } from '../project'
+import type { Project, Summary } from '../../model'
+import { localNamespace, studioFetch } from '../../platform'
+import { request } from '../../project'
 import {
   draftMime, driveDigest, driveDraftCopy, driveProjectBlob, validEntry, type DriveEntry, type Listing,
 } from './driveDraft'

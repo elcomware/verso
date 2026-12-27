@@ -18,9 +18,9 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import type { Project, Summary } from '../model'
-import { usePolicy } from '../Policy'
-import { localNamespace, saveBlob, studioFetch } from '../platform'
+import type { Project, Summary } from '../../model'
+import { usePolicy } from '../../Policy'
+import { localNamespace, saveBlob, studioFetch } from '../../platform'
 import {
   draftLimit,
   draftMime,

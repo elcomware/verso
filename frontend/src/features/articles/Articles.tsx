@@ -1,4 +1,4 @@
-import { features } from '../features/release'
+import { features } from '../release'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -18,9 +18,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { usePolicy } from '../Policy'
-import { id } from '../model'
-import { organisationZone, studioFetch } from '../platform'
+import { usePolicy } from '../../Policy'
+import { id } from '../../model'
+import { organisationZone, studioFetch } from '../../platform'
 import { ArticleBody } from './ArticleBody.tsx'
 import { articleIssue } from './articleText.ts'
 import { ArticleTransfer } from './ArticleTransfer'

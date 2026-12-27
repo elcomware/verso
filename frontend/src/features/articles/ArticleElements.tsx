@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { AudioLines, FileImage, Film, ImagePlus, Plus, Star, Minus } from 'lucide-react'
-import { richCSS } from '../richStyle.ts'
+import { richCSS } from '../../richStyle.ts'
 import { articleSpans, articleURL, fonts, richParts, tones, type Block } from './articleText.ts'
 import { displayMath } from './articleMath.ts'
 

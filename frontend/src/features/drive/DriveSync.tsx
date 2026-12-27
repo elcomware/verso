@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, CopyPlus, RefreshCw } from 'lucide-react'
-import { usePolicy } from '../Policy'
-import { localNamespace } from '../platform'
-import type { Project } from '../model'
+import { usePolicy } from '../../Policy'
+import { localNamespace } from '../../platform'
+import type { Project } from '../../model'
 import {
   applyVersion, choices, compare, links, syncChange, watch,
   type Choice, type Operation, type Review,

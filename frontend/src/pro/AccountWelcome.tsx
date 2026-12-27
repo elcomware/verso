@@ -1,5 +1,5 @@
 import { features } from '../features/release'
-import { GoogleAccount } from './GoogleAccount'
+import { GoogleAccount } from '../features/google/GoogleAccount'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { type useAccess } from '../Billing'

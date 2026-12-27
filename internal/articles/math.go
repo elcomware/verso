@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// Match frontend/src/pro/articleMath.ts. Input can only contribute escaped
+// Match frontend/src/features/articles/articleMath.ts. Input can only contribute escaped
 // text to a fixed set of MathML tags. Invalid or too-deep formulae stay legible.
 func displayMath(text string) string {
 	p := formula{text}

@@ -1,4 +1,4 @@
-import { sameImage } from './mediaFiles'
+import { ImageProblem, sameImage } from './mediaFiles'
 import { stock } from './Art'
 import type { Pack } from '../brand'
 
@@ -173,10 +173,10 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
     } catch {}
   }
   return new Promise((resolve, reject) => {
-    if (!workspace) return reject(new Error('Open a workspace to save images.'))
+    if (!workspace) return reject(new ImageProblem('workspace'))
     const req = indexedDB.open('studio-media-' + workspace, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('media', { keyPath: 'id' })
-    req.onerror = () => reject(req.error ?? new Error('Cannot open image storage on this device.'))
+    req.onerror = () => reject(req.error ?? new ImageProblem('open'))
     req.onsuccess = () => {
       const db = req.result
       let tx: IDBTransaction
@@ -190,7 +190,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
       const store = tx.objectStore('media')
       const read = store.getAll()
       let rows: Asset[] = []
-      let problem = 'Photo storage failed. Check free space and try again.'
+      let problem = new ImageProblem('storage')
       function fits(original?: Blob) {
         available -= original?.size ?? 0
         if (available >= 0) return true
@@ -198,6 +198,16 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
         return false
       }
       read.onsuccess = () => {
+        try {
+          apply()
+        } catch (e) {
+          // A WebView may refuse the write synchronously, even after a
+          // successful estimate. Roll back preceding rows in the same batch.
+          if (e instanceof Error && e.name === 'QuotaExceededError') problem = new ImageProblem('quota')
+          tx.abort()
+        }
+      }
+      function apply() {
         rows = read.result.reverse()
         if (!update) return
         if (update.kind === 'add') {
@@ -211,7 +221,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
         }
         const i = rows.findIndex((a) => a.id === update.id)
         if (i < 0) {
-          problem = 'This image was removed in another window. Reopen the library.'
+          problem = new ImageProblem('removed')
           tx.abort()
           return
         }
@@ -222,7 +232,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
         }
         const previous = rows[i]
         if (update.kind === 'relink' && previous.digest && previous.digest !== update.values.digest) {
-          problem = 'The selected file does not match the original. Choose the same file.'
+          problem = new ImageProblem('mismatch')
           tx.abort()
           return
         }
@@ -239,7 +249,7 @@ export async function storage(workspace: string, update?: Update): Promise<Asset
         // Preserve the cause for low-storage recovery. The UI never shows
         // partially written rows, even when a multi-file import runs out.
         if (available < 0) reject(new DOMException('Photo storage full.', 'QuotaExceededError'))
-        else reject(tx.error?.name === 'QuotaExceededError' ? tx.error : new Error(problem))
+        else reject(tx.error?.name === 'QuotaExceededError' ? tx.error : problem)
       }
     }
   })

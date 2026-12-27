@@ -68,7 +68,7 @@ const attributes = new Set([
 ])
 
 function unsupported(): never {
-  throw Error('Choose a static SVG with simple shapes and solid colours, or export it as a PNG.')
+  throw new ImageProblem('vector')
 }
 
 // Never inject the source into HTML or load it as an image. Copy only
@@ -134,33 +134,61 @@ export function staticSVG(source: string) {
 
 export const acceptedImages = 'image/jpeg,image/png,image/webp,image/svg+xml,.svg'
 
-// File-picker and storage exceptions can contain private paths. Give a useful
-// next step without showing the underlying device message.
-export function imageIssue(e: unknown, fr: boolean) {
-  if (e instanceof DOMException) {
+// Never display an exception text from the picker, decoder or storage.
+const notices = {
+  denied: ['Photo access denied or unavailable. Check permissions or choose another image.',
+    'Accès refusé ou photo indisponible. Vérifiez les autorisations ou choisissez une autre image.'],
+  quota: ['Not enough storage. Free space on this device or choose a smaller image.',
+    'Espace insuffisant. Libérez de la place sur cet appareil ou choisissez une image plus petite.'],
+  unreadable: ['Cannot read this photo. Try a JPEG, PNG or WebP file.',
+    'Impossible de lire cette photo. Essayez un fichier JPEG, PNG ou WebP.'],
+  size: ['Choose a non-empty image up to 20 MB.', 'Choisissez une image non vide de 20 Mo maximum.'],
+  format: ['Choose a JPEG, PNG, WebP or static SVG.', 'Choisissez un fichier JPEG, PNG, WebP ou SVG statique.'],
+  vector: ['Choose a static SVG with simple shapes and solid colours, or export it as a PNG.',
+    'Choisissez un SVG statique avec des formes simples et des aplats, ou exportez-le en PNG.'],
+  vectorSize: ['Choose a static SVG up to 1 MB.', 'Choisissez un SVG statique de 1 Mo maximum.'],
+  workspace: ['Open a workspace to save images.', 'Ouvrez un espace de travail pour enregistrer des images.'],
+  open: ['Cannot open image storage on this device.', 'Impossible d’ouvrir la photothèque sur cet appareil.'],
+  storage: ['Photo storage failed. Check free space and try again.',
+    'Enregistrement impossible. Vérifiez l’espace disponible et réessayez.'],
+  removed: ['This image was removed in another window. Reopen the library.',
+    'Cette image a été supprimée dans une autre fenêtre. Rouvrez la photothèque.'],
+  mismatch: ['The selected file does not match the original. Choose the same file.',
+    'Le fichier choisi ne correspond pas à l’original. Sélectionnez le même fichier.'],
+  unknown: ['Unable to load this image.', 'Impossible de charger cette image.'],
+} as const
+
+type Notice = keyof typeof notices
+
+export class ImageProblem extends Error {
+  readonly code: Notice
+  constructor(code: Notice) {
+    super(notices[code][0])
+    this.code = code
+  }
+}
+
+function imageProblem(e: unknown): Notice {
+  if (e instanceof ImageProblem) return e.code
+  if (e instanceof Error || e instanceof DOMException) {
     switch (e.name) {
       case 'NotAllowedError':
       case 'NotReadableError':
       case 'NotFoundError':
-      case 'SecurityError':
-        return fr
-          ? 'Accès refusé ou photo indisponible. Vérifiez les autorisations ou choisissez une autre image.'
-          : 'Photo access denied or unavailable. Check permissions or choose another image.'
-      case 'QuotaExceededError':
-        return fr
-          ? 'Espace insuffisant. Libérez de la place sur cet appareil ou choisissez une image plus petite.'
-          : 'Not enough storage. Free space on this device or choose a smaller image.'
-      case 'EncodingError':
-        return fr
-          ? 'Impossible de lire cette photo. Essayez un fichier JPEG, PNG ou WebP.'
-          : 'Cannot read this photo. Try a JPEG, PNG or WebP file.'
+      case 'SecurityError': return 'denied'
+      case 'QuotaExceededError': return 'quota'
+      case 'EncodingError': return 'unreadable'
     }
-  } else if (e instanceof Error) return e.message
-  return fr ? 'Impossible de charger cette image.' : 'Unable to load this image.'
+  }
+  return 'unknown'
+}
+
+export function imageIssue(e: unknown, fr: boolean) {
+  return notices[imageProblem(e)][fr ? 1 : 0]
 }
 
 export async function prepareImage(file: File) {
-  if (!file.size || file.size > 20 * 1024 * 1024) throw Error('Choose a non-empty image up to 20 MB.')
+  if (!file.size || file.size > 20 * 1024 * 1024) throw new ImageProblem('size')
   const bytes = await file.arrayBuffer()
   const prefix = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))
   let original: Blob
@@ -169,9 +197,9 @@ export async function prepareImage(file: File) {
   else if (prefix.startsWith('\x89PNG\r\n\x1a\n')) format = 'PNG'
   else if (prefix.startsWith('RIFF') && prefix.slice(8) === 'WEBP') format = 'WebP'
   else if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) format = 'SVG'
-  else throw Error('Choose a JPEG, PNG, WebP or static SVG.')
+  else throw new ImageProblem('format')
   if (format === 'SVG') {
-    if (file.size > 1024 * 1024) throw Error('Choose a static SVG up to 1 MB.')
+    if (file.size > 1024 * 1024) throw new ImageProblem('vectorSize')
     original = staticSVG(new TextDecoder().decode(bytes))
   } else original = new Blob([bytes], { type: 'image/' + format.toLowerCase() })
   const digest = crypto.subtle
@@ -198,7 +226,7 @@ export async function prepareImage(file: File) {
     c.drawImage(image, 0, 0, canvas.width, canvas.height)
     const src = canvas.toDataURL('image/jpeg', 0.89)
     canvas.width = canvas.height = 0
-    if (!src.startsWith('data:image/jpeg;base64,')) throw Error('Image conversion failed.')
+    if (!src.startsWith('data:image/jpeg;base64,')) throw new ImageProblem('unreadable')
     return { src, digest, format, original }
   } finally {
     URL.revokeObjectURL(url)

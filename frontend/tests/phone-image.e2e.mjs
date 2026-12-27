@@ -1,7 +1,9 @@
 // EW-082. Touch Chromium, system picker fixtures, real local IndexedDB and
 // the isolated loopback project host. No device camera or external account.
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import { unzipSync } from 'fflate'
+import { imageIssue, ImageProblem } from '../src/pro/mediaFiles.ts'
 import { chromium } from 'playwright'
 
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
@@ -58,10 +60,15 @@ function fixture(jpeg, orientation) {
   const exif = Buffer.from('Exif\0\0')
   const head = Buffer.from([255, 216, 255, 225, 0, 0])
   head.writeUInt16BE(2 + exif.length + tiff.length, 4)
+  // Also carry a private label in a distinct XMP segment. Rotating the
+  // pixels and only deleting the EXIF marker must not leak the other label.
+  const xmp = Buffer.from('http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/">private-location</x:xmpmeta>')
+  const meta = Buffer.from([255, 225, 0, 0])
+  meta.writeUInt16BE(xmp.length + 2, 2)
   return {
     name: 'private-location-' + orientation + '.jpg',
     mimeType: 'image/jpeg',
-    buffer: Buffer.concat([head, exif, tiff, jpeg.subarray(2)]),
+    buffer: Buffer.concat([head, exif, tiff, meta, xmp, jpeg.subarray(2)]),
   }
 }
 
@@ -156,6 +163,20 @@ try {
   assert.ok(!(await page.locator('body').innerText()).includes('private-location'))
   assert.deepEqual(await library(), [])
   await shot('denied')
+  // Some pickers reject with a plain Error carrying a private path.
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer
+    File.prototype.arrayBuffer = function () {
+      File.prototype.arrayBuffer = read
+      return Promise.reject(Error('private-location-6.jpg'))
+    }
+  })
+  await upload(fixture(jpeg, 6))
+  await alert(/Unable to load this image/)
+  assert.doesNotMatch(await page.locator('body').innerText(), /private-location/)
+  assert.equal(imageIssue(Error('private-location'), true), 'Impossible de charger cette image.')
+  assert.match(imageIssue(new ImageProblem('quota'), true), /Espace insuffisant/)
+  assert.deepEqual(await library(), [])
   const [picker] = await Promise.all([page.waitForEvent('filechooser'), button('Take photo').tap()])
   assert.ok(!picker.isMultiple())
   await picker.setFiles(fixture(jpeg, 6))
@@ -181,6 +202,25 @@ try {
   assert.deepEqual(await library(), initial)
   assert.deepEqual(await projects(), [])
   await shot('storage')
+  // A picker can run out of space midway through a batch even when the
+  // quota estimate succeeded. Abort the first write together with the second.
+  await page.evaluate(() => {
+    let count = 0
+    const add = IDBObjectStore.prototype.add
+    IDBObjectStore.prototype.add = function (...args) {
+      if (this.name === 'media' && ++count === 2) {
+        IDBObjectStore.prototype.add = add
+        window.quotaRefused = true
+        throw new DOMException('private-location-3.jpg', 'QuotaExceededError')
+      }
+      return add.apply(this, args)
+    }
+  })
+  await upload([fixture(jpeg, 2), fixture(jpeg, 3)])
+  await page.waitForFunction(() => window.quotaRefused)
+  await alert(/Not enough storage/)
+  assert.doesNotMatch(await page.getByRole('alert').first().innerText(), /private-location/)
+  assert.deepEqual(await library(), initial)
   // Give Chromium space for one more original, then request a pair. The
   // first insert must roll back with the second. Duplicates need no space.
   const cdp = await page.context().newCDPSession(page)
@@ -189,12 +229,27 @@ try {
     origin: url,
     quotaSize: usage + fixture(jpeg, 2).buffer.length + 300,
   })
+  // Some headless builds round the public estimate even when a DevTools
+  // quota was set. In that case control only the estimate API. IndexedDB
+  // still writes the first row and rolls it back in a real transaction.
+  const originalSize = fixture(jpeg, 2).buffer.length
+  const simulated = await page.evaluate(async size => {
+    const {usage, quota} = await navigator.storage.estimate()
+    if (quota - usage >= size && quota - usage < size * 2) return false
+    navigator.storage.estimate = async () => ({usage, quota: usage + size + 300})
+    return true
+  }, originalSize)
+  if (simulated) {
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin: url })
+    console.log('Using a controlled quota estimate. The browser did not report the requested range.')
+  }
   await upload(fixture(jpeg, 6))
   await page.getByText('Duplicate images were skipped.').waitFor()
   await upload([fixture(jpeg, 2), fixture(jpeg, 3)])
   await alert(/Not enough storage/)
   assert.deepEqual(await library(), initial)
   await cdp.send('Storage.overrideQuotaForOrigin', { origin: url })
+  if (simulated) await page.evaluate(() => { delete navigator.storage.estimate })
   await cdp.detach()
   await upload([1, 2, 3, 4, 5, 7, 8].map((n) => fixture(jpeg, n)))
   await button('Preview private-location-8').waitFor()
@@ -206,7 +261,7 @@ try {
     assert.equal(row.corners, expected, 'EXIF orientation ' + (i + 1))
     assert.ok(Buffer.from(row.original).equals(fixture(jpeg, i + 1).buffer))
     const working = Buffer.from(row.src.split(',')[1], 'base64')
-    assert.ok(!working.includes('Exif') && !working.includes('GPS'))
+    assert.ok(!working.includes('Exif') && !working.includes('GPS') && !working.includes('private-location'))
   }
   await page.setViewportSize({ width: 360, height: 800 })
   await button('Preview private-location-6').tap()
@@ -244,9 +299,23 @@ try {
   await page.reload()
   await layer.waitFor()
   assert.deepEqual(await saved(summary.id), doc)
+  assert.deepEqual(await library(), rows)
+  // Verify the transferable archive as well as the saved local JSON.
+  await tool('Export').first().tap()
+  await page.getByRole('button', {name: /^Portable backup/}).tap()
+  const [download] = await Promise.all([page.waitForEvent('download'), button('Save backup').tap()])
+  const files = unzipSync(await readFile(await download.path()))
+  assert.deepEqual(Object.keys(files).sort(), ['manifest.json', 'manifest.sha256', 'project.json'])
+  const archived = JSON.parse(Buffer.from(files['project.json']))
+  assert.equal(archived.pages[0].layers.find(l => l.kind === 'image').photo, initial[0].src)
+  for (const file of Object.values(files)) {
+    const bytes = Buffer.from(file)
+    assert.ok(!bytes.includes('private-location') && !bytes.includes('Exif'))
+    assert.ok(!bytes.includes(fixture(jpeg, 6).buffer.toString('base64')))
+  }
   assert.deepEqual(errors, [])
   console.log(
-    'Camera and gallery fixtures, denial, low storage, all eight EXIF orientations, private originals, GPS removal and touch focus passed.',
+    'Camera and gallery fixtures, denial, low storage, all eight EXIF orientations, private originals, GPS and XMP removal, touch focus and portable backup passed.',
   )
 } catch (e) {
   await shot('failure')

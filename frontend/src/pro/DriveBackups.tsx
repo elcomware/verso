@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { History } from 'lucide-react'
+import { DriveSync } from './DriveSync'
+import { available, checkDriveChanges } from './driveSync'
 import { StudioHelp } from './StudioHelp'
 import { localNamespace, studioFetch } from '../platform'
 import { request } from '../project'
@@ -9,14 +11,6 @@ import { driveDigest, driveProjectBlob, validEntry, type DriveEntry, type Listin
 type Item = { id: string; digest?: string; time?: number; status?: 'current' | 'waiting' | 'blocked' }
 const changed = 'studio:backup'
 const store = () => localNamespace() + '.drive-backup.v1'
-function available(id: string) {
-  try {
-    const removed = JSON.parse(localStorage.getItem(localNamespace() + '.trash') || '[]')
-    return Array.isArray(removed) && !removed.includes(id)
-  } catch {
-    return false
-  }
-}
 function read(): Item[] {
   try {
     const rows = JSON.parse(localStorage.getItem(store()) || '[]')
@@ -166,6 +160,7 @@ export function useDriveBackups(enabled: boolean) {
     if (!enabled) return
     let timer = 0
     const run = () => {
+      void checkDriveChanges().catch(() => {})
       if (!document.hidden && read().length) void backUpNow().catch(() => {})
     }
     const later = () => {
@@ -237,6 +232,8 @@ export function DriveBackups({
   }
   if (!connected && !items.length) return null
   return (
+    <>
+    {connected && <DriveSync fr={fr} save={save} />}
     <div className="drive-backups">
       <div className="sx">
         <button
@@ -368,5 +365,6 @@ export function DriveBackups({
         </>
       )}
     </div>
+    </>
   )
 }

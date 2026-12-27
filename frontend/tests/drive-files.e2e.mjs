@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
+import { syncFolder, versionName } from '../src/pro/driveVersions.ts'
 import { createProject } from '../src/model.ts'
 
 const out = process.env.STUDIO_RESULTS || 'test-results/drive-files'
@@ -285,9 +286,96 @@ try {
   await button('Connect Google Drive').waitFor()
   assert.equal(await button('Open Google Drive').count(), 0)
   assert.equal(blobs.size, 5)
+  assert.equal(await button('Sync now').count(), 0)
+  consent = true
+  await page.reload()
+  await click('Account', page.locator('.ws-settings'))
+  const sync = page.locator('.drive-sync')
+  const selectDraft = (id) => sync.getByLabel('Compare a draft').selectOption(id)
+  const local = async (id = source.id) => (await page.request.get(base + '/api/projects/' + id)).json()
+  await click('Sync now', sync)
+  await selectDraft(source.id)
+  await click('Send to Drive', sync)
+  await sync.getByText('Version saved in Drive.').waitFor()
+  const shared = [...records.values()].find((v) => v.name === syncFolder)
+  assert.ok(shared?.folder)
+  const [initial] = [...records.values()].filter((v) => v.parentId === shared.id)
+  const remote = (doc, previous) => {
+    // A second installation has its own save counter. No time ordering
+    // or greater revision number is required to recognise its successor.
+    const data = Buffer.from(JSON.stringify(doc))
+    const digest = createHash('sha256').update(data).digest('hex')
+    const file = {
+      name: versionName(doc, digest, previous?.digest), id: 'entry' + records.size,
+      mime: 'application/json', size: data.length, folder: false, digest, parentId: shared.id,
+    }
+    records.set(file.id, file)
+    blobs.set(file.id, data)
+    return file
+  }
+  const beforeSync = await local()
+  const beforeCount = (await projects()).length
+  await selectDraft(source.id)
+  await sync.getByText('Up to date.').waitFor()
+  const auto = sync.getByLabel(/Check this draft for Drive updates/)
+  assert.equal(await auto.isChecked(), false)
+  await auto.check()
+  const next = remote({ ...beforeSync, name: 'Workshop in Accra', revision: 1 }, initial)
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await sync.getByText(/Drive changes to review/).waitFor()
+  assert.equal((await local()).name, beforeSync.name)
+  await click('Sync now', sync)
+  await selectDraft(source.id)
+  await sync.getByText(/newer Drive version/).waitFor()
+  assert.equal(await sync.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true)
+  await sync.locator('.ds-compare').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await shot('compare-phone')
+  await click('Use Drive version', sync)
+  await sync.getByText(/Local draft updated/).waitFor()
+  const refreshed = await local()
+  assert.equal(refreshed.name, 'Workshop in Accra')
+  assert.equal(refreshed.revision, beforeSync.revision + 1)
+  assert.equal((await projects()).length, beforeCount)
+  const interim = remote({ ...refreshed, name: 'Workshop preview' }, next)
+  await selectDraft(source.id)
+  await sync.getByText(/newer Drive version/).waitFor()
+  const later = remote({ ...refreshed, name: 'Workshop in Kumasi' }, interim)
+  await click('Use Drive version', sync)
+  await sync.getByRole('alert').waitFor()
+  assert.equal((await local()).name, refreshed.name)
+  await click('Sync now', sync)
+  await selectDraft(source.id)
+  await sync.getByText(/newer Drive version/).waitFor()
+  const concurrent = { ...refreshed, name: 'Local edits' }
+  assert.ok((await page.request.put(base + '/api/projects/' + source.id, { data: concurrent })).ok())
+  await click('Use Drive version', sync)
+  await sync.getByRole('alert').waitFor()
+  assert.equal((await local()).name, concurrent.name)
+  await click('Sync now', sync)
+  await selectDraft(source.id)
+  await sync.getByText(/Changes overlap/).waitFor()
+  assert.equal(await button('Use Drive version', sync).count(), 0)
+  assert.equal(await button('Send to Drive', sync).count(), 0)
+  await click('Keep both', sync)
+  await sync.getByText(/Both drafts are in Projects/).waitFor()
+  assert.equal((await local()).name, concurrent.name)
+  assert.ok((await projects()).some((r) => r.name === 'Workshop in Kumasi (copy)'))
+  assert.equal(JSON.parse(blobs.get(later.id)).name, 'Workshop in Kumasi')
+  // New device import preserves the original ID and becomes idempotent.
+  const elsewhere = { ...createProject(), name: 'Remote only', revision: 8 }
+  remote(elsewhere)
+  await click('Sync now', sync)
+  await selectDraft(elsewhere.id)
+  await click('Get this draft', sync)
+  await sync.getByText(/Local draft updated/).waitFor()
+  assert.equal((await local(elsewhere.id)).name, elsewhere.name)
+  assert.equal((await local(elsewhere.id)).revision, 1)
+  await selectDraft(elsewhere.id)
+  await sync.getByText('Up to date.').waitFor()
+  assert.equal((await projects()).length, beforeCount + 2)
   assert.deepEqual(errors, [])
   console.log(
-    'Drive fixture and local workspace passed. Folders, rename, nested move, confirmed draft, device and My uploads transfers, duplicate photo handling, corrupt download rejection, fresh copy, opt-in backup versions, French phone layout and owner consent gates.',
+    'Drive fixture and local workspace passed. Folders, rename, nested move, confirmed draft, device and My uploads transfers, duplicate photo handling, corrupt download rejection, fresh copy, opt-in backup versions, French phone layout, owner consent, stable-ID import, remote comparison, metadata checks, stale save refusal and conflict copies.',
   )
 } catch (e) {
   await shot('failure')

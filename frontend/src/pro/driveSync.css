@@ -1,0 +1,39 @@
+.ss .drive-sync {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  font-size: 14px;
+}
+.ss .drive-sync select {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #cbd3cf;
+  border-radius: 9px;
+  background: white;
+  color: #222825;
+  padding: 10px 8px;
+  font-size: 14px;
+}
+.ss .drive-sync label {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.ss .drive-sync label input { flex: none; width: 16px; height: 16px; }
+.ss .drive-sync .ds-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 8px;
+}
+.ss .drive-sync .ds-compare > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  border: 1px solid #d8dcdd;
+  border-radius: 10px;
+  padding: 12px;
+}
+.ss .drive-sync .ds-compare small { color: #396049; font-weight: 600; }
+.ss .drive-sync .ds-compare span { font-size: 13px; line-height: 1.4; }

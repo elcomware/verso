@@ -36,6 +36,7 @@ import {
   type Listing,
 } from './driveDraft'
 import type { DrivePhoto } from './drivePhotos'
+import { parseVersion, syncFolder } from './driveVersions'
 import './driveFiles.css'
 
 type Props = {
@@ -739,6 +740,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                   </p>
                 )}
                 {visible.map((v) => {
+                  const syncVersion = parent?.name === syncFolder ? parseVersion(v) : undefined
+                  const managed = !!syncVersion || (v.folder && path.length === 1 && v.name === syncFolder)
                   const Icon = v.folder
                     ? Folder
                     : v.mime === draftMime
@@ -752,7 +755,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                     <>
                       <Icon size={20} />
                       <span>
-                        {v.name}
+                        {syncVersion ? syncVersion.name + ' · ' + v.digest.slice(0, 8) : v.name}
                         <small>
                           {v.folder
                             ? t('Folder', 'Dossier')
@@ -797,6 +800,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                                 : t('Download', 'Télécharger')}
                             </button>
                           )}
+                          {!managed && <>
                           <button
                             type="button"
                             title={labels.rename}
@@ -813,6 +817,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                           >
                             <FolderInput size={17} />
                           </button>
+                          </>}
                         </div>
                       )}
                     </div>

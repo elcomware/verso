@@ -33,6 +33,16 @@ export function useProjects() {
     update(doc)
     show(doc.revision ? 'Saved locally' : 'Unsaved')
   }
+  useEffect(() => {
+    const refreshed = (event: Event) => {
+      const next = (event as CustomEvent<Project>).detail
+      // Never swap a dirty editor or skip over another window's save.
+      if (next?.id === current.current.id && current.current === saved.current &&
+          next.revision === rev.current + 1) replace(next)
+    }
+    window.addEventListener('studio:drive-replaced', refreshed)
+    return () => window.removeEventListener('studio:drive-replaced', refreshed)
+  }, [])
   const save = useCallback(() => {
     const fn = async () => {
       const doc = current.current

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Inbox, Pause, Play } from 'lucide-react'
-import { DeliveryApproval, type Approval } from '../DeliveryApproval'
+import { DeliveryApproval, type Approval } from '../features/planner/DeliveryApproval'
 import { formatInfo, type Locale, type Project } from '../model'
 import { request } from '../project'
 import { frameClock } from '../timing'

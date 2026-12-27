@@ -1,8 +1,8 @@
-import { StyledCaption } from './StyledCaption'
+import { StyledCaption } from '../../StyledCaption'
 import { useEffect, useRef, useState } from 'react'
-import { ReviewNotes, fetchThread, type CampaignPosition } from './pro/ReviewNotes'
-import { studioFetch } from './platform'
-import { usePolicy } from './Policy'
+import { ReviewNotes, fetchThread, type CampaignPosition } from '../../pro/ReviewNotes'
+import { studioFetch } from '../../platform'
+import { usePolicy } from '../../Policy'
 import './deliveryApproval.css'
 
 export type ApprovalSource = { projectId: string; pageId: string; revision: number }

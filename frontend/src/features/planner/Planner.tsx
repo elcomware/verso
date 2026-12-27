@@ -1,5 +1,5 @@
-import { features } from './features/release'
-import { usePolicy } from './Policy'
+import { features } from '../release'
+import { usePolicy } from '../../Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -24,7 +24,7 @@ import {
   type Target,
 } from './ConnectedAccounts'
 import { CaptionTools, issue, RepeatControls } from './ScheduleTools'
-import { StyledCaption } from './StyledCaption'
+import { StyledCaption } from '../../StyledCaption'
 import {
   formatted,
   type Piece,
@@ -33,12 +33,12 @@ import {
   initialRule,
   wallInZone,
 } from './socialSchedule'
-import { saveBlob, studioFetch, organisationZone } from './platform'
-import { id as newId, type Locale } from './model'
-import { channelFor, type PostCaptions } from './postCopy'
-import { WritingCount } from './pro/PostCopy'
-import { StudioHelp } from './pro/StudioHelp'
-import { ProviderMark } from './pro/ProviderMark'
+import { saveBlob, studioFetch, organisationZone } from '../../platform'
+import { id as newId, type Locale } from '../../model'
+import { channelFor, type PostCaptions } from '../../postCopy'
+import { WritingCount } from '../../pro/PostCopy'
+import { StudioHelp } from '../../pro/StudioHelp'
+import { ProviderMark } from '../../pro/ProviderMark'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'

@@ -4,7 +4,7 @@
 
 ## What exists
 
-[Settings → Publishing](../frontend/src/pro/Workspace.tsx) opens publishing options and Planner. [Planner](../frontend/src/Planner.tsx) supports a one-time job per destination, shared or customised caption, alt text, time and image, explicit automatic consent and optional delivery review. The [local queue](../internal/publishing/core/queue.go) has eleven destinations. Snapchat appears in design and caption tools only. Choosing a design size never selects an account.
+[Settings → Publishing](../frontend/src/pro/Workspace.tsx) opens publishing options and Planner. [Planner](../frontend/src/features/planner/Planner.tsx) supports a one-time job per destination, shared or customised caption, alt text, time and image, explicit automatic consent and optional delivery review. The [local queue](../internal/publishing/core/queue.go) has eleven destinations. Snapchat appears in design and caption tools only. Choosing a design size never selects an account.
 
 Four single-image adapters use operator credentials and time-limited grants. The host currently resolves one identity per adapter. Connected means a current host grant, with further checks at dispatch. All four send publicly. No destination has live clearance. Manual jobs clear the account field. Today even a manual Planner attachment must be one JPEG or PNG, at most 8 MiB, 16 megapixels and 8,192 pixels per edge. PDF, image sets and MP4 can be exported separately. Self-service connection, multiple identities per provider, recurring jobs and rich attachments need new work.
 

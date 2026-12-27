@@ -1,12 +1,12 @@
-import { features } from '../features/release'
+import { features } from '../release'
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, CloudCheck, CloudOff, RefreshCw } from 'lucide-react'
-import { studioFetch } from '../platform'
-import type { EditorProps } from './types'
+import { studioFetch } from '../../platform'
+import type { EditorProps } from '../../pro/types'
 import { SharePages } from './SharedReviews'
-import { RevisionReview } from './RevisionReview'
+import { RevisionReview } from '../../pro/RevisionReview'
 import type { AudioKind, AudioTransfer } from './sourceTransfer'
-import { usePolicy } from '../Policy'
+import { usePolicy } from '../../Policy'
 import './projectSync.css'
 
 interface Consent {

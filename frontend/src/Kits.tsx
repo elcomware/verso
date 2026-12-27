@@ -3,7 +3,7 @@ import { Check, Download, ImagePlus, Palette, Plus, Trash2, Upload } from 'lucid
 import { studioFetch, saveBlob } from './platform'
 import { photo } from './render'
 import { id, type Page, type Format, type Locale } from './model'
-import { KitReleases } from './pro/KitReleases'
+import { KitReleases } from './features/teams/KitReleases'
 import {
   neutral,
   contrast,

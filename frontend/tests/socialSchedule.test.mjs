@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { expandSchedule, initialRule, formatted, captionText } from '../src/socialSchedule.ts'
+import { expandSchedule, initialRule, formatted, captionText } from '../src/features/planner/socialSchedule.ts'
 const rule = (frequency, opts = {}) => ({ ...initialRule, frequency, ...opts })
 const expand = (wall, zone, f, opts) => expandSchedule(wall, zone, rule(f, opts), 0)
 test('series use the local clock across calendar and daylight changes', () => {

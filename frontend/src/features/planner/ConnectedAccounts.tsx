@@ -14,10 +14,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Network } from './pro/UI'
-import { StudioHelp } from './pro/StudioHelp'
-import { desktop, native, studioFetch } from './platform'
-import { usePolicy } from './Policy'
+import { Network } from '../../pro/UI'
+import { StudioHelp } from '../../pro/StudioHelp'
+import { desktop, native, studioFetch } from '../../platform'
+import { usePolicy } from '../../Policy'
 import './connectedAccounts.css'
 
 export type Target = { id: string; channel: string; name: string; handle: string; kind: string }

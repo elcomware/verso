@@ -1,6 +1,6 @@
 import { features } from './features/release.ts'
 import { createContext, useContext } from 'react'
-import { plans, type Plan, type Matrix, includesPlan, pageLimit } from './plans'
+import { plans, type Plan, type Matrix, includesPlan, pageLimit } from './features/plans/plans'
 
 export function policy(
   plan: Plan,

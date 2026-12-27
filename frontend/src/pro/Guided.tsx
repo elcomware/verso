@@ -1,6 +1,6 @@
 import { features } from '../features/release'
 import {usePolicy} from '../Policy'
-import { type Plan } from '../plans'
+import { type Plan } from '../features/plans/plans'
 import { pickedCredit } from './mediaStore'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {

@@ -1,9 +1,9 @@
-import { downloadCache } from './downloadCache'
-import type { Project } from '../model'
-import { localNamespace, studioFetch } from '../platform'
-import { clipKey, saveClip, localVideo } from '../features/video/motion'
-import { loadTrack, requireApproval, restoreTrack } from '../features/video/motionAudio'
-import { readMix, type StoredMix } from '../features/video/audioMix'
+import { downloadCache } from '../../pro/downloadCache'
+import type { Project } from '../../model'
+import { localNamespace, studioFetch } from '../../platform'
+import { clipKey, saveClip, localVideo } from '../video/motion'
+import { loadTrack, requireApproval, restoreTrack } from '../video/motionAudio'
+import { readMix, type StoredMix } from '../video/audioMix'
 
 const chunk = 256 * 1024
 type Meta = { size: number; hash: string; mime: string } & StoredMix

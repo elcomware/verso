@@ -1,19 +1,19 @@
-import { features } from './features/release'
-import { closeOtherReviews } from './pro/reviewPreviews'
+import { features } from '../release'
+import { closeOtherReviews } from '../../pro/reviewPreviews'
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
-import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from './platform'
+import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from '../../platform'
 import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
-import { usePolicy } from './Policy'
+import { usePolicy } from '../../Policy'
 import { PlanList } from './PlanList'
-import { PackRecovery, type Issue } from './features/packs/PackRecovery'
+import { PackRecovery, type Issue } from '../packs/PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 export type Status = {
   localGoogle?: boolean
   localProfile?: { id: string; email: string }
   organisationId?: string
-  workspace?: import('./workspaceAccess').WorkspaceGrant
+  workspace?: import('../../workspaceAccess').WorkspaceGrant
   accountId?: string
   deviceLimit?: number
   devicesUsed?: number
@@ -22,7 +22,7 @@ export type Status = {
   packIssues?: Record<string, Issue>
   annualMode?: boolean
   redeem?: string[]
-  annual?: Record<string, import('./features/packs/PackOffers').Annual>
+  annual?: Record<string, import('../packs/PackOffers').Annual>
   matrix?: import('./plans').Matrix
   policyVersion?: number
   planOwner?: boolean

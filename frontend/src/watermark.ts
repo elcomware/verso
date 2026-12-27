@@ -1,6 +1,6 @@
 import { localNamespace } from './platform'
 import { chooseMark, emptyMark, hasMark, markRules, parseMark, type Mark } from './watermarkPolicy'
-import type { Plan } from './plans'
+import type { Plan } from './features/plans/plans'
 
 const config = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env ?? {}
 export const rulesForMark = (plan: Plan) =>

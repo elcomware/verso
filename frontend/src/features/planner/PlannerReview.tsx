@@ -1,9 +1,9 @@
 import { identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { useEffect, useRef, useState } from 'react'
 import { SearchCheck } from 'lucide-react'
-import { studioFetch } from './platform'
-import { id as newId } from './model'
-import { usePolicy } from './Policy'
+import { studioFetch } from '../../platform'
+import { id as newId } from '../../model'
+import { usePolicy } from '../../Policy'
 import { retryTime } from './plannerReceipt'
 import './plannerReview.css'
 

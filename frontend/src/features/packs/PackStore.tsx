@@ -2,7 +2,7 @@ import { features } from '../release'
 import { PackMovie } from './PackMovie'
 import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
 import { PackRecovery } from './PackRecovery'
-import { Organisation } from '../../pro/Organisation'
+import { Organisation } from '../teams/Organisation'
 import { usePolicy } from '../../Policy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -19,7 +19,7 @@ import {
 import { campaigns, campaignProject, campaignVideo } from '../../pro/Campaigns'
 import { formatInfo, type Format, type Locale, type Project } from '../../model'
 import { mix } from '../../brand'
-import { plans, type Plan } from '../../plans'
+import { plans, type Plan } from '../plans/plans'
 import { Preview } from '../../Preview'
 import { Dialog } from '../../pro/UI'
 import {

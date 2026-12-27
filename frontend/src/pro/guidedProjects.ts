@@ -1,6 +1,6 @@
 import { packFrench } from '../features/packs/packFrench'
 import { technologyArt } from './technologyArt'
-import { includesPlan, type Plan } from '../plans'
+import { includesPlan, type Plan } from '../features/plans/plans'
 import { blankPage, createProject, formatInfo, type Page, type Project, type Format } from '../model'
 import { neutral, mix, type Brand } from '../brand'
 import { photos } from '../editions'
@@ -325,7 +325,7 @@ export function packRule(pack: Collection) {
   if (pack.name === 'Business briefing') return 'pack.Product pulse'
   return 'pack.' + pack.name
 }
-export function canUse(pack: Collection, current: Plan, matrix?: import('../plans').Matrix) {
+export function canUse(pack: Collection, current: Plan, matrix?: import('../features/plans/plans').Matrix) {
   if (matrix && packs.some((p) => p.name === pack.name))
     return matrix[current.toLowerCase()]?.[packRule(pack)] === 1
   return includesPlan(current, pack.plan)

@@ -1,5 +1,5 @@
 import { features } from '../features/release'
-import { PlanList } from '../PlanList'
+import { PlanList } from '../features/plans/PlanList'
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,

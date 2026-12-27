@@ -1,5 +1,5 @@
 import { prepareWatermark, type PaintMark } from './watermark'
-import type { Plan } from './plans'
+import type { Plan } from './features/plans/plans'
 import { channelFor, channels } from './postCopy'
 import { copyForSize } from './copyVariants'
 import { ruleFor, targetOf } from './placement'

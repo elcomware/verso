@@ -1,13 +1,13 @@
-import { OrganisationSwitcher } from './OrganisationSwitcher'
+import { OrganisationSwitcher } from '../features/teams/OrganisationSwitcher'
 import { useEffect, useState } from 'react'
 import { CalendarDays, CircleUserRound, Eye, Files } from 'lucide-react'
-import { PlanDialog, type useAccess } from '../Billing'
+import { PlanDialog, type useAccess } from '../features/plans/Billing'
 import { policy, PolicyContext } from '../Policy'
 import { desktop, desktopWindow } from '../platform'
 import WindowControls from '../WindowControls'
 import { workspaceAccess } from '../workspaceAccess'
-import { Agenda } from './Agenda'
-import { SharedReviews } from './SharedReviews'
+import { Agenda } from '../features/planner/Agenda'
+import { SharedReviews } from '../features/teams/SharedReviews'
 import './limitedWorkspace.css'
 
 // This workspace has no project document. Opening the account panel or closing

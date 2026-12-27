@@ -1,8 +1,8 @@
-import { features } from '../features/release'
+import { features } from '../release'
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, RefreshCw } from 'lucide-react'
-import { localNamespace, studioFetch } from '../platform'
-import { StudioHelp } from './StudioHelp'
+import { localNamespace, studioFetch } from '../../platform'
+import { StudioHelp } from '../../pro/StudioHelp'
 import './preferenceSync.css'
 
 type Settings = {

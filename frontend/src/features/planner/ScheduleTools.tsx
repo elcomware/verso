@@ -2,7 +2,7 @@ import { type RefObject } from 'react'
 import { Bold, Italic, List, Underline } from 'lucide-react'
 import { expandSchedule, formatted, type CalendarPlan, type RepeatRule } from './socialSchedule'
 import './scheduleTools.css'
-import { StyledCaption } from './StyledCaption'
+import { StyledCaption } from '../../StyledCaption'
 
 type CopyProps = {
   value: string

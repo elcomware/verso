@@ -13,11 +13,11 @@ import {
   UserRoundPlus,
   Users,
 } from 'lucide-react'
-import type { Status } from '../Billing'
-import { workspaceAccess, type Organisation } from '../workspaceAccess'
-import { studioFetch } from '../platform'
-import { closeOtherReviews } from './reviewPreviews'
-import { Dialog } from './UI'
+import type { Status } from '../plans/Billing'
+import { workspaceAccess, type Organisation } from '../../workspaceAccess'
+import { studioFetch } from '../../platform'
+import { closeOtherReviews } from '../../pro/reviewPreviews'
+import { Dialog } from '../../pro/UI'
 import './organisationSwitch.css'
 
 type Member = { email: string; role: string; pending?: boolean }

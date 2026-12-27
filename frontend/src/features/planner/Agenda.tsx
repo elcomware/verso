@@ -1,5 +1,5 @@
-import { features } from '../features/release'
-import { StyledCaption } from '../StyledCaption'
+import { features } from '../release'
+import { StyledCaption } from '../../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
@@ -30,18 +30,18 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import { id as newId, type Summary } from '../model'
-import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from '../ConnectedAccounts'
-import { saveBlob, studioFetch, organisationZone } from '../platform'
-import { checkQueueReceipt, retryTime, suggestedTime } from '../plannerReceipt'
-import { DeliveryApproval, type Approval } from '../DeliveryApproval'
-import { PlannerReview } from '../PlannerReview'
-import { Art, covers } from './Art'
-import { Dialog, Network } from './UI'
-import { StudioHelp } from './StudioHelp'
-import { usePolicy } from '../Policy'
-import { ArticlesButton } from '../features/articles/Articles'
-import { ReviewInbox } from './ReviewInbox'
+import { id as newId, type Summary } from '../../model'
+import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
+import { saveBlob, studioFetch, organisationZone } from '../../platform'
+import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
+import { DeliveryApproval, type Approval } from './DeliveryApproval'
+import { PlannerReview } from './PlannerReview'
+import { Art, covers } from '../../pro/Art'
+import { Dialog, Network } from '../../pro/UI'
+import { StudioHelp } from '../../pro/StudioHelp'
+import { usePolicy } from '../../Policy'
+import { ArticlesButton } from '../articles/Articles'
+import { ReviewInbox } from '../../pro/ReviewInbox'
 import './agenda.css'
 
 type Props = {
@@ -54,7 +54,7 @@ type Props = {
 }
 type Channel = SocialNetwork
 type Job = {
-  styles?:import('../socialSchedule').Piece[]
+  styles?:import('./socialSchedule').Piece[]
   target?: Target
   seriesId?: string
   id: string

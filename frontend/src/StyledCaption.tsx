@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
-import type { Piece } from './socialSchedule'
+import type { Piece } from './features/planner/socialSchedule'
 
 export function StyledCaption({
   parts,

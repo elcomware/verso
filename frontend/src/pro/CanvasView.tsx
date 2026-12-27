@@ -11,7 +11,7 @@ import { FormatPicker } from './PlatformPicker'
 import { PhotoControls, FeatherAction } from './PhotoControls'
 
 import { ProjectNotes, type ReviewClock } from './ProjectNotes'
-import { ProjectSync } from './ProjectSync'
+import { ProjectSync } from '../features/teams/ProjectSync'
 import { Cloud, CloudOff } from 'lucide-react'
 import { PaintField } from './PaintField'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'

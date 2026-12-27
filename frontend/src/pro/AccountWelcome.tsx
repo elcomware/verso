@@ -2,11 +2,11 @@ import { features } from '../features/release'
 import { GoogleAccount } from '../features/google/GoogleAccount'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { type useAccess } from '../Billing'
+import { type useAccess } from '../features/plans/Billing'
 import { desktop, desktopWindow } from '../platform'
 import WindowControls from '../WindowControls'
 import { Mark } from './UI'
-import './organisationSwitch.css'
+import '../features/teams/organisationSwitch.css'
 
 const noDraft = async () => {}
 export function AccountWelcome({

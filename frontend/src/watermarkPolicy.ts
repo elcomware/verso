@@ -1,4 +1,4 @@
-import type { Plan } from './plans.ts'
+import type { Plan } from './features/plans/plans.ts'
 
 export type Mark = { name: string; logo: string; corner: 'tl' | 'tr' | 'bl' | 'br' }
 export const emptyMark: Mark = { name: '', logo: '', corner: 'bl' }

@@ -1,4 +1,4 @@
-import { expandSchedule, initialRule, wallInZone } from '../../socialSchedule.ts'
+import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
 import { id } from '../../model.ts'
 import { makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 

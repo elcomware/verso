@@ -1,5 +1,13 @@
 # Social Studio Scrum audit
 
+## SS4 evidence · 27 December 2026
+
+The [SS4 verification record](alpha12-verification.md) adds editor, native Linux, export, client isolation, account and recovery evidence. The [performance measurements](performance.md) keep memory and drag speed in review. Evidence fields were updated without moving any acceptance gate. The regenerated workbook retained the same contents because neither status, points nor the public sprint changed.
+
+- Baseline remains **94 of 135** and **402 of 575 points**. The 41 unresolved stories are 20 in review, 13 in backlog and 8 blocked.
+- Public edition remains **10 of 11**. UX-10 needs shared subscription evidence. UX-11 has additional automated checks.
+- Product and device review remains **23 of 33**. M28 and M33 stay active. Hardware, user review, original rights evidence and independent provider transactions still apply.
+
 ## Private source checkpoint · 27 December 2026
 
 **94 of 135 stories complete · 402 of 575 points.** The [board](backlog.json) records 13 in the backlog, 20 in review, 8 blocked and 0 active. The separate public edition sprint has 10 of 11 complete. The product and device checklist has 23 of 33 complete. All nine test modules stay available. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.

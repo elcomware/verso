@@ -1,5 +1,27 @@
 # EW-041 · Browser measurements
 
+## SS4 measurements · 27 December 2026
+
+These are independent runs on a shared Linux x64 host using Chromium 158.0.8127.0 with GPU and hardware video encoding disabled. The two profiles used 1440 × 950 at scale 1 and 360 × 806 at scale 2. Their CPU and memory came from the same host. Some measurements overlapped other acceptance work. Treat them as engineering observations. The hardware budget still requires a controlled comparison on the named targets.
+
+| Measurement | Proposed reference | Laptop viewport | Simulated phone |
+| --- | ---: | ---: | ---: |
+| Home p95 over 20 starts | ≤ 3 s | 0.650 s | 0.608 s |
+| Idle browser RSS after 60 s | ≤ 250 MB | 426.1 MB | 404.6 MB |
+| Renderer share of RSS | Included above | 184.8 MB | 173.0 MB |
+| Edit p95 over 100 edits | ≤ 100 ms | 69.7 ms | 32.9 ms |
+| Drag range over 10 passes | ≥ 50 fps | 16.7–31.4 fps | 33.0–50.8 fps |
+| Verified PNG | ≤ 2 s | 0.190 s | 0.259 s |
+| Verified ten-page PDF | ≤ 15 s | 0.606 s | 0.962 s |
+| Thirty-second MP4 | ≤ 120 s | 8.111 s | 8.683 s |
+| Maximum voice offset | ≤ 33.3 ms | 0.1 ms | 0.1 ms |
+
+The initial comparison of an unmarked canvas to a marked PNG failed. The disposable preview now selects the allowed optional watermark setting before the timed steps. The comparison still requires every PNG byte to match. Required marks and downgrade behaviour remain covered by the separate watermarks suite. Both profiles passed the PNG, PDF and 900-frame video checks.
+
+**EW-041 stays in review.** Both profiles exceeded idle memory and dipped below the drag target. Reproduce in a quiet session, separate browser overhead from renderer allocations and measure the cost of the stage repaint, page thumbnails and structure updates during a drag. Preserve text, layer position and export equality when optimising.
+
+## Previous measurements
+
 26 December 2026. These are browser test profiles of the same shared Debian 13 x64 host (kernel 6.18.64, AMD EPYC 7763, 9 logical CPUs, 9.7 GiB RAM). Headless Chromium 143.0.7499.0 ran with GPU and accelerated video encoding disabled. The laptop viewport was 1440 × 950 at device scale 1. The simulated touch phone used 360 × 806 at scale 2. The phone shares the host CPU and memory. Some timed runs overlapped other tests on this host.
 
 The reference figures below come from the proposed desktop budgets on page 13 of the Social Studio product specification. Reference testing still requires Ubuntu 24.04 and Windows 11 with four cores, 8 GB and an SSD. Native apps, physical phones, macOS and hardware video encoding need their own measurements.

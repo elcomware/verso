@@ -1,5 +1,19 @@
 # Social Studio screen review
 
+## SS4 editing and recovery · 27 December 2026
+
+The [current verification record](alpha12-verification.md) supersedes the editor positions in older comparisons. The owner put the inspector on the left, the pages or scenes and structure on the right, and the most common actions above the desktop canvas. Video keeps its timeline. A phone uses a compact tool rail. The writing view uses the same panel directions with block, chapter and publishing actions appropriate to the document.
+
+| Surface | Checked | Result |
+| --- | --- | --- |
+| New design | Touch and pointer centres at 320, 360, 768, 1024, 1366 and 1440 px | All seven destinations in order. The reduced build hides Articles and Books, including search and direct navigation. |
+| Canvas and Video | 1101, 1280, 1366 and 1440 px, keyboard, search, zoom and grip changes | Properties left and outline right. Fixed clipping at 1101 px by placing selection controls above the artwork. Even with both side panels expanded, the edit and cancel buttons were reachable. |
+| Nested layers | Keyboard, mouse drag, touch, lock, reparenting, restart and undo | Parent and single-member operations are distinct. Mouse drops verified at 860 and 620 px heights. |
+| Documents | English and French, 1480 px desktop, 360 px phone and 820 × 530 native window | Two-chapter French manuscript printed as two A4 pages. Close and reopen, inspector, chapter jump, focus return, linked HTML and separate import routes passed. |
+| Projects and Trash | 1360 px and 320 px, persistence after a full browser restart, same ID in another client, storage failure | Only saved designs deliberately moved to Trash appear. Moving hides the design locally. Restore retains the revision. Scheduled items stay unchanged. |
+
+The private review PDF uses synthetic examples. No owner kit is present in those screens. No participant or physical-device observation was inferred from the automated checks.
+
 ## All-feature private check · 27 December 2026
 
 UX-11 compared the seven 3200 × 2000 references against the working editor at 1600 × 1000 and reviewed the corresponding 390 × 844 layouts. The Chromium public walkthrough also checked the other five navigation views on a narrow viewport. No document overflow or script errors were reported. These are engineering observations. Owner review, physical hardware and the full release checklist are separate.

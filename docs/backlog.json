@@ -230,8 +230,8 @@
       "dependencies": "EW-001",
       "acceptance": "Use one frameless Elcomware shell on Linux, Windows and macOS. Drag the title bar, minimize, maximize and restore. GitHub Actions builds all six targets.",
       "status": "Review",
-      "evidence": "Linux Wails 3.2.0 on a disposable X11 display under Xfwm4 passed native drag, minimise, reactivate, maximise, restore and keyboard close at 39cc6f55. Earlier six-target builds do not establish Windows or macOS interaction parity. Check current builds on those desktops.",
-      "verification": "packaging/linux-journey.py and docs/native.md"
+      "evidence": "Linux Wails 3.2.0 on a disposable X11 display under Xfwm4 passed native drag, minimise, reactivate, maximise, restore and keyboard close at 39cc6f55. Earlier six-target builds do not establish Windows or macOS interaction parity. Check current builds on those desktops. SS4 engineering, 27 Dec 2026. The Linux Xvfb test moved, maximised, restored and minimised the Wails window. The two language exports survived restarts.",
+      "verification": "packaging/linux-journey.py and docs/native.md See docs/alpha12-verification.md."
     },
     {
       "id": "EW-004",
@@ -467,8 +467,8 @@
       "dependencies": "EW-018, EW-019",
       "acceptance": "Render 24 options across four ratios and two languages. Inspect 192 proofs for clipping and contrast, then compare selected samples on all targets.",
       "status": "Review",
-      "evidence": "Verified 192 full-size Soft and Detailed PNGs from 24 treatments, four ratios and two languages inside the 576-render check. Minimum sampled contrast was 10.618. Contact sheets reviewed. Physical targets and design approval remain open.",
-      "verification": "frontend/tests/artwork.e2e.mjs and docs/pack-review.md"
+      "evidence": "Verified 192 full-size Soft and Detailed PNGs from 24 treatments, four ratios and two languages inside the 576-render check. Minimum sampled contrast was 10.618. Contact sheets reviewed. Physical targets and design approval remain open. SS4 engineering, 27 Dec 2026. Chromium checked 576 bilingual background proofs. The separate eight photo-free starters produced 112 exported PNGs with sampled contrast of at least 4.57. Visual approval and device comparisons stay open.",
+      "verification": "frontend/tests/artwork.e2e.mjs and docs/pack-review.md See docs/alpha12-verification.md."
     },
     {
       "id": "EW-021",
@@ -579,8 +579,8 @@
       "dependencies": "EW-007, EW-024",
       "acceptance": "Create a portable archive with relative paths and allowed assets. Import offline on another OS, identify restricted fonts, and verify corrupt-file recovery.",
       "status": "Review",
-      "evidence": "Export and import .ewstudio with editable content, font references, relative media files, integrity checks and independent copy IDs. Restored video cuts, audio and gain in a fresh local profile. Tested offline, invalid paths, damaged media, missing originals, restricted fonts, private kit exclusion, simulated quota rollback and retry. A second OS remains unverified.",
-      "verification": "portable.e2e.mjs, portable-offline.e2e.mjs, studio.e2e.mjs, motion-audio.e2e.mjs and pack-acceptance.e2e.mjs"
+      "evidence": "Export and import .ewstudio with editable content, font references, relative media files, integrity checks and independent copy IDs. Restored video cuts, audio and gain in a fresh local profile. Tested offline, invalid paths, damaged media, missing originals, restricted fonts, private kit exclusion, simulated quota rollback and retry. A second OS remains unverified. SS4 engineering, 27 Dec 2026. Disposable app instances checked opt-in transfer, profile separation, portable files, and reopening after restart. Physical cross-computer comparison remains open.",
+      "verification": "portable.e2e.mjs, portable-offline.e2e.mjs, studio.e2e.mjs, motion-audio.e2e.mjs and pack-acceptance.e2e.mjs See docs/alpha12-verification.md."
     },
     {
       "id": "EW-029",
@@ -662,8 +662,8 @@
       "dependencies": "EW-005, EW-031",
       "acceptance": "Install the matching FFmpeg pack per desktop. Encode 450 frames as a 15-second vertical MP4. Stills remain usable with the encoder absent.",
       "status": "Review",
-      "evidence": "The Wails desktop editor now uses a local FFmpeg executable for silent, fixed-rate projects when WebCodecs cannot encode H.264. No codec is bundled. Optional encoder installation and distribution approval are open.",
-      "verification": "The Linux Xvfb GTK run produced two 15 s 1080 × 1920 30 fps videos with 450 ordered frame timestamps each. The desktop-video simulation covered missing encoders. Other systems and required distribution decisions remain open."
+      "evidence": "The Wails desktop editor now uses a local FFmpeg executable for silent, fixed-rate projects when WebCodecs cannot encode H.264. No codec is bundled. Optional encoder installation and distribution approval are open. SS4 engineering, 27 Dec 2026. The native Linux caption run decoded 450 silent H.264 frames at 1080 × 1920 and 30 fps. Missing encoder and retry paths also passed in the desktop fallback fixture.",
+      "verification": "The Linux Xvfb GTK run produced two 15 s 1080 × 1920 30 fps videos with 450 ordered frame timestamps each. The desktop-video simulation covered missing encoders. Other systems and required distribution decisions remain open. See docs/alpha12-verification.md."
     },
     {
       "id": "EW-035",
@@ -676,8 +676,8 @@
       "dependencies": "EW-032, EW-034",
       "acceptance": "Check timing, seams and colour on reference frames. Stop a job mid-export, verify scratch cleanup, then restart successfully on both systems.",
       "status": "Review",
-      "evidence": "GTK picker cancellation, mid-render abort, cleanup, saved-project preservation and successful retry passed on Linux. A second desktop OS and broader colour and transition checks remain open. The browser decoder now waits for an actual first picture and samples just inside frame boundaries. A rotated source is compared to all 60 expected presentation timestamps. Cross-system performance, interruption and restart still require device evidence.",
-      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md. Repeated clip-preview runs and the 60-frame silent and captioned MP4 checks passed, including delayed decoding at time zero."
+      "evidence": "GTK picker cancellation, mid-render abort, cleanup, saved-project preservation and successful retry passed on Linux. A second desktop OS and broader colour and transition checks remain open. The browser decoder now waits for an actual first picture and samples just inside frame boundaries. A rotated source is compared to all 60 expected presentation timestamps. Cross-system performance, interruption and restart still require device evidence. SS4 engineering, 27 Dec 2026. On Linux, cancelling in the picker and during encoding left no partial output. Retry produced a 15-second silent MP4, with caption changes on frames 150 and 300. Other operating systems still need a pass.",
+      "verification": "packaging/linux-video.py checked the visible first frame and decoded switches at frames 150 and 300. Software runs took 197.74 and 601.61 seconds. See docs/desktop-encoder.md. Repeated clip-preview runs and the 60-frame silent and captioned MP4 checks passed, including delayed decoding at time zero. See docs/alpha12-verification.md."
     },
     {
       "id": "EW-036",
@@ -760,8 +760,8 @@
       "dependencies": "EW-030, EW-035, EW-038, EW-039",
       "acceptance": "Record start time, RAM, edit latency, PNG, PDF and video timings by device. Compare against budgets and retest regressions.",
       "status": "Review",
-      "evidence": "Browser measurements and a laptop retest are recorded in docs/performance.md. Start, memory, editing and drag budgets are missed on this shared host. Physical device targets and optimisation remain open.",
-      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback."
+      "evidence": "Browser measurements and a laptop retest are recorded in docs/performance.md. Start, memory, editing and drag budgets are missed on this shared host. Physical device targets and optimisation remain open. SS4 engineering, 27 Dec 2026. Chromium 158 timed 20 starts, 100 edits, dragging and verified PNG, PDF and video downloads per profile. Idle RSS and minimum drag speed missed the proposed budgets. See docs/performance.md.",
+      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback. See docs/alpha12-verification.md."
     },
     {
       "id": "EW-042",
@@ -813,8 +813,8 @@
       "dependencies": "EW-041, EW-042, EW-043, EW-044",
       "acceptance": "Run three campaigns offline in fresh profiles on Linux, Windows and macOS. Repeat all Desktop checks after upgrade. Document issues and the offline guide.",
       "status": "Review",
-      "evidence": "Three bilingual offline campaigns in separate virtual Linux GTK profiles passed editing, reopen, narrow preview, picker cancellation, window control and PNG export. Saved revisions and both titles survived test-package upgrade and rollback. See linux-upgrade.md for the offline guide and WebKit test exception. Full repeat after a real upgrade, physical Linux, Windows and macOS are pending.",
-      "verification": "docs/screen-audit.md and packaging/smoke.py"
+      "evidence": "Three bilingual offline campaigns in separate virtual Linux GTK profiles passed editing, reopen, narrow preview, picker cancellation, window control and PNG export. Saved revisions and both titles survived test-package upgrade and rollback. See linux-upgrade.md for the offline guide and WebKit test exception. Full repeat after a real upgrade, physical Linux, Windows and macOS are pending. SS4 engineering, 27 Dec 2026. An unconfigured Linux guest created an offline profile and reopened a client on Xvfb. No Google account was needed. Profile naming confers no access.",
+      "verification": "docs/screen-audit.md and packaging/smoke.py See docs/alpha12-verification.md."
     },
     {
       "id": "EW-046",
@@ -1356,8 +1356,8 @@
       "dependencies": "EW-076, EW-083",
       "acceptance": "Create a JPEG or PNG locally and open the native share sheet. Distinguish cancelled, handed off and manually confirmed publication states.",
       "status": "Review",
-      "evidence": "Android Wails bridge simulation used local PNG and JPEG sharing, denied access, cancellation, an unchanged queue after the share request and a separate manual confirmation. The native adapter checks file type and byte limits. Physical Android and iOS sheets still need verification.",
-      "verification": "frontend/tests/android.e2e.mjs and internal/adapters/native/adapter_test.go"
+      "evidence": "Android Wails bridge simulation used local PNG and JPEG sharing, denied access, cancellation, an unchanged queue after the share request and a separate manual confirmation. The native adapter checks file type and byte limits. Physical Android and iOS sheets still need verification. SS4 engineering, 27 Dec 2026. Chromium exercised simulated native cancellation, PNG and JPEG handoff, and user confirmation. Physical share sheets are outstanding.",
+      "verification": "frontend/tests/android.e2e.mjs and internal/adapters/native/adapter_test.go See docs/alpha12-verification.md."
     },
     {
       "id": "EW-085",
@@ -1384,8 +1384,8 @@
       "dependencies": "EW-063, EW-076, EW-084",
       "acceptance": "Share a previously rendered MP4 offline. Test native encoding or approved worker rendering for edits. Queue or defer gracefully on unsupported devices.",
       "status": "Review",
-      "evidence": "A local Chromium H.264 derivative and a previously rendered MP4 both passed in the simulated phone. With VideoEncoder disabled, the original file remained shareable offline byte for byte with fresh consent. The UI explains that current edits are excluded and that original metadata will be shared. Actual device encoders, playback and sharing remain open.",
-      "verification": "frontend/tests/android.e2e.mjs and frontend/src/pro/RenderedVideo.tsx"
+      "evidence": "A local Chromium H.264 derivative and a previously rendered MP4 both passed in the simulated phone. With VideoEncoder disabled, the original file remained shareable offline byte for byte with fresh consent. The UI explains that current edits are excluded and that original metadata will be shared. Actual device encoders, playback and sharing remain open. SS4 engineering, 27 Dec 2026. The phone harness exercised saved MP4 sharing offline, local encoding and fallback. Two physical phone checks remain outstanding.",
+      "verification": "frontend/tests/android.e2e.mjs and frontend/src/pro/RenderedVideo.tsx See docs/alpha12-verification.md."
     },
     {
       "id": "EW-087",
@@ -1426,8 +1426,8 @@
       "dependencies": "EW-064, EW-087",
       "acceptance": "A new team member completes the reference brief from the guide. Capture time, correction count and unresolved support issues.",
       "status": "Review",
-      "evidence": "English and French quickstarts include a five-page brief, manual handoff, approvals, recovery and a blank trial worksheet. A new marketing user still needs to complete an unassisted measured trial.",
-      "verification": "Automated English and French exercises produced five-page PDFs and verified reminders, approval and local queue cleanup. No human completion time or correction count recorded."
+      "evidence": "English and French quickstarts include a five-page brief, manual handoff, approvals, recovery and a blank trial worksheet. A new marketing user still needs to complete an unassisted measured trial. SS4 engineering, 27 Dec 2026. Both quickstarts now cover the top commands, side panels, recovery, Articles and Books. First-time user observation is still pending.",
+      "verification": "Automated English and French exercises produced five-page PDFs and verified reminders, approval and local queue cleanup. No human completion time or correction count recorded. See docs/alpha12-verification.md."
     },
     {
       "id": "EW-090",
@@ -1579,8 +1579,8 @@
       "dependencies": "EW-096, EW-098, EW-099",
       "acceptance": "Run a keyboard and touch workflow in Chromium, a Wails desktop and a phone. Compare exports, image bounds, focus and edit latency against the baseline.",
       "status": "Review",
-      "evidence": "The native Linux GTK run saved independent English and French titles, reopened twice and compared the compact canvas and preview with decoded 1080 × 1350 exports. Observed 964 ms and 724 ms for shortcut through observed SQLite save. Chromium touch coverage includes phone editing and sharing simulation. Complete physical phone and baseline comparisons remain open.",
-      "verification": "packaging/linux-journey.py, docs/native.md and frontend/tests/android.e2e.mjs"
+      "evidence": "The native Linux GTK run saved independent English and French titles, reopened twice and compared the compact canvas and preview with decoded 1080 × 1350 exports. Observed 964 ms and 724 ms for shortcut through observed SQLite save. Chromium touch coverage includes phone editing and sharing simulation. Complete physical phone and baseline comparisons remain open. SS4 engineering, 27 Dec 2026. The two-column artwork survived nested edits, a locked child, page copy, undo and offline reopening. Both language exports matched the design area and decoded visibility boundaries. Physical phone comparison remains open.",
+      "verification": "packaging/linux-journey.py, docs/native.md and frontend/tests/android.e2e.mjs See docs/alpha12-verification.md."
     },
     {
       "id": "EW-101",
@@ -1754,8 +1754,8 @@
       "dependencies": "EW-095, EW-111",
       "acceptance": "Keep file actions in the header. Show relevant tools on selection and detailed properties in one inspector. Test every visible action and remove repeated or inert controls.",
       "status": "Review",
-      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. Browser coverage now includes focus after inline edits and preview, disclosure state, page shortcuts and accessible descriptions in editor-keyboard.e2e.mjs.",
-      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs See packaging/linux-journey.py and docs/native.md."
+      "evidence": "Unified New design entry, shared editor header, direct mode switching, deliberate title editing, per-selection tools and steppers. Continue the exhaustive command and native focus review. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. Browser coverage now includes focus after inline edits and preview, disclosure state, page shortcuts and accessible descriptions in editor-keyboard.e2e.mjs. SS4 engineering, 27 Dec 2026. The shared command bar and search passed keyboard activation, focus return, hit tests and panel resizing through 1101–1440 px. The owner requested properties on the left and structure on the right. Full product review remains open.",
+      "verification": "unified.e2e.mjs, editor-acceptance.e2e.mjs, phone-paint.e2e.mjs See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md."
     },
     {
       "id": "EW-114",
@@ -1782,8 +1782,8 @@
       "dependencies": "EW-100, EW-112, EW-113, EW-114",
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
-      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. English keyboard and French touch paths now cover edit, preview, return and PNG export. See screen-audit.md.",
-      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md."
+      "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. English keyboard and French touch paths now cover edit, preview, return and PNG export. See screen-audit.md. SS4 engineering, 27 Dec 2026. Seven creation choices passed at 320, 360, 768, 1024, 1366 and 1440 px. Linux exercised new documents and both language exports. Trash survived browser restart, restore and same-ID client isolation.",
+      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md."
     },
     {
       "id": "EW-116",
@@ -1921,8 +1921,8 @@
       "dependencies": "EW-040, EW-115, EW-123, EW-124",
       "acceptance": "Test six briefs in seven sizes and two languages. Review 84 proofs on a phone. Check a still, ordered carousel and video frame for clipping and legibility.",
       "status": "Review",
-      "evidence": "Eight briefs across seven sizes in English and French produced 112 full-resolution PNGs in a simulated 360 × 800 viewport. Fixed Forest trail contrast and small banner copy. Minimum sampled contrast 4.976. Both ordered six-page ZIPs matched their PNGs. The decoded MP4 midpoint frames matched all 12 portrait cuts. Physical phone and photography clearance remain open.",
-      "verification": "frontend/tests/photo-proofs.e2e.mjs and docs/pack-review.md"
+      "evidence": "Eight briefs across seven sizes in English and French produced 112 full-resolution PNGs in a simulated 360 × 800 viewport. Fixed Forest trail contrast and small banner copy. Minimum sampled contrast 4.976. Both ordered six-page ZIPs matched their PNGs. The decoded MP4 midpoint frames matched all 12 portrait cuts. Physical phone and photography clearance remain open. SS4 engineering, 27 Dec 2026. The photographic test exported 112 PNGs and compared both six-page archives with decoded portrait MP4 frames. Physical viewing and editorial review remain open.",
+      "verification": "frontend/tests/photo-proofs.e2e.mjs and docs/pack-review.md See docs/alpha12-verification.md."
     },
     {
       "id": "EW-126",
@@ -2019,7 +2019,8 @@
       "dependencies": "EW-107, EW-129, EW-131",
       "acceptance": "Verify a Freemius sandbox receipt for the account, product and pack version. Reject duplicate claims. A local pack ID or Pro plan alone cannot establish ownership.",
       "status": "Review",
-      "evidence": "Simulated Freemius responses now require the exact signed pack ID, version and manifest revision. Mismatched versions and other-account claims fail. See pack-download-implementation.md. An approved dashboard sandbox receipt for the mapped product and release is still needed."
+      "evidence": "Simulated Freemius responses now require the exact signed pack ID, version and manifest revision. Mismatched versions and other-account claims fail. See pack-download-implementation.md. An approved dashboard sandbox receipt for the mapped product and release is still needed. SS4 engineering, 27 Dec 2026. Local simulations covered blocked purchases, independent refunds and retained existing artwork. No provider receipt was collected.",
+      "verification": "See docs/alpha12-verification.md."
     },
     {
       "id": "EW-133",
@@ -2477,7 +2478,8 @@
         "title": "Private test build",
         "stories": "EW-076, EW-088, UX-11",
         "status": "Review",
-        "check": "One APK verified for ARMv7 and ARM64, same signing certificate as alpha.9. Confirm in-place update, keyboard, offline reopen and device sharing on the itel P40."
+        "check": "One APK verified for ARMv7 and ARM64, same signing certificate as alpha.9. Confirm in-place update, keyboard, offline reopen and device sharing on the itel P40.",
+        "engineeringSS4": "Built the source and checked Wails on Linux under Xvfb. Distribution and extracted package acceptance remain on hold."
       },
       {
         "id": "M08",
@@ -2498,7 +2500,8 @@
         "title": "Phone and tablet layouts",
         "stories": "EW-113, EW-115, UX-11",
         "status": "Review",
-        "check": "Measured artwork and tool bounds on phone, tablet, landscape, laptop and desktop. Check native rotation, keyboard and playback on physical hardware."
+        "check": "Measured artwork and tool bounds on phone, tablet, landscape, laptop and desktop. Check native rotation, keyboard and playback on physical hardware.",
+        "engineeringSS4": "Browser hit tests and native 820 × 530 panels passed. Physical devices still need verification."
       },
       {
         "id": "M11",
@@ -2603,7 +2606,8 @@
         "title": "Screen review",
         "stories": "EW-113, EW-115, UX-11",
         "status": "Review",
-        "check": "Reviewed narrow and wide workspace, canvas and video views. Continue native rendering, accessible focus, real keyboard and hardware checks."
+        "check": "Reviewed narrow and wide workspace, canvas and video views. Continue native rendering, accessible focus, real keyboard and hardware checks.",
+        "engineeringSS4": "The new layouts passed keyboard, touch simulation, screen sizing and focus tests. See docs/screen-audit.md."
       },
       {
         "id": "M26",
@@ -2624,14 +2628,16 @@
         "title": "Premium backgrounds and industry collections",
         "stories": "EW-016, EW-017, EW-020, EW-044, EW-099",
         "status": "Active",
-        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review all 15 industry collections with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. The original 13 packs were reviewed in pack-proofs.e2e.mjs (78 designs, 124 pages). Five repeated compositions replaced. Photo shading reduced 45 sampled contrast warnings to zero. See pack-review.md. The original 13 campaign series have individual editable diagrams, three-page bilingual projects, a sample cover and a silent 14-second variant. All 624 full-resolution PNGs passed in campaigns.e2e.mjs, including a correction to architecture line thickness and French punctuation. Photography, usage rights, native review and motion export checks remain open. All six families now include editable component and mask examples. Compared 576 default renders and checked edited PNGs in eight formats. Creative approval remains separate. 76f1c503 fixed French starter copy, two photo contrast failures and banner crops. Validated 192 full-resolution backgrounds, 112 bilingual photo PNGs, two six-page ZIPs and decoded MP4s. Checked 248 pack PNGs and 312 campaign frames. Native, rights and creative sign-off remain open. On 27 December, cf06cb94, fb13f87a and b9fadb84 expanded the catalogue to 15 collections under the existing 13 rules. Bilingual sector, tag and format searches and previews passed. Checked 90 editable designs, 142 pages, 284 page PNGs, 360 motion frames and 720 campaign PNGs. Creative, rights and device approval remain open. See asset-review.md for source image mapping and distribution holds."
+        "check": "Redesign all 24 backgrounds across six families. Approve distinct editable examples, licensed assets, legibility and exports across aspect ratios. Review all 15 industry collections with real posts, carousels, diagrams and motion examples. The Studio tab adds six original, editable compositions without replacing existing IDs. Fibre paper, woven linen and brushed metal are adjustable per format. The artwork suite now compares original and textured versions at four ratios, two tones and two languages (576 proofs, minimum sampled contrast 10.61). Go tests cover legacy policy migration. Product pulse, Campus life and Field report now include three-page campaigns with free covers and silent 14-second video variants. campaigns.e2e.mjs decoded 144 full-size PNGs, checked copy positions and contrast (minimum sampled ratio 5.87), opened all three content paths, and saved local projects. The original 13 packs were reviewed in pack-proofs.e2e.mjs (78 designs, 124 pages). Five repeated compositions replaced. Photo shading reduced 45 sampled contrast warnings to zero. See pack-review.md. The original 13 campaign series have individual editable diagrams, three-page bilingual projects, a sample cover and a silent 14-second variant. All 624 full-resolution PNGs passed in campaigns.e2e.mjs, including a correction to architecture line thickness and French punctuation. Photography, usage rights, native review and motion export checks remain open. All six families now include editable component and mask examples. Compared 576 default renders and checked edited PNGs in eight formats. Creative approval remains separate. 76f1c503 fixed French starter copy, two photo contrast failures and banner crops. Validated 192 full-resolution backgrounds, 112 bilingual photo PNGs, two six-page ZIPs and decoded MP4s. Checked 248 pack PNGs and 312 campaign frames. Native, rights and creative sign-off remain open. On 27 December, cf06cb94, fb13f87a and b9fadb84 expanded the catalogue to 15 collections under the existing 13 rules. Bilingual sector, tag and format searches and previews passed. Checked 90 editable designs, 142 pages, 284 page PNGs, 360 motion frames and 720 campaign PNGs. Creative, rights and device approval remain open. See asset-review.md for source image mapping and distribution holds.",
+        "engineeringSS4": "The artwork, pattern-proofs, pack-proofs and campaigns checks exercised 24 backgrounds, eight separate starters and the 15 collections. Editorial and rights approval remain open."
       },
       {
         "id": "M29",
         "title": "Private Elcomware pack",
         "stories": "EW-002, EW-008, EW-044, EW-059, EW-133",
         "status": "Review",
-        "check": "Use one shared app. Apply the private kit decision in private-resources.md. Verify logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs. Six bilingual series are available to explicitly granted accounts. Local accounts browser test with the approved archive passed install, French editing, offline reopening, video and connected revocation. Legacy-marks scanned dist for catalogue copy, files and embedded PNG hashes and checked old projects and export refusal. Go race tests cover profile isolation, cache integrity, expiry and denial. Guest pack-store checks observed no request to the private catalogue. Signed-in users still need a server grant. See private-resources.md. Physical devices, final binary inspection and owner copy review remain open."
+        "check": "Use one shared app. Apply the private kit decision in private-resources.md. Verify logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs. Six bilingual series are available to explicitly granted accounts. Local accounts browser test with the approved archive passed install, French editing, offline reopening, video and connected revocation. Legacy-marks scanned dist for catalogue copy, files and embedded PNG hashes and checked old projects and export refusal. Go race tests cover profile isolation, cache integrity, expiry and denial. Guest pack-store checks observed no request to the private catalogue. Signed-in users still need a server grant. See private-resources.md. Physical devices, final binary inspection and owner copy review remain open.",
+        "engineeringSS4": "A disposable service denied ungranted access and verified grant, offline reopening and revocation. The standalone kit test ran separately."
       },
       {
         "id": "M30",
@@ -2645,21 +2651,24 @@
         "title": "Account activation and expiry",
         "stories": "EW-106, EW-107, EW-110, EW-132, EW-133, EW-134",
         "status": "Review",
-        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Live sandbox receipts, licence delivery and physical devices remain pending. Signed pack release checks and restore on two isolated installations passed with simulated provider responses. Physical and provider trials remain outstanding."
+        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Live sandbox receipts, licence delivery and physical devices remain pending. Signed pack release checks and restore on two isolated installations passed with simulated provider responses. Physical and provider trials remain outstanding.",
+        "engineeringSS4": "Simulated sign-in, fourth-device refusal, replacement, logout and revocation passed. Live activation is outstanding."
       },
       {
         "id": "M32",
         "title": "Cross-device projects and media",
         "stories": "EW-055, EW-106, EW-110, EW-133",
         "status": "Review",
-        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks. Go race integration simulated Android, Linux and web through native dispatch. Tested lost acknowledgements, resume, hash failure, duplicate and conflicting pieces, consent, account isolation, deletion and offline document recovery. The accounts browser suite transferred real generated WebM and WAV bytes from a phone viewport to a separate desktop profile, checked poster and editable pages and played the result. Clip editing and MP4 inspection passed separately. See accounts.md for explicit opt-in, immutable slots and pilot limits. Interrupted the second video piece in the receiving browser and reloaded the workspace. The retry fetched fresh metadata, skipped the cached first piece and restored playback. Upload tests also resumed after a database restart with 32 MiB plus a tail. Project transfer is deferred for normal installations. The explicit private -project-sync mode still passed transfer, offline restart and playback tests. Physical device handoff, replacement of originals and full-length file stress tests remain open. Separate Chromium profiles recovered from interrupted uploads and downloads, restored two authorised audio mixes and kept a conflicting unapproved voice draft on the device without further audio requests. A private SQLite snapshot restored 129 media parts. SS3 added workspace-scoped accounts, optional Google consent, Drive folder operations, dated draft copies, My uploads photo transfer and explicit preference comparison. Private fixture tests passed. Identity and provider consent on actual devices remain open."
+        "check": "Start a project with imported media on a phone. Resume, edit and export on Linux and web under one account. Test offline conflicts, missing media, interrupted transfer, restore, expiry and account switching with no cross-account leaks. Go race integration simulated Android, Linux and web through native dispatch. Tested lost acknowledgements, resume, hash failure, duplicate and conflicting pieces, consent, account isolation, deletion and offline document recovery. The accounts browser suite transferred real generated WebM and WAV bytes from a phone viewport to a separate desktop profile, checked poster and editable pages and played the result. Clip editing and MP4 inspection passed separately. See accounts.md for explicit opt-in, immutable slots and pilot limits. Interrupted the second video piece in the receiving browser and reloaded the workspace. The retry fetched fresh metadata, skipped the cached first piece and restored playback. Upload tests also resumed after a database restart with 32 MiB plus a tail. Project transfer is deferred for normal installations. The explicit private -project-sync mode still passed transfer, offline restart and playback tests. Physical device handoff, replacement of originals and full-length file stress tests remain open. Separate Chromium profiles recovered from interrupted uploads and downloads, restored two authorised audio mixes and kept a conflicting unapproved voice draft on the device without further audio requests. A private SQLite snapshot restored 129 media parts. SS3 added workspace-scoped accounts, optional Google consent, Drive folder operations, dated draft copies, My uploads photo transfer and explicit preference comparison. Private fixture tests passed. Identity and provider consent on actual devices remain open.",
+        "engineeringSS4": "Local transfer and opt-in sync fixtures passed with isolated stores. Hardware and provider checks remain open."
       },
       {
         "id": "M33",
         "title": "Screen and purchase journey review",
         "stories": "UX-11, EW-105, EW-108, EW-109, EW-110, EW-135",
         "status": "Active",
-        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. At 320 px the French account test switched languages without losing the email, reloaded the preference, handled a simulated device limit, cleared the rejected code and returned to the email form. Local-only accounts omit project sync allowances. Full screen localisation, native and provider acceptance remain open. The local review inbox and touch approval checks covered bilingual pages, MP4 captions, saved frame comments and fresh confirmation after simulated disconnection. Phone widths and landscape were browser tests. The 360 px role and offline checks verified editor and reviewer access. The native Linux keyboard and GTK export checks passed for EN and FR. The Wails phone simulation tested separate sharing requests and manual confirmation. SS3 exercised the account, organisation, review, Drive, media, pack, profile and video journeys and recorded a 19-page screen walkthrough. The owner has not signed off the updated build. Real purchases, providers and device checks remain on hold."
+        "check": "Audit each screen and mode at phone, tablet, laptop and desktop sizes in English and French. Check keyboard and touch, clear pack comparison, activation, restore, plan changes and inaccessible offers. Keep native device, sandbox transaction and channel approvals separate from fixture results. The pack-offers suite reviewed annual disclosures and keyboard focus at six sizes in English and French. Fixed Escape closing the parent account dialog, conflicting pack button styles and a landscape price obscured by the header. Responsive, layout, simulated native shell and clip export checks passed. At 320 px the French account test switched languages without losing the email, reloaded the preference, handled a simulated device limit, cleared the rejected code and returned to the email form. Local-only accounts omit project sync allowances. Full screen localisation, native and provider acceptance remain open. The local review inbox and touch approval checks covered bilingual pages, MP4 captions, saved frame comments and fresh confirmation after simulated disconnection. Phone widths and landscape were browser tests. The 360 px role and offline checks verified editor and reviewer access. The native Linux keyboard and GTK export checks passed for EN and FR. The Wails phone simulation tested separate sharing requests and manual confirmation. SS3 exercised the account, organisation, review, Drive, media, pack, profile and video journeys and recorded a 19-page screen walkthrough. The owner has not signed off the updated build. Real purchases, providers and device checks remain on hold.",
+        "engineeringSS4": "Local tests covered unavailable offers, preview labels, redirects, access changes, recovery and refund behaviour. Real sandbox transactions and owner review remain open."
       }
     ]
   }

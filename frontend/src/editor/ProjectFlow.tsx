@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlignLeft, AlignCenter, AlignRight, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
   CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic,
-  LetterText, ListTree, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
+  MoveVertical, LetterText, ListTree, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
   Underline, X, LockKeyhole, Type, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand'
 import { pageForSize, sharedPatch } from '../copyVariants'
@@ -18,6 +18,8 @@ import { prepareWatermark } from '../watermark'
 import { prepareMarks } from '../legacyMarks'
 import { paint } from '../render'
 import './publication.css'
+import { compose } from '../scene'
+import { Num } from '../pro/NumberField'
 import { Preview } from '../Preview'
 import { usePolicy } from '../Policy'
 import { EditorHead, Popup } from '../pro/CanvasView'
@@ -86,6 +88,9 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
   const value=layer?content(page,layer,lang):''
   const from=Math.min(range[0],value.length),to=Math.min(range[1],value.length)
   const style=layer?inkAt(layer,lang,from):{}
+  // Measure the selected page once for both the point controls and the live proof.
+  const drawing=useMemo(()=>compose(p.pages[i],p.format,lang),[p.pages[i],p.format,lang])
+  const current=drawing.items.find(item=>item.l.id===layer?.id)
   const editable=!!layer&&!layer.locked
   const blocked=!editable||layout==='source'
   const label=(l:Layer)=>({
@@ -231,26 +236,43 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
       <Grip side="inspector" fr={fr}/>
       <aside className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
-        <h3>{t('Inspector','Propriétés')}</h3>
-        <section>
+        <h3 className="sv-property-caption"><Settings2/>{t('Inspector','Propriétés')}<span>{t('Page','Page')} {i+1} / {p.pages.length}</span></h3>
+        <section className="sv-writing-meta">
           <label>{t('Language','Langue')}<select value={lang} onChange={e=>{x.edit({locale:e.target.value as 'en'|'fr'});selectRange([0,0])}}>
             <option value="en">English</option><option value="fr">Français</option>
           </select></label>
-          {layer&&<><strong>{label(layer)}</strong>
+          <dl><div><dt>{t('Words','Mots')}</dt><dd>{words(page)}</dd></div>
+            <div><dt>{t('Characters','Caractères')}</dt><dd>{text.reduce((n,l)=>n+Array.from(content(page,l,lang)).length,0)}</dd></div>
+          </dl>
+        </section>
+        {!layer ? <section><button type="button" onClick={paragraph}><LetterText/>{t('Add a paragraph','Ajouter un paragraphe')}</button></section> :
+        <section>
+          <div className="sv-property-caption"><Type/><strong>{label(layer)}</strong>
+            <span>{layer.locked?t('Locked','Verrouillé'):layout==='source'?t('Source','Source'):from!==to?t('Selection','Sélection'):t('Text layer','Calque de texte')}</span>
+          </div>
             <label>{t('Typeface','Police')}<select disabled={blocked} value={style.typeface??layer.face??'Inter'} onChange={e=>emphasize({typeface:e.target.value as Face})}>
               {builtInFaces.map(id=><option key={id} value={id}>{fontNames[id]}</option>)}
             </select></label>
+            {current && !blocked && <div className="sv-metrics">
+              <div><small>{t('Font size','Corps')}</small>
+                <Num text={t('Layer size','Corps du calque')} min={8} max={400} caption="Aa" unit="px" value={current.nominal} change={size=>change({size})}/></div>
+              <div><small>{t('Line height','Interligne')}</small>
+                <Num text={t('Layer line height','Interligne du calque')} min={80} max={250} caption={<MoveVertical/>} unit="%" value={current.leading*100} change={n=>change({leading:n/100})}/></div>
+            </div>}
             <div className="sv-align">
               {([['left',AlignLeft,t('Align left','Aligner à gauche')],['center',AlignCenter,t('Centre','Centrer')],['right',AlignRight,t('Align right','Aligner à droite')]] as const).map(([align,Icon,name])=>
-                <button key={align} disabled={blocked} aria-label={name} title={name} aria-pressed={(layer.align??'left')===align} onClick={()=>change({align})}><Icon/></button>)}
-              <label>{t('Ink','Encre')}<input type="color" disabled={blocked} value={style.ink??'#263d38'} onChange={e=>emphasize({ink:e.target.value})}/></label>
+                <button key={align} disabled={blocked} aria-label={name} title={name} aria-pressed={(current?.align??'left')===align} onClick={()=>change({align})}><Icon/></button>)}
+              <label>{t('Ink','Encre')}<input type="color" disabled={blocked} value={style.ink??current?.ink??'#263d38'} onChange={e=>emphasize({ink:e.target.value})}/></label>
             </div>
-            <small>{from!==to?(to-from)+' '+t('selected characters','caractères sélectionnés'):t('Applies to the whole text layer','Appliqué à tout le calque')}</small></>}
-        </section>
+            {blocked ? <button className="sv-edit-mode" type="button" onClick={()=>layer.locked?x.canvas():view('pages')}>
+              {layer.locked?t('Open Design to unlock','Ouvrir Création pour déverrouiller'):t('Return to page formatting','Revenir à la mise en forme')}
+            </button> : from!==to && <small>{t('Typeface and ink apply to the selection. Size, spacing and alignment affect the layer.','Police et couleur pour la sélection. Corps, interligne et alignement pour le calque.')}</small>}
+        </section>}
         <section>
-          <strong>{t('Design preview','Aperçu du visuel')}</strong>
+          <div className="sv-property-caption"><Scan/><strong>{t('Design preview','Aperçu du visuel')}</strong>
+            <span>{w} × {h} px</span></div>
           <button className="sv-proof-link" onClick={x.canvas} title={t('Open Design','Ouvrir Création')}><Artwork x={x}/></button>
-          <small>{targetOf(p)} · {w} × {h} px</small>
+          <button type="button" className="sv-edit-mode" onClick={x.canvas}>{t('Edit in Design','Modifier dans Création')}<ChevronRight/></button>
         </section>
       </aside>
     </div>

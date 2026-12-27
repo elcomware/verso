@@ -296,8 +296,8 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
           <img alt="Sivora" src="/studio.svg" />
         </button>
         <i className="pe-sep" />
-        <Tool title="Projects" icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
-          <b>Projects</b>
+        <Tool title="My projects" icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
+          <b>{p.locale==='fr'?'Mes projets':'My projects'}</b>
         </Tool>
         <i className="pe-sep" />
         {pg.brand?.name && (
@@ -410,7 +410,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
                   x.openTool('Projects')
                 }}
               >
-                Projects
+                My projects
               </button>
               <button type="button" onClick={openNotes}>
                 {notesTitle}
@@ -432,6 +432,11 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
     </>
   )
 }
+const sectionIcons: Record<string,LucideIcon> = {
+  Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
+  Typography: Type, Position: MoveHorizontal, Crop, Fill: SwatchBook,
+  'Stack order': Layers3, Animation: Film,
+}
 function Section({
   title,
   children,
@@ -443,13 +448,14 @@ function Section({
 }) {
   const [manual, toggle] = useState(open)
   const {visible,expand} = useSection(title)
+  const Icon=sectionIcons[title]??Settings2
   const show=expand||manual
   if(!visible)return null
   return (
     <div className="pe-section">
       <button className="pe-summary" aria-label={title==="Content"?"Toggle Content":title==="Contenu"?"Afficher le contenu":undefined} aria-expanded={show} disabled={expand} onClick={() => toggle(!show)}>
-        <b>{title}</b>
-        {show ? <Minus /> : <Plus />}
+        <Icon aria-hidden="true"/><b>{title}</b>
+        {!expand && (show ? <ChevronDown /> : <ChevronRight />)}
       </button>
       {show && children}
     </div>
@@ -691,10 +697,11 @@ export function Inspector({
   ) => <Num text={n} value={v} change={change} min={min} max={max} caption={caption} unit={unit} />
   const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
   return (
-    <div className="pe-inspect">
-      <div className="pe-heading">
+    <div className="pe-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
+      <div className="pe-heading sv-layer-heading">
         <Icon />
-        {typeNames[l.kind]}
+        <b>{typeNames[l.kind]}</b>
+        <small>{Math.round(width)} × {Math.round(height)} px</small>
         <span />
         <Tool
           title={l.locked ? 'Unlock' : 'Lock'}

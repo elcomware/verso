@@ -78,6 +78,7 @@ import './editor/commandBar.css'
 import './pro/sivora.css'
 import './editor/workflow.css'
 import './editor/studio.css'
+import './editor/properties.css'
 import { Manuscript, Publication } from './editor/ProjectFlow'
 
 installDisplayMode()

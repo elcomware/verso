@@ -9,7 +9,7 @@
 .pe-root.pe-root .pe-work .ss-search select {width:auto;max-width:78px;flex:none;background:var(--ef);border-left:1px solid var(--el);border-radius:0}
 .pe-root.pe-root .pe-work .ss-page-list {display:block;padding:0;overflow:auto;max-height:var(--ss-panel-pages,92px);min-height:0}
 .pe-root.pe-root .pe-work .ss-page-list button {display:flex;width:100%;align-items:center;gap:8px;background:none;height:34px;padding:4px 6px;font:500 12px Inter;text-align:left;min-width:0;color:var(--ei)}
-.pe-root.pe-root .pe-work .ss-page-list button[aria-pressed=true] {background:var(--ef);box-shadow:inset 3px 0 currentColor}
+.pe-root.pe-root .pe-work .ss-page-list button[aria-pressed=true] {background:var(--ef);box-shadow:none}
 .pe-root.pe-root .ss-page-list button:hover {background:var(--ea)}
 .pe-root.pe-root .pe-work .ss-page-list button > span {display:block;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;color:inherit;font:inherit}
 .pe-root .ss-grip {position:relative;flex:none;touch-action:none;cursor:col-resize;width:7px;margin:0 -3px;z-index:3}
@@ -57,7 +57,7 @@
 .pe-root.pm-root .pm-bin .ss-page-list.pm-assets button:only-child:not([aria-pressed]) {display:flex}
 .pe-root.pm-root .pm-bin .ss-page-list.pm-assets button:focus-visible {outline-offset:-2px}
 .pe-root.pm-root .pm-bin .ss-page-list.pm-assets button[aria-pressed=true] {
-  background:color-mix(in srgb,var(--ei) 9%,var(--ep));box-shadow:inset 3px 0 var(--pm-accent);
+  background:color-mix(in srgb,var(--ei) 9%,var(--ep));box-shadow:none;
 }
 .pe-root.pm-root .pm-bin .ss-page-list.pm-assets button > div.ss-scene-thumb {
   position:relative;display:grid;place-items:center;width:38px;height:34px;

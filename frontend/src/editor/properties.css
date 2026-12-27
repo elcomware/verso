@@ -1,0 +1,119 @@
+/* Property panels share spacing, field contrast and selection states. Keep
+   the canvas, authored typography and platform previews independent. */
+.sv-workspace {
+  --prop-field:color-mix(in srgb,var(--sv-bg) 68%,var(--sv-panel));
+  --prop-edge:color-mix(in srgb,var(--sv-line) 85%,var(--sv-muted));
+}
+.sv-workspace .pe-work .sv-property-caption {
+  display:flex;align-items:center;gap:7px;min-width:0;
+  color:var(--sv-ink);font:650 13px/1.35 Inter;
+}
+.sv-workspace .pe-work .sv-property-caption svg,
+.sv-workspace .pe-work .sv-layer-heading>svg {
+  width:16px;height:16px;flex:none;color:var(--sv-accent)
+}
+.sv-workspace .pe-work .sv-property-caption strong {min-width:0;overflow-wrap:anywhere}
+.sv-workspace .pe-work .sv-property-caption span,
+.sv-workspace .pe-work .sv-layer-heading small {
+  color:var(--sv-muted);margin:0 0 0 auto;white-space:nowrap;
+  font:500 11px/1.45 Inter;font-variant-numeric:tabular-nums
+}
+.pe-root.sv-workspace .pe-work .pe-heading.sv-layer-heading {
+  display:flex;align-items:center;padding:5px 10px 5px 14px;gap:6px;
+  flex:none;min-height:41px;height:auto;font:650 13px/1.35 Inter
+}
+.sv-workspace .pe-work .sv-layer-heading small {margin:0 auto 0 4px}
+.pe-root.sv-workspace .pe-work .pe-inspect .pe-section {
+  padding:10px 14px;gap:9px;min-width:0
+}
+.pe-root.sv-workspace .pe-work .pe-inspect .pe-summary {
+  min-height:25px;gap:8px;justify-content:flex-start;opacity:1;font:600 12.5px/1.4 Inter;
+  text-align:left;color:var(--sv-ink);padding-inline:0
+}
+.sv-workspace .pe-work .pe-summary b {flex:1;font-weight:630}
+.sv-workspace .pe-work .pe-summary svg {flex:none;width:15px;height:15px}
+.sv-workspace .pe-work .pe-summary svg:last-child {color:var(--sv-muted)}
+.sv-workspace .pe-work .pe-summary[disabled] {cursor:default}
+.sv-workspace .pe-work .ss-settings {
+  display:flex;flex-direction:column;gap:5px;flex:none;
+  background:var(--sv-panel);padding:6px 10px 0;border-bottom:1px solid var(--sv-line)
+}
+.sv-workspace .pe-work .ss-settings .ss-search {order:-1;margin:0;border-radius:4px}
+.sv-workspace .pe-work .ss-settings .ss-search button {
+  display:flex;align-items:center;gap:5px;border-left:1px solid var(--el);
+  border-radius:0;padding:0 6px 0 10px;font-variant-numeric:tabular-nums
+}
+.sv-workspace .pe-work .ss-settings .ss-tabs {gap:2px;margin:0}
+.pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button,
+.pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn {
+  min-width:0;flex:1 0 auto;min-height:31px;height:auto;font:530 11.5px/1.4 Inter;
+  border:0;color:var(--sv-muted);padding:6px 3px;border-radius:0;background:transparent
+}
+.pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button[aria-pressed=true],
+.pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn[aria-pressed=true] {
+  color:var(--sv-accent);font-weight:650;background:none;box-shadow:inset 0 -2px currentColor;border-radius:0
+}
+.pe-root.sv-workspace .pe-work :is(.ss-tabs,.pm-tabs) button:hover:enabled {background:var(--sv-hover)}
+.pe-root.sv-workspace .pe-work .ss-overrides {padding:5px 2px 10px}
+.pe-root.sv-workspace .pe-work :is(.ss-overrides,.ss-no-settings)>button,
+.pe-root.sv-workspace .pe-work button.sv-edit-mode {
+  background:var(--sv-hover);color:var(--sv-accent);gap:5px;font:600 12px/1.4 Inter;
+  padding:8px;border-radius:4px;height:auto;width:100%
+}
+.sv-workspace .pe-work :is(.ss-overrides,.ss-no-settings)>button {margin-top:10px}
+.sv-workspace .pe-work :is(.ss-search,.pe-step):focus-within {outline:1px solid var(--sv-accent);outline-offset:0}
+.pe-root.sv-workspace .pe-work :is(.pe-inspect,.pm-options,.sv-inspector) :is(select,.pe-step) {
+  background:var(--prop-field);color:var(--sv-ink);border:1px solid var(--sv-line);border-radius:4px
+}
+.pe-root.sv-workspace .pe-work :is(.pe-inspect,.pm-options,.sv-inspector) :is(textarea,select):focus-visible {
+  outline:2px solid var(--sv-accent);outline-offset:0
+}
+.pe-root.sv-workspace .pe-work .pe-inspect .pe-step button:hover:enabled {background:var(--sv-soft);color:var(--sv-accent)}
+.sv-workspace.sv-write .sv-inspector .sv-writing-meta dl,
+.sv-workspace.sv-write .sv-inspector .sv-metrics {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0
+}
+.sv-workspace.sv-write .sv-inspector .sv-writing-meta dl div {display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.sv-workspace.sv-write .sv-inspector dt,.sv-workspace.sv-write .sv-metrics small {font:500 11.5px/1.4 Inter;color:var(--sv-muted)}
+.sv-workspace.sv-write .sv-inspector dd {margin:0;font:620 12px/1.4 Inter;font-variant-numeric:tabular-nums}
+.sv-workspace.sv-write .sv-inspector .sv-metrics small {display:block;margin-bottom:5px}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step {display:flex;align-items:center;padding:0 2px 0 6px;gap:0}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step label {display:flex;align-items:center;flex-direction:row;gap:3px;min-width:0;flex:1;font-size:11px}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step :is(input[type=number],button) {
+  appearance:textfield;width:0;flex:1;height:31px;min-width:0;min-height:0;padding:0;
+  font:550 12px/1 Inter;border:none;background:none;color:var(--sv-ink)
+}
+.sv-workspace.sv-write .sv-metrics input::-webkit-inner-spin-button {appearance:none}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step button {flex:0 0 21px}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step button:hover {background:var(--sv-soft)}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step svg {width:13px;height:13px;flex:none}
+.sv-workspace.sv-write .sv-inspector>section {gap:10px;padding:13px 14px}
+.pe-root.sv-workspace.sv-write .sv-proof-link {padding:9px;background:var(--sv-bg);border-radius:4px}
+.pe-root.sv-workspace.sv-write .sv-proof-link:hover {outline:1px solid var(--sv-accent)}
+.pe-root.pm-root.sv-workspace .pm-options>.sv-property-caption {padding:9px 14px;border-bottom:1px solid var(--sv-line);flex:none}
+.pe-root.pm-root.sv-workspace .pm-options>.pe-row {padding:8px 13px;min-height:52px;flex:none}
+.pe-root.pm-root.sv-workspace .pe-work .pm-tabs {gap:2px;flex-wrap:wrap;padding-inline:4px}
+.pe-root.pm-root.sv-workspace .pm-options>.pe-section {padding:12px 14px;gap:10px}
+@media(min-width:1101px) and (min-height:650px){
+  .sv-workspace .pe-work>.pe-inspect>.ss-settings,.sv-workspace .pe-work>.pm-options>.pm-tabs,
+  .sv-workspace.sv-flow .sv-inspector>h3 {
+    position:sticky;top:0;z-index:2;background:var(--sv-panel)
+  }
+}
+@media(max-width:1100px),(pointer:coarse){
+  .pe-root.sv-workspace .pe-work .ss-settings .ss-tabs button,.pe-root.pm-root.sv-workspace .pe-work .pm-tabs .pe-btn,
+  .pe-root.sv-workspace .pe-work .pe-inspect .pe-summary {min-height:36px}
+  .sv-workspace.sv-write .sv-inspector .sv-metrics {grid-template-columns:minmax(0,1fr)}
+  .sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step button {flex-basis:38px;height:38px}
+}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step label input[type=number] {
+  min-width:3.3ch;padding-inline:0;line-height:1.35
+}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step label span {color:var(--sv-muted)}
+.sv-workspace.sv-write .sv-inspector .sv-metrics .pe-step button {width:21px;flex-grow:0}
+@media(min-width:1101px){
+  .sv-workspace.sv-write .sv-inspector {container:writing-panel / inline-size}
+  @container writing-panel (max-width:296px) {
+    .sv-workspace.sv-write .sv-inspector .sv-metrics {grid-template-columns:minmax(0,1fr)}
+  }
+}

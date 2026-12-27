@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import { RotateCcw, Search } from 'lucide-react'
+import { RotateCcw, Search, History } from 'lucide-react'
 import type { Layer } from '../layers'
 import { features } from '../features/release'
 import { plain } from './SidePanels'
@@ -46,6 +46,7 @@ export function InspectorTools({layer,fr,reset,children}:{
     (t!=='Motion'||features.video)&&(t!=='Appearance'||layer.kind!=='brand'))
   const different=Object.values(fields).flat().filter(key=>JSON.stringify(initial[key])!==JSON.stringify(layer[key]))
   const search=fr?'Chercher un réglage':'Find a setting'
+  const clear=()=>{choose('All');find('');only(false)}
   const changedLabel=fr?'Modifications depuis la sélection':'Changes since selection'
   return <settings.Provider value={{tab,query:query.trim(),changed}}>
     <div className="ss-settings">
@@ -65,7 +66,7 @@ export function InspectorTools({layer,fr,reset,children}:{
       <div className="ss-search"><Search/>
         <input aria-label={search} placeholder={search} type="search" value={query} onChange={e=>{find(e.target.value);only(false)}}/>
         <button type="button" title={changedLabel} aria-label={changedLabel} aria-pressed={changed}
-          onClick={()=>{only(!changed);find('')}}>{fr?'Modifiés':'Changed'} · {different.length}</button>
+          onClick={()=>{only(!changed);find('')}}><History aria-hidden="true"/>{different.length}</button>
       </div>
       {changed && <div className="ss-overrides">
         <small>{changedLabel}</small>
@@ -79,10 +80,12 @@ export function InspectorTools({layer,fr,reset,children}:{
           </div>
         })}
         {!different.length&&<p role="status">{fr?'Aucun réglage de calque modifié.':'No layer settings changed.'}</p>}
+        <button type="button" onClick={clear}>{fr?'Tous les réglages':'Show all settings'}</button>
       </div>}
     </div>
     <div className="ss-inspector-body">{children}
-      {query.trim()&&<small className="ss-no-settings" role="status">{fr?'Aucun réglage trouvé.':'No setting matches.'}</small>}
+      {query.trim()&&<small className="ss-no-settings" role="status">{fr?'Aucun réglage trouvé.':'No setting matches.'}
+        <button type="button" onClick={clear}>{fr?'Effacer la recherche':'Clear search'}</button></small>}
     </div>
   </settings.Provider>
 }

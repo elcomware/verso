@@ -26,6 +26,7 @@ import {
   type Target,
 } from './ConnectedAccounts'
 import { CaptionTools, issue, RepeatControls } from './ScheduleTools'
+import { SocialPost } from '../../editor/SocialPost'
 import { StyledCaption } from '../../StyledCaption'
 import {
   formatted,
@@ -50,6 +51,9 @@ type PlannerProps = {
   saveSource: () => Promise<ApprovalSource>
   editorialNote?: string
   channelCaptions?: PostCaptions
+  preferredNetwork?: string
+  previewAuthor?: string
+  previewAvatar?: string
   locale?: Locale
   allowAutomatic: boolean
   close: () => void
@@ -149,6 +153,9 @@ function PlannerDialog({
   saveSource,
   editorialNote,
   channelCaptions,
+  preferredNetwork,
+  previewAuthor,
+  previewAvatar,
   locale,
   allowAutomatic,
   close,
@@ -170,6 +177,10 @@ function PlannerDialog({
   const [queue, setQueue] = useState<Delivery[] | null>(null)
   const [queueError, setQueueError] = useState('')
   const [showQueue, setShowQueue] = useState(false)
+  // Preview choice is separate from delivery selection and consent.
+  const [viewing, view] = useState(preferredNetwork?.toLowerCase() ?? '')
+  const previewPicker = useRef<HTMLSelectElement>(null)
+  const customField = useRef<HTMLTextAreaElement>(null)
   const [selection, setSelection] = useState<string[]>([])
   const [approvals, setApprovals] = useState<Record<string, string>>({})
   const [namedReview, askApproval] = useState(false)
@@ -204,7 +215,8 @@ function PlannerDialog({
   const [notice, setNotice] = useState<Message>()
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState('')
-  const [variants, setVariants] = useState<Record<string, Variant>>({})
+  // A null override explicitly opts out of a saved destination caption.
+  const [variants, setVariants] = useState<Record<string, Variant | null>>({})
   const [change, setChange] = useState<{ id: string; when: string; approved: boolean }>()
   const refreshNumber = useRef(0)
 
@@ -310,10 +322,11 @@ function PlannerDialog({
     setNotice(undefined)
   }
 
-  function updateVariant(key: string, value?: Variant) {
+  function updateVariant(key: string, value?: Variant | null) {
+    view(key)
     setVariants((prev) => {
       const next = { ...prev }
-      if (value) next[key] = value
+      if (value !== undefined) next[key] = value
       else delete next[key]
       return next
     })
@@ -350,10 +363,45 @@ function PlannerDialog({
     return channel && channelCaptions?.[channel.id]
   }
 
+  function variantFor(key: string): Variant | undefined {
+    if (Object.hasOwn(variants, key)) return variants[key] ?? undefined
+    const saved = savedCaption(key)
+    return saved !== undefined ? { copy: saved, when: '' } : undefined
+  }
+
+  // Resolve every field the same way for the live post and its queue entry.
+  function content(channel?: Channel) {
+    const variant = channel && variantFor(channel.id)
+    const auto = !!channel && automatic.includes(channel)
+    return {
+      variant, auto,
+      caption: variant?.copy ?? plain,
+      styles: !auto && rich && !variant ? formatted(copy) : undefined,
+      alt: variant?.alt ?? description,
+    }
+  }
+
+  const choices = selected.length ? selected : destinations
+  const shown = choices.find((c) => c.id === viewing)
+    ?? choices.find((c) => c.network === viewing)
+    ?? choices[0]
+  const active = content(shown)
+  const network = shown?.network || shown?.id || preferredNetwork?.toLowerCase() || 'linkedin'
+  const profile = profiles.find((p) => p.id === shown?.profileID && p.channel === network)
+  const visual = active.variant?.image ?? preview
+  const customTargets = selected.length ? selected : shown && (viewing || active.variant) ? [shown] : []
+  function previewShared() {
+    const shared = selected.find((c) => !variantFor(c.id))
+    if (shared) view(shared.id)
+  }
+  function editCaption() {
+    const node = active.variant ? customField.current : field.current
+    node?.focus({ preventScroll: true })
+    node?.scrollIntoView({ block: 'center' })
+  }
   function toggle(channel: Channel) {
-    const saved = savedCaption(channel.id)
     if (selection.includes(channel.id)) updateVariant(channel.id)
-    else if (saved !== undefined) updateVariant(channel.id, { copy: saved, when: '' })
+    else view(channel.id)
     setNotice(undefined)
     setSelection((current) =>
       current.includes(channel.id) ? current.filter((key) => key !== channel.id) : [...current, channel.id],
@@ -365,7 +413,7 @@ function PlannerDialog({
     if (busy || !selected.length || !preview) return
     const now = new Date()
     const submissions = selected.map((channel) => {
-      const variant = variants[channel.id]
+      const { variant, caption, styles, alt, auto } = content(channel)
       const wall = series ? when : variant?.when || (later ? when : '')
       const schedule = wall
         ? expandSchedule(wall, postingZone, later ? rule : { ...initialRule, fold: rule.fold })
@@ -375,9 +423,7 @@ function PlannerDialog({
         channel,
         date,
         schedule,
-        auto: automatic.includes(channel),
-        caption: variant?.copy ?? plain,
-        alt: variant?.alt ?? description,
+        auto, caption, styles, alt,
         media: variant?.image ?? preview,
       }
     })
@@ -446,7 +492,7 @@ function PlannerDialog({
     const failures: string[] = []
     const failedIds: string[] = []
     // Keep the JPEG in only one in-flight request at a time on phones.
-    for (const { channel, date, schedule, auto, caption, alt, media } of submissions) {
+    for (const { channel, date, schedule, auto, caption, styles, alt, media } of submissions) {
       if (!date) continue
       try {
         const job = {
@@ -455,7 +501,7 @@ function PlannerDialog({
           project: name,
           channel: channel.network || channel.id,
           profileID: channel.profileID,
-          styles: !auto && rich && !variants[channel.id] ? formatted(copy) : undefined,
+          styles,
           following: series
             ? schedule!.rows
                 .slice(1)
@@ -1047,16 +1093,47 @@ function PlannerDialog({
             }}
           >
             <div className="ep-body">
-              <section className="ep-preview">
-                <div className="ep-poster">
-                  {preview ? (
-                    <img src={preview.url} alt={description || 'Current page'} />
-                  ) : previewError ? (
-                    <ImageIcon size={30} />
-                  ) : (
-                    <LoaderCircle className="ep-spin" aria-label="Preparing preview" size={25} />
-                  )}
+              <section className="ep-preview" aria-label={fr ? 'Aperçu de la publication' : 'Post preview'}>
+                <div className="ep-preview-tools">
+                  <label>
+                    <span>{fr ? 'Aperçu' : 'Preview'}</span>
+                    <select ref={previewPicker} aria-label={fr ? 'Destination de l’aperçu' : 'Preview destination'}
+                      value={shown?.id ?? ''} disabled={busy || !choices.length}
+                      onChange={(event) => view(event.target.value)}>
+                      {choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
+                    {fr ? 'Modifier la légende' : 'Edit caption'}
+                  </button>
                 </div>
+                <SocialPost
+                  network={network}
+                  author={profile?.name || shown?.account || previewAuthor}
+                  avatar={profile || shown?.account ? undefined : previewAvatar}
+                  handle={profile?.handle}
+                  fr={fr}
+                  title={name}
+                  compact
+                  audience={needsApproval && !automatic.length && audience === 'limited'
+                    ? (fr ? 'Restreint' : 'Limited') : 'Public'}
+                  text={active.caption}
+                  styledText={active.styles?.map(({ mark, text }, i) => {
+                    const Tag = mark === 'bold' ? 'strong' : mark === 'italic' ? 'em' : mark === 'underline' ? 'u' : 'span'
+                    return <Tag key={i}>{text}</Tag>
+                  })}
+                  media={
+                    <div className="ep-poster">
+                      {visual ? (
+                        <img src={visual.url} alt={active.alt || (fr ? 'Page actuelle' : 'Current page')} />
+                      ) : previewError ? (
+                        <ImageIcon size={30} />
+                      ) : (
+                        <LoaderCircle className="ep-spin" aria-label="Preparing preview" size={25} />
+                      )}
+                    </div>
+                  }
+                />
                 <div className="ep-detail">
                   <h3>{name}</h3>
                   {editorialNote && (
@@ -1064,9 +1141,9 @@ function PlannerDialog({
                       {editorialNote}
                     </p>
                   )}
-                  {preview && (
+                  {visual && (
                     <p className="ep-note">
-                      JPEG · {preview.width} × {preview.height} px
+                      {visual.url.startsWith('data:image/png') ? 'PNG' : 'JPEG'} · {visual.width} × {visual.height} px
                     </p>
                   )}
                   {previewError && (
@@ -1075,7 +1152,7 @@ function PlannerDialog({
                     </p>
                   )}
                   <label className="ep-label">
-                    Alt text
+                    {active.variant?.alt !== undefined ? (fr ? 'Texte alternatif partagé' : 'Shared alt text') : 'Alt text'}
                     <textarea
                       value={description}
                       disabled={busy}
@@ -1178,6 +1255,7 @@ function PlannerDialog({
                   </span>
                   <textarea
                     ref={field}
+                    onFocus={previewShared}
                     value={copy}
                     disabled={busy}
                     rows={3}
@@ -1200,12 +1278,118 @@ function PlannerDialog({
                     clearApproval()
                   }}
                 />
-                {selected.some((c) => variants[c.id]) && (
+                {customTargets.some((c) => variantFor(c.id)) && (
                   <p className="ep-note">
                     {locale === 'fr'
                       ? 'Les publications personnalisées utilisent leur propre légende ci-dessous.'
                       : 'Custom posts use their own captions below.'}
                   </p>
+                )}
+                {customTargets.length > 0 && (
+                  <fieldset className="ep-variants" disabled={busy}>
+                    <legend>Customise by destination</legend>
+                    {customTargets.map((channel) => {
+                      const key = channel.id
+                      const variant = variantFor(key)
+                      return (
+                        <div key={key} onFocus={() => view(key)} data-preview={shown?.id === key}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={!!variant}
+                              onChange={(e) =>
+                                updateVariant(
+                                  key,
+                                  e.target.checked
+                                    ? { copy: savedCaption(key) ?? plain, when: '' }
+                                    : null,
+                                )
+                              }
+                            />{' '}
+                            Custom post for {channel.name}
+                          </label>
+                          <WritingCount
+                            text={variant?.copy ?? plain}
+                            channel={channel.network || key}
+                            fr={locale === 'fr'}
+                          />
+                          {variant && (
+                            <div className="ep-variant">
+                              {savedCaption(key) !== undefined && (
+                                <small>
+                                  {locale === 'fr'
+                                    ? 'Version du projet. Les modifications ici concernent cet envoi uniquement.'
+                                    : 'Project version. Changes here apply to this delivery only.'}
+                                </small>
+                              )}
+                              <label>
+                                Caption for {channel.name}
+                                <textarea
+                                  ref={shown?.id === key ? customField : undefined}
+                                  rows={2}
+                                  value={variant.copy}
+                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
+                                />
+                              </label>
+                              <label>
+                                Image for {channel.name}
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0]
+                                    if (file) void chooseImage(key, variant, file)
+                                    e.target.value = ''
+                                  }}
+                                />
+                              </label>
+                              {variant.image ? (
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateVariant(key, {
+                                        ...variant,
+                                        image: undefined,
+                                        alt: undefined,
+                                      })
+                                    }
+                                  >
+                                    Use original image
+                                  </button>
+                                </div>
+                              ) : (
+                                <small>Uses the current page</small>
+                              )}
+                              <label>
+                                Alt text for {channel.name}
+                                <textarea
+                                  rows={2}
+                                  value={variant.alt ?? description}
+                                  onChange={(e) => updateVariant(key, { ...variant, alt: e.target.value })}
+                                />
+                              </label>
+                              {!series && (
+                                <>
+                                  <label>
+                                    Time for {channel.name} · {postingZone}
+                                    <input
+                                      type="datetime-local"
+                                      value={variant.when}
+                                      onChange={(e) =>
+                                        updateVariant(key, { ...variant, when: e.target.value })
+                                      }
+                                    />
+                                  </label>
+                                  <small>Leave blank to follow the shared delivery time.</small>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </fieldset>
                 )}
                 <div className="ep-timing">
                   <div className="sp-accounts">
@@ -1279,121 +1463,12 @@ function PlannerDialog({
                       setRule(r)
                       if (r.frequency !== 'once')
                         setVariants((prev) =>
-                          Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, { ...v, when: '' }])),
+                          Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v && { ...v, when: '' }])),
                         )
                       clearApproval()
                     }}
                     destinations={selected.length}
                   />
-                )}
-                {selected.length > 0 && (
-                  <fieldset className="ep-variants" disabled={busy}>
-                    <legend>Customise by destination</legend>
-                    {selected.map((channel) => {
-                      const key = channel.id
-                      const variant = variants[key]
-                      return (
-                        <div key={key}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={!!variant}
-                              onChange={(e) =>
-                                updateVariant(
-                                  key,
-                                  e.target.checked
-                                    ? { copy: savedCaption(key) ?? plain, when: '' }
-                                    : undefined,
-                                )
-                              }
-                            />{' '}
-                            Custom post for {channel.name}
-                          </label>
-                          {(rich || variant || series) && (
-                            <div className="sp-copy">{variant?.copy ?? plain}</div>
-                          )}
-                          <WritingCount
-                            text={variant?.copy ?? plain}
-                            channel={channel.network || key}
-                            fr={locale === 'fr'}
-                          />
-                          {variant && (
-                            <div className="ep-variant">
-                              {savedCaption(key) !== undefined && (
-                                <small>
-                                  {locale === 'fr'
-                                    ? 'Version du projet. Les modifications ici concernent cet envoi uniquement.'
-                                    : 'Project version. Changes here apply to this delivery only.'}
-                                </small>
-                              )}
-                              <label>
-                                Caption for {channel.name}
-                                <textarea
-                                  rows={2}
-                                  value={variant.copy}
-                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
-                                />
-                              </label>
-                              <label>
-                                Image for {channel.name}
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0]
-                                    if (file) void chooseImage(key, variant, file)
-                                    e.target.value = ''
-                                  }}
-                                />
-                              </label>
-                              {variant.image ? (
-                                <div>
-                                  <img src={variant.image.url} alt={variant.alt} />
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateVariant(key, {
-                                        ...variant,
-                                        image: undefined,
-                                        alt: undefined,
-                                      })
-                                    }
-                                  >
-                                    Use original image
-                                  </button>
-                                </div>
-                              ) : (
-                                <small>Uses the current page</small>
-                              )}
-                              <label>
-                                Alt text for {channel.name}
-                                <textarea
-                                  rows={2}
-                                  value={variant.alt ?? description}
-                                  onChange={(e) => updateVariant(key, { ...variant, alt: e.target.value })}
-                                />
-                              </label>
-                              {!series && (
-                                <>
-                                  <label>
-                                    Time for {channel.name} · {postingZone}
-                                    <input
-                                      type="datetime-local"
-                                      value={variant.when}
-                                      onChange={(e) =>
-                                        updateVariant(key, { ...variant, when: e.target.value })
-                                      }
-                                    />
-                                  </label>
-                                  <small>Leave blank to follow the shared delivery time.</small>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </fieldset>
                 )}
                 {connected.length > 0 && !allowAutomatic && (
                   <p className="ep-note">
@@ -1493,7 +1568,11 @@ function PlannerDialog({
               </section>
             </div>
             <footer className="ep-footer">
-              <span>{counts || 'Select at least one destination'}</span>
+              <span>{counts || (fr ? 'Choisissez une destination' : 'Select at least one destination')}</span>
+              <button className="ep-preview-jump" type="button" disabled={busy || !shown} onClick={() => {
+                previewPicker.current?.focus({ preventScroll: true })
+                previewPicker.current?.scrollIntoView({ block: 'center' })
+              }}>{fr ? 'Aperçu' : 'Preview'}</button>
               <button type="submit" className="ep-primary" disabled={busy || !selected.length || !preview}>
                 {busy ? (
                   <LoaderCircle className="ep-spin" size={16} />

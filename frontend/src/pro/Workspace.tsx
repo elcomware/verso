@@ -1,3 +1,4 @@
+import { PreferenceSync } from './PreferenceSync'
 import { GoogleAccount } from './GoogleAccount'
 import { ConnectedAccounts } from '../ConnectedAccounts'
 import { OrganisationSwitcher } from './OrganisationSwitcher'
@@ -1353,7 +1354,7 @@ function Settings({
                 ? 'Projects sync only when you enable Sync project under the design title. Original media transfers are separate.'
                 : native
                   ? 'Projects and media stay on this device.'
-                  : 'Projects stay on this server. Your media library and preferences stay in this browser.'}{' '}
+                  : 'Projects stay on this server. Your media library stays in this browser. Preferences stay here unless you sync them.'}{' '}
               Renaming your workspace keeps your designs in place and leaves your profile unchanged.
             </p>
             <button className="sb" onClick={() => T('Account')}>
@@ -1416,7 +1417,11 @@ function Settings({
       )}
       {tab === 'Preferences' && (
         <div className="ws-pane">
-          <h2>Project preferences</h2>
+          <h2>{fr ? 'Préférences du projet' : 'Project preferences'}</h2>
+          {status.signedIn && currentRights.can('projects.read') && (
+            <PreferenceSync workspace={x.workspace} prefs={prefs} username={username} fr={fr}
+              apply={(next, name) => { onPrefs(next); saveProfile(name, avatar) }} />
+          )}
           {region}
           {row(
             'Default layout',

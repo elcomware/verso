@@ -146,6 +146,9 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
 	if err := initOrganisations(db); err != nil {
 		return nil, err
 	}
+	if _, err := db.Exec(preferenceSchema); err != nil {
+		return nil, err
+	}
 	if err := initMemberships(db); err != nil {
 		return nil, err
 	}

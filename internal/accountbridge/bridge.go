@@ -282,6 +282,10 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.driveAPI(w, r)
 		return
 	}
+	if path == "/api/account/preferences" {
+		b.preferences(w, r)
+		return
+	}
 	if strings.HasPrefix(path, googlePrefix) {
 		b.googleAccount(w, r)
 		return

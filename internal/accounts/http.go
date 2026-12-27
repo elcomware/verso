@@ -122,7 +122,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An explicit organisation route fails closed on older personal-only hosts.
 	if tail, scoped := strings.CutPrefix(r.URL.Path, "/organisations/"); scoped {
 		team, rest, ok := strings.Cut(tail, "/")
-		if !ok || !validTeamID(team) || r.URL.RawPath != "" || (rest != "v1/me" && rest != "v1/workspace" && rest != "v1/projects" && !strings.HasPrefix(rest, "v1/projects/") && rest != "v1/reviews" && !strings.HasPrefix(rest, "v1/reviews/") && rest != "v1/activate" && rest != "v1/deactivate") {
+		if !ok || !validTeamID(team) || r.URL.RawPath != "" || (rest != "v1/me" && rest != "v1/workspace" && rest != "v1/preferences" && rest != "v1/projects" && !strings.HasPrefix(rest, "v1/projects/") && rest != "v1/reviews" && !strings.HasPrefix(rest, "v1/reviews/") && rest != "v1/activate" && rest != "v1/deactivate") {
 			invalid()
 			return
 		}
@@ -160,7 +160,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p, v, err := s.snapshot(ctx, 0)
 		reply(map[string]any{"matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
 		return
-	case "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
+	case "GET /v1/preferences", "PUT /v1/preferences", "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:
 		if !projectRoute && !reviewRoute && !directoryRoute {
 			fail(404, "Unknown account route.")
@@ -174,6 +174,10 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	u, hash, err := s.authenticate(ctx, r.Header.Get("Authorization"))
 	if err != nil {
 		reply(nil, err)
+		return
+	}
+	if r.URL.Path == "/v1/preferences" {
+		s.preferences(w, r, u, fail)
 		return
 	}
 	if directoryRoute {

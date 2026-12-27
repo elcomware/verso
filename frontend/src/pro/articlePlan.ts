@@ -146,7 +146,7 @@ export function articleFile(a: Article) {
   })
 }
 export function readArticleFile(source: string): Article {
-  if (new TextEncoder().encode(source).length > 1048576) throw Error()
+  if (new TextEncoder().encode(source).length > 4194304) throw Error()
   const doc = JSON.parse(source)
   const line = (v: unknown, max: number, multi = false) => {
     if (
@@ -188,10 +188,13 @@ export function readArticleFile(source: string): Article {
     if (!articleKinds.includes(block?.kind)) throw Error()
     const row = makeBlock(block.kind)
     row.text = line(block.text, 16000, true)
-    if (row.kind === 'image' || row.kind === 'button') row.url = line(block.url, 2048)
-    if (row.kind === 'image') {
+    if (['image','button','audio','video'].includes(row.kind)) row.url = line(block.url ?? '', 2048)
+    if (['image','video','audio'].includes(row.kind)) {
       row.alt = line(block.alt, 1000)
       row.caption = line(block.caption ?? '', 1000)
+    }
+    for (const k of ['align','size','font','leading','rich','runs','tone','src','cells','featured','placement'] as const) {
+      if (Object.hasOwn(block, k)) Object.assign(row, { [k]: block[k] })
     }
     return row
   })

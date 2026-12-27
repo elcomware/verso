@@ -1,451 +1,255 @@
-import { useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDown, ArrowUp, Bold, Copy, GripVertical, Image as ImageIcon,
-  Italic, Link2, Plus, Trash2,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, CaseSensitive,
+  Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
+  MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
+  Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
-import {
-  articleKinds, articleLimit, articleLines, articleSpans, articleURL, makeBlock, moveBlock,
-  type Block,
-} from './articleText.ts'
+import { articleKinds, articleLimit, articleURL, makeBlock, mediaKinds, moveBlock, textKinds, type Block } from './articleText.ts'
+import { applyRichStyle, changeRichCase, reviseRichText, type RichRun, type RichStyle, type LetterCase } from '../richStyle.ts'
+import { labels, EquationEdit, MediaEdit, Reader, TableEdit } from './ArticleElements'
+import { cursor, RichField, selectText, type SelectionRange } from './RichField'
+import { StudioHelp } from './StudioHelp'
 import './articleBody.css'
 
-type Props = {
-  blocks: Block[]
-  onChange: (blocks: Block[]) => void
-  fr: boolean
-  readOnly?: boolean
-}
+type Props = { blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
+type Change = RichStyle & { href?:string }
+const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
+const bound = (runs:RichRun[],from:number,to:number) => runs.filter(r=>r.to>from&&r.from<to).map(r=>({
+  ...r,from:Math.max(from,r.from)-from,to:Math.min(to,r.to)-from,
+}))
 
-const labels = {
-  paragraph: ['Paragraph', 'Paragraphe'],
-  h2: ['Heading', 'Titre'],
-  h3: ['Subheading', 'Sous-titre'],
-  list: ['List', 'Liste'],
-  quote: ['Quote', 'Citation'],
-  image: ['Image', 'Image'],
-  button: ['Button', 'Bouton'],
-}
-
-function Kinds({ fr }: { fr: boolean }) {
-  return articleKinds.map((kind) => (
-    <option key={kind} value={kind}>{labels[kind][fr ? 1 : 0]}</option>
-  ))
-}
-
-function Inline({ value }: { value: string }) {
-  return articleSpans(value).map(({ kind, text, url }, i) => {
-    if (kind === 'bold') return <strong key={i}>{text}</strong>
-    if (kind === 'italic') return <em key={i}>{text}</em>
-    if (kind === 'link') return <span className="ab-inline-link" title={url} key={i}>{text}</span>
-    return text
-  })
-}
-
-// Read-only layout uses the same text tokens as the CMS export. It never
-// follows a link or discloses that the user is viewing a particular image.
-function Preview({ block, fr }: { block: Block; fr: boolean }) {
-  const value = block.text.trim()
-  const text = <Inline value={value} />
-  const url = block.url?.trim()
-  if (!value && block.kind !== 'image') return null
-  switch (block.kind) {
-    case 'h2': return <h2>{text}</h2>
-    case 'h3': return <h3>{text}</h3>
-    case 'paragraph': return <p>{text}</p>
-    case 'quote': return <blockquote><p>{text}</p></blockquote>
-    case 'list':
-      return (
-        <ul>
-          {articleLines(value).map((line, index) => <li key={index}><Inline value={line} /></li>)}
-        </ul>
-      )
-    case 'button':
-      return (
-        <div className="ab-cta">
-          <span>{value}</span>
-          {articleURL(url) && <small>{url}</small>}
-        </div>
-      )
-    case 'image':
-      return (
-        <figure>
-          <div>
-            <ImageIcon size={24} aria-hidden />
-            <strong>{block.alt || 'Image'}</strong>
-            <small>{fr ? 'Image externe masquée dans l’aperçu' : 'External image hidden in preview'}</small>
-            {articleURL(url) && <small>{url}</small>}
-          </div>
-          {block.caption && <figcaption>{block.caption}</figcaption>}
-        </figure>
-      )
+export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
+  const t=(en:string,f:string)=>fr?f:en
+  const [kind,choose]=useState<Block['kind']>('paragraph')
+  const [id,setId]=useState(blocks[0]?.id)
+  const [range,select]=useState<SelectionRange>({from:0,to:0})
+  const [notice,say]=useState('')
+  const [over,hover]=useState('')
+  const [removal,ask]=useState('')
+  const [link,prompt]=useState<{label:string;url:string;from:number;to:number}>()
+  const drag=useRef('')
+  const root=useRef<HTMLDivElement>(null)
+  const undo=useRef<Block[][]>([]),redo=useRef<Block[][]>([])
+  const last=useRef({id:'',time:0})
+  const active=Math.max(0,blocks.findIndex(b=>b.id===id))
+  const item=blocks[active]
+  const text=item && textKinds.includes(item.kind)
+  const max=blocks.length>=articleLimit
+  const existing=item?.runs?.find(r=>r.from<=range.from && r.to>range.from)
+  const blockName=(k:Block['kind'])=>labels[k][fr?1:0]
+  const field=()=>root.current?.querySelectorAll<HTMLElement>('.ab-block')[active]?.querySelector<HTMLElement>('.ab-field')
+  const act=(block:Block)=>{
+    if (block.id!==id) {setId(block.id);select({from:0,to:0});prompt(undefined);ask('')}
   }
-}
-
-type Mark = 'bold' | 'italic' | 'link'
-type Pending = { start: number; end: number; label: string; url: string }
-
-function Content({
-  block, fr, index, patch,
-}: {
-  block: Block
-  fr: boolean
-  index: number
-  patch: (changes: Partial<Block>) => void
-}) {
-  const t = (en: string, french: string) => fr ? french : en
-  const number = ' ' + (index + 1)
-  const field = useRef<HTMLTextAreaElement>(null)
-  const [pending, edit] = useState<Pending>()
-  const [error, warn] = useState('')
-  const { kind, text } = block
-  const isHeading = kind === 'h2' || kind === 'h3'
-  const badURL = t('Enter a public HTTPS address.', 'Saisissez une adresse HTTPS publique.')
-
-  useLayoutEffect(() => {
-    const box = field.current
-    if (!box) return
-    const fit = () => {
-      box.style.height = 'auto'
-      box.style.height = (box.scrollHeight + 2) + 'px'
+  function change(next:Block[],typing='') {
+    const now=Date.now()
+    if (!typing || typing!==last.current.id || now-last.current.time>650) {
+      undo.current.push(blocks)
+      if (undo.current.length>50) undo.current.shift()
     }
-    fit()
-    let width = box.clientWidth
-    const observer = new ResizeObserver(() => {
-      if (width !== box.clientWidth) {
-        width = box.clientWidth
-        fit()
-      }
-    })
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [text, kind])
-
-  function insert(start: number, end: number, value: string, offset: number, length = 0) {
-    const updated = text.slice(0, start) + value + text.slice(end)
-    if (Array.from(updated).length > 16000) {
-      warn(t('Use a shorter block before formatting.', 'Raccourcissez ce bloc avant la mise en forme.'))
-      return
-    }
-    warn('')
-    edit(undefined)
-    patch({ text: updated })
-    requestAnimationFrame(() => {
-      field.current?.focus()
-      field.current?.setSelectionRange(start + offset, start + offset + length)
+    last.current={id:typing,time:now}
+    redo.current=[]
+    onChange(next)
+    say('');ask('')
+  }
+  function travel(back:boolean) {
+    const source=back?undo:redo
+    const next=source.current.pop()
+    if (!next) return
+    ;(back?redo:undo).current.push(blocks)
+    last.current={id:'',time:0}
+    prompt(undefined);ask('');say('')
+    onChange(next)
+  }
+  function patch(block:Block,values:Partial<Block>,typing=false) {
+    const updated={...block,...values}
+    if (updated.runs && updated.runs.length>1000) {say(t('Split this block before adding more styles.','Scindez ce bloc avant de poursuivre.'));return}
+    change(blocks.map(b=>b.id===block.id?updated:values.featured && b.featured?{...b,featured:false}:b),typing?block.id:'')
+  }
+  function focus(index:number,r?:SelectionRange) {
+    requestAnimationFrame(()=>{
+      const row=root.current?.querySelectorAll<HTMLElement>('.ab-block')[index]
+      const box=row?.querySelector<HTMLElement>('.ab-field')
+      const control=box || row?.querySelector<HTMLElement>('textarea, input:not([type=file]), button:not(.ab-grip)')
+      control?.focus({preventScroll:true})
+      if (r&&box) {selectText(box,r);select(r)}
+      if (row && !r) row.scrollIntoView({block:'nearest'})
     })
   }
-
-  function mark(action: Mark) {
-    const box = field.current
-    if (!box) return
-    const { selectionStart: start, selectionEnd: end } = box
-    const selected = text.slice(start, end)
-    warn('')
-    if (action === 'link') {
-      edit({ start, end, label: selected.replace(/\s+/g, ' '), url: '' })
-      return
+  function add(index:number,k:Block['kind'],copy?:Block) {
+    if (max) return
+    const block=makeBlock(k)
+    const next=[...blocks]
+    next.splice(index,0,copy?{...copy,id:block.id,featured:undefined}:block)
+    act(block);change(next);focus(index)
+  }
+  function move(from:number,to:number) {
+    if(!blocks[from]||!blocks[to]) return
+    change(moveBlock(blocks,from,to));act(blocks[from]);focus(to)
+  }
+  function split(b:Block,r:SelectionRange,index:number) {
+    if (max) {say(t('Up to 200 blocks.','200 blocs maximum.'));return}
+    const left={...b,text:b.text.slice(0,r.from),runs:bound(b.runs||[],0,r.from)}
+    const right={...makeBlock('paragraph'),text:b.text.slice(r.to),rich:b.rich,runs:bound(b.runs||[],r.to,b.text.length)}
+    const next=[...blocks]
+    next.splice(index,1,left,right)
+    act(right);change(next);focus(index+1,{from:0,to:0})
+  }
+  const target=()=>{
+    const el=field()
+    const r=(el && cursor(el)) || range
+    const from=Math.min(r.from,item.text.length),to=Math.min(r.to,item.text.length)
+    return from<to?{from,to}:{from:0,to:item.text.length}
+  }
+  function mark(delta:Change) {
+    if (!text) return
+    const r=target()
+    if (!r.to) {say(t('Write a few words first.','Écrivez quelques mots.'));return}
+    patch(item,{rich:true,runs:applyRichStyle(item.runs||[],r.from,r.to,delta)})
+    focus(active,r)
+  }
+  function toggle(name:'bold'|'italic'|'underline'|'strike'|'link') {
+    if (name==='link') {
+      const r=target()
+      prompt({...r,label:item.text.slice(r.from,r.to),url:existing?.href||''})
+    } else mark({[name]:existing?.[name]?undefined:true})
+  }
+  function saveLink() {
+    if (!link || !articleURL(link.url) || !link.label.trim()) return
+    const value=item.text.slice(0,link.from)+link.label+item.text.slice(link.to)
+    if (Array.from(value).length>16000) return
+    const to=link.from+link.label.length
+    patch(item,{text:value,rich:true,runs:applyRichStyle(reviseRichText(item.runs||[],item.text,value),link.from,to,{href:link.url.trim()})})
+    prompt(undefined);focus(active,{from:link.from,to})
+  }
+  useEffect(()=>{
+    const capture=()=>{
+      const el=field()
+      if (!el || el!==document.activeElement) return
+      const r=cursor(el)
+      if(r) select(prev=>prev.from===r.from&&prev.to===r.to?prev:r)
     }
-    const marker = action === 'bold' ? '**' : '*'
-    const example = action === 'bold' ? t('bold text', 'texte en gras') : t('italic text', 'texte en italique')
-    const chosen = selected || example
-    const n = marker.length
-    if (selected && start >= n && text.slice(start - n, start) === marker && text.slice(end, end + n) === marker) {
-      insert(start - n, end + n, selected, 0, selected.length)
-      return
+    document.addEventListener('selectionchange',capture)
+    return ()=>document.removeEventListener('selectionchange',capture)
+  },[active])
+  if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr}/></>
+  const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean)=>
+    <button key={label} type="button" title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
+      onMouseDown={e=>e.preventDefault()} onClick={click}><Icon size={16}/></button>
+  const options=(values:Block['kind'][])=>values.map(k=><option key={k} value={k}>{blockName(k)}</option>)
+  const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max)
+  const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
+  const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
+  return <div className="ab-editor" lang={fr?'fr':'en'} ref={root} onKeyDown={e=>{
+    if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase()) && (e.target as HTMLElement).closest('.ab-block,.ab-ribbon')) {
+      e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
-    if (!chosen.trim()) return
-    const wrapped = chosen.split('\n').map((line) => line ? marker + line + marker : '').join('\n')
-    insert(start, end, wrapped, n, wrapped.length - n * 2)
-  }
-  function addLink() {
-    if (!pending) return
-    const label = pending.label.trim()
-    if (!label || /[\[\]\n]/.test(label)) {
-      warn(t('Use link text without square brackets.', 'Saisissez un texte de lien sans crochets.'))
-      return
-    }
-    if (!articleURL(pending.url)) {
-      warn(badURL)
-      return
-    }
-    const url = pending.url.trim().replaceAll('(', '%28').replaceAll(')', '%29')
-    if (!articleURL(url)) {
-      warn(badURL)
-      return
-    }
-    const value = '[' + label + '](' + url + ')'
-    insert(pending.start, pending.end, value, value.length)
-  }
-
-  if (kind === 'image' || kind === 'button') {
-    const image = kind === 'image'
-    const linkLabel = image ? t('Image URL', 'URL de l’image') : t('Button URL', 'URL du bouton')
-    const invalid = !!block.url && !articleURL(block.url)
-    return (
-      <div className="ab-fields">
-        {!image && (
-          <label>
-            {t('Button text', 'Texte du bouton')}
-            <input aria-label={t('Button text', 'Texte du bouton') + number} type="text" value={text}
-              onChange={(e) => patch({ text: e.currentTarget.value })} />
-          </label>
-        )}
-        <label>
-          {linkLabel}
-          <input type="url" aria-label={linkLabel + number} placeholder="https://" spellCheck={false}
-            value={block.url || ''} aria-invalid={invalid} onChange={(e) => patch({ url: e.currentTarget.value })} />
-          {invalid && <small className="ab-note">{badURL}</small>}
-        </label>
-        {image && (
-          <>
-            <small className="ab-url-help">{t(
-              'Upload an image to your site’s media library and paste its public URL here.',
-              'Déposez l’image dans la médiathèque de votre site, puis collez son URL publique ici.',
-            )}</small>
-            <label>
-              {t('Alternative text', 'Texte alternatif')}
-              <input type="text" aria-label={t('Alternative text', 'Texte alternatif') + number}
-                value={block.alt || ''} onChange={(e) => patch({ alt: e.currentTarget.value })} />
-            </label>
-            <label>
-              {t('Caption (optional)', 'Légende (facultative)')}
-              <input type="text" aria-label={t('Caption', 'Légende') + number}
-                value={block.caption || ''} onChange={(e) => patch({ caption: e.currentTarget.value })} />
-            </label>
-          </>
-        )}
-      </div>
-    )
-  }
-  return (
-    <>
-      <textarea
-        className="ab-text"
-        ref={field}
-        rows={isHeading ? 1 : 2}
-        aria-label={labels[kind][fr ? 1 : 0] + number}
-        value={text}
-        placeholder={
-          kind === 'list' ? t('One item per line', 'Un élément par ligne')
-          : kind === 'quote' ? t('Enter the quotation', 'Saisissez la citation')
-          : isHeading ? t('Write a heading', 'Ajoutez un titre')
-          : t('Start writing…', 'Commencez à écrire…')
-        }
-        onChange={(e) => {
-          edit(undefined)
-          warn('')
-          patch({ text: e.currentTarget.value })
-        }}
-        onKeyDown={(e) => {
-          if (!(e.ctrlKey || e.metaKey) || e.altKey || e.nativeEvent.isComposing) return
-          const k = e.key.toLowerCase()
-          if (!['b', 'i', 'k'].includes(k)) return
-          e.preventDefault()
-          e.stopPropagation()
-          mark(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'link')
-        }}
-      />
-      <div className="ab-format" role="group" aria-label={t('Formatting', 'Mise en forme') + number}>
-        {([
-          ['bold', t('Bold', 'Gras'), Bold],
-          ['italic', t('Italic', 'Italique'), Italic],
-          ['link', t('Link', 'Lien'), Link2],
-        ] as const).map(([key, label, Icon]) => (
-          <button key={key} className="ab-icon" title={label} aria-label={label} type="button"
-            onMouseDown={(e) => e.preventDefault()} onClick={() => mark(key)}>
-            <Icon aria-hidden />
-          </button>
-        ))}
-        {kind === 'list' && <small>{t('One item per line', 'Un élément par ligne')}</small>}
-      </div>
-      {pending && (
-        <div className="ab-fields ab-link" onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return
-          if (e.key === 'Enter' || e.key === 'Escape') {
-            e.preventDefault()
-            e.stopPropagation()
-            if (e.key === 'Enter') addLink()
-            else {
-              edit(undefined)
-              warn('')
-              field.current?.focus()
-            }
-          }
-        }}>
-          <label>
-            {t('Link text', 'Texte du lien')}
-            <input type="text" autoFocus={!pending.label} value={pending.label}
-              onChange={(e) => edit({ ...pending, label: e.currentTarget.value })} />
-          </label>
-          <label>
-            {t('Link address', 'Adresse du lien')}
-            <input type="url" autoFocus={!!pending.label} value={pending.url} placeholder="https://" spellCheck={false}
-              onChange={(e) => edit({ ...pending, url: e.currentTarget.value })} />
-          </label>
-          <div className="ab-row">
-            <button type="button" className="sb small" onClick={() => {
-              edit(undefined)
-              warn('')
-              field.current?.focus()
-            }}>{t('Cancel', 'Annuler')}</button>
-            <button type="button" className="sb small dark" onClick={addLink}>
-              {t('Insert link', 'Insérer le lien')}
-            </button>
-          </div>
-        </div>
-      )}
-      {error && <small className="ab-note" role="alert">{error}</small>}
-    </>
-  )
-}
-
-export function ArticleBody({ blocks, onChange, fr, readOnly }: Props) {
-  const t = (en: string, french: string) => fr ? french : en
-  const [kind, choose] = useState<Block['kind']>('paragraph')
-  const [removal, ask] = useState('')
-  const [notice, say] = useState('')
-  const [over, hover] = useState('')
-  const drag = useRef('')
-  const editor = useRef<HTMLDivElement>(null)
-  const full = blocks.length >= articleLimit
-
-  if (readOnly) return (
-    <div className="ab-preview" lang={fr ? 'fr' : 'en'}>
-      {blocks.map((block) => <Preview key={block.id} block={block} fr={fr} />)}
-    </div>
-  )
-
-  function patch(block: Block, changes: Partial<Block>) {
-    ask('')
-    say('')
-    onChange(blocks.map((b) => b.id === block.id ? { ...b, ...changes } : b))
-  }
-  function focusAt(index: number, startWriting: boolean) {
-    requestAnimationFrame(() => {
-      const row = editor.current?.querySelectorAll<HTMLElement>('.ab-block')[index]
-      const target = row?.querySelector<HTMLElement>(startWriting ? 'textarea, input' : '.ab-type')
-        ?? editor.current?.querySelector<HTMLElement>('.ab-add select')
-      target?.focus()
-    })
-  }
-  function add(index: number, source?: Block) {
-    if (full) return
-    const draft = makeBlock(source?.kind || kind)
-    const next = [...blocks]
-    next.splice(index, 0, source ? { ...source, id: draft.id } : draft)
-    onChange(next)
-    ask('')
-    say(t('Added block ', 'Bloc ajouté en position ') + (index + 1))
-    focusAt(index, true)
-  }
-  function remove(index: number) {
-    const next = blocks.filter((_, i) => i !== index)
-    ask('')
-    say(t('Block removed.', 'Bloc supprimé.'))
-    onChange(next)
-    focusAt(Math.min(index, next.length - 1), false)
-  }
-  function move(from: number, to: number) {
-    const next = moveBlock(blocks, from, to)
-    if (next === blocks) return
-    ask('')
-    onChange(next)
-    say(t('Moved to position ', 'Bloc déplacé en position ') + (to + 1))
-    focusAt(to, false)
-  }
-  function drop(e: DragEvent<HTMLDivElement>, index: number) {
-    if (!drag.current) return
-    e.preventDefault()
-    e.stopPropagation()
-    const from = blocks.findIndex((b) => b.id === drag.current)
-    drag.current = ''
-    hover('')
-    move(from, index)
-  }
-
-  return (
-    <div className="ab-editor" lang={fr ? 'fr' : 'en'} ref={editor}>
-      <div className="ab-announcement" role="status">{notice}</div>
-      {blocks.map((block, index) => {
-        const n = index + 1
-        const label = t('Block ', 'Bloc ') + n
-        const deleting = block.id === removal
-        const dragLabel = t('Drag to reorder', 'Glisser pour déplacer')
-        const control = (title: string, icon: ReactNode, action: () => void, disabled = false) => (
-          <button className="ab-icon" type="button" title={title} aria-label={title}
-            onClick={action} disabled={disabled}>{icon}</button>
-        )
-        return (
-          <div
-            key={block.id}
-            className="ab-block"
-            data-kind={block.kind}
-            data-over={block.id === over}
-            role="group"
-            aria-label={label}
-            onDragOver={(e) => {
-              if (!drag.current) return
-              e.preventDefault()
-              e.stopPropagation()
-              e.dataTransfer.dropEffect = 'move'
-              hover(block.id)
-            }}
-            onDrop={(e) => drop(e, index)}
-          >
-            <div className="ab-bar">
-              <span className="ab-grip" title={dragLabel} draggable aria-hidden
-                onDragStart={(e) => {
-                  drag.current = block.id
-                  e.dataTransfer.effectAllowed = 'move'
-                  e.dataTransfer.setData('application/x-studio-block', block.id)
-                  e.stopPropagation()
-                }}
-                onDragEnd={() => { drag.current = ''; hover('') }}>
-                <GripVertical />
-              </span>
-              <span className="ab-index" aria-hidden>{String(n).padStart(2, '0')}</span>
-              <select className="ab-type" value={block.kind}
-                aria-label={t('Block type ', 'Type de bloc ') + n}
-                onChange={(e) => patch(block, { kind: e.currentTarget.value as Block['kind'] })}>
-                <Kinds fr={fr} />
-              </select>
-              <div className="ab-row">
-                {control(t('Move block ' + n + ' up', 'Monter le bloc ' + n), <ArrowUp aria-hidden />,
-                  () => move(index, index - 1), index === 0)}
-                {control(t('Move block ' + n + ' down', 'Descendre le bloc ' + n), <ArrowDown aria-hidden />,
-                  () => move(index, index + 1), index === blocks.length - 1)}
-                {control(t('Duplicate block ', 'Dupliquer le bloc ') + n, <Copy aria-hidden />,
-                  () => add(index + 1, block), full)}
-                {control(t('Remove block ', 'Supprimer le bloc ') + n, <Trash2 aria-hidden />,
-                  () => ask(deleting ? '' : block.id))}
-              </div>
-            </div>
-            {deleting && (
-              <div className="ab-confirm">
-                <span>{t('Remove this block?', 'Supprimer ce bloc ?')}</span>
-                <button type="button" className="sb small" onClick={() => ask('')}>
-                  {t('Cancel', 'Annuler')}
-                </button>
-                <button type="button" className="sb small red" onClick={() => remove(index)}>
-                  {t('Remove', 'Supprimer')}
-                </button>
-              </div>
-            )}
-            <Content key={block.kind} block={block} index={index} fr={fr}
-              patch={(changes) => patch(block, changes)} />
-          </div>
-        )
-      })}
-      <div className="ab-add">
-        <select aria-label={t('New block type', 'Type du nouveau bloc')} value={kind}
-          onChange={(e) => choose(e.currentTarget.value as Block['kind'])} disabled={full}>
-          <Kinds fr={fr} />
+  }}>
+    <div className="ab-ribbon">
+      <div className="ab-controls" role="toolbar" aria-label={t('Typography','Typographie')}>
+        {button(t('Undo body edit','Annuler la modification'),Undo2,()=>travel(true),!undo.current.length)}
+        {button(t('Redo body edit','Rétablir la modification'),Redo2,()=>travel(false),!redo.current.length)}
+        <i/>
+        <select aria-label={t('Block style','Style de bloc')} value={item?.kind||''} disabled={!text}
+          onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
+          {options(text?articleKinds.filter(k=>textKinds.includes(k)):item?[item.kind]:[])}</select>
+        <select disabled={!text} aria-label={t('Typeface','Police')} value={item?.font||''}
+          onChange={e=>patch(item,{font:e.target.value as Block['font'] || undefined})}>
+          <option value="">{t('Default','Défaut')}</option><option value="serif">Serif</option><option value="sans">Sans</option><option value="mono">Mono</option>
         </select>
-        <button type="button" className="sb" disabled={full} onClick={() => add(blocks.length)}>
-          <Plus aria-hidden />{t('Add block', 'Ajouter un bloc')}
-        </button>
-        {full && <small>{t('200 blocks used.', '200 blocs utilisés.')}</small>}
+        <select disabled={!text} value={item?.size||defaultSize} aria-label={t('Block font size','Taille du bloc')}
+          onChange={e=>patch(item,{size:Number(e.target.value)})}>
+          {[12,14,16,17,18,20,22,23,24,26,28,30,32,36,40,44,48,56,64,72,80,96].map(n=><option key={n}>{n}</option>)}
+        </select>
+        <i/>
+        {style('bold',Bold,t('Bold','Gras'))}{style('italic',Italic,t('Italic','Italique'))}{style('underline',Underline,t('Underline','Souligné'))}
+        {style('strike',Strikethrough,t('Strikethrough','Barré'))}
+        {(['ink','highlight'] as const).map(k=>{
+          const colour=existing?.[k] || (k==='ink'?'#154b44':'#ffe299')
+          const name=k==='ink'?t('Text colour','Couleur du texte'):t('Highlight colour','Surlignage')
+          return <label className="ab-swatch" title={name} key={k}>{k==='ink'?<b>A</b>:<Highlighter size={15}/>}
+            <em style={{background:colour}}/><input aria-label={name} type="color" value={colour} disabled={!text}
+              onChange={e=>mark({[k]:e.target.value})}/></label>
+        })}
+        {button(t('Clear formatting','Retirer les styles'),Eraser,()=>mark(clear),!text)}
+        <StudioHelp fr={fr} title={t('Formatting text','Mise en forme')}>
+          {t('Select words to format them, or place the cursor in a block to style it all. Enter adds a new paragraph. Shift + Enter inserts a line. Use the star on a photo to choose the sharing preview.',
+            'Sélectionnez les mots à modifier ou placez le curseur pour appliquer un style au bloc entier. Entrée ajoute un paragraphe et Maj + Entrée une ligne. L’étoile choisit la photo de partage.')}
+        </StudioHelp>
       </div>
+      <div className="ab-controls" role="toolbar" aria-label={t('Layout and insert','Disposition et insertion')}>
+        {([['left',AlignLeft,'Left','Gauche'],['center',AlignCenter,'Centre','Centre'],['right',AlignRight,'Right','Droite'],['justify',AlignJustify,'Justify','Justifier']] as const).map(([v,Icon,en,f])=>
+          button(t(en,f),Icon,()=>patch(item,{align:v}),!text,(item?.align||'left')===v))}
+        <select disabled={!text} title={t('Line spacing','Interligne')} aria-label={t('Line spacing','Interligne')} value={item?.leading||''}
+          onChange={e=>patch(item,{leading:Number(e.target.value)||undefined})}>
+          <option value="">↕</option>{[100,115,125,140,150,165,180,200,220,240].map(v=><option key={v} value={v}>{v/100}</option>)}
+        </select>
+        <i/>
+        <label className="ab-case" title={t('Change case','Modifier la casse')}><CaseSensitive size={18}/>
+          <select disabled={!text} aria-label={t('Change case','Modifier la casse')} value="" onChange={e=>{
+            const r=target(),changed=changeRichCase(item.text,item.runs||[],r.from,r.to,e.target.value as LetterCase)
+            if(Array.from(changed.text).length<=16000) {
+              patch(item,{text:changed.text,runs:changed.runs,rich:true});focus(active,{from:r.from,to:changed.to})
+            }
+          }}><option value="" disabled>Aa</option><option value="upper">ABC</option><option value="lower">abc</option><option value="title">Abc Def</option></select>
+        </label>
+        <select disabled={!text} aria-label={t('Selection size','Taille de la sélection')} value={existing?.scale||100}
+          onChange={e=>mark({scale:+e.target.value===100?undefined:+e.target.value})}>
+          {[50,70,80,90,100,110,125,150,175,200,250,300].map(v=><option key={v} value={v}>{v}%</option>)}
+        </select>
+        {button(t('Superscript','Exposant'),Superscript,()=>mark({script:existing?.script==='super'?undefined:'super'}),!text,existing?.script==='super')}
+        {button(t('Subscript','Indice'),Subscript,()=>mark({script:existing?.script==='sub'?undefined:'sub'}),!text,existing?.script==='sub')}
+        {button(t('Insert link','Ajouter un lien'),Link2,()=>toggle('link'),!text,!!existing?.href)}
+        {existing?.href && button(t('Remove link','Retirer le lien'),Unlink,()=>mark({href:undefined}))}
+        <i/>{addIcon('list',List)}{addIcon('ordered',ListOrdered)}{addIcon('image',ImagePlus)}{addIcon('table',Table2)}
+        {addIcon('callout',MessageSquareQuote)}{addIcon('equation',Sigma)}{addIcon('divider',Minus)}
+      </div>
+      {link && <div className="ab-link ab-controls">
+        <input autoFocus aria-label={t('Link text','Texte du lien')} value={link.label} onChange={e=>prompt({...link,label:e.target.value})}/>
+        <input type="url" placeholder="https://" aria-label={t('Link URL','URL du lien')} value={link.url} onChange={e=>prompt({...link,url:e.target.value})}/>
+        <button type="button" onClick={saveLink} disabled={!link.label.trim()||!articleURL(link.url)}>{t('Apply link','Appliquer')}</button>
+        <button type="button" onClick={()=>prompt(undefined)}>{t('Cancel','Annuler')}</button>
+      </div>}
     </div>
-  )
+    {children}
+    {blocks.map((b,i)=>{
+      const n=i+1
+      const update=(p:Partial<Block>)=>patch(b,p)
+      return <div key={b.id} data-kind={b.kind} className="ab-block" data-active={active===i} data-drop={over===b.id}
+        onFocus={()=>act(b)} onClick={()=>act(b)}
+        onDragOver={e=>{if(drag.current){e.preventDefault();hover(b.id)}}}
+        onDrop={e=>{if(drag.current){e.preventDefault();move(blocks.findIndex(x=>x.id===drag.current),i);hover('');drag.current=''}}}>
+        <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable onDragStart={e=>{
+          e.dataTransfer.setData('text/plain',b.id);drag.current=b.id;e.dataTransfer.effectAllowed='move'
+        }} onDragEnd={()=>{drag.current='';hover('')}}><GripVertical size={16}/></span>
+        {textKinds.includes(b.kind)?<>
+          {b.kind==='callout' && <select aria-label={t('Callout tone','Type d’encadré')} value={b.tone||'info'} onChange={e=>patch(b,{tone:e.target.value as Block['tone']})}>
+            {['info','success','warning','note'].map((v,i)=><option key={v} value={v}>{(fr?['Info','Réussite','Attention','Note']:['Info','Success','Warning','Note'])[i]}</option>)}
+          </select>}
+          <RichField block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
+            edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={r=>split(b,r,i)}/>
+        </>:b.kind==='table'?<TableEdit b={b} patch={update} fr={fr} n={n}/>:
+          b.kind==='equation'?<EquationEdit b={b} patch={update} fr={fr} n={n}/>:
+          mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit b={b} patch={update} fr={fr} n={n}/>:
+          b.kind==='divider'?<hr/>:<div className="ab-break">{blockName('pagebreak')}</div>}
+        <div className="ab-actions ab-controls">
+          {button(t('Move block '+n+' up','Monter le bloc '+n),ArrowUp,()=>move(i,i-1),!i)}
+          {button(t('Move block '+n+' down','Descendre le bloc '+n),ArrowDown,()=>move(i,i+1),i+1===blocks.length)}
+          {button(t('Duplicate block ','Dupliquer le bloc ')+n,Copy,()=>add(i+1,b.kind,b),max)}
+          {button(t('Remove block ','Supprimer le bloc ')+n,Trash2,()=>ask(b.id))}
+        </div>
+        {removal===b.id && <div className="ab-controls"><span>{t('Remove this block?','Supprimer ce bloc ?')}</span>
+          <button type="button" onClick={()=>ask('')}>{t('Cancel','Annuler')}</button>
+          <button type="button" onClick={()=>{change(blocks.filter(x=>x.id!==b.id));focus(Math.max(0,i-1))}}>{t('Remove','Supprimer')}</button>
+        </div>}
+      </div>
+    })}
+    <div className="ab-add ab-controls">
+      <select aria-label={t('New block type','Type du nouveau bloc')} value={kind}
+        onChange={e=>choose(e.target.value as Block['kind'])}>{options(articleKinds)}</select>
+      <button type="button" disabled={max} onClick={()=>add(blocks.length,kind)}><Plus/>{t('Add block','Ajouter un bloc')}</button>
+      <small role="status">{max?t('200 blocks used','200 blocs utilisés'):notice}</small>
+    </div>
+  </div>
 }

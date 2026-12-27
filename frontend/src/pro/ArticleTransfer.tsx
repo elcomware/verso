@@ -1,9 +1,11 @@
+import { features } from '../features/release'
 import { useState } from 'react'
-import { CalendarPlus, Clipboard, Download, FileCode, Copy } from 'lucide-react'
-import { saveBlob, studioFetch } from '../platform'
+import { CalendarPlus, Clipboard, Download, FileCode, Copy, BookOpen } from 'lucide-react'
+import { native, saveBlob, studioFetch } from '../platform'
 import { StudioHelp } from './StudioHelp'
 import { articleIssue, htmlBody, markdownBody, textBody } from './articleText.ts'
-import { articleFile, articleSite, calendarReminder, type Article } from './articlePlan'
+import { articleBook, articleBundle } from './articleBook.ts'
+import { articleSite, calendarReminder, type Article } from './articlePlan'
 
 type Props = { article: Article; fr: boolean; now: number; canPublish: boolean; changed: boolean }
 type Mode = 'rich' | 'plain' | 'html' | 'markdown' | 'headline' | 'excerpt'
@@ -29,7 +31,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           : mode === 'excerpt'
             ? a.excerpt
             : plain
-  const previewEligible =
+  const hasLocalPhotos = a.blocks.some(b => b.kind === 'image' && b.src && !b.url)
+  const previewEligible = !hasLocalPhotos &&
     a.status === 'queued' && a.cms !== 'manual' && Date.parse(a.scheduledAt) - now >= 120000 && canPublish
   async function copy() {
     say('')
@@ -49,69 +52,41 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       say(t('Select the text below to copy it manually.', 'Sélectionnez le texte ci-dessous pour le copier.'))
     }
   }
-  async function save(calendar: boolean) {
+  async function save(kind: 'calendar' | 'book' | 'zip') {
     setBusy(true)
     say('')
     try {
+      const name = a.id.slice(0, 12) + '-r' + a.revision
       let blob: Blob
-      if (calendar) blob = new Blob([calendarReminder(a, fr)], { type: 'text/calendar' })
-      else {
+      let filename: string
+      if (kind === 'calendar') {
+        blob = new Blob([calendarReminder(a, fr)], { type: 'text/calendar' })
+        filename = 'article-' + name + '.ics'
+      } else if (kind === 'book' && !native) {
+        blob = new Blob([articleBook(a, fr)], { type: 'text/html;charset=utf-8' })
+        filename = 'book-' + name + '.html'
+      } else {
+        // The native picker supports ZIP. Keep its existing file allowlist.
         const { zipSync, strToU8 } = await import('fflate')
-        const guide = [
-          t('Open the intended site and create a draft.', 'Ouvrez le site et créez un brouillon.'),
-          a.site,
-          t('Title', 'Titre'),
-          a.title,
-          t('Excerpt', 'Extrait'),
-          a.excerpt,
-          t('Slug', 'Identifiant'),
-          a.slug,
-          t('Target time in UTC', 'Heure prévue en UTC'),
-          a.scheduledAt,
-          a.zone,
-          t(
-            'Paste body.html in the HTML editor or use the Markdown or plain text version.',
-            'Collez body.html dans l’éditeur HTML ou utilisez la version Markdown ou texte.',
-          ),
-          t(
-            'Verify the order, alt text, photo rights and links. Check for an existing scheduled copy before publishing once.',
-            'Vérifiez l’ordre, les descriptions, les droits et les liens. Vérifiez le planning avant de publier une seule fois.',
-          ),
-          t('This export does not send or schedule anything.', 'Cet export ne publie et ne programme rien.'),
-        ].join('\n\n')
-        const zip = zipSync({
-          'README.txt': strToU8(
-            guide +
-              '\n\n' +
-              t(
-                'Import article.json in Studio to review a new draft. No approval transfers.',
-                'Importez article.json dans Studio pour relire une nouvelle copie sans validation.',
-              ),
-          ),
-          'article.json': strToU8(articleFile(a)),
-          'body.html': strToU8(html),
-          'body.md': strToU8(md),
-          'body.txt': strToU8(plain),
-        })
-        blob = new Blob([new Uint8Array(zip)], { type: 'application/zip' })
+        const entries = kind === 'book' ? { 'book.html': strToU8(articleBook(a, fr)) } : articleBundle(a, fr)
+        blob = new Blob([new Uint8Array(zipSync(entries))], { type: 'application/zip' })
+        filename = (kind === 'book' ? 'book-' : 'article-') + name + '.zip'
       }
-      const result = await saveBlob(
-        blob,
-        'article-' + a.id.slice(0, 12) + '-r' + a.revision + (calendar ? '.ics' : '.zip'),
-      )
-      say(
-        result === 'cancelled'
-          ? t('Cancelled.', 'Annulé.')
-          : calendar
-            ? t(
-                'Import the reminder in your calendar. Update it manually if you change or cancel this date.',
-                'Importez le rappel dans votre agenda. Modifiez-le si la date change ou est annulée.',
-              )
-            : t(
-                'Export requested. The package contains text and links only.',
-                'Export demandé. Le dossier contient uniquement du texte et des liens.',
-              ),
-      )
+      const result = await saveBlob(blob, filename)
+      if (result === 'cancelled') say(t('Cancelled.', 'Annulé.'))
+      else if (kind === 'calendar')
+        say(t(
+          'Import the reminder in your calendar. Update it manually if you change or cancel this date.',
+          'Importez le rappel dans votre agenda. Modifiez-le si la date change ou est annulée.',
+        ))
+      else if (kind === 'book')
+        say(native
+          ? t('Extract book.html and open it in a browser to read or print.', 'Extrayez book.html et ouvrez-le dans un navigateur pour lire ou imprimer.')
+          : t('Open the HTML file in a browser to read or print.', 'Ouvrez le fichier HTML dans un navigateur pour lire ou imprimer.'))
+      else say(t(
+        'The ZIP includes an offline book, editable draft, CMS files and any local photos.',
+        'Le ZIP contient le livre hors ligne, le brouillon, les fichiers CMS et les éventuelles photos locales.',
+      ))
     } catch {
       say(t('Check available space and retry.', 'Vérifiez l’espace disponible et réessayez.'))
     } finally {
@@ -149,7 +124,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         <Clipboard size={17} />
         {t('Copy to your CMS', 'Copier vers le CMS')}
         <StudioHelp fr={fr} icon={Clipboard} tone="blue" title={t('How to paste an article', 'Comment coller un article')}
-          footer={t('Only links to images are included.', 'Les images sont fournies sous forme de liens.')}>
+          footer={t('Copy uses public links. The ZIP includes local photos.', 'La copie utilise les liens publics. Le ZIP contient les photos locales.')}>
           {t(
             'Create a draft on your site. Paste the title and formatted body separately. If formatting changes, try HTML in the source editor. Check images, links and spacing before publishing.',
             'Créez un brouillon sur le site. Collez séparément le titre et le contenu enrichi. Si le rendu change, essayez le mode HTML. Vérifiez les images, les liens et les espaces avant publication.',
@@ -188,11 +163,27 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         />
       )}
       {error && body && <p>{error}</p>}
+      {hasLocalPhotos && (
+        <p>{t(
+          'Upload local photos to your CMS and add their public links for the CMS preview. You can export the photos in the article ZIP.',
+          'Importez les photos locales dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les photos.',
+        )}</p>
+      )}
+      <button onClick={() => save('book')} disabled={busy || !!error}>
+        <BookOpen size={15} />
+        {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}
+      </button>
+      <StudioHelp fr={fr} icon={BookOpen} tone="blue" title={t('Read or print offline', 'Lire ou imprimer hors ligne')}>
+        {t(
+          'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print on A4 paper or save as PDF.',
+          'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer au format A4 ou enregistrer en PDF.',
+        )}
+      </StudioHelp>
       {invalidSite && (
         <p>
           {t(
-            'Enter a complete HTTPS site address without parameters or clear it before exporting.',
-            'Saisissez une adresse HTTPS complète sans paramètres ou effacez-la avant d’exporter.',
+            'Enter a complete HTTPS site address without parameters or clear it before exporting the article ZIP.',
+            'Saisissez une adresse HTTPS complète sans paramètres ou effacez-la avant d’exporter le ZIP de l’article.',
           )}
         </p>
       )}
@@ -201,12 +192,12 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           {t('Save the draft before exporting the ZIP.', 'Enregistrez le brouillon avant d’exporter le ZIP.')}
         </p>
       )}
-      <button onClick={() => save(false)} disabled={busy || !!error || invalidSite || changed}>
+      <button onClick={() => save('zip')} disabled={busy || !!error || invalidSite || changed}>
         <Download size={15} />
         {t('Export article ZIP', 'Exporter l’article ZIP')}
       </button>
-      {a.status === 'queued' && Date.parse(a.scheduledAt) > now && (
-        <button disabled={busy} onClick={() => save(true)}>
+      {features.planner && a.status === 'queued' && Date.parse(a.scheduledAt) > now && (
+        <button disabled={busy} onClick={() => save('calendar')}>
           <CalendarPlus size={16} />
           {t('Calendar reminder', 'Rappel calendrier')}
         </button>

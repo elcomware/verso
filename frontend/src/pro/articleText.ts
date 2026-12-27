@@ -1,17 +1,35 @@
+import { validRichStyle, type RichRun } from '../richStyle.ts'
+import { displayMath } from './articleMath.ts'
 import { id } from '../model.ts'
 
 export type Block = {
   id: string
   kind: 'paragraph' | 'h2' | 'h3' | 'list' | 'quote' | 'image' | 'button'
+    | 'ordered' | 'callout' | 'table' | 'equation' | 'divider' | 'pagebreak' | 'video' | 'audio'
+  rich?: boolean
+  runs?: RichRun[]
+  align?: 'left' | 'center' | 'right' | 'justify'
+  font?: 'sans' | 'serif' | 'mono'
+  size?: number
+  leading?: number
+  tone?: 'info' | 'note' | 'success' | 'warning'
+  cells?: string[][]
+  src?: string
+  featured?: boolean
+  placement?: 'wide' | 'left' | 'right' | 'behind' | 'front'
   text: string
   url?: string
   alt?: string
   caption?: string
 }
 
-export const articleKinds: Block['kind'][] = ['paragraph', 'h2', 'h3', 'list', 'quote', 'image', 'button']
+export const articleKinds: Block['kind'][] = ['paragraph', 'h2', 'h3', 'list', 'ordered', 'quote', 'callout',
+  'image', 'video', 'audio', 'table', 'equation', 'button', 'divider', 'pagebreak']
 export const articleLimit = 200
-export const makeBlock = (kind: Block['kind']): Block => ({ id: id(), kind, text: '' })
+export const makeBlock = (kind: Block['kind']): Block => ({
+  id: id(), kind, text: '',
+  ...(kind === 'table' && { cells: Array.from({ length: 3 }, () => ['', '', '']) }),
+})
 
 export function moveBlock(blocks: Block[], from: number, to: number): Block[] {
   if (!blocks[from] || !blocks[to] || from === to) return blocks
@@ -77,12 +95,21 @@ export function articleIssue(blocks: Block[], fr: boolean): string {
     if (!articleKinds.includes(block.kind) || !/^[A-Za-z0-9_-]{1,64}$/.test(block.id) || ids.has(block.id))
       return prefix + t('Recreate this block.', 'Recréez ce bloc.')
     ids.add(block.id)
-    if (block.kind !== 'image' && !block.text.trim())
+    if (!validLayout(block)) return prefix + t('Check formatting and media.', 'Vérifiez la mise en forme et les médias.')
+    if (block.featured && blocks.some((b, i) => i < index && b.featured))
+      return prefix + t('Choose only one featured image.', 'Choisissez une seule image à la une.')
+    if (block.kind === 'table' && !block.cells?.some(row => row.some(v => v.trim())))
+      return prefix + t('Add content to the table.', 'Remplissez le tableau.')
+    if (!['image', 'video', 'audio', 'table', 'divider', 'pagebreak'].includes(block.kind) && !block.text.trim())
       return prefix + t('Add text or remove the empty block.', 'Ajoutez du texte ou supprimez le bloc vide.')
     if (Array.from(block.text).length > 16000)
       return prefix + t('Split this text into shorter blocks.', 'Répartissez ce texte en blocs plus courts.')
-    if ((block.kind === 'image' || block.kind === 'button') && !articleURL(block.url))
+    if (['image', 'video', 'audio', 'button'].includes(block.kind) &&
+        !(block.kind === 'image' && block.src && !block.url) && !articleURL(block.url))
       return prefix + t('Enter a public HTTPS address.', 'Saisissez une adresse HTTPS publique.')
+    if (block.kind === 'video' || block.kind === 'audio') {
+      if (!block.alt?.trim()) return prefix + t('Add a media title.', 'Ajoutez un titre au média.')
+    }
     if (block.kind === 'image') {
       if (!block.alt?.trim())
         return prefix + t('Describe this image for screen readers.', 'Décrivez l’image pour les lecteurs d’écran.')
@@ -134,46 +161,155 @@ function inline(value: string, format: Format) {
   }).join('')
 }
 
-function render(block: Block, format: Format): string {
-  const raw = block.text.trim()
-  const url = block.url?.trim() || ''
-  const html = format === 'html'
-  const md = format === 'markdown'
-  if (block.kind === 'image') {
-    const alt = block.alt?.trim() || ''
-    const caption = block.caption?.trim() || ''
-    if (!articleURL(url)) return ''
-    if (html) return '<figure><img src="' + escape(url) + '" alt="' + escape(alt) + '">' +
-      (caption ? '<figcaption>' + escape(caption) + '</figcaption>' : '') + '</figure>'
-    if (md) return '![' + markdown(alt) + '](' + mdURL(url) + ')' + (caption ? '\n\n' + markdown(caption) : '')
-    return [alt, url, caption].filter(Boolean).join('\n')
+
+export const textKinds = ['paragraph','h2','h3','list','ordered','quote','callout']
+export const fonts = { sans: 'Arial,sans-serif', serif: 'Georgia,serif', mono: 'monospace' }
+export const tones = { info:['#ecf4ff','#2965aa'], note:['#f1eeff','#6b51b0'], success:['#e6f5ee','#137652'], warning:['#fff4db','#945207'] }
+export const mediaKinds = ['image','audio','video']
+const range = (v: number | undefined, min: number, max: number) => v === undefined || (typeof v === 'number' && Number.isInteger(v) && min <= v && v <= max)
+const opt = (v: unknown, choices: string[]) => v === undefined || (typeof v === 'string' && choices.includes(v))
+export function validPhoto(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 614400 &&
+    value.startsWith('data:image/jpeg;base64,/9j/') && /^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(23)) &&
+    value.slice(23).length % 4 === 0
+}
+export function validLayout(b: Block) {
+  const isText = textKinds.includes(b.kind)
+  if (!range(b.size,12,96) || !range(b.leading,100,240) ||
+      !opt(b.align,['left','right','justify','center']) || !opt(b.font,Object.keys(fonts)) ||
+      !opt(b.tone,Object.keys(tones)) || !opt(b.placement,['left','right','wide','front','behind']) ||
+      (b.tone !== undefined && b.kind !== 'callout') ||
+      (b.featured !== undefined && typeof b.featured !== 'boolean') ||
+      (b.rich !== undefined && typeof b.rich !== 'boolean') ||
+      (b.kind !== 'image' && [b.placement,b.featured,b.src].some(k => k !== undefined)) ||
+      (b.src !== undefined && !validPhoto(b.src)) ||
+      (!isText && (b.rich || b.runs !== undefined))) return false
+  if (b.kind === 'table') {
+    if (!Array.isArray(b.cells) || !b.cells.length || b.cells.length > 20) return false
+    const width = b.cells[0]?.length
+    if (!width || width > 8 || !b.cells.every(row => Array.isArray(row) && row.length === width &&
+      row.every(v => typeof v === 'string' && Array.from(v).length <= 500 && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)))) return false
+  } else if (b.cells !== undefined) return false
+  if (b.runs !== undefined) {
+    if (!Array.isArray(b.runs) || b.runs.length > 1000) return false
+    let end = 0
+    for (const r of b.runs) {
+      if (!validRichStyle(r) || !Number.isInteger(r.from) || !Number.isInteger(r.to) ||
+          r.from < end || r.to <= r.from || r.to > b.text.length ||
+          [r.from,r.to].some(i => /[\udc00-\udfff]/.test(b.text.charAt(i))) ||
+          (r.href !== undefined && (typeof r.href !== 'string' || !articleURL(r.href))) ||
+          Object.keys(r).some(k => !['from','to','bold','italic','underline','ink','highlight','strike','scale','script','href'].includes(k))) return false
+      end = r.to
+    }
+  }
+  return true
+}
+export function richParts(block: Block, start=0, end=block.text.length) {
+  const parts: { value:string; mark?:RichRun }[] = []
+  let pos = start
+  for (const run of block.runs ?? []) {
+    if (run.to <= start || run.from >= end) continue
+    if (run.from > pos) parts.push({ value: block.text.slice(pos, run.from) })
+    pos = Math.min(end,run.to)
+    parts.push({ value: block.text.slice(Math.max(start,run.from),pos), mark:run })
+  }
+  if (pos < end) parts.push({value:block.text.slice(pos,end)})
+  return parts
+}
+function formatted(b: Block, format: Format, start: number, end: number) {
+  if (!b.rich && !b.runs?.length) return inline(b.text.slice(start,end),format)
+  return richParts(b,start,end).map(({value,mark:m}) => {
+    if (format === 'text') return value + (m?.href ? ' (' + m.href + ')' : '')
+    let content = format === 'html' ? escape(value).replaceAll('\n','<br>') : markdown(value)
+    if (!m) return content
+    if (format === 'markdown') {
+      for (const token of [m.strike && '~~',m.italic && '*',m.bold && '**'])
+        if (token) content=token+content+token
+      if (m.script) content=(m.script==='super'?'^':'_')+'{'+content+'}'
+      return m.href ? '['+content+']('+mdURL(m.href)+')' : content
+    }
+    for (const tag of [m.script === 'super' ? 'sup' : m.script, m.strike && 's',m.underline && 'u',m.italic && 'em',m.bold && 'strong'])
+      if (tag) content='<'+tag+'>'+content+'</'+tag+'>'
+    const css=[m.ink && 'color:'+m.ink,m.highlight && 'background-color:'+m.highlight,m.scale && 'font-size:'+m.scale+'%'].filter(Boolean).join(';')
+    if (css) content='<span style="'+css+'">'+content+'</span>'
+    return m.href ? '<a href="'+escape(m.href.trim())+'">'+content+'</a>' : content
+  }).join('')
+}
+export const photoName = (b:Block) => (b.featured ? 'featured-' : 'image-') + b.id + '.jpg'
+type Output = 'site' | 'package' | 'book'
+function render(b: Block, format: Format, output:Output): string {
+  if (!validLayout(b)) return ''
+  const raw = b.text.trim(), url=b.url?.trim() || ''
+  const html = format === 'html', md = format === 'markdown'
+  const attrs = (extra = '') => {
+    const css = [b.align && 'text-align:'+b.align, b.font && 'font-family:'+fonts[b.font],
+      b.size && 'font-size:'+b.size+'px',b.leading && 'line-height:'+b.leading+'%',extra].filter(Boolean).join(';')
+    return css ? ' style="'+css+'"' : ''
+  }
+  if (b.kind === 'divider' || b.kind === 'pagebreak')
+    return html ? b.kind==='divider' ? '<hr>' : '<hr style="break-after:page">' : '---'
+  if (b.kind === 'table' && b.cells) {
+    const [head,...body]=b.cells
+    const row = (r:string[],heading=false) => '<tr>'+r.map(v => (heading?'<th scope="col">':'<td>')+
+      escape(v).replaceAll('\n','<br>')+(heading?'</th>':'</td>')).join('')+'</tr>'
+    if (html) return '<table'+attrs()+'><thead>'+row(head,true)+'</thead><tbody>'+body.map(r=>row(r)).join('')+'</tbody></table>'
+    if (!md) return b.cells.map(r => r.join('\t')).join('\n')
+    return [head,head.map(()=>'---'),...body].map(r=>'| '+r.map(v=>markdown(v.replaceAll('\n',' '))).join(' | ')+' |').join('\n')
+  }
+  if (b.kind === 'equation') return html ? displayMath(raw) : md ? '$$\n'+markdown(raw).replaceAll('\\\\','\\')+'\n$$' : raw
+  if (mediaKinds.includes(b.kind)) {
+    const photo = b.kind === 'image'
+    const src = photo && b.src && output!=='site' ? (output==='book' ? b.src : photoName(b)) : articleURL(url) ? url : ''
+    const alt=b.alt?.trim() || '', caption=b.caption?.trim() || ''
+    if (!src && !b.src) return ''
+    if (!src || (output==='book' && (!b.src || !photo))) {
+      const label = [alt, src || photoName(b), caption].filter(Boolean).join(' · ')
+      return html ? '<p>'+escape(label)+'</p>' : md ? markdown(label) : label
+    }
+    if (!html) return md ? (photo?'!':'')+'['+markdown(alt)+']('+mdURL(src)+')'+(caption?'\n\n'+markdown(caption):'') :
+      [alt,src,caption].filter(Boolean).join('\n')
+    let css = '', cap = ''
+    if (b.placement === 'left' || b.placement === 'right')
+      css = 'float:'+b.placement+';width:42%;margin:'+(b.placement==='left'?'0 1.5em 1em 0':'0 0 1em 1.5em')
+    if (b.placement==='behind') {
+      css='position:relative;margin:1em 0'
+      cap=' style="position:absolute;bottom:0;left:0;right:0;color:white;background:#142622d9;padding:1em"'
+    }
+    if (b.placement==='front') css='text-align:center;width:70%;margin:1em auto'
+    const m = photo ? '<img src="'+escape(src)+'" alt="'+escape(alt)+'"'+(b.placement?' style="width:100%;height:auto"':'')+'>' :
+      '<'+b.kind+' controls preload="none" src="'+escape(src)+'" aria-label="'+escape(alt)+'">'+escape(alt)+'</'+b.kind+'>'
+    return '<figure'+attrs(css)+'>'+m+(caption ? '<figcaption'+cap+'>'+escape(caption)+'</figcaption>' : '')+'</figure>'
   }
   if (!raw) return ''
-  if (block.kind === 'button') {
-    const content = link(raw, url, format)
-    return html ? '<p>' + content + '</p>' : content
+  if (b.kind==='button') {
+    const content=link(raw,url,format)
+    return html?'<p>'+content+'</p>':content
   }
-  if (block.kind === 'list') {
-    const items = articleLines(raw).map((line) => inline(line, format))
-    if (html) return '<ul>' + items.map((item) => '<li>' + item + '</li>').join('') + '</ul>'
-    return items.map((item) => (md ? '- ' : '• ') + item).join('\n')
+  if (b.kind==='list'||b.kind==='ordered') {
+    const items:string[]=[]
+    let off=0
+    for (const line of b.text.split('\n')) {
+      const begin=off+line.length-line.trimStart().length
+      if (line.trim()) items.push(formatted(b,format,begin,off+line.trimEnd().length))
+      off+=line.length+1
+    }
+    const tag=b.kind==='list'?'ul':'ol'
+    if (html) return '<'+tag+attrs()+'>'+items.map(item=>'<li>'+item+'</li>').join('')+'</'+tag+'>'
+    return items.map((item,i)=>(tag==='ol'? (i+1)+'. ' : md?'- ':'• ')+item).join('\n')
   }
-  const content = inline(raw, format)
-  switch (block.kind) {
-    case 'h2': return html ? '<h2>' + content + '</h2>' : md ? '## ' + content : content
-    case 'h3': return html ? '<h3>' + content + '</h3>' : md ? '### ' + content : content
-    case 'quote':
-      if (html) return '<blockquote><p>' + content + '</p></blockquote>'
-      return md ? content.replace(/^/gm, '> ') : '“' + content + '”'
-    case 'paragraph': return html ? '<p>' + content + '</p>' : content
-    default: return ''
+  const value=formatted(b,format,b.text.length-b.text.trimStart().length,b.text.trimEnd().length)
+  if (b.kind==='quote') return html?'<blockquote'+attrs()+'><p>'+value+'</p></blockquote>':md?value.replace(/^/gm,'> '):'“'+value+'”'
+  if (b.kind==='callout') {
+    const tone=b.tone || 'info',[paper,ink]=tones[tone]
+    return html?'<aside data-tone="'+tone+'"'+attrs('background-color:'+paper+';border-left:4px solid '+ink+';padding:1em')+'><p>'+value+'</p></aside>':
+      (md?'> ':'')+'['+tone.toUpperCase()+'] '+value
   }
+  const tag=b.kind==='h2'||b.kind==='h3'?b.kind:'p'
+  return html ? '<'+tag+attrs()+'>'+value+'</'+tag+'>' : (md && tag==='h2'?'## ':md && tag==='h3'?'### ':'')+value
 }
-
-function exportBlocks(blocks: Block[], format: Format) {
-  return blocks.map((block) => render(block, format)).filter(Boolean).join(format === 'html' ? '\n' : '\n\n')
+function exportBlocks(blocks: Block[], format: Format, output: Output = 'site') {
+  return blocks.map(b=>render(b,format,output)).filter(Boolean).join(format==='html'?'\n':'\n\n')
 }
-
-export const htmlBody = (blocks: Block[]) => exportBlocks(blocks, 'html')
-export const textBody = (blocks: Block[]) => exportBlocks(blocks, 'text')
-export const markdownBody = (blocks: Block[]) => exportBlocks(blocks, 'markdown')
+export const htmlBody = (blocks: Block[], output:Output='site') => exportBlocks(blocks,'html',output)
+export const textBody = (blocks: Block[], output:Output='site') => exportBlocks(blocks,'text',output)
+export const markdownBody = (blocks: Block[], output:Output='site') => exportBlocks(blocks,'markdown',output)

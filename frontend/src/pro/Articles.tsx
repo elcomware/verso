@@ -1,8 +1,10 @@
+import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft,
   BookOpen,
+  ImageIcon,
   Check,
   ChevronRight,
   Clock3,
@@ -59,6 +61,7 @@ export function ArticlesButton(props: Props) {
   const [due, count] = useState(0)
   const t = 'Articles'
   useEffect(() => {
+    if (!features.planner) return
     let stop = false,
       loading = false
     const update = async () => {
@@ -103,7 +106,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
   const write = can('articles.write') || can('jobs.write')
   const fileInput = useRef<HTMLInputElement>(null)
   const future = enabled('publish.schedule')
-  const scheduling = can('jobs.write') && enabled('publish.manual')
+  const scheduling = features.planner && can('jobs.write') && enabled('publish.manual')
   const dialog = useRef<HTMLDialogElement>(null)
   const surface = useRef<HTMLDivElement>(null)
   const [now, clock] = useState(Date.now())
@@ -207,8 +210,8 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
     if (!response.ok || !data) {
       const codes: Record<string, string> = {
         invalid: t(
-          'Check text lengths. Keep the article below 1 MiB.',
-          'Vérifiez le texte. Limitez l’article à 1 Mio.',
+          'Check text lengths. Keep the article below 4 MiB.',
+          'Vérifiez le texte. Limitez l’article à 4 Mio.',
         ),
         site: t(
           'Enter the public HTTPS site address without a login or query.',
@@ -331,6 +334,8 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
     }
   }
   async function persist(d: Article) {
+    if (new Blob([JSON.stringify(d)]).size > 4194304)
+      throw Error(t('This article exceeds 4 MiB. Remove a photo or use a public link.', 'Cet article dépasse 4 Mio. Retirez une photo ou utilisez un lien public.'))
     const saved = await api<Article>('/' + d.id, 'PUT', d)
     remember(saved)
     setCurrent(saved)
@@ -426,7 +431,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
     if (!file || !write) return
     void run(async () => {
       try {
-        if (!file.size || file.size > 1048576) throw Error()
+        if (!file.size || file.size > 4194304) throw Error()
         const copy = readArticleFile(await file.text())
         select(copy)
         dirty(true)
@@ -439,8 +444,8 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
       } catch {
         throw Error(
           t(
-            'Choose article.json from a Studio article ZIP, up to 1 MiB.',
-            'Choisissez le fichier article.json d’une archive Studio, 1 Mio maximum.',
+            'Choose article.json from a Studio article ZIP, up to 4 MiB.',
+            'Choisissez le fichier article.json d’une archive Studio, 4 Mio maximum.',
           ),
         )
       }
@@ -460,6 +465,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
       .map((b) => b.text)
       .join(' ')
       .match(/\S+/gu)?.length || 0
+  const cover = a?.blocks.find(b => b.kind === 'image' && b.featured)
   const zoneNames = zones(a?.zone || zone)
   const summary = a && displayTime(a, fr)
   const at = t('Publication time', 'Heure de publication')
@@ -589,9 +595,9 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
             <div className="ar-list">
               <div className="ar-intro">
                 <div>
-                  <h3>{t('Publication schedule', 'Calendrier des publications')}</h3>
+                  <h3>{features.planner ? t('Publication schedule', 'Calendrier des publications') : t('My articles', 'Mes articles')}</h3>
                   <p>
-                    {t(
+                    {!features.planner ? t('Write, preview and export a reading copy.', 'Rédigez, prévisualisez et exportez un exemplaire.') : t(
                       'Local reminders for this workspace. Publish manually in your CMS.',
                       'Rappels locaux de cet espace. Publiez manuellement dans votre CMS.',
                     )}
@@ -666,7 +672,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
             </div>
           ) : (
             <div className="ar-columns">
-              <div className="ar-story">
+              <div className="ar-story" data-preview={!writing}>
                 <div className="ar-tools">
                   {draft && write ? (
                     <div>
@@ -684,15 +690,23 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                   )}
                   <span>
                     {words} {t(words === 1 ? 'word' : 'words', words === 1 ? 'mot' : 'mots')}
+                    {' · '+Math.max(1,Math.ceil(words/220))+' min'}
                     {a.revision > 0 ? ' · r' + a.revision : ''}
                   </span>
                 </div>
+                <ArticleBody
+                  fr={fr}
+                  key={a.id}
+                  readOnly={!writing}
+                  blocks={a.blocks}
+                  onChange={(blocks) => edit({ blocks })}
+                >
                 {writing ? (
                   <>
                     <label className="ar-headline">
                       <span>{t('Headline', 'Titre')}</span>
                       <textarea
-                        rows={2}
+                        rows={1}
                         value={a.title}
                         placeholder={t('Write your headline', 'Titre de votre article')}
                         maxLength={300}
@@ -702,7 +716,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     <label className="ar-excerpt">
                       {t('Excerpt', 'Extrait')}
                       <textarea
-                        rows={2}
+                        rows={1}
                         maxLength={1000}
                         value={a.excerpt}
                         onChange={(e) => edit({ excerpt: e.target.value })}
@@ -712,7 +726,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                         )}
                       />
                     </label>
-                    <h3>{t('Article body', 'Corps de l’article')}</h3>
+
                   </>
                 ) : (
                   <>
@@ -720,15 +734,29 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     {a.excerpt && <p className="ar-lead">{a.excerpt}</p>}
                   </>
                 )}
-                <ArticleBody
-                  fr={fr}
-                  key={a.id}
-                  readOnly={!writing}
-                  blocks={a.blocks}
-                  onChange={(blocks) => edit({ blocks })}
-                />
+                </ArticleBody>
               </div>
               <aside>
+                <section className="ar-feature">
+                  <h3><ImageIcon size={17}/>{t('Sharing preview','Aperçu du partage')}</h3>
+                  <div className="ar-share">
+                    {cover?.src ? <img alt={cover.alt || ''} src={cover.src}/> :
+                      <div><ImageIcon size={24}/>{cover?.alt || t('No featured image','Aucune image à la une')}</div>}
+                    <div>
+                      <small>{articleSite(a.site)?new URL(a.site).hostname:cms(a.cms)}</small>
+                      <strong>{a.title || t('Article title','Titre de l’article')}</strong>
+                      {a.excerpt && <p>{a.excerpt}</p>}
+                    </div>
+                  </div>
+                  {writing && <label>
+                    {t('Featured image','Image à la une')}
+                    <select value={cover?.id || ''} onChange={e=>edit({blocks:a.blocks.map(b=>b.kind==='image'?{...b,featured:b.id===e.target.value}:b)})}>
+                      <option value="">{t('None','Aucune')}</option>
+                      {a.blocks.map((b,i)=>b.kind==='image'&&<option key={b.id} value={b.id}>{b.alt || 'Image '+(i+1)}</option>)}
+                    </select>
+                  </label>}
+                  {cover && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
+                </section>
                 <section>
                   <h3>
                     <Globe2 size={17} />
@@ -796,7 +824,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     )}
                   </p>
                 </section>
-                <section>
+                {features.planner && <section>
                   <h3>
                     <Clock3 size={17} />
                     {t('Schedule', 'Programmer')}
@@ -984,7 +1012,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                   {can('jobs.cancel') && (a.status === 'awaiting' || progress) && (
                     <button onClick={() => ask('cancel')}>{t('Cancel reminder', 'Annuler le rappel')}</button>
                   )}
-                </section>
+                </section>}
                 {!writing && (
                   <ArticleTransfer
                     key={a.id + '-' + a.revision}
@@ -992,7 +1020,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     article={a}
                     changed={changed || !a.revision}
                     now={now}
-                    canPublish={can('jobs.publish')}
+                    canPublish={features.planner && can('jobs.publish')}
                   />
                 )}
                 {a.revision > 0 && (

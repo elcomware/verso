@@ -996,6 +996,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       .catch(() => {
         if (live) notify('Could not render this page.')
       })
+      .finally(()=>{tmp.width=0})
     return () => {
       live = false
     }

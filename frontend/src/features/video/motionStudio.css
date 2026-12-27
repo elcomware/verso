@@ -317,3 +317,12 @@
   .pe-root.pm-root.pm-root:not(.pm-full) .pm-timeline {height:auto}
   .pe-root.pm-root.pm-root:not(.pm-full) {grid-template-rows:46px minmax(0,1fr) 41px 51px}
 }
+/* Transient feedback stays above the tracks, clear of the scrubber and
+   playback controls. It must never intercept a cut, tap or drag. */
+#root:has(.pm-root) .toast {
+  position:fixed;pointer-events:none;inset:auto 12px calc(clamp(172px,21dvh,194px) + 10px) auto;
+  transform:none;font:500 13px/1.45 Inter,sans-serif;padding:8px 12px;
+}
+@media(max-height:530px) {
+  #root:has(.pm-root) .toast {inset:6px auto auto 8px;max-width:min(42vw,280px)}
+}

@@ -1,5 +1,5 @@
 import { bookStarters } from './bookStarters.ts'
-import { BookCoverEditor } from './BookCover'
+import { BookCoverEditor } from './BookCover.tsx'
 import { bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
 import { BookPreview, BookProperties } from './BookTools'

@@ -2,8 +2,8 @@ import type { Layer } from '../layers'
 import { stack } from '../layers'
 import type { Format, Locale, Page } from '../model'
 import { formatInfo } from '../model'
-import { paint } from '../render'
-import { compose, type Scene } from '../scene'
+import { load, paint } from '../render'
+import { compose, drawScene, type Scene } from '../scene'
 import { grips } from '../geometry'
 import { layerGroup } from '../layerGroupGeometry'
 
@@ -17,6 +17,13 @@ export function dragPreview(
   const [w,h] = formatInfo(format)
   const ratio = Math.min(1, initial.w * scale * (window.devicePixelRatio || 1) / w, Math.sqrt(1_600_000 / (w*h)))
   const buffer = document.createElement('canvas')
+  // A topmost vector has no influence on image treatment or text flow.
+  // Reuse the buffer beneath it. Nested groups, text and lower layers always
+  // go through the full compositor so masks and stacking remain exact.
+  const top = initial.items.at(-1)?.l
+  const vector = !folder && top?.id===selected && !top.field && ['box','line','ellipse'].includes(top.kind)
+  let baseReady = false
+  const originalBounds = new Map(initial.items.map(item=>[item.l.id,item]))
   const nodes = new Map(Array.from(surface.querySelectorAll<HTMLElement>('.hit[data-layer]'), el => [el.dataset.layer,el]))
   const handles = surface.querySelector<HTMLElement>('.grip-frame')
   const anchors = Array.from(surface.querySelectorAll<HTMLElement>('.resize-anchor'))
@@ -31,7 +38,9 @@ export function dragPreview(
   function overlay(scene:Scene) {
     for (const item of scene.items) {
       const node = nodes.get(item.l.id)
-      if (node && (original.has(node) || initial.items.find(i=>i.l.id===item.l.id)?.l !== item.l)) position(node,item)
+      const old = originalBounds.get(item.l.id)
+      if (node && (original.has(node) || old?.x!==item.x || old.y!==item.y || old.w!==item.w || old.h!==item.h))
+        position(node,item)
     }
     const active = scene.items.find(it=>it.l.id===selected)
     if (!active || !handles) return
@@ -56,14 +65,29 @@ export function dragPreview(
     const layers = latest
     const sample = { ...page, layers }
     try {
-      await paint(buffer, sample, format, lang, ratio)
+      const scene = compose(sample,format,lang)
+      if (vector) {
+        if (!baseReady) {
+          await paint(buffer,page,format,lang,ratio,0,selected,false,undefined,initial)
+          baseReady = true
+        }
+      } else {
+        await paint(buffer,sample,format,lang,ratio,0,'',false,undefined,scene)
+      }
       if (closed) return
       // Swap pixels and hit frames in the same turn. Text reflow, rotated
       // outlines, photo crops and paint order follow the real scene renderer.
       canvas.width = buffer.width
       if (canvas.height !== buffer.height) canvas.height = buffer.height
-      canvas.getContext('2d')!.drawImage(buffer, 0, 0)
-      overlay(compose(sample,format,lang))
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(buffer, 0, 0)
+      if (vector) {
+        ctx.save()
+        ctx.scale(canvas.width/scene.w,canvas.height/scene.h)
+        await drawScene(ctx,{...scene,items:scene.items.slice(-1)},sample,null,load,'')
+        ctx.restore()
+      }
+      if (!closed) overlay(scene)
     } catch {
       failed = true
       if (!closed) onError()

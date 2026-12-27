@@ -308,6 +308,7 @@ export async function paint(
   omit = '',
   backgroundProof = false,
   title?: TitleMotion,
+  prepared?: ReturnType<typeof compose>,
 ) {
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
@@ -337,7 +338,7 @@ export async function paint(
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
   }
-  const scene = compose(p, format, locale, t)
+  const scene = prepared ?? compose(p, format, locale, t)
   if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, scene, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   if (backgroundProof) scene.items = scene.items.filter((it) => it.l.kind !== 'text')

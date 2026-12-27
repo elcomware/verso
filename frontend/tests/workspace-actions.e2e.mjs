@@ -1,9 +1,11 @@
 // EW-048 and EW-085. Real loopback services and private roles. No email,
 // social connection, automatic delivery or payment provider is configured.
+import { googleHost, registerInstallation, googleLogin } from './google-fixture.mjs'
 import assert from 'node:assert/strict'
+import { attachTestLogo, approvedTemplate } from './approved-template.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,7 +16,6 @@ import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const home = await mkdtemp(join(tmpdir(), 'studio-workspace-actions-'))
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('STUDIO_')))
-const outbox = join(home, 'outbox')
 const children = []
 const errors = []
 const author = 'owner@example.test'
@@ -27,7 +28,7 @@ function build(name, ...args) {
   if (process.env.STUDIO_WORKSPACE_BINS)
     return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'social-studio-server' : name)
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
-  execFileSync('go', ['build', '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
+  execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
   return bin
 }
 
@@ -39,9 +40,10 @@ async function launch(bin, name, origin) {
   await new Promise((resolve) => socket.close(resolve))
   const host = '127.0.0.1:' + port
   const url = 'http://' + host
+  registerInstallation(url, origin)
   const config = origin
     ? { STUDIO_ACCOUNT_URL: origin }
-    : { STUDIO_FREEMIUS_SANDBOX: 'true', STUDIO_ACCOUNTS_DEV_OUTBOX: outbox }
+    : googleHost
   const args = origin ? ['-port', port] : ['-listen', host, '-project-sync']
   const server = spawn(bin, ['-data', join(home, name), ...args], {
     env: { ...env, ...config },
@@ -68,17 +70,7 @@ async function signIn(url, email, width) {
   const settings = page.locator('.ws-settings')
   await click(settings, 'Account')
   await click(settings, 'Sign in')
-  const seen = new Set(await readdir(outbox))
-  await page.getByLabel('Account email').fill(email)
-  await click(page, 'Send sign-in code')
-  const field = page.getByLabel('8-digit code')
-  await field.waitFor()
-  const files = (await readdir(outbox)).filter((f) => !seen.has(f) && f.endsWith('.json'))
-  assert.equal(files.length, 1)
-  const message = JSON.parse(await readFile(join(outbox, files[0]), 'utf8'))
-  assert.equal(message.email, email)
-  await field.fill(message.code)
-  await Promise.all([page.waitForEvent('load'), click(page.locator('.billing'), 'Sign in')])
+  await googleLogin(page, email)
   const billing = await page.request.get(url + '/api/billing')
   const profile = await billing.json()
   assert.ok(profile.signedIn && profile.accountId)
@@ -109,7 +101,7 @@ try {
     execFileSync(
       service,
       ['-data', join(home, 'central'), '-workspace-account', account, '-workspace-role', role],
-      { env },
+      { env: { ...env, ...googleHost } },
     )
     const profile = await api('billing')
     assert.equal(profile.workspace.role, role)
@@ -178,6 +170,7 @@ try {
   assert.deepEqual(first.pages[1 - pageIndex], original.pages[1 - pageIndex])
   await openVersions()
   await page.getByLabel('accent hex').fill('#73411D')
+  await attachTestLogo(page)
   await click(releases, 'Approve draft · v2')
   await releases.getByText(/→ #73411D/).waitFor()
   await releases.locator('canvas[data-rendered]').last().waitFor()
@@ -257,6 +250,7 @@ try {
   await fits(releases)
   await click(sheet, 'Close tools')
   await page.setViewportSize({ width: 360, height: 820 })
+  await approvedTemplate(page, api, url)
   await page.goto(url + '/#projects')
   await tap('Options for ' + project.name)
   await button(sheet, 'Open design').waitFor()

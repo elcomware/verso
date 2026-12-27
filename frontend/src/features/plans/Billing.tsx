@@ -1,3 +1,4 @@
+import { accountText } from '../../accountMessages'
 import { features } from '../release'
 import { closeOtherReviews } from '../../pro/reviewPreviews'
 import { useEffect, useRef, useState } from 'react'
@@ -47,14 +48,11 @@ export type Status = {
 }
 const messagesFR = new Map([
   ['Check the account details and try again.', 'Vérifiez les informations du compte et réessayez.'],
-  ['Sign in again or request a new code.', 'Reconnectez-vous ou demandez un nouveau code.'],
+  [accountText(false)('signInAgain'), accountText(true)('signInAgain')],
   ['This action is unavailable on this device.', 'Cette action est indisponible sur cet appareil.'],
   ['Check the current account and subscription link.', 'Vérifiez le compte et l’abonnement associé.'],
   ['Check your key, plan and billing email.', 'Vérifiez la clé, l’offre et l’adresse de facturation.'],
-  [
-    'All device slots are in use. Sign out on another device and request a new code.',
-    'Limite d’appareils atteinte. Déconnectez un autre appareil et demandez un nouveau code.',
-  ],
+  [accountText(false)('noSlots'), accountText(true)('noSlots')],
   ['Please wait before trying again.', 'Patientez avant de réessayer.'],
   ['Could not open your private workspace.', 'Impossible d’ouvrir votre espace privé.'],
   [
@@ -103,7 +101,7 @@ const messagesFR = new Map([
   ['Could not complete the request. Try again.', 'Échec de la demande. Réessayez.'],
 ])
 const free: Status = { tier: 'free', configured: false }
-type Action = '' | 'activate' | 'deactivate' | 'request' | 'verify' | 'logout'
+type Action = '' | 'activate' | 'deactivate' | 'logout'
 type Save = () => Promise<void>
 // Keep sign-in and purchases readable before a profile loads and after logout.
 // This device preference contains no account data and never edits a design.
@@ -129,16 +127,14 @@ export function useAccess() {
   const [trial, setTrial] = useState<Plan>('Ultimate')
   const [pending, wait] = useState(false)
   const [reason, explain] = useState('')
-  const clearError = () => set((prev) => ({ ...prev, error: undefined }))
   const running = useRef(false)
   async function check(action: Action = '', fields: Record<string, string> = {}, save?: Save) {
     if (running.current || (status.googleOnly && action && action !== 'logout')) return false
     running.current = true
     wait(true)
     try {
-      const account = action === 'request' || action === 'verify' || action === 'logout'
-      const switching = action === 'verify' || action === 'logout'
-      if (switching) {
+      const logout = action === 'logout'
+      if (logout) {
         try {
           if (!save) throw Error()
           await save()
@@ -151,7 +147,7 @@ export function useAccess() {
         }
       }
       const result = await studioFetch(
-        account ? '/api/account/' + action : '/api/billing' + (action ? '/' + action : ''),
+        logout ? '/api/account/logout' : '/api/billing' + (action ? '/' + action : ''),
         action
           ? {
               method: 'POST',
@@ -177,11 +173,10 @@ export function useAccess() {
         }))
         return false
       }
-      if (switching && result.ok) {
+      if (logout && result.ok) {
         closeOtherReviews()
         if (data.error) window.alert(data.error)
-        if (action === 'verify' && !location.hash) history.replaceState(null, '', '#home')
-        if (action === 'logout' && status.googleOnly) history.replaceState(null, '', location.pathname)
+        if (status.googleOnly) history.replaceState(null, '', location.pathname)
         location.reload()
         return true
       }
@@ -281,7 +276,6 @@ export function useAccess() {
     explain,
     language,
     changeLanguage,
-    clearError,
   }
 }
 type Access = ReturnType<typeof useAccess>
@@ -313,6 +307,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const [key, write] = useState('')
   const [offer, choose] = useState('')
   const { fr, owned, packIssues } = usePolicy()
+  const t = accountText(fr)
   const paused = Object.keys(packIssues).sort()
   const display = (text: string) => (fr ? (messagesFR.get(text) ?? text) : text)
   const date = (value: string) => new Date(value).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')
@@ -320,9 +315,6 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
     .filter((k) => !owned[k] && !packIssues[k] && (!s.activated || k.startsWith('pack.')))
     .sort()
   const target = eligible.includes(offer) ? offer : ''
-  const [email, setEmail] = useState('')
-  const [sent, setSent] = useState(false)
-  const [code, setCode] = useState('')
   const [release, confirmRelease] = useState(false)
   const [unlink, confirmUnlink] = useState(false)
   const direct = (!native || desktop) && !/^(android|ios)$/i.test(s.device ?? '')
@@ -490,9 +482,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               }}
             >
               <small>
-                {fr
-                  ? 'Choisissez un serveur de confiance pour vérifier votre adresse e-mail et votre abonnement Social Studio.'
-                  : 'Use a trusted Social Studio account server. It verifies your email and checks your plan.'}
+                {t('serverHelp')}
               </small>
               <label className="field">
                 {fr ? 'Adresse du serveur' : 'Server address'}
@@ -606,94 +596,11 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 </div>
               )}
             </>
-          ) : s.googleOnly ? (
+          ) : features.google ? (
             <div className="ss" style={{ display: 'contents' }}>
               <GoogleAccount status={s} fr={fr} save={save} welcome />
             </div>
-          ) : (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (pending) return
-                const address = email.trim()
-                if (sent) {
-                  await check('verify', { email: address, code }, save)
-                  setCode('')
-                } else if (await check('request', { email: address })) {
-                  setSent(true)
-                }
-              }}
-            >
-              {sent ? (
-                <>
-                  <small role="status">
-                    {fr
-                      ? 'Un code valable 10 minutes a été envoyé à ' + email.trim() + '.'
-                      : 'Check ' + email.trim() + ' for a code. It expires in 10 minutes.'}
-                  </small>
-                  <label className="field">
-                    {fr ? 'Code à 8 chiffres' : '8-digit code'}
-                    <input
-                      required
-                      autoFocus
-                      disabled={pending}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]{8}"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                    />
-                  </label>
-                  <div className="account-actions">
-                    <button className="lineBtn gold" disabled={pending || code.length !== 8}>
-                      {pending ? (fr ? 'Connexion…' : 'Signing in…') : fr ? 'Se connecter' : 'Sign in'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={pending}
-                      className="lineBtn"
-                      onClick={() => {
-                        access.clearError()
-                        setSent(false)
-                        setCode('')
-                      }}
-                    >
-                      {fr ? 'Changer d’adresse ou renvoyer le code' : 'Change email or resend'}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <small>
-                    {fr
-                      ? 'Utilisez l’adresse de facturation pour retrouver vos achats. Le premier code validé crée votre compte.'
-                      : 'Use your purchase email to restore your plan. Your first verified code creates your account.'}
-                  </small>
-                  <label className="field">
-                    {fr ? 'Adresse e-mail du compte' : 'Account email'}
-                    <input
-                      required
-                      type="email"
-                      disabled={pending}
-                      autoComplete="email"
-                      maxLength={254}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </label>
-                  <button className="lineBtn gold" disabled={pending || !email.trim()}>
-                    {pending
-                      ? fr
-                        ? 'Envoi…'
-                        : 'Sending…'
-                      : fr
-                        ? 'Envoyer le code de connexion'
-                        : 'Send sign-in code'}
-                  </button>
-                </>
-              )}
-            </form>
-          )}
+          ) : null}
           <small>
             {s.googleOnly
               ? fr ? 'Espace de test temporaire.' : 'This test workspace is temporary.'
@@ -729,9 +636,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
             ))}
           </div>
           <small>
-            {fr
-              ? 'Actualisez vos achats avec votre adresse de facturation. Si le problème persiste, contactez le support avec votre reçu avant tout nouvel achat.'
-              : 'Refresh purchases while signed in with your billing email. If access is still missing, contact support with your receipt before buying again.'}
+            {t('refreshPurchases')}
           </small>
           <button
             type="button"

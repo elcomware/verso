@@ -1,10 +1,11 @@
 // EW-083. Two isolated local Studio installations, one private loopback
 // account service. Stop the service to exercise real pending device writes.
 // No destination credentials, external traffic or posting.
+import { googleHost, registerInstallation, googleLogin } from './google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +16,6 @@ import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const home = await mkdtemp(join(tmpdir(), 'studio-review-'))
 const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('STUDIO_')))
-const outbox = join(home, 'outbox')
 const email = 'reviewer@example.test'
 const processes = []
 const errors = []
@@ -23,7 +23,7 @@ let browser
 
 function build(name, ...args) {
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
-  execFileSync('go', ['build', '-buildvcs=false', '-o', bin, ...args], { cwd: root, env: clean })
+  execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-buildvcs=false', '-o', bin, ...args], { cwd: root, env: clean })
   return bin
 }
 
@@ -35,9 +35,10 @@ async function launch(bin, name, origin, reuse) {
   await new Promise((resolve) => socket.close(resolve))
   const host = '127.0.0.1:' + port
   const url = 'http://' + host
+  registerInstallation(url, origin)
   const env = origin
     ? { STUDIO_ACCOUNT_URL: origin }
-    : { STUDIO_FREEMIUS_SANDBOX: 'true', STUDIO_ACCOUNTS_DEV_OUTBOX: outbox }
+    : googleHost
   const args = origin ? ['-port', String(port)] : ['-listen', host, '-project-sync']
   const server = spawn(bin, ['-data', join(home, name), ...args], {
     env: { ...clean, ...env },
@@ -71,17 +72,7 @@ async function open(client, width, signedIn = false) {
     const settings = page.locator('.ws-settings')
     await click(settings, 'Account')
     await click(settings, 'Sign in')
-    const seen = new Set(await readdir(outbox))
-    await page.getByLabel('Account email').fill(email)
-    await click(page, 'Send sign-in code')
-    const field = page.getByLabel('8-digit code')
-    await field.waitFor()
-    const files = (await readdir(outbox)).filter((f) => !seen.has(f) && f.endsWith('.json'))
-    assert.equal(files.length, 1)
-    const message = JSON.parse(await readFile(join(outbox, files[0]), 'utf8'))
-    assert.equal(message.email, email)
-    await field.fill(message.code)
-    await Promise.all([page.waitForEvent('load'), click(page.locator('.billing'), 'Sign in')])
+    await googleLogin(page, email)
   }
   const billing = await page.request.get(client.url + '/api/billing')
   const profile = await billing.json()
@@ -238,7 +229,7 @@ try {
   // the actual page pixels before shutting down the phone installation.
   const role = (value) => execFileSync(service,
     ['-data', join(home, 'central'), '-workspace-account', phone.account, '-workspace-role', value],
-    { env: clean })
+    { env: { ...clean, ...googleHost } })
   role('editor')
   assert.equal((await phone.api('billing')).workspace.role, 'editor')
   await stop(central.server)

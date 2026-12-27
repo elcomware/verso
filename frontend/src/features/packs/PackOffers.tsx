@@ -1,3 +1,4 @@
+import { accountText } from '../../accountMessages'
 import { features } from '../release'
 import { createPortal } from 'react-dom'
 import { useState } from 'react'
@@ -139,9 +140,7 @@ export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?
                   <dd>{fr ? item.refundFr : item.refund}</dd>
                 </dl>
                 <p className="pk-delivery">
-                  {fr
-                    ? 'Utilisez votre adresse Studio. Saisissez la clé reçue par e-mail dans votre compte. Seule la vérification de la licence active vos droits.'
-                    : 'Use your Studio email. Enter the emailed key in your account. Access starts after licence verification.'}
+                  {accountText(fr)('purchaseKey')}
                 </p>
               </div>
               {pack && inspect && (

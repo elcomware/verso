@@ -1,7 +1,8 @@
+import { googleHost, registerInstallation, completeGoogle } from './google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +13,6 @@ import { chromium } from 'playwright'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const home = await mkdtemp(join(tmpdir(), 'studio-preferences-'))
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('STUDIO_')))
-const outbox = join(home, 'outbox')
 const children = []
 const errors = []
 const author = 'owner@example.test'
@@ -25,7 +25,7 @@ function build(name, ...args) {
   if (process.env.STUDIO_WORKSPACE_BINS)
     return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'social-studio-server' : name)
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
-  execFileSync('go', ['build', '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
+  execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
   return bin
 }
 
@@ -37,9 +37,10 @@ async function launch(bin, name, origin) {
   await new Promise((resolve) => socket.close(resolve))
   const host = '127.0.0.1:' + port
   const url = 'http://' + host
+  registerInstallation(url, origin)
   const config = origin
     ? { STUDIO_ACCOUNT_URL: origin }
-    : { STUDIO_FREEMIUS_SANDBOX: 'true', STUDIO_ACCOUNTS_DEV_OUTBOX: outbox }
+    : googleHost
   const args = origin ? ['-port', port] : ['-listen', host]
   const server = spawn(bin, ['-data', join(home, name), ...args], {
     env: { ...env, ...config },
@@ -54,7 +55,7 @@ async function launch(bin, name, origin) {
 }
 
 // Two local installations. Use separate temporary profiles with the same
-// simulated mailbox. Project transfer is deliberately disabled.
+// simulated Google identity. Project transfer is deliberately disabled.
 const out = process.env.STUDIO_RESULTS || 'test-results/preferences'
 await mkdir(out, { recursive: true })
 async function open(url, width) {
@@ -66,12 +67,10 @@ async function open(url, width) {
   const headers = { 'X-Studio-Workspace': billing.headers()['x-studio-workspace'] }
   const blocked = await page.request.get(api + 'account/preferences', { headers })
   assert.equal(blocked.status(), 401)
-  const seen = new Set(await readdir(outbox))
-  let r = await page.request.post(api + 'account/request', { headers, data: { email: author } })
-  assert.equal(r.status(), 200, await r.text())
-  const message = (await readdir(outbox)).find((f) => !seen.has(f) && f.endsWith('.json'))
-  const { code } = JSON.parse(await readFile(join(outbox, message), 'utf8'))
-  r = await page.request.post(api + 'account/verify', { headers, data: { email: author, code } })
+  const start = await page.request.post(api + 'account/google/start', { headers, data: { mode: 'login' } })
+  assert.equal(start.status(), 200)
+  const code = await completeGoogle(url, (await start.json()).url, author)
+  const r = await page.request.post(api + 'account/google/finish', { headers, data: { code } })
   assert.equal(r.status(), 200, await r.text())
   const plan = await r.json()
   assert.equal(plan.projectSync, false)

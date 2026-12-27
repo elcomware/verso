@@ -1,9 +1,10 @@
 // Run after the frontend build. This launches two isolated Studio installations
-// and one real account service. Only a private test outbox receives the codes.
+// and one real account service. The Google exchange stays on loopback.
+import { googleHost, registerInstallation, googleLogin, signInButton } from './google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,7 +14,6 @@ import { chromium } from 'playwright'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const home = await mkdtemp(join(tmpdir(), 'studio-accounts-'))
-const outbox = join(home, 'outbox')
 const address = 'creator@example.test'
 const children = []
 const errors = []
@@ -86,7 +86,7 @@ const planEmail = (page, email) =>
 
 function build(name, ...args) {
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
-  execFileSync('go', ['build', '-o', bin, ...args], { cwd: root, env: clean })
+  execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-o', bin, ...args], { cwd: root, env: clean })
   return bin
 }
 
@@ -98,11 +98,11 @@ async function launch(bin, name, origin, ownerID = '', reuse = '') {
   await new Promise((resolve) => socket.close(resolve))
   const host = '127.0.0.1:' + port
   const url = 'http://' + host
+  registerInstallation(url, origin)
   const env = origin
     ? { STUDIO_ACCOUNT_URL: origin }
     : {
-        STUDIO_FREEMIUS_SANDBOX: 'true',
-        STUDIO_ACCOUNTS_DEV_OUTBOX: outbox,
+        ...googleHost,
         STUDIO_ACCOUNTS_PLAN_OWNER_ID: ownerID,
         STUDIO_ACCOUNTS_OFFER_DRAFTS: ownerID ? join(root, 'docs/freemius-drafts.json') : '',
         STUDIO_ACCOUNTS_PRIVATE_ARCHIVE: process.env.STUDIO_TEST_PRIVATE_ARCHIVE || '',
@@ -134,7 +134,7 @@ async function open(url, width = 1360) {
   })
   await page.goto(url + '/#settings')
   await plan(page)
-  await page.getByLabel('Account email').waitFor()
+  await signInButton(page).waitFor()
   assert.deepEqual(requests[0], ['/api/billing', undefined])
   const generation = requests[1]?.[1]
   assert.ok(generation)
@@ -143,18 +143,7 @@ async function open(url, width = 1360) {
 }
 
 async function signIn(page, addressOverride = address) {
-  const old = new Set(await readdir(outbox))
-  await page.getByLabel('Account email').fill(addressOverride)
-  await button(page, 'Send sign-in code').click()
-  const otp = page.getByLabel('8-digit code')
-  await otp.waitFor()
-  const files = (await readdir(outbox)).filter((file) => file.endsWith('.json') && !old.has(file))
-  assert.equal(files.length, 1)
-  const message = JSON.parse(await readFile(join(outbox, files[0]), 'utf8'))
-  assert.equal(message.email, addressOverride)
-  assert.match(message.code, /^\d{8}$/)
-  await otp.fill(message.code)
-  await Promise.all([page.waitForEvent('load'), button(page.locator('.billing'), 'Sign in').click()])
+  await googleLogin(page, addressOverride)
   await plan(page)
   await planEmail(page, addressOverride)
   assert.equal(await page.locator('.billing input[type=password]').count(), 0)
@@ -801,14 +790,7 @@ async function testDevices(accounts, studio) {
   await button(phone, 'Refresh plan').click()
   await phone.getByText('Signed-in devices · 3 / 3').waitFor()
   const fourth = await open(await launch(studio, 'replacement', host))
-  const previous = new Set(await readdir(outbox))
-  await fourth.getByLabel('Account email').fill(address)
-  await button(fourth, 'Send sign-in code').click()
-  const input = fourth.getByLabel('8-digit code')
-  await input.waitFor()
-  const [fresh] = (await readdir(outbox)).filter((name) => !previous.has(name) && name.endsWith('.json'))
-  await input.fill(JSON.parse(await readFile(join(outbox, fresh), 'utf8')).code)
-  await button(fourth.locator('.billing'), 'Sign in').click()
+  await googleLogin(fourth, address, true)
   await fourth.getByText(/All device slots are in use/).waitFor()
   await button(phone, 'Sign out other devices').click()
   await button(phone, 'Cancel').click()
@@ -819,9 +801,9 @@ async function testDevices(accounts, studio) {
   for (const client of [web, laptop]) {
     await client.reload()
     await plan(client)
-    await client.getByLabel('Account email').waitFor()
+    await signInButton(client).waitFor()
   }
-  await button(fourth, 'Change email or resend').click()
+  await signInButton(fourth).waitFor()
   assert.equal(await signIn(fourth), owner)
   await fourth.getByTitle('Close plan').click()
   await route(fourth, 'create')
@@ -865,7 +847,7 @@ try {
   await planEmail(stale, address)
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])
   await plan(desktop)
-  await desktop.getByLabel('Account email').waitFor()
+  await signInButton(desktop).waitFor()
   await checkIdentity(desktop, 'Guest studio', 'Guest editor')
   await Promise.all([
     stale.waitForResponse((r) => r.url() === first + '/api/billing' && r.status() === 409),
@@ -873,7 +855,7 @@ try {
     button(stale, 'Refresh plan').click(),
   ])
   await plan(stale)
-  await stale.getByLabel('Account email').waitFor()
+  await signInButton(stale).waitFor()
   assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
   assert.deepEqual(await snapshot(desktop, 'projects'), [])
   assert.equal((await snapshot(other, 'kits')).brand.name, 'Creator private')

@@ -63,7 +63,7 @@ try {
   const blocked = {
     GET: ['account/google/status', 'articles', 'channels', 'deliveries', 'drive', 'media/generation/providers',
       'pack-catalog', 'project-sources', 'kit-releases', 'v1/workspaces/current/jobs'],
-    POST: ['account/google/start', 'account/request', 'account/server', 'billing/activate', 'billing/deactivate',
+    POST: ['account/google/start', 'account/server', 'billing/activate', 'billing/deactivate',
       'drive/folder', 'media/generation/start', 'pack-media/step', 'project-sync/reduced'],
   }
   for (const [method, paths] of Object.entries(blocked)) {

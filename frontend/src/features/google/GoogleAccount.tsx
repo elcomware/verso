@@ -1,3 +1,4 @@
+import { accountText, type AccountMessage } from '../../accountMessages'
 import { features } from '../release'
 import { DriveBackups } from '../drive/DriveBackups'
 import { useEffect, useRef, useState } from 'react'
@@ -33,11 +34,11 @@ function post(path: string, body: object = {}) {
     body: JSON.stringify(body),
   })
 }
-function changeProfile(guest: boolean) {
+function changeProfile(destination: '' | '#home' | '#settings') {
   closeOtherReviews()
   const query = new URLSearchParams(location.search)
   query.delete('start')
-  history.replaceState(null, '', location.pathname + (query.size ? '?' + query : '') + (guest ? '' : '#home'))
+  history.replaceState(null, '', location.pathname + (query.size ? '?' + query : '') + destination)
   location.reload()
 }
 
@@ -45,11 +46,11 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
   const local = status.localGoogle === true
   const googleOnly = local || status.googleOnly === true
   const signed = local ? !!status.localProfile : !!status.signedIn
-  const t = (en: string, f: string) => (fr ? f : en)
+  const t = accountText(fr)
   const [info, set] = useState<Connection>()
   const [challenge, prompt] = useState<{ mode: Mode; url: string }>()
   const [code, enter] = useState('')
-  const [error, warn] = useState('')
+  const [error, warn] = useState<AccountMessage | ''>('')
   const [busy, block] = useState(false)
   const [opened, show] = useState(false)
   const [leaving, confirm] = useState(false)
@@ -58,8 +59,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
   const mounted = useRef(true)
   const pending = useRef(false)
   useEffect(() => {
-    onFlow?.(!!challenge || (googleOnly && busy))
-  }, [challenge, onFlow, googleOnly, busy])
+    onFlow?.(!!challenge || busy)
+  }, [challenge, onFlow, busy])
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -70,10 +71,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
       }
     }
   }, [])
-  const disabled = local
-    ? t('Google sign-in is unavailable in this installation.', 'La connexion Google est indisponible sur cet appareil.')
-    : t('Google sign-in is unavailable on this server.', 'La connexion Google est indisponible sur ce serveur.')
-  const failed = t('Check your connection and try again.', 'Vérifiez la connexion et réessayez.')
+  const disabled = local ? 'disabledLocal' : 'disabledHosted'
   async function connection() {
     const r = await studioFetch(base + 'status', { cache: 'no-store' })
     if (!r.ok) throw Error()
@@ -88,11 +86,12 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         .then((v) => {
           if (live) {
             set(v)
+            warn((prior) => prior === 'connectionFailed' ? '' : prior)
             if (!v.drive) show(false)
           }
         })
         .catch(() => {
-          if (live && (!welcome || googleOnly)) warn(failed)
+          if (live) warn('connectionFailed')
         })
     update()
     window.addEventListener('focus', update)
@@ -102,7 +101,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
       window.removeEventListener('focus', update)
       window.removeEventListener('studio:driveexpired', update)
     }
-  }, [status.accountId, status.localProfile?.id, local, googleOnly])
+  }, [status.accountId, status.localProfile?.id, local])
   // A desktop browser returns to a one-use native loopback listener. On
   // mobile the operating system delivers the result to native code. Neither
   // path needs a code, a bearer token or an identity from this webview.
@@ -125,7 +124,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
           const result: Status = await res.json()
           if (!result.localGoogle || !result.localProfile?.id || result.signedIn || result.accountEnabled) throw Error()
           pending.current = false
-          changeProfile(false)
+          changeProfile('#home')
           return
         }
         if (!live || !pending.current) return
@@ -133,8 +132,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         prompt(undefined)
         if (!res.ok) {
           warn(res.status === 403 && mode === 'drive'
-            ? t('Choose the same Google account and allow access to Studio files.', 'Choisissez le même compte Google et autorisez l’accès aux fichiers Studio.')
-            : t('Google sign-in was cancelled or expired. Try again.', 'Connexion Google annulée ou expirée. Réessayez.'))
+            ? 'driveConsent'
+            : 'expired')
           return
         }
         warn('')
@@ -145,7 +144,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         if (pending.current) void post(base + 'cancel').catch(() => {})
         pending.current = false
         prompt(undefined)
-        warn(failed)
+        warn('connectionFailed')
       }
     }
     timer = window.setTimeout(poll, 650)
@@ -165,7 +164,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         try {
           await save()
         } catch {
-          warn(t('Save your current project before switching profiles.', 'Enregistrez le projet avant de changer de profil.'))
+          warn('saveFailed')
           return
         }
       }
@@ -181,52 +180,22 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         return
       }
       if (local && !res.ok) {
-        warn(res.status === 503 ? disabled : failed)
+        warn(res.status === 503 ? disabled : 'connectionFailed')
         return
       }
       if (!res.ok) {
-        if (res.status === 423)
-          warn(
-            t(
-              'All device slots are in use. Sign out on another device first.',
-              'Déconnectez un autre appareil pour libérer une place.',
-            ),
-          )
-        else if (res.status === 403 && mode === 'drive') {
-          // Drive consent is a new browser step. Restart it so the user can
-          // select the linked Google identity and receive a fresh code.
+        // A slot refusal or identity mismatch consumes this browser confirmation.
+        // Retrying must start a fresh consent step, keeping the guest profile intact.
+        if (action === 'finish') enter('')
+        if (res.status === 423 || res.status === 409 || (res.status === 403 && mode === 'drive')) {
           prompt(undefined)
-          enter('')
-          warn(t(
-            'Connect Drive again. Choose the Google account linked to this Studio profile and allow file access.',
-            'Reconnectez Drive. Choisissez le compte Google associé à ce profil Studio et autorisez l’accès aux fichiers.',
-          ))
-        } else if (res.status === 409 && mode === 'link') {
-          prompt(undefined)
-          enter('')
-          warn(t(
-            'Choose the Google account with the same verified email as your Studio profile.',
-            'Choisissez le compte Google dont l’adresse vérifiée correspond à celle de votre profil Studio.',
-          ))
-        } else if (res.status === 409 && googleOnly) {
-          prompt(undefined)
-          enter('')
-          warn(t('Restart sign-in and choose your original Google account.', 'Reconnectez-vous avec votre compte Google d’origine.'))
-        } else if (res.status === 409)
-          warn(
-            t(
-              'Sign in with your Studio email first. Link the matching Google account in Settings.',
-              'Connectez-vous par e-mail, puis associez le compte Google correspondant dans les paramètres.',
-            ),
-          )
-        else if (res.status === 401 || res.status === 400 || res.status === 403)
-          warn(
-            t(
-              'Check the code and account, or restart Google sign-in.',
-              'Vérifiez le code et le compte, ou recommencez la connexion.',
-            ),
-          )
-        else warn(failed)
+          if (res.status === 423) warn('noSlots')
+          else if (res.status === 403) warn('reconnectDrive')
+          else if (mode === 'link') warn('wrongLink')
+          else warn(googleOnly ? 'originalAccount' : 'needsSupport')
+        } else if (res.status === 401 || res.status === 400 || res.status === 403) {
+          warn('rejected')
+        } else warn(res.status === 503 ? disabled : 'connectionFailed')
         return
       }
       const body = await res.json()
@@ -236,7 +205,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         if (body.signedIn !== false || body.localProfile ||
             (local ? !body.localGoogle || body.accountEnabled : !body.accountEnabled || !status.googleOnly)) throw Error()
         if (body.error) window.alert(body.error)
-        changeProfile(true)
+        changeProfile('')
         return
       }
       if (action === 'start' && mode) {
@@ -244,12 +213,12 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         const url = local && body.native === true && body.url === '' ? '' : googleAuthAddress(body.url)
         prompt({ mode, url })
         enter('')
-        if (local && url) await openGoogle(url).catch(() => warn(failed))
+        if (local && url) await openGoogle(url).catch(() => warn('connectionFailed'))
         return
       }
       if (action === 'finish' && mode === 'login') {
         if (!body.signedIn) throw Error()
-        changeProfile(false)
+        changeProfile(!googleOnly && location.hash === '#settings' ? '#settings' : '#home')
         return
       }
       prompt(undefined)
@@ -262,34 +231,33 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
         pending.current = false
         void post(base + 'cancel').catch(() => {})
       }
-      warn(failed)
+      warn('connectionFailed')
     } finally {
       working.current = false
       block(false)
     }
   }
-  if (!info?.enabled && welcome && !googleOnly) return null
   const action: Mode = !signed ? 'login' : local || info?.linked ? 'drive' : 'link'
   const canUse = signed && owner && !!info?.drive
   return (
     <div className={'google-control' + (welcome ? ' google-welcome' : '')}>
-      {!welcome && <h3>{googleOnly ? t('Google profile', 'Profil Google') : signed ? 'Google Drive' : 'Google'}</h3>}
+      {!welcome && <h3>{googleOnly ? t('profile') : signed ? 'Google Drive' : 'Google'}</h3>}
       {googleOnly && signed && (
         <div className="google-actions" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <strong style={{ minWidth: 0 }}>{local ? status.localProfile?.email : t('Temporary test workspace', 'Espace de test temporaire')}</strong>
+          <strong style={{ minWidth: 0 }}>{local ? status.localProfile?.email : t('temporary')}</strong>
           <button type="button" className="sb" disabled={busy || !!challenge} onClick={() => void call('logout')}>
-            {t('Sign out', 'Se déconnecter')}
+            {t('signOut')}
           </button>
         </div>
       )}
       {!info?.enabled ? (
-        !error && info && <p>{disabled}</p>
+        !error && info && <p>{t(disabled)}</p>
       ) : challenge && local ? (
         <div className="google-code">
           <p role="status">
             {challenge.url
-              ? t('Continue in your browser, then return here. Studio will finish automatically.', 'Confirmez dans votre navigateur et revenez ici. Studio terminera automatiquement.')
-              : t('Select your account in the Google window. You will return here automatically.', 'Choisissez votre compte dans la fenêtre Google. Le retour sera automatique.')}
+              ? t('browserStep')
+              : t('nativeStep')}
           </p>
           <div className="google-actions">
             {challenge.url && (
@@ -297,35 +265,32 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
                 className="sb"
                 type="button"
                 disabled={busy}
-                onClick={() => void openGoogle(challenge.url).catch(() => warn(failed))}
+                onClick={() => void openGoogle(challenge.url).catch(() => warn('connectionFailed'))}
               >
-                <ExternalLink size={16} />{t('Open Google', 'Ouvrir Google')}
+                <ExternalLink size={16} />{t('openGoogle')}
               </button>
             )}
             <button type="button" className="sb" disabled={busy} onClick={() => void call('cancel')}>
-              {t('Cancel', 'Annuler')}
+              {t('cancel')}
             </button>
           </div>
         </div>
       ) : challenge ? (
         <div className="google-code">
           <p>
-            {t(
-              'Keep Studio open. Confirm in your browser, then return with the eight-digit code.',
-              'Gardez Studio ouvert. Confirmez dans votre navigateur, puis revenez avec le code à huit chiffres.',
-            )}
+            {t('confirmationStep')}
           </p>
           <button
             className="sb"
             type="button"
             disabled={busy}
-            onClick={() => void openGoogle(challenge.url).catch(() => warn(failed))}
+            onClick={() => void openGoogle(challenge.url).catch(() => warn('connectionFailed'))}
           >
             <ExternalLink size={16} />
-            {t('Open Google', 'Ouvrir Google')}
+            {t('openGoogle')}
           </button>
           <label>
-            {t('Google confirmation code', 'Code de confirmation Google')}
+            {t('confirmationCode')}
             <input
               value={code}
               autoComplete="one-time-code"
@@ -348,8 +313,8 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
               onClick={() => void call('finish', challenge.mode)}
             >
               {challenge.mode === 'login'
-                ? t('Finish sign-in', 'Terminer la connexion')
-                : t('Confirm', 'Confirmer')}
+                ? t('finishLogin')
+                : t('confirm')}
             </button>
             <button
               type="button"
@@ -361,7 +326,7 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
                 warn('')
               }}
             >
-              {t('Cancel', 'Annuler')}
+              {t('cancel')}
             </button>
           </div>
         </div>
@@ -370,24 +335,12 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
           {signed && features.drive && (
             <p>
               {!owner
-                ? t(
-                    'Only the owner can save this workspace to their Drive.',
-                    'Seul le propriétaire peut enregistrer cet espace dans son Drive.',
-                  )
+                ? t('requireOwner')
                 : !local && !info.linked
-                  ? t(
-                      'Link the same verified Google address. Drive access is a separate choice.',
-                      'Associez la même adresse Google vérifiée. L’accès à Drive est facultatif.',
-                    )
+                  ? t('linkBeforeDrive')
                   : canUse
-                    ? t(
-                        'Connected on this device. Each workspace has its own folder in your Drive. Files use your storage and follow that folder’s sharing settings.',
-                        'Connexion active sur cet appareil. Chaque espace a son dossier Drive. Vos copies utilisent votre stockage et suivent les règles de partage du dossier.',
-                      )
-                    : t(
-                        'Allow Studio to manage its own files in your Drive. Your storage is used only when you choose to save a copy.',
-                        'Autorisez Studio à gérer ses fichiers dans votre Drive. Seuls les fichiers choisis y seront enregistrés.',
-                      )}
+                    ? t('driveConnected')
+                    : t('driveRequest')}
             </p>
           )}
           <div className="google-actions">
@@ -395,11 +348,11 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
               <button
                 type="button"
                 className="sb"
-                title={t('Open Google Drive', 'Ouvrir Google Drive')}
+                title={t('openDrive')}
                 onClick={() => show(true)}
               >
                 <img src={drive} width={20} height={20} alt="" />
-                {t('Open Google Drive', 'Ouvrir Google Drive')}
+                {t('openDrive')}
               </button>
             )}
             {info.drive && signed ? (
@@ -410,15 +363,15 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
                 onClick={() => (leaving ? void call('disconnect') : confirm(true))}
               >
                 {leaving
-                  ? t('Confirm disconnect', 'Confirmer la déconnexion')
-                  : t('Disconnect Drive', 'Déconnecter Drive')}
+                  ? t('confirmDisconnect')
+                  : t('disconnectDrive')}
               </button>
             ) : (
               (action !== 'drive' || (owner && features.drive)) && (
                 <button
                   type="button"
                   className={action === 'login' ? 'sb google-sign-in' : 'sb'}
-                  title={action === 'drive' ? t('Connect Google Drive', 'Connecter Google Drive') : undefined}
+                  title={action === 'drive' ? t('connectDrive') : undefined}
                   disabled={busy}
                   onClick={() => void call('start', action)}
                 >
@@ -426,35 +379,32 @@ function GoogleControls({ status, fr, save, welcome, workspace, onFlow }: Props)
                     <img src={action === 'login' ? google : drive} width={20} height={20} alt="" />
                   )}
                   {action === 'login'
-                    ? t('Sign in with Google', 'Se connecter avec Google')
+                    ? t('signInGoogle')
                     : action === 'link'
-                      ? t('Link Google account', 'Associer le compte Google')
-                      : t('Connect Google Drive', 'Connecter Google Drive')}
+                      ? t('linkGoogle')
+                      : t('connectDrive')}
                 </button>
               )
             )}
             {leaving && (
               <button type="button" className="sb" onClick={() => confirm(false)}>
-                {t('Cancel', 'Annuler')}
+                {t('cancel')}
               </button>
             )}
           </div>
           {leaving && (
             <p>
-              {t(
-                'Disconnecting stops all Drive transfers on this device. Existing copies stay in Drive.',
-                'Les transferts s’arrêtent sur cet appareil. Vos copies restent dans Drive.',
-              )}
+              {t('disconnectHelp')}
             </p>
           )}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       {features.drive && signed && owner && <DriveBackups fr={fr} connected={canUse} save={save} />}
       {opened && canUse && (
         <DriveFiles
           fr={fr}
-          workspace={workspace || t('Personal', 'Personnel')}
+          workspace={workspace || t('personal')}
           save={save}
           canWrite
           close={() => show(false)}

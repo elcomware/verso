@@ -242,14 +242,12 @@ try {
     sandbox: true,
     device,
   }
-  await page.route('**/api/account/request', (route) =>
-    route.fulfill({ headers: { 'X-Studio-Workspace': 'fixture' }, json: guest }),
+  await page.route('**/api/account/google/status', route => route.fulfill({ json: { enabled: true } }))
+  await page.route('**/api/account/google/start', route =>
+    route.fulfill({ json: { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=fixture' } }),
   )
-  await page.route('**/api/account/verify', (route) =>
-    route.fulfill({
-      status: 423,
-      json: { error: 'All device slots are in use. Sign out on another device and request a new code.' },
-    }),
+  await page.route('**/api/account/google/finish', route =>
+    route.fulfill({ status: 423, json: { code: 'device_limit' } }),
   )
   const signedOut = (route) =>
     route.fulfill({ headers: { 'X-Studio-Workspace': 'fixture' }, json: guest })
@@ -259,26 +257,26 @@ try {
   await page.getByRole('button', { name: /^(View plans|Voir les offres)$/ }).tap()
   const language = page.locator('.billing .account-language')
   await language.selectOption('en')
-  await page.getByLabel('Account email').fill('creator@example.test')
+  await page.getByRole('button', { name: 'Sign in with Google' }).waitFor()
   await page.getByLabel('Account and plan language').selectOption('fr')
-  assert.equal(await french.getByLabel('Adresse e-mail du compte').inputValue(), 'creator@example.test')
+  const startGoogle = french.getByRole('button', { name: 'Se connecter avec Google' })
+  await startGoogle.waitFor()
   await page.reload()
   await settings.getByRole('button', { name: 'Compte', exact: true }).tap()
   await settings.getByRole('button', { name: 'Se connecter', exact: true }).tap()
-  await french.getByLabel('Adresse e-mail du compte').fill('creator@example.test')
-  await french.getByRole('button', { name: 'Envoyer le code de connexion' }).tap()
-  const code = french.getByLabel('Code à 8 chiffres')
+  await startGoogle.tap()
+  const code = french.getByLabel('Code de confirmation Google')
   await code.fill('12345678')
-  await french.getByRole('button', { name: 'Se connecter', exact: true }).tap()
+  await french.getByRole('button', { name: 'Terminer la connexion', exact: true }).tap()
   await french
     .getByRole('alert')
     .filter({ hasText: /Limite d’appareils/ })
     .waitFor()
-  assert.equal(await code.inputValue(), '')
+  assert.equal(await code.count(), 0)
   await page.screenshot({ path: out + '/fr-sign-in.png' })
   assert.ok(await french.evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
-  await french.getByRole('button', { name: 'Changer d’adresse ou renvoyer le code' }).tap()
-  await french.getByLabel('Adresse e-mail du compte').waitFor()
+  await startGoogle.tap()
+  assert.equal(await code.inputValue(), '')
   assert.equal(await french.getByRole('alert').count(), 0)
   await french.getByLabel('Langue du compte et des offres').selectOption('auto')
   await page.unroute('**/api/billing', signedOut)

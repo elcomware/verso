@@ -1,3 +1,4 @@
+import { accountText } from '../accountMessages'
 import { features } from '../features/release'
 import { ArticlesButton } from '../features/articles/Articles'
 import { DisplayMode } from './DisplayMode'
@@ -1253,9 +1254,9 @@ function Settings({
   const access = fr
     ? (x.previewPlan ? 'Aperçu de ' : 'Offre ') + x.currentPlan
     : x.currentPlan + (x.previewPlan ? ' preview' : ' plan')
-  const accountLabel = status.signedIn
-    ? fr ? 'Gérer le compte' : 'Manage account'
-    : fr ? 'Se connecter' : 'Sign in'
+  const account = accountText(fr)
+  const accountLabel = account(status.signedIn ? 'manage' : 'signIn')
+  const hostedSettings = hosting && !status.googleOnly && (features.google || status.signedIn)
   const allowances = rules
     ? [
         pages + (fr ? ' pages par création' : ' pages per design'),
@@ -1408,7 +1409,7 @@ function Settings({
                 <b>{picture}</b>
                 <span>
                   <strong>{username.trim() || (fr ? 'Votre profil' : 'Your profile')}</strong>
-                  <small>{status.email || (fr ? 'Profil local' : 'Local profile')}</small>
+                  <small>{status.localProfile?.email || status.email || (fr ? 'Profil local' : 'Local profile')}</small>
                 </span>
                 <button className="sb" onClick={() => edit(true)}>
                   <Pencil size={17} />
@@ -1416,24 +1417,24 @@ function Settings({
                 </button>
               </div>
               <hr />
-              {hosting && !status.googleOnly && <h2>{fr ? 'Connexion' : 'Sign-in'}</h2>}
-              {hosting && !status.googleOnly && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
-                {!features.plans && status.accountEnabled
-                  ? fr ? 'Les projets invités restent séparés de votre compte.' : 'Guest projects stay separate from your account.'
-                  : status.signedIn
-                  ? status.projectSync
-                    ? (fr ? 'Votre abonnement est lié à ce compte. Pour travailler sur un autre appareil, ouvrez le titre du projet et activez sa synchronisation.' : 'Your plan follows this account. To continue a design on another device, open the project title and choose Sync project.')
-                    : (fr ? 'Sur un autre appareil, connectez-vous avec votre adresse de facturation pour retrouver votre abonnement. Transférez les projets séparément.' : 'Sign in with your purchase email to restore your plan on another device. Transfer projects separately.')
-                  : status.accountEnabled
-                    ? (fr ? 'Connectez-vous pour utiliser votre abonnement. Vos projets invités réapparaissent à la déconnexion.' : 'Sign in to use your plan. Guest projects stay separate and reappear when you sign out.')
-                    : (fr ? 'Ce profil est local. Vous pouvez travailler sans vous connecter.' : 'This installation uses a local profile. You can work without signing in.')}
+              {hostedSettings && <h2>{account('signInTitle')}</h2>}
+              {hostedSettings && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
+                {!status.accountEnabled
+                  ? account('localOnly')
+                  : !features.plans
+                    ? account('separateProjects')
+                    : status.signedIn
+                      ? account(status.projectSync ? 'syncAcrossDevices' : 'restorePlan')
+                      : account('guestPlan')}
               </p>}
-              {hosting && !status.googleOnly && (status.accountEnabled || status.editableServer) && (
+              {hostedSettings && (status.accountEnabled || status.editableServer) && (
                 <button className="sb" onClick={x.account}>
-                  <UserRound /> {status.accountEnabled ? accountLabel : fr ? 'Configurer le serveur de comptes' : 'Connect account server'}
+                  <UserRound /> {status.accountEnabled ? accountLabel : account('configure')}
                 </button>
               )}
-              {features.google && (localGoogle || status.accountEnabled) && <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />}
+              {features.google && (localGoogle || (status.accountEnabled && (status.googleOnly || status.signedIn))) && (
+                <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />
+              )}
             </div>
             {plans && <aside style={{ minHeight: 0 }}>
               <h2>{access}</h2>

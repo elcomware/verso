@@ -49,10 +49,19 @@ Private owner test • 27 December 2026
 
 3   Write, Design, Video and Publish
 
-    Start on Home with Write. Draft a headline and a paragraph. Select
+    On Home, review scheduled releases in All dates, Agenda or Calendar.
+    Filter by channel or status. Choose Schedule post to create a reminder.
+    Select a post to preview it and use Manage to change its schedule.
+    Open My projects for saved work, folders and creation shortcuts.
+
+    Choose New content → Write. Draft a headline and a paragraph. Select
     some words, try bold or italic, then add a page. Continuous shows
     both pages. Source edits the underlying text of each block.
     Build from text can turn a draft into a new, editable design.
+
+    On a large screen, drag the grip above Write to move the stages.
+    Focus the grip and press Home to dock it on the left. Short and narrow
+    windows keep the stages across the top.
 
     Switch to Design. The outline and layers are on the left. Properties
     are on the right. Resize the panels by dragging their dividers.
@@ -68,7 +77,7 @@ Private owner test • 27 December 2026
 
 4   Try a video
 
-    Choose New design → Video → Blank video. Use Samples in the ribbon
+    Choose New content → Video → Blank video. Use Samples in the ribbon
     or the Media panel on the left. On smaller screens, use Clips → Samples.
     Play Crossing, Orbit or Relay for a three-second preview. Choose Add clip
     to insert the sample after the current scene. Add another clip and remove
@@ -83,7 +92,7 @@ Private owner test • 27 December 2026
 
 5   Try a book
 
-    Open New design → Books. Select the writing language. Pick Brand guide,
+    Open New content → Books. Select the writing language. Pick Brand guide,
     Icon guide, School code or Magazine. In Write, edit a chapter.
     In Properties, adjust the paper, columns and colours. Use Chapters
     to navigate. Check the numbered articles and points in School code.
@@ -95,7 +104,7 @@ Private owner test • 27 December 2026
     Open cover.html separately for the full spread. Check the actual paper
     size and spine measurement before printing. Keep article.json for
     editable import. Book drafts stay in Books. Try a separate shorter
-    draft under New design → Articles. In Publish, prepare the handoff.
+    draft under New content → Articles. In Publish, prepare the handoff.
     Scheduled articles appear in the planner with other scheduled items.
     A person still needs to publish in the CMS. Video makes an editable
     adaptation of up to eight sections, leaving the document intact.
@@ -105,7 +114,7 @@ Private owner test • 27 December 2026
     Try a carousel with a photo and a list. Edit part of a headline. Switch
     between stages and check that the selected text is still editable.
     Save, close and reopen the same project. Compare English and French PNGs.
-    From Projects, move a saved design to Trash, then restore it. Scheduled
+    From My projects, move a saved project to Trash, then restore it. Scheduled
     items stay in place. Use fictional details and media you may use.
 
     See studio-quickstart.md or studio-quickstart-fr.md for more exercises.

@@ -29,17 +29,23 @@ Dans **Publier**, choisissez **LinkedIn** au-dessus du visuel et saisissez la **
 
 Pour les articles et les livres, ouvrez **Publier → Aperçu social**. Préparez une introduction par réseau et choisissez **Copier le texte** avant de fermer le document ou de l’envoyer en relecture. Ces textes sont temporaires et ne modifient ni le manuscrit ni l’extrait du CMS.
 
+## Planifier les publications et retrouver un projet
+
+La page d’accueil regroupe les publications programmées. Parcourez toutes les dates ou passez à l’agenda ou au calendrier. Filtrez les publications par canal ou par statut. Sélectionnez une publication pour vérifier la légende et le visuel, puis modifiez sa programmation si nécessaire.
+
+Dans **Mes projets**, ouvrez un projet enregistré, parcourez les dossiers ou créez un contenu. Pour commencer par le texte, choisissez **Nouveau contenu → Rédiger**. Sur grand écran, faites glisser la poignée au-dessus des quatre étapes. Au clavier, sélectionnez la poignée et utilisez les flèches. La touche Début ramène la barre à gauche. Sur petit écran, les étapes se placent en haut.
+
 ## Trouver un outil et restaurer une création
 
-Dans **New design**, choisissez Modèles, Carrousel, Infographie, Diagrammes, Vidéo, Articles ou Livres. Sur ordinateur, les commandes du canevas et de la vidéo se trouvent en haut. Utilisez **Ctrl + /** ou **⌘ + /** pour rechercher un outil. Vérifiez la destination, les dimensions et le zoom au-dessus du visuel. Sélectionnez un calque dans le plan à gauche pour voir ses propriétés à droite. Faites glisser un séparateur ou placez-y le curseur et utilisez les flèches. Un double-clic ou la touche Entrée rétablit la taille initiale. Sur téléphone, ouvrez un panneau à la fois.
+Dans **Nouveau contenu**, choisissez Modèles, Carrousel, Infographie, Diagrammes, Vidéo, Articles ou Livres. Sur ordinateur, les commandes du canevas et de la vidéo se trouvent en haut. Utilisez **Ctrl + /** ou **⌘ + /** pour rechercher un outil. Vérifiez la destination, les dimensions et le zoom au-dessus du visuel. Sélectionnez un calque dans le plan à gauche pour voir ses propriétés à droite. Faites glisser un séparateur ou placez-y le curseur et utilisez les flèches. Un double-clic ou la touche Entrée rétablit la taille initiale. Sur téléphone, ouvrez un panneau à la fois.
 
-Dans **Projets**, ouvrez les options d’une création enregistrée et choisissez **Placer dans la corbeille**. La création disparaît des projets et de l’accueil de cet espace sur cet appareil. Choisissez **Corbeille → Restaurer** pour retrouver vos modifications. Les publications programmées restent en place. Gérez-les séparément dans le calendrier. Les articles et les livres ont leurs propres listes.
+Dans **Mes projets**, ouvrez les options d’une création enregistrée et choisissez **Placer dans la corbeille**. Le projet disparaît de la bibliothèque de cet espace sur cet appareil. Choisissez **Corbeille → Restaurer** pour retrouver vos modifications. Les publications programmées restent en place. Gérez-les séparément sur la page d’accueil ou dans le calendrier. Les articles et les livres ont leurs propres listes.
 
 ## Exercice · Portes ouvertes
 
 Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lomé. Exportez le document. Prévoyez deux rappels hebdomadaires pour chacun des deux profils fictifs. Gardez les réseaux sociaux fermés. La connexion aux réseaux et la publication réelle restent à vérifier.
 
-1. Depuis **Home**, choisissez **Infographic → Build from text**. Gardez **Steps** sélectionné. Dans **Heading**, saisissez *Portes ouvertes à Lomé*. Choisissez **Paste list**, collez ces quatre lignes puis **Use lines**.
+1. Depuis **Mes projets**, choisissez **Infographic → Build from text**. Gardez **Steps** sélectionné. Dans **Heading**, saisissez *Portes ouvertes à Lomé*. Choisissez **Paste list**, collez ces quatre lignes puis **Use lines**.
 
    ```text
    Réservez votre place | Entrée gratuite
@@ -48,7 +54,7 @@ Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lom�
    Rencontrez les artistes | Questions à 11 h
    ```
 
-2. Sélectionnez une photo dans **Choose cover photo**. Choisissez **Create 5 pages → Open in editor**, puis **Language → Français** et **Save project**. Rouvrez le projet dans **Projects**. Vérifiez les accents, l’ordre, les horaires et le contraste. Choisissez **Export → PDF document → Save PDF**. Examinez les cinq pages.
+2. Sélectionnez une photo dans **Choose cover photo**. Choisissez **Create 5 pages → Open in editor**, puis **Language → Français** et **Save project**. Rouvrez le projet dans **Mes projets**. Vérifiez les accents, l’ordre, les horaires et le contraste. Choisissez **Export → PDF document → Save PDF**. Examinez les cinq pages.
 3. Sélectionnez la couverture. Ouvrez **Project options → Schedule post**. Seule l’image de cette page sera jointe. Dans **Comptes associés → LinkedIn → Ajouter un profil**, enregistrez deux profils **Organisation**, *Sivora* avec `@studio_demo` et *Partenaire* avec `@partner_demo`. Ces repères manuels ne donnent aucun accès au réseau. Choisissez **Fermer les comptes**.
 4. Cochez uniquement le profil manuel Sivora. Décrivez l’image dans **Alt text**. Dans **Légende partagée**, saisissez *Portes ouvertes à Lomé. Samedi à 9 h. Entrée gratuite.* Sélectionnez la première phrase et choisissez **Gras**.
 5. Choisissez **Now → Add to queue**. Dans **Queue**, vérifiez **Image**, **Caption** et **Copier le texte enrichi** à l’échéance. Collez le texte dans une note privée. L’application de destination détermine les styles conservés. Les légendes personnalisées et les envois automatiques utilisent du texte brut. Choisissez **Cancel delivery → Confirm cancellation**. Laissez **I posted this** intact. Cette déclaration personnelle ne fournit aucun reçu du réseau.
@@ -57,11 +63,11 @@ Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lom�
 
 ## Préparer un article
 
-Ouvrez **New design → Articles**. Choisissez la langue de rédaction, ajoutez un titre et disposez les paragraphes, intertitres, citations, liens et images. Vérifiez le site, le fuseau horaire et l’aperçu avant la soumission. L’approbation concerne uniquement la version examinée. Exportez un rappel de calendrier ou copiez le texte enrichi, le code HTML, le Markdown ou le texte brut. Une personne doit encore programmer ou publier l’article dans le CMS. Les aperçus pour WordPress et Ghost restent locaux.
+Ouvrez **Nouveau contenu → Articles**. Choisissez la langue de rédaction, ajoutez un titre et disposez les paragraphes, intertitres, citations, liens et images. Vérifiez le site, le fuseau horaire et l’aperçu avant la soumission. L’approbation concerne uniquement la version examinée. Exportez un rappel de calendrier ou copiez le texte enrichi, le code HTML, le Markdown ou le texte brut. Une personne doit encore programmer ou publier l’article dans le CMS. Les aperçus pour WordPress et Ghost restent locaux.
 
 ## Rédiger et imprimer un livre
 
-Dans **New design → Livres**, choisissez la langue de rédaction. Ouvrez **Nouveau livre** ou un modèle. Saisissez le titre du livre, celui du premier chapitre et un paragraphe. **Ajouter un chapitre** insère un saut de page, un titre et un paragraphe. Utilisez **Rechercher un bloc** pour retrouver un passage et **Propriétés** pour modifier le bloc sélectionné. Choisissez **Enregistrer**. Le brouillon reste accessible sous **Vos livres** dans cet espace.
+Dans **Nouveau contenu → Livres**, choisissez la langue de rédaction. Ouvrez **Nouveau livre** ou un modèle. Saisissez le titre du livre, celui du premier chapitre et un paragraphe. **Ajouter un chapitre** insère un saut de page, un titre et un paragraphe. Utilisez **Rechercher un bloc** pour retrouver un passage et **Propriétés** pour modifier le bloc sélectionné. Choisissez **Enregistrer**. Le brouillon reste accessible sous **Vos livres** dans cet espace.
 
 Choisissez **Publier**, puis **Exporter le livre ZIP** dans le panneau de droite. Si le bouton est désactivé, enregistrez d’abord le brouillon. Ouvrez **book.html** hors ligne pour lire ou imprimer au format A4. À partir de deux titres principaux, le livre contient un sommaire cliquable. Les photos locales sont intégrées. Les médias en ligne apparaissent sous forme de texte. Pour modifier une copie, choisissez **Livres → Parcourir et importer → Importer un brouillon** et ouvrez **article.json** dans le dossier extrait du ZIP.
 

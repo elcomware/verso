@@ -29,17 +29,23 @@ In **Publish**, choose **LinkedIn** above your artwork and type in **Post captio
 
 For articles and books, choose **Publish → Social preview**. Draft a separate introduction for each network. Use **Copy text** before closing or submitting. These introductions last for this editing session and leave the manuscript and CMS excerpt unchanged.
 
-## Find tools and recover a design
+## Plan releases and find projects
 
-Open **New design** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the left outline to see its properties on the right. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
+On **Home**, check the release schedule. Choose **All dates**, **Agenda** or **Calendar**. Filter by channel or status. Select a post to review the accompanying text and media. Open **Manage** to change the schedule. If the list is empty, clear the filters or choose **Schedule post**.
 
-In **Projects**, open the options on a saved design and choose **Move to Trash**. The design leaves Projects and Home in this workspace on this device. Open **Trash → Restore** to return it with the saved edits. Moving a project leaves scheduled posts in place. Manage those separately in Planner. Article and book drafts have separate lists.
+Use **My projects** to open saved work, browse folders and start new content. For a text draft, choose **New content → Write**. On a large screen, drag the handle above Write to move the four stages. With the handle focused, the arrow keys move it and Home returns it to the left. On compact screens the stages sit across the top.
+
+## Find tools and restore a project
+
+Open **New content** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the left outline to see its properties on the right. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
+
+In **My projects**, open the options on a saved design and choose **Move to Trash**. The project leaves the library for this workspace on this device. Open **Trash → Restore** to return it with the saved edits. Moving a project leaves scheduled posts in place. Manage those separately on Home or in Planner. Article and book drafts have separate lists.
 
 ## Reference brief · Open studio
 
 Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it for review. Prepare two weekly reminders per manual profile for the fictional workshop and partner. Keep the social networks closed. Real social sign-in and live delivery have not been verified.
 
-1. From **Home**, choose **Infographic → Build from text**. Keep **Steps** selected. Set **Heading** to *Open studio in Lomé*. Choose **Paste list**, paste these four lines and choose **Use lines**.
+1. From **My projects**, choose **Infographic → Build from text**. Keep **Steps** selected. Set **Heading** to *Open studio in Lomé*. Choose **Paste list**, paste these four lines and choose **Use lines**.
 
    ```text
    Book your place | Free entry
@@ -48,7 +54,7 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
    Meet the artists | Questions at 11:00
    ```
 
-2. Choose a cover in **Choose cover photo**. Select **Create 5 pages → Open in editor → Save project**. Reopen it in **Projects**. Check the accents, order, times and text contrast. Choose **Export → PDF document → Save PDF** and inspect all five pages.
+2. Choose a cover in **Choose cover photo**. Select **Create 5 pages → Open in editor → Save project**. Reopen it in **My projects**. Check the accents, order, times and text contrast. Choose **Export → PDF document → Save PDF** and inspect all five pages.
 3. Select the cover. **Project options → Schedule post** attaches just this image. In **Connected accounts → LinkedIn → Add profile**, save two **Organisation** profiles, *Sivora* with `@studio_demo` and *Partner* with `@partner_demo`. These are manual labels. They grant no social access. Never enter a password or key.
 4. Choose **Close accounts**. Select only the manual Sivora profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
 5. Choose **Now → Add to queue**. In **Queue**, check **Image**, **Caption** and **Copy formatted caption** when due. Paste into a private draft and compare the words. The receiving app controls the styling. Custom captions and automatic delivery use plain text. Choose **Cancel delivery → Confirm cancellation**. **I posted this** records a personal declaration without a provider receipt. Leave it untouched.
@@ -57,11 +63,11 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
 
 ## Prepare an article
 
-Open **New design → Articles**. Choose the writing language and add a headline. Arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
+Open **New content → Articles**. Choose the writing language and add a headline. Arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
 
 ## Write and print a book
 
-In **New design → Books**, choose your writing language. Open **New book** or a starter. Fill in the title, first heading and paragraph. **Add chapter** inserts a page break, heading and paragraph. Use **Search blocks** to find a passage and **Properties** to adjust the selected block. Choose **Save draft**. Your book reopens in **Your books** in this workspace.
+In **New content → Books**, choose your writing language. Open **New book** or a starter. Fill in the title, first heading and paragraph. **Add chapter** inserts a page break, heading and paragraph. Use **Search blocks** to find a passage and **Properties** to adjust the selected block. Choose **Save draft**. Your book reopens in **Your books** in this workspace.
 
 Choose **Publish**, then **Export book ZIP** in the right panel. If export is disabled, choose **Save draft** first. Open **book.html** offline to read or print on A4 paper. Two or more main headings create a linked table of contents. Local photos are embedded. Remote media appears as text. To edit a separate copy, use **Books → Browse & import → Import a draft** and select **article.json** from the extracted ZIP.
 

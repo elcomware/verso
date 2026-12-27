@@ -108,8 +108,22 @@ class Studio:
         self.win = until("No Studio window", lambda: search("[Ss]ocial|[Ss]tudio"), 40)[0]
         first = until("No autosave", lambda: project(self.db), 50)
         x("windowactivate", "--sync", self.win)
-        sleep(3)
+        # On restart the previous revision already exists in SQLite. The GTK
+        # surface can be mapped for several seconds before WebKit paints it.
+        started = monotonic()
+        until("Editor and window controls were not painted", self.painted, 30)
+        print("Editor visible after", round(monotonic() - started, 2), "s")
         return first
+
+    def painted(self):
+        image = self.shot("launch")
+        width, height = image.size
+        if width < 600 or height < 400:
+            return False
+        close_button = image.crop((width - 42, 3, width - 4, 38))
+        canvas = image.crop((width // 3, 90, 2 * width // 3, height - 100))
+        return (max(ImageStat.Stat(close_button).stddev) > 10 and
+                max(ImageStat.Stat(canvas).stddev) > 25)
 
     def stop(self):
         if self.process and self.process.poll() is None:

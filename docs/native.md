@@ -124,3 +124,9 @@ The first save created revision 1. Independent edits to “Meet the team” and 
 | Largest mean channel difference against preview, out of 255 | 1.91 | 1.94 |
 
 The measurements include scaling and selection overlays. They are local regression checks for EW-003, EW-100, EW-113, EW-115 and UX-11. The distribution hold remains in place.
+
+### SS3 account and Drive regression
+
+A repeat run found that the database can contain a saved revision before the reopened window has drawn anything. A fixed wait led to a click on a blank surface. The Linux journey now waits up to 30 seconds for visible detail in both the editor and close control, then keeps the existing 15-second process exit requirement. All three launches, both language edits, the 1080 × 1350 exports and the final restart passed. The last run produced the same byte counts as the table above.
+
+The isolated environment used Xvfb, a temporary D-Bus session and a test-only WebKit configuration because the nested sandbox could not initialise in this container. The accessibility bus was unavailable. The run does not establish screen-reader support or normal installation behaviour on a physical desktop. No release code or package configuration was changed to run this check.

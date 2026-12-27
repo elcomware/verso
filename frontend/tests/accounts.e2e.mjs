@@ -2,6 +2,7 @@
 // and one real account service. The Google exchange stays on loopback.
 import { googleHost, registerInstallation, googleLogin, signInButton } from './google-fixture.mjs'
 import assert from 'node:assert/strict'
+import { noiseTrack } from './local-motion.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -778,6 +779,95 @@ async function privateCollection(page, id, accounts, origin) {
   )
 }
 
+// Use independent loopback installations so that sign-out, re-entry and
+// revocation exercise the bridge's real workspace changes. Only Google is
+// simulated. Reuse a project ID on purpose, as ordinary imports assign new IDs.
+async function testGuestClientAudio(accounts, studio) {
+  const origin = await launch(accounts, 'client-accounts')
+  const url = await launch(studio, 'guest-client', origin)
+  const page = await open(url)
+  const first = name => button(page, name).first()
+  const label = name => page.getByLabel(name, { exact: true })
+  const closePlan = () => page.getByTitle('Close plan').click()
+  const saved = () => page.getByText('Saved locally', { exact: true }).waitFor()
+  await closePlan()
+  await route(page, 'home')
+  await first('Add client').click()
+  await label('Organisation name').fill('Guest client')
+  await first('Create and open').click()
+  await page.locator('.ws-current-client').getByText('Guest client').waitFor()
+  await route(page, 'create')
+  await first('Blank design').click()
+  await first('Duplicate page').click()
+  await first('Duplicate page').click()
+  await first('Save project').click()
+  await saved()
+  const [row] = await snapshot(page, 'projects')
+  const path = 'projects/' + row.id
+  const template = await snapshot(page, path)
+  const clips = page.locator('.pm-clip')
+  const guest = 1, account = 2
+  const file = n => 'ambience-' + n + '.wav'
+  const save = async n => {
+    await page.goto(url + '/?who=' + n + '#motion')
+    await clips.nth(n).click()
+    await first('Video settings').click()
+    await label('Clip length').fill(String(6 + n))
+    await first('Audio settings').click()
+    await page.locator('.pm-mixer button:enabled').filter({ hasText: 'Import audio' }).waitFor()
+    assert.equal(await page.locator('.pm-permission').count(), 0)
+    await label('Import audio file').setInputFiles({ name: file(n), mimeType: 'audio/wav', buffer: noiseTrack(n) })
+    await label('Volume').fill(String(30 + n * 10))
+    await first('Save project').click()
+    await saved()
+  }
+  const verify = async n => {
+    const result = await page.request.get(url + '/api/billing')
+    const state = await result.json()
+    assert.equal(state.signedIn, n === account)
+    assert.equal(state.tier, 'free')
+    if (n === guest)
+      assert.equal(JSON.parse(decodeURIComponent(result.headers()['x-studio-local'])).name, 'Guest client')
+    const p = await snapshot(page, path)
+    assert.equal(p.pages[n].duration, 6 + n)
+    await page.goto(url + '/?verify=' + n + '#motion')
+    await clips.nth(n).and(page.locator('[aria-pressed=true]')).waitFor()
+    await first('Audio settings').click()
+    await page.locator('.pm-mixer').getByText(file(n), { exact: true }).waitFor()
+    assert.equal(await label('Volume').inputValue(), String(30 + n * 10))
+  }
+  await save(guest)
+  await verify(guest)
+  await plan(page)
+  const owner = await signIn(page)
+  assert.deepEqual(await snapshot(page, 'projects'), [])
+  const status = await page.request.get(url + '/api/billing')
+  const next = await page.request.put(url + '/api/' + path, {
+    headers: { [header]: status.headers()[header] },
+    data: { ...template, name: 'Account draft', revision: 0 },
+  })
+  assert.ok(next.ok())
+  await closePlan()
+  await save(account)
+  await verify(account)
+  await plan(page)
+  await Promise.all([page.waitForEvent('load'), first('Sign out on this device').click()])
+  await verify(guest)
+  await plan(page)
+  assert.equal(await signIn(page), owner)
+  await closePlan()
+  await verify(account)
+  await plan(page)
+  const other = await open(await launch(studio, 'client-control', origin))
+  assert.equal(await signIn(other), owner)
+  await button(other, 'Sign out other devices').click()
+  await button(other, 'Confirm sign-out').click()
+  await other.getByText('Signed-in devices · 1 / 3').waitFor()
+  await Promise.all([page.waitForEvent('load'), first('Refresh plan').click()])
+  await verify(guest)
+  console.log('Guest client and signed-in account retained distinct audio, mix, timing and selected pages after logout, sign-in and revocation.')
+}
+
 async function testDevices(accounts, studio) {
   const host = await launch(accounts, 'licensing')
   const phone = await open(await launch(studio, 'phone', host), 320)
@@ -891,6 +981,7 @@ try {
   if (process.env.STUDIO_TEST_PRIVATE_ARCHIVE)
     await privateCollection(desktop, account, accounts, origin)
   await testDevices(accounts, studio)
+  await testGuestClientAudio(accounts, studio)
   assert.deepEqual(errors, [])
   console.log(
     'Two local clients, one account, profile isolation, separate sign-out and stale-tab recovery passed.',

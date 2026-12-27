@@ -3,6 +3,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
+// Distinct non-musical, deterministic noise recordings for local fixtures.
+export function noiseTrack(n) {
+  return execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i',
+    'anoisesrc=duration=2:sample_rate=24000:seed=' + (n + 1), '-f', 'wav', 'pipe:1'])
+}
+
 export async function localMotion(page, url) {
   const home = page.locator('.ws-current-client')
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
@@ -117,9 +123,7 @@ export async function localMotion(page, url) {
     await button('Audio settings').click()
     await page.locator('.pm-mixer button:enabled').filter({ hasText: 'Import audio' }).waitFor()
     assert.equal(await page.locator('.pm-permission').count(), 0)
-    // Three non-musical, deterministic noise recordings.
-    const buffer = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i',
-      'anoisesrc=duration=2:sample_rate=24000:seed=' + (n + 1), '-f', 'wav', 'pipe:1'])
+    const buffer = noiseTrack(n)
     await label('Import audio file').setInputFiles({ name: audio(n), mimeType: 'audio/wav', buffer })
     await label('Volume').fill(String(35 + n * 10))
     await label('Start at').fill(String(n + 1))

@@ -1,0 +1,58 @@
+.sv-publish-movie {
+  container-type:inline-size;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+  background:var(--sv-bg);
+  color:var(--sv-ink);
+}
+.sv-publish-movie > canvas {
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  max-height:min(54vh,490px);
+  max-height:min(54dvh,490px);
+  object-fit:contain;
+}
+.sv-publish-movie .sv-movie-controls {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 9px 3px 4px;
+  font:600 11px/1.2 Inter,sans-serif;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  border-top:1px solid var(--sv-line);
+  background:var(--sv-panel);
+  color:var(--sv-ink);
+}
+.sv-publish-movie .sv-movie-controls button {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:34px;
+  height:34px;
+  padding:0;
+  border:0;
+  border-radius:5px;
+  background:transparent;
+  color:var(--sv-ink);
+}
+.sv-publish-movie .sv-movie-controls button:hover {color:var(--sv-accent);background:var(--sv-soft)}
+.sv-publish-movie .sv-movie-controls button svg {width:17px;height:17px}
+.sv-publish-movie .sv-movie-controls input[type=range] {
+  min-width:0;
+  flex:1;
+  width:0;
+  height:32px;
+  margin:0;
+  padding:0;
+  accent-color:var(--sv-accent);
+}
+.sv-publish-movie > small {padding:7px 10px;color:var(--sv-muted)}
+@container (max-width:240px) {
+  .sv-publish-movie .sv-movie-controls {gap:2px;padding-inline:2px 6px}
+  .sv-publish-movie .sv-movie-controls span span {display:none}
+}

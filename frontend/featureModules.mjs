@@ -36,7 +36,7 @@ const adapters = {
 // These files are shared contracts, data readers, or shell/account controls.
 // Removing one editor must not make saved work unreadable by another.
 const shared = {
-  video: ['audioMix','clipPreview','motion','motionAudio'],
+  video: ['audioMix','clipPreview','motion','motionAudio','useMotionAudio'],
   planner: ['socialSchedule'],
   teams: ['organisationSwitch'],
   plans: ['Billing','billing','plans'],

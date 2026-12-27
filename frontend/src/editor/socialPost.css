@@ -1,0 +1,94 @@
+.sv-social {
+ --sp-ink:#1d252b;--sp-note:#56626a;--sp-paper:#fff;--sp-border:#d9dee1;--sp-link:#0a66c2;
+ margin-inline:auto;width:min(100%,540px);min-width:0;container:post / inline-size;
+ text-align:left;letter-spacing:normal;line-height:normal;isolation:isolate
+}
+:root[data-theme=dark] .sv-social {
+ --sp-ink:#e2e8eb;--sp-note:#bac4ca;--sp-paper:#202b33;--sp-border:#40515d;--sp-link:#8bc4ff
+}
+.sv-social .svp-post {position:relative;background:var(--sp-paper);color:var(--sp-ink);border:1px solid var(--sp-border);
+ border-radius:9px;overflow:hidden;min-width:0;overflow-wrap:anywhere;font:400 14px/1.42 Arial,sans-serif;box-shadow:0 1px 3px #0d2d3810}
+.sv-social .svp-post :is(.svp-id,.svp-watch) {display:flex;align-items:center;gap:10px;padding:13px 15px 9px;min-width:0}
+.svp-id>.svp-who,.svp-watch>div {flex:1;min-width:0}
+.sv-social .svp-photo {display:grid;place-items:center;width:40px;height:40px;flex:none;overflow:hidden;
+ background:linear-gradient(145deg,#3e8290,#264357);border-radius:50%;color:#f0f6ff;font:600 17px Inter}
+.sv-social .svp-photo img {width:100%;height:100%;object-fit:contain;background:var(--sp-paper);border:1px solid var(--sp-border)}
+.sv-social .svp-user,.sv-social .svp-caption b {font-weight:700;color:inherit}
+.sv-social .svp-post :is(.svp-meta,.svp-tag) {font:400 12px/1.5 Arial,sans-serif;color:var(--sp-note)}
+.sv-social .svp-post .svp-meta {display:block}
+.sv-social .svp-meta svg {display:inline;vertical-align:-2px}
+.sv-social .svp-caption {padding:1px 15px 11px;overflow-wrap:anywhere;text-align:start;min-width:0}
+.sv-social .sv-social-copy {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-wrap;color:inherit;font:inherit;overflow-wrap:anywhere}
+.sv-social .sv-social-copy[data-expanded=true] {display:block;-webkit-line-clamp:unset}
+.sv-social .sv-social-copy .svp-link {color:var(--sp-link)}
+.sv-social .svp-caption button.svp-expand {display:block;background:none;color:var(--sp-note);padding:1px 0;font:500 13px/1.5 Arial,sans-serif;
+ width:fit-content;min-height:22px;height:auto;margin:0;border:0;cursor:pointer;border-radius:2px}
+.sv-social .svp-caption .svp-expand:hover {text-decoration:underline}
+.sv-social .svp-media {width:100%;min-width:0;position:relative;background:var(--sp-paper);overflow:hidden}
+.sv-social .svp-media>img,.sv-social .svp-media>.sv-proof,.sv-social .svp-media>.sv-proof canvas {
+ width:100%;height:auto;max-height:none;margin:0;display:block;object-fit:contain;border:0;border-radius:0;box-shadow:none
+}
+.sv-social .svp-actions {display:flex;align-items:center;justify-content:space-between;padding:12px 15px;color:var(--sp-note);user-select:none}
+.sv-social .svp-actions>span {display:flex;align-items:center;gap:6px}
+.sv-social .svp-actions i {font:600 13px Arial,sans-serif}
+.sv-social .svp-actions svg {width:19px;height:19px;color:inherit;flex:none}
+.sv-social:is([data-network=linkedin],[data-network=facebook]) .svp-actions {border-top:1px solid var(--sp-border);justify-content:space-around;gap:4px;padding:12px 6px}
+.sv-social[data-network=linkedin] .svp-photo {border-radius:5px}
+.sv-social[data-network=facebook] .svp-post {font-size:15px}
+.sv-social[data-network=instagram] .svp-id {padding:10px 12px}
+.sv-social[data-network=instagram] .svp-photo {width:34px;height:34px}
+.sv-social[data-network=instagram] .svp-actions {color:var(--sp-ink);justify-content:flex-start;gap:14px}
+.sv-social[data-network=instagram][data-vertical=false] .svp-actions span:last-child {margin-left:auto}
+.sv-social[data-network=instagram] .svp-actions svg {width:22px;height:22px}
+.sv-social[data-network=instagram] .sv-social-copy { -webkit-line-clamp:2 }
+.sv-social .svp-thread {padding:0 14px 0 63px;margin-top:-12px;font-size:15px}
+.sv-social .svp-thread .svp-caption {padding:0 0 10px}
+.sv-social .svp-thread .svp-media {border:1px solid var(--sp-border);border-radius:14px}
+.sv-social .svp-thread .svp-actions {padding-inline:0}
+.sv-social[data-network=threads] .svp-actions {justify-content:flex-start;gap:17px;color:var(--sp-ink)}
+.sv-social[data-network=bluesky] .svp-photo {background:#2376b0}
+.sv-social[data-network=mastodon] .svp-photo {border-radius:7px;background:#6854a3}
+.sv-social[data-network=pinterest] {max-width:390px}
+.sv-social[data-network=pinterest] .svp-post {border-radius:18px}
+.sv-social .svp-pin {display:flex;align-items:center;padding:4px 12px;justify-content:space-between;gap:8px}
+.sv-social .svp-pin .svp-actions {gap:12px;padding-inline:0}
+.sv-social .svp-pin>span {color:white;background:#c51832;font:600 12px Inter;padding:9px 12px;border-radius:22px}
+.sv-social .svp-title {font:650 17px/1.25 Arial,sans-serif;color:inherit}
+.sv-social .svp-pin+.svp-title {margin:3px 15px 9px}
+.sv-social .svp-watch {align-items:flex-start}
+.sv-social .svp-watch+.svp-caption {margin:4px 12px 12px;background:color-mix(in srgb,var(--sp-note) 9%,transparent);padding:10px;border-radius:8px}
+.sv-social[data-vertical=true] {max-width:min(385px,42vh);--sp-link:#e1f4ff;--sp-note:#e6ecf0}
+.sv-social[data-vertical=true] .svp-post {background:#121a22;color:white;border:0;min-height:unset;aspect-ratio:9/16;border-radius:14px}
+.sv-social[data-vertical=true] .svp-media {display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;background:transparent}
+.sv-social[data-vertical=true] .svp-media>.sv-proof,.sv-social[data-vertical=true] .svp-media>img {max-height:100%;object-fit:contain;flex:none}
+.sv-social[data-vertical=true] .svp-media>.sv-proof canvas {max-height:100%}
+.sv-social[data-vertical=true] .svp-actions,.sv-social .svp-overlay,.sv-social .svp-status {position:absolute;pointer-events:none;color:white;text-shadow:0 1px 3px #121b22a0}
+.sv-social[data-vertical=true] .svp-actions {bottom:22%;right:3%;gap:17px;flex-direction:column;filter:drop-shadow(0 1px 3px #07111b85);padding:3px}
+.sv-social .svp-overlay {bottom:0;inset-inline:0;padding:42px 44px 16px 14px;max-height:65%;background:linear-gradient(transparent,#081019c7);overflow:auto;scrollbar-width:thin}
+.sv-social .svp-overlay:has(.sv-social-copy[data-expanded=true]) {pointer-events:auto}
+.sv-social .svp-overlay .svp-caption {padding:2px 0}
+.sv-social .svp-overlay button.svp-expand {pointer-events:auto}
+.sv-social .svp-overlay strong {font:700 14px/1.6 Arial,sans-serif;color:inherit}
+.sv-social .svp-status {inset:0 0 auto;padding:7px 9px;background:linear-gradient(#081019b0,transparent)}
+.sv-social .svp-status>div:first-child {height:3px;border-radius:2px;background:#f7fafacc}
+.sv-social .svp-status .svp-id {padding:8px 2px 18px}
+.sv-social .svp-status~.svp-overlay {padding-inline:14px;text-align:center}
+.sv-social .svp-status~.svp-overlay .svp-caption {text-align:center}
+.sv-social[data-compact=true] {max-width:350px}
+.sv-social[data-compact=true][data-vertical=true] {max-width:265px}
+@container post (max-width:397px) {
+ .sv-social[data-network=linkedin] .svp-actions i {display:none}
+ .sv-social .svp-thread {margin-top:0;padding-inline:11px}
+ .sv-social .svp-post :is(.svp-id,.svp-watch) {padding:10px}
+ .sv-social .svp-post .svp-caption {padding-inline:10px}
+ .sv-social .svp-thread .svp-caption,.sv-social .svp-overlay .svp-caption {padding-inline:0}
+ .sv-social .svp-actions i {font-size:12px}
+}
+@container post (max-width:270px) {
+ .sv-social .svp-post .svp-actions i {display:none}
+ .sv-social .svp-pin .svp-actions {gap:6px}
+ .sv-social .svp-pin {padding-inline:6px;flex-wrap:wrap}
+ .sv-social .svp-overlay {padding:24px 30px 10px 10px}
+ .sv-social .svp-post,.sv-social .svp-overlay strong {font-size:12px}
+ .sv-social .svp-post .svp-actions svg {width:16px;height:16px}
+}

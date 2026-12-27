@@ -1,4 +1,6 @@
 import { bookStarters } from './bookStarters.ts'
+import { DocumentCaption, DocumentPost } from './DocumentPost'
+import type { PostCaptions } from '../../postCopy'
 import { BookCoverEditor } from './BookCover.tsx'
 import { bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
@@ -10,7 +12,7 @@ import { features } from '../release'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowLeft,
+  ArrowLeft, Share2,
   Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, PanelLeft, PanelRight,
   BookOpen,
   ImageIcon,
@@ -53,7 +55,7 @@ import './writing.css'
 import './writingWorkspace.css'
 
 export type Props = { fr: boolean; workspace: string; zone: string; onMotion?: (doc:import('../../model').Project)=>void }
-type Stage = 'write' | 'design' | 'video' | 'publish' | 'preview' | 'cover'
+type Stage = 'write' | 'design' | 'video' | 'publish' | 'preview' | 'cover' | 'social'
 const endpoint = '/api/articles'
 const invalidate = 'studio:articleschanged'
 function localZone(fallback: string) {
@@ -122,6 +124,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [current, setCurrent] = useState<Article>()
   const [changed, dirty] = useState(false)
   const [stage, mode] = useState<Stage>('write')
+  // Independent text per network. Keep these drafts out of saved, shared
+  // and approved CMS content and drop them when the document changes.
+  const [network,setNetwork] = useState<keyof PostCaptions>('linkedin')
+  const [captions,setCaptions] = useState<PostCaptions>({})
+  const social = stage==='social'
   const [panel, setPanel] = useState<'properties' | 'outline' | ''>('')
   const panelButtons = useRef<HTMLDivElement>(null)
   const savedScroll = useRef(0)
@@ -154,10 +161,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const a = current
   const mutable = a?.status === 'draft' && write
   const writing = mutable && (stage==='write'||stage==='design'||stage==='cover')
-  const publishing = stage==='publish'||stage==='preview'
+  const publishing = stage==='publish'||stage==='preview'||social
   const canFilm = !!onMotion && features.video && can('projects.write')
   const trailer=useMemo(()=>stage==='video'&&a&&canFilm ? motionFromArticle(a) : undefined,[a,stage,canFilm])
-  const workflow=stage==='cover'?'design':stage==='preview'?'publish':stage
+  const workflow=stage==='cover'?'design':stage==='preview'||stage==='social'?'publish':stage
   const coverMode = writing && book && stage==='cover'
   const designed = book && !!a && (!!a.layout||a.blocks.some(b=>b.print))
   const list = rows
@@ -198,6 +205,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     stale(false)
   }
   function select(next?: Article) {
+    if(next?.id!==current?.id || !next || next.status!=='draft'){
+      setCaptions({})
+      setNetwork('linkedin')
+    }
     setPanel('')
     reset()
     dirty(false)
@@ -414,7 +425,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     if(busy||discard)return
     mode(next)
     setPanel('')
-    if(next==='publish'||next==='preview'||next==='design')showInspector(true)
+    if(next==='publish'||next==='preview'||next==='design'||next==='social')showInspector(true)
     requestAnimationFrame(()=>{
       jump()
       dialog.current?.querySelector('.ar-story')?.scrollTo(0,0)
@@ -427,7 +438,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     requestAnimationFrame(()=>{
       const node=dialog.current?.querySelector<HTMLElement>('#wr-properties '+selector)
       node?.scrollIntoView({block:'start'})
-      node?.querySelector<HTMLElement>('input:not([disabled]),select:not([disabled]),button:not([disabled])')?.focus({preventScroll:true})
+      node?.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled])')?.focus({preventScroll:true})
     })
   }
   function act(kind: Act) {
@@ -638,6 +649,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             {stage==='video'&&<Group label={t('Adaptation','Adaptation')}>
               <Command label={t('Create video','Créer une vidéo')} icon={Film} onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}/>
             </Group>}
+            {publishing&&<Group label={t('Preview','Aperçu')}>
+              <Command label={t('Document','Document')} icon={book?BookOpen:FileText} active={!social} onClick={()=>go('publish')}/>
+              <Command label={t('Social preview','Aperçu social')} icon={Share2} active={social} onClick={()=>go('social')}/>
+            </Group>}
             {publishing&&<Group label={t('Output','Sortie')}>
               {!book&&<Command label={t('Website','Site')} icon={Globe2} onClick={()=>property('.wr-site')}/>}
               {!book&&features.planner&&<Command label={t('Schedule','Programmer')} icon={Clock3} onClick={()=>property('.wr-schedule')}/>}
@@ -803,9 +818,12 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           ) : (
             <div className="ar-columns pe-work" data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel} data-tree={showTree} data-inspect={showTools} data-flow={flow}>
               <Grip side="inspector" fr={fr}/>
-              <div className="ar-story" data-preview={!writing}
+              <div className="ar-story" data-preview={social?'social':!writing}
                 onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
-                {trailer?<section className="wr-trailer">
+                {social?<DocumentPost article={a} workspace={workspace} fr={fr} network={network}
+                  text={captions[network]??a.excerpt} switchTo={setNetwork}
+                  focusCaption={()=>property('.wr-social-caption')}/>:
+                trailer?<section className="wr-trailer">
                   <h2>{t('Video storyboard','Scénario vidéo')}</h2>
                   <p>{t('Create a separate, editable video from the title, excerpts and section headings. Your original stays in the library.',
                     'Créez une vidéo modifiable à partir du titre, des extraits et des intertitres. L’original reste dans la bibliothèque.')}</p>
@@ -830,6 +848,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       <span>{t('Headline', 'Titre')}</span>
                       <textarea
                         rows={1}
+                        aria-label={t('Headline', 'Titre')}
                         value={a.title}
                         placeholder={book?t('Book title','Titre du livre'):t('Write your headline', 'Titre de votre article')}
                         maxLength={300}
@@ -840,6 +859,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       {t('Excerpt', 'Extrait')}
                       <textarea
                         rows={1}
+                        aria-label={t('Excerpt', 'Extrait')}
                         maxLength={1000}
                         value={a.excerpt}
                         onChange={(e) => edit({ excerpt: e.target.value })}
@@ -881,7 +901,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   <div ref={setInspector}/>
                 </section>}
                 {book&&writing&&<BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/>}
-                {book&&a.layout?.cover?<section className="bk-cover-card">
+                {social?<DocumentCaption key={network} network={network} fr={fr}
+                  text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable}
+                  change={text=>setCaptions(old=>({...old,[network]:text}))}/>:
+                book&&a.layout?.cover?<section className="bk-cover-card">
                   <h3>{t('Book cover','Couverture')}</h3>
                   <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
                     bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))}/>

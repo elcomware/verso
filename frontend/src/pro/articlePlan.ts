@@ -1,0 +1,200 @@
+import { expandSchedule, initialRule, wallInZone } from '../socialSchedule.ts'
+import { id } from '../model.ts'
+import { makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
+
+export type Article = {
+  id: string
+  revision: number
+  title: string
+  excerpt: string
+  slug: string
+  site: string
+  cms: 'wordpress' | 'ghost' | 'manual'
+  blocks: Block[]
+  scheduledAt: string
+  zone: string
+  status: 'draft' | 'awaiting' | 'queued' | 'confirmed' | 'cancelled'
+  updated: string
+  by?: string
+  receipt?: string
+}
+export type ArticleRow = Omit<Article, 'blocks'>
+export type Act = 'submit' | 'approve' | 'cancel' | 'reopen' | 'confirm' | 'delete'
+export const cmsNames = { wordpress: 'WordPress', ghost: 'Ghost', manual: 'Other CMS' }
+export function newArticle(zone: string): Article {
+  return {
+    id: id(),
+    revision: 0,
+    title: '',
+    excerpt: '',
+    slug: '',
+    site: '',
+    cms: 'wordpress',
+    blocks: [makeBlock('paragraph')],
+    scheduledAt: '',
+    zone,
+    status: 'draft',
+    updated: '',
+  }
+}
+export function isDue(row: ArticleRow, now: number) {
+  return row.status === 'queued' && Date.parse(row.scheduledAt) <= now
+}
+export function displayTime(a: ArticleRow, fr: boolean) {
+  if (!a.scheduledAt) return ''
+  return new Intl.DateTimeFormat(fr ? 'fr-FR' : 'en-GB', {
+    timeZone: a.zone,
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(a.scheduledAt))
+}
+export function resolveTime(wall: string, zone: string, fold: '' | 'earlier' | 'later') {
+  return expandSchedule(wall, zone, { ...initialRule, fold }, -Infinity)
+}
+export function originalTime(a: ArticleRow) {
+  if (!a.scheduledAt) return { wall: '', fold: '' as const }
+  const at = new Date(a.scheduledAt)
+  const wall = wallInZone(at, a.zone)
+  const ambiguous = resolveTime(wall, a.zone, '').error === 'fold'
+  const first = resolveTime(wall, a.zone, 'earlier').rows[0]
+  return {
+    wall,
+    fold: !ambiguous
+      ? ('' as const)
+      : first && +first.at === Math.floor(+at / 60000) * 60000
+        ? ('earlier' as const)
+        : ('later' as const),
+  }
+}
+
+function utc(ms: number) {
+  return new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z'
+}
+// Each folded iCalendar content line is at most 75 UTF-8 octets.
+function line(value: string) {
+  let length = 0,
+    out = ''
+  const encoder = new TextEncoder()
+  for (const c of value) {
+    const size = encoder.encode(c).length
+    if (length + size > 75) {
+      out += '\r\n '
+      length = 1
+    }
+    out += c
+    length += size
+  }
+  return out
+}
+export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
+  const at = Date.parse(a.scheduledAt)
+  if (a.status !== 'queued' || !Number.isFinite(at) || at <= now) throw Error('Schedule first')
+  const escape = (s: string) =>
+    s
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n?|\n/g, '\\n')
+      .replace(/([,;])/g, '\\$1')
+  const title = escape((fr ? 'Publier · ' : 'Publish · ') + a.title)
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Elcomware//Social Studio//EN',
+    'BEGIN:VEVENT',
+    'UID:' + a.id + '@social-studio.local',
+    'SEQUENCE:' + a.revision,
+    'DTSTAMP:' + utc(now),
+    'DTSTART:' + utc(at),
+    'DTEND:' + utc(at + 15 * 60000),
+    'SUMMARY:' + title,
+    'DESCRIPTION:' +
+      escape(
+        fr
+          ? 'Ouvrez le planning de Social Studio pour publier sur ' + a.site
+          : 'Open Social Studio Planner to publish on ' + a.site,
+      ),
+    'BEGIN:VALARM',
+    'TRIGGER:PT0S',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:' + title,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ]
+    .map(line)
+    .join('\r\n')
+}
+
+export function articleSite(site: string): boolean {
+  return articleURL(site) && !/[?#]/.test(site)
+}
+
+// Only carry the editable material to a different installation. Approval
+// and queue state belong to the originating workspace and never transfer.
+export function articleFile(a: Article) {
+  if (a.site && !articleSite(a.site)) throw Error('Invalid site')
+  return JSON.stringify({
+    format: 'social-studio.article.v1',
+    title: a.title,
+    excerpt: a.excerpt,
+    slug: a.slug,
+    site: a.site,
+    cms: a.cms,
+    zone: a.zone,
+    scheduledAt: a.scheduledAt,
+    blocks: a.blocks,
+  })
+}
+export function readArticleFile(source: string): Article {
+  if (new TextEncoder().encode(source).length > 1048576) throw Error()
+  const doc = JSON.parse(source)
+  const line = (v: unknown, max: number, multi = false) => {
+    if (
+      typeof v !== 'string' ||
+      Array.from(v).length > max ||
+      (multi ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/ : /[\p{Cc}]/u).test(v)
+    )
+      throw Error()
+    return v
+  }
+  if (
+    doc?.format !== 'social-studio.article.v1' ||
+    !Array.isArray(doc.blocks) ||
+    !doc.blocks.length ||
+    doc.blocks.length > 200 ||
+    !Object.hasOwn(cmsNames, doc.cms) ||
+    typeof doc.cms !== 'string'
+  )
+    throw Error()
+  const zone = line(doc.zone, 100)
+  if (!zone || zone === 'Local') throw Error()
+  new Intl.DateTimeFormat('en', { timeZone: zone })
+  const next = newArticle(zone)
+  next.cms = doc.cms
+  next.site = line(doc.site, 2048)
+  if (next.site && !articleSite(next.site)) throw Error()
+  next.title = line(doc.title, 300)
+  next.slug = line(doc.slug, 180)
+  next.excerpt = line(doc.excerpt, 1000, true)
+  next.scheduledAt = line(doc.scheduledAt, 48)
+  if (next.scheduledAt) {
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(next.scheduledAt)) throw Error()
+    const canonical = new Date(next.scheduledAt).toISOString()
+    // Date accepts rollovers such as 30 February and midnight as 24:00.
+    if (canonical.slice(0, 19) !== next.scheduledAt.slice(0, 19)) throw Error()
+    next.scheduledAt = canonical
+  }
+  next.blocks = doc.blocks.map((block: Block) => {
+    if (!articleKinds.includes(block?.kind)) throw Error()
+    const row = makeBlock(block.kind)
+    row.text = line(block.text, 16000, true)
+    if (row.kind === 'image' || row.kind === 'button') row.url = line(block.url, 2048)
+    if (row.kind === 'image') {
+      row.alt = line(block.alt, 1000)
+      row.caption = line(block.caption ?? '', 1000)
+    }
+    return row
+  })
+  if (articleIssue(next.blocks, false)) throw Error()
+  return next
+}

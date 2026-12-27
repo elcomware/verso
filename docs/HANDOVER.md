@@ -9,9 +9,35 @@ Work from a fresh checkout of **elcomware/social-studio** on **main**. The repos
 - New projects must be neutral. Preserve old Elcomware examples and their logo assets. Keep company logos and URLs out of editable designs unless chosen by the creator. Apply the separate Studio export policy below. Keep content in English and French independently editable.
 - Posting requires an explicit per-account decision for that image and copy. Never publish a real post as a verification step without the owner's express authorisation for that destination and content.
 
-## Private testing with all features enabled · 27 December 2026
+## Latest private engineering checkpoint · 27 December 2026
 
-The owner wants **all nine modules enabled throughout testing**. The reduced build was an isolated experiment. There is no decision to release a guest-only edition. Work from current private main. The Scrum totals remain 83 done, 24 in review, 19 in backlog and 9 blocked out of 135. Pro has 9 done, 1 in review and 1 blocked. Keep the distribution hold, live checkout, real publishing and public deployment disabled. AI access uses the creator's own account or local resources.
+**All nine modules remain enabled for testing.** Keep `features.json` under developer control and keep local secrets outside Git. Leave public deployment, real social and CMS posting, live payments and the distribution of new testing packages on hold. AI uses local compute or the creator's own provider access. No release version changed.
+
+The [board](scrum-audit.md) at `6eed0896` records 83 of 135 baseline stories done, 29 in review, 14 waiting and 9 blocked. UX-11 now meets its engineering criteria. UX-10 is the only remaining public edition check. M27 passed, bringing the separate checklist to 23 of 33. Acceptance of the product, commercial terms and a release remains outstanding.
+
+### Changes and evidence
+
+- `3df0022e` adds [persistent Instagram rehearsal](instagram-carousel.md) with ordered media, expiry and receipt recovery. `66932be6` adds [local disconnection](social-profiles.md) for a single host-approved identity. It holds affected pending work without disturbing other handles. Instagram stays manual. Local disconnection does not revoke a provider token.
+- `1c9a7aa3` covers keyboard and touch editing, focus return and preview. `36ac76e9` completes [owner plan controls](plan-policy.md) with clear explanations and a local alternative when media search is unavailable. Keep Free, Mini, Max and Ultimate configurable separately from the build selection.
+- `923931aa` ties [pack restoration](pack-download-implementation.md) to the exact signed version and manifest revision. Two installations with simulated Freemius events covered interrupted selections, a different account, expiry and independent refunds. Do not treat this as a real sandbox purchase.
+- `1509e3b5` adds [Debian packaging and rollback checks](linux-upgrade.md) with three bilingual campaigns. The two test packages used the same binary under different package versions and temporary test signatures. `e38888d9` adds controlled server shutdown and [SQLite recovery](restore-rehearsal.md). A private archive passed integrity and extraction checks. The verified archive and test keys were discarded.
+- `8ee51d28` maps all 15 collections and the free sample to [asset evidence](asset-review.md). `c0c50567` documents [launch holds](launch-review.md) for 11 social destinations, three CMS paths and six surfaces. The 26 January 2027 review date is proposed. No recurring task or reviewer was assigned.
+
+### Verification
+
+The full editor built with TypeScript and Vite. The entry bundle still triggers a size warning. Its feature manifest showed no disabled modules. Go module verification, server vet, server tests with the race detector, commercial server tests and pure Go desktop tests passed. All 100 frontend unit tests and all 85 default suites in `packaging/acceptance.sh` passed across batches against the full build. The [screen audit](screen-audit.md) and [video recheck](performance.md) at `c71f9878` include corrected article and motion test references. Both video profiles decoded all 900 frames. Pack checks covered 90 designs, 142 pages and 720 campaign PNGs. These results are local and do not imply live access, production performance or rights clearance.
+
+Wails 3.2.0 Android shared libraries compiled for ARMv7 and ARM64 with NDK r29. Both exported the Google install and completion callbacks. Generated Java and the account bridge compiled against Android 36 with a dummy audience. The compiler flagged 23 deprecated uses in the generated MainActivity and WailsBridge files. No APK was signed, installed or shared in this checkpoint. Google consent and Drive operations still require a real private trial. Virtual Linux used a test-only WebKit exception, never a product setting.
+
+### Resume safely
+
+1. Check current private main first. Run `python3 packaging/scrum.py --check`, `python3 packaging/launch-review.py --check` and, after a full frontend build, `node frontend/assetReview.mjs --check`. Preserve all historical evidence and the holds above.
+2. Continue the independent operator walkthrough, physical phone and desktop trials, accessibility and browser checks, native video and performance work, real upgrade testing and constrained PostgreSQL staging. Keep all trials isolated from real publishing queues.
+3. Use separate reviews for photo and brand rights, account consent, pricing, merchant eligibility and storefront receipts. Preserve guest access and local drafts. Do not activate a live endpoint to satisfy a test.
+
+## Earlier private testing with all features enabled · 27 December 2026
+
+The owner wants **all nine modules enabled throughout testing**. The reduced build was an isolated experiment. There is no decision to release a guest-only edition. Work from current private main. See the latest checkpoint above for current Scrum totals. Keep the distribution hold, live checkout, real publishing and public deployment disabled. AI access uses the creator's own account or local resources.
 
 - [Release checklist](release-features.md) — The developer controls the root [features.json](../features.json). See `32b1a3be`, `b682c277`, `d7149c16`, `6461a0a2` and `5803fd05`. Rebuild the frontend and the app together. An older reduced selection stops packaging even if the current file has re-enabled a module. Review and alpha workflows use the same server script. No workflow was dispatched. The device feature selection never confers a plan or permissions.
 - [Google and guest access](google-account.md) — Native clients and SQLite profiles are in `2bbbb111` and `b8548910`. The optional, disposable Google-only local web test is in `200e696d` and `05c4150e`. Five Google OAuth registrations and three test users are configured. The project stays in Testing with Drive API enabled. Keep the local Web client JSON outside Git. Its download on the owner's machine has not been verified. Use a separate client with the actual HTTPS callback when hosting is approved.
@@ -55,7 +81,7 @@ Continue testing the approved [media picker and AI](media-generation-design.md),
 
 ## Next phase · annual plans and the private Elcomware pack
 
-Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) before implementing. M27 is in engineering review. The old one-time offer and price comparisons are historical. The existing M24 checkout blocker and M25 device review remain open.
+Read the [owner requirements](monetization.md) and [M27–M33](pro-sprint.md) before implementing. M27 has passed engineering checks. The old one-time offer and price comparisons are historical. The existing M24 checkout blocker and M25 device review remain open.
 
 1. Read [owner settings](plan-policy.md) before modifying plan capabilities. M27 now uses the account host for the matrix, annual mappings and revision history. All 40 local browser suites, 34 frontend unit tests, server race tests, commercial tests and vet passed across the implementation checkpoints. The account suite covers a policy change and rollback at five widths. No real purchase, provider delivery or physical device was used. Prices and plan contents still require review.
 2. Continue the M28 rights and design review. M29 is in engineering review. Run the artwork and campaigns suites for the six additional compositions and all 15 campaign series (720 PNG proofs). The series use generated geometry, editable sample copy and local fonts with notices in frontend/public/fonts (Inter, DM Sans and Liberation Serif). They contain no photographs, private marks, music or customer data. Existing photographic items still need separate rights review. Keep one Social Studio product. Read [private resources](private-resources.md) before changing legacy rendering. The three private PNGs are now outside client bundles. A server grant is required to render them for older projects. An authorised account can install the six private series from Pack store. Test offline and revocation with the isolated archive fixture.
@@ -90,7 +116,7 @@ Continue physical sharing checks and the EW-100, EW-113, EW-115 and UX-11 keyboa
 
 **Distribution hold.** The owner asked to finish the entire Scrum plan before offering further test packages. Do not publish another APK, Linux ZIP, test site or release while this hold applies. The earlier [alpha.10 verification](alpha10-verification.md) is historical. Keep the package version unchanged during this source checkpoint.
 
-Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 83 passed engineering acceptance, 19 remain in the backlog, 24 require review and 9 are blocked. Keep 9 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
+Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.md) and [screen review](screen-audit.md). Of 135 baseline stories, 83 passed engineering acceptance, 14 remain in the backlog, 29 require review and 9 are blocked. Keep 10 of 11 public edition checks separate. Review status and acceptance criteria before marking any further item complete. Regenerate the workbook and report with `python3 packaging/scrum.py` and verify with `python3 packaging/scrum.py --check`.
 
 **Desktop video.** The [Linux fallback](desktop-encoder.md) needs a separately installed encoder and supports only silent, constant-rate projects. Keep performance, cross-platform installation and distribution rights in review.
 
@@ -100,7 +126,7 @@ Read the [current board](backlog.json), [follow-up checks M16–M33](pro-sprint.
 
 **Editorial gallery.** The same 24 layouts are available from New design and Templates in Canvas. A two-slide route map can be started together from New design. Selecting a layout inside a project replaces only the active page. Confirm sample figures, dates and vacancies before use. Photographic clearance is pending.
 
-**Latest editor changes.** One New design route, shared photographic and editorial collections, 13 industry packs, eight editable graphic inserts, independent photo crop edges and a directional feather tool. Video has an explicit Text command, eight film choices and separate timed tracks for English and French. The six new background treatments keep the old saved style IDs valid.
+**Latest editor changes.** One New design route, shared photographic and editorial collections, 15 industry packs, eight editable graphic inserts, independent photo crop edges and a directional feather tool. Video has an explicit Text command, eight film choices and separate timed tracks for English and French. The six new background treatments keep the old saved style IDs valid.
 
 **Remaining boundaries.** The [checklist](publishing-readiness.md) names eleven publishing routes. Only a private simulated queue was used. The store distinguishes approved operator offers from plan installations. Keep direct sales disabled until verified customer receipts, restore, refunds, rights and sales-channel review pass. Do not grant rights on a redirect. One account host is still private and project sync does not copy media files referenced by local device IDs.
 

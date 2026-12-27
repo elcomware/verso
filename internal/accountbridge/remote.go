@@ -44,30 +44,37 @@ type remote struct {
 }
 
 type result struct {
-	Workspace     projectsync.Workspace    `json:"workspace"`
-	DeviceLimit   int                      `json:"deviceLimit"`
-	DevicesUsed   int                      `json:"devicesUsed"`
-	ProjectSync   bool                     `json:"projectSync"`
-	PackIssues    map[string]string        `json:"packIssues,omitempty"`
-	Packs         map[string]time.Time     `json:"packs"`
-	AnnualMode    bool                     `json:"annualMode"`
-	Annual        map[string]plans.Listing `json:"annual"`
-	Matrix        plans.Matrix             `json:"matrix"`
-	Version       int64                    `json:"policyVersion"`
-	Owner         bool                     `json:"planOwner"`
-	Token         string                   `json:"token"`
-	AccountID     string                   `json:"accountId"`
-	Email         string                   `json:"email"`
-	CheckoutTier  plans.Tier               `json:"checkoutTier"`
-	Tier          plans.Tier               `json:"tier"`
-	Activated     bool                     `json:"activated"`
-	Sandbox       bool                     `json:"sandbox"`
-	Configured    bool                     `json:"configured"`
-	Expires       *time.Time               `json:"expiresAt"`
-	SessionExpiry time.Time                `json:"sessionExpiresAt"`
-	Checkout      string                   `json:"checkout"`
-	Sent          bool                     `json:"sent"`
-	OK            bool                     `json:"ok"`
+	GoogleEnabled   bool                     `json:"enabled,omitempty"`
+	GoogleLinked    bool                     `json:"linked,omitempty"`
+	Drive           bool                     `json:"drive,omitempty"`
+	GoogleURL       string                   `json:"url,omitempty"`
+	GoogleRequestID string                   `json:"requestId,omitempty"`
+	DriveToken      string                   `json:"accessToken,omitempty"`
+	GoogleSubject   string                   `json:"subject,omitempty"`
+	Workspace       projectsync.Workspace    `json:"workspace"`
+	DeviceLimit     int                      `json:"deviceLimit"`
+	DevicesUsed     int                      `json:"devicesUsed"`
+	ProjectSync     bool                     `json:"projectSync"`
+	PackIssues      map[string]string        `json:"packIssues,omitempty"`
+	Packs           map[string]time.Time     `json:"packs"`
+	AnnualMode      bool                     `json:"annualMode"`
+	Annual          map[string]plans.Listing `json:"annual"`
+	Matrix          plans.Matrix             `json:"matrix"`
+	Version         int64                    `json:"policyVersion"`
+	Owner           bool                     `json:"planOwner"`
+	Token           string                   `json:"token"`
+	AccountID       string                   `json:"accountId"`
+	Email           string                   `json:"email"`
+	CheckoutTier    plans.Tier               `json:"checkoutTier"`
+	Tier            plans.Tier               `json:"tier"`
+	Activated       bool                     `json:"activated"`
+	Sandbox         bool                     `json:"sandbox"`
+	Configured      bool                     `json:"configured"`
+	Expires         *time.Time               `json:"expiresAt"`
+	SessionExpiry   time.Time                `json:"sessionExpiresAt"`
+	Checkout        string                   `json:"checkout"`
+	Sent            bool                     `json:"sent"`
+	OK              bool                     `json:"ok"`
 }
 
 func (v result) valid(now time.Time) bool {

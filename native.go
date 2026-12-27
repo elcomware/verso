@@ -34,6 +34,16 @@ type Bridge struct {
 func (b *Bridge) Request(ctx context.Context, method, path, body string, headers map[string]string) (native.Reply, error) {
 	return native.Dispatch(ctx, b.api, method, path, body, headers)
 }
+
+// Open a configured Google authorisation in the mobile system browser.
+func (b *Bridge) OpenGoogle(address string) error {
+	u, err := url.Parse(address)
+	if err != nil || u.Scheme != "https" || u.Host != "accounts.google.com" || u.User != nil || u.EscapedPath() != "/o/oauth2/v2/auth" || u.Fragment != "" || u.Query().Get("state") == "" {
+		return errors.New("invalid Google address")
+	}
+	application.Mobile.OpenURL(address)
+	return nil
+}
 func (b *Bridge) Begin(name string, size int64) (bool, error) { return b.output.Begin(name, size) }
 func (b *Bridge) Append(offset int64, chunk string) error     { return b.output.Append(offset, chunk) }
 func (b *Bridge) Finish() (string, error)                     { return b.output.Finish() }

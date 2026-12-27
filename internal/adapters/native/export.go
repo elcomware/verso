@@ -31,6 +31,8 @@ var formats = map[string]string{
 	".pdf": "application/pdf", ".zip": "application/zip", ".json": "application/json",
 	".ewstudio": "application/zip", ".txt": "text/plain", ".webm": "video/webm",
 	".mp4": "video/mp4", ".srt": "application/x-subrip", ".vtt": "text/vtt", ".gif": "image/gif",
+	".mov": "video/quicktime", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
+	".aac": "audio/aac", ".ogg": "audio/ogg", ".flac": "audio/flac",
 }
 
 // The desktop encoder and chunked exports share the same picker rules.

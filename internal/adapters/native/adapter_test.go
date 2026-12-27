@@ -191,6 +191,8 @@ func TestNoImplicitOverwrite(t *testing.T) {
 func TestDismissedHandoffClearsTemporaryFileAndAllowsRetry(t *testing.T) {
 	for _, item := range []struct{ name, mime string }{
 		{"Page 1.jpg", "image/jpeg"}, {"Page 2.png", "image/png"}, {"Presentation.mp4", "video/mp4"},
+		{"Interview.mov", "video/quicktime"}, {"Voice.mp3", "audio/mpeg"}, {"Live.m4a", "audio/mp4"},
+		{"Original.wav", "audio/wav"}, {"Original.aac", "audio/aac"}, {"Original.ogg", "audio/ogg"}, {"Original.flac", "audio/flac"},
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			var path string

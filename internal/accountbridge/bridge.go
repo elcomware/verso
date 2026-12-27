@@ -29,6 +29,8 @@ type Config struct {
 }
 
 type workspace struct {
+	google       googlePending
+	transfer     driveTransfer
 	organisation *projectsync.Organisation
 	accessMu     sync.Mutex
 	draft        string
@@ -79,6 +81,7 @@ func (b *bridge) close() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.active != nil {
+		b.active.transfer.stop()
 		b.active.stop()
 		b.active = nil
 	}
@@ -124,6 +127,7 @@ func (b *bridge) switchWorkspace(s session, org *projectsync.Organisation, role 
 		if b.active.Token != s.Token {
 			b.forget(b.active.session)
 		}
+		b.active.transfer.stop()
 		b.active.stop()
 	}
 	b.active = &workspace{organisation: org, role: role, transfers: transfers, session: s, generation: rand.Text(), api: api, stop: stop}
@@ -165,6 +169,16 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 			out["organisationId"] = b.active.workspaceID()
 		}
 		if v.Workspace.ID == b.active.workspaceID() && v.AccountID == s.AccountID && v.Email == s.Email {
+			// The report holds the installation write lock. Refresh display metadata
+			// here so concurrent profile reads never observe a half-updated zone.
+			if org := v.Workspace.Organisation; b.active.organisation != nil && org != nil &&
+				org.ID == b.active.workspaceID() && org.Role == v.Workspace.Role && !org.Pending && *org != *b.active.organisation {
+				next := *org
+				b.active.organisation = &next
+				if b.active.role == org.Role && b.dir != "" {
+					_ = storeSelection(b.dir, s, org.Role, &next)
+				}
+			}
 			b.recordMembership(v.Workspace, v.ProjectSync)
 			out["workspace"] = v.Workspace
 		} else {
@@ -262,6 +276,14 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	supplied := r.Header.Get(workspaceHeader)
 	if supplied != active.generation && (!bootstrap || supplied != "") {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
+		return
+	}
+	if path == "/api/drive" || strings.HasPrefix(path, "/api/drive/") {
+		b.driveAPI(w, r)
+		return
+	}
+	if strings.HasPrefix(path, googlePrefix) {
+		b.googleAccount(w, r)
 		return
 	}
 	if path == organisationsPrefix || strings.HasPrefix(path, organisationsPrefix+"/") {

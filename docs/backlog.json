@@ -762,7 +762,7 @@
       "acceptance": "Record start time, RAM, edit latency, PNG, PDF and video timings by device. Compare against budgets and retest regressions.",
       "status": "Review",
       "evidence": "Browser measurements and a laptop retest are recorded in docs/performance.md. Start, memory, editing and drag budgets are missed on this shared host. Physical device targets and optimisation remain open. SS4 engineering, 27 Dec 2026. Chromium 158 timed 20 starts, 100 edits, dragging and verified PNG, PDF and video downloads per profile. Idle RSS and minimum drag speed missed the proposed budgets. See docs/performance.md.",
-      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback. See docs/alpha12-verification.md. Measured display-sized drag previews, delayed autosave during movement and bounded thumbnails. Idle RSS and sustained frame-rate gates remain open. See docs/alpha12-linux-verification.md. Bounded previews and incremental painting passed. The two browser layouts used 407.9 and 391.6 MB idle RSS. Drag medians reached 60 and 53.1 fps with dips below 50. See docs/sivora-verification.md."
+      "verification": "Both Chromium profiles measured 20 launches, idle memory, 100 edits, 10 drags, a PNG, a ten-page PDF and a 30-second MP4. Test exports and cue timing passed. Browser figures exclude the separate desktop fallback. See docs/alpha12-verification.md. Measured display-sized drag previews, delayed autosave during movement and bounded thumbnails. Idle RSS and sustained frame-rate gates remain open. See docs/alpha12-linux-verification.md. Sivora R3, 27 December 2026. Whole-browser RSS at 60 seconds was 407.0 and 390.8 MB. Ten visits to the same five-page project peaked at 616.3 and 580.7 MB. Drag results were 10/10 and 8/10 at 50 fps or better. See docs/performance.md."
     },
     {
       "id": "EW-042",
@@ -776,7 +776,7 @@
       "acceptance": "Test Linux AppImage or deb, Windows installer and macOS app. Check signatures, failed upgrade recovery and user data retention per target.",
       "status": "Review",
       "evidence": "On Linux x64, two test versions of the same binary passed temporary signature checks, damaged-package refusal, private dpkg unpack, upgrade, rollback and removal. Project and media retention passed. See linux-upgrade.md. Real signatures, migration from a prior release, full system installation, Windows and macOS remain outstanding.",
-      "verification": "The unsigned x86-64 owner archive extracted, verified checksums and used isolated desktop and loopback profiles. Installer and rollback approval remain open. See docs/alpha12-linux-verification.md."
+      "verification": "The unsigned x86-64 owner archive extracted, verified checksums and used isolated desktop and loopback profiles. Installer and rollback approval remain open. See docs/alpha12-linux-verification.md. Sivora R3, 27 December 2026. Distinct alpha binaries passed a temporary Debian signature check, rejection of a truncated update, unpack, rollback and simulated removal. Revision 4 in French survived both binaries. No machine-wide installation or production signing. See docs/linux-upgrade.md."
     },
     {
       "id": "EW-043",
@@ -873,7 +873,7 @@
       "acceptance": "Compare EN and FR layouts and software fallback on Chromium, Firefox and Safari. Report blocking font or export differences by browser.",
       "status": "Blocked",
       "evidence": "Firefox and Chromium rendered the English and French editor, loaded fonts and exported 1080 × 1350 PNGs in software mode. Safari remains outstanding.",
-      "verification": "3710502b. engine-rehearsal.e2e.mjs compared editor geometry, preview language, packaged fonts and four PNGs without WebGL. See engine-rehearsal.md for differences and remaining untranslated controls."
+      "verification": "3710502b. engine-rehearsal.e2e.mjs compared editor geometry, preview language, packaged fonts and four PNGs without WebGL. See engine-rehearsal.md for differences and remaining untranslated controls. Sivora R3, 27 December 2026. Software Chromium passed the EN/FR 1080 × 1350 exports. Intentionally missing Montserrat Bold prevented export. Restoring it and reloading restored output. No current Firefox or Safari parity result. See docs/sivora-engines.md."
     },
     {
       "id": "EW-050",
@@ -1208,7 +1208,8 @@
       "dependencies": "EW-022, EW-064",
       "acceptance": "Check TikTok, YouTube, Pinterest, X, Threads and WhatsApp Status files in native previews where available. Mark untested rules and record dates.",
       "status": "Backlog",
-      "evidence": "Manual export options have no dated, device-specific native preview evidence."
+      "evidence": "Manual export options have no dated, device-specific native preview evidence.",
+      "verification": "Sivora R3, 27 December 2026. 12 local interface simulations checked across 72 layouts. All 11 Planner handoffs matched the text, JPEG and description in the local queue. No external action or receiving-app checks. See docs/sivora-verification.md."
     },
     {
       "id": "EW-074",
@@ -1787,7 +1788,7 @@
       "acceptance": "Run first use, edit, preview, export and return with keyboard and touch in both languages. Check focus, narrow screens and custom window controls on each desktop.",
       "status": "Review",
       "evidence": "Browser and local host checks cover touch, keyboard, resize, projects, preview, video, export and return. Physical device acceptance and native desktop parity remain open. Native Linux GTK picker cancellation, Escape focus return, Enter to reopen and bilingual PNG export passed at 39cc6f55. English keyboard and French touch paths now cover edit, preview, return and PNG export. See screen-audit.md. SS4 engineering, 27 Dec 2026. Seven creation choices passed at 320, 360, 768, 1024, 1366 and 1440 px. Linux exercised new documents and both language exports. Trash survived browser restart, restore and same-ID client isolation.",
-      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md. Checked 433 workspace and 88 editor layouts, a two-source video edit and book interiors with front, spine and back cover export. Physical devices still need review. See docs/alpha12-linux-verification.md. Verified responsive fit, both themes, project reopen, desktop window controls, EN/FR manual publishing practice and real sample video export. See docs/sivora-verification.md."
+      "verification": "alpha7-verification.md and alpha6-verification.md See packaging/linux-journey.py and docs/native.md. See docs/alpha12-verification.md. Checked 433 workspace and 88 editor layouts, a two-source video edit and book interiors with front, spine and back cover export. Physical devices still need review. See docs/alpha12-linux-verification.md. Verified responsive fit, both themes, project reopen, desktop window controls, EN/FR manual publishing practice and real sample video export. See docs/sivora-verification.md. Sivora R3, 27 December 2026. Native Linux preview carried the saved LinkedIn caption and JPEG into Planner at 1380 × 900 and 800 × 600. English and French campaign exercises passed separately. See docs/sivora-verification.md."
     },
     {
       "id": "EW-116",

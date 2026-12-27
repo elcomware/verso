@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { captureLayers, pasteLayers, removeLayer, ungroup, type LayerClip } from './layerFolders'
+import { captureLayers, pasteLayers, removeLayer, removeGroup, lockGroup, ungroup, type LayerClip } from './layerFolders'
 import { stack } from './layers'
 import type { Page } from './model'
 import type { Scene } from './scene'
@@ -12,9 +12,11 @@ type Options = {
   change: (delta: Partial<Page>) => void
   notify: (message: string) => void
   disabled: boolean
+  single: boolean
+  fr: boolean
 }
 
-export function useLayerActions({ p, scene, selection, select, change, notify, disabled }: Options) {
+export function useLayerActions({ p, scene, selection, select, change, notify, disabled, single, fr }: Options) {
   // Local clipboard only, scoped to this mounted editor. No clipboard permissions
   // or persistent copies of users' artwork on a shared device.
   const [clipboard, store] = useState<LayerClip | null>(null)
@@ -28,7 +30,18 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   const at = layers.findIndex((l) => l.id === selection)
   const current = layers[at]
   const folder = current?.folderId
-  const lockedFolder = !!folder && layers.some((l) => l.folderId === folder && l.locked)
+  const whole = !single && folder
+  const groupLocked = (key: string) => layers.some(l => l.folderId === key && l.locked)
+  const lockedFolder = !!whole && groupLocked(whole)
+  function toggleLock(key = folder) {
+    if (!key) return
+    change({ layers: lockGroup(p, key, !groupLocked(key)) })
+  }
+  function deleteGroup(key = folder) {
+    if (!key || groupLocked(key)) return
+    change({ layers: removeGroup(p, key) })
+    if (folder === key) select()
+  }
   function editFolder(layer = current, extra?: string) {
     const target = layer?.folderId
     setFolderDialog({
@@ -39,22 +52,25 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     })
   }
   function dissolve(key = folder) {
-    if (!key) return
+    if (!key || groupLocked(key)) return
     change({ layers: ungroup(p, key) })
     setFolderDialog(null)
   }
   function reorder(delta: number) {
     if (!current || current.locked || lockedFolder) return
-    const next = layers.slice()
-    const [one] = next.splice(at, 1)
-    next.splice(Math.max(0, Math.min(at + delta, next.length)), 0, one)
+    const chosen = (l: typeof current) => whole ? l.folderId === whole : l.id === current.id
+    const block = layers.filter(chosen)
+    const next = layers.filter(l => !chosen(l))
+    const edge = layers.indexOf(delta > 0 ? block[block.length - 1] : block[0])
+    const spot = layers.slice(0, edge).filter(l => !chosen(l)).length
+    next.splice(Math.max(0, Math.min(spot + delta, next.length)), 0, ...block)
     change({ layers: next })
   }
   function copy() {
     if (!current) return
-    store(captureLayers(p, scene, current))
+    store(captureLayers(p, scene, current, single))
     increment(0)
-    notify(folder ? 'Folder copied' : 'Layer copied')
+    notify(whole ? (fr ? 'Groupe copié' : 'Group copied') : (fr ? 'Calque copié' : 'Layer copied'))
   }
   function insert(clip: LayerClip, repeat: number) {
     try {
@@ -71,10 +87,11 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     if (clipboard && insert(clipboard, repeats)) increment(repeats + 1)
   }
   function duplicate() {
-    if (current) insert(captureLayers(p, scene, current), 0)
+    if (current) insert(captureLayers(p, scene, current, single), 0)
   }
   function remove() {
     if (!current || current.locked) return
+    if (whole) return deleteGroup(whole)
     change({ layers: removeLayer(p, current) })
     select()
   }
@@ -112,6 +129,9 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     reorder,
     hasClipboard: !!clipboard,
     lockedFolder,
+    groupLocked,
+    toggleLock,
+    deleteGroup,
     folderDialog,
     editFolder,
     dissolve,

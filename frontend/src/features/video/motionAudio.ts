@@ -23,7 +23,7 @@ const generated = new WeakSet<File>()
 // another local profile, but must never inherit that profile's soundtrack.
 function trackKey(id: string, slot: Slot) {
   const scope = localNamespace()
-  const key = scope.startsWith('social-studio.account.') ? scope + ':' + id : id
+  const key = scope === 'social-studio.device' ? id : scope + ':' + id
   return slot === 'voice' ? 'voice:' + key : key
 }
 const limit = 50 * 1024 * 1024

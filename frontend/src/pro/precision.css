@@ -13,6 +13,8 @@
 .pe-root .pe-head .pe-options svg {width:15px;height:15px}
 .pe-root .pe-head .pe-mode {
   display:inline-flex;
+  align-items:center;
+  align-self:center;
   flex:none;
   padding:2px;
   gap:2px;
@@ -23,6 +25,8 @@
 .pe-root.pe-root .pe-mode button {
   display:inline-flex;
   gap:6px;
+  margin:0;
+  border:0;
   align-items:center;
   justify-content:center;
   height:28px;
@@ -144,3 +148,8 @@
   justify-content:flex-start;padding:6px 8px;min-height:38px;text-align:left;
 }
 .pe-root .pe-insert-scroll > button svg {width:17px;height:17px}
+.pe-root .pe-inspect .ss-initials {display:grid;grid-template-columns:minmax(0,1fr) 48px auto;align-items:center;gap:4px}
+.pe-root .pe-inspect .ss-initials :is(button,input[type=number]) {font:600 12px/1.3 DM,sans-serif;min-height:32px;min-width:0;
+ width:100%;border-radius:5px;padding:5px;background:var(--ef);color:inherit}
+.pe-root .pe-inspect .ss-range-tip {display:block;white-space:normal;font-size:11px;line-height:1.4;opacity:.82}
+.pe-root .pe-inspect .ss-initials button:disabled {opacity:.55}

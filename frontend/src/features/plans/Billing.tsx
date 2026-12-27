@@ -3,7 +3,7 @@ import { features } from '../release'
 import { closeOtherReviews } from '../../pro/reviewPreviews'
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
-import { studioFetch, projectSyncState, native, desktop, openCheckout, validCheckout } from '../../platform'
+import { studioFetch, localSpaceState, projectSyncState, native, desktop, openCheckout, validCheckout } from '../../platform'
 import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
 import { usePolicy } from '../../Policy'
@@ -14,6 +14,8 @@ import { PlanAdmin } from './PlanAdmin'
 export type Status = {
   googleOnly?: boolean
   localGoogle?: boolean
+  localWorkspaces?: boolean
+  localOrganisation?: import('../../workspaceAccess').Organisation
   localProfile?: { id: string; email: string }
   organisationId?: string
   workspace?: import('../../workspaceAccess').WorkspaceGrant
@@ -124,7 +126,20 @@ export function useAccess() {
   }
   const [loaded, setLoaded] = useState(false)
   const [status, set] = useState<Status>(free)
-  const [trial, setTrial] = useState<Plan>('Ultimate')
+  // Workspace changes reload the WebView. Preserve the simulator for this
+  // session only. Verified plans and production builds never use this value.
+  const previewKey = 'social-studio.preview-plan'
+  const [trial, setTrial] = useState<Plan>(() => {
+    try {
+      const value = sessionStorage.getItem(previewKey)
+      if (value && isTier(value)) return planName(value)
+    } catch {}
+    return 'Ultimate'
+  })
+  function previewTrial(name: Plan) {
+    setTrial(name)
+    try { sessionStorage.setItem(previewKey, name.toLowerCase()) } catch {}
+  }
   const [pending, wait] = useState(false)
   const [reason, explain] = useState('')
   const running = useRef(false)
@@ -182,6 +197,7 @@ export function useAccess() {
       }
       set({
         ...data,
+        ...localSpaceState(result),
         server: result.headers.get('X-Studio-Server') ?? undefined,
         editableServer: result.headers.get('X-Studio-Server-Editable') === 'true',
       })
@@ -257,7 +273,7 @@ export function useAccess() {
     return () => clearTimeout(timer)
   }, [status])
   // Only an unconfigured private preview can simulate another plan.
-  const preview = features.plans && !status.googleOnly && status.preview && !status.configured && !status.signedIn ? setTrial : undefined
+  const preview = features.plans && !status.googleOnly && status.preview && !status.configured && !status.signedIn ? previewTrial : undefined
   const current: Plan = preview
     ? trial
     : status.expiresAt && !(Date.parse(status.expiresAt) > Date.now())

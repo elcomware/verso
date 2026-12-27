@@ -1,0 +1,17 @@
+.ss-blocks section {border-top:1px solid var(--el);padding:12px 10px}
+.ss-blocks section h3 {font:600 13px/1.35 DM,sans-serif;margin:0 3px 10px;color:var(--ei);overflow-wrap:anywhere}
+.pe-root .ss-blocks section button {display:flex;align-items:center;justify-content:flex-start;gap:8px;
+ font:500 13px/1.3 Inter,sans-serif;min-width:0;min-height:36px;width:100%;text-align:left;
+ padding:6px 5px;border-radius:6px;color:var(--ei)}
+.pe-root .ss-blocks section button svg {flex:none;opacity:.75}
+.pe-root .ss-blocks section>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.pe-root .ss-blocks section>div button {background:var(--ef);justify-content:center;text-align:center;
+ overflow-wrap:anywhere;min-height:43px;padding:4px;font-size:12px}
+.pe-root .ss-blocks .ss-block-type [data-sample=headline] {font:700 16px SpaceGrotesk,sans-serif}
+.pe-root .ss-blocks .ss-block-type [data-sample=subhead] {font:700 13px Manrope,sans-serif}
+.pe-root .ss-blocks .ss-block-type [data-sample=kicker] {font:12px Mono,monospace;text-transform:uppercase}
+.pe-root .ss-blocks .ss-block-type [data-sample=serif] {font:16px PlayfairDisplay,serif}
+.pe-root .ss-blocks .ss-block-type [data-sample=signature] {font:700 20px Caveat,cursive}
+.pe-root .ss-blocks section button:hover {background:var(--el)}
+.pe-root .ss-blocks section button:focus-visible {outline:2px solid #4880ac;outline-offset:1px}
+.pe-root .ss-block-member {background:color-mix(in srgb,#25846a 8%,var(--ep))}

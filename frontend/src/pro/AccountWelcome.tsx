@@ -3,7 +3,7 @@ import { accountText } from '../accountMessages'
 import { features } from '../features/release'
 import { GoogleAccount } from '../features/google/GoogleAccount'
 import type { useAccess } from '../features/plans/Billing'
-import { desktop, desktopWindow } from '../platform'
+import { desktop, desktopWindow, localNamespace } from '../platform'
 import WindowControls from '../WindowControls'
 import { Mark } from './UI'
 import '../features/teams/organisationSwitch.css'
@@ -19,6 +19,20 @@ export function AccountWelcome({
   const { language, status } = access
   const [signingIn, setSigningIn] = useState(false)
   const [error, warn] = useState('')
+  const local = status.localWorkspaces && status.localGoogle && !status.localProfile &&
+    localNamespace() === 'social-studio.device'
+  const [naming, setNaming] = useState(false)
+  const profileKey = localNamespace() + '.profile'
+  const [savedName] = useState(() => {
+    if (local) {
+      try {
+        const value = JSON.parse(localStorage.getItem(profileKey) ?? 'null')
+        if (typeof value === 'string') return value.trim()
+      } catch {}
+    }
+    return ''
+  })
+  const [name, setName] = useState('')
   const fr = language === 'fr' || (language === 'auto' && navigator.language.startsWith('fr'))
   const t = accountText(fr)
   const temporary = !status.localGoogle && status.googleOnly
@@ -39,21 +53,56 @@ export function AccountWelcome({
       </header>
       <main className="wel-card">
         <section className="wel-form">
-          <h1>{t(signingIn ? 'signInGoogle' : 'welcome')}</h1>
-          {!signingIn && (
+          <h1>{naming ? (fr ? 'Profil local' : 'Local profile') : t(signingIn ? 'signInGoogle' : 'welcome')}</h1>
+          {!signingIn && !naming && (
             <p>
               {description}
               {features.drive && features.google && ' ' + t(temporary ? 'driveOptional' : 'driveLater')}
             </p>
           )}
-          {features.google && (
+          {features.google && !naming && (
             <GoogleAccount status={status} welcome onFlow={setSigningIn} fr={fr} save={noDraft} />
           )}
+          {local && !signingIn && (naming ? (
+            <form className="wel-local" onSubmit={(event) => {
+              event.preventDefault()
+              if (busy || !name.trim()) return
+              try {
+                localStorage.setItem(profileKey, JSON.stringify(name.trim()))
+                guest()
+              } catch {
+                warn(fr ? 'Impossible d’enregistrer le profil sur cet appareil.' : 'Could not save this profile on your device.')
+              }
+            }}>
+              <p>{fr
+                ? 'Nommez votre profil invité pour vos espaces locaux. Vous gardez vos projets sur cet appareil, sans connexion Google ni synchronisation.'
+                : 'Name your guest profile for your local workspaces. Your projects stay on this device without Google sign-in or sync.'}</p>
+              <label>{fr ? 'Nom affiché' : 'Display name'}
+                <input autoFocus required maxLength={28} value={name}
+                  onChange={(event) => setName(event.target.value)} />
+              </label>
+              <button className="sb dark" disabled={busy || !name.trim()}>
+                {fr ? 'Enregistrer et continuer' : 'Save and continue'}
+              </button>
+              <button type="button" className="sb" onClick={() => { setNaming(false); warn('') }}>
+                {fr ? 'Retour' : 'Back'}
+              </button>
+            </form>
+          ) : (
+            <button type="button" className="sb wel-local-start" disabled={busy}
+              onClick={() => savedName ? guest() : setNaming(true)}>
+              {savedName
+                ? (fr ? 'Continuer avec le profil local de ' : 'Continue with local profile · ') + savedName
+                : fr ? 'Créer un profil local' : 'Create local profile'}
+            </button>
+          ))}
           {error && <p role="alert">{error}</p>}
         </section>
-        <button type="button" className="wel-guest" disabled={busy} onClick={guest}>
-          {t('guest')}
-        </button>
+        {(!local || !savedName) && !naming && (
+          <button type="button" className="wel-guest" disabled={busy} onClick={guest}>
+            {t('guest')}
+          </button>
+        )}
       </main>
     </div>
   )

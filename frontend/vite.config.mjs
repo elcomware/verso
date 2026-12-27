@@ -32,7 +32,7 @@ export default defineConfig(({ command, mode }) => {
             for (const name of readdirSync(resolve('public', directory)))
               if (/^[\w.-]+\.(?:ttf|jpg)$/.test(name)) publicFiles.push(directory + '/' + name)
           }
-          const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css)$/.test(path))
+          const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2)$/.test(path))
           const assets = [
             '/offline/studio.html',
             ...[...new Set([...files, ...publicFiles])].sort().map((path) => '/' + path),

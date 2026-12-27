@@ -1,7 +1,7 @@
 import { industry, diagram, illustration } from './IndustryCampaigns'
 import { defaults } from '../timing'
 import { blankPage, createProject, type Format, type Locale, type Page, type Project } from '../model'
-import { neutral, mix } from '../brand'
+import { neutral, mix, type Brand } from '../brand'
 import { compose } from '../scene'
 import { tune } from '../artwork'
 import type { Layer } from '../layers'
@@ -109,12 +109,13 @@ export function campaignProject(
   locale: Locale = 'en',
   inverse = false,
   supplied?: Campaign,
+  localBrand?: Brand,
 ): Project {
   const c = supplied ?? campaigns[name]
-  const tech = name === 'Product pulse',
-    school = name === 'Campus life'
+  const tech = !localBrand && name === 'Product pulse',
+    school = !localBrand && name === 'Campus life'
   const [ink, paper, accent] = c.colors
-  const brand = {
+  const brand = localBrand ?? {
     ...neutral,
     name,
     ink,
@@ -211,6 +212,8 @@ export function campaignProject(
         face: 'Inter',
         tracking: 0,
         ...opts,
+        // Apply workspace fonts before measuring and fitting both translations.
+        ...(localBrand && { face: opts.field === 'title' ? localBrand.heading ?? localBrand.font : localBrand.font }),
       })
       caps[id] = limit
     }

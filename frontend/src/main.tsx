@@ -132,7 +132,7 @@ function Studio() {
   // the account has been identified and the server has granted editor access.
   if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
   const { accountEnabled, signedIn, localProfile, localGoogle } = access.status
-  if (welcome && !signedIn && !localProfile && ((features.teams && accountEnabled) || (features.google && localGoogle)))
+  if (welcome && !signedIn && !localProfile && !access.status.localOrganisation && ((features.teams && accountEnabled) || (features.google && localGoogle)))
     return <AccountWelcome access={access} guest={() => showWelcome(false)} />
   if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
   return <EditorStudio access={access} can={can} />
@@ -232,7 +232,8 @@ function EditorStudio({ access, can }: {
   useEffect(() => {
     if (!ready || (view !== 'canvas' && view !== 'motion')) return
     try {
-      const key = 'studio.page.' + p.id
+      const scope = localNamespace()
+      const key = (scope === 'social-studio.device' ? 'studio' : scope) + '.page.' + p.id
       if (opened.current !== p.id) {
         opened.current = p.id
         const last = localStorage.getItem(key)
@@ -576,14 +577,16 @@ function EditorStudio({ access, can }: {
             )}
             <PaintField
               name="Page colour"
-              value={
-                pg.style === 12 && !pg.picture && !pg.background
-                  ? (pg.fill ?? (pg.light ? chosen.paper : chosen.ink))
-                  : undefined
-              }
+              value={pg.style === 12 && !pg.picture && !pg.background ? pg.fill : undefined}
+              clear={() => change({fill:undefined, light:true})}
               palette={[chosen.ink, chosen.paper, chosen.accent]}
               change={(fill) => change(solidPaint(pg, fill))}
             />
+            <button className="lineBtn" type="button" onClick={() =>
+              change({...backdrop(pg), style:12, light:true, fill:undefined, picture:'', background:undefined, shade:0})
+            }>
+              {rights.fr ? 'Sans couleur · papier par défaut' : 'No colour · default paper'}
+            </button>
             {p.pages.length > 1 && pg.fill && pg.style === 12 && !pg.picture && !pg.background && (
               <button
                 className="lineBtn"
@@ -728,7 +731,7 @@ function EditorStudio({ access, can }: {
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
   const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) =>
-    !rights.enabled('tool.templates') ? plan('Template gallery · '+rights.unlock('tool.templates')) : void buildDesign(id, format, locale ?? access.status.workspace?.organisation?.locale)
+    !rights.enabled('tool.templates') ? plan('Template gallery · '+rights.unlock('tool.templates')) : void buildDesign(id, format, locale ?? access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale)
       .then(doc => openPro({ ...doc, platform }))
       .catch((e) => notify(errMsg(e)))
   const windows = desktop ? (
@@ -832,7 +835,7 @@ function EditorStudio({ access, can }: {
     signedIn: access.status.signedIn,
     projectSync: access.status.projectSync && can('projects.sync'),
     accountEmail: access.status.localProfile?.email ?? access.status.email,
-    organisationName: access.status.workspace?.organisation?.name,
+    organisationName: access.status.localOrganisation?.name ?? access.status.workspace?.organisation?.name,
     accountSettings: () => plan(),
     inVideo: view === 'motion',
     p: candidate,

@@ -40,7 +40,7 @@ function setFont(c: Ctx, item: Item, part: Emphasis, size: number) {
     ((part.bold ?? item.bold) ? '700 ' : '400 ') +
     size +
     'px ' +
-    item.face
+    (part.typeface ?? item.face)
   c.letterSpacing = item.tracking + 'px'
 }
 

@@ -162,14 +162,17 @@ export function Workspace(x: WorkProps) {
   const { p, kits, go, workspace, open, windows, notify, start, currentPlan } = x
   const plans = features.plans && !x.accountStatus.googleOnly
   const canPlan = features.planner && rights.can('jobs.read')
-  const canSwitch = features.teams && x.accountStatus.signedIn && !x.accountStatus.localGoogle
+  const canSwitch = features.teams && !!(x.accountStatus.signedIn || x.accountStatus.localWorkspaces)
+  const canCreate = canSwitch && (x.accountStatus.localWorkspaces || x.accountStatus.workspace?.role === 'owner')
+  const previewLabel = rights.fr ? 'Aperçu' : 'Preview'
+  const planLabel = x.previewPlan ? currentPlan + ' · ' + previewLabel : currentPlan
   const visible = (key: string) =>
     (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
   const view = visible(x.view) ? x.view : 'home'
   const look = useWorkspaceLook(workspace)
-  const org = x.accountStatus.workspace?.organisation
-  const [choosing, choose] = useState(false)
-  const manage = () => { D(false); choose(true) }
+  const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
+  const [choosing, choose] = useState<'' | 'list' | 'create'>('')
+  const manage = () => { D(false); choose('list') }
   const [overlay, setOverlay] = useState(overlaySidebar.matches)
   const portable = overlay && !desktop
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -180,11 +183,17 @@ export function Workspace(x: WorkProps) {
     [settingsTab, settings] = useState({ name: 'Workspace', key: 0 }),
     [starter, setStarter] = useState<{ id: number } | null>(null),
     [list, L] = useState<Summary[]>([])
+  // A local profile names the person using this installation. Only this
+  // display name and portrait follow them across their own client stores.
+  // Signed-in, linked Google and guest identities stay separate.
+  const identity = x.accountStatus.localOrganisation
+    ? workspace.replace(/\.organisation\.[0-9a-f]{32}$/, '')
+    : workspace
   const [trash, bin] = useStored<string[]>(workspace + '.trash', []),
     [stars, fav] = useStored<string[]>(workspace + '.stars', []),
-    [username, U] = useStored(workspace + '.profile', ''),
+    [username, U] = useStored(identity + '.profile', ''),
     [team, W] = useStored(workspace + '.team', '')
-  const [avatar, A] = useStored(workspace + '.avatar', '')
+  const [avatar, A] = useStored(identity + '.avatar', '')
   const [prefs, P] = useStored<Preferences>(workspace + '.preferences', {
     layout: 'grid',
     sort: 'Last edited',
@@ -194,7 +203,9 @@ export function Workspace(x: WorkProps) {
     confirm: true,
   })
   const teamName = org?.name || team.trim() || 'My studio',
-    profile = username.trim() || 'Your profile'
+    profile = username.trim() || (x.accountStatus.localWorkspaces && !x.accountStatus.localProfile
+      ? (rights.fr ? 'Profil local' : 'Local profile')
+      : (rights.fr ? 'Votre profil' : 'Your profile'))
   const initials = username
     .trim()
     .split(/ +/)
@@ -337,15 +348,15 @@ export function Workspace(x: WorkProps) {
       <div className="studio-menu">
         <button
           className="steam"
-          title={canSwitch ? teamName : 'Workspace settings'}
+          title={canSwitch ? (rights.fr ? 'Organisations et clients' : 'Organisations and clients') : 'Workspace settings'}
           aria-label={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace settings · ' + teamName}
           onClick={canSwitch ? manage : () => visit('settings')}
         >
           <b>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || teamName)[0].toUpperCase()}</b>
           <span>
             <strong>{look.wordmark || teamName}</strong>
-            <small>{look.wordmark ? teamName : org ? 'Organisation' :
-              canSwitch ? (rights.fr ? 'Personnel' : 'Personal') : 'Workspace'}</small>
+            <small>{look.wordmark ? teamName : canSwitch
+              ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : 'Workspace'}</small>
           </span>
           {canSwitch ? <ChevronsUpDown size={16} /> : <Settings2 size={16} />}
         </button>
@@ -378,7 +389,7 @@ export function Workspace(x: WorkProps) {
         <b>{picture}</b>
         <span>
           <strong>{profile}</strong>
-          <small>{plans ? currentPlan + (x.previewPlan ? ' preview' : ' plan') : rights.fr ? 'Compte' : 'Account'}</small>
+          <small>{plans ? planLabel : rights.fr ? 'Compte' : 'Account'}</small>
         </span>
         <ChevronRight size={16} />
       </button>
@@ -402,7 +413,8 @@ export function Workspace(x: WorkProps) {
       ) : (
         <>
           <i />
-          <button onClick={() => visit('home')} className="ws-crumb">
+          <button onClick={canSwitch ? manage : () => visit('home')} className="ws-crumb"
+            title={canSwitch ? (rights.fr ? 'Changer d’espace' : 'Switch workspace') : teamName}>
             {teamName}
           </button>
           <ChevronRight size={14} />
@@ -410,7 +422,7 @@ export function Workspace(x: WorkProps) {
           {view === 'brand' && (
             <>
               <ChevronRight size={14} />
-              <b>{kits.data.brand?.name || 'Maison Ora'}</b>
+              <b>{kits.data.brand?.name || teamName}</b>
             </>
           )}
         </>
@@ -432,8 +444,10 @@ export function Workspace(x: WorkProps) {
           {rights.fr ? 'Compte' : 'Account'}
         </button>
       )}
-      {plans && <button className="show-plans" type="button" onClick={x.account} aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
-        {!portable && <Layers2 aria-hidden size={15} />} {rights.fr ? 'Offres' : 'Plans'}
+      {plans && <button className="show-plans" type="button" onClick={x.account}
+        title={planLabel} aria-describedby="active-plan" aria-label={rights.fr ? 'Voir les offres' : 'View plans'}>
+        {!portable && <Layers2 aria-hidden size={15} />}
+        <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
       {!portable && articles && <div className="ag-head">{articles}</div>}
       {!portable && canPlan && (
@@ -449,6 +463,8 @@ export function Workspace(x: WorkProps) {
     ...x,
     projects,
     workspaceName: teamName,
+    switchWorkspace: canSwitch ? manage : undefined,
+    addWorkspace: canCreate ? () => choose('create') : undefined,
     newBlank,
     showSamples: prefs.samples,
     username: username.trim(),
@@ -460,7 +476,9 @@ export function Workspace(x: WorkProps) {
       {sidebar}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
         {header}
-        {canSwitch && choosing && <OrganisationSwitcher status={x.accountStatus} save={x.save} fr={rights.fr} close={() => choose(false)} />}
+        {canSwitch && choosing && <OrganisationSwitcher status={x.accountStatus} save={x.save} fr={rights.fr}
+          create={choosing === 'create'} close={() => choose('')}
+          brand={() => { choose(''); visit('brand') }} />}
         <div className={'ss-body ss-' + view + (galleryOpen ? ' ss-templates' : '') + (creating ? ' ss-creating' : '')}>
           <input
             type="file"
@@ -478,7 +496,7 @@ export function Workspace(x: WorkProps) {
               <div className="new-title">
                 <h1>New design</h1>
                 <button className="sb dark" onClick={view === 'videos' ? () => x.newVideo({
-                  ...createProject(), name: 'Untitled video', format: 'story', platform: 'Other',
+                  ...createProject(), locale: org?.locale ?? 'en', name: 'Untitled video', format: 'story', platform: 'Other',
                   pages: [blankPage(kits.data.brand ?? undefined)],
                 }) : newBlank}>
                   <Plus />{view === 'videos' ? 'Blank video' : 'Blank design'}
@@ -590,7 +608,7 @@ export function Workspace(x: WorkProps) {
                 'Online photos · Choose Free images under Resources. Select your sources before you search.',
                 'Offline photos and uploads · Open Media library, then On device.',
                 plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
-                'Workspace name and storage · Select the workspace name above Home.',
+                canSwitch ? 'Organisations and clients · Choose Switch workspace above Home.' : 'Workspace name and storage · Select the workspace name above Home.',
                 features.video ? 'New design · Choose a template, carousel, infographic, diagram or video.' : 'New design · Choose a template, carousel, infographic or diagram.',
                 'Page templates · In Canvas, choose Templates to replace only the current page.',
                 'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
@@ -1276,7 +1294,7 @@ function Settings({
   }
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
-  const workspaceName = status.workspace?.organisation?.name || team.trim() || 'My studio'
+  const workspaceName = status.localOrganisation?.name || status.workspace?.organisation?.name || team.trim() || 'My studio'
   const workspace = (
     <>
       <h2>Workspace name</h2>
@@ -1287,8 +1305,8 @@ function Settings({
           <small>Projects, media and brand kits</small>
         </span>
         <div className="ws-identity-actions">
-          {hosting && status.signedIn && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations' : 'Organisations'}</button>}
-          {!status.organisationId && <button className="sb" onClick={() => edit(false)}>
+          {features.teams && (status.localWorkspaces || status.signedIn) && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations et clients' : 'Organisations & clients'}</button>}
+          {!status.localOrganisation && !status.organisationId && <button className="sb" onClick={() => edit(false)}>
             <Pencil size={16} />
             Rename workspace
           </button>}
@@ -1361,9 +1379,9 @@ function Settings({
               </button>,
             )}
             {row(
-              'Colours, fonts and logos',
+              fr ? 'Couleurs, polices et logos' : 'Colours, fonts and logos',
               <button className="sb" onClick={() => x.go('brand')}>
-                <SwatchBook /> Brand kits
+                <SwatchBook /> {fr ? 'Kits de marque' : 'Brand kits'}
               </button>,
             )}
           </div>
@@ -1417,6 +1435,13 @@ function Settings({
                 </button>
               </div>
               <hr />
+              {status.localWorkspaces && !status.localProfile && (
+                <p className="ws-local-identity">
+                  {fr
+                    ? 'Votre nom et votre photo vous suivent dans vos espaces locaux. Vous pouvez travailler hors ligne, sans compte Google ni synchronisation.'
+                    : 'Your name and photo follow you across your local workspaces. You can work offline without Google sign-in or sync.'}
+                </p>
+              )}
               {hostedSettings && <h2>{account('signInTitle')}</h2>}
               {hostedSettings && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
                 {!status.accountEnabled

@@ -96,7 +96,7 @@
   border-radius:6px;
 }
 [data-host=desktop] .pe-root .pe-head button[title='Projects'],
-[data-host=desktop] .pe-root .pe-head button[title='Back to canvas'] {
+[data-host=desktop] .pe-root .pe-head > button[title='Back to canvas'] {
   background:transparent;
   border:0;
 }

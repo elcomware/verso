@@ -1,29 +1,71 @@
+import { inFolder, maxDepth, pathOf, withPath } from './folderTree.ts'
 import { content, stack, type Layer } from './layers.ts'
 import { id, type Page } from './model.ts'
 import type { Item, Scene } from './scene.ts'
+import type { LayerGroup } from './layerGroupGeometry.ts'
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v))
-const detach = ({ folderId, folderName, ...layer }: Layer): Layer => layer
+const detach = (l: Layer) => withPath(l, [])
 
-// Grouping is metadata. Preserve the exact paint order, even for non-adjacent layers.
+// Keep compatibility with saved folderId/folderName project data.
+export function groupInsert(added: Layer[], name: string, destination?: Layer) {
+  if (!added.length) return added
+  const folderId = destination?.folderId || id()
+  const folderName = (destination?.folderName || name.trim() || 'Group').slice(0, 60).replace(/[\uD800-\uDBFF]$/, '')
+  const path = destination?.folderId ? pathOf(destination) : [{ id: folderId, name: folderName }]
+  return added.map(l => withPath(l, path))
+}
+
+export function removeGroup(page: Page, key: string): Layer[] {
+  const layers = stack(page)
+  if (!key || layers.some(l => inFolder(l, key) && l.locked)) return layers
+  const rest = layers.filter(l => !inFolder(l, key))
+  // stack() interprets an empty array as a request for the default template.
+  return rest.length ? rest : [{ id: 'brand', kind: 'brand', hidden: true, name: 'Logo' }]
+}
+
+export function lockGroup(page: Page, key: string, locked: boolean) {
+  return stack(page).map(l => inFolder(l, key) ? { ...l, locked } : l)
+}
+
+// Group complete siblings without changing the paint order. Removing a child
+// from a group promotes the whole child branch, including any grandchildren.
 export function setFolder(page: Page, members: string[], name: string, folder = id()): Layer[] {
   const selected = new Set(members)
   const layers = stack(page)
   const title = name.trim()
-  if (!title || title.length > 60) throw Error('Enter a folder name of up to 60 characters.')
-  if (selected.size < 2 || layers.filter((l) => selected.has(l.id)).length !== selected.size)
+  if (!title || title.length > 60) throw Error('Enter a group name of up to 60 characters.')
+  const current = layers.filter(l => inFolder(l, folder))
+  const minimum = current.length === 1 ? 1 : 2
+  if (selected.size < minimum || layers.filter(l => selected.has(l.id)).length !== selected.size)
     throw Error('Select at least two layers.')
-  return layers.map((l) => {
-    if (selected.has(l.id)) {
-      if (l.folderId && l.folderId !== folder) throw Error('Ungroup the other folder first.')
-      return { ...l, folderId: folder, folderName: title }
+  const depth = current.length ? pathOf(current[0]).findIndex(f => f.id === folder) : 0
+  const parent = depth ? pathOf(current[0])[depth - 1].id : ''
+  const children = new Map<string, boolean>()
+  return layers.map(l => {
+    const path = pathOf(l)
+    const was = path[depth]?.id === folder
+    const include = selected.has(l.id)
+    if (parent && path[depth - 1]?.id !== parent) {
+      if (include) throw Error('Choose layers from this parent group.')
+      return l
     }
-    return l.folderId === folder ? detach(l) : l
+    const child = path[depth + Number(was)]
+    if (child) {
+      if (children.has(child.id) && children.get(child.id) !== include)
+        throw Error('Select an entire group or ungroup it first.')
+      children.set(child.id, include)
+    }
+    if (!include && !was) return l
+    path.splice(depth, Number(was), ...(include ? [{ id: folder, name: title }] : []))
+    if (path.length > maxDepth) throw Error('You can nest groups up to eight levels deep.')
+    return withPath(l, path)
   })
 }
 
 export function ungroup(page: Page, folder: string) {
-  return stack(page).map((l) => (l.folderId === folder ? detach(l) : l))
+  return stack(page).map(l => inFolder(l, folder)
+    ? withPath(l, pathOf(l).filter(f => f.id !== folder)) : l)
 }
 
 export function removeLayer(page: Page, target: Layer): Layer[] {
@@ -34,14 +76,12 @@ export function removeLayer(page: Page, target: Layer): Layer[] {
     return l.field || l.id === 'brand' ? [{ ...detach(l), hidden: true }] : []
   })
   if (!layers.length) return [{ id: 'brand', kind: 'brand', hidden: true, name: 'Logo' }]
-  if (!target.folderId || layers.filter((l) => l.folderId === target.folderId).length > 1) return layers
-  return layers.map((l) => (l.folderId === target.folderId ? detach(l) : l))
+  if (!target.folderId || layers.filter(l => inFolder(l, target.folderId!)).length > 1) return layers
+  return ungroup({ ...page, layers }, target.folderId)
 }
 
-function members(scene: Scene, layer: Layer) {
-  return scene.items.filter(({ l }) =>
-    layer.folderId ? l.folderId === layer.folderId : l.id === layer.id,
-  )
+function members(scene: Scene, layer: Layer, key = pathOf(layer)[0]?.id) {
+  return scene.items.filter(({ l }) => key ? inFolder(l, key) : l.id === layer.id)
 }
 
 function limits(items: Item[], scene: Scene) {
@@ -64,19 +104,30 @@ function translate(it: Item, scene: Scene, dx: number, dy: number): Layer {
   if (Math.abs(dx) >= 1e-10) {
     const auto = l.kind === 'text' && l.x !== undefined && l.w === undefined
     const fraction = !auto || it.align === 'left' ? 0 : it.align === 'right' ? 1 : 0.5
-    next.x = clamp((x + fraction * w) / scene.w + dx)
+    const value = (x + fraction * w) / scene.w + dx
+    next.x = value < 1e-10 ? 0 : clamp(value)
     // An implicit template width depends on x. Preserve the old frame on moving.
     if (!auto && l.w === undefined) next.w = clamp(w / scene.w, 0.01)
   }
-  if (Math.abs(dy) >= 1e-10) next.y = clamp(y / scene.h + dy)
+  if (Math.abs(dy) >= 1e-10) {
+    const value = y / scene.h + dy
+    next.y = value < 1e-10 ? 0 : clamp(value)
+  }
   return next
 }
 
-export function moveFolder(page: Page, scene: Scene, origin: Item, patch: Pick<Layer, 'x' | 'y'>) {
-  const items = members(scene, origin.l)
+export function moveFolder(page: Page, scene: Scene, origin: Item, patch: Pick<Layer, 'x' | 'y'>, onlyMember = false, frame?: LayerGroup) {
+  const items = members(scene, origin.l, onlyMember ? '' : frame?.layer.folderId)
   const anchor = items.find((it) => it.l.id === origin.l.id)
   if (!anchor || items.some((it) => it.l.locked)) return { layers: stack(page) }
-  const { minX, minY, maxX, maxY } = limits(items, scene)
+  const bounds = limits(items, scene)
+  if (frame) {
+    bounds.minX = Math.max(bounds.minX, Math.min(0, -frame.x / scene.w))
+    bounds.minY = Math.max(bounds.minY, Math.min(0, -frame.y / scene.h))
+    bounds.maxX = Math.min(bounds.maxX, Math.max(0, 1 - (frame.x + frame.w) / scene.w))
+    bounds.maxY = Math.min(bounds.maxY, Math.max(0, 1 - (frame.y + frame.h) / scene.h))
+  }
+  const { minX, minY, maxX, maxY } = bounds
   const dx = clamp((patch.x ?? anchor.x / scene.w) - anchor.x / scene.w, minX, maxX)
   const dy = clamp((patch.y ?? anchor.y / scene.h) - anchor.y / scene.h, minY, maxY)
   if (Math.abs(dx) < 1e-10 && Math.abs(dy) < 1e-10) return { layers: stack(page) }
@@ -143,12 +194,13 @@ export type LayerClip = {
   limits: ReturnType<typeof limits>
 }
 
-export function captureLayers(page: Page, scene: Scene, target: Layer): LayerClip {
-  const items = members(scene, target)
+export function captureLayers(page: Page, scene: Scene, target: Layer, onlyMember = false, key = pathOf(target)[0]?.id): LayerClip {
+  const items = members(scene, target, onlyMember ? '' : key)
+  const start = Math.max(0, pathOf(target).findIndex(f => f.id === key))
   const layers = items.map((it) => {
     const { l } = it
     const copy: Layer = {
-      ...l,
+      ...(onlyMember ? detach(l) : withPath(l, pathOf(l).slice(start))),
       field: undefined,
       locked: false,
       x: clamp(it.x / scene.w),
@@ -207,19 +259,22 @@ export function pasteLayers(page: Page, clip: LayerClip, repeat = 0) {
   const { minX, maxX, minY, maxY } = clip.limits
   const dx = clamp(offset <= maxX || maxX >= -minX ? offset : -offset, minX, maxX)
   const dy = clamp(offset <= maxY || maxY >= -minY ? offset : -offset, minY, maxY)
-  const folder = id()
-  const names = new Set(stack(page).map((l) => l.name))
-  const folderName = nextName(
-    clip.layers[0].folderName || 'Folder',
-    new Set(stack(page).map((l) => l.folderName)),
-  )
-  const copies = clip.layers.map((l) => ({
-    ...l,
-    id: id(),
-    name: nextName(l.name || l.kind, names),
-    x: clamp((l.x ?? 0) + dx),
-    y: clamp((l.y ?? 0) + dy),
-    ...(l.folderId ? { folderId: folder, folderName } : {}),
-  }))
+  const folders = new Map<string, string>()
+  const names = new Set(stack(page).map(l => l.name))
+  const root = pathOf(clip.layers[0])[0]
+  const folderName = root && nextName(root.name, new Set(stack(page).flatMap(l => pathOf(l).map(f => f.name))))
+  const copies = clip.layers.map(l => {
+    const path = pathOf(l).map((f, i) => {
+      if (!folders.has(f.id)) folders.set(f.id, id())
+      return { id: folders.get(f.id)!, name: i === 0 ? folderName! : f.name }
+    })
+    return withPath({
+      ...l,
+      id: id(),
+      name: nextName(l.name || l.kind, names),
+      x: clamp((l.x ?? 0) + dx),
+      y: clamp((l.y ?? 0) + dy),
+    }, path)
+  })
   return { layers: [...stack(page), ...copies], selection: copies[clip.focus].id }
 }

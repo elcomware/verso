@@ -141,3 +141,75 @@
     font-size: 12px;
   }
 }
+
+.layer-surface .group-frame {
+  outline-style: solid;
+  outline-color: #316ddc;
+}
+.pe-root .hit.picked.folder-peer { outline-offset: 0; }
+.pe-root.pe-root .pe-folder-heading > summary {
+  gap: 1px;
+  padding-left: 0;
+}
+.pe-root.pe-root .pe-folder-heading > summary .pe-group-pick {
+  flex: 1;
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 0 4px;
+  gap: 5px;
+  text-align: left;
+}
+.pe-root.pe-root .pe-folder-heading > summary .pe-btn { width: 31px; padding: 0; }
+.pe-root.pe-root .pe-folder-heading > summary:has([aria-pressed=true]) {
+  background: var(--ef);
+  border-radius: 6px;
+}
+.pe-root .pe-group-inspector .pe-heading b,
+.pe-root .pe-group-members span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pe-root.pe-root .pe-group-inspector .pe-row { gap: 4px; }
+.pe-root.pe-root .pe-group-inspector .pe-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pe-root.pe-root .pe-group-tools .pe-pair > .pe-row { justify-content: flex-end; }
+.pe-root.pe-root .pe-group-inspector .pe-group-layouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 5px;
+}
+.pe-root.pe-root .pe-group-inspector .pe-group-layouts button {
+  background: var(--ef);
+  flex-direction: column;
+  height: 55px;
+  gap: 5px;
+  font-size: 12px;
+  padding: 0 3px;
+}
+.pe-root.pe-root .pe-group-inspector .pe-group-layouts button:hover:enabled {
+  background: var(--ei);
+  color: var(--ep);
+}
+.pe-root .pe-group-inspector [role=alert] { color: #bd461e; }
+.pe-root .pe-group-members { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pe-root.pe-root .pe-group-members button {
+  justify-content: space-between;
+  padding: 8px;
+  text-align: left;
+  font-size: 13px;
+  min-height: 36px;
+}
+.pe-root.pe-root .pe-inspect button.pe-return-group {
+  height: auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  overflow-wrap: anywhere;
+  background: var(--ef);
+}
+@media (max-width: 1100px) {
+  .pe-root.pe-root .pe-folder-heading > summary .pe-btn { width: 38px; height: 42px; }
+}

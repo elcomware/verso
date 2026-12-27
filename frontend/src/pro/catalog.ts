@@ -1,3 +1,4 @@
+import { patterns, patternDesign } from './PatternDesigns'
 import {blankPage,createProject,type Format,type Locale,type Page,type Project} from '../model'
 import type {Layer} from '../layers'
 import {neutral} from '../brand'
@@ -213,6 +214,8 @@ async function spread(page: Page, entry: Spread, index: number, total: number, f
   return page
 }
 export async function buildDesign(id:string,format:Format=id==='film'||id==='running'?'story':'portrait',locale:Locale='en'):Promise<Project>{
+ const brief=patterns.find(v=>v.id===id)
+ if(brief)return patternDesign(brief,format,locale)
  const item=gallery.find(v=>v[0]===id)??gallery[0],film=id==='film'
  const parts=id==='coast'?covers:film?['hero','veil','arch']:Array.from({length:item[3]},()=>id)
  const pages=await Promise.all(parts.map(async(k,index)=>{

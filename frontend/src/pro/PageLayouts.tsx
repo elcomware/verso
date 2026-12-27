@@ -1,3 +1,4 @@
+import { patterns, patternDesign } from './PatternDesigns'
 import { useState } from 'react'
 import { ChevronLeft, FilePlus2, Search } from 'lucide-react'
 import { EditorialLayouts } from './EditorialLayouts'
@@ -25,6 +26,7 @@ export function PageLayouts({ format, locale, page, starters, useLayout, apply }
   const [failed, error] = useState(false)
   const [album, choose] = useState<{ name: string; pages: Page[] }>()
   const matches = (...labels: string[]) => labels.join(' ').toLowerCase().includes(term.trim().toLowerCase())
+  const designs = patterns.filter(b => matches(b.name,'patterns editable backgrounds motifs sans photo'))
   const results = gallery.filter(([, name, category]) => matches(name, category))
   const options = starters.map((item, i) => ({ ...item, i })).filter((s) => matches(s.name, s.category))
   async function view(id: string, name: string) {
@@ -83,9 +85,18 @@ export function PageLayouts({ format, locale, page, starters, useLayout, apply }
           )}
           {waiting && <p role="status">Preparing pages…</p>}
           {failed && <p role="alert">These previews could not load. Try again.</p>}
-          {!options.length && !results.length && !editorialMatches(term).length && (
+          {!designs.length && !options.length && !results.length && !editorialMatches(term).length && (
             <p role="status">No templates found. Try another name or category.</p>
           )}
+          {designs.length>0 && <details open={!!term} className="pattern-drawer">
+            <summary>{locale==='fr'?'Motifs modifiables':'Editable patterns'} · {designs.length}</summary>
+            <div className="gallery">{designs.map(brief=>{
+              const page=patternDesign(brief,format,locale).pages[0]
+              return <button key={brief.id} className="tile" onClick={()=>apply(page)}>
+                <Preview p={page} format={format} lang={locale}/><span>{brief.name}</span>
+              </button>
+            })}</div>
+          </details>}
           {results.length > 0 && (
             <div className="eyebrow">
               Collections <span>{results.length}</span>

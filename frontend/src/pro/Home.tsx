@@ -1,8 +1,13 @@
+import { patterns,patternDesign } from './PatternDesigns'
+import { usePolicy } from '../Policy'
 import { features } from '../features/release'
 import { useState, useEffect } from 'react'
 import { copyDoc, customSizes, lockedCount, photoLocked, withStockPhoto } from './personalTemplate'
 import {
   ArrowRight,
+  Building2,
+  ChevronDown,
+  SwatchBook,
   ArrowUpRight,
   Bookmark,
   Check,
@@ -50,6 +55,8 @@ type Props = {
   importFile: () => void
   workspace: string
   workspaceName: string
+  switchWorkspace?: () => void
+  addWorkspace?: () => void
   showSamples: boolean
   username: string
   stockSearch: () => void
@@ -189,11 +196,14 @@ export function Home({
   importFile,
   workspace,
   workspaceName,
+  switchWorkspace,
+  addWorkspace,
   username,
   notify,
   stockSearch,
   showSamples,
 }: Props) {
+  const { fr } = usePolicy()
   const [queue, Q] = useState<QueueItem[] | null>(null)
   const [offline, O] = useState(false)
   const [action, A] = useState('')
@@ -299,6 +309,24 @@ export function Home({
           New design
         </button>
       </div>
+      {switchWorkspace && (
+        <div className="ws-client-bar">
+          <button className="ws-current-client" type="button" onClick={switchWorkspace} title={workspaceName}>
+            <Building2 />
+            <span>
+              <small>{fr ? 'Organisations et clients' : 'Organisations & clients'}</small>
+              <strong>{workspaceName}</strong>
+            </span>
+            <ChevronDown />
+          </button>
+          {addWorkspace && <button type="button" onClick={addWorkspace}>
+            <Plus /> {fr ? 'Ajouter un client' : 'Add client'}
+          </button>}
+          <button type="button" onClick={() => go('brand')}>
+            <SwatchBook /> {fr ? 'Kit de marque' : 'Brand kit'}
+          </button>
+        </div>
+      )}
       <div className="sh-quick" role="group" aria-label="Start creating">
         <button onClick={() => go('quick')}>
           <GalleryHorizontalEnd />
@@ -533,8 +561,12 @@ const library: Card[] = gallery.filter(([, , category]) => features.video || cat
   count,
   kind: ['film', 'running'].includes(id) ? 'Video' : count > 1 ? 'Carousel' : 'Image',
 }))
+const patterned:Card[]=patterns.map(({id,name})=>({id,name,category:'Patterns',count:1,kind:'Image'}))
+library.splice(1,0,patterned[0])
+library.splice(4,0,patterned[1])
+library.push(...patterned.slice(2))
 const available = [...new Set(library.map((c) => c.category))]
-const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial']
+const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial', 'Patterns']
 export function Templates({ projects = [], open, start, workspace, notify }: Props) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
@@ -563,7 +595,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
   const editorialOnly = tab === 3 && !only
   const source = editorialOnly ? [] : only
     ? [...library, ...master].filter((c) => saved.includes(c.id))
-    : tab === 1
+    : tab === 4 ? patterned : tab === 1
       ? master
       : tab === 2
         ? library.filter(includesBrand)
@@ -581,7 +613,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
         ' ' +
         c.id +
         ' ' +
-        (gallery.find((n) => n[0] === c.id)?.[4] || '')
+        (gallery.find((n) => n[0] === c.id)?.[4] || (c.category==='Patterns'?'editable graphic backgrounds no photo illustration pattern motif':'') )
       )
         .toLowerCase()
         .includes(term.trim().toLowerCase()),
@@ -721,7 +753,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
   const proof = () =>
     active ? (
       <Preview p={active} lang={locale} format={format} scale={modal === 'Preview' ? 1 : 0.58} />
-    ) : current && !current.custom ? (
+    ) : current && !current.custom && current.category!=='Patterns' ? (
       <Art id={current.id} />
     ) : (
       <Image />
@@ -803,7 +835,9 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
                   }}
                 >
                   <div className="sh-cover">
-                    {c.custom ? (
+                    {c.category === 'Patterns' ? (
+                      <Preview p={patternDesign(patterns.find(v=>v.id===c.id)!, 'portrait',locale).pages[0]} format="portrait" lang={locale} scale={0.24} />
+                    ) : c.custom ? (
                       docs[c.id] ? (
                         <Preview
                           p={docs[c.id].pages[0]}
@@ -941,7 +975,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
                 >
                   {doc?.pages[n] ? (
                     <Preview p={doc.pages[n]} format={format} lang={locale} scale={0.13} />
-                  ) : (
+                  ) : current.category==='Patterns' ? null : (
                     <Art id={current.id === 'coast' ? covers[n] : current.id} />
                   )}
                 </button>

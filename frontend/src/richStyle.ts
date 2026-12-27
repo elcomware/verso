@@ -1,9 +1,11 @@
+import { validFace, type Face } from './fonts/faces.ts'
 import type { CSSProperties } from 'react'
 
 // Offsets follow DOM selection and textarea conventions (UTF-16). A percentage
 // scales the surrounding font, so changing the typeface or output format
 // preserves the hierarchy of a paragraph. Links apply to article runs only.
 export type RichStyle = {
+  typeface?: Face
   bold?: boolean
   italic?: boolean
   underline?: boolean
@@ -19,6 +21,7 @@ export type LetterCase = 'upper' | 'lower' | 'title'
 export function validRichStyle(style: RichStyle) {
   const colour = (v?: string) => v === undefined || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v))
   return !!style && typeof style === 'object' && !Array.isArray(style) &&
+    (style.typeface === undefined || validFace(style.typeface)) &&
     colour(style.ink) && colour(style.highlight) &&
     [style.bold, style.italic, style.underline, style.strike].every(v => v === undefined || typeof v === 'boolean') &&
     (style.scale === undefined || (Number.isInteger(style.scale) && style.scale >= 50 && style.scale <= 300)) &&
@@ -31,6 +34,7 @@ export function richCSS(style: RichStyle): CSSProperties {
     ...(style.bold !== undefined && { fontWeight: style.bold ? 700 : 400 }),
     ...(style.italic !== undefined && { fontStyle: style.italic ? 'italic' : 'normal' }),
     ...(decoration && { textDecoration: decoration }),
+    ...(style.typeface && validFace(style.typeface) && { fontFamily: style.typeface }),
     ...(style.ink && { color: style.ink }),
     ...(style.highlight && { backgroundColor: style.highlight }),
     ...(style.script && { verticalAlign: style.script }),
@@ -38,7 +42,7 @@ export function richCSS(style: RichStyle): CSSProperties {
   }
 }
 
-const keys = ['bold', 'italic', 'underline', 'ink', 'highlight', 'strike', 'script', 'scale', 'href'] as const
+const keys = ['typeface', 'bold', 'italic', 'underline', 'ink', 'highlight', 'strike', 'script', 'scale', 'href'] as const
 const empty = {}
 function expand(n: number, runs: RichRun[]) {
   const data: Attributes[] = new Array(n).fill(empty)

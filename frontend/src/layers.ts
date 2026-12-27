@@ -1,3 +1,5 @@
+import { validPath, type Folder, type FolderIndex } from './folderTree.ts'
+import { validFace, type Face } from './fonts/faces.ts'
 import type { Page, Locale } from './model.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, validRichStyle, type LetterCase, type RichStyle } from './richStyle.ts'
 export type Field = 'label' | 'title' | 'body' | 'footer'
@@ -14,6 +16,7 @@ export type Layer = Emphasis & {
   name?: string
   folderId?: string
   folderName?: string
+  ancestors?: Folder[]
   textBackground?: string
   photoShade?: boolean
   field?: Field
@@ -37,7 +40,7 @@ export type Layer = Emphasis & {
   opacity?: number
   hidden?: boolean
   locked?: boolean
-  face?: 'CormorantGaramond' | 'DM' | 'Display' | 'Narrow' | 'Montserrat' | 'Inter' | 'LiberationSerif'
+  face?: Face
   size?: number
   align?: 'left' | 'center' | 'right'
   tracking?: number
@@ -66,6 +69,7 @@ export function update(p: Page, l: Layer, patch: Partial<Layer>) {
 export function inkAt(l: Layer, locale: Locale, index: number): Emphasis {
   const r = l.runs?.[locale]?.find((v) => index >= v.from && index < v.to)
   return {
+    typeface: r?.typeface,
     bold: r?.bold ?? l.bold,
     italic: r?.italic ?? l.italic,
     underline: r?.underline ?? l.underline,
@@ -136,7 +140,7 @@ export function validTextRuns(runs: Span[], text: string): boolean {
 export function validLayers(p: Page) {
   if (p.layers === undefined) return true
   if (!Array.isArray(p.layers) || !p.layers.length || p.layers.length > 64) return false
-  const folders = new Map<string, string>()
+  const folders: FolderIndex = new Map()
   const ids = new Set<string>(),
     seen = new Set<string>()
   const okInk = (v?: string) => v === undefined || /^#[0-9a-f]{6}$/i.test(v)
@@ -147,7 +151,7 @@ export function validLayers(p: Page) {
       typeof l.id !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(l.id) ||
       ids.has(l.id) ||
-      !validRichStyle(l) ||
+      !validRichStyle(l) || l.typeface !== undefined ||
       (l.kind !== 'text' && [l.highlight, l.strike, l.script, l.scale].some(v => v !== undefined))
     )
       return false
@@ -163,18 +167,7 @@ export function validLayers(p: Page) {
       (l.kind !== 'text' || typeof l.textBackground !== 'string' || !okInk(l.textBackground))
     )
       return false
-    if (l.folderId !== undefined || l.folderName !== undefined) {
-      if (
-        typeof l.folderId !== 'string' ||
-        !/^[a-zA-Z0-9_-]{1,64}$/.test(l.folderId) ||
-        typeof l.folderName !== 'string' ||
-        l.folderName.trim() === '' ||
-        l.folderName.length > 60 ||
-        (folders.has(l.folderId) && folders.get(l.folderId) !== l.folderName)
-      )
-        return false
-      folders.set(l.folderId, l.folderName)
-    }
+    if (!validPath(l, folders)) return false
     if (l.field && (!fields.includes(l.field) || seen.has(l.field) || l.kind !== 'text')) return false
     if (l.field) seen.add(l.field)
     if (
@@ -203,16 +196,7 @@ export function validLayers(p: Page) {
     )) return false
     if (
       (l.align && !['left', 'center', 'right'].includes(l.align)) ||
-      (l.face &&
-        ![
-          'Inter',
-          'Montserrat',
-          'LiberationSerif',
-          'DM',
-          'Display',
-          'Narrow',
-          'CormorantGaramond',
-        ].includes(l.face))
+      (l.face !== undefined && !validFace(l.face))
     )
       return false
     if (l.name !== undefined && (typeof l.name !== 'string' || l.name.length > 60)) return false

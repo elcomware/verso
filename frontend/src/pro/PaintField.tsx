@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Check, Eraser } from 'lucide-react'
 import { localNamespace } from '../platform'
+import { ColourSpectrum } from './ColourSpectrum'
+import { usePolicy } from '../Policy'
 import './paintField.css'
+
+function kitSwatches() {
+  try {
+    const kit = JSON.parse(localStorage.getItem('studio-brand-palette-v1-' + localNamespace()) || 'null')
+    return (kit?.colors || []).map((s:{hex:string})=>s.hex).filter((c:unknown)=>typeof c==='string' && valid.test(c)).slice(0,16) as string[]
+  } catch { return [] }
+}
 
 const recentKey = () => localNamespace() + '.recent-paints'
 const valid = /^#[a-f0-9]{6}$/i
@@ -26,6 +35,8 @@ export function PaintField({
   clear?: () => void
   palette?: string[]
 }) {
+  const {fr} = usePolicy()
+  const [brand] = useState(kitSwatches)
   const [text, setText] = useState(value?.toUpperCase() ?? '')
   const [recent, setRecent] = useState(readRecent)
   useEffect(() => setText(value?.toUpperCase() ?? ''), [value])
@@ -50,11 +61,11 @@ export function PaintField({
   }
   const colours = Array.from(
     new Set(
-      [...palette, ...recent, '#202226', '#FFFFFF', '#F3EDE1', '#B85237', '#254964', '#277069'].map(
+      [...palette, ...brand, ...recent, '#202226', '#FFFFFF', '#F3EDE1', '#B85237', '#254964', '#277069'].map(
         (c) => c.toUpperCase(),
       ),
     ),
-  ).slice(0, 7)
+  ).slice(0, Math.max(7, brand.length+3))
   return (
     <div className="paint-field" role="group" aria-label={name + ' controls'}>
       <span>{name}</span>
@@ -108,6 +119,7 @@ export function PaintField({
           </button>
         )}
       </div>
+      <ColourSpectrum name={name} fr={fr} value={value} apply={apply}/>
       <div className="paint-palette">
         {colours.map((c) => (
           <button

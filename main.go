@@ -48,6 +48,38 @@ func studioHandler(dataDir string) (http.Handler, func(), error) {
 type release struct {
 	features.Set
 	restrictedGuest bool
+	direct          *deviceLicense
+}
+
+// The verified installation belongs to this device. Client data stores never
+// receive a copy of the activation key or claim another device slot.
+type deviceLicense struct {
+	mux    *http.ServeMux
+	access func(context.Context) bool
+}
+
+func (b release) licensedWorkspaces(c accountbridge.Config) (http.Handler, func(), error) {
+	if err := os.MkdirAll(c.Directory, 0700); err != nil {
+		return nil, nil, err
+	}
+	root, err := sqlite.Open(filepath.Join(c.Directory, "studio.db"))
+	if err != nil {
+		return nil, nil, err
+	}
+	license := &deviceLicense{mux: http.NewServeMux()}
+	license.access, err = b.studioAccess(license.mux, root.DB)
+	if err != nil {
+		root.DB.Close()
+		return nil, nil, err
+	}
+	b.direct = license
+	c.Open = b.openStudio
+	h, close, err := accountbridge.Standalone(c, true)
+	if err != nil {
+		root.DB.Close()
+		return nil, nil, err
+	}
+	return h, func() { close(); root.DB.Close() }, nil
 }
 
 func studioRelease(dataDir string, root fs.FS) (http.Handler, func(), error) {
@@ -92,6 +124,8 @@ func studioRelease(dataDir string, root fs.FS) (http.Handler, func(), error) {
 		api, stop, err = accountbridge.Configurable(config)
 	case (!direct || build.restrictedGuest) && publisher == "":
 		api, stop, err = accountbridge.Local(config)
+	case direct && flags.Enabled(features.Teams) && publisher == "" && !mobile:
+		api, stop, err = build.licensedWorkspaces(config)
 	default:
 		api, stop, err = build.openStudio(dataDir, true, nil, nil)
 	}
@@ -158,7 +192,12 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		}
 	}
 	var access func(context.Context) bool
-	if source == nil {
+	if b.direct != nil {
+		mux.Handle("/api/billing", b.direct.mux)
+		mux.Handle("/api/billing/", b.direct.mux)
+		mux.Handle("/api/pack-catalog", b.direct.mux)
+		access = b.direct.access
+	} else if source == nil {
 		access, err = b.studioAccess(mux, repo.DB)
 	} else {
 		err = b.mountCatalog(mux)

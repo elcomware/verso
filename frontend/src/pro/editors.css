@@ -900,7 +900,7 @@
 
 /* Keep the file controls in one place in the canvas and the video editor. */
 .pe-root.pe-root .pe-head button[title='Projects'],
-.pe-root.pe-root .pe-head button[title='Back to canvas'],
+.pe-root.pe-root .pe-head > button[title='Back to canvas'],
 .tool-sheet > header button[aria-label='Back to backgrounds'] {
   display: inline-flex;
   align-items: center;
@@ -918,7 +918,7 @@
   display: block;
 }
 .pe-root.pe-root .pe-head button[title='Projects']:hover,
-.pe-root.pe-root .pe-head button[title='Back to canvas']:hover {
+.pe-root.pe-root .pe-head > button[title='Back to canvas']:hover {
   background: var(--el);
 }
 .pe-root.pe-root .pe-title,
@@ -1017,7 +1017,7 @@
     min-height: 50px;
     scrollbar-width: none;
   }
-  .pe-root.pe-root .pe-head :is(button[title='Projects'], button[title='Back to canvas']) {
+  .pe-root.pe-root .pe-head > :is(button[title='Projects'], button[title='Back to canvas']) {
     width: 34px;
     padding: 0;
     justify-content: center;

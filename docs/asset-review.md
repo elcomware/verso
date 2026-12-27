@@ -60,6 +60,7 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `public/fonts/inter-OFL.txt` | Notice | `5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57` |
 | `public/fonts/liberation-OFL.txt` | Notice | `f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9` |
 | `public/fonts/montserrat-OFL.txt` | Notice | `8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e` |
+| `public/fonts/studio-variable-OFL.txt` | Notice | `5fe92ca8b92ede0724df0cc1cda0ca65dbd1b879e6cc20354b8a75c759b5ba3f` |
 | `public/icon.png` | Studio interface | `ba50d1695af5cd7cc0efb71110475f60517d1ee860fef24b0e90ce6a8eafdc1c` |
 | `public/provider-notices.txt` | Notice | `c0ea273c7c98aa0922b537b83f35b05a3bc26a553c6c0a92393ee6c8e73edb59` |
 | `public/studio.svg` | Studio interface | `02ffcbd383322b715a3cae86421bf350a3c9366cf29d153e4a0586b3bbba2f3c` |
@@ -70,6 +71,11 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `public/studio/petal.jpg` | Studio sample | `01d180842d70212b36933e9504901a7cd256608a944fafb99367b18662a43b48` |
 | `public/studio/run.jpg` | Studio sample | `beb7e0f15441716a7c1f78062bd349171a5c773f5969a586b8fc6d315b2629ea` |
 | `public/studio/veil.jpg` | Studio sample | `0a791038cd8b3baaf9de576188cba990ef389dc703db4e95c74b084ee677b449` |
+| `node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `64e0cfdfd2d6a58119d28f5ca308da6bef3bc42efad1f11d22db6b54a69eda2c` |
+| `node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `cd094dbd6cee4699482f29076813a29f1c804b9d71b3847ded2fa8529291afc0` |
+| `node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46` |
+| `node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `2908b60721776f651b0b9908182b34189d618fae6d1c5b08bb81a91bb7204f6b` |
+| `node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `c30bc6cc905be1746eb304524379c51ce0469e18e65ff848a4ed0826b8bfc88e` |
 | `src/pro/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
 | `src/pro/marks/bluesky.svg` | Interface mark | `8dbb105da9c40ea99e165f7eb0be49c616d87b6be43510851df58500116c432f` |
 | `src/pro/marks/drive.svg` | Interface mark | `1a8134c0aff57dcaffef7d6c9baab7587fdcd8d999f2c3b45e9647a196b7237e` |

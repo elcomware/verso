@@ -101,7 +101,7 @@ try {
   assert.ok(cache.paths.includes('/offline/studio.html'))
   assert.ok(
     cache.paths.every((path) =>
-      /^\/(offline\/studio\.html|assets\/[\w.-]+\.(js|css)|fonts\/[\w.-]+\.ttf|studio\/[\w.-]+\.jpg|icon\.png|studio\.svg)$/.test(
+      /^\/(offline\/studio\.html|assets\/[\w.-]+\.(js|css|woff2)|fonts\/[\w.-]+\.ttf|studio\/[\w.-]+\.jpg|icon\.png|studio\.svg)$/.test(
         path,
       ),
     ),

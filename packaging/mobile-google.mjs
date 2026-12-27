@@ -22,9 +22,9 @@ export function prepareGoogle(change) {
   const android = client('STUDIO_GOOGLE_ANDROID_WEB_CLIENT_ID')
   const ios = client('STUDIO_GOOGLE_IOS_CLIENT_ID')
   if (android) {
-    change('build/android/app/build.gradle', '        versionCode = 11',
+    change('build/android/app/build.gradle', '        versionCode = 12',
       `        buildConfigField "String", "STUDIO_GOOGLE_WEB_ID", '"${android}"'
-        versionCode = 11`)
+        versionCode = 12`)
     change('build/android/app/build.gradle', 'dependencies {', `dependencies {
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'

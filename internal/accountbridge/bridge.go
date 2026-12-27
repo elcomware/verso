@@ -35,6 +35,7 @@ type workspace struct {
 	google       googlePending
 	transfer     driveTransfer
 	organisation *projectsync.Organisation
+	localOrg     *localSpace
 	accessMu     sync.Mutex
 	draft        string
 	rejected     bool
@@ -99,8 +100,15 @@ func (b *bridge) close() {
 func (b *bridge) switchTo(s session) error { return b.switchWorkspace(s, nil, "") }
 func (b *bridge) switchWorkspace(s session, org *projectsync.Organisation, role string) error {
 	path := b.config.Directory
+	var local *localSpace
 	if s.Token != "" {
 		path = filepath.Join(b.dir, "profile-"+s.AccountID)
+	} else {
+		var err error
+		if local, err = b.restoredClient(path); err != nil {
+			return err
+		}
+		path = spaceRoot(path, local)
 	}
 	if org != nil {
 		if !s.valid() || !validID.MatchString(org.ID) || org.Pending || s.AccountID == org.ID {
@@ -137,7 +145,7 @@ func (b *bridge) switchWorkspace(s session, org *projectsync.Organisation, role 
 		b.active.transfer.stop()
 		b.active.stop()
 	}
-	b.active = &workspace{organisation: org, role: role, transfers: transfers, session: s, generation: rand.Text(), api: api, stop: stop}
+	b.active = &workspace{localOrg: local, organisation: org, role: role, transfers: transfers, session: s, generation: rand.Text(), api: api, stop: stop}
 	return nil
 }
 
@@ -163,6 +171,11 @@ func fail(w http.ResponseWriter, status int) {
 }
 
 func (b *bridge) report(w http.ResponseWriter, v result, message string) {
+	// During bootstrap the host may replace a revoked or expired account
+	// with the last guest client. Bind storage metadata to the final store.
+	if b.localEnabled() {
+		b.localHeader(w)
+	}
 	s := b.active.session
 	b.active.lease.remember(v, time.Now())
 	out := map[string]any{
@@ -290,11 +303,19 @@ func (b *bridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(workspaceHeader, active.generation)
 	bootstrap := r.Method == "GET" && path == "/api/billing"
 	supplied := r.Header.Get(workspaceHeader)
-	if supplied != active.generation && (!bootstrap || supplied != "") {
+	localRoute := path == localPrefix || strings.HasPrefix(path, localPrefix+"/")
+	if supplied != active.generation && (!bootstrap || supplied != "") && (localRoute || !b.unscopedGuest(supplied)) {
 		reply(w, 409, map[string]any{"workspaceChanged": true, "error": "Workspace changed. Reload to continue."})
 		return
 	}
+	if localRoute {
+		b.localSpaces(w, r)
+		return
+	}
 	if b.device != nil {
+		if b.device.standalone && b.localEnabled() && (path == "/api/billing" || strings.HasPrefix(path, "/api/billing/")) {
+			b.localHeader(w)
+		}
 		b.deviceAPI(w, r)
 		return
 	}

@@ -130,7 +130,7 @@ function GraphicDialog({ page, format, lang, insert, name, close }: Props & { na
                   onChange={(e) => setStyle({ ...style, accent: e.target.value })} />
               </label>
             </div>
-            <small>Move as a folder or edit each layer.</small>
+            <small>{lang === 'fr' ? 'Redimensionnez le groupe ou modifiez un calque.' : 'Resize the group or edit a single layer.'}</small>
           </div>
         </div>
         <footer>

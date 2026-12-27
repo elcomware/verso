@@ -13,6 +13,8 @@ import (
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/elcomware/social-studio/internal/project"
 )
 
 const (
@@ -122,8 +124,8 @@ func validImage(src, prefix string) bool {
 func parseBrand(raw []byte) (brand, error) {
 	var b brand
 	if !decode(raw, &b) || !validName(b.Name) || !color.MatchString(b.Accent) ||
-		!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || (b.Font != "Inter" && b.Font != "Montserrat" && b.Font != "LiberationSerif") ||
-		(b.Heading != "" && b.Heading != "Inter" && b.Heading != "Montserrat" && b.Heading != "LiberationSerif") || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
+		!color.MatchString(b.Ink) || !color.MatchString(b.Paper) || !project.ValidTypeface(b.Font) ||
+		(b.Heading != "" && !project.ValidTypeface(b.Heading)) || b.Logo == nil || (*b.Logo != "" && !validImage(*b.Logo, logoPrefix)) {
 		return brand{}, errBrand
 	}
 	return b, nil

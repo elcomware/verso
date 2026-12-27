@@ -1,3 +1,4 @@
+import { FontPicker } from './fonts/FontPicker'
 import React, { useEffect, useState, useRef, useLayoutEffect } from 'react'
 import {
   Bold,
@@ -34,6 +35,7 @@ import {
 } from './geometry'
 import { FeatherGuide, PhotoBar } from './pro/PhotoControls'
 import { moveFolder } from './layerFolders'
+import { layerGroup, scaleGroup, arrangeGroup, type LayerGroup, type GroupLayout } from './layerGroupGeometry'
 import { useLayerActions } from './layerActions'
 import { revise, update, stack, mark, inkAt, letterCase, type Layer, type Emphasis } from './layers'
 import { Inline, type RangePair } from './Inline'
@@ -68,6 +70,8 @@ type Grab = {
   x: number
   y: number
   start: Item
+  group?: LayerGroup
+  initial: ReturnType<typeof compose>
   resize?: Grip
   pointer: number
   dragged: boolean
@@ -80,6 +84,7 @@ type MarkKey = 'bold' | 'italic' | 'underline'
 export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive }: Args) {
   const [, refresh] = useState(0)
   const [selection, pick] = useState(''),
+    [single, isolate] = useState(false),
     [typing, type] = useState(false),
     [range, setRange] = useState<RangePair>([0, 0])
   const [scale, fit] = useState(0.5),
@@ -105,6 +110,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const editing = !!(selected && typing && l?.kind === 'text' && !l.locked && !l.hidden)
   const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
   const feathering = cropping && featherMode
+  const group = !single && !editing && !cropping ? layerGroup(scene, l) : undefined
+  const handles = group ?? item
+  const angle = group ? 0 : l?.angle ?? 0
+  const fr = lang === 'fr'
   const session = React.useMemo(() => Symbol(), [selection, editing, p.id, format, lang])
   const cancel = () => {
     cancelEdit(session)
@@ -116,6 +125,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     if (!l?.photo || l.locked || l.hidden || cropping) return
     type(false)
     closePanel()
+    isolate(true)
     feather(fade)
     setCrop(Symbol())
   }
@@ -142,7 +152,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       mounted = false
     }
   }, [cropping, l?.photo])
-  const select = (value = '', edit = false) => {
+  const select = (value = '', edit = false, member = false) => {
+    isolate(member || edit)
     setCrop(undefined)
     pick(value)
     type(edit)
@@ -150,6 +161,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     setFieldRange([0, 0])
     setSheet(false)
   }
+  const selectMember = (value: string) => select(value, false, true)
   const reset = () => select()
   useEffect(() => {
     reset()
@@ -163,10 +175,23 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     return () => observer.disconnect()
   }, [w, inactive])
   function translate(it: Item, value: Pick<Layer, 'x' | 'y'>, record = true) {
-    const moved = moveFolder(p, scene, it, value)
+    const moved = moveFolder(p, scene, it, value, single, group)
     if (moved.layers === stack(p)) return false
     change(moved, record, editing ? session : undefined)
     return true
+  }
+  function placeGroup(x?: number, y?: number) {
+    if (!group || !item) return
+    translate(item, {
+      x: x === undefined ? undefined : (item.x - group.x) / w + x / pixelWidth,
+      y: y === undefined ? undefined : (item.y - group.y) / h + y / pixelHeight,
+    })
+  }
+  function layoutGroup(layout: GroupLayout, gap: number, padding: number) {
+    if (!group) return false
+    const layers = arrangeGroup(scene, group, layout, gap * w / pixelWidth, padding * w / pixelWidth)
+    if (layers) change({ layers })
+    return !!layers
   }
   function patch(value: Partial<Layer>, record = true) {
     if (!l || !item) return
@@ -198,6 +223,13 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   function resize(width?: number, height?: number) {
     if (!item || l?.locked) return
+    if (group) {
+      const ratio = width !== undefined ? width * w / pixelWidth / group.w
+        : height !== undefined ? height * h / pixelHeight / group.h : 1
+      const layers = scaleGroup(scene, group, grips[4], group.w * (ratio - 1), group.h * (ratio - 1))
+      if (layers) change({ layers })
+      return
+    }
     const dw = width === undefined ? 0 : (width * w) / pixelWidth - item.w
     const dh = height === undefined ? 0 : (height * h) / pixelHeight - item.h
     const grip = width === undefined ? grips[5] : height === undefined ? grips[3] : grips[4]
@@ -269,9 +301,11 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     change,
     notify,
     disabled: inactive || editing || cropping,
+    single,
+    fr,
   })
   const { duplicate, remove, reorder } = layerTools
-  function position(it: Item, x: number, y: number, sticky = false) {
+  function position(it: Pick<Item, 'w' | 'h'>, x: number, y: number, sticky = false) {
     const sx = sticky && Math.abs(x + it.w / 2 - w / 2) < 8 / scale,
       sy = sticky && Math.abs(y + it.h / 2 - h / 2) < 8 / scale
     if (sticky) guide([sx, sy])
@@ -283,7 +317,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   function grab(e: React.PointerEvent<HTMLElement>, it: Item, resize?: Grip) {
     e.stopPropagation()
     if (it.l.locked || !e.isPrimary || e.button !== 0) return
-    if (it.l.id !== selection || (!typing && !cropping)) select(it.l.id)
+    const member = single && selection === it.l.id
+    const startGroup = member ? undefined : layerGroup(scene, it.l)
+    if (it.l.id !== selection || (!typing && !cropping)) select(it.l.id, false, member)
+    if (startGroup?.locked) return
     if (typing && selection === it.l.id && !resize) return
     if (resize) type(false)
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -297,6 +334,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       x: e.clientX,
       y: e.clientY,
       start: it,
+      initial: scene,
+      group: startGroup,
       resize,
       pointer: e.pointerId,
       dragged: false,
@@ -325,6 +364,17 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         } })
       } else if (d.resize) patch(dragTrim(it, d.resize, dx, dy, w, h))
       else if (original.current) patch(panCrop(it, original.current, dx, dy))
+    } else if (d.group && d.resize) {
+      const layers = scaleGroup(d.initial, d.group, d.resize, dx, dy)
+      if (!layers) return
+      change({ layers }, !d.dragged)
+    } else if (d.group) {
+      const box = d.group
+      const target = position(box, box.x + dx, box.y + dy, !e.altKey)
+      if (!translate(it, {
+        x: target.x + (it.x - box.x) / w,
+        y: target.y + (it.y - box.y) / h,
+      }, !d.dragged)) return
     } else if (d.resize) {
       change(update(p, it.l, dragSize(it, d.resize, dx, dy, w, h, e.shiftKey)), !d.dragged)
     } else {
@@ -344,7 +394,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     }
     if (e.type === 'pointerup' && d?.secondTap && !d.dragged) {
       if (d.start.l.kind === 'image') beginCrop()
-      if (d.start.l.kind === 'text') select(d.start.l.id, true)
+      else if (d.start.l.kind === 'text') select(d.start.l.id, true)
+      else if (d.group) selectMember(d.start.l.id)
     }
     drag.current = null
     guide([false, false])
@@ -369,13 +420,14 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return
       if (e.key === 'Escape') {
         if (editing) cancel()
+        else if (single && l.folderId) select(l.id)
         else reset()
         return
       }
       // Leave Enter on disclosure controls and links to their native action.
       // A text layer can remain selected while focus moves to the outline.
       if (e.key === 'Enter' && el.closest?.('summary, button, a[href], [role="button"]')) return
-      if (l.locked || editing) return
+      if (l.locked || editing || group?.locked) return
       const step = e.shiftKey ? 10 : 1
       if (cropping) {
         if (e.key === 'Enter') stopCrop()
@@ -425,7 +477,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
           const edit = () => {
             if (obj.locked) return
             if (obj.kind === 'image' && active) beginCrop()
-            else select(obj.id, obj.kind === 'text')
+            else select(obj.id, obj.kind === 'text', true)
           }
           return (
             <div
@@ -438,7 +490,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                 'hit ' +
                 (active ? 'picked ' : '') +
                 (active && cropping ? (feathering ? 'feather-frame ' : 'crop-frame ') : '') +
-                (!active && obj.folderId && obj.folderId === l?.folderId ? 'folder-peer ' : '') +
+                (group && obj.folderId === group.layer.folderId ? 'folder-peer ' : '') +
                 (obj.locked ? 'frozen' : '')
               }
               style={{
@@ -479,35 +531,40 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
             </div>
           )
         })}
-        {item && l && !editing && !feathering && !l.locked && !l.hidden && (
+        {item && handles && l && !editing && !feathering && (group || (!l.locked && !l.hidden)) && (
           <div
-            className="grip-frame"
+            className={'grip-frame' + (group ? ' group-frame' : '')}
+            data-group={group?.layer.folderId}
             style={{
-              left: item.x,
-              top: item.y,
-              width: item.w,
-              height: item.h,
-              transform: 'rotate(' + (l.angle ?? 0) + 'deg)',
+              left: handles.x,
+              top: handles.y,
+              width: handles.w,
+              height: handles.h,
+              transform: 'rotate(' + angle + 'deg)',
+              outlineWidth: group ? 1.5 / scale : undefined,
             }}
           >
-            {(cropping ? Object.values(cropSides) : grips).map((grip) => {
+            {!group?.locked && (cropping ? Object.values(cropSides) : grips).map((grip) => {
               const [direction, sx, sy, label] = grip
               // Keep targets reachable on thin lines and through editor zoom.
-              const ox = Math.max(0, 17 / scale - item.w / 2)
-              const oy = Math.max(0, 17 / scale - item.h / 2)
+              const ox = Math.max(0, 17 / scale - handles.w / 2)
+              const oy = Math.max(0, 17 / scale - handles.h / 2)
+              const gripName = cropping ? 'Crop ' + label
+                : group ? (fr ? 'Redimensionner le groupe ' + direction : 'Resize group ' + label)
+                : 'Resize ' + label
               return (
                 <button
                   key={direction}
                   type="button"
-                  title={cropping ? 'Crop ' + label : direction === 'se' ? 'Resize layer' : 'Resize ' + label}
-                  aria-label={(cropping ? 'Crop ' : 'Resize ') + label}
+                  title={direction === 'se' && !cropping && !group ? 'Resize layer' : gripName}
+                  aria-label={gripName}
                   data-grip={direction}
                   className={'anchor resize-anchor' + (cropping ? ' trim-anchor' : '')}
                   style={{
-                    left: (item.w * (1 + sx)) / 2 + sx * ox,
-                    top: (item.h * (1 + sy)) / 2 + sy * oy,
+                    left: (handles.w * (1 + sx)) / 2 + sx * ox,
+                    top: (handles.h * (1 + sy)) / 2 + sy * oy,
                     transform: 'translate(-50%, -50%) scale(' + 1 / scale + ')',
-                    cursor: cursorFor(grip, l.angle ?? 0),
+                    cursor: cursorFor(grip, angle),
                   }}
                   onPointerDown={(e) => grab(e, item, grip)}
                   onKeyDown={(e) => {
@@ -516,6 +573,11 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                     const step = e.shiftKey ? 10 : 1
                     const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
                     const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
+                    if (group) {
+                      const layers = scaleGroup(scene, group, grip, step * dx * w / pixelWidth, step * dy * h / pixelHeight)
+                      if (layers) change({ layers })
+                      return
+                    }
                     patch(
                       (cropping ? dragTrim : dragSize)(
                         item,
@@ -743,19 +805,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                     {editing ? <Check /> : <Pencil />}
                   </button>
                 )}
-                <select
-                  aria-label="Font family"
-                  value={item.face}
-                  onChange={(e) => patch({ face: e.target.value as Layer['face'] })}
-                >
-                  <option>Inter</option>
-                  <option>Montserrat</option>
-                  <option value="CormorantGaramond">Cormorant Garamond</option>
-                  <option value="DM">DM Sans</option>
-                  <option value="Narrow">Barlow Condensed</option>
-                  <option value="Display">Bodoni Moda</option>
-                  <option value="LiberationSerif">Liberation Serif</option>
-                </select>
+                <FontPicker compact label="Font family" value={item.face} onChange={face => patch({ face })} />
                 {fontSize}
                 {!inlineTools && emphasis}
               </>
@@ -941,6 +991,12 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     ) : null
   return {
     selection,
+    fr,
+    group,
+    selectMember,
+    layoutGroup,
+    placeGroup,
+    pixelHeight,
     item,
     scene,
     pixelWidth,
@@ -952,6 +1008,13 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     autoWidth,
     layerTools,
     letters,
+    words,
+    applyLetters,
+    selectedStyle: item && l ? inkAt(l,lang,words ? from : 0) : {},
+    selectWords: (start:number,end:number) => {
+      if (editing) type(false)
+      setFieldRange([start,end])
+    },
     ink,
     patch,
     apply,

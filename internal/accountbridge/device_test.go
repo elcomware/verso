@@ -292,7 +292,7 @@ func TestLocalGoogleOnlyOnInstalledDevice(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, ok := h.(*bridge); ok {
+		if b, ok := h.(*bridge); ok && (b.device == nil || !b.device.standalone || b.device.profile.ID != "" || b.device.begin != nil) {
 			t.Fatal("native Google login unexpectedly available to host")
 		}
 		stop()

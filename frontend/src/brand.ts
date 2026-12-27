@@ -1,3 +1,4 @@
+import { validFace, type Face } from './fonts/faces.ts'
 import type { Page, Copy } from './model.ts'
 
 export interface Brand {
@@ -6,8 +7,8 @@ export interface Brand {
   accent: string
   ink: string
   paper: string
-  font: 'Inter' | 'Montserrat' | 'LiberationSerif'
-  heading?: 'Inter' | 'Montserrat' | 'LiberationSerif'
+  font: Face
+  heading?: Face
 }
 export interface Background {
   name: string
@@ -72,8 +73,8 @@ export const validName = (v: unknown) => typeof v === 'string' && v.trim().lengt
 export const validBrand = (b: Brand) =>
   !!b &&
   validName(b.name) &&
-  ['Inter', 'Montserrat', 'LiberationSerif'].includes(b.font) &&
-  (b.heading === undefined || ['Inter', 'Montserrat', 'LiberationSerif'].includes(b.heading)) &&
+  validFace(b.font) &&
+  (b.heading === undefined || validFace(b.heading)) &&
   typeof b.logo === 'string' &&
   (!b.logo || /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(b.logo)) &&
   [b.ink, b.accent, b.paper].every((v) => typeof v === 'string' && /^#[a-f0-9]{6}$/i.test(v))

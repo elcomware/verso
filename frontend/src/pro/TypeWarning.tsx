@@ -1,3 +1,4 @@
+import { usePolicy } from '../Policy'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import { glyphWarning, fontNames } from '../glyphs'
 import type { Scene, Item } from '../scene'
@@ -5,15 +6,16 @@ import type { Layer } from '../layers'
 import './typeWarning.css'
 
 export function TypeWarning({ scene, inspect }: { scene: Scene; inspect: (id: string) => void }) {
+  const { fr } = usePolicy()
   let glyph
   for (const item of scene.items) {
-    glyph = glyphWarning(item)
+    glyph = glyphWarning(item, fr)
     if (glyph) break
   }
   const target = scene.overflowLayer ?? glyph?.id
   if (!target) return null
   const message = [
-    scene.overflowLayer && 'Text extends beyond this page. Adjust the text box.',
+    scene.overflowLayer && (fr ? 'Le texte dépasse cette page. Ajustez le cadre.' : 'Text extends beyond this page. Adjust the text box.'),
     glyph?.message,
   ]
     .filter(Boolean)
@@ -22,7 +24,7 @@ export function TypeWarning({ scene, inspect }: { scene: Scene; inspect: (id: st
     <button
       type="button"
       className="pe-alert type-warning"
-      title="Inspect text layer"
+      title={fr ? 'Inspecter le texte' : 'Inspect text layer'}
       onClick={() => inspect(target)}
     >
       <TriangleAlert aria-hidden />
@@ -33,18 +35,20 @@ export function TypeWarning({ scene, inspect }: { scene: Scene; inspect: (id: st
 }
 
 export function GlyphHelp({ item, change }: { item: Item; change: (patch: Partial<Layer>) => void }) {
-  const warning = glyphWarning(item)
+  const { fr } = usePolicy()
+  const warning = glyphWarning(item, fr)
   if (!warning) return null
   const { message, alternative } = warning
   return (
     <div className="glyph-help">
       <b>{message}</b>
       <span>
-        A substitute font may look different on another device. Change the font or replace the character.
+        {fr ? 'Une police de substitution peut changer l’apparence du texte. Changez de police ou remplacez le caractère.'
+          : 'A substitute font may look different on another device. Change the font or replace the character.'}
       </span>
       {alternative && (
         <button type="button" className="pe-btn outline" onClick={() => change({ face: alternative })}>
-          Use {fontNames[alternative]}
+          {fr ? 'Utiliser' : 'Use'} {fontNames[alternative]}
         </button>
       )}
     </div>

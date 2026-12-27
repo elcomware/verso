@@ -1,4 +1,4 @@
-"""Regenerate with --write after replacing a bundled typeface. Requires fontTools."""
+"""Regenerate with --write after replacing a bundled typeface. Requires fontTools and Brotli."""
 from itertools import groupby
 from pathlib import Path
 import argparse
@@ -18,11 +18,21 @@ families = {
     "CormorantGaramondItalic": "CormorantGaramond_400Regular_Italic",
     "Display": "BodoniModa_400Regular",
     "Narrow": "BarlowCondensed_*",
+    "Mono": "DMMono_400Regular",
+    "SpaceGrotesk": "space-grotesk.woff2",
+    "Manrope": "manrope.woff2",
+    "PlayfairDisplay": "playfair-display.woff2",
+    "Fraunces": "fraunces.woff2",
+    "Caveat": "caveat.woff2",
 }
 
 
 def ranges(pattern):
-    paths = sorted(fonts.glob(pattern + ".ttf"))
+    if pattern.endswith(".woff2"):
+        slug = pattern[:-6]
+        paths = [root / "node_modules/@fontsource-variable" / slug / "files" / f"{slug}-latin-wght-normal.woff2"]
+    else:
+        paths = sorted(fonts.glob(pattern + ".ttf"))
     if not paths:
         raise ValueError("No fonts found for " + pattern)
     maps = []

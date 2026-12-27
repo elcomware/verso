@@ -1,3 +1,4 @@
+import { InsertBlocks } from './InsertBlocks'
 import { useModalFocus } from './useModalFocus'
 import { features } from '../features/release'
 import { pageForSize, sharedPatch } from '../copyVariants'
@@ -5,7 +6,7 @@ import { CopyScope } from './CopyScope'
 import {usePolicy} from '../Policy'
 import { TypeWarning, GlyphHelp } from './TypeWarning'
 import { BrandChecks } from './BrandChecks'
-import { fontNames as fonts } from '../glyphs'
+import { FontPicker } from '../fonts/FontPicker'
 import { VisualObjects } from './VisualObjects'
 import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
@@ -46,8 +47,6 @@ import {
   CopyPlus,
   Crop,
   Film,
-  Folder,
-  FolderCog,
   PanelsTopLeft,
   Download,
   Ellipsis,
@@ -99,8 +98,8 @@ import { paint } from '../render'
 import { Preview } from '../Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../platform'
 import './editors.css'
-import { LayerCommands, LayerFolderEditor } from './LayerPanel'
-import { layerTitle } from '../layerFolders'
+import { LayerCommands, LayerFolderEditor, GroupHeading, GroupInspector, GroupBar } from './LayerPanel'
+import { groupInsert, layerTitle } from '../layerFolders'
 import './responsiveEditor.css'
 import './precision.css'
 
@@ -408,7 +407,7 @@ const typeNames = {
 }
 function TextTools({ a, more }: { a: Engine; more: () => void }) {
   const it = a.item
-  if (!it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
+  if (a.group || !it || it.l.kind !== 'text' || it.l.hidden || it.l.locked) return null
   const textBar = innerWidth <= 500 ? 92 : 64
   const al = ['left', 'center', 'right'] as const
   const Align = [AlignLeft, AlignCenter, AlignRight][al.indexOf(it.align)]
@@ -427,17 +426,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
         if ((e.target as HTMLElement).closest('button')) e.preventDefault()
       }}
     >
-      <select
-        aria-label="Font family"
-        value={it.face}
-        onChange={(e) => a.patch({ face: e.target.value as Layer['face'] })}
-      >
-        {Object.entries(fonts).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <FontPicker compact label="Font family" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
       <i className="pe-sep" />
       <Tool
         title="Decrease size"
@@ -521,6 +510,39 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
   )
 }
 
+function TextRange({a,text,edit}:{a:Engine;text:string;edit:(value:string)=>void}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const [count,set] = useState(1)
+  const t = (en:string,fr:string)=>a.fr?fr:en
+  function pick(initials:boolean) {
+    const field=ref.current
+    if(!field) return
+    const start = initials ? Math.max(0,text.search(/\S/)) : 0
+    const raw = text.slice(start)
+    const letters = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter().segment(raw), c=>c.segment) : Array.from(raw)
+    const end = initials ? start + letters.slice(0,count).join('').length : 0
+    field.focus({preventScroll:true})
+    field.setSelectionRange(start,end)
+    a.selectWords(start,end)
+  }
+  return <>
+    <textarea ref={ref} rows={3} aria-label={t('Selected text','Texte sélectionné')} value={text}
+      onSelect={e=>a.selectWords(e.currentTarget.selectionStart,e.currentTarget.selectionEnd)}
+      onChange={e=>edit(e.target.value)} />
+    <div className="ss-initials">
+      <button type="button" disabled={!text.trim()} onClick={()=>pick(true)}>
+        {t('Select first','Sélectionner')}{' '}{count===1?t('letter','la lettre'):t('letters','les lettres')}
+      </button>
+      <input aria-label={t('Initial character count','Nombre de caractères')} type="number"
+        value={count} min={1} max={100} onChange={e=>set(Math.max(1,Math.min(100,Math.floor(+e.target.value))))} />
+      <button type="button" disabled={!a.words} onClick={()=>pick(false)}>{t('Reset','Annuler')}</button>
+    </div>
+    <small className="ss-range-tip" role="status">{a.words ?
+      t('Selection only · change type, size or colour below.','Sélection seule · modifiez la police, la taille ou la couleur.') :
+      t('Select letters to style them separately.','Sélectionnez des lettres à mettre en forme.')}</small>
+  </>
+}
 function Inspector({
   a,
   x,
@@ -537,6 +559,7 @@ function Inspector({
     [pw, ph] = formatInfo(x.p.format)
   const master = x.p.pages[x.i] || x.p.pages[0]
   const pg = pageForSize(master, x.p.format)
+  if (a.group) return <GroupInspector key={a.group.layer.folderId} a={a} hide={hide} />
   if (!it)
     return (
       <div className="pe-inspect">
@@ -608,7 +631,7 @@ function Inspector({
     caption?: ReactNode,
     unit = '',
   ) => <Num text={n} value={v} change={change} min={min} max={max} caption={caption} unit={unit} />
-  const ink = a.ink.ink || it.ink
+  const ink = (a.words ? a.selectedStyle.ink : a.ink.ink) || it.ink
   return (
     <div className="pe-inspect">
       <div className="pe-heading">
@@ -622,12 +645,67 @@ function Inspector({
         />
         <Tool title="Close inspector" icon={X} run={hide} />
       </div>
-      {a.layerTools.lockedFolder && (
-        <div className="pe-folder-lock">Unlock all members of {l.folderName} to move this folder.</div>
+      {l.folderId && (
+        <button className="pe-btn pe-return-group" onClick={() => a.select(l.id)}>
+          <Group /> {a.fr ? 'Sélectionner le groupe' : 'Select group'} · {l.folderName}
+        </button>
       )}
       <fieldset disabled={l.locked}>
         <GlyphHelp item={it} change={a.patch} />
         {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
+        {l.kind === 'text' && (
+          <Section title={a.fr ? 'Contenu' : 'Content'}>
+            <TextRange key={pg.id+l.id+x.p.locale} a={a} text={it.raw}
+              edit={value => change(revise(pg, l, x.p.locale,value))}/>
+          </Section>
+        )}
+        {l.kind === 'text' && (
+          <Section title="Typography">
+            <div className="pe-row">
+              <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
+              {field('Layer type size', it.nominal,400,size=>a.patch({size}),8,'Aa','px')}
+            </div>
+            <FontPicker label="Typeface" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
+            <div className="pe-pair">
+              <div>
+                <small>Line height</small>
+                {field(
+                  'Line height',
+                  it.leading * 100,
+                  250,
+                  (v) => a.patch({ leading: v / 100 }),
+                  80,
+                  <MoveVertical />,
+                  '%',
+                )}
+              </div>
+              <div>
+                <small>Tracking</small>
+                <Num
+                  text="Tracking"
+                  min={-24}
+                  max={24}
+                  step={0.1}
+                  value={it.tracking}
+                  change={(tracking) => a.patch({ tracking })}
+                  caption={<MoveHorizontal />}
+                  unit="px"
+                />
+              </div>
+            </div>
+            {a.letters}
+            <div className="pe-row">
+              <small>Text box</small>
+              <span />
+              <Tool title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
+                Auto
+              </Tool>
+              <Tool title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
+                Fixed
+              </Tool>
+            </div>
+          </Section>
+        )}
         <Section title="Position">
           <div className="pe-align">
             {[
@@ -685,59 +763,6 @@ function Inspector({
             {field('Opacity', opacity, 100, (v) => a.patch({ opacity: v / 100 }), 0, <Blend />, '%')}
           </div>
         </Section>
-        {l.kind === 'text' && (
-          <Section title="Typography">
-            <select
-              aria-label="Typeface"
-              value={it.face}
-              onChange={(e) => a.patch({ face: e.target.value as Layer['face'] })}
-            >
-              {Object.entries(fonts).map(([val, label]) => (
-                <option key={val} value={val}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <div className="pe-pair">
-              <div>
-                <small>Line height</small>
-                {field(
-                  'Line height',
-                  it.leading * 100,
-                  250,
-                  (v) => a.patch({ leading: v / 100 }),
-                  80,
-                  <MoveVertical />,
-                  '%',
-                )}
-              </div>
-              <div>
-                <small>Tracking</small>
-                <Num
-                  text="Tracking"
-                  min={-24}
-                  max={24}
-                  step={0.1}
-                  value={it.tracking}
-                  change={(tracking) => a.patch({ tracking })}
-                  caption={<MoveHorizontal />}
-                  unit="px"
-                />
-              </div>
-            </div>
-            {a.letters}
-            <div className="pe-row">
-              <small>Text box</small>
-              <span />
-              <Tool title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
-                Auto
-              </Tool>
-              <Tool title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
-                Fixed
-              </Tool>
-            </div>
-          </Section>
-        )}
         {l.kind === 'image' ? (
           <Section title="Crop">
             <PhotoControls a={a} hide={hide} />
@@ -769,7 +794,7 @@ function Inspector({
               <PaintField
                 name="Layer colour"
                 value={ink}
-                change={(ink) => a.apply({ ink })}
+                change={(ink) => a.words ? a.applyLetters({ink}) : a.apply({ ink })}
                 palette={pg.brand ? [pg.brand.ink, pg.brand.paper, pg.brand.accent] : []}
               />
               {l.kind === 'text' && (
@@ -791,16 +816,6 @@ function Inspector({
               </div>
             </Section>
           )
-        )}
-        {l.kind === 'text' && (
-          <Section title="Content" open={false}>
-            <textarea
-              aria-label="Selected text"
-              rows={4}
-              value={it.raw}
-              onChange={(e) => change(revise(pg, l, x.p.locale, e.target.value))}
-            />
-          </Section>
         )}
         <Section title="Stack order" open={false}>
           <div className="pe-row">
@@ -897,6 +912,18 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     inactive: false,
   })
   const { item, scene } = a
+  function insertLayers(added:Layer[], label:string, target?:Layer) {
+    const layers=[...stack(pg), ...groupInsert(added,label,target)]
+    if (!added.length || layers.length > 64)
+      return notify(a.fr ? 'Libérez des calques avant cet ajout.' : 'Free up layers before inserting this graphic.')
+    change({layers})
+    query('')
+    toggle(false)
+    expand(true)
+    a.select(added[added.length-1].id)
+    setPanel(docked ? '' : 'Layers')
+    if(docked) setInspect(false)
+  }
   // Fold adjacent template elements in the outline without changing their paint order.
   const visibleLayers = scene.items
     .slice()
@@ -1001,7 +1028,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }
   const inspectText = (id: string) => {
     close()
-    a.select(id)
+    a.selectMember(id)
     details()
   }
   const active = panel
@@ -1091,7 +1118,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const selectionTools = (
     <>
       <TextTools a={a} more={() => show('Text settings')} />
-      {item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
+      {docked && a.group && <GroupBar a={a} details={details} />}
+      {!a.group && item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
         <div
           className="pe-text-tools pe-image-tools"
           role="toolbar"
@@ -1113,7 +1141,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
         </div>
       )}
-      {docked && item && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
+      {docked && item && !a.group && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
         <div className="pe-text-tools pe-image-tools" role="toolbar" aria-label="Object actions">
           <Tool title="Object settings" icon={Settings2} run={details}>
             {typeNames[item.l.kind]}
@@ -1166,17 +1194,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 <Tool title="Browse backgrounds" icon={Images} run={() => openTool('Backgrounds')}>
                   Browse backgrounds
                 </Tool>
-                {rights.enabled('tool.graphics') ? <VisualObjects page={pg} format={p.format} lang={p.locale} insert={(added) => {
-                  const layers = [...stack(pg), ...added]
-                  if (!added.length || layers.length > 64) return notify('Free up layers before inserting this graphic.')
-                  change({ layers })
-                  query('')
-                  toggle(false)
-                  expand(true)
-                  a.select(added[added.length - 1].id)
-                  setPanel(docked ? '' : 'Layers')
-                  if (docked) setInspect(false)
-                }} /> : features.plans && <small>Insert graphics · {rights.unlock('tool.graphics')}</small>}
+                <InsertBlocks page={pg} format={p.format} group={a.group} media={x.media} insert={insertLayers}/>
+                {rights.enabled('tool.graphics') ? <VisualObjects page={pg} format={p.format} lang={p.locale}
+                  insert={added=>insertLayers(added,added[0]?.folderName || (a.fr?'Graphique':'Graphic'))} /> : features.plans && <small>Insert graphics · {rights.unlock('tool.graphics')}</small>}
               </div>
             ) : (
               <>
@@ -1205,11 +1225,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                         return (
                           <div
                             key={l.id}
-                            className={'pe-layer ' + (l.id === a.selection ? 'chosen' : '')}
+                            className={'pe-layer ' + (!a.group && l.id === a.selection ? 'chosen' : '')}
                           >
                             <button
                               title={'Select ' + name}
-                              aria-pressed={l.id === a.selection}
+                              aria-pressed={!a.group && l.id === a.selection}
                               onClick={(e) => {
                                 if (
                                   (e.shiftKey || e.ctrlKey || e.metaKey) &&
@@ -1221,7 +1241,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                                   a.layerTools.editFolder(item.l, l.id)
                                   return
                                 }
-                                a.select(l.id)
+                                a.selectMember(l.id)
                                 if (innerWidth <= 1100) setPanel('')
                               }}
                             >
@@ -1250,15 +1270,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                         >
                           <summary>
                             <ChevronRight />
-                            {folderId ? <Folder /> : <Group />}
-                            <span>{heading}</span>
-                            {folderId && (
-                              <Tool
-                                title={'Manage folder ' + heading}
-                                icon={FolderCog}
-                                run={() => a.layerTools.editFolder(items[0].l)}
-                              />
-                            )}
+                            {folderId
+                              ? <GroupHeading a={a} layer={items[0].l} select={() => { a.select(items[0].l.id); if (docked) setPanel('') }} />
+                              : <><Group /><span>{heading}</span></>}
                           </summary>
                           {rows}
                         </details>
@@ -1304,7 +1318,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                     style={{ background: c }}
                     title={'Apply ' + c}
                     onClick={() =>
-                      item && !item.l.locked
+                      item && !a.group && !item.l.locked
                         ? a.apply({ ink: c })
                         : notify('Select an unlocked text or shape layer.')
                     }
@@ -1389,7 +1403,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       </div>
       {a.layerTools.folderDialog && (
         <Popup
-          title={a.layerTools.folderDialog.folder ? 'Edit folder' : 'Group layers'}
+          title={a.layerTools.folderDialog.folder ? (a.fr ? 'Modifier le groupe' : 'Edit group') : (a.fr ? 'Grouper les calques' : 'Group layers')}
           close={a.layerTools.closeFolder}
         >
           <LayerFolderEditor a={a} page={pg} change={change} />
@@ -1471,8 +1485,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             <p>
               Use Free images to search online or Library for built-in images and uploads. Double-click
               text to edit it. Drag any handle to resize. Double-tap an image to crop it. In Layers, use
-              Group to organise and move layers together. Ctrl+C copies a layer or folder, Ctrl+V pastes
-              it on this or another page, and Ctrl+D duplicates it. Ctrl+G opens the folder settings.
+              Group to move and resize layers together. Pick a child row to edit it alone. Ctrl+C copies a layer or group, Ctrl+V pastes
+              it on this or another page, and Ctrl+D duplicates it. Ctrl+G opens the group settings.
               Ctrl+Shift+G ungroups. Use the arrow keys to nudge, or hold Shift to move ten pixels. Drag
               pages to reorder them. Ctrl+B, Ctrl+I and Ctrl+U format selected words. On Mac, use Command
               instead of Ctrl. Escape cancels an inline edit. Ctrl+Enter saves your text. In Preview, use

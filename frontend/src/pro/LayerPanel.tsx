@@ -5,50 +5,53 @@ import {
   ClipboardPaste,
   Copy,
   CopyPlus,
-  FolderCog,
-  FolderPlus,
-  FolderMinus,
+  Settings2,
+  Group,
+  Ungroup,
 } from 'lucide-react'
 import type { useCanvas } from '../Canvas'
 import { distributeLayers, setFolder, layerTitle, type Distribution } from '../layerFolders'
 import type { Page } from '../model'
 import './layerPanel.css'
+export { GroupHeading, GroupInspector, GroupBar } from './GroupControls'
 
 type Engine = ReturnType<typeof useCanvas>
 export function LayerCommands({ a }: { a: Engine }) {
+  const t = (en: string, fr: string) => a.fr ? fr : en
   const tools = a.layerTools
-  const grouped = !!a.item?.l.folderId
+  const grouped = !!a.group
+  const member = !!a.item?.l.folderId
   return (
-    <div className="pe-commands" role="group" aria-label="Layer actions">
+    <div className="pe-commands" role="group" aria-label={t('Layer actions', 'Actions des calques')}>
       <button
         type="button"
-        title={grouped ? 'Duplicate folder' : 'Duplicate layer'}
+        title={grouped ? t('Duplicate group', 'Dupliquer le groupe') : t('Duplicate layer', 'Dupliquer le calque')}
         disabled={!a.item}
         onClick={tools.duplicate}
       >
         <CopyPlus />
-        Duplicate
+        {t('Duplicate', 'Dupliquer')}
       </button>
       <button
         type="button"
-        title={grouped ? 'Copy folder' : 'Copy layer'}
+        title={grouped ? t('Copy group', 'Copier le groupe') : t('Copy layer', 'Copier le calque')}
         disabled={!a.item}
         onClick={tools.copy}
       >
         <Copy />
-        Copy
+        {t('Copy', 'Copier')}
       </button>
-      <button type="button" title="Paste layers" disabled={!tools.hasClipboard} onClick={tools.paste}>
+      <button type="button" title={t('Paste layers', 'Coller les calques')} disabled={!tools.hasClipboard} onClick={tools.paste}>
         <ClipboardPaste />
-        Paste
+        {t('Paste', 'Coller')}
       </button>
       <button
         type="button"
-        title={grouped ? 'Edit folder' : 'Group layers'}
+        title={member ? t('Edit group', 'Modifier le groupe') : t('Group layers', 'Grouper les calques')}
         onClick={() => tools.editFolder()}
       >
-        {grouped ? <FolderCog /> : <FolderPlus />}
-        {grouped ? 'Folder' : 'Group'}
+        {member ? <Settings2 /> : <Group />}
+        {member ? t('Edit', 'Modifier') : t('Group', 'Grouper')}
       </button>
     </div>
   )
@@ -63,6 +66,7 @@ export function LayerFolderEditor({
   page: Page
   change: (d: Partial<Page>) => void
 }) {
+  const t = (en: string, fr: string) => a.fr ? fr : en
   const tools = a.layerTools
   const { folder, ids } = tools.folderDialog!
   const choices = a.scene.items
@@ -74,7 +78,7 @@ export function LayerFolderEditor({
         (l.kind !== 'brand' || page.logo !== 'none' || !!l.folderId),
     )
   const [name, rename] = useState(
-    (folder && choices.find(({ l }) => l.folderId === folder)?.l.folderName) || 'New folder',
+    (folder && choices.find(({ l }) => l.folderId === folder)?.l.folderName) || t('New group', 'Nouveau groupe'),
   )
   const [checked, check] = useState(new Set(ids))
   const [error, warn] = useState('')
@@ -82,12 +86,14 @@ export function LayerFolderEditor({
   const protectedLayer = choices.some(({ l }) =>
     checked.has(l.id) && (l.hidden || l.locked || (l.kind === 'brand' && page.logo === 'none')),
   )
+  const locked = !!folder && tools.groupLocked(folder)
   const canSpace = checked.size >= 3 && !protectedLayer
   return (
     <form
       className="pe-folder-editor"
       onSubmit={(e) => {
         e.preventDefault()
+        if (locked) return
         try {
           const arranged = spacing && canSpace
             ? { ...page, layers: distributeLayers(page, a.scene, checked, spacing) }
@@ -97,14 +103,15 @@ export function LayerFolderEditor({
           a.select(checked.has(a.selection) ? a.selection : [...checked][0])
           tools.closeFolder()
         } catch (err) {
-          warn(err instanceof Error ? err.message : 'Could not group these layers.')
+          warn(a.fr ? 'Vérifiez les calques, leur disposition et le nom du groupe.' : err instanceof Error ? err.message : 'Could not group these layers.')
         }
       }}
     >
       <label>
-        Folder name
+        {t('Group name', 'Nom du groupe')}
         <input
-          aria-label="Folder name"
+          aria-label={t('Group name', 'Nom du groupe')}
+          disabled={locked}
           value={name}
           maxLength={60}
           required
@@ -112,9 +119,9 @@ export function LayerFolderEditor({
         />
       </label>
       <div className="pe-row">
-        <b>Layers</b>
+        <b>{t('Layers', 'Calques')}</b>
         <span />
-        <small>{checked.size} selected</small>
+        <small>{checked.size} {t('selected', 'sélectionnés')}</small>
       </div>
       <div className="pe-folder-choices">
         {choices.map(({ l, raw }) => {
@@ -123,6 +130,7 @@ export function LayerFolderEditor({
             <label key={l.id} title={title}>
               <input
                 type="checkbox"
+                disabled={locked}
                 checked={checked.has(l.id)}
                 onChange={(e) => {
                   const next = new Set(checked)
@@ -139,7 +147,7 @@ export function LayerFolderEditor({
           )
         })}
       </div>
-      <div className="pe-spacing" role="group" aria-label="Distribute layers">
+      <div className="pe-spacing" role="group" aria-label={t('Distribute layers', 'Répartir les calques')}>
         {(['x', 'y'] as const).map((axis) => {
           const Icon = axis === 'x' ? AlignHorizontalSpaceBetween : AlignVerticalSpaceBetween
           return (
@@ -147,7 +155,7 @@ export function LayerFolderEditor({
               key={axis}
               type="button"
               className="pe-btn outline"
-              aria-label={axis === 'x' ? 'Distribute horizontally' : 'Distribute vertically'}
+              aria-label={axis === 'x' ? t('Distribute horizontally', 'Répartir horizontalement') : t('Distribute vertically', 'Répartir verticalement')}
               aria-pressed={spacing === axis}
               disabled={!canSpace}
               onClick={() => {
@@ -155,31 +163,31 @@ export function LayerFolderEditor({
                 warn('')
               }}
             >
-              <Icon /> {axis === 'x' ? 'Horizontal' : 'Vertical'}
+              <Icon /> {axis === 'x' ? t('Horizontal', 'Horizontal') : 'Vertical'}
             </button>
           )
         })}
         <small aria-live="polite">
           {checked.size < 3
-            ? 'Group two layers or select three or more to space them evenly.'
+            ? t('Group two layers or select three or more to space them evenly.', 'Groupez deux calques ou sélectionnez-en au moins trois pour les répartir.')
             : protectedLayer
-              ? 'Show and unlock the selected layers to adjust spacing.'
+              ? t('Show and unlock the selected layers to adjust spacing.', 'Affichez et déverrouillez les calques pour ajuster l’espacement.')
               : spacing
-                ? 'Saving will space the layers evenly ' + (spacing === 'x' ? 'across' : 'down') + ' the page.'
-                : 'Choose a direction for equal spacing or keep the current positions.'}
+                ? t('Saving will space the layers evenly ' + (spacing === 'x' ? 'across' : 'down') + ' the page.', 'Les calques seront répartis à intervalles égaux.')
+                : t('Choose a direction for equal spacing or keep the current positions.', 'Choisissez un axe ou conservez les positions actuelles.')}
         </small>
       </div>
       {error && <div role="alert">{error}</div>}
       <div className="pe-row">
         {folder && (
-          <button type="button" className="pe-btn outline" onClick={() => tools.dissolve(folder)}>
-            <FolderMinus />
-            Ungroup
+          <button type="button" className="pe-btn outline" disabled={locked} onClick={() => tools.dissolve(folder)}>
+            <Ungroup />
+            {t('Ungroup', 'Dissocier')}
           </button>
         )}
         <span />
-        <button type="submit" className="pe-btn black" disabled={checked.size < 2 || !name.trim()}>
-          {folder ? 'Save folder' : 'Group layers'}
+        <button type="submit" className="pe-btn black" disabled={locked || checked.size < 2 || !name.trim()}>
+          {folder ? t('Save group', 'Enregistrer') : t('Group layers', 'Grouper les calques')}
         </button>
       </div>
     </form>

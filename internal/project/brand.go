@@ -10,8 +10,8 @@ import (
 	"unicode/utf16"
 )
 
-// Brand and Background are page snapshots. A portable project needs no
-// reference to a user's local asset library to render the same design.
+// Brand and Background are page snapshots. Custom typefaces are referenced
+// by content ID. Projects never embed private font files.
 type Brand struct {
 	Name    string `json:"name"`
 	Logo    string `json:"logo"`
@@ -28,8 +28,8 @@ type Background struct {
 }
 
 func (b Brand) valid() bool {
-	return validAssetName(b.Name) && (b.Font == "Inter" || b.Font == "Montserrat" || b.Font == "LiberationSerif") &&
-		(b.Heading == "" || b.Heading == "Inter" || b.Heading == "Montserrat" || b.Heading == "LiberationSerif") && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
+	return validAssetName(b.Name) && ValidTypeface(b.Font) &&
+		(b.Heading == "" || ValidTypeface(b.Heading)) && hexInk.MatchString(b.Accent) && hexInk.MatchString(b.Ink) && hexInk.MatchString(b.Paper) &&
 		(b.Logo == "" || validRaster(b.Logo, "png"))
 }
 

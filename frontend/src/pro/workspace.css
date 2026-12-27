@@ -829,3 +829,82 @@
     display: block;
   }
 }
+
+/* The plan and client belong to the current workspace, even on small screens. */
+.ss.s-shell .show-plans #active-plan {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 6px;
+}
+.ss.s-shell .show-plans #active-plan small {
+  font: 500 11px/1.15 DM, sans-serif;
+  border-inline-start: 1px solid currentColor;
+  padding-inline-start: 6px;
+}
+.ss.s-shell.ws-compact .show-plans #active-plan {
+  flex-direction: column;
+  gap: 0;
+}
+.ss.s-shell.ws-compact .show-plans #active-plan small {
+  border: 0;
+  padding: 0;
+}
+.ss .ws-client-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 12px 8px;
+}
+.ss .ws-client-bar button {
+  background: transparent;
+  color: inherit;
+  font: 600 13px/1.25 DM, sans-serif;
+  text-align: start;
+  min-width: 0;
+  min-height: 40px;
+  display: inline-flex;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.ss .ws-client-bar button:hover {background: #80808017}
+.ss .ws-client-bar button svg {flex: none; width: 17px; height: 17px}
+.ss .ws-client-bar .ws-current-client {
+  margin-inline-end: auto;
+  max-width: min(100%, 375px);
+  padding-inline-start: 0;
+  gap: 11px;
+}
+.ss .ws-current-client span {min-width: 0}
+.ss .ws-current-client :is(strong, small) {display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.ss .ws-current-client strong {font-size: 15px}
+.ss .ws-current-client small {font-size: 12px; font-weight: 500; opacity: .8; margin-bottom: 1px}
+.ss .ws-client-bar .ws-current-client > svg:first-child {
+  width: 33px;
+  height: 33px;
+  padding: 7px;
+  border-radius: 8px;
+  background-color: #8db5a225;
+}
+.ss.ws-compact .ws-client-bar {padding: 0 0 6px}
+@media (max-width: 550px) {
+  .ss .ws-client-bar .ws-current-client {width: 100%; max-width: 100%; justify-content: flex-start}
+  .ss .ws-current-client span {flex: 1}
+  .ss .ws-client-bar {gap: 1px 4px; justify-content: space-between}
+  .ss .ws-client-bar button {font-size: 12px; padding-inline: 5px; min-height: 42px}
+}
+.ss .studio-menu .steam small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 500 12px/1.5 DM, sans-serif;
+}
+.ss .ws-local-identity {
+  font: 400 14px/1.5 DM, sans-serif;
+  color: var(--sub);
+  margin-block: 12px;
+}

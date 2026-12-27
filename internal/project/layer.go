@@ -20,8 +20,9 @@ type Emphasis struct {
 // Ranges are UTF-16 offsets as used by editor selections. Never accept
 // arbitrary HTML or CSS from a portable project.
 type Span struct {
-	From int `json:"from"`
-	To   int `json:"to"`
+	Typeface string `json:"typeface,omitempty"`
+	From     int    `json:"from"`
+	To       int    `json:"to"`
 	Emphasis
 }
 
@@ -48,7 +49,46 @@ type LayerWindow struct {
 	End   *float64 `json:"end"`
 }
 
+type LayerFolder struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// A folder always has one name and one parent. This also rules out cycles
+// while reading page-local ancestry from a portable project.
+type folderEntry struct {
+	name   string
+	parent string
+}
+
+func (l Layer) validPath(index map[string]folderEntry) bool {
+	if l.Ancestors != nil && (len(l.Ancestors) == 0 || len(l.Ancestors) >= 8) {
+		return false
+	}
+	if l.FolderID == "" && l.FolderName == "" && l.Ancestors == nil {
+		return true
+	}
+	parent := ""
+	for i := 0; i <= len(l.Ancestors); i++ {
+		f := LayerFolder{ID: l.FolderID, Name: l.FolderName}
+		if i < len(l.Ancestors) {
+			f = l.Ancestors[i]
+		}
+		if !ValidID(f.ID) || strings.TrimSpace(f.Name) == "" || len(utf16.Encode([]rune(f.Name))) > 60 {
+			return false
+		}
+		record := folderEntry{f.Name, parent}
+		if seen, ok := index[f.ID]; ok && seen != record {
+			return false
+		}
+		index[f.ID] = record
+		parent = f.ID
+	}
+	return true
+}
+
 type Layer struct {
+	Ancestors      []LayerFolder `json:"ancestors,omitempty"`
 	Window         *LayerWindow  `json:"window,omitempty"`
 	PhotoFit       string        `json:"photoFit,omitempty"`
 	Mask           string        `json:"mask,omitempty"`
@@ -106,7 +146,7 @@ func validSpans(runs []Span, text []uint16) bool {
 	}
 	cursor := 0
 	for _, r := range runs {
-		if r.From < cursor || r.To <= r.From || r.To > len(text) || split(r.From) || split(r.To) || !r.Emphasis.valid() {
+		if (r.Typeface != "" && !ValidTypeface(r.Typeface)) || r.From < cursor || r.To <= r.From || r.To > len(text) || split(r.From) || split(r.To) || !r.Emphasis.valid() {
 			return false
 		}
 		cursor = r.To
@@ -119,7 +159,7 @@ func (p Page) validLayers() bool {
 	if len(p.Layers) > 64 {
 		return false
 	}
-	folders := map[string]string{}
+	folders := map[string]folderEntry{}
 	seen := map[string]bool{}
 	fields := map[string]bool{}
 	for _, l := range p.Layers {
@@ -136,14 +176,8 @@ func (p Page) validLayers() bool {
 		if l.TextBackground != "" && (l.Kind != "text" || !hexInk.MatchString(l.TextBackground)) {
 			return false
 		}
-		if l.FolderID != "" || l.FolderName != "" {
-			if !ValidID(l.FolderID) || strings.TrimSpace(l.FolderName) == "" || len(utf16.Encode([]rune(l.FolderName))) > 60 {
-				return false
-			}
-			if name, exists := folders[l.FolderID]; exists && name != l.FolderName {
-				return false
-			}
-			folders[l.FolderID] = l.FolderName
+		if !l.validPath(folders) {
+			return false
 		}
 		switch l.Kind {
 		case "text", "box", "ellipse", "line", "image", "brand":
@@ -173,7 +207,7 @@ func (p Page) validLayers() bool {
 		if l.Align != "" && l.Align != "left" && l.Align != "center" && l.Align != "right" {
 			return false
 		}
-		if l.Face != "" && l.Face != "Inter" && l.Face != "Montserrat" && l.Face != "LiberationSerif" && l.Face != "DM" && l.Face != "Display" && l.Face != "Narrow" && l.Face != "CormorantGaramond" {
+		if l.Face != "" && !ValidTypeface(l.Face) {
 			return false
 		}
 		if l.Kind != "image" && (l.PhotoFit != "" || l.Mask != "" || l.FlipX || l.FlipY) ||

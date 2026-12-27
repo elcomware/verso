@@ -18,7 +18,7 @@ export const clipKey = (project: string, asset: string) =>
 export class MissingClip extends Error {}
 export function retrieve(proj: string, page: Page): Motion | undefined {
   if (page.timing) return page.timing
-  if (localNamespace().startsWith('social-studio.account.')) return undefined
+  if (localNamespace() !== 'social-studio.device') return undefined
   try {
     const raw = localStorage.getItem('studio:motion:v1:' + proj + ':' + page.id)
     if (raw) {

@@ -1,3 +1,4 @@
+import { validFace } from './fonts/faces.ts'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { id, importProject, type Project } from './model'
 import { localNamespace, saveBlob } from './platform'
@@ -26,15 +27,6 @@ const assetIDs = (p: Project) => [
 ]
 const clipPath = (id: string) => 'media/video-' + id
 const trackPaths = { soundtrack: 'media/audio', voice: 'media/voice' } as const
-const builtIn = [
-  'Inter',
-  'DM',
-  'Display',
-  'Narrow',
-  'CormorantGaramond',
-  'Montserrat',
-  'LiberationSerif',
-]
 function fontList(doc: Project) {
   const fonts = new Set<string>(['Inter'])
   for (const p of doc.pages) {
@@ -42,9 +34,14 @@ function fontList(doc: Project) {
       fonts.add(p.brand.font)
       if (p.brand.heading) fonts.add(p.brand.heading)
     }
-    for (const l of p.layers || []) if (l.face) fonts.add(l.face)
+    for (const l of p.layers || []) {
+      if (l.face) fonts.add(l.face)
+      for (const runs of Object.values(l.runs ?? {})) {
+        for (const span of runs) if (span.typeface) fonts.add(span.typeface)
+      }
+    }
   }
-  const missing = [...fonts].filter((s) => !builtIn.includes(s))
+  const missing = [...fonts].filter((s) => !validFace(s))
   if (missing.length)
     throw Error(
       'Unbundled font. Replace it with a Studio font before transferring: ' +

@@ -49,7 +49,7 @@ export function LetterTools({ style, ink, selection, apply, convert, fr }: Props
         {button(t('Strikethrough', 'Barrer'), Strikethrough, () => apply({ strike: !style.strike }), !!style.strike)}
         {button(t('Clear character styles', 'Effacer les styles'), RemoveFormatting, () => apply({
           bold: undefined, italic: undefined, underline: undefined, highlight: undefined,
-          ink: undefined, strike: undefined, script: undefined, scale: undefined,
+          typeface: undefined, ink: undefined, strike: undefined, script: undefined, scale: undefined,
         }))}
         {button(t('Uppercase', 'Majuscules'), CaseUpper, () => convert('upper'))}
         {button(t('Lowercase', 'Minuscules'), CaseLower, () => convert('lower'))}

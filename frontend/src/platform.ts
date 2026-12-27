@@ -1,3 +1,5 @@
+import { openLocalFonts } from './fonts/localFonts.ts'
+import type { Organisation } from './workspaceAccess'
 import { browserRequest } from './offline/storage.ts'
 
 // Browser builds use the same endpoints as native installations. Wails on
@@ -90,10 +92,28 @@ export function workspaceProject(id: string) {
   return '/api/v1/workspaces/' + selectedWorkspace + '/projects/' + encodeURIComponent(id)
 }
 
+// This is display and storage metadata only. Local clients have no remote
+// membership, permissions, subscription or project-sync authority of their own.
+export function localSpaceState(response: Response): {localWorkspaces?: boolean; localOrganisation?: Organisation} {
+  const value = response.headers.get('X-Studio-Local')
+  if (value === null) return {}
+  if (!response.headers.get(workspaceHeader)) throw Error('Could not identify the local workspace.')
+  if (value === 'personal') return { localWorkspaces: true }
+  const org = JSON.parse(decodeURIComponent(value))
+  if (!org || typeof org.id !== 'string' || !/^[a-f0-9]{32}$/.test(org.id) ||
+    !['en', 'fr'].includes(org.locale) || org.role !== 'owner' || org.pending ||
+    typeof org.name !== 'string' || !org.name.trim() || typeof org.zone !== 'string' || !org.zone)
+    throw Error('Could not identify the local organisation. Reopen Studio.')
+  return { localWorkspaces: true, localOrganisation: org }
+}
+
 async function openWorkspace() {
   const first = await rawStudioFetch('/api/billing', { cache: 'no-store' })
   if (!first.ok) throw Error('Could not open the workspace. Reload to try again.')
   const plan = await first.clone().json()
+  const local = localSpaceState(first)
+  if (local.localWorkspaces && (plan?.signedIn || plan?.accountId || plan?.workspace || plan?.organisationId))
+    throw Error('Could not identify the selected workspace. Reopen Studio.')
   // The bridge rotates the request generation on sign-in, logout and restart.
   // Use the stable profile ID for local data and the original device namespace
   // for guests, including people who used Studio before accounts were enabled.
@@ -130,13 +150,18 @@ async function openWorkspace() {
     } else if (plan.signedIn === false && !plan.accountId) scope = 'device'
     else throw Error('Could not identify the workspace. Reload to try again.')
   } else if (
-    !first.headers.has(workspaceHeader) &&
+    (!first.headers.has(workspaceHeader) || local.localWorkspaces) &&
     !plan?.accountEnabled &&
     !plan?.signedIn &&
     !plan?.accountId
   )
     scope = 'device'
   else throw Error('Could not identify the workspace. Reload to try again.')
+  if (local.localOrganisation) {
+    scope += '.organisation.' + local.localOrganisation.id
+    activeZone = local.localOrganisation.zone
+  }
+  await openLocalFonts(localNamespace())
   return first
 }
 
@@ -153,6 +178,8 @@ export async function studioFetch(path: string, init: RequestInit = {}): Promise
   const headers = new Headers(init.headers)
   headers.set(workspaceHeader, workspace)
   const result = await rawStudioFetch(path, { ...init, headers })
+  if (path === '/api/billing' && result.ok && result.headers.has('X-Studio-Local'))
+    activeZone = localSpaceState(result).localOrganisation?.zone
   if (path === '/api/billing' && result.ok && selectedWorkspace) {
     const state = await result.clone().json()
     if (state.workspace?.id === selectedWorkspace) activeZone = state.workspace.organisation?.zone

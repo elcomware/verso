@@ -1,3 +1,9 @@
+import { FontPicker } from '../fonts/FontPicker'
+import { validFace, type Face } from '../fonts/faces'
+import { fontAvailable, fontLabel } from '../fonts/localFonts'
+import { BrandSeries, validSeries, type Series } from './BrandSeries'
+import { ColourSpectrum } from './ColourSpectrum'
+import { usePolicy } from '../Policy'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -52,20 +58,11 @@ type Modal =
   | 'zoom'
   | 'import'
   | null
-type Face = NonNullable<Layer['face']>
-const faces: Record<Face, string> = {
-  Inter: 'Inter',
-  DM: 'DM Sans',
-  Montserrat: 'Montserrat',
-  LiberationSerif: 'Liberation Serif',
-  CormorantGaramond: 'Cormorant Garamond',
-  Display: 'Bodoni Moda',
-  Narrow: 'Barlow Condensed',
-}
 type Swatch = { name: string; hex: string; role?: 'accent' | 'ink' | 'paper' }
 type TypeStyle = { name: string; face: Face; bold: boolean; example: string }
 type Kit = {
   brand: Brand
+  series?: Series[]
   wordmark: string
   variations: string[]
   colors: Swatch[]
@@ -83,6 +80,7 @@ function fromBrand(b?: Brand | null): Kit {
   const brand = b || maison
   return {
     brand,
+    series: undefined,
     wordmark: sample ? 'ORA' : brand.name,
     variations: ['', ''],
     colors: [
@@ -117,6 +115,7 @@ function validProfile(k: Kit) {
   return (
     k &&
     validBrand(k.brand) &&
+    (k.series === undefined || validSeries(k.series)) &&
     k.brand.logo.length <= 600000 &&
     [k.wordmark, k.rules, k.tone, k.rights].every((v) => typeof v === 'string' && v.length <= 3000) &&
     k.wordmark.length <= 80 &&
@@ -134,7 +133,7 @@ function validProfile(k: Kit) {
     k.styles.every(
       (s) =>
         s &&
-        Object.hasOwn(faces, s.face) &&
+        validFace(s.face) &&
         typeof s.name === 'string' &&
         s.name.length <= 40 &&
         typeof s.example === 'string' &&
@@ -166,12 +165,6 @@ function retrieve(key: string, b: Brand | null): Kit {
     } catch {}
   return fromBrand(b)
 }
-const systemFace = (face: Face): Brand['font'] =>
-  face === 'Montserrat' || face === 'Inter' || face === 'LiberationSerif'
-    ? face
-    : face === 'Display' || face === 'CormorantGaramond'
-      ? 'LiberationSerif'
-      : 'Inter'
 function proof(page: Page, kit: Kit) {
   if (brandLocked(page)) return page
   const { brand: b, styles, wordmark } = kit
@@ -315,6 +308,7 @@ export function BrandView(props: Props) {
   return <BrandWorkspace key={props.workspace} {...props} />
 }
 function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
+  const {fr} = usePolicy()
   const key = workspace ? 'studio-brand-palette-v1-' + workspace : ''
   const [kit, set] = useState(() => retrieve(key, kits.data.brand)),
     [sample, markSample] = useState(!kits.data.brand),
@@ -333,6 +327,8 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     [colour, inputColour] = useState<Swatch>({ name: '', hex: '#000000' }),
     [font, inputFont] = useState<TypeStyle>(kit.styles[0])
   const b = kit.brand
+  const missingFonts = [...new Set([b.font, b.heading ?? b.font, ...kit.styles.map(s => s.face)])]
+    .filter(face => !fontAvailable(face))
   useEffect(() => {
     let live = true
     buildDesign('coast')
@@ -434,7 +430,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       if (data.format !== 'studio-brand-v1' || !validBrand(data.brand))
         throw Error('Select a valid Social Studio brand file.')
       const k: Kit = data.profile || fromBrand(data.brand)
-      if (!validProfile(k) || !k.wordmark.trim()) throw Error('The brand file contains unsupported values.')
+      if (!validProfile(k) || !k.wordmark.trim() ||
+          !(['name','logo','accent','ink','paper','heading','font'] as const).every(key => k.brand[key] === data.brand[key]))
+        throw Error('The brand file contains unsupported values.')
       for (const logo of [k.brand.logo, ...k.variations]) {
         if (!logo) continue
         const img = new Image()
@@ -442,7 +440,13 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         await img.decode()
         if (img.width > 640 || img.height > 640) throw Error('Logo dimensions exceed 640 pixels.')
       }
-      patch(k)
+      // A new kit replaces the entire profile, including any previous local templates.
+      set(k)
+      markDirty(true)
+      markSample(false)
+      includeNotes(false)
+      tab('Brand assets')
+      close()
     } catch (e) {
       problemOf(e)
     } finally {
@@ -498,7 +502,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   function saveFont() {
     const styles = kit.styles.slice()
     styles[editing] = { ...font, name: font.name.trim() }
-    patch({ styles, brand: { ...b, heading: systemFace(styles[0].face), font: systemFace(styles[1].face) } })
+    patch({ styles, brand: { ...b, heading: styles[0].face, font: styles[1].face } })
   }
   function start(source: Project, selection?: Set<string>) {
     const proj = apply(kit, source, preserve, selection)
@@ -664,12 +668,16 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             <Plus />
           </button>
         </div>
+        {missingFonts.length > 0 && <p role="status">
+          {fr ? 'Réimportez les polices d’origine ou choisissez une autre police.' :
+            'Reimport the original files or choose replacement fonts.'} {missingFonts.map(face => fontLabel(face, fr)).join(', ')}
+        </p>}
         <div className="bv-typography">
           {kit.styles.map((style, j) => (
             <button key={j} onClick={() => editType(j)} aria-label={'Edit ' + style.name}>
               <div>
                 <small>{style.name}</small>
-                <b>{faces[style.face]}</b>
+                <b>{fontLabel(style.face, fr)}</b>
               </div>
               <span style={{ fontFamily: style.face, fontWeight: style.bold ? 700 : 400 }}>
                 {!j && style.example === 'Coastal Forms' ? (
@@ -810,6 +818,10 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
           </button>
         ))}
       </div>
+      {panel === 'Brand assets' && kit.series && (
+        <BrandSeries source={{brand:b, variations:kit.variations, series:kit.series}}
+          dirty={dirty} open={open} notify={notify} />
+      )}
       <div className="bv-cols">
         {panel === 'Brand assets' ? assets : notesForm}
         {proofPanel}
@@ -856,7 +868,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               <>
                 <p>
                   Use {b.name} for new designs. This replaces the current default. Extra swatches, alternate
-                  logos, notes and typography styles are stored on this device.
+                  logos, templates, notes and typography styles are stored on this device.
                 </p>
                 <button className="sb dark" disabled={busy || kits.busy} onClick={save}>
                   Save as default
@@ -924,7 +936,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               <>
                 <p>
                   Download a file to share yourself. The compact file contains the default logo, core colours
-                  and compatible fonts.
+                  and font references. Imported font files stay on this device.
                 </p>
                 <label className="sx">
                   <input
@@ -934,6 +946,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   />
                   Include permission notes in complete kit
                 </label>
+                {kit.series && <p>Complete kits include your workspace templates and their text. Share only with authorised users.</p>}
                 <button className="sb dark" onClick={() => download(true)}>
                   <Download /> Complete kit
                 </button>
@@ -1021,6 +1034,8 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                     onChange={(e) => inputColour({ ...colour, hex: e.target.value })}
                   />
                 </div>
+                <ColourSpectrum name={colour.name} fr={fr} value={cssHex.test(colour.hex) ? colour.hex : undefined}
+                  apply={hex => inputColour({ ...colour, hex })}/>
                 <button
                   className="sb dark"
                   disabled={!colour.name.trim() || !cssHex.test(colour.hex)}
@@ -1063,19 +1078,11 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                     onChange={(e) => inputFont({ ...font, name: e.target.value })}
                   />
                 </label>
-                <label>
+                <div className="sf-font-form">
                   Typeface
-                  <select
-                    value={font.face}
-                    onChange={(e) => inputFont({ ...font, face: e.target.value as Face })}
-                  >
-                    {(Object.keys(faces) as Face[]).map((f) => (
-                      <option value={f} key={f}>
-                        {faces[f]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <FontPicker value={font.face} label="Typeface"
+                    onChange={face => inputFont({ ...font, face })} />
+                </div>
                 <label>
                   Example text
                   <input

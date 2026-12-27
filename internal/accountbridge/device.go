@@ -40,12 +40,13 @@ type consent interface {
 }
 
 type deviceAccess struct {
-	profile      deviceProfile
-	begin        func(bool) (string, consent, error)
-	pending      consent
-	requestDrive bool
-	client       *drive.Client
-	expires      time.Time
+	standalone, connections bool
+	profile                 deviceProfile
+	begin                   func(bool) (string, consent, error)
+	pending                 consent
+	requestDrive            bool
+	client                  *drive.Client
+	expires                 time.Time
 }
 
 func (d *deviceAccess) cancel() {
@@ -131,13 +132,15 @@ func Local(c Config) (http.Handler, func(), error) {
 	}
 	switch c.Device {
 	case "linux", "darwin", "windows", "android", "ios":
+	case "Web":
+		return Standalone(c, true)
 	default:
 		return c.Open(c.Directory, true, nil, nil)
 	}
 	if !c.Features.Enabled(features.Google) {
 		// Keep the Google selection on disk for a build which supports it.
 		// Do not give the restored guest installation-wide credentials.
-		return c.Open(c.Directory, false, nil, nil)
+		return Standalone(c, false)
 	}
 	var begin func(bool) (string, consent, error)
 	if nativegoogle.Enabled() {
@@ -146,13 +149,32 @@ func Local(c Config) (http.Handler, func(), error) {
 	return newDevice(c, begin)
 }
 
+// Standalone keeps the existing guest handlers and direct license when Google
+// is unavailable. The personal workspace alone may use configured channels.
+func Standalone(c Config, connections bool) (http.Handler, func(), error) {
+	if !c.Features.Enabled(features.Teams) {
+		return c.Open(c.Directory, connections, nil, nil)
+	}
+	b := &bridge{config: c, device: &deviceAccess{standalone: true, connections: connections}}
+	if err := b.selectDevice(deviceProfile{}); err != nil {
+		return nil, nil, err
+	}
+	return b, b.close, nil
+}
+
+// Older local tools do not send generation headers. Their only valid target
+// remains the original, standalone guest store.
+func (b *bridge) unscopedGuest(supplied string) bool {
+	return supplied == "" && b.device != nil && b.device.standalone && b.active.localOrg == nil
+}
+
 func newDevice(c Config, begin func(bool) (string, consent, error)) (http.Handler, func(), error) {
 	p, err := readDeviceProfile(c.Directory)
 	if err != nil {
 		return nil, nil, err
 	}
 	if begin == nil && p.ID == "" {
-		return c.Open(c.Directory, true, nil, nil)
+		return Standalone(c, true)
 	}
 	b := &bridge{config: c, device: &deviceAccess{begin: begin}}
 	if err := b.selectDevice(p); err != nil {
@@ -161,17 +183,23 @@ func newDevice(c Config, begin func(bool) (string, consent, error)) (http.Handle
 	return b, b.close, nil
 }
 
+func deviceRules(p deviceProfile) plans.Source {
+	if p.ID != "" {
+		return func(context.Context) plans.Rules { return plans.Default().Matrix[plans.Free] }
+	}
+	return nil
+}
+
 // The installation write lock serialises login, logout and server selection.
 // Verify the new database opens and persist the new selection before releasing
 // the old worker. Failure leaves all prior work and the current view intact.
 func (b *bridge) selectDevice(p deviceProfile) error {
-	dir := b.config.Directory
-	var rules plans.Source
-	if p.ID != "" {
-		dir = filepath.Join(dir, "google-profiles", p.ID)
-		rules = func(context.Context) plans.Rules { return plans.Default().Matrix[plans.Free] }
+	dir := profileRoot(b.config.Directory, p)
+	local, err := b.restoredClient(dir)
+	if err != nil {
+		return err
 	}
-	api, stop, err := b.config.Open(dir, false, rules, nil)
+	api, stop, err := b.config.Open(spaceRoot(dir, local), b.device.connections && local == nil, deviceRules(p), nil)
 	if err != nil {
 		return err
 	}
@@ -185,11 +213,14 @@ func (b *bridge) selectDevice(p deviceProfile) error {
 	}
 	b.device.disconnect()
 	b.device.profile = p
-	b.active = &workspace{generation: rand.Text(), api: api, stop: stop}
+	b.active = &workspace{localOrg: local, generation: rand.Text(), api: api, stop: stop}
 	return nil
 }
 
 func (b *bridge) deviceReport(w http.ResponseWriter) {
+	if b.localEnabled() {
+		b.localHeader(w)
+	}
 	d := b.device
 	out := map[string]any{
 		"localGoogle": true, "accountEnabled": false, "signedIn": false,
@@ -206,6 +237,10 @@ func (b *bridge) deviceReport(w http.ResponseWriter) {
 func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 	d := b.device
 	path := r.URL.Path
+	if d.standalone {
+		b.active.api.ServeHTTP(w, r)
+		return
+	}
 	switch {
 	case path == "/api/billing" && r.Method == "GET":
 		b.deviceReport(w)
@@ -322,7 +357,11 @@ func (b *bridge) finishDevice(w http.ResponseWriter) {
 			fail(w, 403)
 			return
 		}
-		client, err := drive.New(id.AccessToken, id.Subject, profile.ID, profile.ID, "Personal")
+		space, name := profile.ID, "Personal"
+		if o := b.active.localOrg; o != nil {
+			space, name = o.ID, o.Name
+		}
+		client, err := drive.New(id.AccessToken, id.Subject, profile.ID, space, name)
 		if err != nil {
 			fail(w, 403)
 			return

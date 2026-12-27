@@ -1,3 +1,4 @@
+import { FontPicker } from './fonts/FontPicker'
 import { useState, useRef } from 'react'
 import { Check, Download, ImagePlus, Palette, Plus, Trash2, Upload } from 'lucide-react'
 import { studioFetch, saveBlob } from './platform'
@@ -220,26 +221,15 @@ export function BrandPanel({
           </small>
         )
       )}
-      <label className="field">
+      <div className="field">
         Heading font
-        <select
-          value={b.heading ?? ''}
-          onChange={(e) => edit({ heading: (e.target.value || undefined) as Brand['heading'] })}
-        >
-          <option value="">Match body</option>
-          <option>Inter</option>
-          <option>Montserrat</option>
-          <option value="LiberationSerif">Liberation Serif</option>
-        </select>
-      </label>
-      <label className="field">
+        <FontPicker value={b.heading} label="Heading font"
+          onChange={heading => edit({ heading })} onMatch={() => edit({ heading: undefined })} />
+      </div>
+      <div className="field">
         Body font
-        <select value={b.font} onChange={(e) => edit({ font: e.target.value as Brand['font'] })}>
-          <option>Inter</option>
-          <option>Montserrat</option>
-          <option value="LiberationSerif">Liberation Serif</option>
-        </select>
-      </label>
+        <FontPicker value={b.font} label="Body font" onChange={font => edit({ font })} />
+      </div>
       <KitReleases draft={patch} ready={ready} page={page} format={format} locale={locale}
         migrate={brand => apply(brand, false, false)} />
       <label className="kit-check">

@@ -252,3 +252,32 @@ func TestCharacterStylesAndDetachedFields(t *testing.T) {
 		t.Fatal("selection split a UTF-16 surrogate pair")
 	}
 }
+
+func TestNestedFolderPaths(t *testing.T) {
+	doc := designFixture(t)
+	layers := doc.Pages[0].Layers
+	for i := range layers[:2] {
+		layers[i].FolderID, layers[i].FolderName = "stamp", "Logo"
+		layers[i].Ancestors = []LayerFolder{{ID: "header", Name: "En-tête"}}
+	}
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if err := json.Unmarshal(b, &restored); err != nil || !reflect.DeepEqual(doc, restored) {
+		t.Fatalf("lost nested membership: %v", err)
+	}
+	for _, chain := range [][]LayerFolder{
+		nil, {}, {{ID: "stamp", Name: "Logo"}}, {{ID: "other", Name: "En-tête"}},
+		{{ID: "header", Name: "Different"}}, {{ID: "header", Name: "En-tête"}, {ID: "header", Name: "En-tête"}},
+	} {
+		layers[1].Ancestors = chain
+		if doc.Validate() == nil {
+			t.Fatalf("invalid folder path accepted: %+v", chain)
+		}
+	}
+}

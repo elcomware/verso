@@ -77,7 +77,7 @@ func Configurable(c Config) (http.Handler, func(), error) {
 		w.Header().Set("Cache-Control", "no-store")
 		if b, ok := active.(*bridge); ok {
 			// The outer writer lock waits for all in-flight account transitions.
-			if b.active.Token != "" || (b.device != nil && b.device.profile.ID != "") || b.active.generation != r.Header.Get(workspaceHeader) {
+			if b.active.Token != "" || (b.device != nil && b.device.profile.ID != "") || (b.active.generation != r.Header.Get(workspaceHeader) && !b.unscopedGuest(r.Header.Get(workspaceHeader))) {
 				fail(w, 403)
 				return
 			}

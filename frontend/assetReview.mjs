@@ -48,6 +48,22 @@ for (const file of publicFiles) {
   else if (file.startsWith('studio/')) purpose = 'Studio sample'
   record('public/' + file, purpose)
 }
+// The locked WOFF2 subsets are emitted by Vite with a content hash. Verify
+// the actual bytes and the upstream copyright notice for every supplied font.
+const variableNotice = 'studio-variable-OFL.txt'
+const licence = read('public/fonts/' + variableNotice).toString()
+const assets = readdirSync(join(root, 'dist/assets')).filter(file => file.endsWith('.woff2')).sort()
+const families = Object.keys(JSON.parse(read('package.json')).dependencies)
+  .filter(name => name.startsWith('@fontsource-variable/')).sort()
+assert.equal(assets.length, families.length, 'Review all bundled variable fonts')
+for (const pkg of families) {
+  const dir = 'node_modules/' + pkg + '/'
+  const file = dir + 'files/' + basename(pkg) + '-latin-wght-normal.woff2'
+  const [copyright, ...terms] = read(dir + 'LICENSE').toString().split('\n')
+  assert.ok(licence.includes(copyright) && licence.includes(terms.join('\n')), 'Check the licence for ' + pkg)
+  assert.ok(assets.some(asset => read('dist/assets/' + asset).equals(read(file))), 'Missing font ' + pkg)
+  record(file, '[' + variableNotice + '](../frontend/public/fonts/' + variableNotice + ')')
+}
 record('src/pro/technologyArt.ts', 'Generated dashboard drawing')
 for (const file of readdirSync(join(root, 'src/pro/marks')).sort()) {
   if (file.endsWith('.d.ts')) continue

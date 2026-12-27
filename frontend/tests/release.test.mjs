@@ -1,3 +1,4 @@
+import { planned, selection } from '../../packaging/release.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { modules, release } from '../src/features/release.ts'
@@ -22,4 +23,14 @@ test('disabling one module preserves all unrelated capabilities', () => {
 test('build mistakes stop packaging instead of enabling an unintended module', () => {
   for (const value of ['google, google', 'ai,', 'no-video', 'ALL', 'AI', 'video,,plans', '__proto__'])
     assert.throws(() => release(value), /Invalid or repeated/)
+})
+
+test('versioned choices are explicit and local trials only remove features', () => {
+  const tracked = planned()
+  assert.equal(Object.keys(tracked.features).length, modules.length)
+  const all = Object.fromEntries(modules.map(k => [k,true]))
+  const result = selection({...all, google:false}, 'packs')
+  assert.deepEqual(result.disabled, ['drive','google','packs'])
+  for (const profile of [{}, null, {...all, typo:true}, {...all, ai:'false'}])
+    assert.throws(() => selection(profile))
 })

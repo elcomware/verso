@@ -1,0 +1,11 @@
+{
+  "video": true,
+  "articles": true,
+  "ai": true,
+  "packs": true,
+  "plans": true,
+  "google": true,
+  "drive": true,
+  "planner": true,
+  "teams": true
+}

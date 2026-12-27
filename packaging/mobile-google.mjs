@@ -1,4 +1,5 @@
 import { copyFileSync, rmSync } from 'node:fs'
+import { goTags } from './release.mjs'
 
 // IDs are public configuration. Neither flow uses a web secret or a hosted
 // callback. Keep all optional provider dependencies out of unconfigured apps.
@@ -11,12 +12,15 @@ function client(key) {
 }
 
 export function prepareGoogle(change) {
-  const android = client('STUDIO_GOOGLE_ANDROID_WEB_CLIENT_ID')
-  const ios = client('STUDIO_GOOGLE_IOS_CLIENT_ID')
   const java = 'build/android/app/src/main/java/com/wails/app/'
   const activity = java + 'MainActivity.java'
   const target = java + 'StudioGoogle.java'
   rmSync(target, { force: true })
+  // Clean generated Java on a subsequent reduced build even if client IDs
+  // remain set on the packaging machine. Skip configuration entirely.
+  if (goTags().includes('studio_no_google')) return
+  const android = client('STUDIO_GOOGLE_ANDROID_WEB_CLIENT_ID')
+  const ios = client('STUDIO_GOOGLE_IOS_CLIENT_ID')
   if (android) {
     change('build/android/app/build.gradle', '        versionCode = 10',
       `        buildConfigField "String", "STUDIO_GOOGLE_WEB_ID", '"${android}"'

@@ -30,6 +30,10 @@ case "${STUDIO_COMMERCIAL:-false}" in
   false) ;;
   *) echo "STUDIO_COMMERCIAL must be true or false." >&2; exit 2 ;;
 esac
+excluded_tags=$(node packaging/release.mjs)
+if [[ -n "$excluded_tags" ]]; then
+  release_tag+=",$excluded_tags"
+fi
 mkdir -p bin
 if [[ "$target" == linux ]]; then
   CGO_ENABLED=0 go build -buildvcs=false -tags "production,purego$release_tag" -trimpath -ldflags="$link_flags" -o bin/social-studio .

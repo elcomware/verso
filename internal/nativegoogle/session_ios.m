@@ -1,4 +1,4 @@
-//go:build ios && cgo && studiogoogle
+//go:build !studio_no_google && ios && cgo && studiogoogle
 
 #import <AuthenticationServices/AuthenticationServices.h>
 #import <UIKit/UIKit.h>

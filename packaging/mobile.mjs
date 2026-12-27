@@ -1,6 +1,7 @@
 // Adapt the pinned upstream shell. Fail explicitly if its contract changes.
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { prepareGoogle } from './mobile-google.mjs'
+import { goTags } from './release.mjs'
 const main = 'build/android/app/src/main/'
 function change(file, from, to) {
   const src = readFileSync(file, 'utf8')
@@ -151,9 +152,16 @@ const commercial = process.env.STUDIO_COMMERCIAL === 'true'
 if (origin && (!/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._/-]*)?$/.test(origin) || origin.includes('..'))) {
   throw new Error('Invalid public account origin')
 }
+const excluded = goTags()
+const production = commercial ? ['commercial', ...excluded] : excluded
 for (const os of ['android', 'ios']) {
   const file = 'build/' + os + '/Taskfile.yml'
-  if (commercial) change(file, new RegExp('-tags production,' + os + ' ', 'g'), '-tags production,' + os + ',commercial ')
+  if (production.length) change(file, new RegExp('-tags production,' + os + ' ', 'g'),
+    '-tags production,' + os + ',' + production.join(',') + ' ')
+  if (excluded.length) {
+    change(file, new RegExp('-tags ' + os + ',debug ', 'g'), '-tags ' + os + ',debug,' + excluded.join(',') + ' ')
+    if (os === 'android') change(file, "-f '-tags android'", "-f '-tags android," + excluded.join(',') + "'")
+  }
   if (origin) change(file, /-ldflags="-w -s"/g, '-ldflags="-w -s -X main.accountURL=' + origin + '"')
 }
 

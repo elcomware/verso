@@ -1,3 +1,5 @@
+//go:build !studio_no_google
+
 package nativegoogle
 
 import (

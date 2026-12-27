@@ -1,4 +1,4 @@
-//go:build android && cgo
+//go:build !studio_no_google && android && cgo
 
 package nativegoogle
 

@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
+import { goTags } from './release.mjs'
 
 const dir = 'build/ios/xcode/'
 execFileSync('wails3', ['ios', 'xcode:gen', '-outdir', 'build/ios/xcode',
@@ -47,13 +48,16 @@ edit('INFOPLIST_FILE = main/Info.plist;', 'INFOPLIST_FILE = main/Info.plist; ASS
 // Match the command-line host when a developer opens the generated project.
 const origin = process.env.STUDIO_ACCOUNT_URL || ''
 if (origin && (!/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._/-]*)?$/.test(origin) || origin.includes('..'))) throw Error('Invalid public account origin')
-let tags = process.env.STUDIO_COMMERCIAL === 'true' ? 'production,ios,commercial' : 'production,ios'
+const excluded = goTags()
+const tags = ['production', 'ios', ...excluded]
+if (process.env.STUDIO_COMMERCIAL === 'true') tags.push('commercial')
 if (readFileSync('build/ios/Info.plist', 'utf8').includes('<key>StudioGoogleClientID</key>')) {
-  tags += ',studiogoogle'
+  assert(!excluded.includes('studio_no_google'), 'Regenerate mobile assets after changing the feature selection')
+  tags.push('studiogoogle')
   edit('"-ObjC",', '"-ObjC", "-framework", "AuthenticationServices",')
 }
 const link = origin ? ' -ldflags=-X=main.accountURL=' + origin : ''
-edit('go build -buildmode=c-archive', 'go build -tags=' + tags + link + ' -buildmode=c-archive')
+edit('go build -buildmode=c-archive', 'go build -tags=' + tags.join(',') + link + ' -buildmode=c-archive')
 writeFileSync(project, src)
 
 // Use the same privacy descriptions and product identity as the CLI bundle.

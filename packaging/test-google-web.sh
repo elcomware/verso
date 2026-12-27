@@ -69,7 +69,7 @@ export GOOS=linux
 GOARCH=$(go env GOHOSTARCH)
 export GOARCH
 go build -o "$trial/accounts" ./cmd/accounts
-go build -tags server -o "$trial/studio" .
+go build -tags "server,$(node packaging/release.mjs)" -o "$trial/studio" .
 env -i PATH="$PATH" HOME="$trial" STUDIO_FREEMIUS_SANDBOX=true \
   STUDIO_ACCOUNTS_DEV_OUTBOX="$trial/outbox" "$trial/accounts" \
   -listen 127.0.0.1:7892 -data "$trial/accounts-data" \

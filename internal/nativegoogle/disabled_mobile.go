@@ -1,4 +1,4 @@
-//go:build (android && !cgo) || (ios && (!cgo || !studiogoogle))
+//go:build studio_no_google || (android && !cgo) || (ios && (!cgo || !studiogoogle))
 
 package nativegoogle
 

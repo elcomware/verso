@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { AudioLines, FileImage, Film, ImagePlus, Plus, Star, Minus } from 'lucide-react'
+import { AudioLines, FileImage, Film, ImagePlus, Plus, ImageIcon, Minus } from 'lucide-react'
 import { richCSS } from '../../richStyle.ts'
 import { articleSpans, articleURL, fonts, richParts, tones, type Block } from './articleText.ts'
 import { displayMath } from './articleMath.ts'
@@ -17,7 +17,7 @@ export function blockStyle(b: Block): CSSProperties {
   const tone=tones[b.tone || 'info']
   return {textAlign:b.align, fontSize:b.size, lineHeight:b.leading ? b.leading+'%' : undefined,
     fontFamily:b.font && fonts[b.font],
-    ...(b.kind==='callout' ? {backgroundColor:tone[0],borderColor:tone[1],color:'#152b2c'} : {})}
+    ...(b.kind==='callout' ? {backgroundColor:'var(--wr-tone-fill,'+tone[0]+')',borderColor:'var(--wr-tone-line,'+tone[1]+')',color:'var(--wr-tone-text,#152b2c)'} : {})}
 }
 function SpanText({b,from=0,to=b.text.length}:{b:Block;from?:number;to?:number}) {
   if (!b.rich && !b.runs?.length)
@@ -160,7 +160,7 @@ export function MediaEdit({b,fr,n,patch}:Props) {
         onChange={e=>{void addPhoto(e.target.files?.[0]);e.target.value=''}}/>
       <div className="ab-controls">
         <button type="button" disabled={reading} onClick={()=>file.current?.click()}><ImagePlus/>{reading?'…':b.src?t('Replace photo','Remplacer la photo'):t('Choose photo','Choisir une photo')}</button>
-        <button type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><Star fill={b.featured?'currentColor':'none'}/>{t('Featured image','Image à la une')}</button>
+        <button type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><ImageIcon/>{t('Featured image','Image à la une')}</button>
         <select aria-label={t('Image layout','Disposition de l’image')+' '+n} value={b.placement||'wide'} onChange={e=>patch({placement:e.target.value as Block['placement']})}>
           {['wide','left','right','behind','front'].map((v,i)=><option value={v} key={v}>{(fr?
             ['Pleine largeur','À gauche du texte','À droite du texte','Derrière la légende','Au premier plan']:

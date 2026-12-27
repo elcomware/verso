@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Check, Plus, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Plus, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
 import './bookCover.css'
 
@@ -9,6 +10,7 @@ type Props = {
   title: string
   author: string
   fr: boolean
+  inspector?: HTMLDivElement | null
   paper?: CoverPaper
 }
 type TextKey = 'title' | 'subtitle' | 'byline' | 'spineTitle' | 'publisher' | 'blurb'
@@ -21,7 +23,7 @@ function picture(c:BookCover, title:string, author:string, paper:CoverPaper, fac
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bookCoverSVG(c, title, author, paper, face))
 }
 
-export function BookCoverEditor({value, onChange, title, author, fr, paper='A4'}: Props) {
+export function BookCoverEditor({inspector,value, onChange, title, author, fr, paper='A4'}: Props) {
   const [panel, setPanel] = useState<typeof panels[number]>('design')
   const [focus, setFocus] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -90,7 +92,6 @@ export function BookCoverEditor({value, onChange, title, author, fr, paper='A4'}
       {styles.map((id,i)=><button key={id} type="button" aria-pressed={value?.template===id}
         onClick={()=>apply(id)}>
         <img alt="" src={thumbnails[i]}/><span>{labels[id]}</span>
-        {value?.template===id&&<Check size={14} aria-hidden/>}
       </button>)}
     </div>
     <div className="bc-work">
@@ -113,6 +114,7 @@ export function BookCoverEditor({value, onChange, title, author, fr, paper='A4'}
           t('Preview only. Add the cover or choose a style to include it in your book.',
             'Aperçu seul. Ajoutez la couverture ou sélectionnez un modèle pour l’inclure dans votre livre.')}</small>
       </div>
+      {inspector&&createPortal(<div className="book-cover wr-cover-panel">
       <div className="bc-controls">
         <div className="bc-switch" role="group" aria-label={t('Cover tools','Outils de couverture')}>
           {panels.map(key=><button key={key} type="button" aria-pressed={panel===key}
@@ -156,6 +158,7 @@ export function BookCoverEditor({value, onChange, title, author, fr, paper='A4'}
           <div className="bc-row">{colour('back',colourLabels[0])}{colour('backInk',colourLabels[1])}</div>
         </>}
       </div>
+      </div>,inspector)}
     </div>
   </section>
 }

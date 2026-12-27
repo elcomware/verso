@@ -89,7 +89,6 @@ dialog.studio-articles.ss.sv-workspace {
 .studio-articles .wr-pages>div {display:flex;gap:6px;overflow:auto;margin-top:9px;max-height:148px;flex-wrap:wrap}
 .studio-articles.ss .wr-pages button {min-width:32px;justify-content:center;border-radius:3px;border:1px solid var(--wr-edge);height:42px}
 .studio-articles.ss .wr-outline button:is(:hover,[aria-pressed=true]) {color:var(--sv-accent);background:var(--sv-soft)}
-.studio-articles.ss .wr-outline nav button[aria-pressed=true] {box-shadow:inset 3px 0 currentColor;padding-left:8px}
 .studio-articles.ss #wr-properties section {
   background:var(--wr-ctrl);color:var(--wr-text);border:0;border-bottom:1px solid var(--wr-edge);border-radius:0;
   gap:10px;padding:14px;grid-template-columns:minmax(0,1fr)

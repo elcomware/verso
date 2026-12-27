@@ -13,7 +13,7 @@ export function BookProperties({value=defaultLayout,onChange,fr}:{
   const t=(en:string,f:string)=>fr?f:en
   const patch=(p:Partial<BookLayout>)=>onChange({...value,...p})
   return <section className="bk-design">
-    <h3><BookOpen size={16}/>{t('Book design','Mise en page')}</h3>
+    <h3><BookOpen size={16}/>{t('Page layout','Mise en page')}</h3>
     <label>{t('Author or organisation','Auteur ou organisme')}
       <input value={value.author} maxLength={160} onChange={e=>patch({author:e.target.value})}/>
     </label>
@@ -64,11 +64,12 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
     insert({...makeBlock(kind),print})
   }
   return <div className="bk-block">
+    <div className="bk-add-line"><span>{t('Insert after selection','Insérer après la sélection')}</span>
     <div className="bk-insert"><select aria-label={t('Insert after selection','Insérer après la sélection')} value={type}
       onChange={e=>choose(e.target.value)}>
       {inserts.map(([value,en,f])=><option value={value} key={value}>{t(en,f)}</option>)}
     </select>
-    <button type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div>
+    <button type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div></div>
     {chapter && <div className="bk-pair">
       <label>{t('Book part','Partie')}<select value={p.part||''} onChange={e=>edit({part:e.target.value as PrintBlock['part']||undefined})}>
         <option value="">{t('Continue','Suite')}</option>
@@ -89,7 +90,7 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
       <label>{t('Marker','Repère')}<select value={p.mark||''} onChange={e=>edit({mark:e.target.value as PrintBlock['mark']||undefined})}>
         <option value="">{t('None','Aucun')}</option>
         {['circle','square','diamond','check','number','bar'].map((v,i)=><option key={v} value={v}>
-          {(fr?['● Cercle','■ Carré','◆ Losange','✓ Coche','1 Chiffre','▎Trait']:['● Circle','■ Square','◆ Diamond','✓ Check','1 Number','▎Bar'])[i]}</option>)}
+          {(fr?['Cercle','Carré','Losange','Coche','Chiffre','Trait']:['Circle','Square','Diamond','Check','Number','Bar'])[i]}</option>)}
       </select></label>
     </div>}
     {block.kind!=='pagebreak'&&<>

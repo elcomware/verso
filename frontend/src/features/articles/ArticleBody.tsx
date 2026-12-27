@@ -3,10 +3,10 @@ import { BookBlockTools } from './BookTools'
 import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
 import { createPortal } from 'react-dom'
 import { plain } from '../../editor/SidePanels'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
-  CodeXml, Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
+  Bookmark, Files, ListTree, Search, Type, X, CodeXml, Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
@@ -17,7 +17,9 @@ import { cursor, RichField, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../../pro/StudioHelp'
 import './articleBody.css'
 
+export type BodyCommands = { insertImage:()=>void }
 type Props = {
+  commands?:Ref<BodyCommands>
   ribbon?:HTMLDivElement|null;design?:boolean
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
@@ -27,7 +29,7 @@ const bound = (runs:RichRun[],from:number,to:number) => runs.filter(r=>r.to>from
   ...r,from:Math.max(from,r.from)-from,to:Math.min(to,r.to)-from,
 }))
 
-export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
   const [source,raw]=useState(false)
   const [search,find]=useState('')
   const t=(en:string,f:string)=>fr?f:en
@@ -188,6 +190,9 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
     document.addEventListener('selectionchange',capture)
     return ()=>document.removeEventListener('selectionchange',capture)
   },[active])
+  useImperativeHandle(commands,()=>({
+    insertImage:()=>{if(!readOnly)add(active+1,'image')},
+  }))
   if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>
   const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean)=>
     <button key={label} type="button" title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
@@ -201,6 +206,9 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
     if(block.kind==='pagebreak')sheets.push([])
   })
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
+  const matches = query ? blocks.map((b,i)=>plain([
+    b.text,b.alt,blockName(b.kind),b.print?.bookmark,structure[i]?.label,
+  ].join(' ')).includes(query)) : null
   return <div className="ab-editor" data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
     if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase()) && (e.target as HTMLElement).closest('.ab-block,.ab-ribbon')) {
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
@@ -208,7 +216,7 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
   }}>
     {outline && createPortal(<>
       {sheets.length>1&&<div className="wr-pages">
-        <strong>Pages · {sheets.length}</strong>
+        <strong><Files size={15}/>Pages <small>{sheets.length}</small></strong>
         <div>{sheets.map((sheet,i)=>
           <button key={i} type="button" aria-label={'Page '+(i+1)} aria-pressed={sheet.some(b=>b.index===active)}
             onClick={()=>{
@@ -217,23 +225,27 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
             }}>{i+1}</button>)}</div>
       </div>}
       <div className="wr-structure-head">
-        <strong>{book?t('Chapters','Chapitres'):t('Outline','Plan')}</strong>
+        <strong><ListTree size={15}/>{book?t('Chapters','Chapitres'):t('Outline','Plan')}</strong>
         {book && <button type="button" disabled={blocks.length>limit-3} onClick={chapter}>
           <Plus size={15}/>{t('Add chapter','Ajouter un chapitre')}
         </button>}
       </div>
-      <input type="search" aria-label={t('Search blocks','Rechercher un bloc')} placeholder={t('Search blocks','Rechercher un bloc')}
-        value={search} onChange={e=>find(e.target.value)}/>
+      <div className="wr-search"><Search size={14}/><input type="search" aria-label={t('Search blocks','Rechercher un bloc')} placeholder={t('Search blocks','Rechercher un bloc')}
+        value={search} onChange={e=>find(e.target.value)}/></div>
+      {matches&&!matches.some(Boolean)&&<div className="wr-empty" role="status">
+        {t('No matching blocks.','Aucun bloc trouvé.')}
+        <button type="button" onClick={()=>find('')}><X size={14}/>{t('Clear search','Effacer la recherche')}</button>
+      </div>}
       <nav aria-label={t('Document outline','Plan du document')}>
         {blocks.map((b,i)=>{
           const title=b.text.trim()||b.alt||blockName(b.kind)
           const info=structure[i]
-          if(query&&!plain(title+' '+blockName(b.kind)+' '+(b.print?.bookmark||'')+' '+(info?.label||'')).includes(query))return null
+          if(matches&&!matches[i])return null
           return <button type="button" key={b.id} aria-pressed={i===active} data-kind={b.kind}
             onClick={()=>{act(b);focus(i)}} title={title.slice(0,160)}>
-            <small style={info?{borderLeft:'3px solid '+info.accent,paddingLeft:4}:undefined}>{String(i+1).padStart(2,'0')}</small>
-            {info?.starts&&<small>{partNames[info.part][fr?1:0]}</small>}
-            {b.print?.bookmark&&<small title={b.print.bookmark}>◆</small>}<span>{title.slice(0,100)}</span>
+            <small className="wr-order">{String(i+1).padStart(2,'0')}</small>
+            {info?.starts&&<small className="wr-part">{partNames[info.part][fr?1:0]}</small>}
+            {b.print?.bookmark&&<small title={b.print.bookmark}><Bookmark size={13}/></small>}<span>{title.slice(0,100)}</span>
           </button>
         })}
       </nav>
@@ -243,11 +255,18 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
         <small>{blocks.length} / {limit}</small>
       </div>}
     </>,outline)}
+    {inspector && !item && createPortal(<div className="wr-empty">
+      <p>{t('The page has no blocks.','Cette page ne contient aucun bloc.')}</p>
+      <button type="button" onClick={()=>add(0,'paragraph')}><Plus size={14}/>{t('Add paragraph','Ajouter un paragraphe')}</button>
+    </div>,inspector)}
     {inspector&&item&&createPortal(<div className="wr-selected">
-      <strong>{blockName(item.kind)} {active+1}</strong>
-      {book&&<BookBlockTools block={item} fr={fr} full={max} accent={structure[active].accent}
-        patch={print=>patch(item,{print})} insert={next=>add(active+1,next.kind,next)}/>}
-      {text && <><label>{t('Block type','Type de bloc')}
+      <div className="wr-active-line">
+        {text?<Type size={15}/>:<ListTree size={15}/>}
+        <strong>{blockName(item.kind)} {active+1}</strong>
+        {button(t('Locate block','Localiser le bloc'),Search,()=>focus(active))}
+        {button(t('Duplicate selection','Dupliquer la sélection'),Copy,()=>add(active+1,item.kind,item),max)}
+      </div>
+      {text && <div className="bk-pair"><label>{t('Block type','Type de bloc')}
         <select value={item.kind} onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
           {options(articleKinds.filter(k=>textKinds.includes(k)))}</select>
       </label>
@@ -256,10 +275,9 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
           <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Centre','Centre')}</option>
           <option value="right">{t('Right','Droite')}</option><option value="justify">{t('Justify','Justifié')}</option>
         </select>
-      </label></>}
-      <button type="button" disabled={max} onClick={()=>add(active+1,item.kind,item)}>
-        <Copy size={14}/>{t('Duplicate selection','Dupliquer la sélection')}
-      </button>
+      </label></div>}
+      {book&&<BookBlockTools block={item} fr={fr} full={max} accent={structure[active].accent}
+        patch={print=>patch(item,{print})} insert={next=>add(active+1,next.kind,next)}/>}
     </div>,inspector)}
     {ribbon&&createPortal(<div className="ab-ribbon">
       {design&&<Group label={t('Document typography','Typographie du document')}>
@@ -296,8 +314,8 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
         {button(t('Clear formatting','Retirer les styles'),Eraser,()=>mark(clear),!text)}
         <Command icon={CodeXml} label={t('Source','Source')} active={source} onClick={()=>raw(!source)}/>
         <StudioHelp fr={fr} title={t('Formatting text','Mise en forme')}>
-          {t('Select words to format them, or place the cursor in a block to style it all. Enter adds a new paragraph. Shift + Enter inserts a line. Use the star on a photo to choose the sharing preview.',
-            'Sélectionnez les mots à modifier ou placez le curseur pour appliquer un style au bloc entier. Entrée ajoute un paragraphe et Maj + Entrée une ligne. L’étoile choisit la photo de partage.')}
+          {t('Select words to format them, or place the cursor in a block to style it all. Enter adds a new paragraph. Shift + Enter inserts a line. Choose Featured image on a photo to use it in the sharing preview.',
+            'Sélectionnez les mots à modifier ou placez le curseur pour appliquer un style au bloc entier. Entrée ajoute un paragraphe et Maj + Entrée une ligne. Choisissez Image à la une pour le partage.')}
         </StudioHelp>
       </div>
       </Group>
@@ -307,7 +325,7 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
           button(t(en,f),Icon,()=>patch(item,{align:v}),!text,(item?.align||'left')===v))}
         <select disabled={!text} title={t('Line spacing','Interligne')} aria-label={t('Line spacing','Interligne')} value={item?.leading||''}
           onChange={e=>patch(item,{leading:Number(e.target.value)||undefined})}>
-          <option value="">↕</option>{[100,115,125,140,150,165,180,200,220,240].map(v=><option key={v} value={v}>{v/100}</option>)}
+          <option value="">Auto</option>{[100,115,125,140,150,165,180,200,220,240].map(v=><option key={v} value={v}>{v/100}</option>)}
         </select>
         <i/>
         <label className="ab-case" title={t('Change case','Modifier la casse')}><CaseSensitive size={18}/>
@@ -345,7 +363,7 @@ export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,
       const info=structure[i]
       const n=i+1
       const update=(p:Partial<Block>)=>patch(b,p)
-      return <div key={b.id} data-kind={b.kind} className="ab-block" data-book-role={b.print?.role} data-book-rule={b.print?.rule} data-columns={book?b.print?.columns||layout?.columns:undefined}
+      return <div key={b.id} data-kind={b.kind} data-tone={b.kind==='callout'?b.tone||'info':undefined} className="ab-block" data-book-role={b.print?.role} data-book-rule={b.print?.rule} data-columns={book?b.print?.columns||layout?.columns:undefined}
         style={info?{'--book-accent':info.accent} as React.CSSProperties:undefined} data-active={active===i}
         onFocus={()=>act(b)} onClick={()=>act(b)}
         onDragOver={e=>{if(drag.current){e.preventDefault();highlight(e.currentTarget)}}}

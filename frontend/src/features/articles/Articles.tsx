@@ -12,11 +12,11 @@ import { features } from '../release'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowLeft, Share2,
+  ArrowLeft, Share2, Languages, ImagePlus, FilePenLine,
   Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, PanelLeft, PanelRight,
   BookOpen,
   ImageIcon,
-  Check,
+  ClipboardList,
   ChevronRight,
   Clock3,
   Copy,
@@ -33,9 +33,10 @@ import {
 import { usePolicy } from '../../Policy'
 import { id } from '../../model'
 import { organisationZone, studioFetch } from '../../platform'
-import { ArticleBody } from './ArticleBody.tsx'
+import { DocumentInspector, type InspectorLink } from './DocumentInspector'
+import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../../editor/SidePanels'
-import { articleIssue, makeBlock, type Block } from './articleText.ts'
+import { articleIssue, articleLimit, bookLimit, makeBlock, type Block } from './articleText.ts'
 import { ArticleTransfer } from './ArticleTransfer'
 import {
   newArticle,
@@ -53,6 +54,7 @@ import {
 import './articles.css'
 import './writing.css'
 import './writingWorkspace.css'
+import './documentInspector.css'
 
 export type Props = { fr: boolean; workspace: string; zone: string; onMotion?: (doc:import('../../model').Project)=>void }
 type Stage = 'write' | 'design' | 'video' | 'publish' | 'preview' | 'cover' | 'social'
@@ -84,6 +86,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [showTree,showOutline]=useState(true)
   const [showTools,showInspector]=useState(true)
   const [outline,setOutline]=useState<HTMLDivElement|null>(null)
+  const body = useRef<BodyCommands>(null)
   const [inspector,setInspector]=useState<HTMLDivElement|null>(null)
   const make=(template=0)=>{
     const draft=newArticle(localZone(zone),locale??(fr?'fr':'en'),kind)
@@ -425,7 +428,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     if(busy||discard)return
     mode(next)
     setPanel('')
-    if(next==='publish'||next==='preview'||next==='design'||next==='social')showInspector(true)
+    if(next==='cover'||next==='publish'||next==='preview'||next==='design'||next==='social')showInspector(true)
     requestAnimationFrame(()=>{
       jump()
       dialog.current?.querySelector('.ar-story')?.scrollTo(0,0)
@@ -437,8 +440,12 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     if (matchMedia('(max-width:1100px)').matches && writing)switchPanel('properties')
     requestAnimationFrame(()=>{
       const node=dialog.current?.querySelector<HTMLElement>('#wr-properties '+selector)
-      node?.scrollIntoView({block:'start'})
-      node?.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled])')?.focus({preventScroll:true})
+      if(!node)return
+      node.scrollIntoView({block:'start',inline:'nearest'})
+      const field=node.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled])')
+        ?? node.querySelector<HTMLElement>('button:not([disabled])')
+      if (!field) node.tabIndex=-1
+      ;(field??node).focus({preventScroll:true})
     })
   }
   function act(kind: Act) {
@@ -547,6 +554,29 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const cover=useMemo(()=>a?.blocks.find(b=>b.kind==='image' && b.featured),[a?.blocks])
   const zoneNames=useMemo(()=>zones(a?.zone || zone),[a?.zone,zone])
   const summary = a && displayTime(a, fr)
+  const sections:InspectorLink[] = []
+  if (a && !trailer) {
+    const preview:InspectorLink=social?['.wr-social-caption',t('Caption','Légende')]:
+      book&&a.layout?.cover?['.bk-cover-card',t('Cover','Couverture')]:
+      ['.ar-feature',book?t('Cover','Couverture'):t('Sharing','Partage')]
+    if (writing) {
+      const block:InspectorLink=['.wr-document',coverMode?t('Cover','Couverture'):t('Content','Contenu')]
+      const layout:InspectorLink=['.bk-design',t('Layout','Page')]
+      if (book && stage==='design') sections.push(layout,block)
+      else {
+        sections.push(block)
+        if(book) sections.push(layout)
+      }
+      if (!coverMode) sections.push(preview)
+    } else if (publishing) {
+      sections.push(preview)
+      if(!book) {
+        sections.push(['.wr-site',t('Site','Site')])
+        if(features.planner) sections.push(['.wr-schedule',t('Time','Date')])
+      }
+      sections.push(['.ar-transfer',t('Files','Fichiers')])
+    }
+  }
   const at = t('Publication time', 'Heure de publication')
 
   return createPortal(
@@ -638,7 +668,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             </Group>}
             {stage==='design'&&<Group label={t('Layout','Disposition')}>
               {book&&<Command label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>}
-              <Command label={t('Selection','Sélection')} icon={Type} onClick={()=>property('.wr-selected')}/>
+              <Command label={t('Selection','Sélection')} icon={Type} onClick={()=>property('.wr-document')}/>
               <Command label={book?t('Cover art','Visuel'):t('Sharing','Partage')} icon={ImageIcon} onClick={()=>property(book&&a.layout?.cover?'.bk-cover-card':'.ar-feature')}/>
             </Group>}
             {writing&&!coverMode&&<div ref={setRibbon} className="wr-ribbon-holder" />}
@@ -724,7 +754,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         {writing && <div className="wr-mobile" ref={panelButtons} inert={busy || !!discard}>
           <button type="button" data-control="properties" aria-controls="wr-properties" aria-expanded={panel==='properties'}
             onClick={()=>switchPanel(panel==='properties' ? '' : 'properties')}>
-            <Settings2 size={16}/>{t('Properties','Propriétés')}
+            <Settings2 size={16}/>{coverMode?t('Cover tools','Couverture'):t('Properties','Propriétés')}
           </button>
           {!coverMode&&<button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
             onClick={()=>switchPanel(panel==='outline' ? '' : 'outline')}>
@@ -833,9 +863,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   </figure>)}</div>
                 </section>:
                 coverMode?<BookCoverEditor value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
-                  paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
+                  inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
                 !writing&&designed?<BookPreview a={a} fr={fr}/>:
-                <ArticleBody ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
+                <ArticleBody commands={body} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -880,8 +910,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </ArticleBody>}
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
+                <DocumentInspector key={stage} fr={fr} links={sections} visit={property}
+                  close={writing?()=>showInspector(false):undefined}/>
                 {trailer?<section>
-                  <h3>{t('Video','Vidéo')}</h3>
+                  <h3><Film size={16}/>{t('Video','Vidéo')}</h3>
                   <strong>{trailer.pages.length} {t('scenes','scènes')} · {trailer.pages.length*5}s</strong>
                   <span>1080 × 1920 · 30 fps</span>
                   <p>{t('Up to eight scenes. Long text is shortened. Only embedded photos are included.',
@@ -891,23 +923,24 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   </button>
                 </section>:<>
                 {writing&&<section className="wr-document">
-                  <h3>{t('Properties','Propriétés')}</h3>
-                  <label>{t('Language','Langue')}
-                    <select aria-label="Article language" disabled={!writing} value={a.locale||(fr?'fr':'en')}
+                  {coverMode&&<h3><BookOpen size={16}/>{t('Book cover','Couverture')}</h3>}
+                  <div ref={setInspector}/>
+                  <label className="wr-language"><span><Languages size={14}/>{t('Language','Langue')}</span>
+                    <select aria-label={t('Article language',book?'Langue du livre':'Langue de l’article')} disabled={!writing} value={a.locale||(fr?'fr':'en')}
                       onChange={e=>edit({locale:e.target.value as 'fr'|'en'})}>
                       <option value="en">English</option><option value="fr">Français</option>
                     </select>
                   </label>
-                  <div ref={setInspector}/>
                 </section>}
                 {book&&writing&&<BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/>}
-                {social?<DocumentCaption key={network} network={network} fr={fr}
+                {coverMode?null:social?<DocumentCaption key={network} network={network} fr={fr}
                   text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable}
                   change={text=>setCaptions(old=>({...old,[network]:text}))}/>:
                 book&&a.layout?.cover?<section className="bk-cover-card">
-                  <h3>{t('Book cover','Couverture')}</h3>
+                  <h3><BookOpen size={16}/>{t('Book cover','Couverture')}</h3>
                   <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
                     bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))}/>
+                  {mutable&&<button type="button" onClick={()=>go('cover')}><FilePenLine size={15}/>{t('Edit cover','Modifier la couverture')}</button>}
                 </section>:<section className="ar-feature">
                   <h3><ImageIcon size={17}/>{book?t('Book cover','Couverture'):t('Sharing preview','Aperçu du partage')}</h3>
                   <div className="ar-share">
@@ -919,7 +952,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       {a.excerpt && <p>{a.excerpt}</p>}
                     </div>
                   </div>
-                  {writing && <label>
+                  {mutable && book && <button type="button" onClick={()=>go('cover')}><BookOpen size={15}/>{t('Design cover','Créer la couverture')}</button>}
+                  {writing && !a.blocks.some(b=>b.kind==='image') && a.blocks.length< (book?bookLimit:articleLimit) &&
+                    <button type="button" onClick={()=>body.current?.insertImage()}><ImagePlus size={15}/>{t('Add image block','Ajouter un bloc image')}</button>}
+                  {writing && a.blocks.some(b=>b.kind==='image') && <label>
                     {t('Featured image','Image à la une')}
                     <select value={cover?.id || ''} onChange={e=>edit({blocks:a.blocks.map(b=>b.kind==='image'?{...b,featured:b.id===e.target.value}:b)})}>
                       <option value="">{t('None','Aucune')}</option>
@@ -1081,7 +1117,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     write &&
                     (scheduling ? (
                       <button className="ar-primary" onClick={() => act('submit')}>
-                        <Check size={16} />
+                        <ClipboardList size={16} />
                         {t('Submit for review', 'Soumettre à validation')}
                       </button>
                     ) : (
@@ -1195,7 +1231,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     canPublish={features.planner && can('jobs.publish')}
                   />
                 )}
-                {!queueOnly&&a.revision > 0 && (
+                {!queueOnly&&a.revision > 0 && (write||can('projects.delete')&&(draft||a.status==='cancelled')) && (
                   <section>
                     {write && (
                       <button onClick={() => save(true)}>

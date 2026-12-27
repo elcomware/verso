@@ -463,13 +463,18 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
         if (active) setChannels([])
       })
     void reload()
+    // Re-check the queue as soon as connectivity returns. Invalidate a read
+    // started before going offline, even if it has not resolved yet.
+    const reconnect = () => setRefresh(value => value + 1)
     const timer = window.setInterval(reload, 8000)
+    window.addEventListener('online', reconnect)
     window.addEventListener('focus', reload)
     window.addEventListener('studio:queuechange', reload)
     document.addEventListener('visibilitychange', reload)
     return () => {
       active = false
       clearInterval(timer)
+      window.removeEventListener('online', reconnect)
       window.removeEventListener('focus', reload)
       window.removeEventListener('studio:queuechange', reload)
       document.removeEventListener('visibilitychange', reload)

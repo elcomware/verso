@@ -153,7 +153,12 @@ try {
   assert.ok(await inbox.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
   await offline()
   assert.ok((await peer.put(key, { data: { ...source, name: 'Updated by another client' } })).ok())
+  // The agenda normally polls every eight seconds. Reconnection must
+  // pick up invalidated approvals without waiting for the next poll.
+  const reloaded = page.waitForResponse(r => r.url() === url + '/api/deliveries' &&
+    r.request().method() === 'GET' && r.ok(), { timeout: 4500 })
   await page.context().setOffline(false)
+  await reloaded
   await inbox.getByText('This request has changed.').waitFor()
   assert.equal(await button('Approve delivery').count(), 0)
   assert.equal(writes.length, 1)

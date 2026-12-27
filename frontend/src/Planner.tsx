@@ -257,9 +257,11 @@ export default function Planner({
       if (!document.hidden) void loadQueue()
     }
     const timer = window.setInterval(refresh, 5000)
+    window.addEventListener('online', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearInterval(timer)
+      window.removeEventListener('online', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [loadQueue])

@@ -1,6 +1,6 @@
-# Industry pack review · 26 December 2026
+# Industry pack review · 27 December 2026
 
-In a private Chromium workspace, `pack-proofs` generated every catalogue item using the store's actual project builder. The suite imported the resulting JSON and checked 78 designs containing 124 pages. The first pass flagged 45 instances of low sampled text contrast, principally white type on photographs. An editable layer now darkens the masthead and caption areas while leaving more light on the subject. The shorter infographic banner has its own shading. The rerun found no warnings. This check samples text on the rendered background at 28% scale. It does not certify accessibility, licensing or visual quality.
+On 26 December, in a private Chromium workspace, `pack-proofs` generated every catalogue item using the store's actual project builder. The suite imported the resulting JSON and checked 78 designs containing 124 pages. The first pass flagged 45 instances of low sampled text contrast, principally white type on photographs. An editable layer now darkens the masthead and caption areas while leaving more light on the subject. The shorter infographic banner has its own shading. The rerun found no warnings. This check samples text on the rendered background at 28% scale. It does not certify accessibility, licensing or visual quality.
 
 The sheet covers carousel, infographic, square post, artwork, photo background and pattern background. The last two columns below distinguish the underlying photograph pool from original illustrations. The generated dashboard has no stock photograph. The script also checks that no two pattern projects have the same ordered shape geometry when colours and labels are removed.
 
@@ -19,8 +19,16 @@ The sheet covers carousel, infographic, square post, artwork, photo background a
 | Trail journal | 10 | Mountains, courtyard, dining | Ridgeline |
 | Design practice | 10 | Architecture, furniture, courtyard | Floor plan, stair and furniture |
 | Product pulse | 10 | Generated dashboard | Signal and reflection |
+| Sunday fellowship | 9 | Architecture, mountains, courtyard | Arched windows and cross |
+| Business briefing | 9 | Furniture, architecture, dining | Column chart and markers |
 
-## Bilingual export review
+## Current collection checks
+
+On 27 December, the 15 collections passed checks for 90 editable designs and 142 pages. The proof suite decoded 284 English and French page PNGs and sampled 360 video frames with no layout or sampled contrast warnings. The campaign suite produced another 720 PNGs for four sizes in both languages and tones. The lowest sampled campaign contrast ratio was 5.87. Loading a French campaign kept the French plan controls and video editor project language. The free sample still opened independently.
+
+The Education, NGO, Christian and Business filters work alongside the full industry list. Sunday fellowship and Business briefing share existing plan and annual pack rules with Summit series and Product pulse respectively. Their assets are editable examples in the built-in catalogue. The separate [media package catalogue](pack-download-implementation.md) uses signed per-release metadata, size checks and user-selected downloads.
+
+## Original 26 December export review
 
 Run `bash packaging/acceptance.sh artwork photo-proofs layouts pack-proofs guided pack-store` after building the editor and local host. The contact sheets stay in the private test results directory. Do not ship them with the application.
 
@@ -35,6 +43,6 @@ The same provisional 621 × 621 images are used at larger export sizes. Verify t
 
 ## Release gates
 
-- The eight JPEGs under `frontend/src/photographs` recur across twelve packs. Verify provenance, redistribution, commercial end use and any necessary subject releases before sale. The existing photographs are internal examples. Replace repeated hero photographs with subject-specific cleared imagery. Do not infer a right to redistribute a photo from a right to publish a flattened design.
-- All thirteen additional series use original copy and geometry, with separate light and dark versions and English and French content. Their 624 PNGs are checked in `campaigns`. They do not rely on the photographs above. The chart is a set of editable bars and labels. Changing a number does not resize a bar. Final terms and update commitments remain open.
+- The eight JPEGs under `frontend/src/photographs` recur across fourteen collections. Verify provenance, redistribution, commercial end use and any necessary subject releases before sale. The existing photographs are internal examples. Replace repeated hero photographs with subject-specific cleared imagery. Do not infer a right to redistribute a photo from a right to publish a flattened design.
+- All fifteen additional series use original copy and geometry, with separate light and dark versions and English and French content. Their 720 PNGs are checked in `campaigns`. They do not rely on the photographs above. The chart is a set of editable bars and labels. Changing a number does not resize a bar. Final terms and update commitments remain open.
 - The ten further campaigns cover a hotel itinerary, timber finishes, seasonal menu, fragrance notes, pottery stages, peer observations, floor areas, conference agenda, walking route and architecture review. Each has an editable cover, diagram, invitation and a timed variant. Native export, physical-device legibility and independent creative review are pending.

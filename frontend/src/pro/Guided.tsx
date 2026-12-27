@@ -1,4 +1,4 @@
-import { GalleryBar } from './CreationModes'
+import { GalleryBar, GalleryReset } from './CreationModes'
 import { features } from '../features/release'
 import {usePolicy} from '../Policy'
 import { type Plan } from '../features/plans/plans'
@@ -1158,6 +1158,6 @@ export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
           <small>{detail}</small>
         </button>)}
     </div>
-    {!matches.length&&<p>{fr?'Aucun modèle trouvé.':'No matching templates.'}</p>}
+    {!matches.length&&<GalleryReset fr={fr} clear={()=>set('')}/>}
   </section>
 }

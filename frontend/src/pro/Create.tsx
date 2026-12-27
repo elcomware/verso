@@ -357,7 +357,7 @@ export function Create({
           (s + descriptions[i]).toLowerCase().includes(q.toLowerCase()),
       ) && (
         <p>
-          No matching designs.{' '}
+          No matching layouts.{' '}
           <button
             className="sb"
             onClick={() => {

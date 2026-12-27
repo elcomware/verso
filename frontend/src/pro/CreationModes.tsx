@@ -44,3 +44,10 @@ export function GalleryBar({ title, search, children }: {
     {children}
   </div>
 }
+
+export function GalleryReset({fr,clear}:{fr:boolean;clear:()=>void}) {
+  return <div className="sv-gallery-empty" role="status">
+    <span>{fr?'Aucun modèle trouvé.':'No matching templates.'}</span>
+    <button type="button" className="sb" onClick={clear}>{fr?'Effacer la recherche':'Clear search'}</button>
+  </div>
+}

@@ -1,4 +1,4 @@
-import { GalleryBar } from '../../pro/CreationModes'
+import { GalleryBar, GalleryReset } from '../../pro/CreationModes'
 import { usePolicy } from '../../Policy'
 import { features } from '../release'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -265,7 +265,7 @@ function VideoTemplates({ open, defaultLocale = 'en' }: Open) {
           </label>
         </GalleryBar>
       </div>
-      {!visible.length&&<p>{fr?'Aucun modèle trouvé.':'No matching templates.'}</p>}
+      {!visible.length&&<GalleryReset fr={fr} clear={()=>search('')}/>}
       <div className="fs-grid">
         {visible.map((key) => (
           <FilmCard key={key} starter={key} locale={locale} preview={preview} open={open} />

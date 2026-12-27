@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { GalleryBar } from '../../pro/CreationModes'
-import { BookOpen, ChevronRight, FileText, Languages } from 'lucide-react'
+import { GalleryBar, GalleryReset } from '../../pro/CreationModes'
+import { BookOpen, ChevronRight, FileText, FolderOpen, Languages, RotateCcw } from 'lucide-react'
 import { bookStarters } from './bookStarters'
 import { bookCoverSVG } from './bookCover'
 import { usePolicy } from '../../Policy'
@@ -19,6 +19,7 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
   const [pick,open]=useState<Pick>()
   const [rows,list]=useState<ArticleRow[]>([])
   const [failure,fail]=useState(false)
+  const [attempt,retry]=useState(0)
   const [query,find]=useState('')
   const [term,search]=useState('')
   const t=(en:string,f:string)=>fr?f:en
@@ -34,7 +35,7 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
       if(live)list(docs.filter(doc=>(doc.kind||'article')===kind))
     }).catch(()=>{if(live)fail(true)})
     return ()=>{live=false}
-  },[pick,kind])
+  },[pick,kind,attempt])
   const fronts=useMemo(()=>book?bookStarters.map(entry=>{
     const a=entry.make(newArticle('UTC',locale,'book'),locale==='fr')
     return a.layout?.cover?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
@@ -68,17 +69,26 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
           </button>
         })}
         {!starters.some(s=>s.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())) &&
-          <p>{t('No matching templates.','Aucun modèle trouvé.')}</p>}
+          <GalleryReset fr={fr} clear={()=>search('')}/>}
       </div>
     </>}
     <div className="wr-title">
       <h2>{book?t('Your books','Vos livres'):t('Your articles','Vos articles')}</h2>
-      <input type="search" placeholder={t('Search titles','Rechercher un titre')} aria-label={t('Search titles','Rechercher un titre')}
-        value={query} onChange={e=>find(e.target.value)} />
-      <button className="sb" onClick={()=>open({})}>{t('Browse & import','Parcourir et importer')}</button>
+      {(rows.length>0||query)&&<input type="search" placeholder={t('Search titles','Rechercher un titre')} aria-label={t('Search titles','Rechercher un titre')}
+        value={query} onChange={e=>find(e.target.value)} />}
+      <button className="sb" onClick={()=>open({})}><FolderOpen size={15}/>{writable?t('Browse & import','Parcourir et importer'):t('Browse','Parcourir')}</button>
     </div>
-    {failure?<p role="alert">{t('Unable to open this workspace.','Impossible d’ouvrir cet espace.')}</p>:
-      !filtered.length?<p>{query?t('No matching titles.','Aucun résultat.'):t('Saved drafts appear here.','Vos brouillons apparaîtront ici.')}</p>:
+    {failure?<div className="wr-note" role="alert">
+      {t('Unable to open this workspace.','Impossible d’ouvrir cet espace.')}
+      <button className="sb" onClick={()=>retry(n=>n+1)}><RotateCcw size={14}/>{t('Retry','Réessayer')}</button>
+    </div>:
+      !filtered.length?<div className="wr-note" role="status">
+        {query?<>{t('No matching titles.','Aucun résultat.')}
+          <button className="sb" onClick={()=>find('')}>{t('Clear search','Effacer la recherche')}</button></>:
+          writable?t('Choose a template above or import a draft. Saved work appears here.',
+            'Choisissez un modèle ou importez un brouillon. Vos textes enregistrés apparaîtront ici.'):
+            t('No saved documents in this workspace.','Aucun document dans cet espace.')}
+      </div>:
       filtered.map(row=><button type="button" className="wr-entry" key={row.id} onClick={()=>open({row:row.id})}>
         {book?<BookOpen/>:<FileText/>}<strong>{row.title||t('Untitled','Sans titre')}</strong>
         <small>{row.locale?.toUpperCase()} · r{row.revision}</small>

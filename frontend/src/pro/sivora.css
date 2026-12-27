@@ -53,10 +53,10 @@
 :root .ss.s-shell .ss-side button.steam {background:var(--sv-panel);margin-block:13px;box-shadow:none}
 :root .ss.s-shell:not([data-custom-look]) .steam > b,
 :root .ss.s-shell .sprofile > b {background:var(--sv-soft);color:var(--sv-accent)}
-:root .ss.s-shell button.snav {color:var(--sv-ink);border-radius:7px;font-size:14px}
+:root .ss.s-shell button.snav {color:var(--sv-ink);border-radius:4px;font-size:14px}
 :root .ss.s-shell button.snav svg {color:var(--sv-muted)}
 :root .ss.s-shell button.snav:hover {background:var(--sv-hover)}
-:root .ss.s-shell:not([data-custom-look]) button.snav.on {background:var(--sv-soft);color:var(--sv-accent);box-shadow:inset 3px 0 var(--sv-accent)}
+:root .ss.s-shell:not([data-custom-look]) button.snav.on {background:var(--sv-soft);color:var(--sv-accent);box-shadow:none;font-weight:650}
 :root .ss.s-shell button.snav.on svg {color:inherit}
 :root .ss.s-shell .ss-side .slabel {min-height:24px;margin-top:18px;color:var(--sv-muted)}
 :root .ss.s-shell .ss-header button.ssearch {background:var(--sv-bg);border-color:var(--sv-line);color:var(--sv-muted)}
@@ -377,4 +377,54 @@
     background:var(--sv-panel);
     box-shadow:0 -30px var(--sv-panel)
   }
+}
+
+/* Common workspace rhythm. Only the surrounding interface gets these colours. */
+:root .ss.s-shell .ss-body:is(.ss-media,.ss-brand,.ss-packs,.ss-settings,.ss-help,.ss-trash,.ss-planner,.ss-projects) {
+  padding-block:clamp(16px,2.6vh,28px)
+}
+:root .ss.s-shell:not(.ws-compact) .ss-body:is(.ss-media,.ss-brand,.ss-packs,.ss-settings,.ss-help,.ss-trash,.ss-planner,.ss-projects) {
+  padding-inline:clamp(20px,2.1vw,38px)
+}
+:root .ss.s-shell .ss-body :is(.ws-settings,.ws-trash,.sv-help,.ws-project,.agenda,.ml,.bv,.pack-store) h1 {
+  color:var(--sv-ink);font:700 clamp(23px,2.15vw,34px)/1.17 DM;letter-spacing:-.045em
+}
+.ss.s-shell .ss-body :is(.ws-project,.ws-settings,.ml,.bv,.pack-store) :is(.s-tabs,.ml-tabs,.bv-tabs,.pk-shelves) {margin-block:14px 18px}
+.ss.s-shell .ss-body :is(.s-tabs,.ml-tabs,.bv-tabs,.pk-shelves) button:is(.sel,[aria-pressed=true],[aria-selected=true]) {color:var(--sv-accent);border-bottom-color:currentColor}
+.ss.s-shell .ss-body :is(.ws-settings,.ws-project,.ws-trash,.sv-help,.pack-store,.ml,.bv,.agenda,.ss-writing) .sb {border-radius:5px}
+.ss.s-shell .ss-body .ml-thumb[aria-pressed=true] {outline-color:var(--sv-accent)}
+.ss.s-shell .ss-body .sv-gallery-empty {
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;
+  font:500 14px/1.5 DM;padding:22px;border:1px solid var(--sv-line);border-radius:6px
+}
+.ss.s-shell .sv-help {max-width:1330px;margin:auto;container:inline-help / inline-size}
+.ss.s-shell .sv-help header,.ss.s-shell .sv-help h2,.ss.s-shell .sv-help summary,
+.ss.s-shell .sv-help dl>div,.ss.s-shell .sv-help label {display:flex;align-items:center;gap:10px}
+.ss.s-shell .sv-help header {justify-content:space-between;flex-wrap:wrap;margin-bottom:21px}
+.ss.s-shell .sv-help label {width:min(320px,100%);height:38px;background:var(--sv-field);border:1px solid var(--sv-line);border-radius:5px;color:var(--sv-muted);padding:0 10px}
+.ss.s-shell .sv-help input[type=search] {background:transparent;width:0;min-width:0;flex:auto;padding:0;height:100%;border:0;outline:0}
+.ss.s-shell .sv-help label:focus-within {outline:2px solid var(--sv-accent)}
+.ss.s-shell .sv-help-columns {display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,32%);gap:clamp(22px,3.2cqw,56px);align-items:start}
+.ss.s-shell .sv-help section {border-top:1px solid var(--sv-line)}
+.ss.s-shell .sv-help details {border-bottom:1px solid var(--sv-line);padding:0 3px}
+.ss.s-shell .sv-help details[open] {padding-bottom:18px}
+.ss.s-shell .sv-help summary {cursor:pointer;list-style:none;min-height:52px;padding:10px 0;font:500 16px/1.35 DM}
+.sv-help summary::-webkit-details-marker {display:none}
+.ss.s-shell .sv-help summary:hover {color:var(--sv-accent)}
+.ss.s-shell .sv-help :is(summary,h2) svg {width:18px;height:18px;color:var(--sv-accent);flex:none}
+.ss.s-shell .sv-help summary svg:last-child {margin-left:auto;width:15px;color:var(--sv-muted)}
+.ss.s-shell .sv-help details[open] summary svg:last-child {transform:rotate(180deg)}
+.ss.s-shell .sv-help details p {color:var(--sv-muted);font:400 15px/1.55 DM;max-width:72ch;margin:0 0 13px 28px;text-wrap:pretty}
+.ss.s-shell .sv-help details .sb {margin-left:28px;color:var(--sv-accent);height:35px}
+.ss.s-shell .sv-help aside {background:var(--sv-bg);border:1px solid var(--sv-line);border-radius:7px;padding:20px}
+.ss.s-shell .sv-help h2 {font:650 17px DM;margin:0 0 10px}
+.ss.s-shell .sv-help dl {margin:0}
+.ss.s-shell .sv-help dl>div {min-height:44px;justify-content:space-between;flex-wrap:wrap;font:500 14px DM;gap:7px;padding-block:9px}
+.ss.s-shell .sv-help dl>div+div {border-top:1px solid var(--sv-line)}
+.ss.s-shell .sv-help dd {display:flex;gap:4px;margin:0}
+.ss.s-shell .sv-help kbd {background:var(--sv-field);font:550 12px/1.35 Inter;padding:4px 7px;min-width:25px;border:1px solid var(--sv-line);border-bottom-width:2px;border-radius:4px;text-align:center}
+@container inline-help (max-width:760px) {
+  .ss.s-shell .sv-help-columns {grid-template-columns:minmax(0,1fr)}
+  .ss.s-shell .sv-help label {width:100%}
+  .ss.s-shell .sv-help details p,.ss.s-shell .sv-help details .sb {margin-left:0}
 }

@@ -51,6 +51,34 @@ export function releaseVideo(video: HTMLVideoElement) {
   video.load()
 }
 
+// A seek can finish before drawImage has a decoded frame, especially
+// when several exports run in parallel. Probe one pixel on a disposable
+// canvas once per decoder. The 'copy' operation also accepts a legitimately
+// transparent frame. Two different sentinels distinguish a skipped draw
+// from real black, transparent or single-colour footage.
+async function firstDrawable(video: HTMLVideoElement, locale: Locale, signal?: AbortSignal) {
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  const ctx = probe.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw decodeError(locale)
+  ctx.globalCompositeOperation = 'copy'
+  const deadline = performance.now() + 5000
+  for (;;) {
+    signal?.throwIfAborted()
+    if (video.error || performance.now() > deadline) throw decodeError(locale)
+    if (video.readyState >= 2 && !video.seeking) {
+      for (const red of [0, 255]) {
+        ctx.fillStyle = red ? '#ff00ff' : '#00ff00'
+        ctx.fillRect(0, 0, 1, 1)
+        ctx.drawImage(video, 0, 0, 1, 1)
+        const sample = ctx.getImageData(0, 0, 1, 1).data
+        if (sample[0] !== red || sample[1] !== 255 - red || sample[2] !== red || sample[3] !== 255) return
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 16))
+  }
+}
+
 export async function localVideo(file: File, locale: Locale = 'en', signal?: AbortSignal) {
   signal?.throwIfAborted()
   const video = document.createElement('video')
@@ -73,6 +101,7 @@ export async function localVideo(file: File, locale: Locale = 'en', signal?: Abo
     const first = waitFor(video, 'seeked', locale, signal)
     video.currentTime = 0
     await first
+    await firstDrawable(video, locale, signal)
     return video
   } catch (e) {
     releaseVideo(video)
@@ -80,13 +109,41 @@ export async function localVideo(file: File, locale: Locale = 'en', signal?: Abo
   }
 }
 
+// A decoded sample can still belong to the preceding seek when the
+// 'seeked' event fires. Reading the presentation timestamp avoids guessing
+// from the picture (black and repeated frames are valid media).
+function presented(video: HTMLVideoElement) {
+  if (typeof VideoFrame === 'undefined' || video.readyState < 2) return
+  try {
+    const sample = new VideoFrame(video)
+    const pts = sample.timestamp
+    sample.close()
+    return pts
+  } catch {
+    // Some WebViews expose VideoFrame but cannot construct it from a video.
+    return
+  }
+}
+
 export async function seekVideo(video: HTMLVideoElement, time: number, locale: Locale, signal?: AbortSignal) {
   signal?.throwIfAborted()
-  const target = Math.min(video.duration - 0.001, Math.max(0, time))
+  // MP4 and WebM may round frame starts to different time bases. Sample
+  // just inside the requested interval, leaving the output clock untouched.
+  const target = Math.max(0, Math.min(video.duration - 0.001, time > 0 ? time + 0.0005 : 0))
   if (Math.abs(video.currentTime - target) <= 0.000001) return
+  const previous = presented(video)
   const frame = waitFor(video, 'seeked', locale, signal)
   video.currentTime = target
   await frame
+  // A slow source may legitimately span several timeline frames. Bound
+  // the wait in that case and never seek ahead to force a new sample.
+  const until = performance.now() + 32
+  while (previous !== undefined && Math.abs(previous - time * 1e6) > 1000 &&
+         presented(video) === previous && performance.now() < until) {
+    signal?.throwIfAborted()
+    await new Promise((resolve) => setTimeout(resolve, 4))
+  }
+  signal?.throwIfAborted()
 }
 
 export type PreviewCut = { start: number; speed: number; duration: number; fps: number }

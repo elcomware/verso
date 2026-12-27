@@ -99,12 +99,20 @@ try {
     const original = CanvasRenderingContext2D.prototype.drawImage
     CanvasRenderingContext2D.prototype.drawImage = function (src, ...args) {
       const result = original.call(this, src, ...args)
-      if (src instanceof HTMLVideoElement)
+      if (src instanceof HTMLVideoElement) {
+        let timestamp
+        if (this.canvas.height === 1350) {
+          const sample = new VideoFrame(src)
+          timestamp = sample.timestamp
+          sample.close()
+        }
         window.draws.push({
+          timestamp,
           width: src.videoWidth,
           height: src.videoHeight,
           outputHeight: this.canvas.height,
         })
+      }
       return result
     }
   })
@@ -160,6 +168,8 @@ try {
   const frames = await page.evaluate(() => window.draws.filter((d) => d.outputHeight === 1350))
   assert.equal(frames.length, 60)
   assert.ok(frames.every((d) => d.width === 540 && d.height === 960))
+  for (const [i, frame] of frames.entries())
+    assert.ok(Math.abs(frame.timestamp - i * 1e6 / 30) < 100, 'Wrong decoded source sample at frame ' + i)
   const raw = ffmpeg('-i', file, '-vf', 'scale=16:20', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
   assert.equal(raw.length, 60 * 16 * 20 * 3)
   const sample = (frame) =>

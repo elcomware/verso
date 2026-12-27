@@ -208,7 +208,28 @@ try {
   await tap('Save captions')
   await dialog.waitFor({ state: 'hidden' })
   await monitor(false)
+  // Reproduce a slow first decode without using wall-clock sleeps. The media
+  // element has already emitted seeked but cannot paint its first sample yet.
+  await page.evaluate(() => {
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.drawImage
+    const attempts = new WeakMap()
+    window.skippedVideoPaints = 0
+    window.restoreDraw = () => { proto.drawImage = original }
+    proto.drawImage = function (source, ...rest) {
+      if (source instanceof HTMLVideoElement && source.currentTime === 0) {
+        const count = attempts.get(source) || 0
+        if (count < 2) {
+          attempts.set(source, count + 1)
+          window.skippedVideoPaints++
+          return
+        }
+      }
+      return original.call(this, source, ...rest)
+    }
+  })
   await movie(false)
+  assert.ok(await page.evaluate(() => { window.restoreDraw(); return window.skippedVideoPaints >= 2 }))
   if (await page.getByRole('dialog').isVisible()) await page.keyboard.press('Escape')
   await tap('Timed captions')
   assert.equal(await burn.isChecked(), false)

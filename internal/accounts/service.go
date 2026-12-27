@@ -6,24 +6,17 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"fmt"
-	"math/big"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/projectsync"
 )
 
-type Sender interface {
-	Send(ctx context.Context, email, code string) error
-}
 type Grant struct {
 	Tier      plans.Tier
 	ID        string
@@ -45,14 +38,8 @@ var (
 	errDisabled   = errors.New("subscription linking is unavailable")
 	errConflict   = errors.New("subscription link conflict")
 	errProvider   = errors.New("subscription check failed")
-	errMail       = errors.New("email delivery failed")
 )
 
-type challenge struct {
-	digest      [32]byte
-	until, next time.Time
-	remaining   int
-}
 type service struct {
 	google      *googleAuth
 	deviceLimit int
@@ -62,14 +49,8 @@ type service struct {
 	marks       [][]byte
 	owner       string
 	db          *sql.DB
-	sender      Sender
 	provider    Provider
 	now         func() time.Time
-	mu          sync.Mutex
-	codes       map[string]challenge
-	// An installation-independent ceiling supplements per-email limits.
-	rateWindow time.Time
-	requests   int
 }
 type identity struct {
 	AccountID        string    `json:"accountId"`
@@ -98,6 +79,7 @@ type status struct {
 	Activated    bool       `json:"activated"`
 	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
 	Token        string     `json:"token,omitempty"`
+	Code         string     `json:"code,omitempty"`
 	Error        string     `json:"error,omitempty"`
 	// Exact edition references accompany only active pack licences.
 	PackReleases map[string]plans.PackRelease `json:"packReleases,omitempty"`
@@ -117,22 +99,22 @@ func ConfigureAccess(h http.Handler, devices int, projectSync bool) error {
 }
 
 // New creates tables in an operator-owned SQLite database. A nil provider
-// allows email sign-in while paid features stay unavailable.
-func New(db *sql.DB, sender Sender, provider Provider) (http.Handler, error) {
-	return NewWithOwner(db, sender, provider, "")
+// leaves paid features unavailable. Configure Google separately before serving.
+func New(db *sql.DB, provider Provider) (http.Handler, error) {
+	return NewWithOwner(db, provider, "")
 }
 
-func NewWithOwner(db *sql.DB, sender Sender, provider Provider, owner string) (http.Handler, error) {
-	return NewWithArchive(db, sender, provider, owner, "")
+func NewWithOwner(db *sql.DB, provider Provider, owner string) (http.Handler, error) {
+	return NewWithArchive(db, provider, owner, "")
 }
 
-func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive string) (http.Handler, error) {
+func NewWithArchive(db *sql.DB, provider Provider, owner, archive string) (http.Handler, error) {
 	marks, err := readMarks(archive)
 	if err != nil {
 		return nil, err
 	}
-	if db == nil || sender == nil {
-		return nil, errors.New("account database and mail delivery required")
+	if db == nil {
+		return nil, errors.New("account database required")
 	}
 	_, err = db.Exec(`
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL);
@@ -161,61 +143,8 @@ func NewWithArchive(db *sql.DB, sender Sender, provider Provider, owner, archive
 	if err := initPolicy(db, owner); err != nil {
 		return nil, err
 	}
-	s := &service{deviceLimit: DefaultDevices, marks: marks, owner: owner, db: db, sender: sender, provider: provider, now: time.Now, codes: make(map[string]challenge)}
+	s := &service{deviceLimit: DefaultDevices, marks: marks, owner: owner, db: db, provider: provider, now: time.Now}
 	return s, nil
-}
-
-func (s *service) issue(ctx context.Context, email string) error {
-	n, err := rand.Int(rand.Reader, big.NewInt(100000000))
-	if err != nil {
-		return err
-	}
-	code := fmt.Sprintf("%08d", n)
-	s.mu.Lock()
-	now := s.now()
-	if !s.rateWindow.After(now) {
-		for key, entry := range s.codes {
-			if !entry.until.After(now) {
-				delete(s.codes, key)
-			}
-		}
-		s.rateWindow = now.Add(time.Minute)
-		s.requests = 0
-	}
-	if s.requests >= 100 || s.codes[email].next.After(now) {
-		s.mu.Unlock()
-		return errLimit
-	}
-	s.requests++
-	c := challenge{digest: sha256.Sum256([]byte(code)), until: now.Add(10 * time.Minute), next: now.Add(45 * time.Second), remaining: 5}
-	s.codes[email] = c
-	s.mu.Unlock()
-	if err = s.sender.Send(ctx, email, code); err != nil {
-		s.mu.Lock()
-		if s.codes[email] == c {
-			delete(s.codes, email)
-		}
-		s.mu.Unlock()
-		return errMail
-	}
-	return nil
-}
-
-func (s *service) consume(email, code string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	challenge, ok := s.codes[email]
-	if !ok || challenge.remaining <= 0 || !challenge.until.After(s.now()) {
-		return false
-	}
-	submitted := sha256.Sum256([]byte(code))
-	if subtle.ConstantTimeCompare(submitted[:], challenge.digest[:]) != 1 {
-		challenge.remaining--
-		s.codes[email] = challenge
-		return false
-	}
-	delete(s.codes, email)
-	return true
 }
 
 func randomHex(length int) string {
@@ -224,23 +153,7 @@ func randomHex(length int) string {
 	return hex.EncodeToString(v)
 }
 
-func (s *service) login(ctx context.Context, email, code, device string) (status, error) {
-	if !s.consume(email, code) {
-		return status{}, errCode
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return status{}, err
-	}
-	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, "INSERT INTO accounts(id,email) VALUES(?,?) ON CONFLICT(email) DO NOTHING", randomHex(16), email); err != nil {
-		return status{}, err
-	}
-	return s.createSession(ctx, tx, email, device)
-}
-
-// Email proof and Google proof share the same device limit, session lifetime,
-// workspace and entitlement checks. The caller owns rollback on every failure.
+// Only a verified Google identity reaches this point. The caller owns rollback.
 func (s *service) createSession(ctx context.Context, tx *sql.Tx, email, device string) (status, error) {
 	var err error
 	now := s.now().UTC().Truncate(time.Second)
@@ -275,7 +188,7 @@ func (s *service) createSession(ctx context.Context, tx *sql.Tx, email, device s
 	}
 	if err != nil {
 		st.Tier = plans.Free
-		st.Error = "Subscription check unavailable. Refresh your plan."
+		st.Code = "subscription_retry"
 	}
 	st.Token = token
 	return st, nil
@@ -371,7 +284,7 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 		if action == "activate" {
 			return st, ErrIneligible
 		}
-		st.Error = "The linked licence is no longer active for this account."
+		st.Code = "licence_inactive"
 		return st, nil
 	}
 	if action == "activate" {

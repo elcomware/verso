@@ -19,6 +19,7 @@ import (
 	"github.com/elcomware/social-studio/internal/adapters/native"
 	"github.com/elcomware/social-studio/internal/project"
 	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/social-studio/internal/testgoogle"
 )
 
 func TestSignedWorkspaceContract(t *testing.T) {
@@ -30,8 +31,11 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			}
 			db.SetMaxOpenConns(1)
 			defer db.Close()
-			inbox := make(testInbox, 1)
-			host, err := accounts.New(db, inbox, nil)
+
+			host, err := accounts.New(db, nil)
+			if err == nil {
+				err = accounts.ConfigureGoogle(host, testgoogle.ClientID, testgoogle.Secret, testgoogle.Callback)
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -67,8 +71,8 @@ func TestSignedWorkspaceContract(t *testing.T) {
 			const release = `{"base":0,"brand":{"name":"Studio","logo":"","ink":"#222222","paper":"#FFFFFF","accent":"#8E5410","font":"Inter"}}`
 			owner.call("POST", versions, release, 404)
 			call(owner, "GET", "", "", 401)
-			identity := decodeSync[struct{ AccountID string }](t, owner.login("writer@example.org", inbox))
-			other.login("second@example.org", inbox)
+			identity := decodeSync[struct{ AccountID string }](t, owner.login("writer@example.org", host))
+			other.login("second@example.org", host)
 			list := decodeSync[[]struct {
 				ID, Role  string
 				Resources []string

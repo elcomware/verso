@@ -60,12 +60,10 @@ func TestGoogleLocalBoundary(t *testing.T) {
 	for _, proxy := range []string{"Forwarded", "X-Forwarded-Host", "X-Forwarded-For"} {
 		check(googleCallback, GoogleLocalListen, peer, proxy)
 	}
-	for _, path := range []string{"/v1/auth/request", "/v1/auth/verify", "/v1/activate", "/v1/deactivate", "/v1/policy", "/v1/freemius/sandbox/123", "/organisations/anything/v1/activate"} {
+	for _, path := range []string{"/v1/activate", "/v1/deactivate", "/v1/policy", "/v1/freemius/sandbox/123", "/organisations/anything/v1/activate"} {
 		check(path, GoogleLocalListen, peer, "")
 	}
-	if len(f.m) != 0 {
-		t.Fatal("local Google test used email")
-	}
+
 }
 
 type localTestGoogle struct {
@@ -154,7 +152,6 @@ func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {
 			t.Fatalf("missing Google-only signal on %s", path)
 		}
 	}
-	call("account/request", `{"email":"user@example.org"}`, 403)
 	start := call("account/google/start", `{"mode":"login"}`, 200)
 	u, err := url.Parse(start["url"].(string))
 	if err != nil || u.Query().Get("redirect_uri") != GoogleLocalCallback || u.Query().Get("scope") != "openid email" {

@@ -137,19 +137,19 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 	id := u.AccountID
 	grant, err := s.membership(ctx, id)
 	if err != nil {
-		fail(503, "Workspace unavailable.")
+		fail(503, "workspace")
 		return
 	}
 	if grant.Role == "revoked" {
-		fail(403, "Workspace access removed.")
+		fail(403, "workspace_removed")
 		return
 	}
 	var out projectsync.Directory
 	out.Organisations = []projectsync.Organisation{}
 	route := strings.TrimPrefix(r.URL.Path, "/v1/organisations")
-	invalid := func() { fail(400, "Check organisation details.") }
-	denied := func() { fail(403, "Organisation action unavailable.") }
-	unavailable := func() { fail(503, "Organisation directory unavailable.") }
+	invalid := func() { fail(400, "organisation_details") }
+	denied := func() { fail(403, "organisation_action") }
+	unavailable := func() { fail(503, "directory") }
 	if r.Method == "POST" {
 		args := map[string][]string{
 			"/create": {"name", "locale", "zone"},
@@ -226,7 +226,7 @@ func (s *service) organisations(w http.ResponseWriter, r *http.Request, u identi
 		}
 		if count, err := result.RowsAffected(); err != nil || count != 1 {
 			if route == "/create" || route == "/invite" {
-				fail(409, "Check the organisation name or registered account.")
+				fail(409, "organisation_conflict")
 				return
 			}
 			denied()

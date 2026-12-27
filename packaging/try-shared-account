@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
-# Disposable, loopback-only identity demonstration. No provider or SMTP access.
+# Two private clients on loopback. Only a user-initiated login contacts Google.
 set -euo pipefail
+if [[ $# -lt 1 || $# -gt 2 || ( $# == 2 && ${2:-} != --desktop ) ]]; then
+  echo 'Usage: ./try-shared-account /private/google-web.json [--desktop]' >&2
+  exit 2
+fi
+case "$1" in
+  /*) web_file=$1 ;;
+  *) web_file="$PWD/$1" ;;
+esac
 cd "$(dirname "$0")"
 umask 077
 base=$(mktemp -d "${TMPDIR:-/tmp}/social-studio-demo.XXXXXXXX")
@@ -13,7 +21,7 @@ finish(){
 trap finish EXIT
 trap 'exit 0' INT TERM
 export STUDIO_ACCOUNT_URL=http://127.0.0.1:7892
-env -i PATH="$PATH" HOME="$HOME" STUDIO_ACCOUNTS_DEV_OUTBOX="$base/outbox" STUDIO_FREEMIUS_SANDBOX=true ./social-studio-accounts -project-sync -data "$base/service" &
+env -i PATH="$PATH" HOME="$HOME" STUDIO_FREEMIUS_SANDBOX=true ./social-studio-accounts -google-local-test -google-local-json "$web_file" -project-sync -data "$base/service" &
 pids+=($!)
 sleep 0.5
 kill -0 "${pids[0]}" || exit 1
@@ -24,26 +32,17 @@ done
 sleep 0.5
 for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
 echo
-echo 'LOCAL TEST ONLY    •    No email or payment provider is connected.'
+echo 'Private test only. Google sign-in requires your consent. Paid features stay off.'
 echo 'Open http://127.0.0.1:7893 and http://127.0.0.1:7894 in your browser.'
-echo 'Use creator@example.test on both. Request a separate code for each.'
-echo 'The codes appear here. Press Ctrl+C when finished.'
+echo 'Use the same Google test account on each. Press Ctrl+C when finished.'
 echo "Local test data is in $base"
 echo
-if [[ ${1:-} == '--desktop' ]]; then
+if [[ ${2:-} == '--desktop' ]]; then
   for key in ${!STUDIO_@}; do [[ "$key" == STUDIO_ACCOUNT_URL ]] || unset "$key"; done
   STUDIO_DATA_DIR="$base/desktop" ./social-studio &
   pids+=($!)
 fi
-shopt -s nullglob
-declare -A shown
 while true; do
   for pid in "${pids[@]}"; do kill -0 "$pid" 2>/dev/null || exit 0; done
-  for f in "$base"/outbox/pending-*.json; do
-    if [[ -z "${shown[$f]+yes}" ]]; then
-      sed -n 's/.*"code":"\([0-9]\{8\}\)".*/Test code    \1/p' "$f"
-      shown[$f]=true
-    fi
-  done
-  sleep .6
+  sleep 1
 done

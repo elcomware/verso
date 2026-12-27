@@ -217,7 +217,7 @@ func TestSandboxEventReconciliation(t *testing.T) {
 	}
 	// Recreate the host against the same SQLite database. Replaying an
 	// acknowledged event must succeed without any provider connection.
-	h, err := New(f.s.db, f.m, nil)
+	h, err := New(f.s.db, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +296,7 @@ func TestSandboxEventRacingRefresh(t *testing.T) {
 	}
 	close(p.release)
 	st := <-done
-	if p.reads.Load() != 2 || st.Tier != "free" || st.Error == "" || len(st.Packs) != 1 {
+	if p.reads.Load() != 2 || st.Tier != "free" || st.Code != "purchase_retry" || len(st.Packs) != 1 {
 		t.Fatal("stale plan, lost independent pack or duplicate provider reads")
 	}
 	assertEvent(t, f.s.db, "51113", "57", "inactive", 0)

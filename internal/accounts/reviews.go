@@ -177,18 +177,18 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 	allowed := func(creator identity) bool {
 		st, err := s.plan(ctx, creator, "", "")
 		if err != nil {
-			fail(503, "Could not confirm JPEG export access.")
+			fail(503, "jpeg_access")
 			return false
 		}
 		if st.Matrix[st.Tier.Public()]["export.jpg"] != 1 {
-			fail(403, "Full-size JPEG export is unavailable on this plan.")
+			fail(403, "jpeg_disabled")
 			return false
 		}
 		return true
 	}
-	invalid := func() { fail(400, "Check the review, recipient, expiry and selected JPEG outputs.") }
-	unavailable := func() { fail(503, "Could not open reviews.") }
-	missing := func() { fail(404, "Review unavailable.") }
+	invalid := func() { fail(400, "review_details") }
+	unavailable := func() { fail(503, "reviews") }
+	missing := func() { fail(404, "review") }
 	if r.URL.RawPath != "" || r.URL.ForceQuery || r.Method != "POST" && r.ContentLength != 0 {
 		invalid()
 		return
@@ -210,7 +210,7 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 		case "POST":
 			in, code := readReview(w, r)
 			if code != 200 {
-				fail(code, "Check the selected pages and stay within 12 MiB.")
+				fail(code, "review_size")
 				return
 			}
 			if in.Recipient == u.Email {
@@ -222,7 +222,7 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 					continue
 				}
 				if scoped {
-					fail(403, "Organisation reviews accept previews only.")
+					fail(403, "review_preview")
 					return
 				}
 				if !allowed(u) {
@@ -237,18 +237,18 @@ func (s *service) reviews(w http.ResponseWriter, r *http.Request, u identity, se
 			case 400:
 				invalid()
 			case 401:
-				fail(401, "Sign in again.")
+				fail(401, "session_expired")
 			case 403:
-				fail(403, "Private brand designs cannot be shared for review.")
+				fail(403, "review_brand")
 			case 404:
-				fail(404, "Check the synced project and recipient account.")
+				fail(404, "review_recipient")
 			case 409:
-				fail(409, "The project revision changed. Sync again before inviting.")
+				fail(409, "review_changed")
 			default:
 				unavailable()
 			}
 		default:
-			fail(405, "Unsupported review operation.")
+			fail(405, "review_action")
 		}
 		return
 	}

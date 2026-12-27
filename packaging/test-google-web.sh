@@ -72,7 +72,7 @@ go build -o "$trial/accounts" ./cmd/accounts
 excluded=$(node packaging/release.mjs)
 go build -tags "server${excluded:+,$excluded}" -o "$trial/studio" .
 env -i PATH="$PATH" HOME="$trial" STUDIO_FREEMIUS_SANDBOX=true \
-  STUDIO_ACCOUNTS_DEV_OUTBOX="$trial/outbox" "$trial/accounts" \
+  "$trial/accounts" \
   -listen 127.0.0.1:7892 -data "$trial/accounts-data" \
   -google-local-test -google-local-json "$web_file" &
 accounts_pid=$!

@@ -77,7 +77,7 @@ func googleObject(raw []byte) (map[string]json.RawMessage, bool) {
 	return fields, e == nil && t == json.Delim('}') && d.Decode(new(any)) == io.EOF
 }
 
-func googleSettings(local bool, path, listen string, sender accounts.Sender) (googleWeb, error) {
+func googleSettings(local bool, path, listen string) (googleWeb, error) {
 	env := func(name string) string { return os.Getenv("STUDIO_ACCOUNTS_" + name) }
 	c := googleWeb{env("GOOGLE_CLIENT_ID"), env("GOOGLE_CLIENT_SECRET"), env("GOOGLE_CALLBACK")}
 	if !local {
@@ -86,9 +86,8 @@ func googleSettings(local bool, path, listen string, sender accounts.Sender) (go
 		}
 		return c, nil
 	}
-	d, ok := sender.(outbox)
-	if !ok || d == "" || listen != accounts.GoogleLocalListen || os.Getenv("STUDIO_FREEMIUS_SANDBOX") != "true" {
-		return googleWeb{}, errors.New("-google-local-test requires 127.0.0.1:7892, STUDIO_FREEMIUS_SANDBOX=true and a private STUDIO_ACCOUNTS_DEV_OUTBOX")
+	if listen != accounts.GoogleLocalListen || os.Getenv("STUDIO_FREEMIUS_SANDBOX") != "true" {
+		return googleWeb{}, errors.New("-google-local-test requires 127.0.0.1:7892 and STUDIO_FREEMIUS_SANDBOX=true")
 	}
 	if env("PLAN_OWNER_ID") != "" || env("PRIVATE_ARCHIVE") != "" || env("OFFER_DRAFTS") != "" || env("ANNUAL_SANDBOX") != "" || env("FREEMIUS_TOKEN") != "" ||
 		os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") != "" || os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID") != "" || plans.FreemiusIDs(os.Getenv) != (plans.IDs{}) {

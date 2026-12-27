@@ -11,6 +11,7 @@ import (
 	"github.com/elcomware/social-studio/internal/accounts"
 	"github.com/elcomware/social-studio/internal/project"
 	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/social-studio/internal/testgoogle"
 )
 
 func TestProjectVersionChoices(t *testing.T) {
@@ -20,8 +21,11 @@ func TestProjectVersionChoices(t *testing.T) {
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(1)
-	inbox := make(testInbox, 1)
-	host, err := accounts.New(db, inbox, nil)
+
+	host, err := accounts.New(db, nil)
+	if err == nil {
+		err = accounts.ConfigureGoogle(host, testgoogle.ClientID, testgoogle.Secret, testgoogle.Callback)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +42,7 @@ func TestProjectVersionChoices(t *testing.T) {
 		t.Cleanup(stop)
 		d := &testDevice{t, h, stop, ""}
 		d.call("GET", "billing", "", 200)
-		d.login(email, inbox)
+		d.login(email, host)
 		return d
 	}
 	const email = "writer@example.org"

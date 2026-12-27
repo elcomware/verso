@@ -144,7 +144,7 @@ func TestStudioAnnualPlanMatrix(t *testing.T) {
 					f.call("activate", a.Token, fmt.Sprintf(`{"offer":%q,"key":"plan-key"}`, key), 422)
 				}
 			}
-			for _, mode := range []string{"live", "monthly", "unlimited quota", "wrong quota", "missing quota", "wrong price", "underpaid", "unpaid", "plan refund"} {
+			for _, mode := range []string{"live", "unlimited quota", "wrong quota", "missing quota", "wrong price", "underpaid", "unpaid", "plan refund"} {
 				sale.mode = mode
 				f.call("activate", a.Token, body, 422)
 			}
@@ -160,8 +160,7 @@ func TestStudioAnnualPlanMatrix(t *testing.T) {
 			if desktop.DevicesUsed != 3 {
 				t.Fatal("expected three installations")
 			}
-			f.call("auth/request", "", fmt.Sprintf(`{"email":%q}`, f.owner), 200)
-			f.call("auth/verify", "", fmt.Sprintf(`{"email":%q,"code":%q,"device":"fourth"}`, f.owner, f.m[f.owner]), 423)
+			f.call("google/finish", "", f.googleProof(f.owner, "fourth"), 423)
 			for _, mode := range []string{"wrong quota", "plan refund", "plan expiry"} {
 				sale.mode = mode
 				if got := f.call("me", desktop.Token, "", 200); got.Tier != plans.Free {

@@ -2,7 +2,6 @@ package accountbridge
 
 import (
 	"bytes"
-	"context"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -10,6 +9,7 @@ import (
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -19,17 +19,12 @@ import (
 	"github.com/elcomware/social-studio/internal/adapters/native"
 	"github.com/elcomware/social-studio/internal/project"
 	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/social-studio/internal/testgoogle"
 
 	_ "modernc.org/sqlite"
 )
 
-// All authentication goes through a private in-process outbox.
-type reviewMailbox chan string
-
-func (box reviewMailbox) Send(_ context.Context, _ string, code string) error {
-	box <- code
-	return nil
-}
+func TestMain(m *testing.M) { testgoogle.Install(); os.Exit(m.Run()) }
 
 func TestReviewNativeBridge(t *testing.T) {
 	db, err := sql.Open("sqlite", ":memory:")
@@ -41,8 +36,11 @@ func TestReviewNativeBridge(t *testing.T) {
 	if _, err = db.Exec("PRAGMA foreign_keys=ON"); err != nil {
 		t.Fatal(err)
 	}
-	box := make(reviewMailbox, 1)
-	service, err := accounts.New(db, box, nil)
+
+	service, err := accounts.New(db, nil)
+	if err == nil {
+		err = accounts.ConfigureGoogle(service, testgoogle.ClientID, testgoogle.Secret, testgoogle.Callback)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,10 +52,12 @@ func TestReviewNativeBridge(t *testing.T) {
 	host := remote{origin: server.URL, client: server.Client()}
 	signIn := func(email string) *bridge {
 		t.Helper()
-		if _, code := host.call(t.Context(), "auth/request", "", map[string]string{"email": email}); code != 200 {
+		challenge, code := host.call(t.Context(), "google/start", "", map[string]string{"mode": "login", "device": "review-test"})
+		if code != 200 {
 			t.Fatal(code)
 		}
-		user, code := host.call(t.Context(), "auth/verify", "", map[string]string{"email": email, "code": <-box, "device": "review-test"})
+		proof := testgoogle.Complete(t, service, challenge.GoogleURL, email)
+		user, code := host.call(t.Context(), "google/finish", "", map[string]string{"requestId": challenge.GoogleRequestID, "code": proof})
 		if code != 200 {
 			t.Fatal(code)
 		}
@@ -92,8 +92,8 @@ func TestReviewNativeBridge(t *testing.T) {
 	dispatch(owner, "POST", "", strings.Repeat(" ", projectsync.ReviewLimit+1), "current", 413)
 	raw := dispatch(owner, "POST", "", body, "current", 200)
 	var invitation projectsync.ReviewInvitation
-	if err := json.Unmarshal([]byte(raw), &invitation); err != nil || invitation.Recipient != client.active.Email || len(box) > 0 {
-		t.Fatal("review identity or unexpected email")
+	if err := json.Unmarshal([]byte(raw), &invitation); err != nil || invitation.Recipient != client.active.Email {
+		t.Fatal("review identity mismatch")
 	}
 	prefix := "/" + invitation.ID
 	if got := dispatch(client, "GET", "", "", "current", 200); strings.TrimSpace(got) != "["+strings.TrimSpace(raw)+"]" || strings.Contains(got, "Private project copy") {

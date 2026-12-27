@@ -1,7 +1,6 @@
 package accounts
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -17,14 +16,9 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type mailbox map[string]string
-
-func (m mailbox) Send(_ context.Context, email, code string) error { m[email] = code; return nil }
-
 type fixture struct {
 	t       *testing.T
 	s       *service
-	m       mailbox
 	now     time.Time
 	outage  bool
 	owner   string
@@ -42,11 +36,11 @@ func setup(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fixture{t: t, m: mailbox{}, now: time.Now().UTC().Truncate(time.Second), owner: "alice@example.org", license: map[string]any{
+	f := &fixture{t: t, now: time.Now().UTC().Truncate(time.Second), owner: "alice@example.org", license: map[string]any{
 		"id": "127", "plugin_id": 22, "plan_id": 7, "environment": 1, "is_cancelled": false, "expiration": nil, "user_id": "33", "secret_key": "test-purchase",
 	}}
 	p.(*freemius).client.Transport = f
-	h, err := New(db, f.m, p)
+	h, err := New(db, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,15 +101,32 @@ func (f *fixture) call(path, token, body string, want int) status {
 	if want != 200 && got.Error == "" {
 		f.t.Fatal("missing safe error")
 	}
-	if path != "auth/verify" && got.Token != "" {
+	if path != "google/finish" && got.Token != "" {
 		f.t.Fatal("unexpected token")
 	}
 	return got
 }
+
+// Exercise the complete sign-in flow against the fixture provider. The
+// installation label must be sent at start, not supplied by the callback.
+func (f *fixture) googleProof(email, device string) string {
+	f.t.Helper()
+	email = canonical(email)
+	_, domain, _ := strings.Cut(email, "@")
+	m := &mockGoogle{fixture: f, status: 200, user: googleUser{Subject: email, Email: email, Verified: true, Domain: domain}}
+	if f.s.google == nil {
+		if err := ConfigureGoogle(f.s, gTestID, gTestSecret, gTestCallback); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+	f.s.google.client.Transport = m
+	id, state := m.startDevice("login", "", device)
+	return fmt.Sprintf(`{"requestId":%q,"code":%q}`, id, m.callback(state, 200))
+}
+
 func (f *fixture) login(email, device string) status {
 	f.t.Helper()
-	f.call("auth/request", "", fmt.Sprintf(`{"email":%q}`, email), 200)
-	v := f.call("auth/verify", "", fmt.Sprintf(`{"email":%q,"code":%q,"device":%q}`, email, f.m[strings.ToLower(email)], device), 200)
+	v := f.call("google/finish", "", f.googleProof(email, device), 200)
 	if len(v.AccountID) != 32 || len(v.Token) != 64 || v.Email != strings.ToLower(email) || !v.SessionExpiresAt.Equal(f.now.Add(30*24*time.Hour)) {
 		f.t.Fatal("invalid identity")
 	}
@@ -179,33 +190,11 @@ func TestSharedSubscription(t *testing.T) {
 	f.now = m.SessionExpiresAt
 	f.call("me", m.Token, "", 401)
 }
-func TestMailboxProof(t *testing.T) {
+func TestGoogleWorksWithoutSubscriptionProvider(t *testing.T) {
 	f := setup(t)
 	f.s.provider = nil
-	const email = "alice@example.org"
-	const req = `{"email":"alice@example.org"}`
-	f.call("auth/request", "", `{"email":"a@b","email":"c@d"}`, 400)
-	f.call("auth/request", "", req, 200)
-	f.call("auth/request", "", req, 429)
-	verify := func(e, code string, want int) status {
-		return f.call("auth/verify", "", fmt.Sprintf(`{"email":%q,"code":%q,"device":"Desktop"}`, e, code), want)
-	}
-	verify("bob@example.org", f.m[email], 401)
-	wrong := "00000000"
-	if f.m[email] == wrong {
-		wrong = "00000001"
-	}
-	for range 5 {
-		verify(email, wrong, 401)
-	}
-	verify(email, f.m[email], 401)
-	f.now = f.now.Add(time.Minute)
-	f.call("auth/request", "", req, 200)
-	f.now = f.now.Add(10 * time.Minute)
-	verify(email, f.m[email], 401)
-	f.call("auth/request", "", req, 200)
-	v := verify(email, f.m[email], 200)
-	verify(email, f.m[email], 401)
+	v := f.login(f.owner, "Desktop")
+	f.call("google/start", "", `{"mode":"login","device":"web","device":"phone"}`, 400)
 	f.call("activate", v.Token, `{"key":"test-purchase"}`, 503)
 	f.call("me", "", "", 401)
 }

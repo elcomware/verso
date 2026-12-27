@@ -111,9 +111,6 @@ func (s *testSale) RoundTrip(r *http.Request) (*http.Response, error) {
 		data = map[string]any{"payments": payments}
 	case "subscriptions/6101.json", "subscriptions/6202.json", "subscriptions/6203.json":
 		sub := map[string]any{"id": "6" + ref, "license_id": ref, "plugin_id": offer.Product, "user_id": 33, "plan_id": plan, "pricing_id": price, "currency": "USD", "environment": 1, "billing_cycle": 12, "next_payment": nil, "canceled_at": now.Format(time.DateTime)}
-		if s.mode == "monthly" {
-			sub["billing_cycle"] = 1
-		}
 		if s.mode == "other licence" {
 			sub["license_id"] = 999
 		}
@@ -132,7 +129,7 @@ func TestAnnualLifecycle(t *testing.T) {
 	const plan = `{"offer":"mini","key":"plan-key"}`
 	const pack = `{"offer":"pack.The ritual","key":"pack-key"}`
 	const name = "pack.The ritual"
-	for _, mode := range []string{"missing quota", "unlimited quota", "wrong quota", "wrong product", "live", "wrong price", "lifetime", "monthly", "other licence", "underpaid", "unpaid", "old"} {
+	for _, mode := range []string{"missing quota", "unlimited quota", "wrong quota", "wrong product", "live", "wrong price", "lifetime", "other licence", "underpaid", "unpaid", "old"} {
 		sale.mode = mode
 		f.call("activate", a.Token, plan, 422)
 	}

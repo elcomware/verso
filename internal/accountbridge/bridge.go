@@ -150,11 +150,11 @@ func reply(w http.ResponseWriter, code int, v any) {
 func fail(w http.ResponseWriter, status int) {
 	msg := map[int]string{
 		400: "Check the account details and try again.",
-		401: "Sign in again or request a new code.",
+		401: "Sign in again with Google.",
 		403: "This action is unavailable on this device.",
 		409: "Check the current account and subscription link.",
 		422: "Check your key, plan and billing email.",
-		423: "All device slots are in use. Sign out on another device and request a new code.",
+		423: "All device slots are in use. Sign out on another device first.",
 		429: "Please wait before trying again.",
 		500: "Could not open your private workspace.",
 		503: "Account service unavailable. Try again shortly.",
@@ -423,53 +423,6 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	s := b.active.session
 	switch r.URL.Path {
-	case "/api/account/request", "/api/account/verify":
-		if s.Token != "" {
-			fail(w, 409)
-			return
-		}
-		email := strings.ToLower(strings.TrimSpace(fields["email"]))
-		if email == "" || len(email) > 254 {
-			fail(w, 400)
-			return
-		}
-		if r.URL.Path == "/api/account/request" {
-			if len(fields) != 1 {
-				fail(w, 400)
-				return
-			}
-			v, status := b.remote.call(ctx, "auth/request", "", map[string]string{"email": email})
-			if status != 200 {
-				fail(w, status)
-				return
-			}
-			if !v.Sent {
-				fail(w, 503)
-				return
-			}
-			b.report(w, result{}, "")
-			return
-		}
-		if len(fields) != 2 || !validCode.MatchString(fields["code"]) {
-			fail(w, 400)
-			return
-		}
-		v, status := b.remote.call(ctx, "auth/verify", "", map[string]string{"email": email, "code": fields["code"], "device": b.config.Device})
-		if status != 200 {
-			fail(w, status)
-			return
-		}
-		next := session{v.AccountID, v.Email, v.SessionExpiry, v.Token}
-		if !v.valid(time.Now()) || !next.valid() || v.Email != email {
-			fail(w, 503)
-			return
-		}
-		if err := b.switchTo(next); err != nil {
-			b.remote.call(ctx, "logout", v.Token, map[string]string{})
-			fail(w, 500)
-			return
-		}
-		b.report(w, v, "")
 	case "/api/account/logout-others":
 		if len(fields) != 0 || !s.valid() {
 			fail(w, 400)

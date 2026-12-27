@@ -79,22 +79,18 @@ func TestGoogleLocalRequiresOptInAndSandbox(t *testing.T) {
 	}
 	t.Setenv("STUDIO_FREEMIUS_SANDBOX", "true")
 	file := googleFileFixture(t)
-	sender := outbox(t.TempDir())
 	const address = accounts.GoogleLocalListen
-	if _, err := googleSettings(true, file, address, sender); err != nil {
+	if _, err := googleSettings(true, file, address); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := googleSettings(false, file, address, sender); err == nil {
+	if _, err := googleSettings(false, file, address); err == nil {
 		t.Fatal("file enabled Google test mode")
 	}
-	if _, err := googleSettings(true, file, address, delivery{}); err == nil {
-		t.Fatal("SMTP accepted")
-	}
-	if _, err := googleSettings(true, "", address, sender); err == nil {
+	if _, err := googleSettings(true, "", address); err == nil {
 		t.Fatal("missing registration accepted")
 	}
 	for _, bad := range []string{"localhost:7892", "127.0.0.1:7891", "[::1]:7892", "0.0.0.0:7892"} {
-		if _, err := googleSettings(true, file, bad, sender); err == nil {
+		if _, err := googleSettings(true, file, bad); err == nil {
 			t.Fatal("wrong local listener accepted")
 		}
 	}
@@ -103,7 +99,7 @@ func TestGoogleLocalRequiresOptInAndSandbox(t *testing.T) {
 		"STUDIO_ACCOUNTS_FREEMIUS_TOKEN", "STUDIO_ACCOUNTS_ANNUAL_SANDBOX", "STUDIO_FREEMIUS_PRODUCT_ID", "STUDIO_FREEMIUS_MAX_PLAN_IDS", "STUDIO_ACCOUNTS_PLAN_OWNER_ID",
 	} {
 		t.Setenv(key, "value")
-		if _, err := googleSettings(true, file, address, sender); err == nil {
+		if _, err := googleSettings(true, file, address); err == nil {
 			t.Fatalf("mixed setting %s accepted", key)
 		}
 		t.Setenv(key, "")
@@ -111,12 +107,12 @@ func TestGoogleLocalRequiresOptInAndSandbox(t *testing.T) {
 	t.Setenv("STUDIO_ACCOUNTS_GOOGLE_CLIENT_ID", "fixture.apps.googleusercontent.com")
 	t.Setenv("STUDIO_ACCOUNTS_GOOGLE_CLIENT_SECRET", "fake")
 	t.Setenv("STUDIO_ACCOUNTS_GOOGLE_CALLBACK", accounts.GoogleLocalCallback)
-	if _, err := googleSettings(true, "", address, sender); err != nil {
+	if _, err := googleSettings(true, "", address); err != nil {
 		t.Fatal(err)
 	}
 	for _, mode := range []string{"false", ""} {
 		t.Setenv("STUDIO_FREEMIUS_SANDBOX", mode)
-		if _, err := googleSettings(true, "", address, sender); err == nil {
+		if _, err := googleSettings(true, "", address); err == nil {
 			t.Fatal("missing explicit sandbox")
 		}
 	}

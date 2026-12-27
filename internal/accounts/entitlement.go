@@ -173,7 +173,7 @@ func (s *service) restoreAnnual(ctx context.Context, st status, action, key, sec
 				issue = "expired"
 			case c.err != nil && !errors.Is(c.err, ErrIneligible):
 				issue = "retry"
-				st.Error = "Some purchases could not be verified. Refresh to retry."
+				st.Code = "purchase_retry"
 			}
 			if strings.HasPrefix(p.key, "pack.") && p.slot == p.key {
 				st.PackIssues[p.key] = issue

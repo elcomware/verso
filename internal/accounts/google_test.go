@@ -92,7 +92,11 @@ func (m *mockGoogle) request(path, token, body string, want int) map[string]any 
 
 func (m *mockGoogle) start(mode, token string) (id, state string) {
 	m.t.Helper()
-	resp := m.request("start", token, fmt.Sprintf(`{"mode":%q,"device":"Tablet"}`, mode), 200)
+	return m.startDevice(mode, token, "Tablet")
+}
+func (m *mockGoogle) startDevice(mode, token, device string) (id, state string) {
+	m.t.Helper()
+	resp := m.request("start", token, fmt.Sprintf(`{"mode":%q,"device":%q}`, mode, device), 200)
 	id = resp["requestId"].(string)
 	raw := resp["url"].(string)
 	u, err := url.Parse(raw)
@@ -192,22 +196,42 @@ func TestGoogleAccountLifecycle(t *testing.T) {
 	if next["accountId"] != login["accountId"] || next["email"] != login["email"] {
 		t.Fatal("lost stable subject or changed billing email")
 	}
-	third := m.login(login["email"].(string), "Other")
-	if third.AccountID != login["accountId"] || third.DevicesUsed != 3 {
-		t.Fatal("email and Google device slots diverged")
+	third := m.complete("login", "", 200)
+	if third["accountId"] != login["accountId"] || third["devicesUsed"] != float64(3) {
+		t.Fatal("Google did not share device slots")
 	}
 	m.complete("login", "", 423)
 	m.call("logout", token, "{}", 200)
 	m.complete("login", "", 200)
 }
 
+// A pre-migration installation may still have an authenticated session
+// without a linked Google subject. Only this session may request linking.
+func (m *mockGoogle) existingSession(email, device string) status {
+	m.t.Helper()
+	ctx := m.t.Context()
+	tx, err := m.s.db.BeginTx(ctx, nil)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, "INSERT INTO accounts(id,email) VALUES(?,?)", randomHex(16), email); err != nil {
+		m.t.Fatal(err)
+	}
+	st, err := m.s.createSession(ctx, tx, email, device)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	return st
+}
+
 func TestGoogleLinkRequiresMatchingSignedInProof(t *testing.T) {
 	m := newGoogle(t)
-	a := m.login(m.user.Email, "Desktop")
+	a := m.existingSession(m.user.Email, "Desktop")
 	m.complete("login", "", 409)
 	m.request("start", "", `{"mode":"link","device":"A"}`, 401)
 	m.request("start", a.Token, `{"mode":"drive","device":"A"}`, 409)
-	b := m.login("other@example.org", "Mobile")
+	b := m.existingSession("other@example.org", "Mobile")
 	m.complete("link", b.Token, 409)
 	id, state := m.start("link", a.Token)
 	code := m.callback(state, 200)

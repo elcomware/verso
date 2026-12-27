@@ -20,9 +20,9 @@ const preferenceSchema = `CREATE TABLE IF NOT EXISTS account_preferences(
 // selected workspace form the key. Project transfer may be entirely disabled.
 func (s *service) preferences(w http.ResponseWriter, r *http.Request, u identity, fail func(int, string)) {
 	ctx := r.Context()
-	unavailable := func() { fail(503, "Preferences unavailable. Your local settings are unchanged.") }
+	unavailable := func() { fail(503, "preferences_unavailable") }
 	if r.URL.ForceQuery || r.URL.RawPath != "" || r.Method != "GET" && r.Method != "PUT" {
-		fail(400, "Check the request.")
+		fail(400, "request")
 		return
 	}
 	var next preferences.Record
@@ -30,7 +30,7 @@ func (s *service) preferences(w http.ResponseWriter, r *http.Request, u identity
 		var err error
 		next, err = preferences.Request(r)
 		if err != nil {
-			fail(400, "Check your preferences.")
+			fail(400, "preferences")
 			return
 		}
 	}
@@ -41,7 +41,7 @@ func (s *service) preferences(w http.ResponseWriter, r *http.Request, u identity
 	}
 	id := space(ctx, u.AccountID)
 	if !grant.Allows("projects.read") || grant.ID != id {
-		fail(403, "Workspace unavailable.")
+		fail(403, "workspace")
 		return
 	}
 	// Keep compare-and-swap in one SQLite statement, including first creation.

@@ -34,7 +34,7 @@ const revisionSchema = `
 // Authorship comes from the authenticated writer of each revision.
 func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity, path []string, fail func(int, string)) {
 	if r.Method != "GET" || !project.ValidID(path[0]) || len(path) > 3 || r.URL.RawQuery != "" {
-		fail(400, "Invalid version request.")
+		fail(400, "version_request")
 		return
 	}
 	ctx := r.Context()
@@ -43,12 +43,12 @@ func (s *service) versions(w http.ResponseWriter, r *http.Request, user identity
  UNION ALL
  SELECT v.revision,v.document FROM account_versions v JOIN account_projects p
  ON v.account=p.account AND v.project=p.id WHERE v.account=?1 AND v.project=?2 AND p.document IS NOT NULL`
-	missing := func() { fail(404, "Version unavailable.") }
-	failed := func() { fail(500, "Could not read version history.") }
+	missing := func() { fail(404, "version_missing") }
+	failed := func() { fail(500, "history") }
 	if len(path) == 3 {
 		n, err := strconv.ParseInt(path[2], 10, 64)
 		if err != nil || n <= 0 || path[2] != strconv.FormatInt(n, 10) {
-			fail(400, "Invalid revision.")
+			fail(400, "revision")
 			return
 		}
 		var raw []byte

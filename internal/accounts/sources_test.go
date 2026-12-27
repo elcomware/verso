@@ -26,7 +26,7 @@ func TestResumeAndDeduplicateOriginals(t *testing.T) {
 		if _, err = db.Exec("PRAGMA foreign_keys=ON"); err != nil {
 			t.Fatal(err)
 		}
-		h, err := New(db, mailbox{}, nil)
+		h, err := New(db, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

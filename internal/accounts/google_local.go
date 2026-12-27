@@ -13,8 +13,8 @@ const (
 )
 
 // ConfigureGoogleLocalTest is only called after the account command checks
-// explicit sandbox and developer-outbox settings. This isolated service
-// cannot use a paid provider, proxy callback, or email fallback.
+// explicit sandbox settings. This isolated service
+// cannot use a paid provider or a proxy callback.
 func ConfigureGoogleLocalTest(h http.Handler, clientID, secret, callback, listen string) error {
 	s, ok := h.(*service)
 	if !ok || listen != GoogleLocalListen || callback != GoogleLocalCallback || s.provider != nil || s.annual != nil || s.owner != "" || len(s.marks) > 0 || len(s.drafts) > 0 {
@@ -37,6 +37,6 @@ func localGoogleRequest(r *http.Request) bool {
 		}
 	}
 	path := r.URL.Path
-	return !strings.HasPrefix(path, "/v1/auth/") && !strings.HasPrefix(path, "/v1/freemius/") &&
+	return !strings.HasPrefix(path, "/v1/freemius/") &&
 		!strings.HasSuffix(path, "/v1/activate") && !strings.HasSuffix(path, "/v1/deactivate") && path != "/v1/policy"
 }

@@ -55,7 +55,7 @@ func (s *service) googleAPI(w http.ResponseWriter, r *http.Request, reply func(a
 	g := s.google
 	ctx := r.Context()
 	route := r.Method + " " + r.URL.Path
-	bad := func() { fail(400, "Check the request fields.") }
+	bad := func() { fail(400, "fields") }
 	if r.URL.RawPath != "" {
 		bad()
 		return
@@ -144,7 +144,7 @@ func (s *service) googleAPI(w http.ResponseWriter, r *http.Request, reply func(a
 		}
 		reply(map[string]any{"accessToken": d.token, "subject": d.subject, "googleOnly": s.googleOnly()}, nil)
 	default:
-		fail(404, "Unknown account route.")
+		fail(404, "route")
 	}
 }
 
@@ -191,14 +191,15 @@ func (g *googleAuth) start(now time.Time, mode, device, account, session string)
 
 // The only browser-facing route. Consume state before contacting Google.
 // The independently random request ID stays with the initiating Studio host.
-func (s *service) googleCallback(w http.ResponseWriter, r *http.Request) {
+func (s *service) googleCallback(w http.ResponseWriter, r *http.Request, locale language) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	nonce := randomHex(16)
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
-	head := `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+	label := func(key string) string { return html.EscapeString(locale.text(key)) }
+	head := `<!doctype html><html lang="` + string(locale) + `"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Social Studio</title><style nonce="` + nonce + `">
     body{background:#f4f6fb;color:#17243c;font:1rem/1.55 system-ui,sans-serif;padding:1rem;margin:0}
     main{background:white;border:1px solid #dbe2ee;border-radius:1.25rem;padding:clamp(1.2rem,4vw,2.4rem);margin:8vh auto;max-width:28rem;overflow-wrap:anywhere}
@@ -206,7 +207,7 @@ func (s *service) googleCallback(w http.ResponseWriter, r *http.Request) {
     </style><main><strong>Social Studio</strong>`
 	bad := func() {
 		w.WriteHeader(http.StatusBadRequest)
-		fmt.Fprint(w, head, "<h1>Google request incomplete</h1><p>Return to Studio and start again. No account was connected by this request.</p></main></html>")
+		fmt.Fprint(w, head, "<h1>", label("callback_title"), "</h1><p>", label("callback_failed"), "</p></main></html>")
 	}
 	g := s.google
 	if g == nil || r.URL.RawPath != "" || !strings.EqualFold(r.Host, g.host) || len(r.URL.RawQuery) > 8192 {
@@ -272,9 +273,8 @@ func (s *service) googleCallback(w http.ResponseWriter, r *http.Request) {
 		bad()
 		return
 	}
-	label := map[string]string{"login": "Sign in to Social Studio", "link": "Link Google to Social Studio", "drive": "Allow Studio to use Google Drive files"}[a.mode]
-	fmt.Fprintf(w, `%s<h1>%s</h1><p>%s</p><p>Enter this one-time code only in the Studio window where you started this request.</p>
-    <h2><code>%s</code></h2><p>Expires in five minutes. Never share this code. If you did not start this request, close this page.</p></main></html>`, head, label, html.EscapeString(user.Email), completion)
+	fmt.Fprintf(w, `%s<h1>%s</h1><p>%s</p><p>%s</p>
+    <h2><code>%s</code></h2><p>%s</p></main></html>`, head, label("callback_"+a.mode), html.EscapeString(user.Email), label("callback_enter"), completion, label("callback_expiry"))
 }
 
 func (s *service) finishGoogle(ctx context.Context, u identity, session, linked, id, code string) (status, error) {
@@ -346,7 +346,7 @@ func (s *service) googleLogin(ctx context.Context, user googleUser, device strin
 	var email string
 	err = tx.QueryRowContext(ctx, `SELECT a.email FROM google_identities g JOIN accounts a ON a.id=g.account WHERE g.subject=?`, user.Subject).Scan(&email)
 	if err == sql.ErrNoRows {
-		// For third-party addresses require independent mailbox proof.
+		// For a new identity, require an address managed by Google.
 		if !strings.HasSuffix(user.Email, "@gmail.com") && strings.TrimSpace(user.Domain) == "" {
 			return status{}, errGoogleLink
 		}

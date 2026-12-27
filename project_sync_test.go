@@ -15,6 +15,7 @@ import (
 	"github.com/elcomware/social-studio/internal/adapters/native"
 	"github.com/elcomware/social-studio/internal/project"
 	"github.com/elcomware/social-studio/internal/projectsync"
+	"github.com/elcomware/social-studio/internal/testgoogle"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -63,8 +64,11 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { db.Close() })
-	inbox := make(testInbox, 1)
-	host, err := accounts.New(db, inbox, nil)
+
+	host, err := accounts.New(db, nil)
+	if err == nil {
+		err = accounts.ConfigureGoogle(host, testgoogle.ClientID, testgoogle.Secret, testgoogle.Callback)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +104,7 @@ func TestProjectSyncAndroidLinuxWeb(t *testing.T) {
 		d := &testDevice{t, h, stop, ""}
 		d.call("GET", "billing", "", 200)
 		if user != "" {
-			d.login(user, inbox)
+			d.login(user, host)
 		}
 		return d
 	}

@@ -84,10 +84,10 @@ func reuseOriginal(ctx context.Context, tx *sql.Tx, account, id, slot, metadata 
 }
 
 func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, path []string, fail func(int, string)) {
-	bad := func() { fail(400, "Check the source and piece number.") }
-	conflict := func() { fail(409, "Project or source changed. Keep your local file.") }
-	missing := func() { fail(404, "Source unavailable.") }
-	unavailable := func() { fail(503, "Source transfer interrupted.") }
+	bad := func() { fail(400, "source_piece") }
+	conflict := func() { fail(409, "source_changed") }
+	missing := func() { fail(404, "source_missing") }
+	unavailable := func() { fail(503, "source_interrupted") }
 	if len(path) != 4 || path[1] != "sources" || !project.ValidID(path[0]) || !projectsync.ValidSlot(path[2]) {
 		bad()
 		return
@@ -167,7 +167,7 @@ func (s *service) source(w http.ResponseWriter, r *http.Request, user identity, 
 			return
 		}
 		if reserved+int64(in.Size) > 1<<30 {
-			fail(413, "Private test storage full.")
+			fail(413, "storage_full")
 			return
 		}
 		out.Metadata = in.Metadata

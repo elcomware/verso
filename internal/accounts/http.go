@@ -69,50 +69,55 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	fail := func(code int, message string) {
-		w.WriteHeader(code)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+	locale := accountLanguage(r.Header.Get("Accept-Language"))
+	w.Header().Set("Content-Language", string(locale))
+	w.Header().Add("Vary", "Accept-Language")
+	fail := func(status int, code string) {
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(map[string]string{"code": code, "error": locale.text(code)})
 	}
 	reply := func(v any, err error) {
 		switch {
 		case err == nil:
+			if st, ok := v.(status); ok && st.Code != "" {
+				st.Error = locale.text(st.Code)
+				v = st
+			}
 			_ = json.NewEncoder(w).Encode(v)
 		case errors.Is(err, errGoogleDisabled):
-			fail(503, "Google sign-in is unavailable on this account host.")
+			fail(503, "google_disabled")
 		case errors.Is(err, errGoogleLink):
-			fail(409, "Check the linked Google identity. If needed, sign in with your email code first, then link Google.")
+			fail(409, "google_link")
 		case errors.Is(err, errGoogleDrive):
-			fail(403, "Approve Google Drive access with your linked Google account on this device.")
+			fail(403, "google_drive")
 		case errors.Is(err, errSlots):
-			fail(423, "All device slots are in use. Sign out on another device and request a new code.")
+			fail(423, "device_limit")
 		case errors.Is(err, errLimit):
-			fail(429, "Please wait before requesting another code.")
+			fail(429, "google_limit")
 		case errors.Is(err, errCode):
-			fail(401, "That code is invalid or expired.")
+			fail(401, "google_completion")
 		case errors.Is(err, errSession):
-			fail(401, "Sign in again.")
+			fail(401, "session_expired")
 		case errors.Is(err, ErrIneligible):
-			fail(422, "Check the licence key, billing email and plan.")
+			fail(422, "licence")
 		case errors.Is(err, errConflict):
-			fail(409, "Resolve the existing subscription link before switching.")
+			fail(409, "subscription_conflict")
 		case errors.Is(err, errDisabled):
-			fail(503, "Subscription linking is unavailable.")
+			fail(503, "subscription_disabled")
 		case errors.Is(err, errProvider):
-			fail(503, "Could not verify your subscription. Retry shortly.")
-		case errors.Is(err, errMail):
-			fail(503, "Could not deliver a sign-in code. Retry shortly.")
+			fail(503, "subscription_provider")
 		default:
-			fail(500, "Cannot access your account at the moment.")
+			fail(500, "account_error")
 		}
 	}
 	if s.googleOnly() && !localGoogleRequest(r) {
-		fail(403, "Unavailable in local Google test mode.")
+		fail(403, "google_local")
 		return
 	}
-	invalid := func() { fail(400, "Check the request fields.") }
+	invalid := func() { fail(400, "fields") }
 	ctx := r.Context()
 	if r.Method == http.MethodGet && r.URL.Path == googleCallback {
-		s.googleCallback(w, r)
+		s.googleCallback(w, r, locale)
 		return
 	}
 	if r.URL.RawQuery != "" || r.Header.Get("Origin") != "" {
@@ -144,22 +149,6 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	reviewRoute := r.URL.Path == "/v1/reviews" || strings.HasPrefix(r.URL.Path, "/v1/reviews/")
 	route := r.Method + " " + r.URL.Path
 	switch route {
-	case "POST /v1/auth/request":
-		v, ok := fields(w, r, "email")
-		if !ok || canonical(v["email"]) == "" {
-			invalid()
-			return
-		}
-		reply(map[string]bool{"sent": true}, s.issue(ctx, canonical(v["email"])))
-		return
-	case "POST /v1/auth/verify":
-		v, ok := fields(w, r, "email", "code", "device")
-		if !ok || canonical(v["email"]) == "" || !otp.MatchString(v["code"]) || v["device"] == "" || utf8.RuneCountInString(v["device"]) > 80 {
-			invalid()
-			return
-		}
-		reply(s.login(ctx, canonical(v["email"]), v["code"], v["device"]))
-		return
 	case "GET /v1/free":
 		p, v, err := s.snapshot(ctx, 0)
 		reply(map[string]any{"googleOnly": s.googleOnly(), "sandbox": s.googleOnly(), "matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
@@ -167,7 +156,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "GET /v1/preferences", "PUT /v1/preferences", "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":
 	default:
 		if !projectRoute && !reviewRoute && !directoryRoute {
-			fail(404, "Unknown account route.")
+			fail(404, "route")
 			return
 		}
 	}
@@ -191,7 +180,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if projectRoute || reviewRoute || route == "GET /v1/workspace" || route == "GET /v1/collection" || route == "GET /v1/legacy-marks" {
 		membership, err := s.membership(ctx, u.AccountID)
 		if err != nil {
-			fail(503, "Workspace unavailable.")
+			fail(503, "workspace")
 			return
 		}
 		if route == "GET /v1/workspace" {
@@ -203,7 +192,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			action = cloudAction(r.Method, r.URL.Path)
 		}
 		if !membership.Allows(action) {
-			fail(403, "Workspace action unavailable.")
+			fail(403, "workspace_action")
 			return
 		}
 	}
@@ -221,7 +210,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if projectRoute || reviewRoute {
 		if !s.projectSync {
-			fail(403, "Project storage is disabled on this account service.")
+			fail(403, "storage_disabled")
 			return
 		}
 		if reviewRoute {

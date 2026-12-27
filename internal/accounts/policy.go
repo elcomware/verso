@@ -132,11 +132,11 @@ func WithOfferDrafts(h http.Handler, path string, sandbox bool) error {
 
 func (s *service) policy(w http.ResponseWriter, r *http.Request, u identity, fail func(int, string)) {
 	if u.AccountID == "" || u.AccountID != s.owner {
-		fail(403, "Plan owner access required.")
+		fail(403, "owner")
 		return
 	}
 	ctx := r.Context()
-	unavailable := func() { fail(503, "Plan settings unavailable.") }
+	unavailable := func() { fail(503, "plan_settings") }
 	current, version, err := s.snapshot(ctx, 0)
 	if err != nil {
 		unavailable()
@@ -174,17 +174,17 @@ func (s *service) policy(w http.ResponseWriter, r *http.Request, u identity, fai
 	typed.DisallowUnknownFields()
 	var e edit
 	if err != nil || kind != "application/json" || first != json.Delim('{') || !strictObject(d) || typed.Decode(&e) != nil || typed.Decode(new(any)) != io.EOF || (e.Draft == nil) == (e.Restore == 0) {
-		fail(400, "Supply exactly one draft or previous revision.")
+		fail(400, "plan_draft")
 		return
 	}
-	conflict := func() { fail(409, "The policy changed. Reload before publishing.") }
+	conflict := func() { fail(409, "plan_changed") }
 	if e.Base != version {
 		conflict()
 		return
 	}
 	if e.Restore != 0 {
 		if e.Restore < 1 || e.Restore >= version {
-			fail(400, "Choose an earlier version.")
+			fail(400, "plan_version")
 			return
 		}
 		restored, _, err := s.snapshot(ctx, e.Restore)
@@ -195,17 +195,17 @@ func (s *service) policy(w http.ResponseWriter, r *http.Request, u identity, fai
 		e.Draft = &restored
 	}
 	if err := e.Draft.Validate(); err != nil {
-		fail(422, err.Error())
+		fail(422, "plan_invalid")
 		return
 	}
 	changes := current.Changes(*e.Draft)
 	if len(changes) == 0 {
-		fail(422, "No changes to publish.")
+		fail(422, "plan_unchanged")
 		return
 	}
 	if !e.Preview {
 		if !e.ApplyToExisting {
-			fail(422, "Confirm the change for existing subscribers.")
+			fail(422, "plan_confirm")
 			return
 		}
 		content, _ := json.Marshal(e.Draft)

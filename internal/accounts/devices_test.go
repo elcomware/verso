@@ -1,7 +1,6 @@
 package accounts
 
 import (
-	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -33,10 +32,9 @@ func TestThreeDevicesWithoutProjectStorage(t *testing.T) {
 			}
 		}
 	}
-	f.call("auth/request", "", fmt.Sprintf(`{"email":%q}`, f.owner), 200)
-	proof := fmt.Sprintf(`{"email":%q,"code":%q,"device":"linux"}`, strings.ToUpper(f.owner), f.m[f.owner])
-	f.call("auth/verify", "", proof, 423)
-	f.call("auth/verify", "", proof, 401)
+	proof := f.googleProof(strings.ToUpper(f.owner), "linux")
+	f.call("google/finish", "", proof, 423)
+	f.call("google/finish", "", proof, 401)
 	other := f.login("different@example.org", "linux")
 	f.call("logout-others", a.Token, `{"account":"different"}`, 400)
 	f.call("logout-others", a.Token, "{}", 200)

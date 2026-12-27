@@ -45,7 +45,7 @@ func TestDisabledModules(t *testing.T) {
 			t.Errorf("%s %s: got %d want %d", method, path, w.Code, status)
 		}
 	}
-	for _, p := range []string{"account/request", "account/verify", "account/server", "account/organisations", "account/google/start", "account/google/status", "account/collection", "account/legacy-marks", "account/policy",
+	for _, p := range []string{"account/server", "account/organisations", "account/google/start", "account/google/status", "account/collection", "account/legacy-marks", "account/policy",
 		"billing/activate", "billing/deactivate", "articles", "articles/example", "drive/download", "media/generation/generate", "pack-media", "pack-catalog", "channels/profiles", "deliveries/due", "project-sync", "project-sources/p/s/0", "kit-releases", "v1/workspaces/id/projects", "v1/workspaces/id/jobs/due"} {
 		check("GET", p, 404)
 		check("POST", p, 404)

@@ -17,11 +17,10 @@ import (
 
 	"github.com/elcomware/social-studio/internal/accountbridge"
 	"github.com/elcomware/social-studio/internal/accounts"
+	"github.com/elcomware/social-studio/internal/testgoogle"
 )
 
-type testInbox chan string
-
-func (m testInbox) Send(_ context.Context, _, code string) error { m <- code; return nil }
+func TestMain(m *testing.M) { testgoogle.Install(); os.Exit(m.Run()) }
 
 type testSubscriptions struct{}
 
@@ -73,11 +72,15 @@ func (d *testDevice) call(method, path, body string, status int) string {
 	return w.Body.String()
 }
 
-func (d *testDevice) login(email string, inbox testInbox) string {
+func (d *testDevice) login(email string, host http.Handler) string {
 	d.t.Helper()
-	d.call("POST", "account/request", `{"email":"`+email+`"}`, 200)
-	code := <-inbox
-	return d.call("POST", "account/verify", `{"email":"`+email+`","code":"`+code+`"}`, 200)
+	start := d.call("POST", "account/google/start", `{"mode":"login"}`, 200)
+	var auth struct{ URL string }
+	if err := json.Unmarshal([]byte(start), &auth); err != nil {
+		d.t.Fatal(err)
+	}
+	code := testgoogle.Complete(d.t, host, auth.URL, email)
+	return d.call("POST", "account/google/finish", `{"code":"`+code+`"}`, 200)
 }
 
 func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
@@ -87,8 +90,11 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	}
 	db.SetMaxOpenConns(1)
 	defer db.Close()
-	inbox := make(testInbox, 1)
-	api, err := accounts.New(db, inbox, testSubscriptions{})
+
+	api, err := accounts.New(db, testSubscriptions{})
+	if err == nil {
+		err = accounts.ConfigureGoogle(api, testgoogle.ClientID, testgoogle.Secret, testgoogle.Callback)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +138,7 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 		AccountID string
 		Tier      string
 	}
-	logged := desktop.login("one@example.org", inbox)
+	logged := desktop.login("one@example.org", api)
 	if err = json.Unmarshal([]byte(logged), &user); err != nil || user.Tier != "free" || user.AccountID == "" {
 		t.Fatal("missing verified account")
 	}
@@ -178,7 +184,7 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	}
 	phone := start(t.TempDir(), true)
 	phone.call("GET", "billing", "", 200)
-	if !strings.Contains(phone.login("one@example.org", inbox), `"tier":"pro"`) {
+	if !strings.Contains(phone.login("one@example.org", api), `"tier":"pro"`) {
 		t.Fatal("shared subscription unavailable on phone")
 	}
 	phone.call("POST", "billing/activate", `{"key":"customer-key"}`, 403)
@@ -194,7 +200,7 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	if _, err := os.Stat(files[0]); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("session still on disk")
 	}
-	desktop.login("two@example.org", inbox)
+	desktop.login("two@example.org", api)
 	desktop.call("GET", articlePath, "", 404)
 	if strings.Contains(desktop.call("GET", "articles", "", 200), "Private feature") {
 		t.Fatal("another organisation could read article summaries")
@@ -203,7 +209,7 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 		t.Fatal("another workspace saw owner's data")
 	}
 	desktop.call("POST", "account/logout", "{}", 200)
-	desktop.login("one@example.org", inbox)
+	desktop.login("one@example.org", api)
 	if !strings.Contains(desktop.call("GET", articlePath, "", 200), "Monday") {
 		t.Fatal("article missing after account change")
 	}

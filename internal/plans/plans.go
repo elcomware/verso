@@ -48,7 +48,7 @@ func FreemiusIDs(getenv func(string) string) IDs {
 	}
 }
 
-// Mapping accepts multiple IDs per tier for monthly, yearly or retired
+// Mapping accepts multiple IDs per tier for current or retired annual
 // products. A single ID must never grant two different tiers.
 func (ids IDs) Mapping() (map[string]Tier, error) {
 	tiers := make(map[string]Tier)

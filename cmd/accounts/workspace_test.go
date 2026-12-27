@@ -20,7 +20,7 @@ func TestPrivateWorkspaceRoleCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if _, err = accounts.New(db, outbox(dir), nil); err != nil {
+	if _, err = accounts.New(db, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = db.Exec("INSERT INTO accounts(id,email) VALUES(?,?)", id, "test@example.test"); err != nil {

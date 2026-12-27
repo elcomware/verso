@@ -4,6 +4,10 @@
 
 **41 of 135 stories remain open.** The board records 20 in Review, 13 in Backlog and 8 Blocked. No status changed. The source still records 94 completed stories and 402 of 575 points.
 
+## R4 update
+
+The [R4 verification](sivora-r4-verification.md) adds simulated restart and withdrawal coverage for EW-071 and EW-075, isolated checkout profile checks for EW-108, EW-109 and EW-135, and French command and small-screen checks for EW-113 and EW-115. Manual delivery stays separate from automated posting. The [new benchmarks](performance.md) retain all the dips below target. Tests against local fixtures leave the live and physical gates open.
+
 ## What Linux can establish now
 
 - **EW-073 and EW-115 gained local publishing coverage.** A local open, edit, save, preview and Planner handoff was tested for a LinkedIn caption. The destination control changes only the preview. A saved profile was exercised separately. The new image preview, carousel, video, manuscript handoff and Planner ran in an extracted Linux browser build. Hardware, installed social apps and live posting are separate checks.

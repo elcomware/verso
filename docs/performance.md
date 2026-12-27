@@ -1,5 +1,33 @@
 # EW-041 · Browser measurements
 
+## R4 · 27 December 2026
+
+The [private R4 application](sivora-r4-verification.md) moves the project gallery off Home. Home retained zero canvas elements after each recorded return. The thumbnail test retained five bounded covers for large projects and restored the full four-page project on open. The drag regression checked real moving pixels, cancellation, history and persisted coordinates. The largest observed copy in its top-layer test was 3.5% of the stage.
+
+These are Chromium 158 measurements on shared Linux x86-64, with software rendering and no accelerated video encoder. The laptop viewport was 1440 × 950 at 1×. The touch viewport was 360 × 806 at 2×. Other tests overlapped some first measurements. Repeat runs are shown separately. Neither profile is physical phone evidence.
+
+| Observation | Laptop layout | Emulated phone |
+| --- | ---: | ---: |
+| Home p95 across 20 fresh navigations | 432.4 ms | 507.4 ms |
+| Home whole browser RSS after 60 s | 394.3 MB | 382.0 MB |
+| Empty control whole browser RSS after 60 s | 307.9 MB | 305.1 MB |
+| Home private memory | 140.1 MB | 72.6 MB |
+| Home proportional set size | 218.0 MB | 145.4 MB |
+| Largest sampled RSS across ten project visits, first / repeat | 637.9 / 659.2 MB | 591.2 / 592.9 MB |
+| Ten seconds after the last visit, first / repeat | 550.9 / 564.0 MB | 512.6 / 515.5 MB |
+| Edit p95 across 100 changes, first / repeat | 29.1 / 30.9 ms | 31.5 / 31.0 ms |
+| Median drag speed, first / repeat | 60 / 60 fps | 53.1 / 53.1 fps |
+| Slowest of ten drags, first / repeat | 57.5 / 57.5 fps | 47.6 / 31.4 fps |
+| Drags at or above 50 fps, both runs | 20 of 20 | 18 of 20 |
+| PNG download / verified | 154.2 / 254.4 ms | 117.1 / 213.1 ms |
+| PDF download / verified | 337.6 / 532.4 ms | 411.4 / 644.1 ms |
+| 30 s H.264 and Opus export | 6.01 s | 5.29 s |
+| Maximum speech and caption onset difference | 0.1 ms | 0.1 ms |
+
+The browser video timing covers 900 frames with ten spoken cues. It is separate from the native two-clip test. The 250 MB absolute RSS goal remains open. The empty process tree alone exceeded that budget. The settled measurements improved against R3 but the sampled peaks rose. Two emulated touch drags fell below 50 fps. Investigate retained browser surfaces and input-to-paint delays on actual devices. Do not infer broad speedups from isolated runs.
+
+Repeat with separate output directories per layout and run. Use the existing benchmark commands below with performance-home, performance, performance-reopen and performance-video.
+
 ## Sivora · 27 December 2026
 
 The first Sivora ZIP (afe241de) and the R3 publishing build (be090106) ran on the same shared Linux x86-64 host. Chromium 158.0.8127.0 used software rendering, 1440 × 950 at 1× and a touch-emulated 360 × 806 at 2×. This is a browser benchmark. Running two layouts on a Linux server does not measure a physical phone.

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -142,7 +143,7 @@ func TestArticleApprovalAndManualHandoff(t *testing.T) {
 	s.db.Close()
 	s = setup(t, path, &now, nil)
 	got := s.read("GET", "/demo", nil)
-	if got.summary != a.summary || !slices.Equal(got.Blocks, a.Blocks) {
+	if got.summary != a.summary || !reflect.DeepEqual(got.Blocks, a.Blocks) {
 		t.Fatal("article changed on restart")
 	}
 	raw := s.call("GET", "", nil, 200)

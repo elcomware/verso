@@ -41,7 +41,7 @@ func (p *problem) Error() string { return p.Message }
 
 var (
 	invalid       = &problem{400, "invalid", "Check the article fields, length and file size."}
-	contentError  = &problem{400, "content", "Check the headline, slug, excerpt, links, image descriptions and content blocks."}
+	contentError  = &problem{400, "content", "Check the headline, slug, excerpt, links, media descriptions, formatting and content blocks."}
 	scheduleError = &problem{400, "schedule", "Check the publication time and time zone. Only due articles can be marked as published."}
 	siteError     = &problem{400, "site", "Enter a public HTTPS site address without a login, parameters or fragment."}
 	approvalError = &problem{400, "approval", "Provide the name of the person approving the article."}
@@ -49,6 +49,7 @@ var (
 	access        = &problem{403, "access", "Check manual scheduling and queue capacity for this plan."}
 	missing       = &problem{404, "missing", "Article not found."}
 	conflict      = &problem{409, "conflict", "The article or its status changed. Reload before continuing."}
+	imageURLError = &problem{409, "image_url", "Assign a public HTTPS address to each local image before previewing a CMS request."}
 	previewError  = &problem{409, "preview", "Choose the approved CMS and leave at least two minutes before publication."}
 	storage       = &problem{500, "storage", "The local article store is unavailable."}
 )
@@ -209,7 +210,7 @@ func (h *handler) mutate(action string) http.HandlerFunc {
 		var err error
 		switch action {
 		case "save":
-			err = readBody(w, r, 1<<20, &a)
+			err = readBody(w, r, 4<<20, &a)
 			if a.ID != id {
 				err = invalid
 			}

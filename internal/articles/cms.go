@@ -26,7 +26,20 @@ func (a article) requestPreview(cms string, now time.Time) (request, error) {
 		return request{}, previewError
 	}
 	site := strings.TrimRight(a.Site, "/")
+	var feature *block
+	for i := range a.Blocks {
+		b := &a.Blocks[i]
+		if b.Kind == "image" && strings.TrimSpace(b.URL) == "" {
+			return request{}, imageURLError
+		}
+		if b.Featured {
+			feature = b
+		}
+	}
 	content := render(a.Blocks)
+	if content == "" {
+		return request{}, contentError
+	}
 	fields := map[string]any{"title": a.Title}
 	if a.Slug != "" {
 		fields["slug"] = a.Slug
@@ -44,6 +57,10 @@ func (a article) requestPreview(cms string, now time.Time) (request, error) {
 		fields["status"] = "scheduled"
 		fields["published_at"] = due.UTC().Format("2006-01-02T15:04:05.000Z")
 		fields["html"] = content
+		if feature != nil {
+			fields["feature_image"] = strings.TrimSpace(feature.URL)
+			fields["feature_image_alt"] = strings.TrimSpace(feature.Alt)
+		}
 		if a.Excerpt != "" {
 			fields["custom_excerpt"] = a.Excerpt
 		}
@@ -52,7 +69,7 @@ func (a article) requestPreview(cms string, now time.Time) (request, error) {
 	return request{}, previewError
 }
 
-// Mirror the small, non-nesting inline subset in frontend/src/pro/articleText.ts.
+// Retain the legacy, non-nesting syntax for articles saved before rich blocks.
 // Unknown syntax stays literal. No author-supplied raw HTML is accepted.
 var marks = regexp.MustCompile(`\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\[([^\[\]\n]+)\]\(([^()\s]+)\)`)
 
@@ -78,41 +95,5 @@ func inline(text string) string {
 		end = m[1]
 	}
 	literal(text[end:])
-	return out.String()
-}
-
-func render(blocks []block) string {
-	var out strings.Builder
-	safe := func(raw string) string { return html.EscapeString(strings.TrimSpace(raw)) }
-	for i, b := range blocks {
-		if i > 0 {
-			out.WriteByte('\n')
-		}
-		t := strings.TrimSpace(b.Text)
-		switch b.Kind {
-		case "paragraph":
-			out.WriteString("<p>" + inline(t) + "</p>")
-		case "h2", "h3":
-			out.WriteString("<" + b.Kind + ">" + inline(t) + "</" + b.Kind + ">")
-		case "quote":
-			out.WriteString("<blockquote><p>" + inline(t) + "</p></blockquote>")
-		case "list":
-			out.WriteString("<ul>")
-			for line := range strings.SplitSeq(t, "\n") {
-				if line = strings.TrimSpace(line); line != "" {
-					out.WriteString("<li>" + inline(line) + "</li>")
-				}
-			}
-			out.WriteString("</ul>")
-		case "image":
-			out.WriteString(`<figure><img src="` + safe(b.URL) + `" alt="` + safe(b.Alt) + `">`)
-			if label := safe(b.Caption); label != "" {
-				out.WriteString("<figcaption>" + label + "</figcaption>")
-			}
-			out.WriteString("</figure>")
-		case "button":
-			out.WriteString(`<p><a href="` + safe(b.URL) + `">` + safe(t) + "</a></p>")
-		}
-	}
 	return out.String()
 }

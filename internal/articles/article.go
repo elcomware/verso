@@ -14,12 +14,23 @@ import (
 )
 
 type block struct {
-	ID      string `json:"id"`
-	Kind    string `json:"kind"`
-	Text    string `json:"text"`
-	URL     string `json:"url,omitempty"`
-	Alt     string `json:"alt,omitempty"`
-	Caption string `json:"caption,omitempty"`
+	ID        string     `json:"id"`
+	Kind      string     `json:"kind"`
+	Text      string     `json:"text"`
+	URL       string     `json:"url,omitempty"`
+	Alt       string     `json:"alt,omitempty"`
+	Caption   string     `json:"caption,omitempty"`
+	Rich      bool       `json:"rich,omitempty"`
+	Runs      []run      `json:"runs,omitempty"`
+	Align     string     `json:"align,omitempty"`
+	Font      string     `json:"font,omitempty"`
+	Size      *int       `json:"size,omitempty"`
+	Leading   *int       `json:"leading,omitempty"`
+	Tone      string     `json:"tone,omitempty"`
+	Cells     [][]string `json:"cells,omitempty"`
+	Featured  bool       `json:"featured,omitempty"`
+	Placement string     `json:"placement,omitempty"`
+	Src       string     `json:"src,omitempty"`
 }
 
 type summary struct {
@@ -67,7 +78,7 @@ func address(s string, site bool) (*url.URL, bool) {
 		return nil, false
 	}
 	u, err := url.Parse(s)
-	if err != nil || u.Scheme != "https" || u.User != nil || u.Host == "" || strings.HasSuffix(u.Host, ":") {
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Host == "" || strings.HasSuffix(u.Host, ":") || strings.HasSuffix(u.Host, ":") {
 		return nil, false
 	}
 	host := strings.ToLower(u.Hostname())
@@ -140,36 +151,13 @@ func (a *article) validate(complete bool) error {
 		}
 	}
 	seen := make(map[string]bool, len(a.Blocks))
+	featured := false
 	for _, b := range a.Blocks {
-		if !validID.MatchString(b.ID) || seen[b.ID] || !short(b.Text, 16000, true) || !short(b.Alt, 1000, false) || !short(b.Caption, 1000, false) || !short(b.URL, 2048, false) || len(b.URL) > 2048 {
+		if !validID.MatchString(b.ID) || seen[b.ID] || (b.Featured && featured) || !b.valid(complete) {
 			return contentError
 		}
+		featured = featured || b.Featured
 		seen[b.ID] = true
-		switch b.Kind {
-		case "paragraph", "h2", "h3", "quote", "list", "button", "image":
-		default:
-			return contentError
-		}
-		if b.URL != "" {
-			if u, err := url.Parse(strings.TrimSpace(b.URL)); err == nil && u.User != nil {
-				return contentError
-			}
-		}
-		if !complete {
-			continue
-		}
-		if b.Kind == "image" {
-			if strings.TrimSpace(b.Alt) == "" {
-				return contentError
-			}
-		} else if strings.TrimSpace(b.Text) == "" {
-			return contentError
-		}
-		if b.Kind == "button" || b.Kind == "image" {
-			if _, ok := address(strings.TrimSpace(b.URL), false); !ok {
-				return contentError
-			}
-		}
 	}
 	return nil
 }

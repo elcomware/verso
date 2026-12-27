@@ -178,6 +178,8 @@ func providerReceipt(grant dispatchScope, approved request, data []byte) string 
 				ID, URL, Status, Title, HTML, Slug string
 				Date                               string `json:"published_at"`
 				Excerpt                            string `json:"custom_excerpt"`
+				Feature                            string `json:"feature_image"`
+				FeatureAlt                         string `json:"feature_image_alt"`
 			}
 		}
 		if json.Unmarshal(data, &response) != nil || len(response.Posts) != 1 {
@@ -187,7 +189,9 @@ func providerReceipt(grant dispatchScope, approved request, data []byte) string 
 		fields := approved.Body["posts"].([]map[string]any)[0]
 		if !ghostID.MatchString(p.ID) || p.Status != "scheduled" || p.Date != fields["published_at"] || p.Title != fields["title"] || p.HTML != fields["html"] ||
 			fields["slug"] != nil && p.Slug != fields["slug"] ||
-			p.Excerpt != fieldText(fields, "custom_excerpt") {
+			p.Excerpt != fieldText(fields, "custom_excerpt") ||
+			p.Feature != fieldText(fields, "feature_image") ||
+			p.FeatureAlt != fieldText(fields, "feature_image_alt") {
 			return ""
 		}
 		id, link = p.ID, p.URL

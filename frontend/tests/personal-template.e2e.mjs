@@ -121,7 +121,9 @@ try {
   await dialog.getByRole('button', { name: 'Use template' }).tap()
   await board.waitFor()
   await page.setViewportSize(desktop)
-  await showLayers()
+  // The layout listener opens Layers on desktop. Wait for that transition
+  // before interacting, or a late click on the toggle closes the panel.
+  await at('.pe-tree').waitFor()
   await tool('Select Workshop').click()
   await headline('Workshop', 'New label')
   await saveLocal(page)

@@ -24,3 +24,19 @@ Rendered pixels already on a canvas and completed exports cannot be recalled. Pa
 - After a clean frontend build, the `legacy-marks` browser suite scans filenames, asset hashes and inline PNGs, then checks all three crop choices with synthetic colours. It verifies neutral defaults, missing and revoked exports, and unchanged serialised project data. The editor acceptance suite covers import of an older schema and reopening from SQLite.
 - With the archive fixture enabled the accounts browser suite creates a temporary grant in an isolated database, installs the pack, edits a French carousel, stops the account service, reopens locally and checks video and revocation after reconnection. The bundle scan also checks long catalogue strings.
 - The distribution hold remains. Physical devices, grant administration beyond database provisioning, copy approval, redistribution review and final release-bundle inspection are pending.
+
+## Elcomware identity decision · EW-008 · 27 December 2026
+
+The owner delegated this design choice for the private Elcomware pack. Use the original colour artwork without a tagline. Use the square mark for avatars and small placements. Use a horizontal logo for covers and post footers only where its safe area fits. Choose dark lettering on paper and white lettering on ink. Preserve proportions and keep at least one quarter of the mark height clear on all four sides. Keep the artwork and clear space inside the visible circle when a service crops an avatar.
+
+| Original PNG in the private archive | Native dimensions | Allowed rendered width |
+| --- | --- | --- |
+| `elcomware_mark_color_512.png` | 512 × 512 | 16–512 px |
+| `elcomware_logo_horizontal_color_dark_text.png` | 2000 × 520 | 140–2000 px |
+| `elcomware_logo_horizontal_color_white_text.png` | 2000 × 520 | 140–2000 px |
+
+These are raster originals. Switch to the mark if a horizontal logo would be too small. Omit the placement if neither fits. Request a larger original before enlarging beyond the source dimensions. Do not typeset a replacement logo.
+
+Use [the organisation palette](../internal/accounts/organisation.json) with ink for body text, paper for light backgrounds and gold for accents on dark surfaces. Reserve Montserrat Bold for headings and the wordmark style. Use Inter Regular and Bold for text and interface labels. [The font register](asset-review.md) identifies the exact files, checksums and both OFL notices.
+
+Describe the offer in editable copy when relevant, for example “Technology designed and built for the way you work.” It stays separate from the logo so a post about hardware, software or design can speak directly to its audience. This decision does not authorise redistribution of the private artwork. New customer projects stay neutral.

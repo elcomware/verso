@@ -64,6 +64,27 @@ def same(label, current, expected):
         raise ValueError(f'{label} changed. Review the register before regenerating. Found {sorted(current)}')
 
 
+def check_access_checklist(adapters, checklist):
+    """Require an identity and a test plan for each enabled or manual destination."""
+    automated, section, remainder = checklist.partition('## Manual handoff routes')
+    if not section:
+        raise ValueError('Missing manual access checklist')
+    manual = remainder.partition('## Evidence for a future decision')[0]
+    headings = re.findall(r'^### (.+)$', automated, re.M)
+    same('Access checklist adapters', headings, ['Facebook Pages' if key == 'facebook' else CHANNELS[key][0] for key in adapters])
+    for title in headings:
+        entry = automated.split('### ' + title + '\n', 1)[1].split('\n### ', 1)[0]
+        subjects = ('Personal test', 'Company test') if title == 'LinkedIn' else ('Identity and test', 'Grant and evidence')
+        for subject in (*subjects, 'Budget and quota'):
+            if not re.search(r'^- \*\*' + re.escape(subject) + r'\.\*\* \S', entry, re.M):
+                raise ValueError(f'Missing {subject} for {title}')
+    rows = [line.strip('|').split('|') for line in manual.splitlines() if line.startswith('|')]
+    if len(rows) < 2 or any(len(row) != 3 or not all(cell.strip() for cell in row) for row in rows):
+        raise ValueError('Incomplete manual identity or cost entry')
+    same('Access checklist handoffs', [row[0].strip() for row in rows[2:]],
+         [row[0] for key, row in CHANNELS.items() if key not in adapters])
+
+
 def check_sources():
     """Fail on unreviewed destinations, enabled adapter families or launch decisions."""
     board = json.loads(read('docs/backlog.json'))
@@ -86,6 +107,7 @@ def check_sources():
     same('Article destinations', re.findall(r'a\.CMS\s*!=\s*"([^"]+)"', article), CMS)
     eligibility = read('internal/publishing/core/eligibility.go')
     same('Grant rules', re.findall(r'case\s+"([^"]+)":', eligibility), adapters)
+    check_access_checklist(adapters, read('docs/publishing-readiness.md'))
     return set(adapters)
 
 

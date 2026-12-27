@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const Version = "1.0.0-alpha.10"
+const Version = "1.0.0-alpha.11"
 const MaxBytes = 16 << 20
 
 var (

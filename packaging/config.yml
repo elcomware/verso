@@ -5,7 +5,7 @@ info:
   productIdentifier: "com.elcomware.socialstudio"
   description: "An offline social design and export studio"
   copyright: "Copyright 2026 Elcomware"
-  comments: "1.0.0-alpha.10"
+  comments: "1.0.0-alpha.11"
   version: "1.0.0"
 ios:
   bundleID: "com.elcomware.socialstudio"

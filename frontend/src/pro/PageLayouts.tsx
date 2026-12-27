@@ -1,4 +1,5 @@
 import { patterns, patternDesign } from './PatternDesigns'
+import { usePolicy } from '../Policy'
 import { useState } from 'react'
 import { ChevronLeft, FilePlus2, Search } from 'lucide-react'
 import { EditorialLayouts } from './EditorialLayouts'
@@ -21,6 +22,7 @@ type Props = {
 // The same photographic collections as New design. Here a selection replaces
 // just one page of the existing project and keeps its timeline position.
 export function PageLayouts({ format, locale, page, starters, useLayout, apply }: Props) {
+  const rights = usePolicy()
   const [term, search] = useState('')
   const [waiting, wait] = useState(false)
   const [failed, error] = useState(false)
@@ -92,8 +94,11 @@ export function PageLayouts({ format, locale, page, starters, useLayout, apply }
             <summary>{locale==='fr'?'Motifs modifiables':'Editable patterns'} · {designs.length}</summary>
             <div className="gallery">{designs.map(brief=>{
               const page=patternDesign(brief,format,locale).pages[0]
-              return <button key={brief.id} className="tile" onClick={()=>apply(page)}>
+              const key = 'background.' + brief.style
+              const unavailable = !rights.enabled(key)
+              return <button key={brief.id} className="tile" disabled={unavailable} onClick={()=>apply(page)}>
                 <Preview p={page} format={format} lang={locale}/><span>{brief.name}</span>
+                {unavailable && <small>{rights.unlock(key)}</small>}
               </button>
             })}</div>
           </details>}

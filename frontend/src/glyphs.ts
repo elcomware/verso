@@ -1,6 +1,6 @@
 import { unsupported } from './fontCoverage.ts'
 import { builtInFace, builtInFaces, fontNames, type BuiltIn } from './fonts/faces.ts'
-import { fontAvailable } from './fonts/localFonts.ts'
+import { fontAvailable, fontLabel } from './fonts/localFonts.ts'
 import type { Item } from './scene'
 export { fontNames }
 
@@ -30,7 +30,10 @@ export function glyphWarning(item: Item, fr = false) {
   const alternative = styled ? undefined : builtInFaces.find(f => f !== face && !missing(item, f))
   if (!builtInFace(face)) return {
     id: item.l.id,
-    message: fr ? 'Importez la police d’origine dans cet espace.' : 'Import the original font into this workspace.',
+    missingFace: face,
+    message: fontLabel(face, fr) + (fr
+      ? '. Inter est utilisé. Importez la police d’origine.'
+      : '. Using Inter. Import the original font.'),
     alternative,
   }
   const code = 'U+' + character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')

@@ -1,4 +1,7 @@
-import { FontPicker } from './fonts/FontPicker'
+import { ColourSpectrum } from './pro/ColourSpectrum'
+import { usePolicy } from './Policy'
+import { renderFace } from './fonts/localFonts'
+import { FontPicker, useLocalFaces } from './fonts/FontPicker'
 import { useState, useRef } from 'react'
 import { Check, Download, ImagePlus, Palette, Plus, Trash2, Upload } from 'lucide-react'
 import { studioFetch, saveBlob } from './platform'
@@ -140,6 +143,8 @@ export function BrandPanel({
       wait(false)
     }
   }
+  useLocalFaces()
+  const { fr } = usePolicy()
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
@@ -148,11 +153,11 @@ export function BrandPanel({
         style={{
           background: light ? b.paper : b.ink,
           color: light ? b.ink : b.paper,
-          fontFamily: b.font,
+          fontFamily: renderFace(b.font),
         }}
       >
         {b.logo && <img src={b.logo} alt="Logo proof" />}
-        <strong style={{ fontFamily: b.heading ?? b.font }}>{b.name || 'Your name'}</strong>
+        <strong style={{ fontFamily: renderFace(b.heading ?? b.font) }}>{b.name || 'Your name'}</strong>
         <span style={{ color: readable(b, light) }}>Aa &nbsp; 0123456789</span>
         <button
           type="button"
@@ -212,6 +217,17 @@ export function BrandPanel({
           </label>
         ))}
       </div>
+      <details className="letter-paint">
+        <summary>{fr ? 'Couleurs personnalisées' : 'Custom brand colours'}</summary>
+        {(['ink', 'paper', 'accent'] as const).map((key, index) =>
+          <div key={key}>
+            <b>{(fr ? ['Encre', 'Papier', 'Accent'] : ['Ink', 'Paper', 'Accent'])[index]}</b>
+            <ColourSpectrum name={'Brand ' + key} fr={fr}
+              value={/^#[a-fA-F0-9]{6}$/.test(b[key]) ? b[key] : undefined}
+              apply={hex => edit({ [key]: hex })} />
+          </div>
+        )}
+      </details>
       {!validBrand(patch) ? (
         <small>Use a name and three six-digit hex colours.</small>
       ) : (

@@ -20,12 +20,16 @@ type Props = {
 const browse = 'browse-fonts'
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}|\s/gu, '').toLowerCase()
 
+export function useLocalFaces() {
+  return useSyncExternalStore(observeFonts, localFaces)
+}
+
 export function FontPicker({ label, value, onChange, compact, onMatch, fr }: Props) {
   const policy = usePolicy()
   const french = fr ?? policy.fr
   const t = (en: string, frenchText: string) => french ? frenchText : en
   const [open, show] = useState(false)
-  const custom = useSyncExternalStore(observeFonts, localFaces)
+  const custom = useLocalFaces()
   const title = t('Browse fonts', 'Parcourir les polices')
   const select = <select aria-label={label} value={value ?? ''} onChange={e => {
     const next = e.target.value
@@ -53,24 +57,21 @@ export function FontPicker({ label, value, onChange, compact, onMatch, fr }: Pro
       onMouseDown={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
       <Dialog width={530} title={t('Font library', 'Bibliothèque de polices')}
         closeLabel={t('Close fonts', 'Fermer les polices')} close={() => show(false)}>
-        <Library fr={french} value={value} choose={face => { onChange(face); show(false) }}
+        <Library fr={french} value={value} choose={face => { onChange(face); show(false) }} done={() => show(false)}
           allowImport={policy.can('assets.write')} />
       </Dialog>
     </div>, document.body)}
   </>
 }
 
-function Library({ fr, value, choose, allowImport }: {
-  fr: boolean; value?: Face; choose: (face: Face) => void; allowImport: boolean
+function Library({ fr, value, choose, done, allowImport }: {
+  fr: boolean; value?: Face; choose: (face: Face) => void; done: () => void; allowImport: boolean
 }) {
   const t = (en: string, french: string) => fr ? french : en
   const [query, search] = useState('')
   const [sample, setSample] = useState('')
-  const [error, fail] = useState('')
   const [busy, wait] = useState(false)
-  const [approved, approve] = useState(false)
-  const custom = useSyncExternalStore(observeFonts, localFaces)
-  const picker = useRef<HTMLInputElement>(null)
+  const custom = useLocalFaces()
   const preview = t('Brand stories · 2026', 'Histoires de marque · 2026')
   const matches = (face: Face) => fold(fontLabel(face)).includes(fold(query))
   const local = custom.map(f => f.id).filter(matches)
@@ -82,17 +83,6 @@ function Library({ fr, value, choose, allowImport }: {
     <span style={{fontFamily: face}}>{sample || preview}</span>
     {value === face && <Check size={17} aria-hidden />}
   </button>
-  async function add(file: File) {
-    const control = picker.current
-    wait(true)
-    fail('')
-    try {
-      const face = await importFont(file, fr)
-      if (control?.isConnected) choose(face)
-    } catch (e) {
-      fail(e instanceof Error ? e.message : t('Cannot load font.', 'Importation impossible.'))
-    } finally { wait(false) }
-  }
   return <div className="sf-library">
     <div className="sf-font-search">
       <input type="search" autoFocus value={query}
@@ -102,14 +92,43 @@ function Library({ fr, value, choose, allowImport }: {
         onChange={e => setSample(e.target.value)} />
     </div>
     <div className="sf-font-results">
-      {!!local.length && <><div>{t('This workspace', 'Cet espace')} · {local.length}</div>{local.map(option)}</>}
+      {!!local.length && <><div>{t('Imported in this workspace', 'Importées dans cet espace')} · {local.length}</div>{local.map(option)}</>}
       {!!included.length && <><div>{t('Included', 'Incluses')} · {included.length}</div>{included.map(option)}</>}
       {!included.length && !local.length && <p role="status">{t('No matching font.', 'Aucune police trouvée.')}</p>}
     </div>
+    {allowImport && value && !fontAvailable(value) && <ReattachFont face={value} done={done} />}
     {allowImport && <details className="sf-font-import">
       <summary><Upload size={16} aria-hidden />{t('Import a font', 'Importer une police')}</summary>
-      <p>{t('TTF, OTF, WOFF or WOFF2, up to 4 MiB. Stored only in this workspace on this device. Reimport the same file on another device.',
-        'TTF, OTF, WOFF ou WOFF2, 4 Mio maximum. Stockage limité à cet espace sur cet appareil. Réimportez le même fichier sur les autres appareils.')}</p>
+      <FontUpload fr={fr} choose={choose} busy={busy} wait={wait} />
+    </details>}
+  </div>
+}
+
+function FontUpload({ fr, choose, busy, wait, expected }: {
+  fr: boolean
+  choose: (face: Face) => void
+  busy: boolean
+  wait: (status: boolean) => void
+  expected?: Face
+}) {
+  const t = (en: string, french: string) => fr ? french : en
+  const [error, fail] = useState('')
+  const [approved, approve] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  async function add(file: File) {
+    const control = picker.current
+    wait(true)
+    fail('')
+    try {
+      const face = await importFont(file, fr, expected)
+      if (control?.isConnected) choose(face)
+    } catch (e) {
+      fail(e instanceof Error ? e.message : t('Cannot load font.', 'Importation impossible.'))
+    } finally { wait(false) }
+  }
+  return <>
+      <p>{t('TTF, OTF, WOFF or WOFF2, up to 4 MiB. Imports stay in this workspace on this device. A paid font requires your own licence. Use the original file to restore this font on another device.',
+        'TTF, OTF, WOFF ou WOFF2, 4 Mio maximum. Stockage limité à cet espace sur cet appareil. Pour une police payante, vous devez avoir votre propre licence. Pour restaurer la police sur un autre appareil, utilisez le fichier d’origine.')}</p>
       <label><input type="checkbox" checked={approved} onChange={e => approve(e.target.checked)} />
         {t('I have permission to use this font.', 'Je suis autorisé à utiliser cette police.')}</label>
       <input hidden ref={picker} type="file" disabled={busy || !approved}
@@ -124,6 +143,34 @@ function Library({ fr, value, choose, allowImport }: {
         {busy ? t('Importing…', 'Importation…') : t('Choose font file', 'Choisir le fichier')}
       </button>
       {error && <p role="alert">{error}</p>}
-    </details>}
-  </div>
+  </>
+}
+
+// Reattach by exact content ID, even when the other device renamed the file.
+// The document, selection and history remain intact.
+export function ReattachFont({ face, done }: { face: Face; done?: () => void }) {
+  const { can, fr } = usePolicy()
+  const [open, show] = useState(false)
+  const [busy, wait] = useState(false)
+  useLocalFaces()
+  if (fontAvailable(face)) return null
+  if (!can('assets.write')) return <span>{fontLabel(face, fr)}</span>
+  const title = (fr ? 'Rétablir la police' : 'Reattach font') + ' · ' + face.slice(-6)
+  return <>
+    <button type="button" className="sf-restore" onClick={() => show(true)}>{title}</button>
+    {open && createPortal(<div onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
+      onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
+      <Dialog width={460} title={title} close={() => show(false)} closeLabel={fr ? 'Fermer' : 'Close'}>
+        <div className="sf-font-import">
+          <p>{fr
+            ? 'Sélectionnez le fichier d’origine pour tous les textes qui l’utilisent dans cet espace. Les documents resteront inchangés.'
+            : 'Select the original file to restore every use in this workspace. Your documents will stay unchanged.'}</p>
+          <FontUpload fr={fr} busy={busy} wait={wait} expected={face} choose={() => {
+            show(false)
+            done?.()
+          }} />
+        </div>
+      </Dialog>
+    </div>, document.body)}
+  </>
 }

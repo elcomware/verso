@@ -2,6 +2,7 @@ import {
   Baseline, CaseLower, CaseSensitive, CaseUpper, Highlighter, PaintBucket,
   RemoveFormatting, Strikethrough, Subscript, Superscript,
 } from 'lucide-react'
+import { PaintField } from './PaintField'
 import { contrast } from '../brand'
 import type { RichStyle, LetterCase } from '../richStyle'
 import './letterTools.css'
@@ -57,6 +58,13 @@ export function LetterTools({ style, ink, selection, apply, convert, fr }: Props
         {button(t('Superscript', 'Exposant'), Superscript, () => apply({ script: style.script === 'super' ? undefined : 'super' }), style.script === 'super')}
         {button(t('Subscript', 'Indice'), Subscript, () => apply({ script: style.script === 'sub' ? undefined : 'sub' }), style.script === 'sub')}
       </div>
+      <details className="letter-paint">
+        <summary>{t('Custom text and highlight colours', 'Couleurs du texte et du surlignage')}</summary>
+        <PaintField name={t('Character colour', 'Encre du texte')} value={value}
+          change={ink => apply({ ink })} clear={() => apply({ ink: undefined })} />
+        <PaintField name={t('Word highlight', 'Surlignage du texte')} value={style.highlight}
+          change={highlight => apply({ highlight })} clear={() => apply({ highlight: undefined })} />
+      </details>
     </div>
   )
 }

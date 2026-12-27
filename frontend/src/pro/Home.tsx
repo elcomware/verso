@@ -623,6 +623,11 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
     index = Math.min(number, total - 1),
     shown = all.slice(index * 8, index * 8 + 8)
   const current = shown.find((c) => c.id === selected) || shown[0]
+  const rights = usePolicy()
+  const brief = current?.category === 'Patterns' && patterns.find(b => b.id === current.id)
+  const blocked = brief && !rights.enabled('background.' + brief.style)
+    ? (rights.fr ? 'Fond réservé · ' : 'Background · ') + rights.unlock('background.' + brief.style)
+    : undefined
   const docs = useRecent(shown.flatMap((c) => (c.custom ? projects.filter((p) => p.id === c.id) : [])))
   const sourceDoc = current?.custom ? docs[current.id] : undefined
   const doc = sourceDoc?.format === format ? sourceDoc :
@@ -684,7 +689,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
     }
   }, [current?.id, sourceDoc, format, locale])
   const use = () => {
-    if (!current) return
+    if (!current || blocked) return
     if (!current.custom) {
       start(current.id, format, locale, platform)
       return
@@ -742,7 +747,7 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
     </div>
   )
   const replacePhoto = (url: string, credit: string) => {
-    if (!doc || !active || protectedPhoto) return
+    if (blocked || !doc || !active || protectedPhoto) return
     try {
       const copy = copyDoc(doc, release)
       copy.pages = copy.pages.map((p) => p.id === active.id ? withStockPhoto(p, url, credit) : p)
@@ -1000,10 +1005,11 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               </small>
             </div>
             {modal !== 'Preview' && lockOption}
-            <button className="sb dark" disabled={current.custom && !doc} onClick={use}>
+            {blocked && <small role="status">{blocked}</small>}
+            <button className="sb dark" disabled={!!blocked || (current.custom && !doc)} onClick={use}>
               Use template <ArrowRight />
             </button>
-            <button className="sb sh-online" disabled={!doc || protectedPhoto} onClick={() => D('Stock')}>
+            <button className="sb sh-online" disabled={!!blocked || !doc || protectedPhoto} onClick={() => D('Stock')}>
               <Globe2 />
               {protectedPhoto
                 ? locale === 'fr' ? 'Photo verrouillée' : 'Photo locked'
@@ -1069,7 +1075,8 @@ export function Templates({ projects = [], open, start, workspace, notify, defau
               <ChevronRight />
             </button>
             <span className="spacer" />
-            <button className="sb dark" onClick={use} disabled={current.custom && !doc}>
+            {blocked && <small role="status">{blocked}</small>}
+            <button className="sb dark" onClick={use} disabled={!!blocked || (current.custom && !doc)}>
               Use template
             </button>
           </div>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { renderFace } from './fonts/localFonts'
 import type { Item } from './scene'
 import { richCSS } from './richStyle'
 import { inkAt } from './layers'
@@ -140,7 +141,7 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
       contentEditable="plaintext-only"
       spellCheck
       style={{
-        fontFamily: item.face,
+        fontFamily: renderFace(item.face),
         fontSize: item.size + 'px',
         lineHeight: item.leading,
         letterSpacing: item.tracking + 'px',

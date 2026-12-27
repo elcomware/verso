@@ -1,6 +1,6 @@
-import { FontPicker } from '../fonts/FontPicker'
+import { FontPicker, ReattachFont, useLocalFaces } from '../fonts/FontPicker'
 import { validFace, type Face } from '../fonts/faces'
-import { fontAvailable, fontLabel } from '../fonts/localFonts'
+import { fontAvailable, fontLabel, renderFace } from '../fonts/localFonts'
 import { BrandSeries, validSeries, type Series } from './BrandSeries'
 import { ColourSpectrum } from './ColourSpectrum'
 import { usePolicy } from '../Policy'
@@ -152,7 +152,8 @@ function validProfile(k: Kit) {
         (!c.role || ['ink', 'accent', 'paper'].includes(c.role)),
     ) &&
     (['ink', 'accent', 'paper'] as const).every(
-      (role) => k.colors.filter((c) => c.role === role && c.hex === k.brand[role]).length === 1,
+      (role) => k.colors.filter(c => c.role === role).length === 1 &&
+        k.colors.find(c => c.role === role)?.hex === k.brand[role],
     )
   )
 }
@@ -327,6 +328,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     [colour, inputColour] = useState<Swatch>({ name: '', hex: '#000000' }),
     [font, inputFont] = useState<TypeStyle>(kit.styles[0])
   const b = kit.brand
+  useLocalFaces()
   const missingFonts = [...new Set([b.font, b.heading ?? b.font, ...kit.styles.map(s => s.face)])]
     .filter(face => !fontAvailable(face))
   useEffect(() => {
@@ -668,10 +670,11 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             <Plus />
           </button>
         </div>
-        {missingFonts.length > 0 && <p role="status">
-          {fr ? 'Réimportez les polices d’origine ou choisissez une autre police.' :
-            'Reimport the original files or choose replacement fonts.'} {missingFonts.map(face => fontLabel(face, fr)).join(', ')}
-        </p>}
+        {missingFonts.length > 0 && <div className="sf-missing" role="status">
+          {fr ? 'Inter remplace provisoirement les polices manquantes.' :
+            'Inter temporarily replaces missing fonts.'}
+          {missingFonts.map(face => <ReattachFont key={face} face={face} />)}
+        </div>}
         <div className="bv-typography">
           {kit.styles.map((style, j) => (
             <button key={j} onClick={() => editType(j)} aria-label={'Edit ' + style.name}>
@@ -679,7 +682,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                 <small>{style.name}</small>
                 <b>{fontLabel(style.face, fr)}</b>
               </div>
-              <span style={{ fontFamily: style.face, fontWeight: style.bold ? 700 : 400 }}>
+              <span style={{ fontFamily: renderFace(style.face), fontWeight: style.bold ? 700 : 400 }}>
                 {!j && style.example === 'Coastal Forms' ? (
                   <>
                     Coastal <i>Forms</i>
@@ -1099,7 +1102,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   />
                   Bold
                 </label>
-                <span style={{ fontFamily: font.face, fontWeight: font.bold ? 700 : 400, fontSize: 30 }}>
+                <span style={{ fontFamily: renderFace(font.face), fontWeight: font.bold ? 700 : 400, fontSize: 30 }}>
                   {font.example}
                 </span>
                 <button

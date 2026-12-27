@@ -5,10 +5,12 @@ import { addCredit, copyForSize } from './copyVariants'
 import { PostCopy } from './pro/PostCopy'
 import { needsMark, legacyMark, markNotice } from './legacyMarks'
 import { editorialNotice, reflowEditorial } from './pro/EditorialData'
+import { patterns } from './pro/PatternDesigns'
 import { PageLayouts } from './pro/PageLayouts'
 import { BackgroundStudio, PhotoAdjustments } from './pro/BackgroundStudio'
 import { RenderedVideo } from './features/video/RenderedVideo'
 import { BrandPanel, PackPanel } from './Kits'
+import { ExportFontWarning } from './fonts/ExportFontWarning'
 import { PaintField } from './pro/PaintField'
 import { brandLocked, contrast, neutral, withBrand, type Brand } from './brand'
 import {policy,PolicyContext} from './Policy'
@@ -358,6 +360,9 @@ function EditorStudio({ access, can }: {
     )
   }
   function applyPage(next: Page) {
+    if (!rights.enabled('tool.templates')) return plan('Template gallery · ' + rights.unlock('tool.templates'))
+    const key = 'background.' + next.style
+    if (next.style !== 12 && !rights.enabled(key)) return plan('Background · ' + rights.unlock(key))
     const pages = p.pages.map((page,n) => n === i ? {
       ...next, id:pg.id, duration:pg.duration, timing:pg.timing,
     } : page)
@@ -737,10 +742,15 @@ function EditorStudio({ access, can }: {
   }
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
-  const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) =>
-    !rights.enabled('tool.templates') ? plan('Template gallery · '+rights.unlock('tool.templates')) : void buildDesign(id, format, locale ?? access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale)
+  const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) => {
+    if (!rights.enabled('tool.templates')) return plan('Template gallery · ' + rights.unlock('tool.templates'))
+    const pattern = patterns.find(brief => brief.id === id)
+    if (pattern && !rights.enabled('background.' + pattern.style))
+      return plan('Background · ' + rights.unlock('background.' + pattern.style))
+    void buildDesign(id, format, locale ?? access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale)
       .then(doc => openPro({ ...doc, platform }))
       .catch((e) => notify(errMsg(e)))
+  }
   const windows = desktop ? (
     <WindowControls fr={accountLanguage === 'fr'} host={desktopWindow} save={save} busy={!!busy} warn={notify} />
   ) : null
@@ -987,6 +997,7 @@ function EditorStudio({ access, can }: {
             {fmt[0]} × {fmt[1]} px · {p.pages.length} {p.pages.length === 1 ? 'page' : 'pages'} ·{' '}
             {lang.toUpperCase()}
           </small>
+          <ExportFontWarning project={p} page={i} mode={mode} busy={!!busy} />
           <div className="types" role="group" aria-label="Export format">
             {types.filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
               <button

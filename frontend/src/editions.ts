@@ -1,3 +1,4 @@
+import { patterns, patternSlots } from './pro/PatternDesigns'
 import { layoutFormat } from './formats'
 import clay from './photographs/clay.jpg?inline'
 import haven from './photographs/haven.jpg?inline'
@@ -381,9 +382,10 @@ function slots(page: Page, format: Format): Layer[] {
 export function reflow(page: Page, previous: Format, format: Format): Page {
   if (previous === format || !page.edition || !page.layers) return page
   const reference = editions.find((e) => e.page.edition === page.edition)?.page
-  if (!reference) return page
-  const before = slots(reference, previous),
-    after = slots(reference, format)
+  const pattern = patterns.find(brief => brief.id === page.edition)
+  if (!reference && !pattern) return page
+  const before = pattern ? patternSlots(pattern, previous) : slots(reference!, previous),
+    after = pattern ? patternSlots(pattern, format) : slots(reference!, format)
   const layers = page.layers.map((l) => {
     const index = before.findIndex((other) => other.id === l.id)
     if (index < 0 || l.locked) return l

@@ -10,6 +10,7 @@ import { StepControl } from '../../pro/StepControl'
 import { CaptionEditor } from '../../pro/CaptionEditor'
 import { FormatPicker } from '../../pro/PlatformPicker'
 
+import { useLocalFaces } from '../../fonts/FontPicker'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AudioLines,
@@ -224,7 +225,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     play(false)
     fileInput.current?.click()
   }
-  const engine = useMemo(() => renderer(), [p.id, revision])
+  const faces = useLocalFaces()
+  const engine = useMemo(() => renderer(), [p.id, revision, faces])
   useEffect(() => () => engine.dispose(), [engine])
   const timelineClock = useMemo(() => frameClock(p.pages), [p.pages])
   const { duration, cuts } = timelineClock

@@ -36,12 +36,12 @@ export function PaintField({
   palette?: string[]
 }) {
   const {fr} = usePolicy()
-  const [brand] = useState(kitSwatches)
+  const [brand, updateBrand] = useState(kitSwatches)
   const [text, setText] = useState(value?.toUpperCase() ?? '')
   const [recent, setRecent] = useState(readRecent)
   useEffect(() => setText(value?.toUpperCase() ?? ''), [value])
   useEffect(() => {
-    const update = () => setRecent(readRecent())
+    const update = () => { setRecent(readRecent()); updateBrand(kitSwatches()) }
     window.addEventListener('studio:paints', update)
     return () => window.removeEventListener('studio:paints', update)
   }, [])
@@ -65,13 +65,13 @@ export function PaintField({
         (c) => c.toUpperCase(),
       ),
     ),
-  ).slice(0, Math.max(7, brand.length+3))
+  ).slice(0, Math.max(7, new Set([...palette, ...brand, ...recent].map(c => c.toUpperCase())).size))
   return (
     <div className="paint-field" role="group" aria-label={name + ' controls'}>
       <span>{name}</span>
       <div className="paint-entry">
         <label
-          title={'Choose ' + name.toLowerCase()}
+          title={(fr ? 'Choisir · ' : 'Choose ') + name.toLowerCase()}
           className={'paint-chip' + (!value ? ' clear' : '')}
           style={{ backgroundColor: value }}
         >
@@ -86,7 +86,7 @@ export function PaintField({
           type="text"
           aria-label={name + ' hex'}
           value={text}
-          placeholder={clear ? 'None' : '#RRGGBB'}
+          placeholder={clear ? (fr ? 'Aucune' : 'None') : '#RRGGBB'}
           spellCheck={false}
           maxLength={7}
           onKeyDown={(e) => {
@@ -100,8 +100,8 @@ export function PaintField({
         />
         <button
           type="button"
-          aria-label={'Apply ' + name.toLowerCase()}
-          title="Apply colour"
+          aria-label={(fr ? 'Appliquer · ' : 'Apply ') + name.toLowerCase()}
+          title={fr ? 'Appliquer la couleur' : 'Apply colour'}
           disabled={!valid.test(hex)}
           onClick={() => apply(hex)}
         >
@@ -110,8 +110,8 @@ export function PaintField({
         {clear && (
           <button
             type="button"
-            aria-label={'Clear ' + name.toLowerCase()}
-            title="Clear colour"
+            aria-label={(fr ? 'Effacer · ' : 'Clear ') + name.toLowerCase()}
+            title={fr ? 'Effacer la couleur' : 'Clear colour'}
             onClick={clear}
             disabled={!value}
           >
@@ -123,7 +123,7 @@ export function PaintField({
       <div className="paint-palette">
         {colours.map((c) => (
           <button
-            key={c}
+            type="button" key={c}
             aria-label={name + ' ' + c}
             title={c}
             aria-pressed={c === value?.toUpperCase()}

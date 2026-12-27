@@ -25,6 +25,10 @@ export function fontLabel(face: Face, fr = false) {
 export function fontAvailable(face: Face) {
   return builtInFace(face) || current.some(f => f.id === face)
 }
+// Resolve only at paint time. Never replace the original reference in a draft.
+export function renderFace(face: Face): Face {
+  return fontAvailable(face) ? face : 'Inter'
+}
 export function fontData(bytes: ArrayBuffer) {
   if (bytes.byteLength < 12 || bytes.byteLength > limit) return false
   const data = new DataView(bytes)
@@ -57,6 +61,13 @@ function storage<T>(scope: string, write: boolean, run: (store: IDBObjectStore) 
     }
   })
 }
+function decodeFace(id: Custom, bytes: ArrayBuffer) {
+  const font = new FontFace(id, bytes)
+  // The default descriptor is "normal" even for a variable font. Let the
+  // browser use the supported weight range without inventing extra weights.
+  try { font.weight = 'auto' } catch { /* old WebViews retain normal weight */ }
+  return font.load()
+}
 export async function openLocalFonts(scope: string) {
   workspace = scope
   current.forEach(f => document.fonts.delete(f.face))
@@ -71,7 +82,7 @@ export async function openLocalFonts(scope: string) {
       const { id, name, bytes } = entry
       if (!validFace(id) || builtInFace(id) || typeof name !== 'string' || name.length > 64 ||
         !fontData(bytes) || await identify(bytes) !== id) continue
-      const face = await new FontFace(id, bytes).load()
+      const face = await decodeFace(id, bytes)
       loaded.push({ id, name, face })
     } catch { /* independent files can still be restored */ }
   }
@@ -79,7 +90,7 @@ export async function openLocalFonts(scope: string) {
   loaded.forEach(f => document.fonts.add(f.face))
   publish(loaded)
 }
-export async function importFont(file: File, fr: boolean): Promise<Custom> {
+export async function importFont(file: File, fr: boolean, expected?: Face): Promise<Custom> {
   const scope = workspace
   const invalid = () => Error(fr
     ? 'Choisissez une police TTF, OTF, WOFF ou WOFF2 valide de 4 Mio maximum.'
@@ -91,10 +102,14 @@ export async function importFont(file: File, fr: boolean): Promise<Custom> {
     ? 'L’importation nécessite un espace local sécurisé.'
     : 'Font import requires a secure local workspace.')
   const id = await identify(bytes)
+  if (expected && id !== expected) throw Error(fr
+    ? 'Ce fichier ne correspond pas à la police d’origine. Essayez un autre fichier.'
+    : 'This file does not match the original font. Try a different file.')
+  if (workspace !== scope) throw Error(fr ? 'Changement d’espace.' : 'Workspace changed.')
   if (current.some(f => f.id === id)) return id
   const name = file.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}\p{M} +()-]+/gu,' ')
     .trim().slice(0, 64) || (fr ? 'Police' : 'Font') + ' ' + id.slice(-6)
-  const face = await new FontFace(id, bytes).load().catch(() => { throw invalid() })
+  const face = await decodeFace(id, bytes).catch(() => { throw invalid() })
   await storage(scope, true, store => store.put({ id, name, bytes } satisfies Entry))
     .catch(() => { throw Error(fr ? 'Stockage local indisponible ou plein.' : 'Local storage is unavailable or full.') })
   if (workspace !== scope) throw Error(fr ? 'Changement d’espace.' : 'Workspace changed.')

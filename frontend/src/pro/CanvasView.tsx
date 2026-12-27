@@ -6,7 +6,7 @@ import { CopyScope } from './CopyScope'
 import {usePolicy} from '../Policy'
 import { TypeWarning, GlyphHelp } from './TypeWarning'
 import { BrandChecks } from './BrandChecks'
-import { FontPicker } from '../fonts/FontPicker'
+import { FontPicker, useLocalFaces } from '../fonts/FontPicker'
 import { VisualObjects } from './VisualObjects'
 import { Num } from './NumberField'
 import { FormatPicker } from './PlatformPicker'
@@ -891,6 +891,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     [find, toggle] = useState(false),
     [open, expand] = useState(true)
   const [fit, resize] = useState(450)
+  const faces = useLocalFaces()
   const cv = useRef<HTMLCanvasElement>(null),
     stage = useRef<HTMLDivElement>(null)
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
@@ -978,7 +979,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     return () => {
       live = false
     }
-  }, [pg, p.format, p.locale, a.editing, a.selection])
+  }, [pg, p.format, p.locale, a.editing, a.selection, faces])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
       resize(

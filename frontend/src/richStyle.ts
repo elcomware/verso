@@ -1,3 +1,4 @@
+import { renderFace } from './fonts/localFonts.ts'
 import { validFace, type Face } from './fonts/faces.ts'
 import type { CSSProperties } from 'react'
 
@@ -34,7 +35,7 @@ export function richCSS(style: RichStyle): CSSProperties {
     ...(style.bold !== undefined && { fontWeight: style.bold ? 700 : 400 }),
     ...(style.italic !== undefined && { fontStyle: style.italic ? 'italic' : 'normal' }),
     ...(decoration && { textDecoration: decoration }),
-    ...(style.typeface && validFace(style.typeface) && { fontFamily: style.typeface }),
+    ...(style.typeface && validFace(style.typeface) && { fontFamily: renderFace(style.typeface) }),
     ...(style.ink && { color: style.ink }),
     ...(style.highlight && { backgroundColor: style.highlight }),
     ...(style.script && { verticalAlign: style.script }),

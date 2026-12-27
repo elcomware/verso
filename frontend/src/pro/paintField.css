@@ -133,3 +133,7 @@
 .ss-spectrum-apply i {width:20px;height:20px;border:1px solid #8885;border-radius:4px}
 .paint-field .paint-palette {flex-wrap:wrap}
 .paint-field .paint-palette button {min-height:24px}
+.letter-paint { min-width: 0; font: 500 12px/1.4 Inter, sans-serif }
+.letter-paint > summary { cursor: pointer; padding: 8px 0 }
+.letter-paint > .paint-field + .paint-field { margin-top: 14px }
+.letter-paint > div { min-width: 0 }

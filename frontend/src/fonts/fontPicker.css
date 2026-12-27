@@ -56,3 +56,14 @@ html[data-theme=dark] .ss .sf-font-import p[role=alert] { color: #ffacab }
   .ss .sf-font-row > svg { grid-row: 1 / 3; grid-column: 2 }
 }
 .ss .sf-font-form { display: grid; gap: 5px; width: 100%; min-width: 0 }
+.sf-missing {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 8px 0; padding: 10px 12px; background: #fff0de; border-radius: 7px;
+  color: #743413; font: 500 13px/1.45 Inter, sans-serif;
+}
+body button.sf-restore {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 34px;
+  color: #66330c; background: #fffaf4; border: 1px solid #d8a776; border-radius: 6px;
+  padding: 5px 9px; cursor: pointer; font: 600 13px/1.35 Inter, sans-serif;
+}
+body button.sf-restore:hover { background: #ffe5ca }

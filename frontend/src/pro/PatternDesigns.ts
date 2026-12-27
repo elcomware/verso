@@ -43,27 +43,47 @@ export const patterns: Brief[] = [
     en:['SCHOOL VISITS','Open\nhouse','Come meet our teachers and students.','SATURDAY    /    10.00'],
     fr:['RENCONTRES','Portes\nouvertes','Échangez avec les élèves et les professeurs.','SAMEDI    /    10 H'] },
 ]
-export function patternDesign(brief:Brief, format:Format, locale:Locale) {
-  const [ink,paper,accent] = brief.palette
-  const brand = {...neutral, ink,paper,accent, heading:brief.face}
-  const page:Page = {...blankPage(brand),style:brief.style,light:brief.light,shade:0}
-  for (const lang of ['en','fr'] as const) {
-    const [label,title,body,footer] = brief[lang]
-    page[lang] = {label,title,body,footer,caption:title.replace('\n',' ')+'. '+body,alt:''}
-  }
-  const [w,h]=formatInfo(format)
-  const wide=w/h>1.5
-  const size=wide ? brief.size*.77 : brief.size
-  const layers: Layer[] = [
-    {id:'label',name:'Collection',kind:'text',field:'label',x:.076,y:.08,w:.83,size:25,face:'Mono',tracking:3},
-    {id:'rule',name:'Accent',kind:'box',x:.076,y:.166,w:.066,h:.005},
-    {id:'title',name:'Headline',kind:'text',field:'title',x:.07,y:.214,w:wide?.76:.82,size,face:brief.face,tracking:-2,
-      bold:!['Display','LiberationSerif'].includes(brief.face),leading:1.02},
-    {id:'body',name:'Introduction',kind:'text',field:'body',x:.078,y:.52,w:.53,face:'Inter',size:32,leading:1.28},
-    {id:'footer',name:'Details',kind:'text',field:'footer',x:.078,y:.875,w:.72,face:'DM',size:24,tracking:1.8,bold:true},
-    {id:'brand',name:'Logo',kind:'brand',x:.742,y:.068,w:.18},
+// Keep the four text fields readable on a narrow cover and a tall Story.
+// Size values are in the 1080-wide scene coordinate system. The scene renderer
+// scales the heading separately on banners and honours each explicit frame.
+export function patternSlots(brief: Brief, format: Format): Layer[] {
+  const [w, h] = formatInfo(format)
+  const cover = w / h >= 2.75
+  const wide = !cover && w / h >= 1.25
+  const tall = h / w > 1.55
+  const scale = cover ? 0.27 : wide ? Math.min(1, h * 1.08 / w) : 1
+  const title = cover ? 155 : wide ? Math.min(138, brief.size * 1.12) : brief.size * (tall ? 1.25 : 1.07)
+  return [
+    { id: 'label', name: 'Collection', kind: 'text', field: 'label',
+      x: .076, y: cover ? .075 : .078, w: .64, size: Math.round((cover ? 18 : wide ? 23 : 30) / scale),
+      face: 'Mono', tracking: cover ? 1.5 : 2.5 },
+    { id: 'rule', name: 'Accent', kind: 'box',
+      x: .076, y: cover ? .187 : .155, w: .066, h: cover ? .012 : .005 },
+    { id: 'title', name: 'Headline', kind: 'text', field: 'title',
+      x: .07, y: cover ? .245 : .2, w: cover ? .69 : .82, size: Math.round(title), face: brief.face,
+      tracking: cover ? -1 : -2, bold: !['Display', 'LiberationSerif'].includes(brief.face), leading: 1.02 },
+    { id: 'body', name: 'Introduction', kind: 'text', field: 'body',
+      x: .078, y: cover ? .53 : wide ? .56 : tall ? .42 : .488, w: cover ? .665 : .52,
+      face: 'Inter', size: Math.round((cover ? 22 : wide ? 27 : tall ? 44 : 39) / scale), leading: 1.2 },
+    { id: 'footer', name: 'Details', kind: 'text', field: 'footer',
+      x: .078, y: cover ? .812 : wide ? .861 : .875, w: .72, face: 'DM',
+      size: Math.round((cover ? 18 : wide ? 23 : 29) / scale), tracking: 1.8, bold: true },
+    { id: 'brand', name: 'Logo', kind: 'brand', x: .742, y: .068, w: .18 },
   ]
-  page.layers=layers
-  Object.assign(page,tune(page,format,{mask:52,scale:108,intensity:95}))
-  return {...createProject(brand),format,locale,name:brief.name,pages:[page]}
+}
+
+export function patternDesign(brief: Brief, format: Format, locale: Locale) {
+  const [ink, paper, accent] = brief.palette
+  const brand = { ...neutral, ink, paper, accent, heading: brief.face }
+  const page: Page = {
+    ...blankPage(brand), edition: brief.id, style: brief.style, light: brief.light, shade: 0,
+    layers: patternSlots(brief, format),
+  }
+  for (const lang of ['en', 'fr'] as const) {
+    const [label, title, body, footer] = brief[lang]
+    const caption = title.replace('\n', ' ') + '. ' + body
+    page[lang] = { label, title, body, footer, caption, alt: [label, caption, footer].join(' · ') }
+  }
+  Object.assign(page, tune(page, format, { mask: 60, scale: 108, intensity: 95 }))
+  return { ...createProject(brand), format, locale, name: brief.name, pages: [page] }
 }

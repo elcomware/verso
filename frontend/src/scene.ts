@@ -1,3 +1,4 @@
+import { renderFace } from './fonts/localFonts'
 import { animateLine, titleProgress, type TitleMotion } from './brandMotion'
 import { pageForSize } from './copyVariants'
 import { layoutFormat } from './formats'
@@ -40,7 +41,7 @@ function setFont(c: Ctx, item: Item, part: Emphasis, size: number) {
     ((part.bold ?? item.bold) ? '700 ' : '400 ') +
     size +
     'px ' +
-    (part.typeface ?? item.face)
+    renderFace(part.typeface ?? item.face)
   c.letterSpacing = item.tracking + 'px'
 }
 

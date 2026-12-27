@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { builtInFaces, validFace } from '../src/fonts/faces.ts'
-import { fontData } from '../src/fonts/localFonts.ts'
+import { richCSS } from '../src/richStyle.ts'
+import { fontData, renderFace } from '../src/fonts/localFonts.ts'
 import { glyphWarning } from '../src/glyphs.ts'
 import { validBrand, neutral } from '../src/brand.ts'
 import { importProject, createProject } from '../src/model.ts'
@@ -29,6 +30,12 @@ test('brand, layer and selected letters persist safe IDs and reject CSS fragment
   const item = { l: title, face: layer.face, rows: [{ parts: [{ typeface: id, value: 'B' }] }] }
   assert.match(glyphWarning(item).message, /Import the original font/)
   assert.equal(glyphWarning(item).alternative, undefined)
+  assert.equal(glyphWarning(item).missingFace, id)
+  assert.match(glyphWarning(item, true).message, /Inter est utilisé/)
+  assert.equal(renderFace(id), 'Inter')
+  assert.equal(richCSS(run.runs.en[0]).fontFamily, 'Inter')
+  assert.equal(richCSS({typeface:'Fraunces'}).fontFamily, 'Fraunces')
+  assert.equal(run.runs.en[0].typeface, id, 'the missing ID must remain available for reattachment')
   item.rows[0].parts = [{ typeface: 'Inter', value: 'Ɛ' }]
   assert.equal(glyphWarning(item), undefined)
 })

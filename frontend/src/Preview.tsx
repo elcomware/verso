@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { localFaces, observeFonts } from './fonts/localFonts'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { paint, pattern } from './render'
 import type { Page, Locale, Format } from './model'
 export function Preview({
@@ -16,6 +17,7 @@ export function Preview({
   scale?: number
   description?: string
 }) {
+  const faces = useSyncExternalStore(observeFonts, localFaces)
   const r = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = r.current!
@@ -43,7 +45,7 @@ export function Preview({
     return () => {
       live = false
     }
-  }, [p, lang, format, blank, scale])
+  }, [p, lang, format, blank, scale, faces])
   return <canvas ref={r} role={description ? 'img' : undefined}
     lang={description ? lang : undefined} aria-label={description} />
 }

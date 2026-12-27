@@ -1,3 +1,4 @@
+import { ReattachFont } from '../fonts/FontPicker'
 import { usePolicy } from '../Policy'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import { glyphWarning, fontNames } from '../glyphs'
@@ -42,10 +43,10 @@ export function GlyphHelp({ item, change }: { item: Item; change: (patch: Partia
   return (
     <div className="glyph-help">
       <b>{message}</b>
-      <span>
+      {warning.missingFace ? <ReattachFont face={warning.missingFace} /> : <span>
         {fr ? 'Une police de substitution peut changer l’apparence du texte. Changez de police ou remplacez le caractère.'
           : 'A substitute font may look different on another device. Change the font or replace the character.'}
-      </span>
+      </span>}
       {alternative && (
         <button type="button" className="pe-btn outline" onClick={() => change({ face: alternative })}>
           {fr ? 'Utiliser' : 'Use'} {fontNames[alternative]}

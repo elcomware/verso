@@ -41,13 +41,21 @@ function Sample({ pack, item, playable = false }: { pack: Release; item: Origina
   const [url, set] = useState('')
   useEffect(() => {
     let active = true
+    let preview = ''
     set('')
     if (pack.archived) return
     const path = '/preview?revision=' + encodeURIComponent(pack.revision) + '&item=' + encodeURIComponent(item.id)
     packRequest<{bytes: string}>(fr, path).then(({ bytes }) => {
-      if (active) set('data:' + item.mime + ';base64,' + bytes)
+      if (!active) return
+      // The local web host allows media playback only from blob URLs.
+      const data = Uint8Array.from(atob(bytes), c => c.charCodeAt(0))
+      preview = URL.createObjectURL(new Blob([data], { type: item.mime }))
+      set(preview)
     }).catch(() => { if (active) set('error') })
-    return () => { active = false }
+    return () => {
+      active = false
+      if (preview) URL.revokeObjectURL(preview)
+    }
   }, [pack.revision, pack.archived, item.id, item.mime, fr])
   if (pack.archived) return <HardDrive />
   if (url === 'error') return <CircleAlert aria-label={fr ? 'Aperçu indisponible' : 'Preview unavailable'} />

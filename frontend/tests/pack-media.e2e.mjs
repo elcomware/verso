@@ -1,5 +1,6 @@
 // Local free catalogue only. No external media or provider credentials.
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { saveLocal } from './save-local.mjs'
@@ -103,8 +104,53 @@ try {
   assert.deepEqual(await get('projects/'+doc.id),doc)
   await tap('Restore purchases')
   await page.getByText(/Sign in online to verify/).waitFor()
+  // Exercise the same media policy as the real installation using only
+  // synthetic, silent previews. No optional catalogue or entitlement needed.
+  const make = async (name, source, ...encoder) => {
+    const path = out + '/' + name
+    execFileSync('ffmpeg', ['-v','error','-y','-f','lavfi','-i',source,'-t','1',...encoder,path])
+    return (await readFile(path)).toString('base64')
+  }
+  const samples = {
+    audio: await make('silent.wav','anullsrc=r=8000:cl=mono','-c:a','pcm_s16le'),
+    video: await make('color.mp4','color=blue:size=120x160:rate=15','-c:v','libx264','-threads','1','-pix_fmt','yuv420p'),
+  }
+  const catalogue = await get('pack-media')
+  const pack = catalogue.packs[0]
+  pack.items = ['audio','video'].map((id,i) => ({
+    ...pack.items[i], id, name:'Sample '+id, mime:i?'video/mp4':'audio/wav', installed:false, received:0,
+  }))
+  await page.route('**/api/pack-media', route => route.fulfill({json:catalogue}))
+  await page.route('**/api/pack-media/preview?*', route => {
+    const id = new URL(route.request().url()).searchParams.get('item')
+    return route.fulfill({json:{bytes:samples[id]}})
+  })
+  await page.evaluate(() => {
+    window.released = []
+    const revoke = URL.revokeObjectURL.bind(URL)
+    URL.revokeObjectURL = url => { window.released.push(url); revoke(url) }
+  })
+  const play = selector => page.locator(selector).evaluate(async player => {
+    player.muted = true
+    await player.play()
+    player.pause()
+    if (!(player.duration > 0)) throw Error('Missing preview duration')
+    return player.src
+  })
+  await tap('Built-in styles')
+  await tap('Media packs')
+  const audio = await play('.pd-hero audio')
+  assert.match(audio,/^blob:/)
+  await tap('Sample video')
+  const video = await play('.pd-hero video')
+  assert.match(video,/^blob:/)
+  await tap('Open full preview')
+  const enlarged = await play('.pd-zoom video')
+  await tap('Close')
+  await tap('Built-in styles')
+  await page.waitForFunction(urls => urls.every(url=>window.released.includes(url)), [audio, video, enlarged])
   assert.deepEqual(errors,[])
-  console.log('Eight previews, terms, selection, atomic pause/resume, local project, pin protection, removal and sign-in gate passed.')
+  console.log('Eight previews, terms, selection, atomic pause/resume, local project, pin protection, removal, sign-in gate, media playback and URL cleanup passed.')
 } catch(e) {
   console.error(errors,(await page.locator('body').innerText()).slice(-1200))
   await page.screenshot({path:out+'/failed.png'})

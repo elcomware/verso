@@ -511,6 +511,7 @@ async function testProjectHandoff(desktop, phone) {
   if (media) {
     await route(phone, 'projects')
     await phone.getByText(copy.name, {exact:true}).first().click()
+    await phone.locator(".pe-board").waitFor()
     await route(phone, 'motion')
     await button(phone, 'Audio settings').click()
     await button(mixer(phone), 'Voice').click()

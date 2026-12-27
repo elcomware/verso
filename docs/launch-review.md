@@ -53,7 +53,7 @@ Keep private builds undistributed. Paid checkout, store sales and public deploym
 | Linux | Hold | Virtual display checks and bilingual exports | Normal desktop session, offline campaigns, installed upgrade and rollback, accessibility |
 | Windows | Hold | Desktop build path | Signed installer, WebView2 window controls, offline restart, upgrade and recovery |
 | macOS | Hold | Native and cross-build paths | Signed app on a Mac, window controls, local files, offline restart and rollback |
-| Web | Hold | Loopback editor and Google test launcher | Firefox and Safari comparison, multi-user isolation, restore, capacity and public hosting approval |
+| Web | Hold | Loopback Google trial, Chromium and Firefox bilingual PNGs, isolated PostgreSQL restore | Safari comparison, multi-user isolation, full host restore and capacity, public hosting approval |
 | Android | Hold | Private alpha package checks and simulated phone layouts | Physical phone upgrade, TalkBack, playback, sharing, offline recovery and store entitlements |
 | iOS | Hold | Mobile integration code | Signed build, device upgrade, VoiceOver, playback, sharing, offline recovery and store entitlements |
 

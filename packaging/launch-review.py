@@ -49,7 +49,7 @@ SURFACES = {
     'Linux': ('Virtual display checks and bilingual exports', 'Normal desktop session, offline campaigns, installed upgrade and rollback, accessibility'),
     'Windows': ('Desktop build path', 'Signed installer, WebView2 window controls, offline restart, upgrade and recovery'),
     'macOS': ('Native and cross-build paths', 'Signed app on a Mac, window controls, local files, offline restart and rollback'),
-    'Web': ('Loopback editor and Google test launcher', 'Firefox and Safari comparison, multi-user isolation, restore, capacity and public hosting approval'),
+    'Web': ('Loopback Google trial, Chromium and Firefox bilingual PNGs, isolated PostgreSQL restore', 'Safari comparison, multi-user isolation, full host restore and capacity, public hosting approval'),
     'Android': ('Private alpha package checks and simulated phone layouts', 'Physical phone upgrade, TalkBack, playback, sharing, offline recovery and store entitlements'),
     'iOS': ('Mobile integration code', 'Signed build, device upgrade, VoiceOver, playback, sharing, offline recovery and store entitlements'),
 }

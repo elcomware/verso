@@ -2,15 +2,22 @@
 
 ## Private source checkpoint · 27 December 2026
 
-**83 of 135 stories complete · 355 of 575 points.** The [board](backlog.json) records 14 backlog, 29 review, 9 blocked and 0 active. The separate public edition sprint has 10 of 11 complete. The product and device checklist has 23 of 33 complete. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+**94 of 135 stories complete · 402 of 575 points.** The [board](backlog.json) records 13 in the backlog, 20 in review, 8 blocked and 0 active. The separate public edition sprint has 10 of 11 complete. The product and device checklist has 23 of 33 complete. All nine test modules stay available. No release or sprint has received product sign-off. Hold all new test distributions until the complete plan is finished.
+
+Compared with the last board, ten reviews and one private brand decision passed engineering acceptance. PostgreSQL moved from the backlog to review. The mobile checks below use touch emulation. Physical hardware, external accounts, authorisation and distribution each have separate gates.
 
 | Scope | Engineering decision |
 | --- | --- |
+| EW-008 | [Private kit decision](private-resources.md) records the two no-tagline logo formats, original raster sizes, clear space, colours and licensed typography. Other workspaces remain neutral. |
+| EW-049 | [Firefox and Chromium](engine-rehearsal.md) decoded four English and French exports without WebGL. Safari remains open. |
+| EW-060 | The [access checklist](publishing-readiness.md) covers 11 services. The launch audit now checks every adapter and manual handoff. No account is authorised for real posting. |
+| EW-068, EW-072 | Timed [ordered LinkedIn images](linkedin-images.md) retained revision, order and authority across restart. Separate Facebook Page tests rejected invalid roles, credentials, media and receipts. These tests used synthetic provider responses. |
+| EW-105, EW-106 | The only sign-in provider is Google. Guest work stays separate. Three sessions, a rejected fourth and a replacement passed with a local fixture. Only annual plans and packs are in scope. Actual sandbox purchases are still needed. |
 | UX-11 | [Seven screen comparisons](screen-audit.md) and both extracted Linux x64 executables passed private engineering checks. The archive was never distributed. |
 | M27 | [Owner controls](plan-policy.md) passed policy revision, enforcement and rollback. Media search now explains an unavailable service before a request leaves the app. Price approval is separate. |
 | EW-042, EW-045 | [Linux packaging](linux-upgrade.md) passed a test upgrade, failed archive, rollback and three bilingual profiles. Signed release migration, Windows and macOS are pending. |
 | EW-044, EW-121 | [Asset inventory](asset-review.md) covers the image sources for 15 collections and a sample, 14 font files and provider notices. Clearance remains open. |
-| EW-050 | [SQLite recovery](restore-rehearsal.md) retained all 25 projects and manual jobs. PostgreSQL and constrained staging are outstanding. |
+| EW-050 | [PostgreSQL restore](postgres-rehearsal.md) and [SQLite recovery](restore-rehearsal.md) verified 25 drafts and reminders with private PNGs. The PostgreSQL route is an isolated rehearsal. Full staging remains in review. |
 | EW-067, EW-071 | [Disconnect here](social-profiles.md) holds affected deliveries locally. The [Instagram queue](instagram-carousel.md) recovers simulated receipts across restart. Live authorisation and posting remain off. |
 | EW-075, EW-090 | [Launch register](launch-review.md) lists the missing decisions and manual handoffs. No real posting trial or recurring reviewer is approved. |
 | EW-132, EW-133, EW-134 | [Signed pack tests](pack-download-implementation.md) bind a purchase to the exact release. Two installations passed interrupted restore and independent refund checks. Real sandbox and physical trials remain open. |
@@ -25,10 +32,10 @@
 | EW-084, EW-086 | Simulated phone handoff passed with PNG, JPEG and a previously rendered MP4. Only an explicit manual decision confirms posting. Physical sharing is pending. |
 | EW-003, EW-100, EW-113, EW-115 | [Linux keyboard and export verification](native.md) covers real GTK window actions, bilingual save, two restarts, preview bounds, cancellation, focus and PNG output on a virtual display. |
 | EW-048 | The private personal workspace checks owner, editor, reviewer and revoked actions on versioned routes and legacy aliases. Mismatched workspace IDs are refused. Reviewers can discuss a saved proof without editor access. A host operator can change roles without restarting. Multi-member teams remain separate. |
-| EW-085 | A 360 px editor changed one scheduled time and cancelled one delivery with server receipts. A reviewer commented on page 2 without loading the project and could not modify the queue. Revocation left account controls available. Physical phone checks remain. |
-| EW-082 | The camera picker and gallery save originals inside the local profile. A fresh working image omits location metadata and the source name. Tested orientation, denied access, quota rollback, focal point and reload in a touch browser. Physical camera and low-storage validation remain. |
-| EW-081 | On a 360 px touch browser, a personal template opened as an independent story. Edited the title and switched the background to the kit paper colour. Kit changes skipped the locked logo page and left both earlier designs unchanged. Native touch and formal team approval remain open. |
-| EW-079 | Preview caching is opt-in and limited to four images and 2 MiB in memory. Permission denial, offline checks, expiry, hiding, sign-out, refresh and opt-out discard copies. No downloads enter this cache. Native WebView lifecycle review remains. |
+| EW-085 | A 360 px editor changed one job and cancelled a delivery, with the selected ID checked against the returned receipt. Reviewers could not modify the queue. French touch controls, account time zones, receipt mismatch and storage failure were checked. |
+| EW-082 | Camera and gallery fixtures use a private local original and a clean working copy. All eight orientations, permission denial, storage refusal, duplicate handling, focal point and reload were checked. No source name, original image, GPS, EXIF or XMP entered the portable design. |
+| EW-081 | An editor created a separate Story from a personal template containing the brand manager’s approved v2 kit, changed the headline and applied the approved accent. The original, locked logo and kit remained unchanged. Approval applies to the kit used by the template. |
+| EW-079 | Preview reuse requires opt-in, a matching revision and current permission. The cache holds up to four previews and 2 MiB. Sign-out, expiry, permission loss and page changes discard cached copies. Closing a review cancels pending downloads. Saved owner work remains intact. |
 | EW-057 | Two signed-in accounts shared selected pages of one synced revision. The creator controls full-size JPEG downloads page by page. The service strips metadata, checks current export permission and ends access on revocation, expiry, deletion or replacement. Private brand projects are excluded. |
 | EW-083 | The account pilot stopped during a phone edit. After restart, the conflicting desktop and phone documents remained independently editable. The new copy stayed local until opt-in. Three stale approval attempts returned 409. Only a fresh review released the exact offline JPEG to the manual queue. |
 | EW-078 | A touch comment at 00:08 preserved the painted page, language, time, revision and destination. The local reviewer confirmed the saved image. Reconnection required fresh confirmation and an intervening edit held the old request. Review threads remain separate from project files. |
@@ -53,7 +60,7 @@
 | EW-033 | Five headline presets preserved logo bounds and body position in decoded test frames. Existing projects keep their authored whole-frame effects. |
 | EW-005 | The isolated Linux encoder probe verified 150 frames with no drops or repeats. Runtime integration, redistribution and other systems remain open. |
 | EW-046 | The optional guest web copy reopened offline in Chromium. Quota rollback, backup, retry, persistence and independent editing of conflicting drafts passed. |
-| EW-038 | Two-track editing, permission gates, portable restore and a test-only AAC encoder passed. Native AAC remains in review. |
+| EW-038 | [Desktop AAC](desktop-encoder.md) passed Wails and FFmpeg replay with two approved test tracks. Other desktop systems and encoder redistribution remain separate. |
 | EW-052 | Verified upload resume across database restart, account-scoped deduplication, integrity and cleanup in the private SQLite host. EW-050 staging is separate and pending. |
 | EW-015 | Canvas Preview checked visible logo width and clearance, low contrast, layer selection and reversible corrections. Local Chromium tests passed at four widths. |
 | EW-012, EW-014 | Text diagnostics, numeric controls and non-destructive photo editing passed. |
@@ -64,7 +71,7 @@
 | EW-069 | Persistent cooldowns, duplicate holds, manual reconciliation and planner checks passed against provider fixtures. |
 | EW-107, EW-134 | Signed sandbox event simulations and independent pack recovery passed. Dashboard delivery and provider receipt checks remain open. Signed pack versions now have local coverage. |
 | EW-131 | Checkout information, eligibility and hidden-channel boundaries passed private tests. No live sale or ownership grant. |
-| EW-020, EW-060 | Browser proofs and service research are ready for review. Native comparisons and approved test identities remain outstanding. |
+| EW-020 | Native comparisons of selected background proofs are pending. |
 
 See [screen review](screen-audit.md) for scope and unresolved differences, [public edition follow-up](pro-sprint.md) for M16–M26 and [publication readiness](publishing-readiness.md) for the eleven routes.
 
@@ -140,15 +147,14 @@ Focus on the remaining command review and native launch journey (EW-113 and EW-1
 
 ## Open decisions and blockers
 
-- **EW-008** The mark, palette and two licensed font families ship locally. Record kit approval, minimum sizes and raster limits. Approved kit, font sources and usage rules are required.
 - **EW-030** Chromium and a narrow viewport cover some flows. Observe three first-time users with five pages, both input modes and measured tasks. Requires three independent new testers.
-- **EW-044** Local font licence files exist. Record distribution decisions for the complete brand, codec and media packs. Requires documented distribution approvals for brand, codec and each pack.
-- **EW-049** Chromium has a bilingual smoke test. Compare Firefox and Safari, including software rendering. Safari and Firefox test hosts are outstanding.
+- **EW-044** Verify distribution terms and notices for the actual encoder build, fonts and each pack. The private kit decision covers internal use.
+- **EW-049** Run the English and French software-export comparison in Safari on Apple hardware.
 - **EW-076** Build wiring and a narrow browser preview leave physical Android and iOS trials outstanding. Requires physical Android and iOS devices.
-- **EW-101** monetization.md benchmarks three services. Confirm the offer, payout route and terms before launch.
+- **EW-101** Review the annual prices, terms and payout route. This is a product decision under review.
 - **EW-102** Simulated activation, restart and release tests pass. Verify actual slot accounting on a sandbox product before closing.
 - **EW-105** No provider sandbox purchase or payout has been verified. Keep checkout disabled until the owner approves launch. Requires a Freemius sandbox product and a supervised checkout.
-- **EW-106** One-use codes, expiry and provider-fixture Pro restoration across separate sessions passed. Tested two independent clients. A real sandbox purchase remains unverified.
+- **EW-106** Link one real annual sandbox receipt to a Google-backed profile, then verify recovery and sign-out across installations.
 - **EW-121** Collect rights records for the chosen photographic set before public distribution. Requires distribution clearance for the source media.
 
 ## Maintaining the plan

@@ -298,8 +298,9 @@
       "points": 3,
       "dependencies": "EW-002",
       "acceptance": "Select a no-tagline mark, approved font files and licence records. Set colour roles and size rules. Label raster-only sources with safe limits.",
-      "status": "Blocked",
-      "evidence": "The mark, palette and two licensed font families ship locally. Record kit approval, minimum sizes and raster limits. Approved kit, font sources and usage rules are required."
+      "status": "Done",
+      "evidence": "Selected the original no-tagline square mark and both horizontal colour logos under the owner’s delegated design decision. Montserrat Bold, Inter, ink, paper and gold are limited to the authorised private kit. New projects remain neutral.",
+      "verification": "Checked brand_tokens.json, the three PNG headers and organisation.json against the original archive. The private-resources guide records 16–512 px and 140–2000 px limits, 25% clear space, avatar cropping and font files with notices in asset-review.md. Distribution clearance is separate under EW-044."
     },
     {
       "id": "EW-009",
@@ -716,9 +717,9 @@
       "points": 5,
       "dependencies": "EW-034, EW-036",
       "acceptance": "Set gain, mute, trim and fade two authorised tracks. Block an unapproved source from the release package. Export AAC when sound is present.",
-      "status": "Review",
-      "evidence": "Soundtrack and voice have independent gain, mute, timing, trims and fades. Export checks rights. The build rejects unapproved application recordings. Portable restore preserves both tracks. A test-only FFmpeg encoder produced decodable stereo AAC in Chromium. A device with native AAC is still required for verification.",
-      "verification": "audio-mix.test.mjs and audio-mix.e2e.mjs with synthetic stereo noise. Confirmed permission gates, 48 kHz AAC decode with a fixture, the real Opus fallback, portable and offline backup, 360 px touch layout and clip editing. No redistributed recordings."
+      "status": "Done",
+      "evidence": "Approved tracks retain independent gain, mute, trim, position and fades. Unapproved recordings are excluded. Linux desktop encoding produced 48 kHz stereo AAC. Browser fallback remains available.",
+      "verification": "50bd7735. audio-mix, motion-audio and the native adapter tests. Replayed 64 UI calls through Wails and FFmpeg. Verified timing on two synthetic tracks, cancellation, cleanup and retry. See desktop-encoder.md. Other desktop targets are tracked in EW-034 and EW-035."
     },
     {
       "id": "EW-039",
@@ -799,7 +800,7 @@
       "dependencies": "EW-008, EW-034, EW-038",
       "acceptance": "Record brand approvals, font redistribution terms, exact codec build, notices and decisions for every shipped pack. Exclude unapproved items.",
       "status": "Blocked",
-      "evidence": "asset-review.md records source files, notices and image pools for 15 collections and a sample. The private build check compares public assets byte for byte, including 14 fonts and nine OFL files. Distribution approval for brand, fonts, encoder and each media pack remains outstanding."
+      "evidence": "The private Elcomware kit choice is documented. Separate distribution review is required for each bundled asset and font notice, the exact encoder build and the commercial collections. Unapproved items remain excluded."
     },
     {
       "id": "EW-045",
@@ -868,7 +869,8 @@
       "dependencies": "EW-046",
       "acceptance": "Compare EN and FR layouts and software fallback on Chromium, Firefox and Safari. Report blocking font or export differences by browser.",
       "status": "Blocked",
-      "evidence": "Chromium has a bilingual smoke test. Compare Firefox and Safari, including software rendering. Safari and Firefox test hosts are outstanding."
+      "evidence": "Firefox and Chromium rendered the English and French editor, loaded fonts and exported 1080 × 1350 PNGs in software mode. Safari remains outstanding.",
+      "verification": "3710502b. engine-rehearsal.e2e.mjs compared editor geometry, preview language, packaged fonts and four PNGs without WebGL. See engine-rehearsal.md for differences and remaining untranslated controls."
     },
     {
       "id": "EW-050",
@@ -880,8 +882,9 @@
       "points": 3,
       "dependencies": "EW-047, EW-048",
       "acceptance": "Run the server with a PostgreSQL adapter, a durable job queue and private media. Verify restore and record CPU, memory and disk use.",
-      "status": "Backlog",
-      "evidence": "The private Linux server passed a SQLite backup, restart and restore rehearsal with 25 bilingual drafts and 25 manual scheduled jobs. Media and revisions matched. See restore-rehearsal.md for CPU, memory, disk and timing. PostgreSQL and constrained staging remain pending."
+      "status": "Review",
+      "evidence": "On a single Linux CPU the private HTTP integration restored a PostgreSQL project store and a durable SQLite planner. It verified 25 bilingual documents, 25 manual reminders, exact private PNGs, separate workspaces and a cancellation after restart. The regular server still starts on SQLite. Whole-host limits and the complete staging environment are unverified.",
+      "verification": "d575736c. TestPrivateRestore with PostgreSQL 16.2, pg_dump and pg_restore. The final process used 0.439 CPU seconds and 21,188 KiB peak RSS including the test client, excluding database processes. See postgres-rehearsal.md and restore-rehearsal.md."
     },
     {
       "id": "EW-051",
@@ -1019,9 +1022,9 @@
       "points": 3,
       "dependencies": "EW-048",
       "acceptance": "Record company versus personal identity, eligibility, required permissions, costs and test accounts per service. No external application is sent automatically.",
-      "status": "Review",
-      "evidence": "The checklist covers all eleven destinations, identity types, permissions, costs, quotas and proposed test accounts. Actual account assignments and approval remain open.",
-      "verification": "docs/publishing-readiness.md"
+      "status": "Done",
+      "evidence": "The publishing access checklist describes eligible personal and company identities, rights, proposed test accounts and fees or unconfirmed cost for each of 11 destinations. No actual accounts were provisioned.",
+      "verification": "The checklist under publishing-readiness.md and packaging/launch-review.py --check cover four optional adapter routes and seven manual handoffs. Actual identities, owner authorisation and live provider tests remain under EW-075."
     },
     {
       "id": "EW-061",
@@ -1131,9 +1134,9 @@
       "points": 5,
       "dependencies": "EW-024, EW-067",
       "acceptance": "Extend the single-image adapter to an approved PDF or ordered images. Validate media limits. Exercise a timed send with fixtures before a permitted trial.",
-      "status": "Review",
-      "evidence": "Ordered LinkedIn image sets now have a scheduled SQLite rehearsal with separate all-frame evidence and receipt recovery through an isolated transport. Persistent source sets, user controls, downstream authorisation and a permitted provider trial are still open. PDF delivery is separate.",
-      "verification": "TestLinkedInSet cases and full publishing tests with race detection. No live delivery."
+      "status": "Done",
+      "evidence": "Completed the ordered-image option. The scheduled LinkedIn fixture retains approved order across restart and verifies authority before dispatch. Incomplete sets, changes to a slide or a missing receipt cannot silently trigger a new upload.",
+      "verification": "b9e01d8f. TestLinkedInSetMedia, TestLinkedInSetScheduled and TestLinkedInSetApprovalIsAtomic. SQLite and the actual adapter with an isolated transport. See linkedin-images.md. No PDF path, customer automatic control or live approval is claimed."
     },
     {
       "id": "EW-069",
@@ -1187,9 +1190,9 @@
       "points": 5,
       "dependencies": "EW-067, EW-069",
       "acceptance": "Verify Page identity, consent, roles and media on the existing single-image route. Run separately from Instagram. Record a provider ID or specific failure.",
-      "status": "Review",
-      "evidence": "Tested the Page adapter separately with a simulated Page identity, role, media rules, approval and account consent. A photo-only ID stayed unknown. A matching simulated read verified 420_95 without repeating the upload. Authorised Page access and live pilot remain pending.",
-      "verification": "internal/publishing/scheduled_receipt_test.go TestScheduledTeamReceipt/facebook"
+      "status": "Done",
+      "evidence": "The team Page route checks Page identity, role, image, revision and explicit permission before a timed send. A photo ID alone stays unknown. The matching simulated Page post ID resolves without another upload.",
+      "verification": "b9e01d8f. TestFacebookPage, TestScheduledTeamReceipt and TestFacebookScheduledRefusal use isolated provider responses. Instagram is a separate route. No external post or Page authorisation."
     },
     {
       "id": "EW-073",
@@ -1283,9 +1286,9 @@
       "points": 3,
       "dependencies": "EW-055, EW-076",
       "acceptance": "Opt into cached previews, bound storage, clear local copies on sign-out and handle denied permissions without losing server work.",
-      "status": "Review",
-      "evidence": "Preview caching is opt-in and limited to four images and 2 MiB in memory. Permission denial, offline checks, expiry, hiding, sign-out, refresh and opt-out discard copies. No downloads enter this cache. Native WebView lifecycle review remains.",
-      "verification": "70 frontend tests passed. The private-reviews browser suite at 360 px reused a preview after a fresh permission check, recovered after a simulated 403, then cleared it when another tab signed out. The owner retained the project. Server race, commercial, vet and pure Go native adapter checks passed."
+      "status": "Done",
+      "evidence": "Preview reuse requires opt-in, a matching revision and current permission. The cache holds up to four previews and 2 MiB. Sign-out, expiry, permission loss and page changes discard cached copies. Closing a review cancels pending downloads. Saved owner work remains intact.",
+      "verification": "c3107a01. reviewPreviews.test.mjs, review-lifecycle and private-reviews. Two local accounts and a 360 px browser exercised late list, cached and uncached image responses, downloads, permission denial, cross-tab sign-out and recovery. Native lifecycle trials remain under EW-076."
     },
     {
       "id": "EW-080",
@@ -1310,9 +1313,9 @@
       "points": 5,
       "dependencies": "EW-029, EW-077",
       "acceptance": "Select a template and ratio, edit copy and switch its approved background. Locked brand elements remain protected with touch controls.",
-      "status": "Review",
-      "evidence": "On a 360 px touch browser, a personal template opened as an independent story. Edited the title and switched the background to the kit paper colour. Kit changes skipped the locked logo page and left both earlier designs unchanged. Native touch and formal team approval remain open.",
-      "verification": "brand-guards, brand-selection, kits and personal-template browser suites. The page picker, preview and bulk kit application share the same protection for locked brand layers. This is an editing safeguard, not team authorisation."
+      "status": "Done",
+      "evidence": "An editor created a separate Story from a personal template containing the brand manager’s approved v2 kit, changed the headline and applied the approved accent. The original, locked logo and kit remained unchanged. Approval applies to the kit used by the template.",
+      "verification": "a997903e and 3ab43e75. workspace-actions, approved-template.mjs, brand-guards and personal-template. Local server role changes, a 360 px touch browser and a 320 px to desktop transition exercised the editing criteria. Physical touch checks remain under EW-076."
     },
     {
       "id": "EW-082",
@@ -1324,9 +1327,9 @@
       "points": 5,
       "dependencies": "EW-079, EW-081",
       "acceptance": "Handle orientation, permission denial and low storage. Set a focal point, remove location data by default and keep the selected original private.",
-      "status": "Review",
-      "evidence": "The camera picker and gallery save originals inside the local profile. A fresh working image omits location metadata and the source name. Tested orientation, denied access, quota rollback, focal point and reload in a touch browser. Physical camera and low-storage validation remain.",
-      "verification": "phone-image exercised eight EXIF orientations, rejected permission requests and simulated quota exhaustion in Chromium. Verified the private original bytes, working JPEG and stored focal point. The media-library, photo and android suites also passed using fixtures."
+      "status": "Done",
+      "evidence": "Camera and gallery fixtures use a private local original and a clean working copy. All eight orientations, permission denial, storage refusal, duplicate handling, focal point and reload were checked. No source name, original image, GPS, EXIF or XMP entered the portable design.",
+      "verification": "3aa4345a. phone-image and media-library in Chromium. Inspected the archive and verified a real IndexedDB transaction rollback with an injected second-write failure. Storage estimates and camera inputs were simulated. Physical camera and storage trials remain under EW-076."
     },
     {
       "id": "EW-083",
@@ -1366,9 +1369,9 @@
       "points": 3,
       "dependencies": "EW-061, EW-077",
       "acceptance": "Show local time and delivery status per account. An authorised editor can reschedule or cancel one job and verify server confirmation. Reviewers cannot.",
-      "status": "Review",
-      "evidence": "A 360 px editor changed one scheduled time and cancelled one delivery with server receipts. A reviewer commented on page 2 without loading the project and could not modify the queue. Revocation left account controls available. Physical phone checks remain.",
-      "verification": "workspace-actions and planner passed on private loopback installations. Checked 320, 360, 768, 800 and 1600 px layouts. No external post."
+      "status": "Done",
+      "evidence": "A 360 px editor changed one job and cancelled a delivery, with the selected ID checked against the returned receipt. Reviewers could not modify the queue. French touch controls, account time zones, receipt mismatch and storage failure were checked.",
+      "verification": "b5859a29 and d6d3e751. workspace-actions, planner, planner-fr, plannerReceipt.test.mjs and TestManualChangesIdentifyDelivery. Local host, 320 px to desktop layouts, Lomé and Tokyo. No live social action. Native checks remain separate."
     },
     {
       "id": "EW-086",
@@ -1590,7 +1593,7 @@
       "dependencies": "EW-091",
       "acceptance": "Review Free, Mini, Max and Ultimate feature and pack access, prices, fees, refund terms and a supported payout route in Togo. Keep shared team sales deferred.",
       "status": "Review",
-      "evidence": "Four plan previews are available. No price is approved. Earlier Pro prices are historical examples. Confirm merchant eligibility and terms before charging customers."
+      "evidence": "Four plan previews are available. Annual prices remain unapproved. Confirm fees, terms, merchant eligibility and a supported payout route before charging customers."
     },
     {
       "id": "EW-102",
@@ -1642,7 +1645,7 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-101, EW-102, EW-103, EW-104",
-      "acceptance": "Test monthly and annual sandbox checkout in English and French. Verify receipts, quota, rejected payments, refund and expiry. Prevent pilot access in paid builds.",
+      "acceptance": "Test annual Freemius sandbox checkout for Mini, Max and Ultimate in English and French. Verify receipts, quota, rejected payments, refund and expiry. Prevent pilot access in paid builds.",
       "status": "Blocked",
       "evidence": "No provider sandbox purchase or payout has been verified. Keep checkout disabled until the owner approves launch. Requires a Freemius sandbox product and a supervised checkout."
     },
@@ -1655,9 +1658,9 @@
       "priority": "Must",
       "points": 5,
       "dependencies": "EW-048, EW-105",
-      "acceptance": "Sign in by email code. Reject reused or expired codes. Link one verified purchase to one account. Restore Pro on a second device and clear access on sign-out.",
+      "acceptance": "Sign in with Google and keep guest work separate. Link one verified annual purchase to one Studio account. Restore access on a second device and clear it on sign-out.",
       "status": "Blocked",
-      "evidence": "One-use codes, expiry and provider-fixture Pro restoration across separate sessions passed. TestThreeDevicesWithoutProjectStorage restored the simulated annual plan and pack on three installation sessions and checked refusal of a fourth. accounts.e2e.mjs used four separate local clients to verify slot counts, cancellation, release, sign-in on a replacement and project isolation. A real sandbox purchase remains unverified."
+      "evidence": "Google fixture sign-in passed across three installations. A fourth was refused and then accepted after a slot was released. Two clients checked plan visibility, project isolation, sign-out and stale-tab recovery. A real annual sandbox receipt is still required."
     },
     {
       "id": "EW-107",
@@ -2028,8 +2031,9 @@
       "points": 5,
       "dependencies": "EW-119, EW-132",
       "acceptance": "Install a verified package. Retry an interrupted download and restore on a second device without repurchase. Retain the pack after Pro ends. Deny a different account.",
-      "status": "Review",
-      "evidence": "A signed test release resumed across restart including selected files not started. Two SQLite installations with simulated annual events recovered purchases separately from the plan. Other accounts were refused. Real store restoration, devices and provider-backed purchase remain unverified."
+      "status": "Done",
+      "evidence": "Two isolated installations restored the exact signed release from a simulated paid grant. Interrupted files resumed, a different account was denied and plan expiry did not cancel the separate pack. An offline restart preserved the installed design.",
+      "verification": "55b7455d. TestPurchasedPackAcrossInstallations with local Google and Freemius fixtures, HTTP routes, SQLite and byte comparisons. Checkout and storefront evidence remain in EW-132 and EW-135."
     },
     {
       "id": "EW-134",
@@ -2041,9 +2045,9 @@
       "points": 5,
       "dependencies": "EW-132, EW-133",
       "acceptance": "Replay a refund twice. Withdraw new use and restore rights for that pack only. Preserve existing work, unrelated packs and the Pro term. Explain recovery to the creator.",
-      "status": "Review",
-      "evidence": "Two separate simulated packs and Mini restored on two sessions. Replayed one signed refund twice. The second pack and plan term remained available. Checked expiry, revocation, provider outage and recovery. Browser checks preserved the edited project, blocked new use, kept included access, displayed English and French recovery steps and restored the original grant after verification. A version-bound test release also passed refund replay and recovery across two installations. Real provider replay is pending.",
-      "verification": "TestIndependentPackRecovery, TestPackIssueFiltering and frontend/tests/pack-recovery.e2e.mjs"
+      "status": "Done",
+      "evidence": "Replaying one signed refund twice denied new use and restoration of that pack. Saved artwork, the other purchased pack and the plan term survived. The creator can review recovery steps in English and French.",
+      "verification": "55b7455d. TestPackRefundKeepsSavedArtwork, two-installation restore and the pack recovery browser checks, with simulated events and provider outage. Live channel verification remains separate."
     },
     {
       "id": "EW-135",
@@ -2143,7 +2147,7 @@
   "audit": {
     "date": "2026-12-27",
     "foundationCommit": "3ae5347",
-    "basis": "Private engineering checkpoint after alpha.10, 27 December 2026. Source checks are separate from hardware, sales and release approval. See docs/screen-audit.md.",
+    "basis": "Private engineering checkpoint after alpha.10, 27 December 2026. Simulated provider, browser and native evidence are labelled separately. See docs/scrum-audit.md.",
     "statuses": {
       "Backlog": "Waiting, including paused work with evidence retained.",
       "Active": "Being implemented or tested in this checkpoint.",
@@ -2231,13 +2235,13 @@
       "stories": 135,
       "points": 575,
       "byStatus": {
-        "Backlog": 14,
+        "Backlog": 13,
         "Active": 0,
-        "Review": 29,
-        "Blocked": 9,
-        "Done": 83
+        "Review": 20,
+        "Blocked": 8,
+        "Done": 94
       },
-      "donePoints": 355
+      "donePoints": 402
     },
     "beforeLinux": {
       "sprints": 27,
@@ -2627,7 +2631,7 @@
         "title": "Private Elcomware pack",
         "stories": "EW-002, EW-008, EW-044, EW-059, EW-133",
         "status": "Review",
-        "check": "Use one shared app. Verify approved Elcomware logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs. Six bilingual series are available to explicitly granted accounts. Local accounts browser test with the approved archive passed install, French editing, offline reopening, video and connected revocation. Legacy-marks scanned dist for catalogue copy, files and embedded PNG hashes and checked old projects and export refusal. Go race tests cover profile isolation, cache integrity, expiry and denial. Guest pack-store checks observed no request to the private catalogue. Signed-in users still need a server grant. See private-resources.md. Physical devices, final binary inspection and owner copy review remain open."
+        "check": "Use one shared app. Apply the private kit decision in private-resources.md. Verify logos, colours and service templates on authorised accounts only. Check optional install, offline reopening, legacy migration, sign-out, revocation and absence from public bundles, search and APIs. Six bilingual series are available to explicitly granted accounts. Local accounts browser test with the approved archive passed install, French editing, offline reopening, video and connected revocation. Legacy-marks scanned dist for catalogue copy, files and embedded PNG hashes and checked old projects and export refusal. Go race tests cover profile isolation, cache integrity, expiry and denial. Guest pack-store checks observed no request to the private catalogue. Signed-in users still need a server grant. See private-resources.md. Physical devices, final binary inspection and owner copy review remain open."
       },
       {
         "id": "M30",
@@ -2641,7 +2645,7 @@
         "title": "Account activation and expiry",
         "stories": "EW-106, EW-107, EW-110, EW-132, EW-133, EW-134",
         "status": "Review",
-        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price, monthly and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Real sandbox delivery, email and purchases, durable offline restoration and physical devices remain pending. Signed pack release checks and restore on two isolated installations passed with simulated provider responses. Physical and provider trials remain outstanding."
+        "check": "Verify account ownership, product, paid term and environment server-side. Restore plan and individual packs independently. Reconcile renewal, expiry, cancellation, refund and revocation even with duplicate or reordered events. Preserve drafts. Private sandbox fixtures passed wrong email, product, key, environment, price and lifetime rejection. Paid-term tests covered plan and pack restore, repeated activation, renewal, cancelled renewal with time remaining, reversal before payment in the response, revocation, expiry and plan unlinking. Browser fixture exercised masked key submission, independent pack access on Free and timed expiry. Refresh reads authoritative state. The default account host enforces three concurrent installation sessions per personal account, supports sign-out of other devices and denies project and media routes. Go fixtures covered expired sessions, account separation and the configurable limit. Each of the three simulated annual plans restored on web, Android and Linux client fixtures. A fourth sign-in failed. Wrong, missing and unlimited quotas, mismatched plans, underpayment, refunds and expiry denied access. Signed event fixtures exercised delayed delivery, replay after restart and provider retry. Two-pack refund and recovery tests preserved saved artwork and the unaffected pack and plan. Live sandbox receipts, licence delivery and physical devices remain pending. Signed pack release checks and restore on two isolated installations passed with simulated provider responses. Physical and provider trials remain outstanding."
       },
       {
         "id": "M32",

@@ -1,0 +1,1011 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Clock3,
+  Copy,
+  Eye,
+  FileText,
+  Globe2,
+  PenLine,
+  Plus,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { usePolicy } from '../Policy'
+import { id } from '../model'
+import { organisationZone, studioFetch } from '../platform'
+import { ArticleBody } from './ArticleBody.tsx'
+import { articleIssue } from './articleText.ts'
+import { ArticleTransfer } from './ArticleTransfer'
+import {
+  newArticle,
+  readArticleFile,
+  originalTime,
+  resolveTime,
+  cmsNames,
+  displayTime,
+  articleSite,
+  isDue,
+  type Article,
+  type ArticleRow,
+  type Act,
+} from './articlePlan'
+import './articles.css'
+
+type Props = { fr: boolean; workspace: string; zone: string }
+type Stage = 'write' | 'preview'
+const endpoint = '/api/articles'
+const invalidate = 'studio:articleschanged'
+function localZone(fallback: string) {
+  return organisationZone() || fallback || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+}
+const zones = (zone: string) =>
+  Array.from(
+    new Set([
+      zone,
+      'UTC',
+      ...(Intl.supportedValuesOf?.('timeZone') || ['Europe/Paris', 'America/New_York']),
+      'Africa/Lome',
+    ]),
+  )
+
+export function ArticlesButton(props: Props) {
+  const [open, set] = useState(false)
+  const [due, count] = useState(0)
+  const t = 'Articles'
+  useEffect(() => {
+    let stop = false,
+      loading = false
+    const update = async () => {
+      if (document.hidden || loading) return
+      loading = true
+      try {
+        const res = await studioFetch(endpoint + '/due', { cache: 'no-store' })
+        const n = res.ok ? (await res.json()).due : 0
+        if (!stop) count(Number.isSafeInteger(n) ? n : 0)
+      } catch {
+        if (!stop) count(0)
+      } finally {
+        loading = false
+      }
+    }
+    void update()
+    const timer = window.setInterval(update, 30000)
+    window.addEventListener(invalidate, update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      stop = true
+      clearInterval(timer)
+      window.removeEventListener(invalidate, update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+  return (
+    <>
+      <button type="button" className="ar-launch" onClick={() => set(true)} aria-label={t}>
+        <BookOpen size={16} />
+        {t}
+        {due > 0 && <b title={props.fr ? 'À publier' : 'Due now'}>{due}</b>}
+      </button>
+      {open && <Board {...props} close={() => set(false)} />}
+    </>
+  )
+}
+
+function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
+  const t = (en: string, f: string) => (fr ? f : en)
+  const { can, enabled } = usePolicy()
+  const write = can('articles.write') || can('jobs.write')
+  const fileInput = useRef<HTMLInputElement>(null)
+  const future = enabled('publish.schedule')
+  const scheduling = can('jobs.write') && enabled('publish.manual')
+  const dialog = useRef<HTMLDialogElement>(null)
+  const surface = useRef<HTMLDivElement>(null)
+  const [now, clock] = useState(Date.now())
+  const [rows, setRows] = useState<ArticleRow[]>([])
+  const [filter, find] = useState('')
+  const [current, setCurrent] = useState<Article>()
+  const [changed, dirty] = useState(false)
+  const [stage, mode] = useState<Stage>('write')
+  const [busy, setBusy] = useState(true)
+  const [message, say] = useState('')
+  const [error, warn] = useState('')
+  const [discard, ask] = useState<'close' | 'list' | 'delete' | 'cancel' | 'reopen' | ''>('')
+  const [by, sign] = useState('')
+  const [receipt, link] = useState('')
+  const [verified, verify] = useState(false)
+  const [wall, local] = useState('')
+  const [fold, repeat] = useState<'' | 'earlier' | 'later'>('')
+  const [ready, loaded] = useState(false)
+  const [conflict, stale] = useState(false)
+  const lock = useRef(false)
+  const a = current
+  const writing = a?.status === 'draft' && write && stage === 'write'
+  const list = rows
+    .filter((r) =>
+      (r.title + ' ' + r.site + ' ' + r.excerpt)
+        .toLocaleLowerCase()
+        .includes(filter.trim().toLocaleLowerCase()),
+    )
+    .sort(
+      (x, y) =>
+        Number(isDue(y, now)) - Number(isDue(x, now)) ||
+        Number(y.status === 'queued') - Number(x.status === 'queued') ||
+        (x.status === 'queued' && y.status === 'queued'
+          ? Date.parse(x.scheduledAt) - Date.parse(y.scheduledAt)
+          : 0),
+    )
+  const status = (r: ArticleRow) =>
+    isDue(r, now)
+      ? t('Due now', 'À publier')
+      : {
+          draft: t('Draft', 'Brouillon'),
+          awaiting: t('In review', 'À valider'),
+          queued: t('Scheduled', 'Programmé'),
+          confirmed: t('Marked published', 'Publication déclarée'),
+          cancelled: t('Cancelled', 'Annulé'),
+        }[r.status]
+  const cms = (key: Article['cms']) => (key === 'manual' ? t('Other CMS', 'Autre CMS') : cmsNames[key])
+  const jump = () => {
+    surface.current?.scrollTo(0, 0)
+  }
+  const reset = () => {
+    warn('')
+    say('')
+    ask('')
+    verify(false)
+    sign('')
+    link('')
+    stale(false)
+  }
+  function select(next?: Article) {
+    reset()
+    dirty(false)
+    setCurrent(next)
+    mode(next?.status === 'draft' && write ? 'write' : 'preview')
+    const date = next ? originalTime(next) : { wall: '', fold: '' as const }
+    local(date.wall)
+    repeat(date.fold)
+    jump()
+  }
+  function edit(values: Partial<Article>) {
+    if (!a || !writing || busy) return
+    setCurrent({ ...a, ...values })
+    dirty(true)
+    say('')
+    warn('')
+    ask('')
+  }
+  const fail = t(
+    'Check your workspace access and local storage.',
+    'Vérifiez vos droits et le stockage local.',
+  )
+  async function api<T>(path = '', method = 'GET', body?: unknown): Promise<T> {
+    const response = await studioFetch(endpoint + path, {
+      method,
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const data = await response.json().catch(() => null)
+    if (!response.ok || !data) {
+      const codes: Record<string, string> = {
+        invalid: t(
+          'Check text lengths. Keep the article below 1 MiB.',
+          'Vérifiez le texte. Limitez l’article à 1 Mio.',
+        ),
+        site: t(
+          'Enter the public HTTPS site address without a login or query.',
+          'Saisissez une adresse HTTPS publique sans identifiants ni paramètres.',
+        ),
+        content: t(
+          'Check the headline, blocks, excerpt and slug.',
+          'Vérifiez le titre, les blocs, l’extrait et l’identifiant.',
+        ),
+        schedule: t(
+          'Check the date, local time and time zone.',
+          'Vérifiez la date, l’heure et le fuseau horaire.',
+        ),
+        approval: t('Enter the approver’s name.', 'Saisissez le nom de la personne qui valide.'),
+        access: t(
+          'Check access, plan and queue capacity.',
+          'Vérifiez les droits, la formule et la capacité de la file.',
+        ),
+        receipt: t(
+          'Use an HTTPS link on the same site, or leave it empty.',
+          'Utilisez une URL HTTPS du même site ou laissez le champ vide.',
+        ),
+        conflict: t(
+          'A newer version exists. Save your edits as a separate draft or return to the list.',
+          'Une version plus récente existe. Conservez vos modifications dans un autre brouillon ou revenez à la liste.',
+        ),
+        missing: t('The article is no longer available.', 'Cet article n’est plus disponible.'),
+      }
+      if (data?.code === 'conflict' || data?.code === 'missing') stale(true)
+      throw new Error(codes[data?.code] || fail)
+    }
+    return data as T
+  }
+  async function run(fn: () => Promise<void>) {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    say('')
+    warn('')
+    ask('')
+    try {
+      await fn()
+    } catch (e) {
+      warn(e instanceof Error ? e.message : fail)
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
+  async function refresh(first = false) {
+    const data = await api<ArticleRow[]>()
+    if (!Array.isArray(data)) throw Error(fail)
+    setRows(data)
+    loaded(true)
+    if (first && !data.length && write) select(newArticle(localZone(zone)))
+  }
+  useEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    void run(() => refresh(true))
+    const interval = window.setInterval(() => clock(Date.now()), 10000)
+    const visible = () => clock(Date.now())
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', visible)
+      el.close()
+    }
+  }, [])
+  useEffect(() => {
+    if (!changed) return
+    const guard = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', guard)
+    return () => window.removeEventListener('beforeunload', guard)
+  }, [changed])
+  function leave(where: 'close' | 'list', force = false) {
+    if (busy) return
+    if (changed && !force) {
+      ask(where)
+      return
+    }
+    if (where === 'close') close()
+    else {
+      select()
+      find('')
+      void run(() => refresh())
+    }
+  }
+  function remember(saved: Article) {
+    const { blocks, ...row } = saved
+    setRows((old) => [row, ...old.filter((r) => r.id !== row.id)])
+    window.dispatchEvent(new Event(invalidate))
+  }
+  const target = a && wall ? resolveTime(wall, a.zone, fold) : null
+  const ambiguous = !!a && !!wall && resolveTime(wall, a.zone, '').error === 'fold'
+  function toSave(d: Article) {
+    if (!changed && d.revision) return d
+    if (target?.error === 'fold')
+      throw Error(
+        t(
+          'Select which occurrence of the repeated hour to use.',
+          'Choisissez le passage à utiliser pour cette heure répétée.',
+        ),
+      )
+    if (target?.error)
+      throw Error(
+        t(
+          'This time does not exist in the selected zone.',
+          'Cette heure n’existe pas dans le fuseau choisi.',
+        ),
+      )
+    return {
+      ...d,
+      site: d.site.trim(),
+      slug: d.slug.trim(),
+      scheduledAt: target?.rows[0]?.at.toISOString() || '',
+    }
+  }
+  async function persist(d: Article) {
+    const saved = await api<Article>('/' + d.id, 'PUT', d)
+    remember(saved)
+    setCurrent(saved)
+    dirty(false)
+    stale(false)
+    return saved
+  }
+  function save(asCopy = false) {
+    if (!a || !write) return
+    void run(async () => {
+      const data = toSave(a)
+      if (asCopy) {
+        const copy = await persist({
+          ...data,
+          id: id(),
+          revision: 0,
+          by: '',
+          receipt: '',
+          status: 'draft',
+          updated: '',
+          title: (data.title + ' ' + t('(copy)', '(copie)')).slice(0, 300),
+        })
+        select(copy)
+      } else await persist(data)
+      say(t('Draft saved on this installation.', 'Brouillon enregistré sur cet appareil.'))
+    })
+  }
+  function act(kind: Act) {
+    if (!a) return
+    void run(async () => {
+      let item = a
+      if (kind === 'delete') {
+        await api('/' + item.id + '?revision=' + item.revision, 'DELETE')
+        select()
+        setRows((old) => old.filter((r) => r.id !== item.id))
+        say(t('Draft removed.', 'Brouillon supprimé.'))
+        return
+      }
+      if (kind === 'submit') {
+        const data = toSave(a)
+        if (!data.title.trim()) throw Error(t('Add a headline first.', 'Ajoutez un titre.'))
+        if (data.cms === 'ghost' && Array.from(data.excerpt).length > 300)
+          throw Error(
+            t('Shorten the Ghost excerpt to 300 characters.', 'Limitez l’extrait Ghost à 300 caractères.'),
+          )
+        if (data.slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.slug))
+          throw Error(
+            t(
+              'Use lowercase letters, numbers and single hyphens in the slug.',
+              'Utilisez des minuscules, des chiffres et des traits d’union simples.',
+            ),
+          )
+        if (!future && Date.parse(data.scheduledAt) > Date.now())
+          throw Error(
+            t(
+              'Choose Now. Future dates are disabled for this plan.',
+              'Choisissez Maintenant. Les dates futures sont désactivées pour cette formule.',
+            ),
+          )
+        const issue = articleIssue(data.blocks, fr)
+        if (issue) throw Error(issue)
+        if (!articleSite(data.site))
+          throw Error(
+            t(
+              'Add an HTTPS website address without parameters.',
+              'Ajoutez une adresse HTTPS sans paramètres.',
+            ),
+          )
+        if (!data.scheduledAt)
+          throw Error(
+            t('Choose a publication date or select Now.', 'Choisissez la date ou sélectionnez Maintenant.'),
+          )
+        if (changed || !data.revision) item = await persist(data)
+      }
+      const saved = await api<Article>('/' + item.id + '/' + kind, 'POST', {
+        revision: item.revision,
+        ...(kind === 'approve' ? { by: by.trim() } : kind === 'confirm' ? { receipt: receipt.trim() } : {}),
+      })
+      remember(saved)
+      select(saved)
+      clock(Date.now())
+      say(
+        kind === 'approve'
+          ? t(
+              'Reminder scheduled. Studio has sent nothing to the site.',
+              'Rappel programmé. Aucun envoi au site.',
+            )
+          : t('Article updated.', 'Article mis à jour.'),
+      )
+    })
+  }
+  function importDraft(file?: File) {
+    if (!file || !write) return
+    void run(async () => {
+      try {
+        if (!file.size || file.size > 1048576) throw Error()
+        const copy = readArticleFile(await file.text())
+        select(copy)
+        dirty(true)
+        say(
+          t(
+            'New unsaved copy. Check the destination and time before submitting again.',
+            'Copie non enregistrée. Vérifiez la destination et la date avant toute validation.',
+          ),
+        )
+      } catch {
+        throw Error(
+          t(
+            'Choose article.json from a Studio article ZIP, up to 1 MiB.',
+            'Choisissez le fichier article.json d’une archive Studio, 1 Mio maximum.',
+          ),
+        )
+      }
+    })
+  }
+  function setWall(value: string) {
+    local(value)
+    repeat('')
+    edit({})
+  }
+  const draft = a?.status === 'draft'
+  const due = a && isDue(a, now)
+  const progress = !!a && a.status === 'queued'
+  const confirmAction = discard === 'delete' || discard === 'cancel' || discard === 'reopen'
+  const words =
+    a?.blocks
+      .map((b) => b.text)
+      .join(' ')
+      .match(/\S+/gu)?.length || 0
+  const zoneNames = zones(a?.zone || zone)
+  const summary = a && displayTime(a, fr)
+  const at = t('Publication time', 'Heure de publication')
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="studio-articles ss"
+      lang={fr ? 'fr' : 'en'}
+      aria-labelledby="article-heading"
+      onCancel={(e) => {
+        e.preventDefault()
+        if (discard) ask('')
+        else leave('close')
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault()
+          if (!busy && draft && write) save()
+        }
+      }}
+    >
+      <div className="ar-window">
+        <header className="ar-top">
+          {a ? (
+            <button
+              aria-label={t('All articles', 'Tous les articles')}
+              disabled={busy}
+              onClick={() => leave('list')}
+            >
+              <ArrowLeft size={18} />
+            </button>
+          ) : (
+            <i>
+              <BookOpen size={20} />
+            </i>
+          )}
+          <div>
+            <small>{workspace}</small>
+            <h2 id="article-heading">
+              {a ? (a.revision ? 'Article' : t('New article', 'Nouvel article')) : 'Articles'}
+            </h2>
+          </div>
+          {a && (
+            <span className="ar-badge" data-phase={due ? 'due' : a.status}>
+              {changed ? t('Unsaved', 'À enregistrer') : status(a)}
+            </span>
+          )}
+          <div className="ar-spacer" />
+          {write && !a && (
+            <button
+              className="ar-primary"
+              disabled={busy || !ready}
+              onClick={() => select(newArticle(localZone(zone)))}
+            >
+              <Plus size={16} />
+              {t('New article', 'Nouvel article')}
+            </button>
+          )}
+          {a && draft && write && (
+            <button className="ar-save" disabled={busy || (!changed && !!a.revision)} onClick={() => save()}>
+              <Save size={16} />
+              {t('Save draft', 'Enregistrer')}
+            </button>
+          )}
+          <button
+            aria-label={t('Close articles', 'Fermer les articles')}
+            disabled={busy}
+            onClick={() => leave('close')}
+          >
+            <X size={18} />
+          </button>
+        </header>
+        {discard ? (
+          <div className="ar-message ar-alert" role="alert">
+            <span>
+              {discard === 'delete'
+                ? t('Remove this local draft permanently?', 'Supprimer ce brouillon local définitivement ?')
+                : discard === 'cancel'
+                  ? t(
+                      'Cancel this reminder and clear approval?',
+                      'Annuler le rappel et retirer la validation ?',
+                    )
+                  : discard === 'reopen'
+                    ? t(
+                        'Return to draft and clear any approval or reminder?',
+                        'Repasser en brouillon et retirer toute validation ou rappel ?',
+                      )
+                    : t('Discard unsaved changes?', 'Abandonner les modifications ?')}
+            </span>
+            <button onClick={() => ask('')}>{t('Keep working', 'Continuer')}</button>
+            {confirmAction ? (
+              <button onClick={() => act(discard as Act)}>{t('Confirm', 'Confirmer')}</button>
+            ) : (
+              <button onClick={() => leave(discard as 'list' | 'close', true)}>
+                {t('Discard', 'Abandonner')}
+              </button>
+            )}
+          </div>
+        ) : error || message ? (
+          <div className={'ar-message' + (error ? ' ar-alert' : '')} role={error ? 'alert' : 'status'}>
+            <span>{error || message}</span>
+            {conflict && write && a && (
+              <button disabled={busy} onClick={() => save(true)}>
+                {t('Save a separate copy', 'Enregistrer une copie')}
+              </button>
+            )}
+            {!ready && (
+              <button disabled={busy} onClick={() => void run(() => refresh(true))}>
+                {t('Retry', 'Réessayer')}
+              </button>
+            )}
+            <button
+              aria-label={t('Dismiss', 'Fermer le message')}
+              onClick={() => {
+                say('')
+                warn('')
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ) : null}
+        <div className="ar-scroll" ref={surface} aria-busy={busy} inert={busy || !!discard}>
+          {!a ? (
+            <div className="ar-list">
+              <div className="ar-intro">
+                <div>
+                  <h3>{t('Publication schedule', 'Calendrier des publications')}</h3>
+                  <p>
+                    {t(
+                      'Local reminders for this workspace. Publish manually in your CMS.',
+                      'Rappels locaux de cet espace. Publiez manuellement dans votre CMS.',
+                    )}
+                  </p>
+                </div>
+                <input
+                  type="search"
+                  aria-label={t('Search articles', 'Rechercher un article')}
+                  placeholder={t('Search titles or sites', 'Titre ou site')}
+                  value={filter}
+                  onChange={(e) => find(e.target.value)}
+                />
+              </div>
+              {write && (
+                <div className="ar-import">
+                  <input
+                    ref={fileInput}
+                    hidden
+                    type="file"
+                    aria-label={t('Article file', 'Fichier de l’article')}
+                    accept=".json,application/json"
+                    onChange={(e) => {
+                      importDraft(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
+                  />
+                  <button type="button" className="sb" onClick={() => fileInput.current?.click()}>
+                    {t('Import a draft', 'Importer un brouillon')}
+                  </button>
+                  <span>
+                    {t(
+                      'Choose article.json from a Studio ZIP. Imported copies need fresh approval.',
+                      'Choisissez article.json dans une archive Studio. Nouvelle validation requise.',
+                    )}
+                  </span>
+                </div>
+              )}
+              {!list.length && (
+                <p className="ar-none">
+                  {busy
+                    ? t('Opening…', 'Ouverture…')
+                    : filter
+                      ? t('No matching articles.', 'Aucun résultat.')
+                      : t('No articles in this workspace yet.', 'Aucun article dans cet espace.')}
+                </p>
+              )}
+              {list.map((r) => (
+                <button
+                  key={r.id}
+                  className="ar-row"
+                  onClick={() => void run(async () => select(await api<Article>('/' + r.id)))}
+                >
+                  <i>
+                    <FileText size={20} />
+                  </i>
+                  <span>
+                    <strong>{r.title || t('Untitled article', 'Article sans titre')}</strong>
+                    <small>
+                      {cms(r.cms)} · {r.site || t('Choose a site', 'Choisir un site')}
+                    </small>
+                  </span>
+                  <span className="ar-when">
+                    {displayTime(r, fr)}
+                    <small>{r.scheduledAt ? r.zone : t('No date', 'Sans date')}</small>
+                  </span>
+                  <span className="ar-badge" data-phase={isDue(r, now) ? 'due' : r.status}>
+                    {status(r)}
+                  </span>
+                  <ChevronRight size={18} />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="ar-columns">
+              <div className="ar-story">
+                <div className="ar-tools">
+                  {draft && write ? (
+                    <div>
+                      <button aria-pressed={writing} onClick={() => mode('write')}>
+                        <PenLine size={15} />
+                        {t('Write', 'Rédiger')}
+                      </button>
+                      <button aria-pressed={!writing} onClick={() => mode('preview')}>
+                        <Eye size={16} />
+                        {t('Preview', 'Aperçu')}
+                      </button>
+                    </div>
+                  ) : (
+                    <strong>{t('Article preview', 'Aperçu de l’article')}</strong>
+                  )}
+                  <span>
+                    {words} {t(words === 1 ? 'word' : 'words', words === 1 ? 'mot' : 'mots')}
+                    {a.revision > 0 ? ' · r' + a.revision : ''}
+                  </span>
+                </div>
+                {writing ? (
+                  <>
+                    <label className="ar-headline">
+                      <span>{t('Headline', 'Titre')}</span>
+                      <textarea
+                        rows={2}
+                        value={a.title}
+                        placeholder={t('Write your headline', 'Titre de votre article')}
+                        maxLength={300}
+                        onChange={(e) => edit({ title: e.target.value.replace(/[\r\n]/g, ' ') })}
+                      />
+                    </label>
+                    <label className="ar-excerpt">
+                      {t('Excerpt', 'Extrait')}
+                      <textarea
+                        rows={2}
+                        maxLength={1000}
+                        value={a.excerpt}
+                        onChange={(e) => edit({ excerpt: e.target.value })}
+                        placeholder={t(
+                          'A short introduction for the article listing',
+                          'Une introduction pour la liste des articles',
+                        )}
+                      />
+                    </label>
+                    <h3>{t('Article body', 'Corps de l’article')}</h3>
+                  </>
+                ) : (
+                  <>
+                    <h1>{a.title || t('Untitled article', 'Article sans titre')}</h1>
+                    {a.excerpt && <p className="ar-lead">{a.excerpt}</p>}
+                  </>
+                )}
+                <ArticleBody
+                  fr={fr}
+                  key={a.id}
+                  readOnly={!writing}
+                  blocks={a.blocks}
+                  onChange={(blocks) => edit({ blocks })}
+                />
+              </div>
+              <aside>
+                <section>
+                  <h3>
+                    <Globe2 size={17} />
+                    {'Destination'}
+                  </h3>
+                  {writing ? (
+                    <>
+                      <label>
+                        {t('Website platform', 'Plateforme')}
+                        <select
+                          aria-label={t('Website platform', 'Plateforme')}
+                          value={a.cms}
+                          onChange={(e) => edit({ cms: e.target.value as Article['cms'] })}
+                        >
+                          {(['wordpress', 'ghost', 'manual'] as const).map((key) => (
+                            <option key={key} value={key}>
+                              {cms(key)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        {t('Site address', 'Adresse du site')}
+                        <input
+                          type="url"
+                          placeholder="https://example.org"
+                          autoComplete="off"
+                          list="ar-sites"
+                          maxLength={2048}
+                          value={a.site}
+                          onChange={(e) => edit({ site: e.target.value })}
+                        />
+                      </label>
+                      <datalist id="ar-sites">
+                        {Array.from(
+                          new Set(
+                            rows.filter((r) => r.cms === a.cms && articleSite(r.site)).map((r) => r.site),
+                          ),
+                        ).map((site) => (
+                          <option value={site} key={site} />
+                        ))}
+                      </datalist>
+                      <label>
+                        {t('URL slug (optional)', 'Identifiant (facultatif)')}
+                        <input
+                          type="text"
+                          value={a.slug}
+                          placeholder="studio-news"
+                          maxLength={180}
+                          onChange={(e) => edit({ slug: e.target.value })}
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <strong>{cms(a.cms)}</strong>
+                      <span>{a.site || '—'}</span>
+                      {a.slug && <small>{a.slug}</small>}
+                    </>
+                  )}
+                  <p>
+                    {t(
+                      'Manual publishing only. Studio will not contact the website.',
+                      'Publication manuelle uniquement. Studio ne contacte pas le site.',
+                    )}
+                  </p>
+                </section>
+                <section>
+                  <h3>
+                    <Clock3 size={17} />
+                    {t('Schedule', 'Programmer')}
+                  </h3>
+                  {writing ? (
+                    <>
+                      <label>
+                        {t('Time zone', 'Fuseau horaire')}
+                        <select
+                          aria-label={t('Time zone', 'Fuseau horaire')}
+                          value={a.zone}
+                          onChange={(e) => {
+                            edit({ zone: e.target.value })
+                            repeat('')
+                          }}
+                        >
+                          {zoneNames.map((z) => (
+                            <option key={z}>{z}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        {at}
+                        <input
+                          aria-label={at}
+                          type="datetime-local"
+                          value={wall}
+                          onChange={(e) => setWall(e.target.value)}
+                        />
+                      </label>
+                      <div className="ar-dates">
+                        <button
+                          onClick={() => {
+                            const date = originalTime({ ...a, scheduledAt: new Date().toISOString() })
+                            setWall(date.wall)
+                            repeat(date.fold)
+                          }}
+                        >
+                          {t('Now', 'Maintenant')}
+                        </button>
+                        {wall && <button onClick={() => setWall('')}>{t('Clear date', 'Effacer')}</button>}
+                        <small>{target?.rows[0]?.offset}</small>
+                      </div>
+                      {ambiguous && (
+                        <label>
+                          {t('This hour occurs twice', 'Cette heure se répète')}
+                          <select
+                            value={fold}
+                            onChange={(e) => {
+                              repeat(e.target.value as typeof fold)
+                              edit({})
+                            }}
+                          >
+                            <option value="">{t('Choose a time', 'Choisir')}</option>
+                            <option value="earlier">{t('First occurrence', 'Premier passage')}</option>
+                            <option value="later">{t('Second occurrence', 'Second passage')}</option>
+                          </select>
+                        </label>
+                      )}
+                      {target?.error === 'gap' && (
+                        <p role="alert">
+                          {t(
+                            'This time is skipped by the clock change.',
+                            'Heure inexistante dans ce fuseau.',
+                          )}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {wall
+                          ? writing || draft
+                            ? wall.replace('T', ' ')
+                            : summary
+                          : t('No date', 'Sans date')}
+                      </strong>
+                      <small>{a.zone}</small>
+                    </>
+                  )}
+                  {draft &&
+                    write &&
+                    (scheduling ? (
+                      <button className="ar-primary" onClick={() => act('submit')}>
+                        <Check size={16} />
+                        {t('Submit for review', 'Soumettre à validation')}
+                      </button>
+                    ) : (
+                      <p>
+                        {t(
+                          'Reconnect and check your plan for manual scheduling.',
+                          'Vérifiez votre formule pour la programmation.',
+                        )}
+                      </p>
+                    ))}
+                  {a.status === 'awaiting' &&
+                    (can('jobs.approve') ? (
+                      <>
+                        <label>
+                          {t('Approved by', 'Validé par')}
+                          <input value={by} maxLength={120} onChange={(e) => sign(e.target.value)} />
+                        </label>
+                        <label className="ar-check">
+                          <input
+                            type="checkbox"
+                            checked={verified}
+                            onChange={(e) => verify(e.target.checked)}
+                          />
+                          {t(
+                            'I checked this version, site and time.',
+                            'J’ai vérifié cette version, le site et l’heure.',
+                          )}
+                        </label>
+                        <button
+                          className="ar-primary"
+                          disabled={!verified || !by.trim()}
+                          onClick={() => act('approve')}
+                        >
+                          {t('Approve reminder', 'Valider le rappel')}
+                        </button>
+                      </>
+                    ) : (
+                      <p>
+                        {t(
+                          'Review stays here. Send the exported article privately to the owner to import and approve a copy.',
+                          'La demande reste ici. Transmettez le fichier en privé au propriétaire pour importer et valider une copie.',
+                        )}
+                      </p>
+                    ))}
+                  {a.by && (
+                    <span>
+                      {t('Approved by ', 'Validé par ')}
+                      {a.by}
+                    </span>
+                  )}
+                  {progress && (
+                    <p>
+                      {due
+                        ? t(
+                            'Due now. Check for an existing post before publishing.',
+                            'À publier. Vérifiez si l’article existe déjà.',
+                          )
+                        : t(
+                            'Check this queue when due, or save a calendar reminder below.',
+                            'Consultez la liste à la date prévue ou exportez un rappel ci-dessous.',
+                          )}
+                    </p>
+                  )}
+                  {due && can('jobs.publish') && (
+                    <>
+                      <label>
+                        {t('Published URL (optional)', 'URL publiée (facultatif)')}
+                        <input type="url" value={receipt} onChange={(e) => link(e.target.value)} />
+                      </label>
+                      <label className="ar-check">
+                        <input
+                          type="checkbox"
+                          checked={verified}
+                          onChange={(e) => verify(e.target.checked)}
+                        />
+                        {t('I published this version on the site.', 'J’ai publié cette version sur le site.')}
+                      </label>
+                      <button className="ar-primary" disabled={!verified} onClick={() => act('confirm')}>
+                        {t('Mark as published', 'Marquer comme publié')}
+                      </button>
+                    </>
+                  )}
+                  {a.status === 'confirmed' && (
+                    <>
+                      <p>
+                        {t(
+                          'Manually confirmed. No CMS receipt was verified.',
+                          'Confirmation manuelle sans vérification du CMS.',
+                        )}
+                      </p>
+                      <span>{a.receipt}</span>
+                    </>
+                  )}
+                  {!draft && can('jobs.write') && a.status !== 'confirmed' && (
+                    <button onClick={() => ask('reopen')}>
+                      <PenLine size={14} />
+                      {t('Return to draft', 'Repasser en brouillon')}
+                    </button>
+                  )}
+                  {can('jobs.cancel') && (a.status === 'awaiting' || progress) && (
+                    <button onClick={() => ask('cancel')}>{t('Cancel reminder', 'Annuler le rappel')}</button>
+                  )}
+                </section>
+                {!writing && (
+                  <ArticleTransfer
+                    key={a.id + '-' + a.revision}
+                    fr={fr}
+                    article={a}
+                    changed={changed || !a.revision}
+                    now={now}
+                    canPublish={can('jobs.publish')}
+                  />
+                )}
+                {a.revision > 0 && (
+                  <section>
+                    {write && (
+                      <button onClick={() => save(true)}>
+                        <Copy size={14} />
+                        {t('Duplicate as draft', 'Dupliquer en brouillon')}
+                      </button>
+                    )}
+                    {can('projects.delete') && (draft || a.status === 'cancelled') && (
+                      <button className="ar-danger" onClick={() => ask('delete')}>
+                        <Trash2 size={14} />
+                        {t('Delete draft', 'Supprimer le brouillon')}
+                      </button>
+                    )}
+                  </section>
+                )}
+              </aside>
+            </div>
+          )}
+        </div>
+      </div>
+    </dialog>,
+    document.body,
+  )
+}

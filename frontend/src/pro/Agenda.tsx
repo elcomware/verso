@@ -37,6 +37,7 @@ import { PlannerReview } from '../PlannerReview'
 import { Art, covers } from './Art'
 import { Dialog, Network } from './UI'
 import { usePolicy } from '../Policy'
+import { ArticlesButton } from './Articles'
 import { ReviewInbox } from './ReviewInbox'
 import './agenda.css'
 
@@ -847,6 +848,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
             </select>
           </label>
         )}
+        {can('projects.read') && <ArticlesButton fr={lang === 'fr'} workspace={workspace} zone={zone}/>}
         {scheduling && <button className="sb dark" onClick={schedule}>
           <Plus size={17} /> Schedule post
         </button>}

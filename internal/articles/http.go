@@ -262,6 +262,9 @@ func (h *handler) update(ctx context.Context, id, action string, next article, d
 		if err = next.validate(false); err != nil {
 			return article{}, err
 		}
+		if d.Revision > 0 && (current.Kind == "book") != (next.Kind == "book") {
+			return article{}, conflict
+		}
 	case "delete":
 		if current.Status != "draft" && current.Status != "cancelled" {
 			return article{}, conflict

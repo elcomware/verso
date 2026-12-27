@@ -43,8 +43,8 @@ export function MediaPreview({b,fr}:{b:Block;fr:boolean}) {
     {b.caption && <figcaption>{b.caption}</figcaption>}
   </figure>
 }
-export function Reader({blocks,fr}:{blocks:Block[];fr:boolean}) {
-  return <div className="ab-preview" lang={fr?'fr':'en'}>
+export function Reader({blocks,fr,locale}:{blocks:Block[];fr:boolean;locale?:'fr'|'en'}) {
+  return <div className="ab-preview" lang={locale ?? (fr?'fr':'en')}>
     {blocks.map(b=>{
       const style=blockStyle(b), key=b.id
       switch(b.kind) {

@@ -36,6 +36,8 @@ type block struct {
 type summary struct {
 	ID          string `json:"id"`
 	Revision    int64  `json:"revision"`
+	Kind        string `json:"kind,omitempty"` // An absent kind is a legacy article.
+	Locale      string `json:"locale,omitempty"`
 	Title       string `json:"title"`
 	Excerpt     string `json:"excerpt"`
 	Slug        string `json:"slug"`
@@ -116,6 +118,15 @@ func address(s string, site bool) (*url.URL, bool) {
 // Drafts may be incomplete. Only the stricter submission pass can admit an
 // article to review. All operations use the server's saved body and time.
 func (a *article) validate(complete bool) error {
+	if a.Kind != "" && a.Kind != "article" && a.Kind != "book" ||
+		a.Locale != "" && a.Locale != "en" && a.Locale != "fr" {
+		return invalid
+	}
+	// Books use the same validated blocks and revision store, but never the
+	// article submission, scheduling or CMS paths.
+	if a.Kind == "book" && (complete || a.CMS != "manual" || a.Site != "" || a.Slug != "" || a.ScheduledAt != "") {
+		return invalid
+	}
 	if !validID.MatchString(a.ID) || a.Revision < 0 || (a.CMS != "manual" && a.CMS != "wordpress" && a.CMS != "ghost") ||
 		!short(a.Title, 300, false) || !short(a.Excerpt, 1000, true) || !short(a.Slug, 180, false) ||
 		len(a.Site) > 2048 || !short(a.Site, 2048, false) || len(a.Zone) > 100 || len(a.Blocks) > 200 || a.Blocks == nil {

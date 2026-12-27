@@ -50,3 +50,40 @@ test('ZIP contains portable book, editable draft and photos named by the HTML re
   assert.equal(draft.blocks[0].src, data)
   assert.throws(() => articleBundle({ ...chapter, blocks: [{ ...chapter.blocks[0], id: '../bad' }] }, false))
 })
+
+test('Books retain chapter order, language and page breaks without acquiring a website or approval', () => {
+  const book = newArticle('Africa/Lome', 'fr', 'book')
+  assert.equal(book.cms, 'manual')
+  assert.deepEqual(book.blocks.map(b => b.kind), ['h2', 'paragraph'])
+  book.blocks[0].text = 'Lomé & <i>Accra</i>'
+  book.blocks[1].text = 'Les ateliers'
+  book.blocks.push(
+    { id: 'page', kind: 'pagebreak', text: '' },
+    { id: 'two', kind: 'h2', text: 'Les matières' },
+    { id: 'end', kind: 'paragraph', text: 'Argile & cuivre' },
+  )
+  const files = articleBundle(book, false)
+  const offline = strFromU8(files['book.html'])
+  assert.match(offline, /<html lang="fr">/)
+  assert.match(offline, /Sommaire/)
+  assert.ok(offline.includes('<a href="#chapter-1">Lomé &amp; &lt;i&gt;Accra&lt;\/i&gt;</a>'))
+  assert.ok(offline.includes('<a href="#chapter-2">Les matières</a>'))
+  assert.match(offline, /<section id="chapter-1">[\s\S]*break-after:page[\s\S]*<section id="chapter-2">/)
+  assert.doesNotMatch(strFromU8(files['README.txt']), /CMS|posting|publishing|site/)
+  const reopened = readArticleFile(strFromU8(files['article.json']))
+  assert.equal(reopened.kind, 'book')
+  assert.equal(reopened.locale, 'fr')
+  assert.equal(reopened.status, 'draft')
+  assert.equal(articleBook(reopened, false), offline)
+  assert.match(articleBook({ ...reopened, locale: 'en' }, true), /<html lang="en">/)
+  const doc = JSON.parse(strFromU8(files['article.json']))
+  for (const change of [{ kind: 'other' }, { locale: 'other' }, { site: 'https://example.org' },
+    { cms: 'wordpress' }, { scheduledAt: '2030-01-01T03:00:00Z' }])
+    assert.throws(() => readArticleFile(JSON.stringify({ ...doc, ...change })))
+  delete doc.locale
+  delete doc.kind
+  const old = readArticleFile(JSON.stringify(doc))
+  assert.equal(old.kind, 'article')
+  assert.match(articleBook(old, true), /<html lang="fr">/)
+  assert.doesNotMatch(articleBook(old, true), /<nav/)
+})

@@ -34,6 +34,7 @@ export function selectText(el:HTMLElement, {from,to}:SelectionRange) {
 
 type Props={
   block:Block
+  locale?:'en'|'fr'
   label:string
   placeholder:string
   edit:(changes:Partial<Block>)=>void
@@ -41,7 +42,7 @@ type Props={
   split:(range:SelectionRange)=>void
   hotkey:(name:'bold'|'italic'|'underline'|'link')=>void
 }
-export function RichField({block:b,label,placeholder,edit,select,split,hotkey}:Props) {
+export function RichField({block:b,locale,label,placeholder,edit,select,split,hotkey}:Props) {
   const box=useRef<HTMLDivElement>(null)
   const composing=useRef(false)
   const next=useRef<SelectionRange | undefined>(undefined)
@@ -64,6 +65,10 @@ export function RichField({block:b,label,placeholder,edit,select,split,hotkey}:P
       span.textContent=value
       return span
     })
+    // Chromium moves a caret at the very end of a trailing newline back
+    // onto the preceding line. Give that blank line a layout box without
+    // adding a character to the document or its selection offsets.
+    if (b.text.endsWith('\n')) fields.push(document.createElement('br'))
     el.replaceChildren(...fields)
     if (r && el===document.activeElement) selectText(el,r)
   })
@@ -105,7 +110,7 @@ export function RichField({block:b,label,placeholder,edit,select,split,hotkey}:P
       if(kind) {e.preventDefault();hotkey(kind)}
     }
   }
-  return <div ref={box} aria-label={label} role="textbox" aria-multiline contentEditable="plaintext-only"
+  return <div ref={box} lang={locale} aria-label={label} role="textbox" aria-multiline contentEditable="plaintext-only"
     suppressContentEditableWarning className="ab-field" style={blockStyle(b)} data-placeholder={placeholder}
     spellCheck onKeyDown={key} onMouseUp={report} onKeyUp={report} onFocus={report}
     onInput={input} onPaste={e=>{e.preventDefault();insert(e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n'))}}

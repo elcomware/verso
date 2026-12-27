@@ -370,3 +370,65 @@ func TestDueBadgeNeverRoundsToAnEarlierInstant(t *testing.T) {
 	s.decide(a, "confirm", "")
 	s.due(0)
 }
+
+func TestDocumentKindsAndLanguages(t *testing.T) {
+	now := start
+	path := filepath.Join(t.TempDir(), "documents.db")
+	s := setup(t, path, &now, nil)
+	// Old clients can still send articles without kind and locale.
+	legacy := s.read("PUT", "/legacy", sample("legacy"))
+	legacy.Kind, legacy.Locale = "article", "en"
+	legacy = s.read("PUT", "/legacy", legacy)
+
+	book := article{
+		summary: summary{
+			ID: "livre", Kind: "book", Locale: "fr", Title: "L’atelier de Lomé",
+			CMS: "manual", Zone: "Africa/Lome",
+		},
+		Blocks: []block{
+			{ID: "ch1", Kind: "h2", Text: "Première partie"},
+			{ID: "p1", Kind: "paragraph", Text: "Le tour et l’argile"},
+			{ID: "page", Kind: "pagebreak"},
+			{ID: "ch2", Kind: "h2", Text: "Deuxième partie"},
+			{ID: "p2", Kind: "paragraph", Text: "Le feu"},
+		},
+	}
+	book = s.read("PUT", "/livre", book)
+	s.db.Close()
+	s = setup(t, path, &now, nil)
+	if got := s.read("GET", "/livre", nil); !reflect.DeepEqual(got, book) {
+		t.Fatal("book changed after restart", got)
+	}
+	var rows []summary
+	if json.Unmarshal(s.call("GET", "", nil, 200), &rows) != nil || len(rows) != 2 ||
+		!slices.Contains(rows, book.summary) || !slices.Contains(rows, legacy.summary) {
+		t.Fatalf("wrong document summaries: %+v", rows)
+	}
+	for _, patch := range []func(*article){
+		func(a *article) { a.Kind = "unknown" },
+		func(a *article) { a.Locale = "arbitrary" },
+		func(a *article) { a.CMS = "ghost" },
+		func(a *article) { a.ScheduledAt = now.Format(time.RFC3339) },
+		func(a *article) { a.Site = "https://press.example.org" },
+		func(a *article) { a.Slug = "livre" },
+	} {
+		bad := book
+		patch(&bad)
+		s.call("PUT", "/livre", bad, 400)
+	}
+	s.call("POST", "/livre/submit", decision{Revision: book.Revision}, 400)
+	s.call("GET", "/livre/wordpress?revision=1", nil, 409)
+	s.call("GET", "/livre/ghost?revision=1", nil, 409)
+	s.due(0)
+
+	// A legacy tab must not silently turn a book into a schedulable article.
+	book.Kind = ""
+	s.call("PUT", "/livre", book, 409)
+	book.Kind, book.Locale = "book", "en"
+	updated := s.read("PUT", "/livre", book)
+	if updated.Status != "draft" || updated.Revision != 2 || updated.Locale != "en" {
+		t.Fatal(updated.summary)
+	}
+	s.call("DELETE", "/livre?revision=2", nil, 200)
+	s.call("GET", "/livre", nil, 404)
+}

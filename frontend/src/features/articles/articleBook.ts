@@ -1,4 +1,4 @@
-import { articleIssue, htmlBody, markdownBody, photoName, textBody } from './articleText.ts'
+import { articleIssue, articleSpans, htmlBody, markdownBody, photoName, textBody } from './articleText.ts'
 import { articleFile, type Article } from './articlePlan.ts'
 
 const escapeText = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -15,6 +15,8 @@ const bookStyle = `
   h1, h2, h3 { line-height: 1.16; break-after: avoid }
   h1 { margin: 0; font-size: clamp(2em, 6vw, 2.7em); letter-spacing: -.025em }
   header p { margin: 1rem 0 0; font-size: 1.18em; color: #3b5663; white-space: pre-wrap }
+  nav, section { clear: both }
+  nav { padding-bottom: .5em; border-bottom: 1px solid #bfcdd3 }
   p, li { orphans: 3; widows: 3 }
   a { color: #006573; text-underline-offset: .16em }
   blockquote { margin: 1.5em 0; border-left: .2em solid #427981; padding-left: 1em; font-size: 1.15em }
@@ -40,13 +42,33 @@ const bookStyle = `
   }
 `
 
+function readingBody(a: Article, french: boolean) {
+  const chapters = a.blocks.flatMap((b, i) => b.kind === 'h2' ? [i] : [])
+  if (a.kind !== 'book' || chapters.length < 2) return htmlBody(a.blocks, 'book')
+  // Use structural anchors, never a title or an imported ID as markup. A
+  // linked heading contributes plain text to the table of contents.
+  const links = chapters.map((i, n) => {
+    const b = a.blocks[i]
+    const label = b.rich || b.runs?.length ? b.text : articleSpans(b.text).map(s => s.text).join('')
+    return `<li><a href="#chapter-${n + 1}">${escapeText(label.trim())}</a></li>`
+  })
+  const sections = chapters.map((i, n) =>
+    `<section id="chapter-${n + 1}">\n${htmlBody(a.blocks.slice(i, chapters[n + 1]), 'book')}\n</section>`)
+  return [
+    `<nav aria-labelledby="contents"><h2 id="contents">${french ? 'Sommaire' : 'Contents'}</h2><ol>${links.join('')}</ol></nav>`,
+    htmlBody(a.blocks.slice(0, chapters[0]), 'book'),
+    ...sections,
+  ].join('\n')
+}
+
 export function articleBook(a: Article, fr: boolean) {
   const issue = articleIssue(a.blocks, fr)
   if (issue) throw new Error(issue)
-  const title = escapeText(a.title.trim() || (fr ? 'Sans titre' : 'Untitled'))
+  const french = a.locale ? a.locale === 'fr' : fr
+  const title = escapeText(a.title.trim() || (french ? 'Sans titre' : 'Untitled'))
   const excerpt = a.excerpt.trim()
   return `<!doctype html>
-<html lang="${fr ? 'fr' : 'en'}">
+<html lang="${french ? 'fr' : 'en'}">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -59,7 +81,7 @@ export function articleBook(a: Article, fr: boolean) {
 <body>
 <article>
 <header><h1>${title}</h1>${excerpt ? '<p>' + escapeText(excerpt) + '</p>' : ''}</header>
-${htmlBody(a.blocks, 'book')}
+${readingBody(a, french)}
 </article>
 </body>
 </html>`
@@ -70,7 +92,14 @@ export function articleBundle(a: Article, fr: boolean) {
   const utf8 = new TextEncoder()
   const photos = a.blocks.filter(b => b.kind === 'image' && b.src)
   const cover = a.blocks.find(b => b.kind === 'image' && b.featured)
-  const guide = [
+  const guide = (a.kind === 'book' ? [
+    t('Open book.html offline to read or print on A4 paper. Linked media appears as text.',
+      'Ouvrez book.html hors ligne pour lire ou imprimer au format A4. Les médias en ligne apparaissent sous forme de texte.'),
+    t('Import article.json in Books to edit a new copy. The chapter list comes from the main headings.',
+      'Importez article.json dans Livres pour modifier une copie. Les titres principaux composent le sommaire.'),
+    t('The body files include the text and references to any local photos. Keep the JPEGs beside them.',
+      'Les fichiers body contiennent le texte et les références aux éventuelles photos locales. Conservez les JPEG à côté.'),
+  ] : [
     t('Open book.html offline to read the article or print it on A4 paper. Linked media appears as text.',
       'Ouvrez book.html hors ligne pour lire l’article ou l’imprimer au format A4. Les médias en ligne apparaissent sous forme de texte.'),
     t('Import article.json in Studio to review a new draft. No approval transfers.',
@@ -91,7 +120,7 @@ export function articleBundle(a: Article, fr: boolean) {
     t('Check the order, descriptions, media rights and links. Check for an existing scheduled copy before publishing once.',
       'Vérifiez l’ordre, les descriptions, les droits et les liens. Vérifiez le planning avant de publier une seule fois.'),
     t('This export does not send or schedule anything.', 'Cet export ne publie et ne programme rien.'),
-  ].filter(Boolean).join('\n\n')
+  ]).filter(Boolean).join('\n\n')
   const files: Record<string, Uint8Array> = {
     'book.html': utf8.encode(articleBook(a, fr)),
     'README.txt': utf8.encode(guide),

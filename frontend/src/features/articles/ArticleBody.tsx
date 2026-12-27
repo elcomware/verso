@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import { plain } from '../../editor/SidePanels'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, CaseSensitive,
@@ -12,14 +14,17 @@ import { cursor, RichField, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../../pro/StudioHelp'
 import './articleBody.css'
 
-type Props = { blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
+type Props = {
+  locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
+  blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
 const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
 const bound = (runs:RichRun[],from:number,to:number) => runs.filter(r=>r.to>from&&r.from<to).map(r=>({
   ...r,from:Math.max(from,r.from)-from,to:Math.min(to,r.to)-from,
 }))
 
-export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
+export function ArticleBody({blocks,onChange,fr,readOnly,children,book,outline,inspector,locale=fr?'fr':'en'}:Props) {
+  const [search,find]=useState('')
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
   const [id,setId]=useState(blocks[0]?.id)
@@ -84,6 +89,15 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
     next.splice(index,0,copy?{...copy,id:block.id,featured:undefined}:block)
     act(block);change(next);focus(index)
   }
+  function chapter() {
+    if(blocks.length>articleLimit-3)return
+    const heading=makeBlock('h2')
+    const next=[...blocks,makeBlock('pagebreak'),heading,makeBlock('paragraph')]
+    change(next)
+    act(heading)
+    find('')
+    focus(next.length-2)
+  }
   function move(from:number,to:number) {
     if(!blocks[from]||!blocks[to]) return
     change(moveBlock(blocks,from,to));act(blocks[from]);focus(to)
@@ -98,7 +112,10 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
   }
   const target=()=>{
     const el=field()
-    const r=(el && cursor(el)) || range
+    // A swatch or selector can take focus while the old DOM range remains
+    // collapsed in a freshly painted field. Keep the author's selection
+    // across rapid toolbar changes, even before the next animation frame.
+    const r=(el && el===document.activeElement && cursor(el)) || range
     const from=Math.min(r.from,item.text.length),to=Math.min(r.to,item.text.length)
     return from<to?{from,to}:{from:0,to:item.text.length}
   }
@@ -106,6 +123,7 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
     if (!text) return
     const r=target()
     if (!r.to) {say(t('Write a few words first.','Écrivez quelques mots.'));return}
+    select(r)
     patch(item,{rich:true,runs:applyRichStyle(item.runs||[],r.from,r.to,delta)})
     focus(active,r)
   }
@@ -133,7 +151,7 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
     document.addEventListener('selectionchange',capture)
     return ()=>document.removeEventListener('selectionchange',capture)
   },[active])
-  if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr}/></>
+  if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>
   const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean)=>
     <button key={label} type="button" title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
       onMouseDown={e=>e.preventDefault()} onClick={click}><Icon size={16}/></button>
@@ -141,11 +159,52 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
   const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max)
   const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
-  return <div className="ab-editor" lang={fr?'fr':'en'} ref={root} onKeyDown={e=>{
+  return <div className="ab-editor" lang={locale} ref={root} onKeyDown={e=>{
     if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase()) && (e.target as HTMLElement).closest('.ab-block,.ab-ribbon')) {
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
   }}>
+    {outline && createPortal(<>
+      <div className="wr-structure-head">
+        <strong>{book?t('Chapters','Chapitres'):t('Outline','Plan')}</strong>
+        {book && <button type="button" disabled={blocks.length>articleLimit-3} onClick={chapter}>
+          <Plus size={15}/>{t('Add chapter','Ajouter un chapitre')}
+        </button>}
+      </div>
+      <input type="search" aria-label={t('Search blocks','Rechercher un bloc')} placeholder={t('Search blocks','Rechercher un bloc')}
+        value={search} onChange={e=>find(e.target.value)}/>
+      <nav aria-label={t('Document outline','Plan du document')}>
+        {blocks.map((b,i)=>{
+          const title=b.text.trim()||b.alt||blockName(b.kind)
+          if(!plain(title+' '+blockName(b.kind)).includes(plain(search.trim())))return null
+          return <button type="button" key={b.id} aria-pressed={i===active} data-kind={b.kind}
+            onClick={()=>{act(b);focus(i)}} title={title.slice(0,160)}>
+            <small>{String(i+1).padStart(2,'0')}</small><span>{title.slice(0,100)}</span>
+          </button>
+        })}
+      </nav>
+      {item&&<div className="wr-shift">
+        {button(t('Move selection up','Monter la sélection'),ArrowUp,()=>move(active,active-1),active===0)}
+        {button(t('Move selection down','Descendre la sélection'),ArrowDown,()=>move(active,active+1),active===blocks.length-1)}
+        <small>{blocks.length} / {articleLimit}</small>
+      </div>}
+    </>,outline)}
+    {inspector&&item&&createPortal(<div className="wr-selected">
+      <strong>{blockName(item.kind)} {active+1}</strong>
+      {text && <><label>{t('Block type','Type de bloc')}
+        <select value={item.kind} onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
+          {options(articleKinds.filter(k=>textKinds.includes(k)))}</select>
+      </label>
+      <label>{t('Alignment','Alignement')}
+        <select value={item.align||'left'} onChange={e=>patch(item,{align:e.target.value as Block['align']})}>
+          <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Centre','Centre')}</option>
+          <option value="right">{t('Right','Droite')}</option><option value="justify">{t('Justify','Justifié')}</option>
+        </select>
+      </label></>}
+      <button type="button" disabled={max} onClick={()=>add(active+1,item.kind,item)}>
+        <Copy size={14}/>{t('Duplicate selection','Dupliquer la sélection')}
+      </button>
+    </div>,inspector)}
     <div className="ab-ribbon">
       <div className="ab-controls" role="toolbar" aria-label={t('Typography','Typographie')}>
         {button(t('Undo body edit','Annuler la modification'),Undo2,()=>travel(true),!undo.current.length)}
@@ -227,7 +286,7 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children}:Props) {
           {b.kind==='callout' && <select aria-label={t('Callout tone','Type d’encadré')} value={b.tone||'info'} onChange={e=>patch(b,{tone:e.target.value as Block['tone']})}>
             {['info','success','warning','note'].map((v,i)=><option key={v} value={v}>{(fr?['Info','Réussite','Attention','Note']:['Info','Success','Warning','Note'])[i]}</option>)}
           </select>}
-          <RichField block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
+          <RichField locale={locale} block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
             edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={r=>split(b,r,i)}/>
         </>:b.kind==='table'?<TableEdit b={b} patch={update} fr={fr} n={n}/>:
           b.kind==='equation'?<EquationEdit b={b} patch={update} fr={fr} n={n}/>:

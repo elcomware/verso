@@ -2,9 +2,14 @@ import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedu
 import { id } from '../../model.ts'
 import { makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 
+export type ArticleKind = 'article' | 'book'
+export type ArticleLocale = 'en' | 'fr'
 export type Article = {
   id: string
   revision: number
+  // Older drafts in the SQLite store and v1 files predate both fields.
+  kind?: ArticleKind
+  locale?: ArticleLocale
   title: string
   excerpt: string
   slug: string
@@ -21,16 +26,19 @@ export type Article = {
 export type ArticleRow = Omit<Article, 'blocks'>
 export type Act = 'submit' | 'approve' | 'cancel' | 'reopen' | 'confirm' | 'delete'
 export const cmsNames = { wordpress: 'WordPress', ghost: 'Ghost', manual: 'Other CMS' }
-export function newArticle(zone: string): Article {
+export function newArticle(zone: string, locale?: ArticleLocale, kind: ArticleKind = 'article'): Article {
+  const book = kind === 'book'
   return {
     id: id(),
     revision: 0,
+    kind,
+    locale,
     title: '',
     excerpt: '',
     slug: '',
     site: '',
-    cms: 'wordpress',
-    blocks: [makeBlock('paragraph')],
+    cms: book ? 'manual' : 'wordpress',
+    blocks: book ? [makeBlock('h2'), makeBlock('paragraph')] : [makeBlock('paragraph')],
     scheduledAt: '',
     zone,
     status: 'draft',
@@ -38,7 +46,7 @@ export function newArticle(zone: string): Article {
   }
 }
 export function isDue(row: ArticleRow, now: number) {
-  return row.status === 'queued' && Date.parse(row.scheduledAt) <= now
+  return row.kind !== 'book' && row.status === 'queued' && Date.parse(row.scheduledAt) <= now
 }
 export function displayTime(a: ArticleRow, fr: boolean) {
   if (!a.scheduledAt) return ''
@@ -88,7 +96,7 @@ function line(value: string) {
 }
 export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
   const at = Date.parse(a.scheduledAt)
-  if (a.status !== 'queued' || !Number.isFinite(at) || at <= now) throw Error('Schedule first')
+  if (a.kind === 'book' || a.status !== 'queued' || !Number.isFinite(at) || at <= now) throw Error('Schedule first')
   const escape = (s: string) =>
     s
       .replace(/\\/g, '\\\\')
@@ -129,12 +137,21 @@ export function articleSite(site: string): boolean {
   return articleURL(site) && !/[?#]/.test(site)
 }
 
+function validDocument(a: ArticleRow) {
+  return (a.kind === undefined || a.kind === 'article' || a.kind === 'book') &&
+    (a.locale === undefined || a.locale === 'en' || a.locale === 'fr') &&
+    (a.kind !== 'book' || (a.cms === 'manual' && !a.site && !a.scheduledAt && !a.slug))
+}
+
 // Only carry the editable material to a different installation. Approval
 // and queue state belong to the originating workspace and never transfer.
 export function articleFile(a: Article) {
+  if (!validDocument(a)) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
     format: 'social-studio.article.v1',
+    kind: a.kind,
+    locale: a.locale,
     title: a.title,
     excerpt: a.excerpt,
     slug: a.slug,
@@ -159,6 +176,7 @@ export function readArticleFile(source: string): Article {
   }
   if (
     doc?.format !== 'social-studio.article.v1' ||
+    !validDocument(doc) ||
     !Array.isArray(doc.blocks) ||
     !doc.blocks.length ||
     doc.blocks.length > 200 ||
@@ -169,7 +187,7 @@ export function readArticleFile(source: string): Article {
   const zone = line(doc.zone, 100)
   if (!zone || zone === 'Local') throw Error()
   new Intl.DateTimeFormat('en', { timeZone: zone })
-  const next = newArticle(zone)
+  const next = newArticle(zone, doc.locale, doc.kind)
   next.cms = doc.cms
   next.site = line(doc.site, 2048)
   if (next.site && !articleSite(next.site)) throw Error()

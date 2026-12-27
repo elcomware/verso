@@ -104,7 +104,12 @@ def check_sources():
     presets = re.findall(r"['\"]([^'\"]+)['\"]", platforms[1]) if platforms else []
     same('Design presets', presets, [row[0].removesuffix(' Status') for row in CHANNELS.values()] + ['Snapchat', 'Other'])
     article = read('internal/articles/article.go')
-    same('Article destinations', re.findall(r'a\.CMS\s*!=\s*"([^"]+)"', article), CMS)
+    # The book guard accepts manual handoff only. Audit that boundary separately
+    # from the three article routes, including any unrecognised comparisons.
+    article_routes, count = re.subn(r'a\.Kind == "book" && \(complete \|\| a\.CMS != "manual"', '', article)
+    if count != 1:
+        raise ValueError('Review the manual-only book guard')
+    same('Article destinations', re.findall(r'a\.CMS\s*!=\s*"([^"]+)"', article_routes), CMS)
     eligibility = read('internal/publishing/core/eligibility.go')
     same('Grant rules', re.findall(r'case\s+"([^"]+)":', eligibility), adapters)
     check_access_checklist(adapters, read('docs/publishing-readiness.md'))

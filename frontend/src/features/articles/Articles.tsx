@@ -13,6 +13,8 @@ import {
   FileText,
   Globe2,
   PenLine,
+  ListTree,
+  Settings2,
   Plus,
   Save,
   Trash2,
@@ -22,7 +24,8 @@ import { usePolicy } from '../../Policy'
 import { id } from '../../model'
 import { organisationZone, studioFetch } from '../../platform'
 import { ArticleBody } from './ArticleBody.tsx'
-import { articleIssue } from './articleText.ts'
+import { Grip } from '../../editor/SidePanels'
+import { articleIssue, makeBlock, type Block } from './articleText.ts'
 import { ArticleTransfer } from './ArticleTransfer'
 import {
   newArticle,
@@ -38,6 +41,7 @@ import {
   type Act,
 } from './articlePlan'
 import './articles.css'
+import './writing.css'
 
 type Props = { fr: boolean; workspace: string; zone: string }
 type Stage = 'write' | 'preview'
@@ -100,9 +104,89 @@ export function ArticlesButton(props: Props) {
   )
 }
 
-function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
+type Kind = 'article'|'book'
+type Pick = {row?:string; template?:number}
+export function WritingGallery({kind,defaultLocale,...props}:Props & {kind:Kind;defaultLocale?:'en'|'fr'}) {
+  const {fr}=props
+  const {can}=usePolicy()
+  const book=kind==='book'
+  const [pick,open]=useState<Pick>()
+  const [rows,list]=useState<ArticleRow[]>([])
+  const [failure,fail]=useState(false)
+  const [query,find]=useState('')
+  const t=(en:string,f:string)=>fr?f:en
+  const title=book?t('New book','Nouveau livre'):t('New article','Nouvel article')
+  const [locale,language]=useState(defaultLocale??(fr?'fr':'en'))
+  useEffect(()=>{
+    if(pick)return
+    let live=true
+    fail(false)
+    void studioFetch(endpoint,{cache:'no-store'}).then(async r=>{
+      if(!r.ok)throw Error()
+      const docs:ArticleRow[]=await r.json()
+      if(live)list(docs.filter(doc=>(doc.kind||'article')===kind))
+    }).catch(()=>{if(live)fail(true)})
+    return ()=>{live=false}
+  },[pick,kind])
+  const starters=book?[t('Field guide','Guide pratique'), t('Collected essays','Recueil d’essais')]:
+    [t('Feature story','Reportage'),t('How-to article','Tutoriel')]
+  const filtered=rows.filter(r=>r.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  return <section className="ss-writing">
+    {(can('articles.write')||can('jobs.write'))&&<>
+      <div className="wr-title">
+        <h2>{t('Start writing','Commencer à écrire')}</h2>
+        <select aria-label={t('Writing language','Langue de rédaction')} value={locale} onChange={e=>language(e.target.value as 'en'|'fr')}>
+          <option value="en">English</option><option value="fr">Français</option>
+        </select>
+      </div>
+      <div className="wr-templates">
+        {[title,...starters].map((name,i)=><button type="button" key={i} onClick={()=>open({template:i})}>
+          <div className="wr-cover" data-look={i} data-book={book} aria-hidden="true">
+            {i===0?<Plus/>:<><small>{book?t('CHAPTER 01','CHAPITRE 01'):t('JOURNAL','JOURNAL')}</small>
+            <b>{name}</b><i/><i/></>}
+          </div>
+          <strong>{name}<ChevronRight size={16}/></strong>
+        </button>)}
+      </div>
+    </>}
+    <div className="wr-title">
+      <h2>{book?t('Your books','Vos livres'):t('Your articles','Vos articles')}</h2>
+      <input type="search" placeholder={t('Search titles','Rechercher un titre')} aria-label={t('Search titles','Rechercher un titre')}
+        value={query} onChange={e=>find(e.target.value)} />
+      <button className="sb" onClick={()=>open({})}>{t('Browse & import','Parcourir et importer')}</button>
+    </div>
+    {failure?<p role="alert">{t('Unable to open this workspace.','Impossible d’ouvrir cet espace.')}</p>:
+      !filtered.length?<p>{query?t('No matching titles.','Aucun résultat.'):t('Saved drafts appear here.','Vos brouillons apparaîtront ici.')}</p>:
+      filtered.map(row=><button type="button" className="wr-entry" key={row.id} onClick={()=>open({row:row.id})}>
+        {book?<BookOpen/>:<FileText/>}<strong>{row.title||t('Untitled','Sans titre')}</strong>
+        <small>{row.locale?.toUpperCase()} · r{row.revision}</small>
+        <time>{new Date(row.updated).toLocaleDateString(fr?'fr-FR':'en-GB')}</time><ChevronRight/>
+      </button>)}
+    {pick&&<Board {...props} kind={kind} initial={pick} locale={locale} close={()=>open(undefined)}/>}
+  </section>
+}
+
+function Board({ close, fr, workspace, zone, kind='article', initial, locale }: Props & {
+  close: () => void; kind?:Kind; initial?:Pick; locale?:'en'|'fr'
+}) {
   const t = (en: string, f: string) => (fr ? f : en)
   const { can, enabled } = usePolicy()
+  const book=kind==='book'
+  const [outline,setOutline]=useState<HTMLDivElement|null>(null)
+  const [inspector,setInspector]=useState<HTMLDivElement|null>(null)
+  const make=(template=0)=>{
+    const draft=newArticle(localZone(zone),locale??(fr?'fr':'en'),kind)
+    const french=draft.locale==='fr'
+    const text=(k:Block['kind'],en='',f='')=>({...makeBlock(k),text:french?f:en})
+    if(template===1)draft.blocks=book?
+      [text('h2','Getting started','Pour commencer'),text('paragraph'),text('callout'),text('pagebreak'),
+       text('h2','In practice','En pratique'),text('ordered')]:
+      [text('paragraph'),text('quote'),text('h2','A closer look','De plus près'),text('paragraph')]
+    if(template===2)draft.blocks=book?
+      [text('h2','Introduction','Introduction'),text('paragraph'),text('pagebreak'),text('h2','First essay','Premier essai'),text('quote'),text('paragraph')]:
+      [text('paragraph'),text('h2','What you need','Matériel'),text('list'),text('h2','Method','Méthode'),text('ordered')]
+    return draft
+  }
   const write = can('articles.write') || can('jobs.write')
   const fileInput = useRef<HTMLInputElement>(null)
   const future = enabled('publish.schedule')
@@ -115,6 +199,23 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
   const [current, setCurrent] = useState<Article>()
   const [changed, dirty] = useState(false)
   const [stage, mode] = useState<Stage>('write')
+  const [panel, setPanel] = useState<'properties' | 'outline' | ''>('')
+  const panelButtons = useRef<HTMLDivElement>(null)
+  const savedScroll = useRef(0)
+  function switchPanel(next: typeof panel, returnFocus = false) {
+    if (!panel) savedScroll.current = surface.current?.scrollTop ?? 0
+    setPanel(next)
+    requestAnimationFrame(() => {
+      surface.current?.scrollTo(0, next ? 0 : savedScroll.current)
+      if (returnFocus) panelButtons.current?.querySelector<HTMLElement>('[data-control="'+panel+'"]')?.focus()
+    })
+  }
+  useEffect(() => {
+    const wide = matchMedia('(min-width:1101px)')
+    const clear = () => setPanel('')
+    wide.addEventListener('change', clear)
+    return () => wide.removeEventListener('change', clear)
+  }, [])
   const [busy, setBusy] = useState(true)
   const [message, say] = useState('')
   const [error, warn] = useState('')
@@ -167,6 +268,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
     stale(false)
   }
   function select(next?: Article) {
+    setPanel('')
     reset()
     dirty(false)
     setCurrent(next)
@@ -264,9 +366,14 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
   async function refresh(first = false) {
     const data = await api<ArticleRow[]>()
     if (!Array.isArray(data)) throw Error(fail)
-    setRows(data)
+    const available=data.filter(r=>(r.kind||'article')===kind)
+    setRows(available)
     loaded(true)
-    if (first && !data.length && write) select(newArticle(localZone(zone)))
+    if(first&&initial?.row) {
+      const row=available.find(r=>r.id===initial.row)
+      if(!row)throw Error(fail)
+      select(await api<Article>('/'+row.id))
+    } else if (first && write && (initial?.template!==undefined || (!initial && !available.length))) select(make(initial?.template))
   }
   useEffect(() => {
     const el = dialog.current!
@@ -358,6 +465,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
           updated: '',
           title: (data.title + ' ' + t('(copy)', '(copie)')).slice(0, 300),
         })
+        if((copy.kind||'article')!==kind)throw Error()
         select(copy)
       } else await persist(data)
       say(t('Draft saved on this installation.', 'Brouillon enregistré sur cet appareil.'))
@@ -433,17 +541,21 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
       try {
         if (!file.size || file.size > 4194304) throw Error()
         const copy = readArticleFile(await file.text())
+        if((copy.kind||'article')!==kind)throw Error()
         select(copy)
         dirty(true)
         say(
-          t(
+          book ? t('New unsaved book. Save to keep this copy.', 'Nouveau livre. Enregistrez-le pour conserver cette copie.') : t(
             'New unsaved copy. Check the destination and time before submitting again.',
             'Copie non enregistrée. Vérifiez la destination et la date avant toute validation.',
           ),
         )
       } catch {
         throw Error(
-          t(
+          book ? t(
+            'Choose article.json from a Studio book ZIP, up to 4 MiB.',
+            'Choisissez article.json dans une archive de livre Studio, 4 Mio maximum.',
+          ) : t(
             'Choose article.json from a Studio article ZIP, up to 4 MiB.',
             'Choisissez le fichier article.json d’une archive Studio, 4 Mio maximum.',
           ),
@@ -479,6 +591,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
       onCancel={(e) => {
         e.preventDefault()
         if (discard) ask('')
+        else if (panel) switchPanel('',true)
         else leave('close')
       }}
       onKeyDown={(e) => {
@@ -493,7 +606,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
         <header className="ar-top">
           {a ? (
             <button
-              aria-label={t('All articles', 'Tous les articles')}
+              aria-label={book?t('All books','Tous les livres'):t('All articles', 'Tous les articles')}
               disabled={busy}
               onClick={() => leave('list')}
             >
@@ -507,7 +620,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
           <div>
             <small>{workspace}</small>
             <h2 id="article-heading">
-              {a ? (a.revision ? 'Article' : t('New article', 'Nouvel article')) : 'Articles'}
+              {book ? (a ? (a.revision?t('Book','Livre'):t('New book','Nouveau livre')) : t('Books','Livres')) : a ? (a.revision ? 'Article' : t('New article', 'Nouvel article')) : 'Articles'}
             </h2>
           </div>
           {a && (
@@ -520,10 +633,10 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
             <button
               className="ar-primary"
               disabled={busy || !ready}
-              onClick={() => select(newArticle(localZone(zone)))}
+              onClick={() => select(make())}
             >
               <Plus size={16} />
-              {t('New article', 'Nouvel article')}
+              {book?t('New book','Nouveau livre'):t('New article', 'Nouvel article')}
             </button>
           )}
           {a && draft && write && (
@@ -533,7 +646,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
             </button>
           )}
           <button
-            aria-label={t('Close articles', 'Fermer les articles')}
+            aria-label={book?t('Close books','Fermer les livres'):t('Close articles', 'Fermer les articles')}
             disabled={busy}
             onClick={() => leave('close')}
           >
@@ -590,14 +703,25 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
             </button>
           </div>
         ) : null}
+        {writing && <div className="wr-mobile" ref={panelButtons} inert={busy || !!discard}>
+          <button type="button" data-control="properties" aria-controls="wr-properties" aria-expanded={panel==='properties'}
+            onClick={()=>switchPanel(panel==='properties' ? '' : 'properties')}>
+            <Settings2 size={16}/>{t('Properties','Propriétés')}
+          </button>
+          <button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
+            onClick={()=>switchPanel(panel==='outline' ? '' : 'outline')}>
+            <ListTree size={16}/>{book?t('Chapters','Chapitres'):t('Outline','Plan')}
+          </button>
+          {panel && <button type="button" onClick={()=>switchPanel('',true)}>{t('Done','OK')}</button>}
+        </div>}
         <div className="ar-scroll" ref={surface} aria-busy={busy} inert={busy || !!discard}>
           {!a ? (
             <div className="ar-list">
               <div className="ar-intro">
                 <div>
-                  <h3>{features.planner ? t('Publication schedule', 'Calendrier des publications') : t('My articles', 'Mes articles')}</h3>
+                  <h3>{book?t('Books','Livres'):features.planner ? t('Publication schedule', 'Calendrier des publications') : t('My articles', 'Mes articles')}</h3>
                   <p>
-                    {!features.planner ? t('Write, preview and export a reading copy.', 'Rédigez, prévisualisez et exportez un exemplaire.') : t(
+                    {book||!features.planner ? t('Write, preview and export a reading copy.', 'Rédigez, prévisualisez et exportez un exemplaire.') : t(
                       'Local reminders for this workspace. Publish manually in your CMS.',
                       'Rappels locaux de cet espace. Publiez manuellement dans votre CMS.',
                     )}
@@ -605,8 +729,8 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                 </div>
                 <input
                   type="search"
-                  aria-label={t('Search articles', 'Rechercher un article')}
-                  placeholder={t('Search titles or sites', 'Titre ou site')}
+                  aria-label={book ? t('Search books', 'Rechercher un livre') : t('Search articles', 'Rechercher un article')}
+                  placeholder={book ? t('Search titles', 'Rechercher un titre') : t('Search titles or sites', 'Titre ou site')}
                   value={filter}
                   onChange={(e) => find(e.target.value)}
                 />
@@ -617,7 +741,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     ref={fileInput}
                     hidden
                     type="file"
-                    aria-label={t('Article file', 'Fichier de l’article')}
+                    aria-label={book ? t('Book file', 'Fichier du livre') : t('Article file', 'Fichier de l’article')}
                     accept=".json,application/json"
                     onChange={(e) => {
                       importDraft(e.target.files?.[0])
@@ -628,7 +752,10 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     {t('Import a draft', 'Importer un brouillon')}
                   </button>
                   <span>
-                    {t(
+                    {book ? t(
+                      'Choose article.json from a Studio book ZIP to edit a separate copy.',
+                      'Choisissez article.json dans une archive de livre Studio pour modifier une copie.',
+                    ) : t(
                       'Choose article.json from a Studio ZIP. Imported copies need fresh approval.',
                       'Choisissez article.json dans une archive Studio. Nouvelle validation requise.',
                     )}
@@ -640,8 +767,8 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                   {busy
                     ? t('Opening…', 'Ouverture…')
                     : filter
-                      ? t('No matching articles.', 'Aucun résultat.')
-                      : t('No articles in this workspace yet.', 'Aucun article dans cet espace.')}
+                      ? book ? t('No matching books.', 'Aucun résultat.') : t('No matching articles.', 'Aucun résultat.')
+                      : book?t('No books in this workspace yet.','Aucun livre dans cet espace.'):t('No articles in this workspace yet.', 'Aucun article dans cet espace.')}
                 </p>
               )}
               {list.map((r) => (
@@ -651,17 +778,17 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                   onClick={() => void run(async () => select(await api<Article>('/' + r.id)))}
                 >
                   <i>
-                    <FileText size={20} />
+                    {book ? <BookOpen size={20} /> : <FileText size={20} />}
                   </i>
                   <span>
-                    <strong>{r.title || t('Untitled article', 'Article sans titre')}</strong>
+                    <strong>{r.title || (book ? t('Untitled book', 'Livre sans titre') : t('Untitled article', 'Article sans titre'))}</strong>
                     <small>
-                      {cms(r.cms)} · {r.site || t('Choose a site', 'Choisir un site')}
+                      {book?t('Book','Livre'):cms(r.cms)+' · '+(r.site || t('Choose a site', 'Choisir un site'))}
                     </small>
                   </span>
                   <span className="ar-when">
-                    {displayTime(r, fr)}
-                    <small>{r.scheduledAt ? r.zone : t('No date', 'Sans date')}</small>
+                    {book ? r.locale?.toUpperCase() : displayTime(r, fr)}
+                    <small>{book ? 'r' + r.revision : r.scheduledAt ? r.zone : t('No date', 'Sans date')}</small>
                   </span>
                   <span className="ar-badge" data-phase={isDue(r, now) ? 'due' : r.status}>
                     {status(r)}
@@ -671,8 +798,10 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
               ))}
             </div>
           ) : (
-            <div className="ar-columns">
-              <div className="ar-story" data-preview={!writing}>
+            <div className="ar-columns pe-work" data-writing={writing} data-kind={kind} data-panel={panel}>
+              <Grip side="inspector" fr={fr}/>
+              <div className="ar-story" data-preview={!writing}
+                onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
                 <div className="ar-tools">
                   {draft && write ? (
                     <div>
@@ -680,13 +809,13 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                         <PenLine size={15} />
                         {t('Write', 'Rédiger')}
                       </button>
-                      <button aria-pressed={!writing} onClick={() => mode('preview')}>
+                      <button aria-pressed={!writing} onClick={() => {setPanel(''); mode('preview')}}>
                         <Eye size={16} />
                         {t('Preview', 'Aperçu')}
                       </button>
                     </div>
                   ) : (
-                    <strong>{t('Article preview', 'Aperçu de l’article')}</strong>
+                    <strong>{book ? t('Book preview', 'Aperçu du livre') : t('Article preview', 'Aperçu de l’article')}</strong>
                   )}
                   <span>
                     {words} {t(words === 1 ? 'word' : 'words', words === 1 ? 'mot' : 'mots')}
@@ -694,7 +823,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                     {a.revision > 0 ? ' · r' + a.revision : ''}
                   </span>
                 </div>
-                <ArticleBody
+                <ArticleBody book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -708,7 +837,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                       <textarea
                         rows={1}
                         value={a.title}
-                        placeholder={t('Write your headline', 'Titre de votre article')}
+                        placeholder={book?t('Book title','Titre du livre'):t('Write your headline', 'Titre de votre article')}
                         maxLength={300}
                         onChange={(e) => edit({ title: e.target.value.replace(/[\r\n]/g, ' ') })}
                       />
@@ -720,7 +849,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                         maxLength={1000}
                         value={a.excerpt}
                         onChange={(e) => edit({ excerpt: e.target.value })}
-                        placeholder={t(
+                        placeholder={book?t('A short description of your book','Une présentation du livre'):t(
                           'A short introduction for the article listing',
                           'Une introduction pour la liste des articles',
                         )}
@@ -730,21 +859,31 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                   </>
                 ) : (
                   <>
-                    <h1>{a.title || t('Untitled article', 'Article sans titre')}</h1>
+                    <h1>{a.title || (book ? t('Untitled book', 'Livre sans titre') : t('Untitled article', 'Article sans titre'))}</h1>
                     {a.excerpt && <p className="ar-lead">{a.excerpt}</p>}
                   </>
                 )}
                 </ArticleBody>
               </div>
-              <aside>
+              <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
+                <section className="wr-document">
+                  <h3>{t('Properties','Propriétés')}</h3>
+                  <label>{t('Language','Langue')}
+                    <select aria-label="Article language" disabled={!writing} value={a.locale||(fr?'fr':'en')}
+                      onChange={e=>edit({locale:e.target.value as 'fr'|'en'})}>
+                      <option value="en">English</option><option value="fr">Français</option>
+                    </select>
+                  </label>
+                  <div ref={setInspector}/>
+                </section>
                 <section className="ar-feature">
-                  <h3><ImageIcon size={17}/>{t('Sharing preview','Aperçu du partage')}</h3>
+                  <h3><ImageIcon size={17}/>{book?t('Book cover','Couverture'):t('Sharing preview','Aperçu du partage')}</h3>
                   <div className="ar-share">
                     {cover?.src ? <img alt={cover.alt || ''} src={cover.src}/> :
                       <div><ImageIcon size={24}/>{cover?.alt || t('No featured image','Aucune image à la une')}</div>}
                     <div>
-                      <small>{articleSite(a.site)?new URL(a.site).hostname:cms(a.cms)}</small>
-                      <strong>{a.title || t('Article title','Titre de l’article')}</strong>
+                      <small>{book?t('Book','Livre'):articleSite(a.site)?new URL(a.site).hostname:cms(a.cms)}</small>
+                      <strong>{a.title || (book ? t('Book title', 'Titre du livre') : t('Article title','Titre de l’article'))}</strong>
                       {a.excerpt && <p>{a.excerpt}</p>}
                     </div>
                   </div>
@@ -755,9 +894,10 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                       {a.blocks.map((b,i)=>b.kind==='image'&&<option key={b.id} value={b.id}>{b.alt || 'Image '+(i+1)}</option>)}
                     </select>
                   </label>}
-                  {cover && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
+                  {cover && !book && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
+                  {cover && book && <small>{t('Cover preview only. Printed photos stay in their original positions.', 'Aperçu de la couverture. Les photos imprimées conservent leur emplacement dans le texte.')}</small>}
                 </section>
-                <section>
+                {!book && <section>
                   <h3>
                     <Globe2 size={17} />
                     {'Destination'}
@@ -823,8 +963,8 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                       'Publication manuelle uniquement. Studio ne contacte pas le site.',
                     )}
                   </p>
-                </section>
-                {features.planner && <section>
+                </section>}
+                {!book && features.planner && <section>
                   <h3>
                     <Clock3 size={17} />
                     {t('Schedule', 'Programmer')}
@@ -1040,6 +1180,7 @@ function Board({ close, fr, workspace, zone }: Props & { close: () => void }) {
                   </section>
                 )}
               </aside>
+              {writing&&<><Grip side="outline" fr={fr}/><div id="wr-tree" className="wr-outline" ref={setOutline}/></>}
             </div>
           )}
         </div>

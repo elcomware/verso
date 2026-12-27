@@ -84,7 +84,7 @@ def artwork(views, export):
     # bright elements here. Check both the logo and the name on the plate.
     badge = export.crop((800, 1260, 1060, 1340)).convert("L").point(lambda v: 255 if v > 190 else 0)
     if badge.histogram()[255] < 5000 or badge.getbbox() != (118, 10, 252, 62):
-        raise ValueError("Missing Sivora export watermark")
+        raise ValueError("Missing Verso export watermark")
     left, top, right, bottom = badge.getbbox()
     logo = badge.crop((left + 9, top + 8, left + 46, bottom - 8))
     name = badge.crop((left + 57, top + 10, right - 10, bottom - 10))

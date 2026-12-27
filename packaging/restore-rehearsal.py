@@ -19,7 +19,7 @@ import sqlite3
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER = ROOT / "bin/social-studio-server"
+SERVER = ROOT / "bin/verso-server"
 
 
 def check(condition, detail):

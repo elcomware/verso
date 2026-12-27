@@ -26,7 +26,7 @@ for suite in "$@"; do
         echo "Port $STUDIO_PORT is already in use. Set STUDIO_PORT to an unused port." >&2
         exit 1
       fi
-      env -i PATH="$PATH" HOME="$base" bin/social-studio-server -port "$STUDIO_PORT" -data "$base/$suite" >"$base/$suite.log" 2>&1 &
+      env -i PATH="$PATH" HOME="$base" bin/verso-server -port "$STUDIO_PORT" -data "$base/$suite" >"$base/$suite.log" 2>&1 &
       pid=$!
       for i in {1..100}; do
         kill -0 "$pid" || { cat "$base/$suite.log"; exit 1; }

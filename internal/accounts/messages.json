@@ -28,8 +28,8 @@
     "fr": "La connexion Google est indisponible sur ce serveur."
   },
   "google_link": {
-    "en": "Choose the Google account linked to Studio. For help recovering an existing account, contact support.",
-    "fr": "Choisissez le compte Google associé à Studio. Pour récupérer un compte existant, contactez l’assistance."
+    "en": "Choose the Google account linked to Verso. For help recovering an existing account, contact support.",
+    "fr": "Choisissez le compte Google associé à Verso. Pour récupérer un compte existant, contactez l’assistance."
   },
   "google_drive": {
     "en": "Approve Google Drive access with your linked Google account on this device.",
@@ -260,24 +260,24 @@
     "fr": "Demande Google incomplète"
   },
   "callback_failed": {
-    "en": "Return to Studio and start again. No account was connected by this request.",
-    "fr": "Revenez dans Studio et recommencez. Aucun compte n’a été connecté par cette demande."
+    "en": "Return to Verso and start again. No account was connected by this request.",
+    "fr": "Revenez dans Verso et recommencez. Aucun compte n’a été connecté par cette demande."
   },
   "callback_login": {
-    "en": "Sign in to Social Studio",
-    "fr": "Se connecter à Social Studio"
+    "en": "Sign in to Verso",
+    "fr": "Se connecter à Verso"
   },
   "callback_link": {
-    "en": "Link Google to Social Studio",
-    "fr": "Associer Google à Social Studio"
+    "en": "Link Google to Verso",
+    "fr": "Associer Google à Verso"
   },
   "callback_drive": {
-    "en": "Allow Studio to use Google Drive files",
-    "fr": "Autoriser Studio à utiliser les fichiers Google Drive"
+    "en": "Allow Verso to use Google Drive files",
+    "fr": "Autoriser Verso à utiliser les fichiers Google Drive"
   },
   "callback_enter": {
-    "en": "Enter this one-time code only in the Studio window where you started this request.",
-    "fr": "Saisissez ce code à usage unique uniquement dans la fenêtre de Studio où vous avez lancé la demande."
+    "en": "Enter this one-time code only in the Verso window where you started this request.",
+    "fr": "Saisissez ce code à usage unique uniquement dans la fenêtre de Verso où vous avez lancé la demande."
   },
   "callback_expiry": {
     "en": "Expires in five minutes. Never share this code. If you did not start this request, close this page.",

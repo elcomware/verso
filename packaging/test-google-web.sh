@@ -50,7 +50,7 @@ for (const port of [7891, 7892]) {
 }
 NODE
 
-trial=$(mktemp -d /tmp/social-studio-google.XXXXXXXX)
+trial=$(mktemp -d /tmp/verso-google.XXXXXXXX)
 web_pid=''
 accounts_pid=''
 finish() {

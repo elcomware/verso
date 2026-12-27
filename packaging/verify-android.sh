@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verify the file being handed to the tester, including dependency-added permissions.
 set -euo pipefail
-apk="${1:-bin/social-studio.apk}"
+apk="${1:-bin/verso.apk}"
 tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/36.0.0"
 report=$(mktemp -d)
 trap 'rm -rf "$report"' EXIT
@@ -10,7 +10,7 @@ trap 'rm -rf "$report"' EXIT
 "$tools/aapt" dump badging "$apk" >"$report/manifest"
 grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:|launchable-activity:|uses-permission:)' "$report/manifest"
 grep -Fq "package: name='com.elcomware.socialstudio' versionCode='12' versionName='1.0.0-alpha.12'" "$report/manifest"
-grep -q "^application-label:'Social Studio'" "$report/manifest"
+grep -q "^application-label:'Verso'" "$report/manifest"
 grep -q "^launchable-activity: name='com.wails.app.MainActivity'" "$report/manifest"
 if grep -q '^application-debuggable' "$report/manifest"; then
   echo 'Refusing a debuggable package.' >&2

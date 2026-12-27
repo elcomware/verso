@@ -9,7 +9,7 @@ version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
 revision = sys.argv[2] if len(sys.argv) > 2 else ''
 assert revision in ('', '-R2', '-R3', '-R4')
-outfile = work / f"Sivora-{version}-Linux-x64{revision}.zip"
+outfile = work / f"Verso-{version}-Linux-x64{revision}.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())
 assert set(modules) == set("video articles ai packs plans google drive planner teams".split())
@@ -35,10 +35,10 @@ assert len(forbidden)>=6
 files = {k:(base/k).read_bytes() for k in ('start-test','START-HERE.txt')}
 executables = ['start-test']
 gosources = {}
-for name, tags in [('social-studio','production,purego'), ('social-studio-server','server,production')]:
+for name, tags in [('verso','production,purego'), ('verso-server','server,production')]:
     binary = src / 'bin' / name
     assert 'ELF 64-bit LSB executable, x86-64' in command('file',binary)
-    if name=='social-studio-server': assert 'statically linked' in command('file',binary)
+    if name=='verso-server': assert 'statically linked' in command('file',binary)
     else: assert set(re.findall(r'NEEDED.*?\[(.*?)\]',command('readelf','-d',binary))) == {'libdl.so.2','libpthread.so.0','libc.so.6'}
     meta = command('go','version','-m',binary)
     assert all(x in meta for x in ['-tags='+tags, 'CGO_ENABLED=0','GOOS=linux','GOARCH=amd64','-trimpath=true'])
@@ -79,14 +79,14 @@ for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
         else 'Use a local profile for this private test. Skip exercises that require accounts or external services.')
     files[name] = ('> '+note+'\n\n'+guide).encode()
     assert all(link.startswith(('studio-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
-files['BUILD.txt'] = f"""Sivora {version}{revision}   Linux x86-64
+files['BUILD.txt'] = f"""Verso {version}{revision}   Linux x86-64
 Unsigned private owner test • 27 December 2026
 Source revision    {marker('commit.sha')}
 Source tree        {marker('tree.sha')}
 Toolchain          {command('go','version')} | Node {command('node','-v')}
 Features           {', '.join(modules)}
-Offline desktop    social-studio
-Loopback editor    social-studio-server
+Offline desktop    verso
+Loopback editor    verso-server
 Start either edition with start-test. See START-HERE.txt.
 """.encode()
 for name, data in files.items():
@@ -95,14 +95,14 @@ for name, data in files.items():
 files['SHA256SUMS'] = ''.join(f'{digest(buf)}  {key}\n' for key,buf in sorted(files.items())).encode()
 with zipfile.ZipFile(outfile, 'x', compression=zipfile.ZIP_DEFLATED) as out:
     for name, data in sorted(files.items()):
-        info = zipfile.ZipInfo('Sivora/'+name, date_time=(2026,12,27,0,0,0))
+        info = zipfile.ZipInfo('Verso/'+name, date_time=(2026,12,27,0,0,0))
         info.external_attr = (0o100755 if name in executables else 0o100644)<<16
         info.create_system = 3
         out.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=7)
 with zipfile.ZipFile(outfile) as zin:
     assert zin.testzip() is None and len(zin.namelist()) == len(files)
 subprocess.run(['unzip','-q',outfile,'-d', work/'extracted'],check=True)
-rundir = work/'extracted/Sivora'
+rundir = work/'extracted/Verso'
 subprocess.run(['sha256sum','--check','--quiet','SHA256SUMS'],cwd=rundir,check=True)
 for name,data in files.items():
     assert (rundir/name).read_bytes()==data

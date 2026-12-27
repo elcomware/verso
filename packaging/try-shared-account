@@ -11,7 +11,7 @@ case "$1" in
 esac
 cd "$(dirname "$0")"
 umask 077
-base=$(mktemp -d "${TMPDIR:-/tmp}/social-studio-demo.XXXXXXXX")
+base=$(mktemp -d "${TMPDIR:-/tmp}/verso-demo.XXXXXXXX")
 pids=()
 finish(){
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -21,12 +21,12 @@ finish(){
 trap finish EXIT
 trap 'exit 0' INT TERM
 export STUDIO_ACCOUNT_URL=http://127.0.0.1:7892
-env -i PATH="$PATH" HOME="$HOME" STUDIO_FREEMIUS_SANDBOX=true ./social-studio-accounts -google-local-test -google-local-json "$web_file" -project-sync -data "$base/service" &
+env -i PATH="$PATH" HOME="$HOME" STUDIO_FREEMIUS_SANDBOX=true ./verso-accounts -google-local-test -google-local-json "$web_file" -project-sync -data "$base/service" &
 pids+=($!)
 sleep 0.5
 kill -0 "${pids[0]}" || exit 1
 for port in 7893 7894; do
-  env -i PATH="$PATH" HOME="$HOME" STUDIO_ACCOUNT_URL="$STUDIO_ACCOUNT_URL" ./social-studio-server -data "$base/editor-$port" -port "$port" &
+  env -i PATH="$PATH" HOME="$HOME" STUDIO_ACCOUNT_URL="$STUDIO_ACCOUNT_URL" ./verso-server -data "$base/editor-$port" -port "$port" &
   pids+=($!)
 done
 sleep 0.5
@@ -39,7 +39,7 @@ echo "Local test data is in $base"
 echo
 if [[ ${2:-} == '--desktop' ]]; then
   for key in ${!STUDIO_@}; do [[ "$key" == STUDIO_ACCOUNT_URL ]] || unset "$key"; done
-  STUDIO_DATA_DIR="$base/desktop" ./social-studio &
+  STUDIO_DATA_DIR="$base/desktop" ./verso &
   pids+=($!)
 fi
 while true; do

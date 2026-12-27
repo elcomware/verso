@@ -1,13 +1,13 @@
-# Sivora · Your first campaign
+# Verso · Your first campaign
 
 [Français](studio-quickstart-fr.md)
 
-Practise in an installed Sivora workspace or a private Sivora server preview. The browser-only offline editor has fewer tools. Use fictional details and the included artwork. **Leave public posting, purchases and external services off during practice.**
+Practise in an installed Verso workspace or a private Verso server preview. The browser-only offline editor has fewer tools. Use fictional details and the included artwork. **Leave public posting, purchases and external services off during practice.**
 
 ## Choose where to work
 
-- **On this device** — On desktop, choose **Create local profile**, enter a display name and choose **Save and continue**. You can also choose **Continue on this device as a guest**. Both choices open the same local guest projects. Your display name gives you no extra access. Signing in opens a separate profile. In a private web preview, projects live on the Sivora host.
-- **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Sivora. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
+- **On this device** — On desktop, choose **Create local profile**, enter a display name and choose **Save and continue**. You can also choose **Continue on this device as a guest**. Both choices open the same local guest projects. Your display name gives you no extra access. Signing in opens a separate profile. In a private web preview, projects live on the Verso host.
+- **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Verso. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
 - **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Choose **Personal workspace** to return to your own work. If a save fails, resolve the error and retry the switch.
 - **For a shared team** — Invitations require a shared account service. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Local clients stay on the installation.
 
@@ -15,7 +15,7 @@ Practise in an installed Sivora workspace or a private Sivora server preview. Th
 
 **Settings → Preferences → App appearance** starts on **System**. Choose **Light** or **Dark** to keep one theme on this device. The artwork keeps its own colours.
 
-Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Sivora mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
+Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Verso mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
 
 ## From writing to publication
 
@@ -55,8 +55,8 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
    ```
 
 2. Choose a cover in **Choose cover photo**. Select **Create 5 pages → Open in editor → Save project**. Reopen it in **My projects**. Check the accents, order, times and text contrast. Choose **Export → PDF document → Save PDF** and inspect all five pages.
-3. Select the cover. **Project options → Schedule post** attaches just this image. In **Connected accounts → LinkedIn → Add profile**, save two **Organisation** profiles, *Sivora* with `@studio_demo` and *Partner* with `@partner_demo`. These are manual labels. They grant no social access. Never enter a password or key.
-4. Choose **Close accounts**. Select only the manual Sivora profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
+3. Select the cover. **Project options → Schedule post** attaches just this image. In **Connected accounts → LinkedIn → Add profile**, save two **Organisation** profiles, *Verso* with `@studio_demo` and *Partner* with `@partner_demo`. These are manual labels. They grant no social access. Never enter a password or key.
+4. Choose **Close accounts**. Select only the manual Verso profile. Add a visual description in **Alt text**. In **Shared caption**, write *Open studio in Lomé. Saturday at 09:00. Free entry.* Select the first sentence and choose **Bold**.
 5. Choose **Now → Add to queue**. In **Queue**, check **Image**, **Caption** and **Copy formatted caption** when due. Paste into a private draft and compare the words. The receiving app controls the styling. Custom captions and automatic delivery use plain text. Choose **Cancel delivery → Confirm cancellation**. **I posted this** records a personal declaration without a provider receipt. Leave it untouched.
 6. Return to **Compose**. Select both saved profiles. Check the preview for bold text. The editing box keeps the double asterisks around the first sentence. Choose **Schedule**. Set next Monday at 09:00, **Africa/Lome**, **Weekly**, interval **1**, **2** posts per account. Verify both dates and **4 individual approvals**. Choose **Prepare for review**.
 7. In **Queue**, open **Review saved output** on each row. Verify the account, time, audience, image and words. Enter your name as the test owner, check the manual handoff box and select **Approve delivery** separately for each. Saving source changes can put approvals on hold. Cancel each test series from its earliest date with **Cancel from here → Confirm series cancellation**.
@@ -74,14 +74,14 @@ Choose **Publish**, then **Export book ZIP** in the right panel. If export is di
 ## Media and backups
 
 - **Pack store → Built-in styles** lets you select Education, NGO, Christian or Business. Search by tag or format, then open a collection to inspect its designs and video. Check plan access before editing.
-- In **Media library**, use **On device** or **Upload media**. **Generate** includes local graphics without AI. Check **AI providers** for optional local models. Use **Refine** to make another version, verify rights and credits, then **Save to library**. **History** stays local. Online image search sends a query to the chosen source. Use **Find media** for images, video and audio. **Generate → AI providers** also lists [provider websites](ai-providers.md). In normal use, you choose a free or paid account there and bring the result back for review. Sivora buys no credits and sends no prompt automatically.
+- In **Media library**, use **On device** or **Upload media**. **Generate** includes local graphics without AI. Check **AI providers** for optional local models. Use **Refine** to make another version, verify rights and credits, then **Save to library**. **History** stays local. Online image search sends a query to the chosen source. Use **Find media** for images, video and audio. **Generate → AI providers** also lists [provider websites](ai-providers.md). In normal use, you choose a free or paid account there and bring the result back for review. Verso buys no credits and sends no prompt automatically.
 - **Pack store → Media packs → Studio paper** lets you preview all eight images. Open **View licence & renewal → Back to previews → Choose items**. Check the size before **Install**, or choose **Download later**. Manage unused files under **Storage**.
 - **Private server sync**, when enabled, keeps a working project updated. Use **Project options → Sync project → Enable sync**. On another installation, open the same workspace and choose **Settings → Account → Manage account → Sync now**. Originals need separate consent. After an outage, use **Retry sync**. For competing edits, choose **Compare versions → Keep both** to retain a separate local draft. The publishing queue stays on its original host.
 - **Google Drive** stores separate copies. Real Google sign-in and transfers still need an approved host and live verification. Tests used simulations. On an enabled owner account, **Settings → Account** offers **Link Google account** and separate **Connect Google Drive** consent. **Open Google Drive → Save a draft** includes embedded pictures. Check folder access first. **Restore a copy** creates a new project. **Upload original → Choose from My uploads** lets you send a photo from this workspace. To import one here, choose **Download → Save image to → My uploads**. Check the photo and workspace before confirming. **Automatic draft backups** requires **Enable backup** per draft. **Stop backup** leaves existing copies in Drive.
 
 ## If you get stuck
 
-Start with **Help & support**. Ask the workspace owner about missing permissions and the Sivora administrator about account, storage or sync failures. If a delivery is uncertain, stop and ask the owner to verify the original account before retrying. Report the build, device, steps, time zone and exact error. Remove personal details, private media, codes and keys.
+Start with **Help & support**. Ask the workspace owner about missing permissions and the Verso administrator about account, storage or sync failures. If a delivery is uncertain, stop and ask the owner to verify the original account before retrying. Report the build, device, steps, time zone and exact error. Remove personal details, private media, codes and keys.
 
 ## Unassisted trial · EW-089
 

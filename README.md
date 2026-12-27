@@ -1,4 +1,4 @@
-# Social Studio
+# Verso
 
 **1.0.0-alpha.11 testing** · [Linux and Android verification](docs/alpha11-verification.md). Keep live services and public release off.
 

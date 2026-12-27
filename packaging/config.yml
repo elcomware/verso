@@ -1,7 +1,7 @@
 version: '3'
 info:
   companyName: "Elcomware"
-  productName: "Social Studio"
+  productName: "Verso"
   productIdentifier: "com.elcomware.socialstudio"
   description: "An offline social design and export studio"
   copyright: "Copyright 2026 Elcomware"
@@ -9,7 +9,7 @@ info:
   version: "1.0.0"
 ios:
   bundleID: "com.elcomware.socialstudio"
-  displayName: "Social Studio"
+  displayName: "Verso"
   version: "1.0.0"
   company: "Elcomware"
   minIOSVersion: "15.0"

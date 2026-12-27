@@ -13,7 +13,7 @@ if [[ "$output" != /*.deb || -e "$output" || -L "$output" ]]; then
   echo 'Use a new absolute .deb path in a private output directory.' >&2
   exit 2
 fi
-editor=${3:-"$PWD/bin/social-studio"}
+editor=${3:-"$PWD/bin/verso"}
 [[ "$editor" == /* && -f "$editor" && -x "$editor" ]] || {
   echo 'Specify an absolute path to the Linux desktop executable.' >&2
   exit 2
@@ -32,16 +32,16 @@ trap 'rm -rf -- "$stage"' EXIT
 root="$stage/root"
 umask 022
 install -d -m 0755 "$root/DEBIAN" "$root/usr/share/applications"
-install -D -m 0755 "$editor" "$root/usr/bin/social-studio"
+install -D -m 0755 "$editor" "$root/usr/bin/verso"
 install -D -m 0644 packaging/icon.png "$root/usr/share/icons/hicolor/256x256/apps/com.elcomware.socialstudio.png"
 launcher="$root/usr/share/applications/com.elcomware.socialstudio.desktop"
 cat > "$launcher" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Sivora
+Name=Verso
 Comment=Design and export social posts offline
 Comment[fr]=Créer et exporter des publications hors connexion
-Exec=/usr/bin/social-studio
+Exec=/usr/bin/verso
 Icon=com.elcomware.socialstudio
 Terminal=false
 Categories=Graphics;Publishing;
@@ -56,7 +56,7 @@ Architecture: amd64
 Maintainer: Elcomware <contact@elcomware.com>
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Depends: libgtk-4-1, libwebkitgtk-6.0-4
-Description: Sivora private offline design editor
+Description: Verso private offline design editor
  Create bilingual posts, carousels and video. Private testing only.
 CONTROL
 (cd "$root"; find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)

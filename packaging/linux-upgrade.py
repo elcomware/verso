@@ -16,7 +16,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 package = "elcomware-social-studio"
-binary = Path("usr/bin/social-studio")
+binary = Path("usr/bin/verso")
 
 
 def run(*args, success=True):
@@ -167,7 +167,7 @@ if __name__ == "__main__":
     parser.add_argument("--campaigns", type=int, choices=(1, 2, 3), default=3,
                         help="number of independent native test profiles (default 3)")
     options = parser.parse_args()
-    editors = (root / "bin/social-studio",) * 2
+    editors = (root / "bin/verso",) * 2
     if options.from_binary or options.to_binary:
         if not (options.from_binary and options.to_binary):
             parser.error("Pass both --from-binary and --to-binary, or neither")

@@ -7,4 +7,4 @@ tags=server,production
 excluded=$(node packaging/release.mjs)
 if [[ -n "$excluded" ]]; then tags+=",$excluded"; fi
 mkdir -p bin
-CGO_ENABLED=0 go build -buildvcs=false -tags "$tags" -trimpath -ldflags="-s -w" -o bin/social-studio-server .
+CGO_ENABLED=0 go build -buildvcs=false -tags "$tags" -trimpath -ldflags="-s -w" -o bin/verso-server .

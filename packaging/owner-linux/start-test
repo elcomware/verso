@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sivora private test session. Keep the personal and earlier test profiles intact.
+# Verso private test session. Keep the personal and earlier test profiles intact.
 set -euo pipefail
 umask 077
 export CDPATH=''
@@ -17,7 +17,10 @@ if ! sha256sum --check --quiet SHA256SUMS; then
   exit 1
 fi
 for name in "${!STUDIO_@}"; do unset "$name"; done
-root="$HOME/Sivora-alpha12-test"
+root="$HOME/Verso-alpha12-test"
+# Reuse the existing alpha profile with its original lock, without copying data.
+previous="$HOME/Sivora-alpha12-test"
+if [[ ! -e "$root" && -d "$previous" ]]; then root="$previous"; fi
 profile="$root/$variant"
 for folder in "$root" "$profile" "$profile/projects" "$profile/config" "$profile/cache" "$profile/data" "$profile/state"; do
   if [[ -L $folder || ( -e $folder && ( ! -d $folder || ! -O $folder ) ) ]]; then
@@ -33,13 +36,13 @@ fi
 export STUDIO_DATA_DIR="$profile/projects"
 export XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache"
 export XDG_DATA_HOME="$profile/data" XDG_STATE_HOME="$profile/state"
-printf 'Sivora   |   1.0.0-alpha.12   |   %s\n' "$profile"
+printf 'Verso   |   1.0.0-alpha.12   |   %s\n' "$profile"
 if [[ $variant == web ]]; then
   echo "Open http://127.0.0.1:7813/#home after the listening address appears. Press Ctrl+C to stop."
-  exec ./social-studio-server -data "$STUDIO_DATA_DIR" -port 7813
+  exec ./verso-server -data "$STUDIO_DATA_DIR" -port 7813
 fi
 if [[ -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
   echo "Start from a graphical desktop, or use ./start-test --web for the browser editor." >&2
   exit 1
 fi
-exec ./social-studio
+exec ./verso

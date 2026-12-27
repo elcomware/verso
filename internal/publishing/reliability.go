@@ -58,13 +58,13 @@ func (s store) RecordAttempt(ctx context.Context, id string, a core.Attempt) err
 }
 
 func (s store) ForReview(ctx context.Context, id string, now time.Time) (core.Review, error) {
-	var v core.Review
+	v := core.Review{ID: id}
 	var started, until int64
-	err := s.db.QueryRowContext(ctx, `SELECT d.channel,d.account,d.caption,d.alt,a.started,a.author,a.media,COALESCE(l.until_ms,0)
+	err := s.db.QueryRowContext(ctx, `SELECT d.channel,d.account,d.caption,d.alt,COALESCE(d.subject,''),a.started,a.author,a.media,COALESCE(l.until_ms,0)
       FROM deliveries d JOIN delivery_attempts a ON a.id=d.id
       LEFT JOIN delivery_limits l ON l.channel=d.channel AND l.account=d.account
       WHERE d.id=? AND d.auto=1 AND d.status='unknown'`, id).Scan(
-		&v.Channel, &v.Account, &v.Caption, &v.Alt, &started, &v.Author, &v.Media, &until)
+		&v.Channel, &v.Account, &v.Caption, &v.Alt, &v.Subject, &started, &v.Author, &v.Media, &until)
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, core.ErrConflict
 	}

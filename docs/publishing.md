@@ -73,6 +73,8 @@ Configure one managed Facebook Page per host. Confirm the numeric Page ID shown 
 
 The Go worker checks that the Page token resolves to the approved Page ID and exposes a Page category. If that check fails, the worker sends no image. At the scheduled time, it sends one JPEG or PNG, its caption and any alt text directly to the Page photos endpoint. The host handles timekeeping. The adapter requires both a photo ID and a matching Page post ID to report publication. For a missing or unexpected receipt, check the Page before scheduling another attempt. The integration tests use simulated responses. Verify permissions, image, caption, alt text and receipt on an authorised test Page before relying on this pilot.
 
+**EW-072 private evidence, 27 December 2026.** Run `go test -count=1 -race -tags server ./internal/publishing -run 'TestScheduledTeamReceipt/facebook|TestFacebookScheduledRefusal|TestFacebookPage'`. The Page test uses a disposable SQLite file and an in-process transport. It checks the reviewed revision and exact image, caption, alt text and audience. A simulated Page post ID survives restart. A photo-only result stays uncertain until a matching read succeeds. The test refuses a different Page and a personal profile. If the content role, scope, expiry, consent, media permission or plan changes while the Page identity is being checked, the worker records the refusal without creating a write attempt. A separate Instagram poll cannot take the Facebook job.
+
 ## Moving a scheduled post
 
 Select the time zone, image, caption and delivery mode for each destination. Each saved time has an IANA zone such as Africa/Lome, a local wall time and a UTC instant. Existing jobs use UTC. A due badge counts outstanding manual handoffs while the editor is running. Download their image and text separately. A receipt time records when the host received a provider response.
@@ -117,7 +119,7 @@ The private host offers an operator-initiated check through its local API. Open 
 {"account":"@studio@social.example.org","receipt":"12345","reviewedMedia":true}
 ```
 
-The endpoint makes a read-only request to the configured provider. It takes no arbitrary URL. Each check compares the returned identity and creation time within two minutes of the recorded attempt. A receipt already assigned to another delivery on that account cannot be reused.
+The queue rechecks the current host grant, workspace connection and original subject before a provider lookup. When access is missing or the account has changed, the job stays on hold without a request. The endpoint makes a read-only request to the configured provider. It takes no arbitrary URL. Each check compares the returned identity and creation time within two minutes of the recorded attempt. A receipt already assigned to another delivery on that account cannot be reused.
 
 | Provider | Candidate and checks |
 | --- | --- |

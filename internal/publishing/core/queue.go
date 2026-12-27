@@ -41,14 +41,23 @@ var (
 	validID     = regexp.MustCompile("^[A-Za-z0-9_-]{1,80}$")
 )
 
+// ImageFrame is an internal, already rendered page. HTTP clients cannot
+// attach an image sequence or submit its proof through the single-image route.
+type ImageFrame struct {
+	Kind, Alt string
+	Data      []byte
+}
+
 // Snapshot is immutable once scheduled. An edit requires cancelling the old
 // delivery and explicitly approving a replacement with a new ID.
 type Snapshot struct {
-	Styles    []CaptionRun `json:"-"`
-	Following []Occurrence `json:"-"`
-	ProfileID string       `json:"-"`
-	Target    *Target      `json:"-"`
-	SeriesID  string       `json:"-"`
+	Images        []ImageFrame `json:"-"`
+	ImageSetProof string       `json:"-"`
+	Styles        []CaptionRun `json:"-"`
+	Following     []Occurrence `json:"-"`
+	ProfileID     string       `json:"-"`
+	Target        *Target      `json:"-"`
+	SeriesID      string       `json:"-"`
 
 	GrantExpiry          time.Time       `json:"-"`
 	Subject              string          `json:"-"`
@@ -139,6 +148,7 @@ type Attempt struct {
 	Author, Media string
 }
 type Review struct {
+	ID, Subject                    string
 	Channel, Account, Caption, Alt string
 	Attempt
 }
@@ -199,6 +209,13 @@ func imageData(raw string) (string, []byte, error) {
 }
 
 func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
+	if len(s.Images) > 0 || s.ImageSetProof != "" {
+		// Each set needs its own reviewed delivery, including its exact date.
+		if !s.Auto || s.Channel != "linkedin" || s.Review == nil || len(s.Following) != 0 ||
+			!validProof.MatchString(s.ImageSetProof) || len(s.Images) == 0 {
+			return Delivery{}, ErrApproval
+		}
+	}
 	if s.Review != nil && !s.Review.valid(s.Auto) {
 		return Delivery{}, ErrApproval
 	}
@@ -366,6 +383,12 @@ func (q Queue) Reconcile(ctx context.Context, id, account, receipt string, revie
 	verifier, ok := p.(Verifier)
 	if !ok || r.Account != account || p.Account() != account {
 		return Outcome{}, ErrReview
+	}
+	// A receipt lookup is a provider request. A previously saved attempt
+	// cannot authorise contact after disconnection or an account change.
+	grant, current := q.grant(r.Channel, r.Account, q.Now().UTC())
+	if !current || grant.Subject != r.Subject {
+		return Outcome{}, ErrGrant
 	}
 	lookup, cancel := context.WithTimeout(ctx, 25*time.Second)
 	out := verifier.Verify(lookup, r, receipt)

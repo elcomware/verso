@@ -325,6 +325,7 @@ func (s store) Claim(ctx context.Context, channel string, now time.Time) (core.S
 			return v, err
 		}
 		v.Review = &a.ApprovalSource
+		v.ImageSetProof = a.ImageSetProof
 		raw, err := json.Marshal([3]string{v.Caption, v.Alt, v.Image})
 		if err != nil {
 			return v, err

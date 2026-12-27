@@ -63,7 +63,7 @@ func TestLinkedInSetScheduled(t *testing.T) {
 	const receipt = "urn:li:share:45123"
 	const upload = "https://www.linkedin.com/dms-uploads/"
 	ids := []string{"urn:li:image:COVER", "urn:li:image:MAP", "urn:li:image:END"}
-	for _, scenario := range []string{"success", "missing receipt", "wrong owner", "duplicate image", "stuck processing", "lost permission", "approval withdrawn", "no read scope", "no transport", "no set review", "reordered", "changed alt", "changed revision", "mime limit", "byte limit", "invalid upload", "partial failure"} {
+	for _, scenario := range []string{"success", "missing receipt", "wrong owner", "duplicate image", "stuck processing", "lost permission", "approval withdrawn", "no read scope", "no transport", "no set review", "single worker", "missing frame", "reordered", "changed alt", "changed revision", "mime limit", "byte limit", "invalid upload", "partial failure"} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx := t.Context()
 			q, db, job, _ := reviewFixture(t, true)
@@ -78,8 +78,10 @@ func TestLinkedInSetScheduled(t *testing.T) {
 			q.Grants = func(string, string) core.Grant { return g }
 			frames := []linkedinFrame{linkedinFrameFixture(t, "png", job.Alt), linkedinFrameFixture(t, "jpeg", "Map"), linkedinFrameFixture(t, "png", "Closing time")}
 			proof := linkedinSetProof(linkedinClaim(job), job.Caption, job.Alt, frames)
-			active := scenario != "no set review"
-			p := &linkedinSet{queue: &q, author: author, frames: frames, approved: func(v string) bool { return active && v == proof }}
+			if scenario != "no set review" {
+				job.Images, job.ImageSetProof = frames, proof
+			}
+			p := &linkedinSet{queue: &q, author: author, assets: store{db}}
 			q.Providers = map[string]core.Publisher{job.Channel: p}
 			var calls, registrations, puts, polls, posts, checks int
 			var mismatch string
@@ -131,7 +133,9 @@ func TestLinkedInSetScheduled(t *testing.T) {
 						g.Approved = false
 					}
 					if scenario == "approval withdrawn" && puts == 3 {
-						active = false
+						if _, err := db.Exec("UPDATE delivery_approvals SET invalidated=1 WHERE delivery=?", job.ID); err != nil {
+							t.Fatal(err)
+						}
 					}
 					body(map[string]string{"id": ids[puts-1], "owner": owner, "status": status})
 				case r.Method == "POST" && r.URL.String() == linkedinAPI+"posts":
@@ -197,9 +201,33 @@ func TestLinkedInSetScheduled(t *testing.T) {
 				t.Fatal(err)
 			}
 			proposal := reviewedItem(t, q, core.Awaiting).Approval
+			if proposal.ImageSetProof != job.ImageSetProof {
+				t.Fatal("approval excluded frame proof")
+			}
 			if _, err := q.Approve(ctx, job.ID, proposal.Fingerprint, "Ada", true); err != nil {
 				t.Fatal(err)
 			}
+			var path string
+			if err := db.QueryRow("SELECT file FROM pragma_database_list WHERE name='main'").Scan(&path); err != nil || path == "" {
+				t.Fatal(err)
+			}
+			restart := func() {
+				t.Helper()
+				if err := db.Close(); err != nil {
+					t.Fatal(err)
+				}
+				db = database(t, path)
+				q.Store = store{db}
+				p = &linkedinSet{queue: &q, author: author, assets: store{db}, fixture: p.fixture}
+				q.Providers[job.Channel] = p
+			}
+			mutate := func(query string) {
+				t.Helper()
+				if _, err := db.Exec(query); err != nil {
+					t.Fatal(err)
+				}
+			}
+			restart()
 			dispatch := func() {
 				t.Helper()
 				if err := q.Dispatch(ctx, job.Channel); err != nil {
@@ -216,29 +244,41 @@ func TestLinkedInSetScheduled(t *testing.T) {
 				g.MediaTypes = []string{"image/png"}
 			case "byte limit":
 				g.MaxBytes = len(frames[0].Data)
+			case "single worker":
+				q.Providers[job.Channel] = linkedin{author: author, client: &http.Client{Transport: transport}}
+			case "missing frame":
+				mutate("DELETE FROM linkedin_trial_images WHERE slot=1")
 			case "reordered":
-				frames[1], frames[2] = frames[2], frames[1]
+				mutate("UPDATE linkedin_trial_images SET slot=9 WHERE slot=1; UPDATE linkedin_trial_images SET slot=1 WHERE slot=2; UPDATE linkedin_trial_images SET slot=2 WHERE slot=9")
 			case "changed alt":
-				frames[1].Alt += "!"
+				mutate("UPDATE linkedin_trial_images SET alt='Changed' WHERE slot=1")
 			case "changed revision":
-				job.Review.Revision++
-				proof = linkedinSetProof(linkedinClaim(job), job.Caption, job.Alt, frames)
+				mutate("UPDATE projects SET revision=8 WHERE id='source'")
 			}
 			now = job.ScheduledAt
 			dispatch()
 			dispatch()
 			switch scenario {
+			case "changed revision":
+				reviewedItem(t, q, core.Held)
+				if calls != 0 {
+					t.Fatal("changed project contacted provider")
+				}
 			case "success":
+				restart()
+				dispatch()
 				if row := reviewedItem(t, q, core.Published); row.Receipt != receipt || posts != 1 {
 					t.Fatal(row, posts)
 				}
 			case "missing receipt":
 				reviewedItem(t, q, core.Unknown)
-				frames[1].Alt = "Changed"
+				restart()
+				dispatch()
+				mutate("UPDATE linkedin_trial_images SET alt='Changed' WHERE slot=1")
 				if out, err := q.Reconcile(ctx, job.ID, author, receipt, true); err != nil || out.Status != core.Unknown || checks != 0 {
 					t.Fatal("unreviewed evidence", out, err)
 				}
-				frames[1].Alt = "Map"
+				mutate("UPDATE linkedin_trial_images SET alt='Map' WHERE slot=1")
 				for _, mismatch = range []string{"order", "missing", "extra", "alt", "author", "caption", "edited", "time", ""} {
 					out, err := q.Reconcile(ctx, job.ID, author, receipt, true)
 					if err != nil || (out.Status == core.Published) != (mismatch == "") {
@@ -275,4 +315,62 @@ func TestLinkedInSetScheduled(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLinkedInSetApprovalIsAtomic(t *testing.T) {
+	ctx := t.Context()
+	q, db, job, _ := reviewFixture(t, true)
+	job.Channel, job.Account = "linkedin", "urn:li:organization:421"
+	job.ScheduledAt = q.Now().Add(time.Hour)
+	job.Images = []linkedinFrame{linkedinFrameFixture(t, "png", job.Alt), linkedinFrameFixture(t, "jpeg", "Courtyard")}
+	job.ImageSetProof = linkedinSetProof(linkedinClaim(job), job.Caption, job.Alt, job.Images)
+	q.Providers = map[string]core.Publisher{job.Channel: &linkedinSet{author: job.Account, assets: store{db}, queue: &q}}
+	reject := func(v core.Snapshot) {
+		t.Helper()
+		if _, err := q.Schedule(ctx, v); err != core.ErrApproval {
+			t.Fatalf("unreviewed job: %v", err)
+		}
+		rows, err := q.Store.List(ctx)
+		if err != nil || len(rows) != 0 {
+			t.Fatalf("partially saved job: %v %v", rows, err)
+		}
+	}
+	v := job
+	v.Review = nil
+	reject(v)
+	v = job
+	v.ImageSetProof = ""
+	reject(v)
+	v = job
+	v.Images = nil
+	reject(v)
+	v = job
+	v.Image = photo(t, "jpeg")
+	reject(v)
+	v = job
+	v.Images = slices.Clone(job.Images)
+	v.Images[1].Alt = "Another place"
+	reject(v)
+	v = job
+	v.ScheduledAt = v.ScheduledAt.Add(time.Hour)
+	reject(v)
+	// Removing the image-set proof cannot convert the approved job to a single-image post.
+	if _, err := q.Schedule(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	withSet := reviewedItem(t, q, core.Awaiting).Approval
+	if _, err := db.Exec("UPDATE delivery_approvals SET body=json_remove(body,'$.imageSetProof') WHERE delivery=?", job.ID); err != nil {
+		t.Fatal(err)
+	}
+	cover := reviewedItem(t, q, core.Awaiting).Approval
+	if cover.ImageSetProof != "" || cover.Fingerprint != withSet.Fingerprint {
+		t.Fatal("bad test setup")
+	}
+	if _, err := q.Approve(ctx, job.ID, cover.Fingerprint, "Lou", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.Store.Claim(ctx, job.Channel, job.ScheduledAt); err != core.ErrMissing {
+		t.Fatal("removed proof did not block claim", err)
+	}
+	reviewedItem(t, q, core.Held)
 }

@@ -127,7 +127,9 @@ func (p linkedin) ready(ctx context.Context, urn string) (providerStatus, bool) 
 }
 
 func (p linkedin) Publish(ctx context.Context, s core.Snapshot, kind string, data []byte) core.Outcome {
-	if !s.Auto || s.Channel != "linkedin" || s.Account != p.author {
+	// A different worker configuration after a restart must never reduce
+	// an approved sequence to a single-image delivery.
+	if !s.Auto || s.Channel != "linkedin" || s.Account != p.author || s.ImageSetProof != "" || len(s.Images) != 0 {
 		return failure("Account check", providerStatus{}, false)
 	}
 	if utf8.RuneCountInString(s.Alt) > 4086 {

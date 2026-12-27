@@ -2,6 +2,7 @@ package publishing
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -153,8 +154,13 @@ func exerciseScheduledRoute(t *testing.T, route teamRoute, missing bool) {
 		if _, err := q.Reconcile(ctx, job.ID, job.Account, route.receipt, false); !errors.Is(err, core.ErrReview) {
 			t.Fatal("missing visual review accepted", err)
 		}
+		grant.Approved = false
+		if _, err := q.Reconcile(ctx, job.ID, job.Account, route.receipt, true); !errors.Is(err, core.ErrGrant) {
+			t.Fatal("lookup after revocation", err)
+		}
+		grant.Approved = true
 		if wire.reads != 0 {
-			t.Fatal("lookup without consent")
+			t.Fatal("lookup without consent or current access")
 		}
 		for _, fault := range []string{"author", "media", "receipt", "time"} {
 			wire.fault = fault
@@ -296,4 +302,84 @@ func (w *scheduledWire) facebook(t *testing.T, r *http.Request) *http.Response {
 	}
 	t.Fatal("unexpected Page request", r.Method, r.URL)
 	return nil
+}
+
+// The Page identity read and the write are separate operations. Permissions
+// can change between them. Neither another destination nor a second poll can turn
+// such a refusal into a retry or a successful post.
+func TestFacebookScheduledRefusal(t *testing.T) {
+	for _, tc := range []struct {
+		change string
+		want   string
+	}{
+		{"page", "Facebook Page verification failed"},
+		{"profile", "Facebook Page verification failed"},
+		{"role", core.ErrGrant.Error()},
+		{"scope", core.ErrGrant.Error()},
+		{"expiry", core.ErrGrant.Error()},
+		{"grant", core.ErrGrant.Error()},
+		{"media", core.ErrMedia.Error()},
+		{"plan", core.ErrAccess.Error()},
+	} {
+		t.Run(tc.change, func(t *testing.T) {
+			q, db, job, _ := reviewFixture(t, true)
+			ctx := t.Context()
+			now := q.Now()
+			q.Now = func() time.Time { return now }
+			job.Channel, job.Account = "facebook", "Page 420"
+			job.ScheduledAt = now.Add(time.Hour)
+			g := fixtureGrant(job.Channel, job.Account)
+			q.Grants = func(string, string) core.Grant { return g }
+			plan := true
+			q.CanAutomate = func(context.Context) bool { return plan }
+			reads := 0
+			wire := graphTransport(func(r *http.Request) (*http.Response, error) {
+				if r.Method != "GET" || r.URL.Path != "/me" || r.URL.Query().Get("fields") != "id,category" {
+					t.Fatalf("unexpected request after %s change: %s %s", tc.change, r.Method, r.URL.Path)
+				}
+				reads++
+				switch tc.change {
+				case "page":
+					return fixtureResponse(200, `{"id":"421","category":"Studio"}`, ""), nil
+				case "profile":
+					return fixtureResponse(200, `{"id":"420"}`, ""), nil
+				case "role":
+					g.Role = "viewer"
+				case "scope":
+					g.Permissions = []string{"pages_read_engagement", "pages_show_list"}
+				case "expiry":
+					g.ExpiresAt = now
+				case "grant":
+					g.Approved = false
+				case "media":
+					g.MediaTypes = []string{"image/jpeg"}
+				case "plan":
+					plan = false
+				}
+				return fixtureResponse(200, `{"id":"420","category":"Studio"}`, ""), nil
+			})
+			q.Providers = map[string]core.Publisher{job.Channel: facebookPage{endpoint{"https://local.test", job.Account, "fixture", &http.Client{Transport: wire}}, "420"}}
+			if _, err := q.Schedule(ctx, job); err != nil {
+				t.Fatal(err)
+			}
+			approval := reviewedItem(t, q, core.Awaiting).Approval
+			if _, err := q.Approve(ctx, job.ID, approval.Fingerprint, "Lou", true); err != nil {
+				t.Fatal(err)
+			}
+			now = job.ScheduledAt
+			for _, channel := range []string{"instagram", "facebook", "facebook"} {
+				if err := q.Dispatch(ctx, channel); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var attempts int
+			if err := db.QueryRow("SELECT count(*) FROM delivery_attempts WHERE id=?", job.ID).Scan(&attempts); err != nil {
+				t.Fatal(err)
+			}
+			got := reviewedItem(t, q, core.Failed)
+			if reads != 1 || attempts != 0 || got.Receipt != "" || got.VerifiedAt != nil || !strings.HasPrefix(got.Error, tc.want) {
+				t.Fatalf("reads=%d attempts=%d delivery=%+v", reads, attempts, got)
+			}
+		})
+	}
 }

@@ -68,12 +68,13 @@ func (s store) CheckClaim(ctx context.Context, v core.Snapshot, now time.Time) e
         AND consent_at IS NOT NULL AND consent_at<=? AND replaced_by IS NULL AND revision=? AND COALESCE(subject,'')=?
         AND ((audience IS NULL AND ?=0) OR (audience='public' AND ?=1 AND EXISTS (
             SELECT 1 FROM delivery_approvals a WHERE a.delivery=deliveries.id
-            AND a.approved_at IS NOT NULL AND a.invalidated IS NULL)))
+            AND a.approved_at IS NOT NULL AND a.invalidated IS NULL
+            AND COALESCE(json_extract(a.body,'$.imageSetProof'),'')=?)))
         AND NOT EXISTS (SELECT 1 FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND l.until_ms>?),
         EXISTS(SELECT 1 FROM delivery_attempts a WHERE a.id=deliveries.id)
         OR EXISTS(SELECT 1 FROM deliveries AS pending WHERE pending.id<>deliveries.id
             AND pending.status IN ('sending','unknown') AND `+sameCreative+`)
-        FROM deliveries WHERE id=?`, v.Account, v.Channel, v.ScheduledAt.UnixMilli(), now.UnixMilli(), revision[:], v.Subject, v.Review != nil, v.Approved, now.UnixMilli(), v.ID).Scan(&valid, &replay)
+        FROM deliveries WHERE id=?`, v.Account, v.Channel, v.ScheduledAt.UnixMilli(), now.UnixMilli(), revision[:], v.Subject, v.Review != nil, v.Approved, v.ImageSetProof, now.UnixMilli(), v.ID).Scan(&valid, &replay)
 	if err != nil {
 		return err
 	}

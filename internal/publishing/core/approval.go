@@ -34,6 +34,7 @@ func (a ApprovalSource) valid(auto bool) bool {
 
 // Approval describes the original frozen output, even after withdrawal.
 type Approval struct {
+	ImageSetProof string `json:"imageSetProof,omitempty"`
 	ApprovalSource
 	Target        *Target    `json:"target,omitempty"`
 	Channel       string     `json:"channel"`

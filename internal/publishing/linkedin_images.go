@@ -24,19 +24,13 @@ type linkedinImageFixture interface {
 	offlineLinkedInImages()
 }
 
-type linkedinFrame struct {
-	Kind, Alt string
-	Data      []byte
-}
+type linkedinFrame = core.ImageFrame
 
 type linkedinSet struct {
 	fixture linkedinImageFixture
 	queue   *core.Queue
 	author  string
-	frames  []linkedinFrame
-	// A separate review of every frame is mandatory. The saved queue approval
-	// only covers the project revision, caption and first image.
-	approved func(string) bool
+	assets  store
 }
 
 func (x linkedinSet) Account() string { return x.author }
@@ -120,10 +114,10 @@ func (x linkedinSet) granted() (core.Grant, bool) {
 
 func (x linkedinSet) Publish(ctx context.Context, s core.Snapshot, kind string, data []byte) core.Outcome {
 	if !s.Auto || s.Channel != "linkedin" || s.Account != x.author || s.Subject != x.author || !s.Approved || s.Review == nil || s.Review.Audience != "public" ||
-		s.RecordAttempt == nil || x.approved == nil || !utf8.ValidString(s.Caption) {
+		s.RecordAttempt == nil || s.ImageSetProof == "" || !utf8.ValidString(s.Caption) {
 		return core.Outcome{Status: core.Failed, Error: core.ErrApproval.Error()}
 	}
-	frames, pixels, err := freezeLinkedinFrames(x.frames)
+	frames, pixels, err := x.assets.linkedinFrames(ctx, s.ID, s.ImageSetProof)
 	if err != nil || frames[0].Kind != kind || frames[0].Alt != s.Alt || !bytes.Equal(frames[0].Data, data) {
 		return core.Outcome{Status: core.Failed, Error: core.ErrMedia.Error()}
 	}
@@ -131,7 +125,7 @@ func (x linkedinSet) Publish(ctx context.Context, s core.Snapshot, kind string, 
 	attempt.Proof = linkedinSetProof(attempt.Claim, s.Caption, s.Alt, frames)
 	allowed := func() bool {
 		g, ok := x.granted()
-		if !ok || !x.approved(attempt.Proof) || x.queue.Store == nil || ctx.Err() != nil {
+		if !ok || attempt.Proof != s.ImageSetProof || x.queue.Store == nil || ctx.Err() != nil {
 			return false
 		}
 		for i, f := range frames {
@@ -200,8 +194,12 @@ func (x linkedinSet) Verify(ctx context.Context, r core.Review, receipt string) 
 	var a linkedinSetAttempt
 	unknown := core.Outcome{Status: core.Unknown}
 	if _, ok := x.granted(); !ok || !postURN.MatchString(receipt) || r.Channel != "linkedin" || r.Author != x.author || r.Account != x.author ||
-		json.Unmarshal([]byte(r.Media), &a) != nil || x.approved == nil || !x.approved(a.Proof) || len(a.IDs) < 2 || len(a.IDs) > 20 || len(a.IDs) != len(x.frames) || x.frames[0].Alt != r.Alt ||
-		a.Proof != linkedinSetProof(a.Claim, r.Caption, r.Alt, x.frames) {
+		json.Unmarshal([]byte(r.Media), &a) != nil || len(a.IDs) < 2 || len(a.IDs) > 20 {
+		return unknown
+	}
+	frames, _, err := x.assets.linkedinFrames(ctx, r.ID, a.Proof)
+	if err != nil || len(a.IDs) != len(frames) || frames[0].Alt != r.Alt ||
+		a.Proof != linkedinSetProof(a.Claim, r.Caption, r.Alt, frames) {
 		return unknown
 	}
 	for i, id := range a.IDs {
@@ -228,7 +226,7 @@ func (x linkedinSet) Verify(ctx context.Context, r core.Review, receipt string) 
 	matched := post.ID == receipt && post.Author == x.author && post.LifecycleState == "PUBLISHED" && post.Visibility == "PUBLIC" && !post.LifecycleStateInfo.IsEditedByAuthor &&
 		withinAttempt(r.At, time.UnixMilli(post.CreatedAt)) && post.Commentary == commentary(r.Caption) && len(images) == len(a.IDs)
 	for i, ref := range images {
-		if !matched || ref.ID != a.IDs[i] || len(ref.TaggedEntities) > 0 || (ref.AltText != nil && *ref.AltText != x.frames[i].Alt) {
+		if !matched || ref.ID != a.IDs[i] || len(ref.TaggedEntities) > 0 || (ref.AltText != nil && *ref.AltText != frames[i].Alt) {
 			matched = false
 			break
 		}

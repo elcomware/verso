@@ -1,3 +1,5 @@
+import { GalleryBar } from './CreationModes'
+import { usePolicy } from '../Policy'
 import { useState, useEffect } from 'react'
 import { Plus, ListOrdered, GalleryHorizontalEnd } from 'lucide-react'
 import { blankPage, createProject, type Project } from '../model'
@@ -314,6 +316,7 @@ export function Create({
   go: Nav
   open: (p: Project) => void
 }) {
+  const {fr}=usePolicy()
   const [symbols, setSymbols] = useState([1, 2, 1, 0, 2])
   const [cat, C] = useState(0),
     [q, Q] = useState(''),
@@ -333,11 +336,8 @@ export function Create({
   }
   return (
     <>
-      <div className="sx diagram-search">
-        <span className="diagram-title">Diagram type</span>
-        <div className="spacer" />
-        <input value={q} onChange={(e) => Q(e.target.value)} aria-label="Search diagram types" placeholder="Search diagrams" />
-      </div>
+      <GalleryBar title={fr?'Modèles de diagrammes':'Diagram templates'}
+        search={{label:fr?'Rechercher un diagramme':'Search diagram types',term:q,set:Q}}/>
       <label className="create-category">
         Category
         <select value={cat} onChange={(e) => C(Number(e.target.value))}>

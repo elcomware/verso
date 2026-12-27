@@ -29,6 +29,7 @@ try {
   await btn('Unsave Coastal Forms').waitFor()
   console.log('Favourite retained after reload')
   await go('info')
+  await click('Build from text')
   await page.getByLabel('Heading', { exact: true }).fill('Admissions checklist')
   await click('Paste list')
   await page

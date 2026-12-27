@@ -1,3 +1,4 @@
+import { GalleryBar } from './CreationModes'
 import { features } from '../features/release'
 import {usePolicy} from '../Policy'
 import { type Plan } from '../features/plans/plans'
@@ -68,16 +69,20 @@ type Props = {
   previewPlan?: boolean
   plan: () => void
   media: (fn: (url: string) => void) => void
-  templates: () => void
+  templates?: () => void
+  initialKind?: Procedure
+  startingDraft?: string
+  back?:()=>void
   workspace?: string
   brand?: Brand | null
 }
-const names = { quick: 'Build from text', info: 'Choose a layout' }
+const names = { quick: 'Carousel', info: 'Infographic' }
 const options = { Steps: ListOrdered, Workflow: GitBranch, Data: ChartColumn, Compare: Columns2 }
 type Channel = Platform
 type Doc = 'Post' | Procedure
 type Draft = {
   title: string
+  coverDetail?: string
   rows: Entry[]
   collection: string
   custom: string
@@ -101,6 +106,24 @@ function example(k: Doc, collection: Collection = editorial): Draft {
     custom: '',
     style: 'sample',
     format: 'portrait',
+  }
+}
+// Imported writer copy is a temporary alternative to the saved guided drafts.
+// Preserve heading/body pairs and leave the original project untouched.
+function fromWriter(raw?: string): Partial<Record<Doc,Draft>> {
+  if (!raw?.trim()) return {}
+  const [cover, ...pages] = raw.trim().split(/\r?\n[ \t]*\r?\n+/).map(group =>
+    group.split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
+  ).filter(group=>group.length)
+  const [title, ...body] = cover
+  const rows = pages.length
+    ? pages.map(([label,...detail])=>({label,detail:detail.join(' ')}))
+    : body.length ? body.map(label=>({label,detail:''})) : [{label:'',detail:''}]
+  const coverDetail=pages.length ? body.join(' ') : ''
+  const steps=coverDetail ? [{label:coverDetail,detail:''},...rows] : rows
+  return {
+    Post:{...example('Post'),title,coverDetail,rows},
+    Steps:{...example('Steps'),title,rows:steps},
   }
 }
 function safeRead<T>(key: string | undefined, fallback: T, check: (v: T) => boolean) {
@@ -195,11 +218,14 @@ function Workspace({
   previewPlan,
   plan,
   templates,
+  initialKind,
+  startingDraft,
+  back,
 }: Props) {
   const rights=usePolicy()
   const info = mode === 'info',
     key = workspace ? 'social-studio-guided-v1-' + workspace : undefined
-  const [kind, type] = useState<Procedure>('Steps')
+  const [kind, type] = useState<Procedure>(initialKind??'Steps')
   const doc = info ? kind : 'Post'
   const [drafts, write] = useState(
     () =>
@@ -223,7 +249,10 @@ function Workspace({
   const [fontReady, setFontReady] = useState(false)
   const drag = useRef<number | null>(null)
   const dialogError = (e: unknown) => message(e instanceof Error ? e.message : 'Please try again.')
-  const draft = drafts[doc],
+  const [imported, changeImported] = useState(() => fromWriter(startingDraft))
+  const [useSaved, selectSaved] = useState(false)
+  const temporary = !useSaved && !!imported[doc]
+  const draft = temporary ? imported[doc]! : drafts[doc],
     { title, rows, format, custom, style } = draft
   const channels: Channel[] = draft.channels ?? (info ? ['Other'] : ['Instagram', 'LinkedIn'])
   const pack = catalog.find((p) => p.name === draft.collection) ?? editorial
@@ -239,13 +268,20 @@ function Workspace({
       kit,
       picture: custom,
       credit: draft.credit,
+      coverDetail: draft.coverDetail,
       kind: info ? kind : undefined,
     }),
     [draft, brand, info, kind, fontReady],
   )
   const project = useMemo(
-    () => ({ ...materialize(design, usesDeck), platform: channels[0] }),
-    [design, usesDeck, channels[0]],
+    () => ({
+      ...materialize(temporary ? {
+        ...design, title: title.slice(0,106), coverDetail: draft.coverDetail?.slice(0,220),
+        rows: rows.slice(0,limit(doc)).map(r=>({label:r.label.slice(0,160),detail:r.detail.slice(0,220)})),
+      } : design, usesDeck),
+      platform: channels[0],
+    }),
+    [design, usesDeck, channels[0], temporary],
   )
   const pick = Math.min(page, project.pages.length - 1)
   const size = formatInfo(format)
@@ -255,6 +291,11 @@ function Workspace({
     ? 'This style requires ' + (rights.matrix?rights.unlock(packRule(pack)):pack.plan) + '.'
     : !title.trim()
       ? 'Add a title.'
+      : rows.length > limit(doc) ? 'Keep up to ' + limit(doc) + ' entries for this layout.'
+      : title.length > 106 ? 'Shorten the title to 106 characters.'
+      : (draft.coverDetail?.length ?? 0) > 220 ? 'Shorten the cover detail to 220 characters.'
+      : rows.some(r=>r.label.length>160 || r.detail.length>220)
+        ? 'Shorten each heading to 160 characters and each detail to 220.'
       : rows.some((r) => !r.label.trim())
         ? 'Complete each ' + unit + '.'
         : info &&
@@ -267,14 +308,14 @@ function Workspace({
     fonts.then(() => setFontReady(true)).catch(() => {})
   }, [])
   useEffect(() => {
-    if (!key) return
+    if (!key || temporary) return
     try {
       localStorage.setItem(key + doc, JSON.stringify(draft))
       setRemember(true)
     } catch {
       setRemember(false)
     }
-  }, [key, doc, draft])
+  }, [key, doc, draft, temporary])
   useEffect(() => {
     edit(-1)
     select(0)
@@ -283,6 +324,11 @@ function Workspace({
     show(null)
   }, [doc, mode])
   function replace(k: Doc, next: Draft) {
+    if (temporary && imported[k]) {
+      changeImported(old=>({...old,[k]:next}))
+      message('')
+      return
+    }
     write((old) => ({ ...old, [k]: next }))
     if (key)
       try {
@@ -524,7 +570,17 @@ function Workspace({
   return (
     <section className="guided">
       <div className="sx g-title">
-        <h2>{names[mode]}</h2>
+        {!back && <div role="group" aria-label={rights.fr?'Format':'Design type'} className="sv-kind">
+            {(['quick','info'] as const).map(key=><button className="sb" key={key}
+              aria-pressed={key===mode} onClick={()=>onMode(key)}>
+              {key==='quick'?<GalleryHorizontalEnd/>:<ChartColumn/>}
+              {rights.fr?(key==='quick'?'Carrousel':'Infographie'):names[key]}
+            </button>)}
+          </div>}
+        {back && <button type="button" onClick={back} className="sb sv-back">
+          <ChevronLeft/> {rights.fr?'Modèles':'Templates'}
+        </button>}
+        {back&&<h2>{rights.fr?'À partir du texte':'Build from text'}</h2>}
         {gap}
         <button className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
           <Maximize2 /> Preview
@@ -576,6 +632,12 @@ function Workspace({
               onFocus={() => select(0)}
             />
           </label>
+          {draft.coverDetail !== undefined && (
+            <label className="g-label">Cover detail
+              <input value={draft.coverDetail} maxLength={220} onFocus={()=>select(0)}
+                onChange={event=>patch({coverDetail:event.target.value})}/>
+            </label>
+          )}
           <div className="g-lines">
             <div className="sx">
               {info ? (
@@ -775,7 +837,7 @@ function Workspace({
           <div className="sx g-bottom">
             <small role="status">
               {notice ||
-                (remember === true
+                (temporary ? 'From Write · opens as a new project' : remember === true
                   ? 'Draft saved on this device'
                   : remember === false
                     ? 'Storage full. Open in editor to save.'
@@ -894,11 +956,19 @@ function Workspace({
             {modal === 'drafts' && (
               <>
                 <small>One working draft per design type. Open in the editor to save a new project.</small>
+                {imported.Post && <button className="srow" onClick={()=>{
+                  selectSaved(false)
+                  onMode('quick')
+                  close()
+                }}>
+                  <b>From Write</b>{gap}{imported.Post.title}<ChevronRight/>
+                </button>}
                 {(Object.keys(drafts) as Doc[]).map((k) => (
                   <button
                     key={k}
                     className="srow"
                     onClick={() => {
+                      selectSaved(true)
                       type(k === 'Post' ? 'Steps' : k)
                       onMode(k === 'Post' ? 'quick' : 'info')
                       close()
@@ -910,9 +980,9 @@ function Workspace({
                     <ChevronRight />
                   </button>
                 ))}
-                <button className="sb" onClick={templates}>
+                {templates && <button className="sb" onClick={templates}>
                   Browse templates
-                </button>
+                </button>}
               </>
             )}
             {modal === 'channels' && (
@@ -1039,4 +1109,55 @@ function Workspace({
       )}
     </section>
   )
+}
+
+// The writer and the gallery share the same drafts, policy checks and page builder.
+type BuilderProps = Pick<Props,'currentPlan'|'workspace'|'plan'|'open'|'media'|'brand'|'previewPlan'|'templates'> & {
+  close:()=>void
+  initial?:'quick'|'info'
+  startingDraft?:string
+}
+export function BuildFromText({ close, initial='quick', ...props }:BuilderProps) {
+  const [mode,select]=useState<'quick'|'info'>(initial)
+  const {fr}=usePolicy()
+  return <Dialog title={fr?'À partir du texte':'Build from text'} close={close} width={1120}>
+    <div className="sv-builder">
+      <Guided {...props} mode={mode} onMode={next=>{if(next!=='packs')select(next)}}/>
+    </div>
+  </Dialog>
+}
+
+export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
+  const {fr}=usePolicy()
+  const [term,set]=useState('')
+  const cards=useMemo(() => (Object.keys(options) as Procedure[]).map(kind=>{
+    const {title,rows,format}=example(kind)
+    const project=materialize({kind,title,rows,format,picture:'',pack:editorial,kit:sampleBrand(editorial)},false)
+    const [name,detail] = ({
+      Steps: fr ? ['Étapes','Une séquence numérotée'] : ['Steps','Numbered sequence'],
+      Workflow: fr ? ['Processus','Une décision et deux résultats'] : ['Workflow','One decision, two outcomes'],
+      Data: fr ? ['Données','Graphique avec valeurs'] : ['Data','Chart with editable values'],
+      Compare: fr ? ['Comparaison','Deux options côte à côte'] : ['Compare','Side-by-side options'],
+    })[kind]
+    return {kind,name,detail,project}
+  }),[fr])
+  const matches=cards.filter(({name,detail})=>
+    (name+' '+detail).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
+  return <section className="sv-info">
+    <GalleryBar title={fr?'Modèles d’infographie':'Infographic templates'}
+      search={{label:fr?'Rechercher un modèle':'Search templates',term,set}}>
+      <button type="button" className="sb sv-build" onClick={()=>choose()}>
+        <ClipboardPaste size={17}/> {fr?'À partir du texte':'Build from text'}
+      </button>
+    </GalleryBar>
+    <div className="sv-layouts">
+      {matches.map(({kind,name,detail,project})=>
+        <button key={kind} type="button" aria-label={name} onClick={()=>choose(kind)}>
+          <div><Preview p={project.pages[0]} format={project.format} lang={fr?'fr':'en'} scale={.29}/></div>
+          <strong>{name}<ChevronRight size={16}/></strong>
+          <small>{detail}</small>
+        </button>)}
+    </div>
+    {!matches.length&&<p>{fr?'Aucun modèle trouvé.':'No matching templates.'}</p>}
+  </section>
 }

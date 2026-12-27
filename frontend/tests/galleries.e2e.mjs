@@ -75,7 +75,7 @@ try {
     }
   }
   await page.goto(base+'/#home')
-  await page.keyboard.press('Control+k')
+  await page.getByRole('button',{name:'Search studio Ctrl K'}).click()
   const search=page.locator('dialog input').first()
   await search.fill('Build from text')
   await search.press('Enter')

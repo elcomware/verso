@@ -333,6 +333,7 @@ export function canUse(pack: Collection, current: Plan, matrix?: import('../feat
 
 export type Design = {
   title: string
+  coverDetail?: string
   rows: Entry[]
   kit: Brand
   pack: Collection
@@ -665,7 +666,7 @@ function frenchExample({ pack, kind, title, rows }: Design) {
 
 export function materialize(input: Design, carousel: boolean): Project {
   const { title, format, rows } = input
-  const french = frenchExample(input)
+  const french = input.coverDetail ? undefined : frenchExample(input)
   const slides =
     input.kind === 'Workflow'
       ? rows.map((r, i) => ({
@@ -674,7 +675,7 @@ export function materialize(input: Design, carousel: boolean): Project {
         }))
       : rows
   const pages = carousel
-    ? [{ label: title, detail: '' }, ...slides].map((row, j) =>
+    ? [{ label: title, detail: input.coverDetail ?? '' }, ...slides].map((row, j) =>
         slide(input, j, row, french && (j ? french.rows[j - 1] : { label: french.title, detail: '' })),
       )
     : [graphic(input, french)]

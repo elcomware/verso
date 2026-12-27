@@ -16,6 +16,8 @@ import {
   LayoutTemplate,
   Film,
   ListOrdered,
+  PencilLine,
+  ClipboardPaste,
   Network,
   Package,
   Plus,
@@ -30,7 +32,7 @@ import {
 } from 'lucide-react'
 import type { Summary } from '../model'
 import type { View } from './types'
-import { gallery, stock } from './Art'
+import { gallery, cardPreview } from './Art'
 import { Dialog } from './UI'
 import './findTool.css'
 
@@ -40,6 +42,8 @@ type Props = {
   account: () => void
   image: (query?: string, source?: string) => void
   loadFile: () => void
+  build: () => void
+  write?: () => void
   diagram: (n: number) => void
   show: (id: string) => void
   projects: Summary[]
@@ -87,6 +91,8 @@ export default function FindTool({
   account,
   image,
   loadFile,
+  build,
+  write,
   diagram,
   show,
   projects,
@@ -133,8 +139,10 @@ export default function FindTool({
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
   tool('New design', Plus, 'create', 'create new templates starters post graphic')
-  tool('Quick create', ListOrdered, 'quick', 'carousel slides paste outline')
-  tool('Infographics', Network, 'info', 'steps workflows process charts data procedure')
+  if (write) tool('Write', PencilLine, write, 'draft text blank post raw content outline')
+  tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
+  tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
+  tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
   const { can } = usePolicy()
   if (features.articles && can('projects.read')) {
@@ -168,7 +176,7 @@ export default function FindTool({
       group: 'Templates',
       title,
       icon: LayoutTemplate,
-      thumb: stock[key],
+      thumb: cardPreview(key),
       aliases: topic + ' ' + (id === 'film' ? 'motion video editor' : ''),
       run: () => show(id),
     })

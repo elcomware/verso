@@ -36,6 +36,7 @@ try {
 
   for (const [view, name] of [['quick','Snapchat'], ['info','WhatsApp']]) {
     await page.goto(base+'/#'+view)
+    await button('Build from text').tap()
     await button('Add channel').tap()
     await dialog.getByRole('button',{name,exact:true}).tap()
     await dialog.getByRole('button',{name:'Done',exact:true}).tap()
@@ -49,6 +50,7 @@ try {
     await active.waitFor()
     assert.match(await active.innerText(),new RegExp(name))
     await page.reload()
+    await button('Build from text').tap()
     await active.waitFor()
     assert.match(await active.innerText(),new RegExp(name))
     await button('Open in editor').tap()
@@ -66,6 +68,7 @@ try {
     await page.goto(base+'/#templates')
     await onScreen('.sh-details .sb.dark',width,height)
     await page.goto(base+'/#quick')
+    await button('Build from text').click()
     await onScreen('.g-bottom .sb.dark',width,height)
   }
   assert.deepEqual(errors,[])

@@ -41,7 +41,8 @@ import {
   Search,
   SkipBack,
   SkipForward,
-  Sparkles,
+  Component,
+  Spline,
   SwatchBook,
   Trash2,
   Type,
@@ -677,7 +678,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     ],
     ['Text', Type, () => open('Text')],
     ['Audio', AudioLines, () => open('Audio')],
-    ['Effects', Sparkles, () => open('Motion')],
+    ['Effects', Spline, () => open('Motion')],
     ['Split', Scissors, split],
     [
       'Brand',
@@ -826,7 +827,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             )}
             {dialog !== 'Project media' && <b>Media</b>}
             <span />
-            {features.ai && <Tool title={fr?'Générer':'Generate'} icon={Sparkles} active={bin==='Generate'} run={()=>{
+            {features.ai && <Tool title={fr?'Générer':'Generate'} icon={Component} active={bin==='Generate'} run={()=>{
               play(false)
               setGeneration('generate')
               switchBin('Generate')
@@ -971,13 +972,14 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
 
         <Grip side="inspector" fr={fr}/>
-        <div className="pm-options" key={tab}>
+        <div className="pm-options" key={tab} role="region" aria-label={fr?'Propriétés vidéo':'Video inspector'}>
+          <div className="sv-property-caption"><Film/>{fr?'Inspecteur vidéo':'Video inspector'}<span>{w} × {h} px</span></div>
           <div className="pe-row">
             {pic(pg) && <img src={pic(pg)} alt="" />}
             <div>
               <b>{describe(pg, i)}</b>
               <small>
-                {m.source ? 'Video' : 'Scene'} · {pg.duration.toFixed(1)} s
+                {m.source ? (fr?'Vidéo':'Footage') : (fr?'Page animée':'Motion graphic')} · {pg.duration.toFixed(1)} s
               </small>
             </div>
             <span />

@@ -1,6 +1,6 @@
 import { features } from '../release'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Sparkles, Trash2, Workflow } from 'lucide-react'
+import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
 import { palettes, shapes, sounds, specification } from './localMaterials'
 import { ProviderBrief } from './ProviderBrief'
@@ -186,7 +186,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
           const Icon=icons[k]
           return <button key={k} disabled={!!busy} aria-pressed={kind===k} onClick={()=>chooseKind(k)}><Icon/>{names[k]}</button>
         })}
-      </div>:<button onClick={()=>change('generate')}><Sparkles/>{t('Generate','Générer')}</button>}
+      </div>:<button onClick={()=>change('generate')}><Component/>{t('Generate','Générer')}</button>}
       <div className="gen-tools">
         {mode!=='history'&&<button disabled={!!busy} onClick={()=>change('history')}><History/>{t('History','Historique')}</button>}
         <button disabled={!!busy} onClick={()=>change('providers')}><Workflow/>{t('AI providers','Fournisseurs IA')}</button>
@@ -235,7 +235,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
           </>}
           <div className="gen-line"><small>{t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
             {busy?<button className="gen-main" role="status" disabled>{busy}</button>:
-              <button className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Sparkles/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
+              <button className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
         </>:<div className="gen-help">{t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}

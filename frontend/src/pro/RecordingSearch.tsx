@@ -1,6 +1,6 @@
 import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, Clapperboard, Plus, Search, Sparkles } from 'lucide-react'
+import { AudioLines, Clapperboard, Plus, Search, Component } from 'lucide-react'
 import { studioFetch } from '../platform'
 import { id } from '../model'
 import { PreviewFile } from './PreviewFile'
@@ -105,7 +105,7 @@ export function RecordingSearch({kind,fr,initial,generate,insert}:Props){
     </form>
     <div className="gen-line">
       <small>{t('Wikimedia Commons receives your search terms. Each preview loads one original up to 16 MB.','Les mots recherchés sont envoyés à Wikimedia Commons. Chaque aperçu charge un fichier de 16 Mo maximum.')}</small>
-      {features.ai && <button disabled={busy} onClick={()=>generate(q)}><Sparkles/>{t('Generate instead','Générer')}</button>}
+      {features.ai && <button disabled={busy} onClick={()=>generate(q)}><Component/>{t('Generate instead','Générer')}</button>}
     </div>
     {busy&&<p role="status">{t('Loading…','Chargement…')}</p>}
     {error&&<div role="alert" className="gen-error">{error}</div>}

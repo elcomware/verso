@@ -15,6 +15,8 @@ import { CopyScope } from './CopyScope'
 import './postCopy.css'
 
 type Props = {
+  version?: string
+  onVersion?: (value:string) => void
   project: Project
   page: Page
   change: (patch: Partial<Page>) => void
@@ -33,10 +35,12 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   )
 }
 
-export function PostCopy({ project, page, change, edit, notify }: Props) {
+export function PostCopy({ project, page, change, edit, notify, version, onVersion }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
-  const [selected, select] = useState('')
+  const [local, setLocal] = useState('')
+  const selected = version ?? local
+  const select = onVersion ?? setLocal
   const input = useRef<HTMLTextAreaElement>(null)
   const channel = channelFor(selected)
   const copy = copyForSize(page, format, lang)
@@ -86,6 +90,7 @@ export function PostCopy({ project, page, change, edit, notify }: Props) {
         {fr ? 'Légende de publication' : 'Post caption'}
         <textarea
           ref={input}
+          placeholder={fr ? "Écrivez le texte de votre publication…" : "Write the text to accompany this post…"}
           aria-label="Post caption"
           rows={5}
           value={text}

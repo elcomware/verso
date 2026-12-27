@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlignLeft, AlignCenter, AlignRight, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
-  CopyPlus, CalendarClock, FileText, FilePlus2, Film, Highlighter, Images, Italic,
+  CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic,
   LetterText, ListTree, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
   Underline, X, LockKeyhole, Type, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand'
@@ -10,6 +10,14 @@ import { Inline, type RangePair } from '../Inline'
 import { content, inkAt, mark, revise, stack, update, letterCase, validTextRuns, type Layer, type Emphasis } from '../layers'
 import { blankPage, clonePage, formatInfo, id, type Project, type Page } from '../model'
 import { targetOf } from '../placement'
+import { channelFor, channels } from '../postCopy'
+import { ProviderMark } from '../pro/ProviderMark'
+import { SocialPost } from './SocialPost'
+import { PublishMovie } from './PublishMovie'
+import { prepareWatermark } from '../watermark'
+import { prepareMarks } from '../legacyMarks'
+import { paint } from '../render'
+import './publication.css'
 import { Preview } from '../Preview'
 import { usePolicy } from '../Policy'
 import { EditorHead, Popup } from '../pro/CanvasView'
@@ -265,13 +273,117 @@ function MobilePanels({fr,panel,show}:{fr:boolean;panel:string;show:(v:string)=>
   </div>
 }
 
+// Paint at display resolution, including export marks. Caption changes are not
+// image changes. Defer the work while typing to avoid decoding on each key.
+function PostArtwork({x,index}:{x:EditorProps;index:number}) {
+  const {p,currentPlan}=x
+  const [width,height]=formatInfo(p.format)
+  const canvas=useRef<HTMLCanvasElement>(null)
+  const [error,report]=useState('')
+  const page=pageForSize(p.pages[index],p.format)
+  useEffect(()=>{
+    const target=canvas.current!
+    let live=true
+    const task=setTimeout(async()=>{
+      const buffer=document.createElement('canvas')
+      try {
+        const [doc,mark]=await Promise.all([prepareMarks(p,index),prepareWatermark(currentPlan,p.id)])
+        if(!live)return
+        const crowded=await paint(buffer,doc.pages[index],doc.format,doc.locale,Math.min(1,960/Math.max(width,height)))
+        if(!live)return
+        mark(buffer)
+        if(target.width!==buffer.width)target.width=buffer.width
+        if(target.height!==buffer.height)target.height=buffer.height
+        target.getContext('2d')!.drawImage(buffer,0,0)
+        target.dataset.painted='true'
+        report(crowded?(p.locale==='fr'?'Vérifiez le texte avant l’export.':'Check text fit before export.'):'')
+      } catch {
+        if(live){ target.width=0;report(p.locale==='fr'?'Aperçu indisponible. Vérifiez les médias.':'Check the media to preview this page.') }
+      } finally { buffer.width=0 }
+    },target.dataset.painted?90:0)
+    return ()=>{live=false;clearTimeout(task)}
+  },[p.pages[index],p.locale,p.format,currentPlan,p.id,index])
+  useEffect(()=>{const mounted=canvas.current;return ()=>{if(mounted)mounted.width=0}},[])
+  return <div className="sv-proof" style={{aspectRatio:width+'/'+height}}>
+    <canvas ref={canvas} role="img" aria-label={page[p.locale].alt||page[p.locale].title||p.name} style={{aspectRatio:width+'/'+height}}/>
+    {error&&<span className="svp-error" role="alert">{error}</span>}
+  </div>
+}
+
+// A typed post caption does not change a frame of the film. Keep the
+// playback object stable through those edits, including language overrides.
+function sameMovie(a:Project,b:Project) {
+  if(a.id!==b.id||a.format!==b.format||a.locale!==b.locale||
+    a.captions!==b.captions||a.captionsFr!==b.captionsFr||a.pages.length!==b.pages.length)return false
+  return a.pages.every((first,index)=>{
+    const second=b.pages[index]
+    if(first===second)return true
+    for(const key of new Set([...Object.keys(first),...Object.keys(second)] as (keyof Page)[])){
+      if(['en','fr','channelCaptions','copyOverrides'].includes(key))continue
+      if(first[key]!==second[key])return false
+    }
+    const left=pageForSize(first,a.format),right=pageForSize(second,b.format)
+    return (['label','title','body','footer'] as const).every(key=>
+      left[a.locale][key]===right[b.locale][key] &&
+      first.copyOverrides?.[a.format]?.[a.locale]?.[key]?.runs===second.copyOverrides?.[b.format]?.[b.locale]?.[key]?.runs)
+  })
+}
+
 export function Publication({x}:{x:EditorProps}) {
   const {p,i,page,fr,t,move,patch,master}=usePage(x)
   const [panel,show]=useState('')
   const [preview,review]=useState(false)
   const [w,h]=formatInfo(p.format)
-  const {caption,alt}=page[p.locale]
-  const jump=(n:number)=>{x.select(n);show('')}
+  const [network,choose]=useState<string>(channelFor(targetOf(p))?.id??'linkedin')
+  const [specific,customise]=useState(false)
+  const film=useRef(p)
+  if(!sameMovie(film.current,p))film.current=p
+  const [fit,fitPost]=useState(true)
+  const holder=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const box=holder.current,stage=box?.closest<HTMLElement>('.sv-papers')
+    const content=box?.querySelector<HTMLElement>('.sv-social')
+    if(!box||!content||!stage||!fit)return
+    const resize=()=>{
+      const available=stage.clientHeight-154
+      const scale=stage.clientWidth<420||window.innerWidth<1101||content.dataset.vertical==='true'?1:
+        Math.min(1,Math.max(.66,Math.floor(available/Math.max(content.offsetHeight,1)*100)/100))
+      box.style.setProperty('--fit-post',String(scale))
+    }
+    const watch=new ResizeObserver(resize)
+    watch.observe(stage)
+    watch.observe(content)
+    resize()
+    return ()=>{watch.disconnect();box.style.removeProperty('--fit-post')}
+  },[preview,fit,network])
+  const [compact,device]=useState(false)
+  const [mode,modeChange]=useState(features.video&&p.videoProject?'movie':'page')
+  const [slide,turn]=useState(0)
+  const channel=channelFor(network)!
+  const variant=master.channelCaptions?.[p.locale]?.[channel.id]
+  const version=specific||variant!==undefined?network:''
+  const caption=variant??page[p.locale].caption
+  const {alt,title}=page[p.locale]
+  const manual=network==='snapchat'||mode!=='page'
+  const openPlanner=()=>x.scheduleFor?x.scheduleFor(network):x.schedule()
+  function selectNetwork(id:string) {
+    choose(id)
+    customise(true)
+  }
+  const author=x.organisationName||page.brand?.name
+  const jump=(n:number)=>{x.select(n);show('');turn(0)}
+  const sheet=mode==='album'?Math.min(p.pages.length-1,slide):i
+  const editCaption=()=>{show('inspector');requestAnimationFrame(()=>document.querySelector<HTMLElement>('.sv-publish textarea')?.focus())}
+  const post=()=> <SocialPost network={network} fr={fr} author={author} avatar={page.brand?.logo}
+    title={title||p.name} text={caption} compact={compact} portraitVideo={mode==='movie'&&h>w}
+    media={mode==='movie'?<PublishMovie p={film.current} plan={x.currentPlan}/>:<>
+      <PostArtwork key={p.pages[sheet].id} x={x} index={sheet}/>
+      {mode==='album'&&<div className="svp-paging">
+        <button type="button" aria-label={t('Previous slide','Diapositive précédente')} disabled={!sheet} onClick={()=>turn(sheet-1)}><ChevronLeft/></button>
+        <span aria-live="polite">{sheet+1} / {p.pages.length}</span>
+        <button type="button" aria-label={t('Next slide','Diapositive suivante')} disabled={sheet>=p.pages.length-1} onClick={()=>turn(sheet+1)}><ChevronRight/></button>
+      </div>}
+    </>}/>
   return <div className="pe-root sv-workspace sv-flow sv-publish">
     <EditorHead x={x} preview={()=>review(true)}/>
     <Ribbon fr={fr} name={t('Publishing tools','Outils de publication')}>
@@ -283,8 +395,8 @@ export function Publication({x}:{x:EditorProps}) {
         <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('ewstudio')}/>
       </Group>
       <Group label={t('Delivery','Diffusion')}>
-        <Command label={t('Caption','Légende')} icon={MessageSquareText} onClick={()=>{show('inspector');requestAnimationFrame(()=>document.querySelector<HTMLElement>('.sv-publish textarea')?.focus())}}/>
-        {x.queueAvailable&&<Command label={t('Schedule post','Planifier')} icon={CalendarClock} onClick={x.schedule}/>}
+        <Command label={t('Caption','Légende')} icon={MessageSquareText} onClick={editCaption}/>
+        {x.queueAvailable&&!manual&&<Command label={t('Schedule post','Planifier')} icon={CalendarClock} onClick={openPlanner}/>}
       </Group>
     </Ribbon>
     <MobilePanels fr={fr} panel={panel} show={show}/>
@@ -294,27 +406,58 @@ export function Publication({x}:{x:EditorProps}) {
         <section className="sv-steps">{[[t('Caption','Légende'),caption],[t('Image description','Description'),alt]].map(([name,text])=>
           <div key={name}>{text.trim()?<Check/>:<MessageSquareText/>}{name}<small>{text.trim()?t('Ready','Prêt'):t('Empty','Vide')}</small></div>)}
         </section>
+        <section className="svp-spec">
+          <strong>{t('Post preview','Aperçu de publication')}</strong>
+          <span>{w} × {h} px · {t('Page','Page')} {i+1}</span>
+          {manual ? t('Export and share this format manually.','Exportez et partagez ce format manuellement.') :
+            t('Planner attaches the current page as a JPEG. Choose the account and audience there.','Le planning joint la page active en JPEG. Choisissez le compte et le public dans le planning.')}
+        </section>
       </Structure>
       <div className="sv-papers">
         <article className="sv-delivery">
-          <div className="sv-paper-top"><span>{p.name}</span><span>{i+1} / {p.pages.length}</span></div>
-          <Artwork x={x}/>
-          {caption&&<p>{caption}</p>}
-          <small>{targetOf(p)} · {w} × {h} px</small>
+          <div className="svp-tools">
+            <label><ProviderMark id={network} decorative/>
+              <select aria-label={t('Preview network','Réseau à prévisualiser')} value={network} onChange={e=>selectNetwork(e.target.value)}>
+                {channels.map(c=><option key={c.id} value={c.id}>{c.name}{c.id==='whatsapp'?' Status':''}</option>)}
+              </select>
+            </label>
+            <select aria-label={t('Post format','Format de publication')} value={mode} onChange={e=>{modeChange(e.target.value);turn(0)}}>
+              <option value="page">{t('Single image','Image seule')}</option>
+              {p.pages.length>1&&<option value="album">{t('Carousel','Carrousel')}</option>}
+              {features.video&&<option value="movie">{t('Video','Vidéo')}</option>}
+            </select>
+            <div>
+              <button type="button" aria-pressed={!compact} aria-label={t('Desktop preview','Aperçu ordinateur')} onClick={()=>device(false)}><Monitor/></button>
+              <button type="button" aria-pressed={compact} aria-label={t('Phone preview','Aperçu téléphone')} onClick={()=>device(true)}><Smartphone/></button>
+              <button type="button" className="svp-fit" aria-pressed={fit} title={t('Fit post to window','Ajuster à la fenêtre')}
+                aria-label={t('Fit post to window','Ajuster à la fenêtre')} onClick={()=>fitPost(!fit)}><Scan/></button>
+            </div>
+            <button className="pe-btn outline svp-edit" onClick={editCaption}><MessageSquareText/>{t('Edit post text','Modifier le texte')}</button>
+          </div>
+          <div className="svp-context">{t('Local preview · Cropping and line breaks can vary in the app.','Aperçu local · Le recadrage et les lignes peuvent varier dans l’application.')}</div>
+          <div className="svp-fitbox" ref={holder}>{!preview && post()}</div>
           <div className="sv-call">
             <button className="pe-btn outline" onClick={x.exportDesign}><Package/>{t('Export options','Options d’export')}</button>
-            {x.queueAvailable&&<button className="pe-btn black" onClick={x.schedule}><CalendarClock/>{t('Publish or queue','Publier ou planifier')}</button>}
+            {manual?<button className="pe-btn black" onClick={()=>x.exportAs?.(mode==='album'?'zip':mode==='movie'?'mp4':'png')}>
+              <Package/>{mode==='movie'?'MP4':mode==='album'?'ZIP':'PNG'} · {t('Manual post','Publication manuelle')}</button>:
+              x.queueAvailable&&<button className="pe-btn black" onClick={openPlanner}><CalendarClock/>{t('Publish or queue','Publier ou planifier')}</button>}
           </div>
-          {x.queueAvailable&&<small>{t('Planner uses the current page as a JPEG. Export the complete carousel or video for manual publishing.','Le planning utilise la page actuelle en JPEG. Exportez le carrousel complet ou la vidéo pour la publication manuelle.')}</small>}
+          <small>{manual?t('Copy the caption and attach the exported media in the destination app.','Copiez la légende et joignez les fichiers dans l’application de destination.'):
+            t('Planner uses the current page as a JPEG. Export the complete carousel or video for manual publishing.','Le planning utilise la page actuelle en JPEG. Exportez le carrousel complet ou la vidéo pour la publication manuelle.')}</small>
         </article>
       </div>
       <Grip side="inspector" fr={fr}/>
       <aside className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
-        <h3>{t('Post details','Détails de publication')}</h3>
-        <section><PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify}/></section>
+        <h3><ProviderMark id={network} decorative/>{channel.name} · {t('Post details','Détails de publication')}</h3>
+        <section><PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
+          onVersion={val=>{
+            if(val)selectNetwork(val)
+            else if(variant!==undefined)x.notify(t('Restore the page caption to remove this network’s version.','Rétablissez la légende de page pour supprimer cette version.'))
+            else customise(false)
+          }}/></section>
       </aside>
     </div>
-    {preview&&<Popup title={t('Page preview','Aperçu de la page')} close={()=>review(false)}><Artwork x={x}/></Popup>}
+    {preview&&<Popup title={channel.name+' · '+t('Post preview','Aperçu de publication')} close={()=>review(false)}>{post()}</Popup>}
   </div>
 }

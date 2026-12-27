@@ -196,6 +196,7 @@ function EditorStudio({ access, can }: {
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
+  const [preferredNetwork, preferNetwork] = useState('')
   const [modal, show] = useState(''),
     [mode, kind] = useState('png'),
     [busy, loading] = useState(''),
@@ -904,7 +905,8 @@ function EditorStudio({ access, can }: {
       show('export')
     },
     dueCount,
-    schedule: () => { if (features.planner && can('jobs.write')) show('planner') },
+    schedule: () => { if (features.planner && can('jobs.write')) { preferNetwork(''); show('planner') } },
+    scheduleFor: network => { if (features.planner && can('jobs.write')) { preferNetwork(network); show('planner') } },
     windows,
     notify,
     media,
@@ -989,6 +991,9 @@ function EditorStudio({ access, can }: {
       {modal === 'plan' && <PlanDialog save={save} access={access} close={() => show('')} />}
       {features.planner && modal === 'planner' && can('jobs.write') && (
         <Planner
+          preferredNetwork={preferredNetwork || undefined}
+          previewAuthor={common.organisationName || pg.brand?.name}
+          previewAvatar={pg.brand?.logo}
           saveSource={async () => {
             await save()
             return { projectId: p.id, pageId: pg.id, revision: lastRevision() }

@@ -23,6 +23,12 @@ Choisissez **Modifier les filigranes** pour définir le logo, le nom et la posit
 
 Dans **Publier**, relisez la légende et la description avant l’export. Pour un visuel, le planning utilise la page actuelle en JPEG. Exportez une vidéo ou le carrousel complet pour une diffusion manuelle. Les articles programmés apparaissent avec les autres publications. Le rappel ne publie rien dans le CMS.
 
+Dans **Publier**, choisissez **LinkedIn** au-dessus du visuel et saisissez la **Légende de publication**. Passez à **Instagram** et rédigez une version courte. Le projet visuel conserve chaque variante pour la page et la langue actives. **Rétablir la légende de page** supprime la variante. Sur téléphone, choisissez **Modifier le texte**. Pour une vidéo, choisissez **Vidéo** dans le menu des formats et lancez la lecture. Les flèches du carrousel permettent de parcourir les images sans changer de légende.
+
+**Publier ou planifier** affiche le JPEG réel. Choisir un aperçu ne sélectionne aucun destinataire. Sélectionnez une destination et vérifiez le compte, le texte, le public, l’image et sa description. Les modifications dans le planning concernent cet envoi. Vérifiez le recadrage, les retours à la ligne et la visibilité dans l’application de destination. Pour Snapchat, utilisez l’export manuel.
+
+Pour les articles et les livres, ouvrez **Publier → Aperçu social**. Préparez une introduction par réseau et choisissez **Copier le texte** avant de fermer le document ou de l’envoyer en relecture. Ces textes sont temporaires et ne modifient ni le manuscrit ni l’extrait du CMS.
+
 ## Trouver un outil et restaurer une création
 
 Dans **New design**, choisissez Modèles, Carrousel, Infographie, Diagrammes, Vidéo, Articles ou Livres. Sur ordinateur, les commandes du canevas et de la vidéo se trouvent en haut. Utilisez **Ctrl + /** ou **⌘ + /** pour rechercher un outil. Vérifiez la destination, les dimensions et le zoom au-dessus du visuel. Sélectionnez un calque dans le plan à gauche pour voir ses propriétés à droite. Faites glisser un séparateur ou placez-y le curseur et utilisez les flèches. Un double-clic ou la touche Entrée rétablit la taille initiale. Sur téléphone, ouvrez un panneau à la fois.

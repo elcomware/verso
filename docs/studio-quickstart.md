@@ -23,6 +23,12 @@ In **Write**, draft the copy, format selected words and review multiple pages in
 
 In **Publish**, check the caption and image description before exporting. The visual planner takes the current page as a JPEG. Export a full carousel or video for manual delivery. Scheduled articles appear alongside the other posts. A reminder does not publish to the CMS.
 
+In **Publish**, choose **LinkedIn** above your artwork and type in **Post caption**. Switch to **Instagram** and try a shorter caption. Visual projects save each custom version for the current page and language. **Restore page caption** removes that version. On a phone, use **Edit post text**. For a video, choose **Video** in the post format menu and press Play. Use the carousel arrows to review other images without changing the caption.
+
+**Publish or queue** shows the actual JPEG. Choosing a preview never selects a recipient. Select a destination deliberately and check the account, text, audience, image and alternative text. Changes inside Planner apply to that delivery. These offline previews approximate the feed. Check the actual app for final cropping, line breaks and visibility. Snapchat has an export preview only.
+
+For articles and books, choose **Publish → Social preview**. Draft a separate introduction for each network. Use **Copy text** before closing or submitting. These introductions last for this editing session and leave the manuscript and CMS excerpt unchanged.
+
 ## Find tools and recover a design
 
 Open **New design** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the left outline to see its properties on the right. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.

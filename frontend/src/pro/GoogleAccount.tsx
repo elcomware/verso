@@ -9,12 +9,22 @@ import './googleAccount.css'
 
 type Connection = { enabled: boolean; linked: boolean; drive: boolean }
 type Mode = 'login' | 'link' | 'drive'
-type Props = { status: Status; fr: boolean; save: () => Promise<void>; welcome?: boolean; workspace?: string }
+type Props = {
+  status: Status
+  fr: boolean
+  save: () => Promise<void>
+  welcome?: boolean
+  onFlow?: (active: boolean) => void
+  workspace?: string
+}
 
-export function GoogleAccount({ status, fr, save, welcome, workspace }: Props) {
+export function GoogleAccount({ status, fr, save, welcome, workspace, onFlow }: Props) {
   const t = (en: string, f: string) => (fr ? f : en)
   const [info, set] = useState<Connection>()
   const [challenge, prompt] = useState<{ mode: Mode; url: string }>()
+  useEffect(() => {
+    onFlow?.(!!challenge)
+  }, [challenge, onFlow])
   const [code, enter] = useState('')
   const [error, warn] = useState('')
   const [busy, block] = useState(false)

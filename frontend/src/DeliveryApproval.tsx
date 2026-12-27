@@ -1,3 +1,4 @@
+import { StyledCaption } from './StyledCaption'
 import { useEffect, useRef, useState } from 'react'
 import { ReviewNotes, fetchThread, type CampaignPosition } from './pro/ReviewNotes'
 import { studioFetch } from './platform'
@@ -7,6 +8,7 @@ import './deliveryApproval.css'
 export type ApprovalSource = { projectId: string; pageId: string; revision: number }
 export type Audience = 'public' | 'limited'
 export type Approval = ApprovalSource & {
+  target?: import('./ConnectedAccounts').Target
   audience: Audience
   channel: string
   account?: string
@@ -18,7 +20,7 @@ export type Approval = ApprovalSource & {
   invalidatedAt?: string
 }
 type Props = {
-  item: { id: string; caption: string; alt: string; status: string; approval?: Approval }
+  item: { styles?:import('./socialSchedule').Piece[]; id: string; caption: string; alt: string; status: string; approval?: Approval }
   refresh?: () => void
   fr?: boolean
   position?: CampaignPosition
@@ -165,7 +167,7 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
       </strong>
       <small>
         {a.channel}
-        {a.account ? ' · ' + a.account : ''} ·{' '}
+        {a.account ? ' · ' + a.account : ''}{a.target && ' · '+a.target.name+' · '+a.target.handle} ·{' '}
         {a.auto ? t('Automatic posting', 'Publication automatique') : t('Manual handoff', 'Envoi manuel')} ·{' '}
         {a.fingerprint.slice(0, 12)}
       </small>
@@ -225,7 +227,7 @@ export function DeliveryApproval({ item, refresh, fr, position, onApproved }: Pr
       {pending && open && (
         <>
           {image && <img src={image} alt={item.alt || t('Saved output', 'Contenu enregistré')} />}
-          <p>{item.caption || t('No caption', 'Sans légende')}</p>
+          <p>{item.styles?.length ? <StyledCaption parts={item.styles}/> : item.caption || t('No caption', 'Sans légende')}</p>
           <p>
             {t('Alt text', 'Texte alternatif')} · {item.alt || t('None', 'Aucun')}
           </p>

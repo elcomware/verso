@@ -35,6 +35,7 @@ func (a ApprovalSource) valid(auto bool) bool {
 // Approval describes the original frozen output, even after withdrawal.
 type Approval struct {
 	ApprovalSource
+	Target        *Target    `json:"target,omitempty"`
 	Channel       string     `json:"channel"`
 	Account       string     `json:"account,omitempty"`
 	Auto          bool       `json:"auto"`

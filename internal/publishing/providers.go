@@ -34,11 +34,34 @@ var (
 	handle   = regexp.MustCompile("^[a-z0-9-]+([.][a-z0-9-]+)+$")
 )
 
-func configured() map[string]core.Publisher {
+func configured() map[string]core.Publisher { return configuredWith("STUDIO_") }
+
+// Optional profiles use distinct operator-provisioned environment namespaces.
+// Never mix partial values from different accounts or derive a key from a
+// request. Each account still needs its own time-limited approved host grant.
+func additional() map[string][]core.Publisher {
+	out := map[string][]core.Publisher{}
+	ids := strings.Split(os.Getenv("STUDIO_PUBLISH_PROFILE_IDS"), ",")
+	if len(ids) > 32 {
+		return nil
+	}
+	valid := regexp.MustCompile("^[A-Z][A-Z0-9_]{0,30}$")
+	for _, id := range ids {
+		if !valid.MatchString(id) {
+			continue
+		}
+		for net, p := range configuredWith("STUDIO_PROFILE_" + id + "_") {
+			out[net] = append(out[net], p)
+		}
+	}
+	return out
+}
+
+func configuredWith(prefix string) map[string]core.Publisher {
 	out := map[string]core.Publisher{}
 	// No redirect may forward a token, login request, or approved image.
 	client := &http.Client{Timeout: 25 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	env := func(key string) string { return strings.TrimSpace(os.Getenv("STUDIO_" + key)) }
+	env := func(key string) string { return strings.TrimSpace(os.Getenv(prefix + key)) }
 	u, err := url.Parse(env("MASTODON_URL"))
 	user := strings.TrimPrefix(env("MASTODON_USER"), "@")
 	token := env("MASTODON_TOKEN")

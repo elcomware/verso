@@ -1,3 +1,4 @@
+import { ConnectedAccounts } from '../ConnectedAccounts'
 import { OrganisationSwitcher } from './OrganisationSwitcher'
 import type { Status } from '../Billing'
 import { SharedReviews } from './SharedReviews'
@@ -41,6 +42,7 @@ import {
   PanelLeft,
   Plus,
   Search,
+  Link2,
   Settings2,
   SwatchBook,
   Trash2,
@@ -330,6 +332,9 @@ export function Workspace(x: WorkProps) {
         {navs.slice(3, 4).map(navItem)}
         <div className="slabel">Resources</div>
         {navs.slice(4, 8).map(navItem)}
+        {rights.can('jobs.read') && <button className="snav" onClick={() => {D(false); S('connections')}}>
+          <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
+        </button>}
         {!!favouriteProjects.length && (
           <>
             <div className="slabel">Favourites</div>
@@ -518,6 +523,7 @@ export function Workspace(x: WorkProps) {
           )}
           {view === 'settings' && (
             <Settings
+              connections={() => S('connections')}
               manage={manage}
               key={settingsTab.key}
               initialTab={settingsTab.name}
@@ -597,7 +603,8 @@ export function Workspace(x: WorkProps) {
           ))}
         </nav>
       )}
-      {dialog && (
+      {dialog === 'connections' && <ConnectedAccounts close={() => S('')} workspace={teamName} fr={rights.fr} />}
+      {dialog && dialog !== 'connections' && (
         <FindTool
           close={() => S('')}
           go={visit}
@@ -1173,6 +1180,7 @@ function Projects({
 }
 
 function Settings({
+  connections,
   x,
   manage,
   initialTab = 'Workspace',
@@ -1187,6 +1195,7 @@ function Settings({
   look,
 }: {
   x: WorkProps
+  connections: () => void
   manage: () => void
   initialTab?: string
   prefs: Preferences
@@ -1452,7 +1461,11 @@ function Settings({
       )}
       {tab === 'Publishing' && (
         <div className="ws-pane">
-          <h2>Social publishing</h2>
+          <h2>{fr ? 'Publication sur les réseaux' : 'Social publishing'}</h2>
+          {currentRights.can('jobs.read') && row(
+            fr ? 'Profils de cet espace' : 'Social profiles for this workspace',
+            <button className="sb" onClick={connections}>{fr ? 'Comptes associés' : 'Connected accounts'}</button>,
+          )}
           {currentRights.can('jobs.write') && row(
             'Connect channels and schedule the current design',
             <button className="sb" onClick={x.schedule}>

@@ -59,7 +59,7 @@ export function ReviewInbox({rows, now, lang}: {rows: Row[]; now: Date; lang: Lo
       </> : <div className="ri-requests">
         {!waiting.length && <p>{fr ? 'Aucune demande en attente.' : 'No outstanding requests.'}</p>}
         {waiting.map(r => <button key={r.id} onClick={() => select(r)}>
-          <span><b>{r.project}</b><small>{r.account || r.channel} · #{r.approval.revision}</small></span>
+          <span><b>{r.project}</b><small>{r.approval.target?.handle || r.account || r.channel} · #{r.approval.revision}</small></span>
           <time dateTime={r.scheduledAt}>
             {due(r) && <b>{fr ? 'À traiter' : 'Due'}</b>}
             {new Date(r.scheduledAt).toLocaleString(fr ? 'fr' : 'en-GB', {dateStyle:'medium', timeStyle:'short'})}

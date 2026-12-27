@@ -72,8 +72,8 @@ func initApprovals(tx *sql.Tx) error {
 // digested by the queue) as well as the requested destination and source.
 func approvalFor(v core.Snapshot, content [32]byte) (core.Approval, error) {
 	mime, _, _ := strings.Cut(strings.TrimPrefix(v.Image, "data:"), ";")
-	a := core.Approval{ApprovalSource: *v.Review, Channel: v.Channel, Account: v.Account, Auto: v.Auto, Output: mime}
-	data, err := json.Marshal([]any{v.ID, v.Project, v.Subject, v.ScheduledAt.UnixMilli(), content, a})
+	a := core.Approval{Target: v.Target, ApprovalSource: *v.Review, Channel: v.Channel, Account: v.Account, Auto: v.Auto, Output: mime}
+	data, err := json.Marshal([]any{v.ID, v.Project, v.Subject, v.ScheduledAt.UnixMilli(), content, a, v.Styles})
 	if err != nil {
 		return a, err
 	}

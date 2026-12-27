@@ -1,0 +1,297 @@
+dialog.social-accounts {
+  position: fixed;
+  inset: 0;
+  display: none;
+  width: min(880px, calc(100vw - 32px));
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 15px;
+  background: white;
+  color: #202326;
+  font:
+    14px/1.45 Inter,
+    system-ui,
+    sans-serif;
+  box-shadow: 0 18px 75px #14192838;
+  color-scheme: light;
+  overflow: hidden;
+  text-align: left;
+}
+dialog.social-accounts[open] {
+  display: block;
+}
+.social-accounts::backdrop {
+  background: #121b295c;
+}
+.social-accounts * {
+  box-sizing: border-box;
+}
+.social-accounts :is(p, small, header, fieldset, label, h2, h3, button, nav, form, input, select) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  letter-spacing: normal;
+  text-transform: none;
+  font: inherit;
+  color: inherit;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  background: none;
+  box-shadow: none;
+}
+.social-accounts .sc-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.social-accounts header,
+.social-accounts .sc-title,
+.social-accounts button,
+.social-accounts h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.social-accounts header {
+  padding: 18px 24px;
+  border-bottom: 1px solid #ddd;
+  flex-shrink: 0;
+}
+.social-accounts header > button,
+.social-accounts .sc-title > :last-child:not(h2, h3, div) {
+  margin-left: auto;
+}
+.social-accounts :is(button, summary) {
+  cursor: pointer;
+  font:
+    700 14px/1.35 Inter,
+    system-ui,
+    sans-serif;
+}
+.social-accounts button {
+  min-height: 40px;
+  border-radius: 8px;
+  justify-content: center;
+  padding: 8px 12px;
+}
+.social-accounts button:hover {
+  background: #eee;
+}
+.social-accounts button:disabled {
+  opacity: 0.5;
+}
+.social-accounts :focus-visible {
+  outline: 2px solid #976d28;
+  outline-offset: 2px;
+}
+.social-accounts h2 {
+  font:
+    700 23px/1.25 'DM Sans',
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.65px;
+}
+.social-accounts h3 {
+  font-weight: 700;
+  font-size: 16px;
+}
+.social-accounts .sc-body {
+  display: grid;
+  grid-template-columns: 275px minmax(0, 1fr);
+  min-height: 0;
+  overflow: auto;
+}
+.social-accounts nav {
+  background: #f7f7f5;
+  border-right: 1px solid #e4e4e2;
+  padding: 10px 14px 20px;
+}
+.social-accounts nav h3 {
+  font-size: 13px;
+  margin: 15px 12px 8px;
+  color: #585e66;
+}
+.social-accounts .sc-network {
+  justify-content: start;
+  width: 100%;
+  text-align: left;
+  min-height: 45px;
+  font-weight: 400;
+}
+.social-accounts .sc-network[aria-pressed='true'] {
+  background: #e2ece7;
+  color: #135d49;
+}
+.social-accounts .sc-network > b {
+  margin-right: auto;
+  font-weight: 500;
+}
+.social-accounts .sc-count {
+  color: #343e42;
+  background: white;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.social-accounts .sc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 25px;
+  overflow-wrap: anywhere;
+}
+.social-accounts p,
+.social-accounts small {
+  color: #58606b;
+  display: block;
+}
+.social-accounts small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.social-accounts :is(.sc-callout, .sc-lock, .sc-error) {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  background: #edf6f2;
+  color: #175f4e;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.social-accounts .sc-lock {
+  background: #faf2e8;
+  color: #82401b;
+}
+.social-accounts svg {
+  flex: none;
+}
+.social-accounts .sc-red,
+.social-accounts .sc-error {
+  color: #9d3525;
+  background: #fff2ef;
+}
+.social-accounts fieldset,
+.social-accounts .sc-profile,
+.social-accounts details {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border-radius: 9px;
+  border: 1px solid #dedfdf;
+}
+.social-accounts label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.social-accounts :is(input, select) {
+  display: block;
+  background: white;
+  font-weight: 400;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #cdd1d4;
+  border-radius: 7px;
+  padding: 8px 11px;
+  font-size: 15px;
+}
+.social-accounts button.sc-dark {
+  background: #212426;
+  color: white;
+}
+.social-accounts button.sc-dark:hover {
+  background: #38443e;
+}
+@media (max-width: 700px) {
+  dialog.social-accounts {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .social-accounts .sc-frame {
+    max-height: 100dvh;
+  }
+  .social-accounts header {
+    padding: 14px 16px;
+  }
+  .social-accounts .sc-body {
+    display: block;
+  }
+  .social-accounts nav {
+    padding: 10px;
+    display: flex;
+    gap: 6px;
+    overflow: auto;
+    border-bottom: 1px solid #ddd;
+  }
+  .social-accounts nav h3,
+  .social-accounts .sc-network > svg:last-child {
+    display: none;
+  }
+  .social-accounts .sc-network {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+    padding-inline: 8px;
+  }
+  .social-accounts .sc-info {
+    padding: 18px 15px;
+  }
+  .social-accounts .sc-title {
+    flex-wrap: wrap;
+  }
+  .social-accounts h2 {
+    font-size: 20px;
+  }
+}
+.social-accounts .particle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--sz);
+  height: var(--sz);
+  font: bold calc(0.68 * var(--sz))/1 Arial;
+  border-radius: 23%;
+  color: white;
+  text-transform: uppercase;
+  background: #243c46;
+}
+.social-accounts .particle.in {
+  background: #0867b1;
+  text-transform: none;
+}
+.social-accounts .particle.fb {
+  background: #1877f2;
+  text-transform: none;
+  border-radius: 50%;
+}
+.social-accounts .particle.ig {
+  background: linear-gradient(40deg, #fc8f2d, #dc2846, #872db5);
+}
+.social-accounts .particle.tt,
+.social-accounts .particle.x {
+  background: black;
+}
+.social-accounts .particle.bluesky {
+  background: #1866cb;
+}
+.social-accounts .particle.mastodon {
+  background: #5747c4;
+}
+.social-accounts .particle.youtube,
+.social-accounts .particle.pinterest {
+  background: #c6212d;
+}
+.social-accounts .particle.whatsapp {
+  background: #08844c;
+}

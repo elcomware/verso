@@ -46,6 +46,7 @@ func MountPolicy(mux *http.ServeMux, db *sql.DB, access func(context.Context) bo
 	}
 	if connected {
 		q.Providers = configured()
+		q.Additional = additional()
 		q.Grants = hostGrant
 	}
 	register(mux, q)
@@ -94,7 +95,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 			code = http.StatusTooManyRequests
 		case core.ErrConflict, core.ErrPending:
 			code = 409
-		case core.ErrApproval, core.ErrMedia, core.ErrReview, core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
+		case core.ErrTarget, core.ErrSeries, core.ErrApproval, core.ErrMedia, core.ErrReview, core.ErrConsent, core.ErrInvalid, core.ErrTime, core.ErrSize:
 		default:
 			code = 500
 			err = errors.New("could not access the delivery queue")
@@ -107,6 +108,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 
 func register(mux *http.ServeMux, q core.Queue) {
 	registerThreads(mux, q)
+	registerProfiles(mux, q)
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, q.Channels(), nil)
 	})
@@ -193,6 +195,9 @@ func register(mux *http.ServeMux, q core.Queue) {
 	mux.HandleFunc("POST /api/deliveries", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Review                                                                               *core.ApprovalSource
+			Following                                                                            []core.Occurrence
+			Styles                                                                               []core.CaptionRun
+			ProfileID                                                                            string
 			ID, Channel, Project, ScheduledAt, Caption, Alt, Image, Account, TimeZone, LocalTime string
 			Auto                                                                                 bool
 		}
@@ -200,7 +205,7 @@ func register(mux *http.ServeMux, q core.Queue) {
 			reply(w, nil, core.ErrInvalid)
 			return
 		}
-		v := core.Snapshot{Review: body.Review, ID: body.ID, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
+		v := core.Snapshot{Styles: body.Styles, Following: body.Following, ProfileID: body.ProfileID, Review: body.Review, ID: body.ID, TimeZone: body.TimeZone, LocalTime: body.LocalTime, Channel: body.Channel, Project: body.Project, Caption: body.Caption, Alt: body.Alt, Image: body.Image, Auto: body.Auto, Account: body.Account}
 		if body.ScheduledAt != "" {
 			t, err := time.Parse(time.RFC3339, body.ScheduledAt)
 			if err != nil || t.IsZero() {

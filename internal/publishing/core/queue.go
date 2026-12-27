@@ -44,6 +44,12 @@ var (
 // Snapshot is immutable once scheduled. An edit requires cancelling the old
 // delivery and explicitly approving a replacement with a new ID.
 type Snapshot struct {
+	Styles    []CaptionRun `json:"-"`
+	Following []Occurrence `json:"-"`
+	ProfileID string       `json:"-"`
+	Target    *Target      `json:"-"`
+	SeriesID  string       `json:"-"`
+
 	Subject              string          `json:"-"`
 	Review               *ApprovalSource `json:"review,omitempty"`
 	Approved             bool            `json:"-"`
@@ -59,6 +65,11 @@ type Snapshot struct {
 	Account              string
 }
 type Delivery struct {
+	Styles    []CaptionRun `json:"styles,omitempty"`
+	Target    *Target      `json:"target,omitempty"`
+	SeriesID  string       `json:"seriesId,omitempty"`
+	Following []Occurrence `json:"following,omitempty"`
+
 	ManualFallback bool       `json:"manualFallback,omitempty"`
 	Approval       *Approval  `json:"approval,omitempty"`
 	ID             string     `json:"id"`
@@ -81,13 +92,15 @@ type Delivery struct {
 	Account        string     `json:"account"`
 }
 type Channel struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Connected bool   `json:"connected"`
-	Account   string `json:"account"`
+	Accounts  []Connection `json:"accounts,omitempty"`
+	ID        string       `json:"id"`
+	Name      string       `json:"name"`
+	Connected bool         `json:"connected"`
+	Account   string       `json:"account"`
 }
 
 type Store interface {
+	Profile(context.Context, string, string) (*Target, error)
 	Threads
 	ForHandoff(context.Context, string, time.Time) (Snapshot, error)
 	CheckClaim(context.Context, Snapshot, time.Time) error
@@ -141,7 +154,8 @@ type Publisher interface {
 }
 
 type Queue struct {
-	Grants GrantSource
+	Additional map[string][]Publisher
+	Grants     GrantSource
 	// A zero allowance denies admission. The store enforces capacity atomically.
 	Allowance   func(context.Context, string, bool, bool) int
 	CanAutomate func(context.Context) bool
@@ -158,19 +172,6 @@ func destinations() []Channel {
 		{ID: "youtube", Name: "YouTube"}, {ID: "pinterest", Name: "Pinterest"},
 		{ID: "x", Name: "X"}, {ID: "threads", Name: "Threads"}, {ID: "whatsapp", Name: "WhatsApp Status"},
 	}
-}
-
-func (q Queue) Channels() []Channel {
-	channels := destinations()
-	for i, ch := range channels {
-		if p := q.Providers[ch.ID]; p != nil {
-			if _, ok := q.grant(ch.ID, p.Account(), q.Now().UTC()); ok {
-				channels[i].Account = p.Account()
-				channels[i].Connected = true
-			}
-		}
-	}
-	return channels
 }
 
 // Verify the decoded format and upper bounds. Send the exact approved bytes.
@@ -213,11 +214,25 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	if !known {
 		return Delivery{}, ErrInvalid
 	}
+	if !s.validStyles() {
+		return Delivery{}, ErrInvalid
+	}
+	s.Target = nil
+	if s.ProfileID != "" {
+		if s.Auto {
+			return Delivery{}, ErrConsent
+		}
+		target, err := q.Store.Profile(ctx, s.ProfileID, s.Channel)
+		if err != nil {
+			return Delivery{}, err
+		}
+		s.Target = target
+	}
 	if s.Auto {
 		if q.CanAutomate != nil && !q.CanAutomate(ctx) {
 			return Delivery{}, ErrAccess
 		}
-		p := q.Providers[s.Channel]
+		p := q.publisher(s.Channel, s.Account)
 		if p == nil || s.Account == "" || s.Account != p.Account() {
 			return Delivery{}, ErrConsent
 		}
@@ -261,12 +276,14 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	if s.Auto && s.Channel == "bluesky" && len(buf) > 2_000_000 {
 		return Delivery{}, ErrSize
 	}
+	var expires time.Time
 	if s.Auto {
 		grant, ok := q.grant(s.Channel, s.Account, now)
 		if !ok || !s.ScheduledAt.Before(grant.ExpiresAt) {
 			return Delivery{}, ErrGrant
 		}
 		s.Subject = grant.Subject
+		expires = grant.ExpiresAt
 		if !grant.fits(kind, buf, s.Alt) {
 			return Delivery{}, ErrMedia
 		}
@@ -275,6 +292,12 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	// wrapped and unwrapped exports share a revision.
 	if strings.ContainsAny(s.Image, "\r\n") {
 		s.Image = strings.NewReplacer("\r", "", "\n", "").Replace(s.Image)
+	}
+	if err = s.validateSeries(now, loc, expires); err != nil {
+		return Delivery{}, err
+	}
+	if len(s.Following) > 0 {
+		s.SeriesID = s.ID
 	}
 	if err = q.Store.Schedule(ctx, s, now); err != nil {
 		return Delivery{}, err
@@ -285,7 +308,7 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 	} else if !s.Auto && !s.ScheduledAt.After(now) {
 		status = Manual
 	}
-	return Delivery{ID: s.ID, Channel: s.Channel, Project: s.Project, ScheduledAt: s.ScheduledAt, TimeZone: s.TimeZone, LocalTime: s.LocalTime, Status: status, Caption: s.Caption, Alt: s.Alt, Auto: s.Auto, Account: s.Account}, nil
+	return Delivery{Styles: s.Styles, Target: s.Target, SeriesID: s.SeriesID, Following: s.Following, ID: s.ID, Channel: s.Channel, Project: s.Project, ScheduledAt: s.ScheduledAt, TimeZone: s.TimeZone, LocalTime: s.LocalTime, Status: status, Caption: s.Caption, Alt: s.Alt, Auto: s.Auto, Account: s.Account}, nil
 }
 
 // Replace queues a new approval for the same snapshot and destination. The
@@ -337,7 +360,7 @@ func (q Queue) Reconcile(ctx context.Context, id, account, receipt string, revie
 	if err != nil {
 		return Outcome{}, err
 	}
-	p := q.Providers[r.Channel]
+	p := q.publisher(r.Channel, r.Account)
 	verifier, ok := p.(Verifier)
 	if !ok || r.Account != account || p.Account() != account {
 		return Outcome{}, ErrReview

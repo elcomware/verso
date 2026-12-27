@@ -35,7 +35,8 @@ const sameCreative = `pending.channel=deliveries.channel
  AND (deliveries.auto=0 OR pending.account=deliveries.account)
  AND (pending.revision=deliveries.revision OR (
    (pending.revision IS NULL OR deliveries.revision IS NULL)
-   AND pending.caption=deliveries.caption AND pending.alt=deliveries.alt AND pending.image=deliveries.image))`
+   AND pending.caption=deliveries.caption AND pending.alt=deliveries.alt AND CASE WHEN pending.series_id IS NULL THEN pending.image
+   ELSE (SELECT m.image FROM series_media m WHERE m.id=pending.series_id) END=` + savedImage + `))`
 
 const pendingTwin = `EXISTS(SELECT 1 FROM deliveries AS pending
  WHERE pending.status IN ('sending','unknown') AND ` + sameCreative + `)`

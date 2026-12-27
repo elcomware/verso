@@ -15,7 +15,24 @@ import {
   Send,
   X,
 } from 'lucide-react'
-import { saveBlob, studioFetch } from './platform'
+import {
+  accountList,
+  ConnectedAccounts,
+  identityAvailable,
+  type SocialNetwork,
+  type Target,
+} from './ConnectedAccounts'
+import { CaptionTools, issue, RepeatControls } from './ScheduleTools'
+import { StyledCaption } from './StyledCaption'
+import {
+  formatted,
+  type Piece,
+  captionText,
+  expandSchedule,
+  initialRule,
+  wallInZone,
+} from './socialSchedule'
+import { saveBlob, studioFetch, organisationZone } from './platform'
 import { id as newId, type Locale } from './model'
 import { channelFor, type PostCaptions } from './postCopy'
 import { WritingCount } from './pro/PostCopy'
@@ -37,8 +54,11 @@ type PlannerProps = {
   image: () => Promise<string>
 }
 
-type Channel = { id: string; name: string; connected: boolean; account: string }
+type Channel = SocialNetwork & { network?: string; profileID?: string }
 type Delivery = {
+  styles?: Piece[]
+  target?: Target
+  seriesId?: string
   approval?: Approval
   alt: string
   id: string
@@ -147,20 +167,42 @@ export default function Planner({
   const [preview, setPreview] = useState<Preview>()
   const [previewError, setPreviewError] = useState('')
   const [channels, setChannels] = useState<Channel[]>([])
+  const [profiles, setProfiles] = useState<Target[]>([])
+  const [showAccounts, accounts] = useState(false)
+  const [seriesCancel, confirmSeries] = useState('')
   const [channelError, setChannelError] = useState('')
   const [queue, setQueue] = useState<Delivery[] | null>(null)
   const [queueError, setQueueError] = useState('')
   const [showQueue, setShowQueue] = useState(false)
   const [selection, setSelection] = useState<string[]>([])
   const [approvals, setApprovals] = useState<Record<string, string>>({})
-  const [needsApproval, askApproval] = useState(false)
+  const [namedReview, askApproval] = useState(false)
   const [audience, setAudience] = useState<Audience>('public')
   const fr = locale === 'fr'
   const [copy, setCopy] = useState(caption)
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  const [postingZone, setPostingZone] = useState(() => {
+    const configured = organisationZone()
+    if (configured) {
+      try {
+        wallInZone(new Date(), configured)
+        return configured
+      } catch {
+        /* This device may have an older time zone database. */
+      }
+    }
+    return zone
+  })
+  const [rule, setRule] = useState(initialRule)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [rich, setRich] = useState(false)
+  const plain = captionText(copy, rich)
   const [description, setDescription] = useState(alt)
   const [later, setLater] = useState(false)
+  const series = later && rule.frequency !== 'once'
+  const needsApproval = namedReview || series
   const [when, setWhen] = useState(() =>
-    localTime(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000)),
+    wallInZone(new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000), postingZone),
   )
   const [notice, setNotice] = useState<Message>()
   const [busy, setBusy] = useState(false)
@@ -184,9 +226,9 @@ export default function Planner({
   const loadChannels = useCallback(async () => {
     setChannelError('')
     try {
-      const all = await request<Channel[]>('/api/channels')
-      if (!all?.length) throw new Error('No destinations are available.')
+      const { channels: all, targets } = await accountList()
       setChannels(all)
+      setProfiles(targets)
     } catch (error) {
       setChannelError(describe(error))
     }
@@ -221,7 +263,28 @@ export default function Planner({
     }
   }, [loadQueue])
 
-  const selected = channels.filter((channel) => selection.includes(channel.id))
+  const destinations: Channel[] = channels.flatMap((net) => [
+    ...(net.accounts?.length && net.accounts.length > 1
+      ? net.accounts.map((c) => ({
+          ...net,
+          id: net.id + ':' + c.account,
+          network: net.id,
+          name: net.name + ' · ' + c.account,
+          account: c.account,
+        }))
+      : [net]),
+    ...profiles
+      .filter((p) => p.channel === net.id)
+      .map((p) => ({
+        id: p.id,
+        network: net.id,
+        profileID: p.id,
+        name: net.name + ' · ' + p.name + ' · ' + p.handle,
+        connected: false,
+        account: '',
+      })),
+  ])
+  const selected = destinations.filter((channel) => selection.includes(channel.id))
   const connected = selected.filter((channel) => channel.connected && channel.account)
   const permitsAuto = (id: string) =>
     allowAutomatic &&
@@ -230,12 +293,8 @@ export default function Planner({
     (channel) => permitsAuto(channel.id) && approvals[channel.id] === channel.account,
   )
   const manual = selected.length - automatic.length
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const due = queue?.filter((item) => item.status === 'manual') || []
-  const counts = [
-    automatic.length ? automatic.length + ' automatic' : '',
-    manual ? manual + ' manual' : '',
-  ]
+  const counts = [automatic.length ? automatic.length + ' automatic' : '', manual ? manual + ' manual' : '']
     .filter(Boolean)
     .join(' · ')
 
@@ -288,7 +347,7 @@ export default function Planner({
   }
 
   function savedCaption(id: string) {
-    const channel = channelFor(id)
+    const channel = channelFor(destinations.find((c) => c.id === id)?.network || id)
     return channel && channelCaptions?.[channel.id]
   }
 
@@ -298,9 +357,7 @@ export default function Planner({
     else if (saved !== undefined) updateVariant(channel.id, { copy: saved, when: '' })
     setNotice(undefined)
     setSelection((current) =>
-      current.includes(channel.id)
-        ? current.filter((key) => key !== channel.id)
-        : [...current, channel.id],
+      current.includes(channel.id) ? current.filter((key) => key !== channel.id) : [...current, channel.id],
     )
     setApprovals((current) => ({ ...current, [channel.id]: '' }))
   }
@@ -310,20 +367,24 @@ export default function Planner({
     const now = new Date()
     const submissions = selected.map((channel) => {
       const variant = variants[channel.id]
-      const wall = variant?.when || (later ? when : '')
-      const date = wall ? future(wall) : now
+      const wall = series ? when : variant?.when || (later ? when : '')
+      const schedule = wall
+        ? expandSchedule(wall, postingZone, later ? rule : { ...initialRule, fold: rule.fold })
+        : undefined
+      const date = schedule ? (schedule.error ? null : schedule.rows[0]?.at) : now
       return {
         channel,
         date,
+        schedule,
         auto: automatic.includes(channel),
-        caption: variant?.copy ?? copy,
+        caption: variant?.copy ?? plain,
         alt: variant?.alt ?? description,
         media: variant?.image ?? preview,
       }
     })
     for (const { channel, date, auto } of submissions) {
       if (
-        !rights.enabled('network.' + channel.id) ||
+        !rights.enabled('network.' + (channel.network || channel.id)) ||
         (!auto && !rights.enabled('publish.manual')) ||
         (date && date > now && !rights.enabled('publish.schedule')) ||
         (approvals[channel.id] && !auto)
@@ -339,16 +400,28 @@ export default function Planner({
       setNotice({ error: true, text: 'Name your project before adding a post.' })
       return
     }
-    for (const { channel, date, auto, caption, alt, media } of submissions) {
+    for (const { channel, date, schedule, auto, caption, alt, media } of submissions) {
       if (!date || (later && !when)) {
-        setNotice({ error: true, text: channel.name + ' needs a valid future time in ' + zone + '.' })
+        setNotice({
+          error: true,
+          text: channel.name + ' · ' + (schedule ? issue(schedule, fr) : postingZone),
+        })
         return
       }
       if (new Blob([caption]).size > 32000 || new Blob([alt]).size > 8000) {
         setNotice({ error: true, text: 'Shorten the caption or alt text for ' + channel.name + '.' })
         return
       }
-      if (auto && channel.id === 'bluesky' && media.bytes > 2000000) {
+      if (channel.network && channel.connected && !auto) {
+        setNotice({
+          error: true,
+          text: fr
+            ? 'Pour un envoi manuel, choisissez un profil manuel.'
+            : 'Choose a saved manual profile to post without an automatic connection.',
+        })
+        return
+      }
+      if (auto && (channel.network || channel.id) === 'bluesky' && media.bytes > 2000000) {
         setNotice({
           error: true,
           text: 'For Bluesky, use an image under 2 MB or turn off automatic posting.',
@@ -374,22 +447,29 @@ export default function Planner({
     const failures: string[] = []
     const failedIds: string[] = []
     // Keep the JPEG in only one in-flight request at a time on phones.
-    for (const { channel, date, auto, caption, alt, media } of submissions) {
+    for (const { channel, date, schedule, auto, caption, alt, media } of submissions) {
       if (!date) continue
       try {
         const job = {
           review,
           id: newId(),
           project: name,
-          channel: channel.id,
+          channel: channel.network || channel.id,
+          profileID: channel.profileID,
+          styles: !auto && rich && !variants[channel.id] ? formatted(copy) : undefined,
+          following: series
+            ? schedule!.rows
+                .slice(1)
+                .map((m) => ({ id: newId(), scheduledAt: m.at.toISOString(), localTime: m.wall }))
+            : undefined,
           scheduledAt: date.toISOString(),
           auto,
           account: auto ? channel.account : '',
           caption,
           alt,
           image: media.url,
-          localTime: localTime(date),
-          timeZone: zone,
+          localTime: wallInZone(date, postingZone),
+          timeZone: postingZone,
         }
         const receipt = await request('/api/deliveries', {
           method: 'POST',
@@ -402,9 +482,7 @@ export default function Planner({
         failures.push(channel.name + ' — ' + describe(error))
       }
     }
-    setVariants((prev) =>
-      Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.includes(id))),
-    )
+    setVariants((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => failedIds.includes(id))))
     setSelection(failedIds)
     setApprovals({})
     window.dispatchEvent(new Event('studio:queuechange'))
@@ -450,7 +528,10 @@ export default function Planner({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      checkQueueReceipt(receipt, body.id ? { ...body, channel: item.channel } : 'confirmed')
+      checkQueueReceipt(
+        receipt,
+        body.id ? { ...body, profileID: item.target?.id, channel: item.channel } : 'confirmed',
+      )
       setChange(undefined)
       setNotice({
         text: action === 'confirm' ? 'Manual publication recorded.' : 'New delivery time saved.',
@@ -487,14 +568,13 @@ export default function Planner({
     setBusy(true)
     setNotice(undefined)
     try {
-      const prefix = (item.project + '-' + item.channel).replace(/[^\p{L}\p{N} _-]+/gu, '').trim()
+      const prefix = (item.project + '-' + item.channel + (item.target ? '-' + item.target.handle : ''))
+        .replace(/[^\p{L}\p{N} _-]+/gu, '')
+        .trim()
       const file = media
         ? mediaBlob(
-            (
-              await request<{ image: string }>(
-                '/api/deliveries/' + encodeURIComponent(item.id) + '/media',
-              )
-            ).image,
+            (await request<{ image: string }>('/api/deliveries/' + encodeURIComponent(item.id) + '/media'))
+              .image,
           )
         : new Blob([item.caption], { type: 'text/plain;charset=utf-8' })
       const result = await saveBlob(
@@ -503,14 +583,46 @@ export default function Planner({
       )
       // Wails requests a share sheet asynchronously. Only a separate manual
       // confirmation can mark this reminder as posted.
-      const text = result === 'cancelled'
-        ? fr ? 'Export annulé.' : 'Export cancelled.'
-        : result === 'shared'
-          ? fr ? 'Partage demandé. Confirmez après publication.' : 'Share requested. Confirm after posting.'
-          : fr ? 'Téléchargement demandé.' : 'File handed off for download.'
+      const text =
+        result === 'cancelled'
+          ? fr
+            ? 'Export annulé.'
+            : 'Export cancelled.'
+          : result === 'shared'
+            ? fr
+              ? 'Partage demandé. Confirmez après publication.'
+              : 'Share requested. Confirm after posting.'
+            : fr
+              ? 'Téléchargement demandé.'
+              : 'File handed off for download.'
       setNotice({ text })
     } catch (error) {
       setNotice({ error: true, text: describe(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function cancelSeries(item: Delivery) {
+    if (busy || !item.seriesId || !rights.can('jobs.cancel')) return
+    setBusy(true)
+    try {
+      const result = await request<{ seriesId: string; cancelled: number }>(
+        '/api/deliveries/' + encodeURIComponent(item.id) + '/cancel-series',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ seriesId: item.seriesId }),
+        },
+      )
+      if (result.seriesId !== item.seriesId || !(result.cancelled > 0))
+        throw Error('Check the queue before trying again.')
+      setNotice({ text: result.cancelled + (fr ? ' envois annulés.' : ' deliveries cancelled.') })
+      confirmSeries('')
+      window.dispatchEvent(new Event('studio:queuechange'))
+      await loadQueue()
+    } catch (e) {
+      setNotice({ error: true, text: describe(e) })
     } finally {
       setBusy(false)
     }
@@ -542,6 +654,17 @@ export default function Planner({
         if (event.target === dialog.current && !busy) close()
       }}
     >
+      {showAccounts && (
+        <ConnectedAccounts
+          fr={fr}
+          close={() => {
+            accounts(false)
+            clearApproval()
+            void loadChannels()
+            void loadQueue()
+          }}
+        />
+      )}
       <div className="ep-shell">
         <header className="ep-head">
           <h2 id="ew-planner-heading">
@@ -557,12 +680,7 @@ export default function Planner({
             >
               Compose
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              aria-pressed={showQueue}
-              onClick={() => switchView(true)}
-            >
+            <button type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
               Queue
               {!!queue?.length && <span>{queue.length}</span>}
             </button>
@@ -647,9 +765,7 @@ export default function Planner({
                   (cancellable || item.status === 'failed') &&
                   (!item.auto ||
                     (allowAutomatic &&
-                      channels.some(
-                        (c) => c.id === item.channel && c.connected && c.account === item.account,
-                      )))
+                      channels.some((c) => c.id === item.channel && identityAvailable(c, item.account))))
                 const time = new Date(item.scheduledAt)
                 return (
                   <article
@@ -661,6 +777,11 @@ export default function Planner({
                       <h4>
                         {channel}
                         {item.account && <span>{item.account}</span>}
+                        {item.target && (
+                          <span>
+                            {item.target.name} · {item.target.handle}
+                          </span>
+                        )}
                       </h4>
                       <span className={'ep-status ep-' + item.status}>
                         {item.status === 'queued' && item.auto === false
@@ -684,7 +805,60 @@ export default function Planner({
                         </span>
                       )}
                     </div>
-                    {item.caption && <p className="ep-snippet">{item.caption}</p>}
+                    {item.seriesId && (
+                      <div className="sp-accounts">
+                        <small>
+                          {fr ? 'Série' : 'Series'} · {item.seriesId.slice(0, 8)}
+                        </small>
+                        {cancellable &&
+                          rights.can('jobs.cancel') &&
+                          +time > Date.now() &&
+                          (seriesCancel === item.id ? (
+                            <div className="sp-confirm">
+                              <p>
+                                {fr
+                                  ? 'Annuler cet envoi et les suivants pour ce compte ?'
+                                  : 'Cancel this and later posts in this series for this account?'}
+                              </p>
+                              <button type="button" disabled={busy} onClick={() => confirmSeries('')}>
+                                {fr ? 'Conserver' : 'Keep posts'}
+                              </button>
+                              <button
+                                type="button"
+                                className="ep-cancel"
+                                disabled={busy}
+                                onClick={() => cancelSeries(item)}
+                              >
+                                {fr ? 'Confirmer la série' : 'Confirm series cancellation'}
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ep-plain"
+                              disabled={busy}
+                              onClick={() => confirmSeries(item.id)}
+                            >
+                              {fr ? 'Annuler à partir d’ici' : 'Cancel from here'}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                    {item.styles?.length ? (
+                      <StyledCaption
+                        parts={item.styles}
+                        fr={fr}
+                        copyLabel={
+                          rights.can('jobs.publish') && item.status === 'manual'
+                            ? fr
+                              ? 'Copier le texte enrichi'
+                              : 'Copy formatted caption'
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      item.caption && <p className="ep-snippet">{item.caption}</p>
+                    )}
                     {item.receipt && (
                       <p className="ep-receipt">
                         Receipt <code>{item.receipt}</code>
@@ -713,7 +887,9 @@ export default function Planner({
                         fr={fr}
                       />
                     )}
-                    {rights.can('jobs.publish') && <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />}
+                    {rights.can('jobs.publish') && (
+                      <PlannerReview item={item} channels={channels} onRefresh={() => void loadQueue()} />
+                    )}
                     {canMove && change?.id === item.id && (
                       <div className="ep-reschedule">
                         <label>
@@ -809,7 +985,8 @@ export default function Planner({
                               Caption
                             </button>
                           )}
-                          {rights.can('jobs.cancel') && cancellable &&
+                          {rights.can('jobs.cancel') &&
+                            cancellable &&
                             (confirm === item.id ? (
                               <div className="ep-confirm">
                                 <button type="button" disabled={busy} onClick={() => setConfirm('')}>
@@ -895,6 +1072,14 @@ export default function Planner({
               <section className="ep-options">
                 <fieldset disabled={busy}>
                   <legend>Destinations</legend>
+                  <div className="sp-accounts">
+                    <span className="ep-note">
+                      {fr ? 'Comptes de cet espace' : 'Accounts in this workspace'}
+                    </span>
+                    <button className="ep-plain" type="button" onClick={() => accounts(true)}>
+                      {fr ? 'Comptes associés' : 'Connected accounts'}
+                    </button>
+                  </div>
                   {channelError && (
                     <p className="ep-error" role="alert">
                       {channelError}{' '}
@@ -905,26 +1090,49 @@ export default function Planner({
                   )}
                   {!channels.length && !channelError && <p className="ep-note">Loading destinations…</p>}
                   <div className="ep-channels">
-                    {channels.map((channel) => {
-                      const checked = selection.includes(channel.id)
-                      return (
-                        <button
-                          key={channel.id}
-                          type="button"
-                          aria-pressed={checked}
-                          disabled={!rights.enabled('network.' + channel.id)}
-                          onClick={() => toggle(channel)}
-                          title={channel.connected ? channel.account : 'Manual handoff'}
-                        >
-                          <span className="ep-checkbox">
-                            {checked && <Check size={12} strokeWidth={3} />}
-                          </span>
-                          {channel.name}
-                          {channel.connected && <span aria-hidden="true" className="ep-connected" />}
-                        </button>
-                      )
-                    })}
+                    {destinations
+                      .filter((c) => !c.network)
+                      .map((channel) => {
+                        const checked = selection.includes(channel.id)
+                        return (
+                          <button
+                            key={channel.id}
+                            type="button"
+                            aria-pressed={checked}
+                            disabled={!rights.enabled('network.' + (channel.network || channel.id))}
+                            onClick={() => toggle(channel)}
+                            title={channel.connected ? channel.account : 'Manual handoff'}
+                          >
+                            <span className="ep-checkbox">
+                              {checked && <Check size={12} strokeWidth={3} />}
+                            </span>
+                            {channel.name}
+                            {channel.connected && <span aria-hidden="true" className="ep-connected" />}
+                          </button>
+                        )
+                      })}
                   </div>
+                  {destinations.some((c) => c.network) && (
+                    <div className="sp-targets">
+                      {destinations
+                        .filter((c) => c.network)
+                        .map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            disabled={!rights.enabled('network.' + c.network)}
+                            aria-pressed={selection.includes(c.id)}
+                            onClick={() => toggle(c)}
+                          >
+                            <span className="ep-checkbox">
+                              {selection.includes(c.id) && <Check size={12} />}
+                            </span>
+                            {c.name} ·{' '}
+                            {c.connected ? (fr ? 'Associé' : 'Connected') : fr ? 'Manuel' : 'Manual'}
+                          </button>
+                        ))}
+                    </div>
+                  )}
                   {!!channels.length && (
                     <p className="ep-note">
                       {channels.some((c) => c.connected)
@@ -939,10 +1147,12 @@ export default function Planner({
                   <span>
                     {locale === 'fr' ? 'Légende partagée' : 'Shared caption'}
                     <small>
-                      {Array.from(copy).length.toLocaleString()} {locale === 'fr' ? 'caractères' : 'characters'}
+                      {Array.from(plain).length.toLocaleString()}{' '}
+                      {locale === 'fr' ? 'caractères' : 'characters'}
                     </small>
                   </span>
                   <textarea
+                    ref={field}
                     value={copy}
                     disabled={busy}
                     rows={3}
@@ -953,6 +1163,18 @@ export default function Planner({
                     }}
                   />
                 </label>
+                <CaptionTools
+                  value={copy}
+                  rich={rich}
+                  field={field}
+                  busy={busy}
+                  fr={fr}
+                  set={(v, r) => {
+                    setCopy(v)
+                    setRich(r)
+                    clearApproval()
+                  }}
+                />
                 {selected.some((c) => variants[c.id]) && (
                   <p className="ep-note">
                     {locale === 'fr'
@@ -989,7 +1211,7 @@ export default function Planner({
                 </div>
                 {later && (
                   <label className="ep-date">
-                    <span>Local time · {zone}</span>
+                    <span>Local time · {postingZone}</span>
                     <input
                       type="datetime-local"
                       value={when}
@@ -1001,6 +1223,29 @@ export default function Planner({
                       }}
                     />
                   </label>
+                )}
+                {later && (
+                  <RepeatControls
+                    fr={fr}
+                    busy={busy}
+                    zone={postingZone}
+                    when={when}
+                    rule={rule}
+                    changeZone={(z) => {
+                      setPostingZone(z)
+                      setRule({ ...rule, fold: '' })
+                      clearApproval()
+                    }}
+                    setRule={(r) => {
+                      setRule(r)
+                      if (r.frequency !== 'once')
+                        setVariants((prev) =>
+                          Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, { ...v, when: '' }])),
+                        )
+                      clearApproval()
+                    }}
+                    destinations={selected.length}
+                  />
                 )}
                 {selected.length > 0 && (
                   <fieldset className="ep-variants" disabled={busy}>
@@ -1018,14 +1263,21 @@ export default function Planner({
                                 updateVariant(
                                   key,
                                   e.target.checked
-                                    ? { copy: savedCaption(key) ?? copy, when: '' }
+                                    ? { copy: savedCaption(key) ?? plain, when: '' }
                                     : undefined,
                                 )
                               }
                             />{' '}
                             Custom post for {channel.name}
                           </label>
-                          <WritingCount text={variant?.copy ?? copy} channel={key} fr={locale === 'fr'} />
+                          {(rich || variant || series) && (
+                            <div className="sp-copy">{variant?.copy ?? plain}</div>
+                          )}
+                          <WritingCount
+                            text={variant?.copy ?? plain}
+                            channel={channel.network || key}
+                            fr={locale === 'fr'}
+                          />
                           {variant && (
                             <div className="ep-variant">
                               {savedCaption(key) !== undefined && (
@@ -1040,9 +1292,7 @@ export default function Planner({
                                 <textarea
                                   rows={2}
                                   value={variant.copy}
-                                  onChange={(e) =>
-                                    updateVariant(key, { ...variant, copy: e.target.value })
-                                  }
+                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
                                 />
                               </label>
                               <label>
@@ -1081,22 +1331,24 @@ export default function Planner({
                                 <textarea
                                   rows={2}
                                   value={variant.alt ?? description}
-                                  onChange={(e) =>
-                                    updateVariant(key, { ...variant, alt: e.target.value })
-                                  }
+                                  onChange={(e) => updateVariant(key, { ...variant, alt: e.target.value })}
                                 />
                               </label>
-                              <label>
-                                Time for {channel.name} · {zone}
-                                <input
-                                  type="datetime-local"
-                                  value={variant.when}
-                                  onChange={(e) =>
-                                    updateVariant(key, { ...variant, when: e.target.value })
-                                  }
-                                />
-                              </label>
-                              <small>Leave blank to follow the shared delivery time.</small>
+                              {!series && (
+                                <>
+                                  <label>
+                                    Time for {channel.name} · {postingZone}
+                                    <input
+                                      type="datetime-local"
+                                      value={variant.when}
+                                      onChange={(e) =>
+                                        updateVariant(key, { ...variant, when: e.target.value })
+                                      }
+                                    />
+                                  </label>
+                                  <small>Leave blank to follow the shared delivery time.</small>
+                                </>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1146,6 +1398,7 @@ export default function Planner({
                     <label>
                       <input
                         type="checkbox"
+                        disabled={series}
                         checked={needsApproval}
                         onChange={(e) => {
                           askApproval(e.target.checked)

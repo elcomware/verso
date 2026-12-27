@@ -16,7 +16,7 @@ func TestCoreImports(t *testing.T) {
 	allowed := map[string]bool{
 		"bytes": true, "context": true, "encoding/base64": true, "errors": true,
 		"image": true, "image/jpeg": true, "unicode/utf16": true, "image/png": true, "regexp": true,
-		"strings": true, "time": true,
+		"sort": true, "strings": true, "time": true,
 	}
 	for _, dir := range []string{"internal/project", "internal/application", "internal/publishing/core"} {
 		files, err := filepath.Glob(dir + "/*.go")

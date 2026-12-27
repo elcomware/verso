@@ -68,7 +68,7 @@ func (g Grant) permits(channel, account string, now time.Time) bool {
 }
 
 func (q Queue) grant(channel, account string, at time.Time) (Grant, bool) {
-	p := q.Providers[channel]
+	p := q.publisher(channel, account)
 	if p == nil || p.Account() != account || q.Grants == nil {
 		return Grant{}, false
 	}
@@ -138,7 +138,7 @@ func (q Queue) publishClaim(ctx context.Context, channel string, s Snapshot) Out
 		}
 		return q.Store.RecordAttempt(ctx, s.ID, Attempt{At: q.Now().UTC(), Author: author, Media: media})
 	}
-	result := q.Providers[channel].Publish(send, s, kind, data)
+	result := q.publisher(channel, s.Account).Publish(send, s, kind, data)
 	if stopped != nil && result.Status == Failed {
 		return denied(stopped)
 	}

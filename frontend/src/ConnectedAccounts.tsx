@@ -1,0 +1,450 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  CircleHelp,
+  HardDrive,
+  Link2,
+  LockKeyhole,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { Network } from './pro/UI'
+import { studioFetch } from './platform'
+import { usePolicy } from './Policy'
+import './connectedAccounts.css'
+
+export type Target = { id: string; channel: string; name: string; handle: string; kind: string }
+type Connection = {
+  account: string
+  subject: string
+  role: string
+  permissions: string[]
+  expiresAt: string
+}
+export type SocialNetwork = {
+  id: string
+  name: string
+  connected: boolean
+  account: string
+  accounts?: Connection[]
+}
+
+export function identityAvailable(network: SocialNetwork, account?: string) {
+  return (
+    !!account &&
+    network.connected &&
+    (network.account === account || network.accounts?.some((c) => c.account === account))
+  )
+}
+
+const codes: Record<string, string> = { facebook: 'fb', instagram: 'ig', linkedin: 'in', tiktok: 'tt' }
+const hosted = ['linkedin', 'facebook', 'bluesky', 'mastodon']
+const kinds: Record<string, string[]> = {
+  facebook: ['page'],
+  linkedin: ['organisation', 'profile'],
+  youtube: ['channel'],
+  pinterest: ['board'],
+}
+const labels: Record<string, string[]> = {
+  page: ['Page', 'Page'],
+  organisation: ['Organisation', 'Organisation'],
+  profile: ['Profile', 'Profil'],
+  channel: ['Channel', 'Chaîne'],
+  board: ['Board', 'Tableau'],
+}
+const profilesURL = '/api/channels/profiles'
+
+export async function accountList() {
+  const [networks, profiles] = await Promise.all([
+    studioFetch('/api/channels', { cache: 'no-store' }),
+    studioFetch(profilesURL, { cache: 'no-store' }),
+  ])
+  if (!networks.ok || !profiles.ok)
+    throw Error('Accounts are unavailable. Reopen this workspace and try again.')
+  const channels: SocialNetwork[] = await networks.json()
+  const targets: Target[] = await profiles.json()
+  if (!Array.isArray(channels) || !channels.length || !Array.isArray(targets))
+    throw Error('No destinations are available.')
+  return { channels, targets }
+}
+
+export function ConnectedAccounts({
+  close,
+  fr = false,
+  workspace,
+}: {
+  close: () => void
+  fr?: boolean
+  workspace?: string
+}) {
+  const { can } = usePolicy()
+  const manage = can('channels.manage')
+  const t = (en: string, french: string) => (fr ? french : en)
+  const ref = useRef<HTMLDialogElement>(null)
+  const [channels, networks] = useState<SocialNetwork[]>([])
+  const [profiles, list] = useState<Target[]>([])
+  const [selected, select] = useState('linkedin')
+  const [kind, change] = useState('organisation')
+  const [name, rename] = useState('')
+  const [handle, edit] = useState('')
+  const [add, form] = useState(false)
+  const [remove, confirm] = useState('')
+  const [error, fail] = useState('')
+  const [busy, wait] = useState(false)
+  const [message, status] = useState('')
+  const current = channels.find((c) => c.id === selected)
+  async function reload() {
+    try {
+      const { channels, targets } = await accountList()
+      networks(channels)
+      list(targets)
+    } catch {
+      fail(
+        t(
+          'Could not load accounts. Reopen this workspace.',
+          'Impossible de charger les comptes. Rouvrez cet espace.',
+        ),
+      )
+    }
+  }
+  useEffect(() => {
+    const element = ref.current!
+    element.showModal()
+    void reload()
+    return () => element.close()
+  }, [])
+  function choose(id: string) {
+    select(id)
+    change(kinds[id]?.[0] ?? 'profile')
+    edit('')
+    rename('')
+    confirm('')
+    form(false)
+    fail('')
+    status('')
+  }
+  async function store(event?: FormEvent) {
+    event?.preventDefault()
+    if (busy || !manage) return
+    const target = event ? '' : remove
+    if (!event && !target) return
+    wait(true)
+    fail('')
+    status('')
+    try {
+      const res = await studioFetch(
+        target ? profilesURL + '/' + encodeURIComponent(target) : profilesURL,
+        target
+          ? { method: 'DELETE' }
+          : {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ channel: selected, kind, name: name.trim(), handle: handle.trim() }),
+            },
+      )
+      if (!res.ok) throw Error()
+      const saved = await res.json()
+      if (
+        target
+          ? saved.status !== 'removed'
+          : !(saved.id && saved.channel === selected && saved.handle === handle.trim())
+      )
+        throw Error()
+      choose(selected)
+      status(
+        target
+          ? t(
+              'Profile removed. Its pending posts are on hold.',
+              'Profil retiré. Ses publications en attente sont suspendues.',
+            )
+          : t(
+              'Saved for manual posting on this device.',
+              'Enregistré pour publication manuelle sur cet appareil.',
+            ),
+      )
+      await reload()
+      window.dispatchEvent(new Event('studio:queuechange'))
+    } catch {
+      fail(
+        t(
+          'Could not save this change. Check the public identifier, duplicates and your permissions.',
+          'Vérifiez l’identifiant public, les doublons et vos autorisations.',
+        ),
+      )
+    } finally {
+      wait(false)
+    }
+  }
+  const networkRows = (automatic: boolean) =>
+    channels
+      .filter((n) => hosted.includes(n.id) === automatic)
+      .sort((a, b) => (automatic ? hosted.indexOf(a.id) - hosted.indexOf(b.id) : 0))
+      .map((n) => {
+        const count = profiles.filter((p) => p.channel === n.id).length
+        return (
+          <button
+            key={n.id}
+            type="button"
+            disabled={busy}
+            className="sc-network"
+            onClick={() => choose(n.id)}
+            aria-pressed={selected === n.id}
+          >
+            <Network id={codes[n.id] || n.id} size={25} />
+            <b>{n.name}</b>
+            {count > 0 && <span className="sc-count">{count}</span>}
+            {n.connected && <CheckCircle2 size={15} />}
+            <ChevronRight size={15} />
+          </button>
+        )
+      })
+  return createPortal(
+    <dialog
+      className="social-accounts"
+      ref={ref}
+      lang={fr ? 'fr' : 'en'}
+      aria-labelledby="sc-heading"
+      onCancel={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!busy) close()
+      }}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (e.target === ref.current && !busy) close()
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <div className="sc-frame">
+        <header>
+          <Link2 size={24} />
+          <div>
+            <h2 id="sc-heading">{t('Connected accounts', 'Comptes associés')}</h2>
+            <small>
+              {workspace || t('Current workspace', 'Espace actuel')} · {t('This device', 'Cet appareil')}
+            </small>
+          </div>
+          <button
+            disabled={busy}
+            type="button"
+            aria-label={t('Close accounts', 'Fermer les comptes')}
+            onClick={close}
+          >
+            <X size={19} />
+          </button>
+        </header>
+        <div className="sc-body">
+          <nav aria-label={t('Networks', 'Réseaux')}>
+            <h3>{t('Publishing accounts', 'Comptes de publication')}</h3>
+            {networkRows(true)}
+            <h3>{t('Finish in the app', 'Finaliser dans l’application')}</h3>
+            {networkRows(false)}
+          </nav>
+          <div className="sc-info">
+            {error && (
+              <p className="sc-error" role="alert">
+                {error}
+              </p>
+            )}
+            {message && (
+              <p className="sc-callout" role="status">
+                {message}
+              </p>
+            )}
+            {current && (
+              <>
+                <div className="sc-title">
+                  <Network id={codes[current.id] || current.id} size={34} />
+                  <h2>{current.name}</h2>
+                </div>
+                {!!current.accounts?.length && (
+                  <>
+                    <h3>
+                      <ShieldCheck size={17} /> {t('Approved on host', 'Approuvé sur le serveur')}
+                    </h3>
+                    {current.accounts.map((a) => (
+                      <details key={a.account}>
+                        <summary>{a.account}</summary>
+                        <p>
+                          {a.role} · {a.subject}
+                        </p>
+                        <small>{a.permissions.join(' · ')}</small>
+                        <p>
+                          {t('Expires', 'Expiration')} ·{' '}
+                          {new Date(a.expiresAt).toLocaleString(fr ? 'fr' : 'en')}
+                        </p>
+                        <small>
+                          {t(
+                            'Your host administrator controls this grant.',
+                            'Votre administrateur gère cet accès.',
+                          )}
+                        </small>
+                      </details>
+                    ))}
+                  </>
+                )}
+                {hosted.includes(selected) && !current.connected && (
+                  <p className="sc-lock">
+                    <LockKeyhole size={16} />
+                    {t(
+                      'Automatic publishing is off. This host has no approved provider connection.',
+                      'Publication automatique désactivée. Aucune connexion approuvée sur ce serveur.',
+                    )}
+                  </p>
+                )}
+                <div className="sc-title">
+                  <h3>{t('Manual profiles', 'Profils manuels')}</h3>
+                  {manage && !add && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="sc-dark"
+                      onClick={() => {
+                        form(true)
+                        confirm('')
+                        status('')
+                      }}
+                    >
+                      <Plus size={16} />
+                      {t('Add profile', 'Ajouter un profil')}
+                    </button>
+                  )}
+                </div>
+                <p>
+                  {t(
+                    'Save the exact destination for reminders. You still choose the account and complete each post in the network’s app.',
+                    'Enregistrez la destination des rappels. Sélectionnez le compte et terminez chaque publication dans l’application du réseau.',
+                  )}
+                </p>
+                {add && (
+                  <form onSubmit={store}>
+                    <fieldset disabled={busy}>
+                      <label>
+                        {t('Account type', 'Type de compte')}
+                        <select value={kind} onChange={(e) => change(e.target.value)}>
+                          {(kinds[selected] || ['profile']).map((k) => (
+                            <option value={k} key={k}>
+                              {labels[k][Number(fr)]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        {t('Display name', 'Nom affiché')}
+                        <input
+                          value={name}
+                          required
+                          autoFocus
+                          maxLength={80}
+                          onChange={(e) => rename(e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        {t('Public handle or ID', 'Identifiant public')}
+                        <input
+                          value={handle}
+                          autoComplete="off"
+                          required
+                          maxLength={150}
+                          placeholder={selected === 'facebook' ? '123456789' : '@atelier'}
+                          onChange={(e) => edit(e.target.value)}
+                        />
+                      </label>
+                      <small>
+                        {t(
+                          'Use a public identifier only. Never enter a password, token or URL.',
+                          'Identifiant public uniquement. Ne saisissez aucun mot de passe, jeton ou lien.',
+                        )}
+                      </small>
+                      <div className="sc-title">
+                        <button type="button" onClick={() => choose(selected)}>
+                          {t('Cancel', 'Annuler')}
+                        </button>
+                        <button type="submit" disabled={!name.trim() || !handle.trim()} className="sc-dark">
+                          {t('Save profile', 'Enregistrer le profil')}
+                        </button>
+                      </div>
+                    </fieldset>
+                  </form>
+                )}
+                {profiles
+                  .filter((p) => p.channel === current.id)
+                  .map((p) => (
+                    <div className="sc-profile" key={p.id}>
+                      <div className="sc-title">
+                        <div>
+                          <b>{p.name}</b>
+                          <small>
+                            {labels[p.kind]?.[Number(fr)]} · {p.handle}
+                          </small>
+                        </div>
+                        {manage && (
+                          <button
+                            disabled={busy}
+                            type="button"
+                            aria-label={t('Remove ', 'Retirer ') + p.handle}
+                            onClick={() => {
+                              form(false)
+                              confirm(p.id)
+                            }}
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        )}
+                      </div>
+                      {remove === p.id && (
+                        <>
+                          <p className="sc-lock">
+                            <AlertCircle size={16} />
+                            {t(
+                              'Removing this profile puts all of its pending posts on hold. Previous records stay intact.',
+                              'Le retrait suspend tous les envois en attente de ce profil. L’historique est conservé.',
+                            )}
+                          </p>
+                          <div className="sc-title">
+                            <button type="button" disabled={busy} onClick={() => confirm('')}>
+                              {t('Keep', 'Conserver')}
+                            </button>
+                            <button
+                              className="sc-red"
+                              disabled={busy}
+                              type="button"
+                              onClick={() => void store()}
+                            >
+                              {t('Confirm removal', 'Confirmer le retrait')}
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                {!manage && (
+                  <p>
+                    <CircleHelp size={15} />{' '}
+                    {t(
+                      'Ask a workspace owner to manage profiles.',
+                      'Seul le propriétaire peut gérer les profils.',
+                    )}
+                  </p>
+                )}
+                <div className="sc-callout">
+                  <HardDrive size={17} />
+                  {t(
+                    'Adding a profile grants no access to the social network. Profiles and reminders stay in this workspace.',
+                    'Ajouter un profil n’accorde aucun accès au réseau. Profils et rappels restent dans cet espace.',
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </dialog>,
+    document.body,
+  )
+}

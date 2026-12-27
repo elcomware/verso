@@ -1,3 +1,4 @@
+import { identityAvailable, type SocialNetwork } from './ConnectedAccounts'
 import { useEffect, useRef, useState } from 'react'
 import { SearchCheck } from 'lucide-react'
 import { studioFetch } from './platform'
@@ -22,7 +23,7 @@ type Delivery = {
 
 type Props = {
   item: Delivery
-  channels: { id: string; connected: boolean; account: string }[]
+  channels: SocialNetwork[]
   onRefresh: (matched: boolean) => void
 }
 
@@ -247,7 +248,7 @@ export function PlannerReview({ item, channels, onRefresh }: Props) {
     return <ManualHandoff key={item.id} item={item} onRefresh={onRefresh} />
   if (!unknown && !item.checkedAt && !held) return null
   const field = providerField(item)
-  const connected = channels.some((c) => c.id === item.channel && c.connected && c.account === item.account)
+  const connected = channels.some((c) => c.id === item.channel && identityAvailable(c,item.account))
   return (
     <div className="pr-check">
       {item.checkedAt && <span>Last checked · {new Date(item.checkedAt).toLocaleString()}</span>}

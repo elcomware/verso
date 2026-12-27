@@ -1,3 +1,4 @@
+import { StyledCaption } from '../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
@@ -28,7 +29,8 @@ import {
   X,
 } from 'lucide-react'
 import { id as newId, type Summary } from '../model'
-import { saveBlob, studioFetch } from '../platform'
+import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from '../ConnectedAccounts'
+import { saveBlob, studioFetch, organisationZone } from '../platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from '../plannerReceipt'
 import { DeliveryApproval, type Approval } from '../DeliveryApproval'
 import { PlannerReview } from '../PlannerReview'
@@ -46,8 +48,11 @@ type Props = {
   lang?: "en" | "fr"
   allowAutomatic: boolean
 }
-type Channel = { id: string; name: string; account: string; connected: boolean }
+type Channel = SocialNetwork
 type Job = {
+  styles?:import('../socialSchedule').Piece[]
+  target?: Target
+  seriesId?: string
   id: string
   project: string
   channel: string
@@ -339,7 +344,7 @@ function JobImage({ row, page = 0 }: { row: Job; page?: number }) {
 function Post({ row, workspace }: { row: Job; workspace: string }) {
   const [page, setPage] = useState(0)
   const multi = row.example === 'coast'
-  const account = (row.account || workspace || names[row.channel] || row.channel).replace(/^@/, '')
+  const account = (row.target?.handle || row.account || workspace || names[row.channel] || row.channel).replace(/^@/, '')
   return (
     <div className="ag-post">
       <div className="ag-user">
@@ -403,7 +408,13 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
   const publish = can('jobs.publish')
   const agenda = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState('')
-  const [zone, setZone] = useState(localZone)
+  const [zone, setZone] = useState(() => {
+    const configured = organisationZone()
+    if(configured){
+      try { zoned(new Date(),configured); return configured } catch { /* Device zone database may be older. */ }
+    }
+    return localZone
+  })
   const [now, setNow] = useState(new Date())
   const today = zoned(now, zone)
   const [focus, setFocus] = useState<Date | null>(null)
@@ -413,6 +424,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
   const [queue, setQueue] = useState<Job[] | null>(null)
   const [calendar, setCalendar] = useState(false)
   const [closed, setClosed] = useState(false)
+  const [identities, showIdentities] = useState(false)
   const [settings, setSettings] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -466,7 +478,8 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
   const accounts = useMemo(() => {
     const available = new Map<string, string>()
     for (const row of queue || []) {
-      if (row.account)
+      if (row.target) available.set('profile:' + row.target.id, names[row.channel] + ' · ' + row.target.handle)
+      else if (row.account)
         available.set(row.channel + ':' + row.account, names[row.channel] + ' · ' + row.account)
     }
     return available
@@ -477,7 +490,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
       [...(example ? examples(today, zone) : queue || [])]
         .filter(
           (r) =>
-            (!filter || r.channel === filter || r.channel + ':' + r.account === filter) &&
+            (!filter || r.channel === filter || r.channel + ':' + r.account === filter || (r.target && 'profile:' + r.target.id === filter)) &&
             (!status || phase(r) === status),
         )
         .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)),
@@ -509,7 +522,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
     ['queued', 'manual', 'failed'].includes(active.status) &&
     (!active.auto ||
       (allowAutomatic &&
-        channels.some((c) => c.connected && c.id === active.channel && c.account === active.account)))
+        channels.some((c) => c.id === active.channel && identityAvailable(c,active.account))))
   const cancellable =
     can('jobs.cancel') &&
     !!active && !active.example && !active.replacedBy && ['queued', 'manual', 'awaiting', 'held'].includes(active.status)
@@ -725,10 +738,10 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
                 </span>
                 <span
                   className="ag-channel"
-                  title={[names[r.channel], r.account].filter(Boolean).join(' · ')}
+                  title={[names[r.channel], r.target?.handle || r.account].filter(Boolean).join(' · ')}
                 >
                   <Network id={channelCodes[r.channel] || r.channel} />
-                  <span>{r.account || names[r.channel] || r.channel}</span>
+                  <span>{r.target?.handle || r.account || names[r.channel] || r.channel}</span>
                 </span>
                 <Badge row={r} />
               </button>
@@ -966,6 +979,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
                 {[
                   ...new Set([
                     localZone,
+                    zone,
                     'UTC',
                     'Africa/Lome',
                     'Africa/Douala',
@@ -1011,8 +1025,15 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
           </div>
         )}
       </div>
+      {identities && <ConnectedAccounts fr={lang==='fr'} workspace={workspace} close={()=>{
+        showIdentities(false)
+        window.dispatchEvent(new Event('studio:queuechange'))
+      }}/>}
       {settings && scheduling && (
         <Dialog title="Publishing settings" close={() => setSettings(false)}>
+          <button type="button" className="sb" onClick={()=>{setSettings(false);showIdentities(true)}}>
+            {lang==='fr'?'Comptes associés':'Connected accounts'}
+          </button>
           <p>
             Automatic posts need a connected account and your approval. Keep Social Studio or its server
             running at the scheduled time. Other channels use reminders.
@@ -1073,6 +1094,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
                   <strong>
                     {names[active.channel] || active.channel}
                     {active.account && ' · ' + active.account}
+                    {active.target && ' · '+active.target.name+' · '+active.target.handle}
                   </strong>
                   <time dateTime={active.scheduledAt}>
                     {longDay(dateOf(active, zone))} · {clock(active, zone)} · {zone}
@@ -1089,7 +1111,7 @@ export function Agenda({ schedule, open, projects, workspace, allowAutomatic, la
                 <p>This example has no scheduled delivery. Open the design to make your own version.</p>
               ) : (
                 <>
-                  <p>{active.caption || 'No caption'}</p>
+                  {active.styles?.length?<StyledCaption parts={active.styles} fr={lang==='fr'} copyLabel={publish&&active.status==='manual'?(lang==='fr'?'Copier le texte enrichi':'Copy formatted caption'):undefined}/>:<p>{active.caption || 'No caption'}</p>}
                   {active.error && <p>{active.error}</p>}
                 </>
               )}

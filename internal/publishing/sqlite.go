@@ -35,7 +35,7 @@ func (s store) init() error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision", "audience", "subject", "blocked_by"} {
+	for _, col := range []string{"time_zone", "local_time", "replaced_by", "revision", "audience", "subject", "blocked_by", "profile_id", "series_id", "styles"} {
 		var exists bool
 		if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM pragma_table_info('deliveries') WHERE name=?)", col).Scan(&exists); err != nil {
 			return err
@@ -51,6 +51,9 @@ func (s store) init() error {
 		return err
 	}
 	if _, err = tx.Exec(reliabilityTables); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(profileSchema); err != nil {
 		return err
 	}
 	if err = initApprovals(tx); err != nil {
@@ -71,6 +74,44 @@ func changed(result sql.Result, err error) error {
 }
 
 func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if v.Target != nil {
+		var ok bool
+		if err = tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM social_profiles WHERE id=? AND channel=? AND removed IS NULL)", v.Target.ID, v.Channel).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return core.ErrTarget
+		}
+	}
+	if v.SeriesID != "" {
+		if err = changed(tx.ExecContext(ctx, "INSERT INTO series_media(id,image) VALUES (?,?) ON CONFLICT DO NOTHING", v.SeriesID, v.Image)); err != nil {
+			return err
+		}
+	}
+	content, err := json.Marshal([3]string{v.Caption, v.Alt, v.Image})
+	if err != nil {
+		return err
+	}
+	revision := sha256.Sum256(content)
+	if err = scheduleOccurrence(ctx, tx, v, now, revision); err != nil {
+		return err
+	}
+	for _, next := range v.Following {
+		v.ID, v.ScheduledAt, v.LocalTime = next.ID, next.ScheduledAt.UTC(), next.LocalTime
+		if err = scheduleOccurrence(ctx, tx, v, now, revision); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func scheduleOccurrence(ctx context.Context, tx *sql.Tx, v core.Snapshot, now time.Time, revision [32]byte) error {
+	var err error
 	var consent, audience any
 	status := core.Queued
 	if v.Auto {
@@ -82,18 +123,6 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 		status = core.Awaiting
 		audience = v.Review.Audience
 	}
-	// The approved revision is the actual creative, including its alt text.
-	// A new UI request ID does not bypass deduplication of a scheduled send.
-	content, err := json.Marshal([3]string{v.Caption, v.Alt, v.Image})
-	if err != nil {
-		return err
-	}
-	revision := sha256.Sum256(content)
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
 	if v.Replaces != "" {
 		// A concurrent worker may already have claimed the original delivery.
 		// Any conflict inserting the replacement restores the original intact.
@@ -118,12 +147,12 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 	// cannot be retried by changing only the time, project label or handoff mode.
 	var pending, duplicate, limited bool
 	err = tx.QueryRowContext(ctx, `WITH matching AS (
-      SELECT status,scheduled FROM deliveries WHERE channel=? AND (auto=0 OR ?=0 OR account=?)
+      SELECT status,scheduled,auto,COALESCE(profile_id,'') AS profile FROM deliveries WHERE channel=? AND (auto=0 OR ?=0 OR account=?)
         AND (revision=? OR (revision IS NULL AND caption=? AND alt=? AND image=?))
     ) SELECT EXISTS(SELECT 1 FROM matching WHERE status IN ('sending','unknown')),
-      EXISTS(SELECT 1 FROM matching WHERE status IN ('queued','published','manual','confirmed','awaiting') AND (scheduled=? OR (?=1 AND scheduled BETWEEN ? AND ?))),
+      EXISTS(SELECT 1 FROM matching WHERE status IN ('queued','published','manual','confirmed','awaiting') AND (auto=1 OR ?=1 OR profile='' OR ?='' OR profile=?) AND (scheduled=? OR (?=1 AND scheduled BETWEEN ? AND ?))),
       EXISTS(SELECT 1 FROM delivery_limits WHERE channel=? AND account=? AND until_ms>?)`,
-		v.Channel, v.Auto, v.Account, revision[:], v.Caption, v.Alt, v.Image, v.ScheduledAt.UnixMilli(), !v.ScheduledAt.After(now), now.Add(-time.Minute).UnixMilli(), now.UnixMilli(),
+		v.Channel, v.Auto, v.Account, revision[:], v.Caption, v.Alt, v.Image, v.Auto, v.ProfileID, v.ProfileID, v.ScheduledAt.UnixMilli(), !v.ScheduledAt.After(now), now.Add(-time.Minute).UnixMilli(), now.UnixMilli(),
 		v.Channel, v.Account, max(v.ScheduledAt.UnixMilli(), now.UnixMilli())).Scan(&pending, &duplicate, &limited)
 	if err != nil {
 		return err
@@ -137,10 +166,18 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 	if limited {
 		return core.ErrCooldown
 	}
+	styles, err := json.Marshal(v.Styles)
+	if err != nil {
+		return err
+	}
+	image := v.Image
+	if v.SeriesID != "" {
+		image = ""
+	}
 	err = changed(tx.ExecContext(ctx, `INSERT INTO deliveries
- (id,channel,project,scheduled,caption,alt,image,auto,account,consent_at,status,updated,time_zone,local_time,revision,audience,subject)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`,
-		v.ID, v.Channel, v.Project, v.ScheduledAt.UnixMilli(), v.Caption, v.Alt, v.Image, v.Auto, v.Account, consent, status, now.UnixMilli(), v.TimeZone, v.LocalTime, revision[:], audience, v.Subject))
+ (id,channel,project,scheduled,caption,alt,image,auto,account,consent_at,status,updated,time_zone,local_time,revision,audience,subject,profile_id,series_id,styles)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULLIF(?,''),NULLIF(?,''),NULLIF(?,'null')) ON CONFLICT DO NOTHING`,
+		v.ID, v.Channel, v.Project, v.ScheduledAt.UnixMilli(), v.Caption, v.Alt, image, v.Auto, v.Account, consent, status, now.UnixMilli(), v.TimeZone, v.LocalTime, revision[:], audience, v.Subject, v.ProfileID, v.SeriesID, string(styles)))
 	if err != nil {
 		return err
 	}
@@ -149,13 +186,17 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 			return err
 		}
 	}
-	return tx.Commit()
+	return nil
 }
 
 func (s store) ForReplacement(ctx context.Context, id string) (core.Snapshot, error) {
 	var v core.Snapshot
-	err := s.db.QueryRowContext(ctx, `SELECT channel,project,caption,alt,image,auto,account
- FROM deliveries WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL AND audience IS NULL`, id).Scan(&v.Channel, &v.Project, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account)
+	var styles string
+	err := s.db.QueryRowContext(ctx, `SELECT channel,project,caption,alt,image,auto,account,COALESCE(profile_id,''),COALESCE(styles,'null')
+ FROM deliveries WHERE id=? AND status IN ('queued','manual','failed') AND replaced_by IS NULL AND audience IS NULL`, id).Scan(&v.Channel, &v.Project, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account, &v.ProfileID, &styles)
+	if err == nil {
+		err = json.Unmarshal([]byte(styles), &v.Styles)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return v, core.ErrConflict
 	}
@@ -172,7 +213,8 @@ func (s store) List(ctx context.Context) ([]core.Delivery, error) {
  COALESCE(time_zone,'UTC'),COALESCE(local_time,''),COALESCE(replaced_by,''),
  (SELECT MAX(c.checked) FROM delivery_checks c WHERE c.delivery=deliveries.id),
  (SELECT l.until_ms FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND deliveries.status IN ('queued','failed','unknown'))
-, a.body,a.approver,a.approved_at,a.invalidated, COALESCE(`+manualCandidate+`,0)
+, a.body,a.approver,a.approved_at,a.invalidated, COALESCE(`+manualCandidate+`,0),COALESCE(series_id,''),COALESCE(profile_id,''),COALESCE(styles,'null'),
+ (SELECT json_object('id',p.id,'name',p.name,'handle',p.handle,'channel',p.channel,'kind',p.kind) FROM social_profiles p WHERE p.id=deliveries.profile_id)
  FROM deliveries LEFT JOIN delivery_approvals a ON a.delivery=deliveries.id ORDER BY scheduled DESC,id`)
 	if err != nil {
 		return nil, err
@@ -183,9 +225,20 @@ func (s store) List(ctx context.Context) ([]core.Delivery, error) {
 		var v core.Delivery
 		var at, updated int64
 		var checked, retry, approved, invalidated sql.NullInt64
-		var body, approver sql.NullString
-		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry, &body, &approver, &approved, &invalidated, &v.ManualFallback); err != nil {
+		var body, approver, profile sql.NullString
+		var profileID, styles string
+		if err = rows.Scan(&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Auto, &v.Account, &v.Status, &v.Receipt, &v.Error, &updated, &v.TimeZone, &v.LocalTime, &v.ReplacedBy, &checked, &retry, &body, &approver, &approved, &invalidated, &v.ManualFallback, &v.SeriesID, &profileID, &styles, &profile); err != nil {
 			return nil, err
+		}
+		if styles != "null" {
+			if err = json.Unmarshal([]byte(styles), &v.Styles); err != nil {
+				return nil, err
+			}
+		}
+		if profileID != "" {
+			if !profile.Valid || json.Unmarshal([]byte(profile.String), &v.Target) != nil {
+				return nil, core.ErrTarget
+			}
 		}
 		if body.Valid {
 			v.Approval, err = readApproval(body.String, approver, approved, invalidated)
@@ -225,7 +278,7 @@ func (s store) Cancel(ctx context.Context, id string) error {
 func (s store) Media(ctx context.Context, id string) (string, error) {
 	var image string
 	var held bool
-	err := s.db.QueryRowContext(ctx, "SELECT image,(auto=0 AND "+pendingTwin+") OR status='held' FROM deliveries WHERE id=?", id).Scan(&image, &held)
+	err := s.db.QueryRowContext(ctx, "SELECT "+savedImage+",(auto=0 AND "+pendingTwin+") OR status='held' FROM deliveries WHERE id=?", id).Scan(&image, &held)
 	if held {
 		return "", core.ErrPending
 	}
@@ -249,7 +302,7 @@ func (s store) Claim(ctx context.Context, channel string, now time.Time) (core.S
  AND NOT `+pendingTwin+` AND NOT EXISTS(
  SELECT 1 FROM delivery_limits l WHERE l.channel=deliveries.channel AND l.account=deliveries.account AND l.until_ms>?)
  ORDER BY scheduled,id LIMIT 1)
- RETURNING id,channel,project,scheduled,caption,alt,image,auto,account,COALESCE(subject,''),scheduled>consent_at,
+ RETURNING id,channel,project,scheduled,caption,alt,`+savedImage+`,auto,account,COALESCE(subject,''),scheduled>consent_at,
  (SELECT body FROM delivery_approvals a WHERE a.delivery=deliveries.id AND a.approved_at IS NOT NULL AND a.invalidated IS NULL)`,
 		now.UnixMilli(), channel, now.Add(-core.LateLimit).UnixMilli(), now.UnixMilli(), now.UnixMilli()).Scan(
 		&v.ID, &v.Channel, &v.Project, &at, &v.Caption, &v.Alt, &v.Image, &v.Auto, &v.Account, &v.Subject, &v.Later, &reviewed)

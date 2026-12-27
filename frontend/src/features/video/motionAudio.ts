@@ -1,10 +1,12 @@
 import type { Page } from '../../model'
-import { localNamespace } from '../../platform'
+import { desktopVideoAvailable, localNamespace } from '../../platform'
 import { clipKey, saveClip } from './motion'
 import type { Muxer, ArrayBufferTarget } from 'mp4-muxer'
 
 import {
-  level,
+  mixBlocks,
+  mixRate as rate,
+  pcmBlocks,
   readMix,
   slots,
   trackSegment,
@@ -16,7 +18,6 @@ import {
 
 export type Soundtrack = Mix & { file: File; buffer: AudioBuffer }
 const generated = new WeakSet<File>()
-const rate = 48000
 
 // Leave legacy guest IDs intact. An account may have the same project ID as
 // another local profile, but must never inherit that profile's soundtrack.
@@ -266,13 +267,21 @@ export function clipSegments(pages: Page[], buffers: Map<string, AudioBuffer>) {
   return segments
 }
 
-export async function prepareTrack(project: string, pages: Page[] = [], fr = false) {
+export async function prepareTrack(
+  project: string, pages: Page[] = [], fr = false,
+  output = { web: true, desktop: false },
+) {
   const duration = pages.length ? pages.reduce((sum, p) => sum + p.duration, 0) : 600
   const scope = localNamespace()
+  const verifyScope = () => {
+    if (scope !== localNamespace())
+      throw Error(fr ? 'L’espace a changé. Rouvrez le projet.' : 'Workspace changed. Reopen your project.')
+  }
   const segments = clipSegments(pages, await decodeClips(project, clipSources(pages)))
   for (const slot of slots) {
-    if (scope !== localNamespace()) throw Error('Workspace changed. Reopen your project.')
+    verifyScope()
     const sound = await loadTrack(project, slot)
+    verifyScope()
     if (!sound || sound.muted || !sound.gain) continue
     const segment = trackSegment(sound, duration)
     if (!segment) continue
@@ -281,7 +290,8 @@ export async function prepareTrack(project: string, pages: Page[] = [], fr = fal
   }
   if (!segments.length) return
   const channels = Math.max(...segments.map((s) => s.buffer.numberOfChannels))
-  if (typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
+  const nativeMix = () => ({ kind: 'desktop' as const, channels, blocks: pcmBlocks(segments, channels, duration) })
+  if (output.web && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     for (const codec of ['mp4a.40.2', 'opus'] as const) {
       const config = { codec, sampleRate: rate, numberOfChannels: channels, bitrate: 128000 }
       if (
@@ -289,36 +299,33 @@ export async function prepareTrack(project: string, pages: Page[] = [], fr = fal
           .then((v) => v.supported)
           .catch(() => false)
       ) {
+        // Prefer WebCodecs AAC, then installed desktop AAC. Web-only
+        // devices without AAC retain the existing explicit Opus fallback.
+        if (codec === 'opus' && output.desktop && await desktopVideoAvailable()) return nativeMix()
         const audio = {
           codec: codec === 'opus' ? ('opus' as const) : ('aac' as const),
           numberOfChannels: channels,
           sampleRate: rate,
         }
-        return { audio, config, segments }
+        return { kind: 'web' as const, audio, config, segments, fr }
       }
     }
   }
+  if (output.desktop) return nativeMix()
   throw Error(
-    'This device cannot encode audio in MP4. Open the project on a browser with AAC or Opus encoding, or explicitly mute the track to export without audio.',
+    fr ? 'Cet appareil ne peut pas encoder le son en MP4. Utilisez un navigateur compatible AAC ou Opus, ou coupez le son de la piste pour exporter sans audio.'
+       : 'This device cannot encode audio in MP4. Open the project on a browser with AAC or Opus encoding, or explicitly mute the track to export without audio.',
   )
 }
 
 export async function encodeTrack(
-  plan: NonNullable<Awaited<ReturnType<typeof prepareTrack>>>,
+  plan: Extract<Awaited<ReturnType<typeof prepareTrack>>, { kind: 'web' }>,
   seconds: number,
   mux: Muxer<ArrayBufferTarget>,
 ) {
   const { config, segments } = plan,
     total = Math.round(seconds * rate),
     channels = config.numberOfChannels
-  const planes = (buffer: AudioBuffer) =>
-    Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
-  const audios = segments.map((s) => ({
-    ...s,
-    samples: planes(s.buffer),
-    from: Math.round(s.at * rate),
-    until: Math.round(s.end * rate),
-  }))
   let lastError: Error | undefined,
     first: number | undefined,
     end = 0
@@ -342,31 +349,8 @@ export async function encodeTrack(
   try {
     encoder.configure(config)
     const block = config.codec === 'opus' ? 960 : 1024
-    for (let frame = 0; frame < total; frame += block) {
+    for (const { frame, n, plane } of mixBlocks(segments, channels, total, block)) {
       if (lastError) throw lastError
-      const n = Math.min(block, total - frame)
-      // Truncate at the end of the timeline and pad shorter tracks with silence.
-      const plane = new Float32Array(channels * n)
-      // Mix only the source samples inside this encoder block. The preview
-      // uses the same cut boundaries, source offset and playback speed.
-      for (const segment of audios) {
-        const begin = Math.max(0, segment.from - frame)
-        const stop = Math.min(n, segment.until - frame)
-        for (let j = begin; j < stop; j++) {
-          const gain = segment.gain * level(segment, (frame + j) / rate)
-          const position = segment.source * rate + (frame + j - segment.from) * segment.speed
-          const left = Math.floor(position)
-          const fraction = position - left
-          for (let c = 0; c < channels; c++) {
-            const source = segment.samples[c]
-            const sample = (source[left] ?? 0) * (1 - fraction) + (source[left + 1] ?? 0) * fraction
-            const index = c * n + j
-            plane[index] += gain * sample
-          }
-        }
-      }
-      // Clamp once after summation, matching the preview destination.
-      for (let k = 0; k < plane.length; k++) plane[k] = Math.min(1, Math.max(-1, plane[k]))
       const chunk = new AudioData({
         format: 'f32-planar',
         sampleRate: rate,
@@ -396,7 +380,7 @@ export async function encodeTrack(
     await encoder.flush()
     if (lastError) throw lastError
     if (first === undefined || end < seconds * 1e6 - 50000)
-      throw Error('Audio encoding was incomplete. The file was not saved.')
+      throw Error(plan.fr ? 'Encodage audio incomplet. Le fichier n’a pas été enregistré.' : 'Audio encoding was incomplete. The file was not saved.')
   } finally {
     if (encoder.state !== 'closed') encoder.close()
   }

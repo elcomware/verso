@@ -3,36 +3,50 @@ import { frameClock, layersAt } from '../../timing'
 import { captionProblem, drawCaptions } from '../../captions'
 import { formatInfo, type Project } from '../../model'
 import { paint, renderBlob } from '../../render'
-import { native, desktop, encodeDesktopVideo } from '../../platform'
+import { desktop, encodeDesktopVideo } from '../../platform'
+
+const messages = {
+  en: {
+    unavailable: 'This device cannot encode this video. Keep your project and export it on a device with H.264 support.',
+    captions: ' Check Text → Timed captions.',
+    audio: 'Encoding audio',
+    rendering: 'Rendering page',
+    of: 'of',
+    adjust: 'Adjust the text on page',
+    desktopAudio: 'Could not export the video with sound. Check your local FFmpeg installation for H.264 and AAC support and the available disk space.',
+  },
+  fr: {
+    unavailable: 'Cet appareil ne peut pas encoder cette vidéo. Conservez le projet et exportez-le sur un appareil compatible H.264.',
+    captions: ' Vérifiez Texte → Sous-titres synchronisés.',
+    audio: 'Encodage du son',
+    rendering: 'Rendu de la page',
+    of: 'sur',
+    adjust: 'Ajustez le texte de la page',
+    desktopAudio: 'Impossible d’exporter la vidéo avec le son. Vérifiez que FFmpeg prend en charge H.264 et AAC et que l’espace disque est suffisant.',
+  },
+}
 
 export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal) {
-  const unavailable = () => Error(p.locale === 'fr'
-    ? 'Cet appareil ne peut pas encoder cette vidéo. Conservez le projet et exportez-le sur un appareil compatible H.264.'
-    : 'This device cannot encode this video. Keep your project and export it on a device with H.264 support.')
-  if (!desktop && typeof VideoEncoder === 'undefined') {
-    if (native && !desktop) throw unavailable()
-    throw Error('MP4 requires a device with WebCodecs and an H.264 encoder. Try the web build in Chrome.')
-  }
+  const text = messages[p.locale]
   const [width, height] = formatInfo(p.format)
   const clock = frameClock(p.pages)
   const rate = Math.max(...clock.cuts.map((cut) => cut.fps))
   const constant = clock.cuts.every((cut, i) =>
     cut.fps === rate && Math.abs(cut.count - p.pages[i].duration * rate) < 1e-8,
   )
-  const captions = p.locale==='fr' ? p.captionsFr : p.captions
+  const captions = p.locale === 'fr' ? p.captionsFr : p.captions
   if (captions?.burn) {
     const seconds = clock.duration
-    const error = captionProblem(captions.cues,seconds,width,height)
-    if(error) throw Error(error+' Check Text → Timed captions.')
+    const error = captionProblem(captions.cues, seconds, width, height)
+    if (error) throw Error(error + text.captions)
   }
   const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: rate }
   const supported = typeof VideoEncoder !== 'undefined' &&
-    await VideoEncoder.isConfigSupported(config).then(r => r.supported, () => false)
-  if (!desktop && !supported)
-    throw native && !desktop ? unavailable() : Error('H.264 encoding is unavailable at this size on your device.')
-  const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
+    await VideoEncoder.isConfigSupported(config).then(r => r.supported === true, () => false)
+  const nativeVideo = desktop && constant
+  if (!supported && !nativeVideo) throw Error(text.unavailable)
   const { prepareTrack, encodeTrack } = await import('./motionAudio')
-  const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr')
+  const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: supported, desktop: nativeVideo })
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {
     const { renderer, retrieve } = await import('./motion')
     const motion = renderer()
@@ -44,13 +58,13 @@ export async function video(p: Project, progress: (t: string) => void, filename:
         for (let j = 0; j < count; j++) {
           signal?.throwIfAborted()
           if (j % fps === 0)
-            progress('Rendering page ' + (i + 1) + ' · ' + (j / fps + 1) + ' of ' + page.duration + ' s')
+            progress([text.rendering, i + 1, '·', j / fps + 1, text.of, page.duration, 's'].join(' '))
           if (
             settings
               ? await motion.draw(canvas, p, page, j / fps, settings)
               : await paint(canvas, layersAt(page, j / fps), p.format, p.locale, 1, j / (fps * page.duration))
           )
-            throw Error('Adjust the text on page ' + (i + 1))
+            throw Error(text.adjust + ' ' + (i + 1))
           const at = clock.timeAt(first + j)
           const timestamp = Math.round(at * 1e6)
           if (!settings) drawCaptions(canvas, captions, at)
@@ -62,11 +76,18 @@ export async function video(p: Project, progress: (t: string) => void, filename:
       motion.dispose()
     }
   }
-  if (!supported) {
-    if (!constant || audio) throw unavailable()
-    return encodeDesktopVideo(filename, width, height, clock.frames, rate, send =>
-      render(async (canvas, index) => send(index, await renderBlob(canvas))), signal)
+  if (!supported || audio?.kind === 'desktop') {
+    const mix = audio?.kind === 'desktop' ? audio : undefined
+    if (mix) progress(text.audio + ' · AAC')
+    try {
+      return await encodeDesktopVideo(filename, width, height, clock.frames, rate, send =>
+        render(async (canvas, index) => send(index, await renderBlob(canvas))), signal, mix)
+    } catch (error) {
+      if (mix && /FFmpeg/i.test(String(error))) throw Error(text.desktopAudio)
+      throw error
+    }
   }
+  const { Muxer, ArrayBufferTarget } = await import('mp4-muxer')
   const target = new ArrayBufferTarget()
   const mux = new Muxer({
     target,
@@ -82,10 +103,10 @@ export async function video(p: Project, progress: (t: string) => void, filename:
   })
   try {
     if (audio) {
-      progress('Encoding audio · ' + audio.audio.codec.toUpperCase())
+      progress(text.audio + ' · ' + audio.audio.codec.toUpperCase())
       await encodeTrack(
         audio,
-        p.pages.reduce((sum, g) => sum + g.duration, 0),
+        clock.duration,
         mux,
       )
     }

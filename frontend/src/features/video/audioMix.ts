@@ -71,3 +71,60 @@ export function level(segment: Segment, time: number) {
   if (fadeOut && time > end - fadeOut) return (end - time) / fadeOut
   return 1
 }
+
+// Both export paths use the same sample clock, fades and clipping policy.
+export const mixRate = 48000
+
+export function* mixBlocks(segments: Segment[], channels: number, total: number, block: number) {
+  const rate = mixRate
+  const planes = (buffer: AudioBuffer) =>
+    Array.from({ length: channels }, (_, ch) => buffer.getChannelData(ch % buffer.numberOfChannels))
+  const audios = segments.map((s) => ({
+    ...s,
+    samples: planes(s.buffer),
+    from: Math.round(s.at * rate),
+    until: Math.round(s.end * rate),
+  }))
+  for (let frame = 0; frame < total; frame += block) {
+    const n = Math.min(block, total - frame)
+    // Truncate at the end of the timeline and pad shorter tracks with silence.
+    const plane = new Float32Array(channels * n)
+    // Mix only the source samples inside this encoder block. The preview
+    // uses the same cut boundaries, source offset and playback speed.
+    for (const segment of audios) {
+      const begin = Math.max(0, segment.from - frame)
+      const stop = Math.min(n, segment.until - frame)
+      for (let j = begin; j < stop; j++) {
+        const gain = segment.gain * level(segment, (frame + j) / rate)
+        const position = segment.source * rate + (frame + j - segment.from) * segment.speed
+        const left = Math.floor(position)
+        const fraction = position - left
+        for (let c = 0; c < channels; c++) {
+          const source = segment.samples[c]
+          const sample = (source[left] ?? 0) * (1 - fraction) + (source[left + 1] ?? 0) * fraction
+          const index = c * n + j
+          plane[index] += gain * sample
+        }
+      }
+    }
+    // Clamp once after summation, matching the preview destination.
+    for (let k = 0; k < plane.length; k++) plane[k] = Math.min(1, Math.max(-1, plane[k]))
+    yield { frame, n, plane }
+  }
+}
+
+// Bounded, interleaved signed PCM for the native encoder. Keep one half
+// second in flight and never send source filenames or original recordings.
+export function* pcmBlocks(segments: Segment[], channels: number, seconds: number) {
+  const total = Math.round(seconds * mixRate)
+  for (const { plane, n } of mixBlocks(segments, channels, total, mixRate / 2)) {
+    const bytes = new ArrayBuffer(2 * channels * n)
+    const view = new DataView(bytes)
+    for (let i = 0; i < n; i++) {
+      for (let ch = 0; ch < channels; ch++) {
+        view.setInt16(2 * (i * channels + ch), Math.round(32767 * plane[ch * n + i]), true)
+      }
+    }
+    yield new Blob([bytes])
+  }
+}

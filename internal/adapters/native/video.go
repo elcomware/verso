@@ -20,10 +20,10 @@ import (
 type videoJob struct {
 	mu                  sync.Mutex // serialise inbound chunks without blocking cancellation
 	spec                application.VideoSpec
-	next                int
+	next, audioOffset   int
 	png                 []byte
 	cancel              context.CancelFunc
-	frame               chan []byte
+	payload             chan []byte
 	ready, finish, done chan struct{}
 	err                 error // published by closing done
 }
@@ -32,7 +32,18 @@ var errVideo = errors.New("invalid or incomplete desktop video frame")
 var errNoVideo = errors.New("no desktop video export is running")
 
 func (e *Exporter) BeginVideo(name string, spec application.VideoSpec, encoder func(string) application.VideoEncoder) (bool, error) {
-	if e.Share != nil || encoder == nil || !spec.Valid() || !strings.EqualFold(filepath.Ext(name), ".mp4") {
+	return e.beginVideo(name, spec, 0, encoder)
+}
+
+func (e *Exporter) BeginVideoWithAudio(name string, spec application.VideoSpec, channels int, encoder func(string) application.VideoEncoder) (bool, error) {
+	if channels != 1 && channels != 2 {
+		return false, errVideo
+	}
+	return e.beginVideo(name, spec, channels, encoder)
+}
+
+func (e *Exporter) beginVideo(name string, spec application.VideoSpec, channels int, encoder func(string) application.VideoEncoder) (bool, error) {
+	if e.Share != nil || encoder == nil || spec.Audio != nil || !spec.Valid() || !strings.EqualFold(filepath.Ext(name), ".mp4") {
 		return false, errors.New("invalid desktop video export")
 	}
 	e.mu.Lock()
@@ -43,7 +54,11 @@ func (e *Exporter) BeginVideo(name string, spec application.VideoSpec, encoder f
 	// Reserve the exporter but do not hold its lock across a native picker.
 	// An abort or shutdown during selection must not start FFmpeg later.
 	ctx, cancel := context.WithCancel(context.Background())
-	j := &videoJob{spec: spec, cancel: cancel, frame: make(chan []byte), ready: make(chan struct{}), finish: make(chan struct{})}
+	j := &videoJob{cancel: cancel, payload: make(chan []byte), ready: make(chan struct{}), finish: make(chan struct{})}
+	if channels != 0 {
+		spec.Audio = &application.PCMSource{Channels: channels, Read: j.read}
+	}
+	j.spec = spec
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	e.video = j
@@ -70,15 +85,15 @@ func (e *Exporter) BeginVideo(name string, spec application.VideoSpec, encoder f
 		j.err = encoder(target).Encode(ctx, spec, j.render)
 		close(j.done)
 	}()
-	// Surface an unavailable encoder before asking the editor to paint.
-	if err := j.awaitFrame(); err != nil {
+	// The encoder must request the first audio block or frame before returning.
+	if err := j.awaitReady(); err != nil {
 		e.stopVideo(j)
 		return false, err
 	}
 	return true, nil
 }
 
-func (j *videoJob) awaitFrame() error {
+func (j *videoJob) awaitReady() error {
 	select {
 	case <-j.ready:
 		return nil
@@ -90,19 +105,38 @@ func (j *videoJob) awaitFrame() error {
 	}
 }
 
-func (j *videoJob) render(ctx context.Context, index int, rgba []byte) error {
+// PCM blocks precede the first frame. The shared rendezvous acknowledges
+// consumption of each block before another crossing of the native bridge.
+func (j *videoJob) read(ctx context.Context) ([]byte, error) {
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return nil, ctx.Err()
 	case j.ready <- struct{}{}:
 	}
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
-	case data := <-j.frame:
-		if err := decodeFrame(data, j.spec, rgba); err != nil {
-			return err
-		}
+		return nil, ctx.Err()
+	case data := <-j.payload:
+		return data, nil
+	}
+}
+
+func (j *videoJob) send(data []byte) error {
+	select {
+	case <-j.done:
+		return j.err
+	case j.payload <- data:
+		return j.awaitReady()
+	}
+}
+
+func (j *videoJob) render(ctx context.Context, index int, rgba []byte) error {
+	data, err := j.read(ctx)
+	if err != nil {
+		return err
+	}
+	if err := decodeFrame(data, j.spec, rgba); err != nil {
+		return err
 	}
 	if index+1 == j.spec.Frames {
 		// Acknowledge the last validated frame but keep it in the borrowed
@@ -165,17 +199,45 @@ func (e *Exporter) videoStep(op func(*videoJob) error) error {
 	return err
 }
 
-func (e *Exporter) AppendVideo(index, offset int, data string) error {
+func videoChunk(data string, remaining int) ([]byte, error) {
+	const chunk = 360 << 10
+	if len(data) == 0 || len(data) > base64.StdEncoding.EncodedLen(chunk) || strings.ContainsAny(data, "\r\n") {
+		return nil, errVideo
+	}
+	raw, err := base64.StdEncoding.Strict().DecodeString(data)
+	if err != nil || len(raw) == 0 || len(raw) > chunk || len(raw) > remaining {
+		return nil, errVideo
+	}
+	return raw, nil
+}
+
+func (e *Exporter) AppendVideoAudio(offset int, data string) error {
 	return e.videoStep(func(j *videoJob) error {
-		const chunk = 360 << 10
-		if index != j.next || index >= j.spec.Frames || offset != len(j.png) || len(data) == 0 || len(data) > base64.StdEncoding.EncodedLen(chunk) || strings.ContainsAny(data, "\r\n") {
+		if j.spec.Audio == nil || offset != j.audioOffset {
 			return errVideo
 		}
-		raw, err := base64.StdEncoding.Strict().DecodeString(data)
+		raw, err := videoChunk(data, j.spec.PCMBytes()-offset)
+		if err != nil || len(raw)%(2*j.spec.Audio.Channels) != 0 {
+			return errVideo
+		}
+		if err := j.send(raw); err != nil {
+			return err
+		}
+		j.audioOffset += len(raw)
+		return nil
+	})
+}
+
+func (e *Exporter) AppendVideo(index, offset int, data string) error {
+	return e.videoStep(func(j *videoJob) error {
+		if j.audioOffset != j.spec.PCMBytes() || index != j.next || index >= j.spec.Frames || offset != len(j.png) {
+			return errVideo
+		}
 		// Bound compressed frame storage to RGBA size plus PNG overhead.
 		limit := j.spec.Width*j.spec.Height*4 + (256 << 10)
-		if err != nil || len(raw) == 0 || len(raw) > chunk || len(raw) > limit-offset {
-			return errVideo
+		raw, err := videoChunk(data, limit-offset)
+		if err != nil {
+			return err
 		}
 		j.png = append(j.png, raw...)
 		return nil
@@ -187,12 +249,7 @@ func (e *Exporter) CommitFrame(index int) error {
 		if index != j.next || index >= j.spec.Frames || len(j.png) == 0 {
 			return errVideo
 		}
-		select {
-		case <-j.done:
-			return j.err
-		case j.frame <- j.png:
-		}
-		if err := j.awaitFrame(); err != nil {
+		if err := j.send(j.png); err != nil {
 			return err
 		}
 		j.png = j.png[:0]

@@ -286,18 +286,34 @@ export async function openCheckout(url: string) {
   else if (desktop) await (await import('@wailsio/runtime')).Browser.OpenURL(url)
 }
 
+export async function desktopVideoAvailable() {
+  return desktop && await invoke<boolean>('DesktopVideoAvailable').catch(() => false)
+}
+
 // Desktop-only fallback. The Go bridge owns the save picker and destination.
 // Await every chunk and frame to bound memory and keep cancellation ordered.
 export async function encodeDesktopVideo(
   name: string, width: number, height: number, frames: number, fps: number,
   render: (send: (index: number, png: Blob) => Promise<void>) => Promise<void>,
   signal?: AbortSignal,
+  audio?: { channels: number; blocks: Iterable<Blob> },
 ): Promise<Handoff> {
   if (!desktop) throw Error('The desktop encoder is unavailable.')
-  if (signal?.aborted || !(await invoke<boolean>('BeginVideo', name, width, height, frames, fps)))
-    return 'cancelled'
+  if (signal?.aborted) return 'cancelled'
+  const started = audio
+    ? await invoke<boolean>('BeginVideoWithAudio', name, width, height, frames, fps, audio.channels)
+    : await invoke<boolean>('BeginVideo', name, width, height, frames, fps)
+  if (!started) return 'cancelled'
   let finished = false
   try {
+    if (audio) {
+      let offset = 0
+      for (const block of audio.blocks) {
+        signal?.throwIfAborted()
+        await invoke<void>('AppendVideoAudio', offset, await base64(block))
+        offset += block.size
+      }
+    }
     await render(async (index, png) => {
       for (let start = 0; start < png.size; start += chunkSize) {
         signal?.throwIfAborted()

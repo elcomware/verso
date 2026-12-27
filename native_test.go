@@ -79,7 +79,7 @@ func TestWailsBridge(t *testing.T) {
 	if err != nil || string(b) != "abc" {
 		t.Fatalf("exported %q (%v)", b, err)
 	}
-	for _, name := range []string{"BeginVideo", "AppendVideo", "CommitFrame", "FinishVideo", "AbortVideo"} {
+	for _, name := range []string{"DesktopVideoAvailable", "BeginVideo", "BeginVideoWithAudio", "AppendVideoAudio", "AppendVideo", "CommitFrame", "FinishVideo", "AbortVideo"} {
 		method := bindings.Get(&application.CallOptions{MethodName: reflect.TypeFor[Bridge]().PkgPath() + ".Bridge." + name})
 		if (method != nil) == phone {
 			t.Fatalf("unexpected video binding on this platform: %s", name)
@@ -95,6 +95,9 @@ func TestWailsBridge(t *testing.T) {
 	}
 	bridge.output.Choose = picker
 	if os.Getenv("STUDIO_FFMPEG_TEST") == "1" {
+		if call("DesktopVideoAvailable") != true {
+			t.Fatal("missing installed desktop encoder")
+		}
 		var frame bytes.Buffer
 		if err := png.Encode(&frame, image.NewGray(image.Rect(0, 0, 128, 128))); err != nil {
 			t.Fatal(err)
@@ -113,6 +116,16 @@ func TestWailsBridge(t *testing.T) {
 			} else {
 				call("FinishVideo")
 			}
+		}
+		if call("BeginVideoWithAudio", "mix.mp4", 128, 128, 1, 24, 2) != true {
+			t.Fatal("failed to start desktop video with audio")
+		}
+		call("AppendVideoAudio", 0, base64.StdEncoding.EncodeToString(make([]byte, 48000/24*2*2)))
+		call("AppendVideo", 0, 0, base64.StdEncoding.EncodeToString(frame.Bytes()))
+		call("CommitFrame", 0)
+		call("FinishVideo")
+		if data, err := os.ReadFile(filepath.Join(dir, "mix.mp4")); err != nil || !bytes.Contains(data, []byte("mp4a")) {
+			t.Fatal("missing AAC stream", err)
 		}
 		if output, err := os.ReadFile(filepath.Join(dir, "trial.mp4")); err != nil || len(output) < 8 || string(output[4:8]) != "ftyp" {
 			t.Fatal("missing desktop MP4", err)

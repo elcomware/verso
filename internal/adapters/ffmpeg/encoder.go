@@ -18,6 +18,12 @@ import (
 
 var ErrUnavailable = errors.New("local FFmpeg is unavailable")
 
+// Available only reports discovery. Encoder support is checked at use.
+func Available() bool {
+	_, err := exec.LookPath("ffmpeg")
+	return err == nil
+}
+
 // Destination comes from a trusted desktop picker that has confirmed any
 // overwrite. No filenames, codecs, executable paths or flags come from a project.
 type Encoder struct {
@@ -46,15 +52,36 @@ func (e Encoder) Encode(ctx context.Context, s application.VideoSpec, render app
 		os.Remove(file.Name())
 	}()
 
-	// Pipe both ways, keeping file access and the atomic commit in Go. A
-	// fragmented MP4 can be written to stdout without seeking or buffering.
-	cmd := exec.CommandContext(ctx, binary,
+	// Keep the raw video on stdin. A private, temporary PCM file makes a
+	// second input available on Windows as well as Unix without named pipes.
+	args := []string{
 		"-nostdin", "-hide_banner", "-loglevel", "error", "-filter_threads", "1",
 		"-f", "rawvideo", "-pixel_format", "rgba", "-video_size", fmt.Sprintf("%dx%d", s.Width, s.Height),
-		"-framerate", strconv.Itoa(s.FPS), "-i", "pipe:0", "-an", "-c:v", "libx264",
-		"-preset", "veryfast", "-threads", "2", "-crf", "20", "-pix_fmt", "yuv420p",
-		"-bf", "0", "-fps_mode", "passthrough", "-movflags", "+frag_keyframe+empty_moov+default_base_moof",
-		"-f", "mp4", "pipe:1")
+		"-framerate", strconv.Itoa(s.FPS), "-i", "pipe:0",
+	}
+	flags := "+frag_keyframe+empty_moov+default_base_moof"
+	if s.Audio == nil {
+		args = append(args, "-an")
+	} else {
+		dir, err := os.MkdirTemp("", "studio-mix-*")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+		path := filepath.Join(dir, "audio.pcm")
+		if err := writeMix(ctx, path, s); err != nil {
+			return err
+		}
+		args = append(args, "-f", "s16le", "-ar", strconv.Itoa(application.PCMSampleRate),
+			"-ac", strconv.Itoa(s.Audio.Channels), "-i", path, "-map", "0:v:0", "-map", "1:a:0",
+			"-c:a", "aac", "-b:a", "128k")
+		// Preserve the edit list for AAC encoder priming. Without it FFmpeg
+		// stretches the first video frame by one 1024-sample audio packet.
+		flags = "+frag_keyframe+delay_moov+default_base_moof"
+	}
+	args = append(args, "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "20",
+		"-pix_fmt", "yuv420p", "-bf", "0", "-fps_mode", "passthrough", "-movflags", flags, "-f", "mp4", "pipe:1")
+	cmd := exec.CommandContext(ctx, binary, args...)
 	cmd.Stdout = file
 	input, err := cmd.StdinPipe()
 	if err != nil {
@@ -80,7 +107,7 @@ func (e Encoder) Encode(ctx context.Context, s application.VideoSpec, render app
 		return writeErr
 	}
 	if waitErr != nil {
-		return fmt.Errorf("local FFmpeg failed to encode H.264: %w", waitErr)
+		return fmt.Errorf("local FFmpeg failed to encode MP4: %w", waitErr)
 	}
 	if closeErr != nil {
 		return closeErr
@@ -125,4 +152,29 @@ func stream(ctx context.Context, dst io.Writer, s application.VideoSpec, render 
 		}
 	}
 	return nil
+}
+
+func writeMix(ctx context.Context, path string, s application.VideoSpec) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	for left := s.PCMBytes(); left > 0; {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		data, err := s.Audio.Read(ctx)
+		if err != nil {
+			return err
+		}
+		if len(data) == 0 || len(data) > left || len(data)%(2*s.Audio.Channels) != 0 {
+			return errors.New("invalid desktop audio block")
+		}
+		if _, err := file.Write(data); err != nil {
+			return err
+		}
+		left -= len(data)
+	}
+	return file.Close()
 }

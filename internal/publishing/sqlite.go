@@ -53,7 +53,7 @@ func (s store) init() error {
 	if _, err = tx.Exec(reliabilityTables); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(profileSchema); err != nil {
+	if _, err = tx.Exec(profileSchema + disconnectSchema); err != nil {
 		return err
 	}
 	if err = initApprovals(tx); err != nil {
@@ -79,6 +79,15 @@ func (s store) Schedule(ctx context.Context, v core.Snapshot, now time.Time) err
 		return err
 	}
 	defer tx.Rollback()
+	if v.Auto && !v.GrantExpiry.IsZero() {
+		var blocked bool
+		if err = tx.QueryRowContext(ctx, declined, v.Channel, v.Account, v.Subject, v.GrantExpiry.UnixMilli()).Scan(&blocked); err != nil {
+			return err
+		}
+		if blocked {
+			return core.ErrGrant
+		}
+	}
 	if v.Target != nil {
 		var ok bool
 		if err = tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM social_profiles WHERE id=? AND channel=? AND removed IS NULL)", v.Target.ID, v.Channel).Scan(&ok); err != nil {

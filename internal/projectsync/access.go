@@ -114,6 +114,9 @@ func ResourceAction(method, target string) string {
 			return "projects.write"
 		}
 	case "channels":
+		if post && len(p) == 2 && p[1] == "disconnect" {
+			return "channels.manage"
+		}
 		if len(p) >= 2 && p[1] == "profiles" && ((post && len(p) == 2) || (method == "DELETE" && len(p) == 3)) {
 			return "channels.manage"
 		}

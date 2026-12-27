@@ -123,6 +123,7 @@ export function ConnectedAccounts({
   const [handle, edit] = useState('')
   const [add, form] = useState(false)
   const [remove, confirm] = useState('')
+  const [disconnecting, askDisconnect] = useState<Connection>()
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
   const [message, status] = useState('')
@@ -153,9 +154,38 @@ export function ConnectedAccounts({
     edit('')
     rename('')
     confirm('')
+    askDisconnect(undefined)
     form(false)
     fail('')
     status('')
+  }
+  async function disconnect(connection: Connection) {
+    if (busy || !manage || disconnecting !== connection) return
+    wait(true)
+    fail('')
+    status('')
+    const { account, subject, expiresAt } = connection
+    try {
+      const response = await studioFetch('/api/channels/disconnect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: selected, account, subject, expiresAt }),
+      })
+      if (!response.ok) throw Error()
+      const result = await response.json()
+      if (result.status !== 'disconnected' || !Number.isSafeInteger(result.held)) throw Error()
+      status(t(
+        `${account} disconnected here. Posts put on hold · ${result.held}`,
+        `${account} déconnecté ici. Publications suspendues · ${result.held}`,
+      ))
+      window.dispatchEvent(new Event('studio:queuechange'))
+    } catch {
+      fail(t('Check the current connection and try again.', 'Vérifiez la connexion actuelle et réessayez.'))
+    } finally {
+      askDisconnect(undefined)
+      await reload()
+      wait(false)
+    }
   }
   async function store(event?: FormEvent) {
     event?.preventDefault()
@@ -313,6 +343,30 @@ export function ConnectedAccounts({
                             'Votre administrateur gère cet accès.',
                           )}
                         </small>
+                        {manage && (disconnecting === a ? (
+                          <div className="sc-confirm">
+                            <p>{t(
+                              'Hold pending posts for this account in this workspace. A post already being sent may still appear. Remove access on the network separately.',
+                              'Suspendre les publications en attente de ce compte dans cet espace. Un envoi en cours peut aboutir. Retirez aussi l’accès sur le réseau.',
+                            )}</p>
+                            <div className="sc-title">
+                              <button type="button" disabled={busy} onClick={() => askDisconnect(undefined)}>
+                                {t('Cancel', 'Annuler')}
+                              </button>
+                              <button type="button" disabled={busy} className="sc-red" onClick={() => void disconnect(a)}>
+                                {t('Confirm disconnection', 'Confirmer la déconnexion')}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button type="button" disabled={busy} className="sc-red" onClick={() => {
+                            confirm('')
+                            form(false)
+                            askDisconnect(a)
+                          }}>
+                            {t('Disconnect here', 'Déconnecter ici')}
+                          </button>
+                        ))}
                       </details>
                     ))}
                   </>

@@ -112,6 +112,37 @@ try {
   await click('Remove @atelier2', accounts)
   await click('Confirm removal', accounts)
   await accounts.getByText(/Profile removed/).waitFor()
+  // Stand in for host-approved identities. No provider, bearer or grant file.
+  await click('Close accounts', accounts)
+  const channels = await get('channels')
+  const linkedin = channels.find(c => c.id === 'linkedin')
+  const account = 'urn:li:organization:123'
+  const expiresAt = '2039-04-01T00:00:00Z'
+  const connection = { account, subject: account, role: 'administrator', permissions: ['w_organization_social'], expiresAt }
+  Object.assign(linkedin, { connected: true, account, accounts: [connection] })
+  let requests = 0
+  await page.route('**/api/channels', r => r.fulfill({ json: channels }))
+  await page.route('**/api/channels/disconnect', async r => {
+    assert.equal(r.request().method(), 'POST')
+    assert.deepEqual(r.request().postDataJSON(), {channel: 'linkedin', account, subject: account, expiresAt})
+    requests++
+    Object.assign(linkedin, { connected: false, account: '', accounts: [] })
+    await r.fulfill({ json: {status: 'disconnected', held: 2} })
+  })
+  await click('Connected accounts', planner)
+  await accounts.locator('summary').filter({ hasText: account }).click()
+  await click('Disconnect here', accounts)
+  await click('Cancel', accounts)
+  assert.equal(requests, 0)
+  await click('Disconnect here', accounts)
+  await fits(accounts.locator('.sc-confirm'))
+  await click('Confirm disconnection', accounts)
+  await accounts.getByRole('status').filter({ hasText: 'Posts put on hold · 2' }).waitFor()
+  assert.equal(requests, 1)
+  await accounts.getByText('Automatic publishing is off.', {exact:false}).waitFor()
+  await accounts.getByText('@atelier1', {exact:true}).first().waitFor()
+  await page.unroute('**/api/channels')
+  await page.unroute('**/api/channels/disconnect')
   await page.reload()
   const final = await get('deliveries')
   const states = (handle) =>

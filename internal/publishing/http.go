@@ -47,7 +47,7 @@ func MountPolicy(mux *http.ServeMux, db *sql.DB, access func(context.Context) bo
 	if connected {
 		q.Providers = configured()
 		q.Additional = additional()
-		q.Grants = hostGrant
+		q.Grants = s.approvedByWorkspace(hostGrant)
 	}
 	register(mux, q)
 	return start(q, time.Second), nil
@@ -74,7 +74,17 @@ func start(q core.Queue, interval time.Duration) func() {
 			}
 		})
 	}
-	worker(func() error { return q.Store.Advance(ctx, q.Now().UTC()) })
+	var checkAt time.Time
+	worker(func() error {
+		now := q.Now().UTC()
+		if local, ok := q.Store.(store); ok && !now.Before(checkAt) {
+			checkAt = now.Add(15 * time.Second)
+			if err := local.recheckIdentities(ctx, q); err != nil {
+				return err
+			}
+		}
+		return q.Store.Advance(ctx, now)
+	})
 	for _, channel := range []string{"mastodon", "bluesky", "linkedin", "facebook"} {
 		worker(func() error { return q.Dispatch(ctx, channel) })
 	}

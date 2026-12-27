@@ -113,6 +113,7 @@ func registerProfiles(mux *http.ServeMux, q core.Queue) {
 	if !ok {
 		return
 	}
+	mux.HandleFunc("POST /api/channels/disconnect", s.disconnectHandler(q))
 	mux.HandleFunc("GET /api/channels/profiles", func(w http.ResponseWriter, r *http.Request) {
 		targets, err := s.activeProfiles(r.Context())
 		reply(w, targets, err)

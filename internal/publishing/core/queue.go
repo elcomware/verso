@@ -50,6 +50,7 @@ type Snapshot struct {
 	Target    *Target      `json:"-"`
 	SeriesID  string       `json:"-"`
 
+	GrantExpiry          time.Time       `json:"-"`
 	Subject              string          `json:"-"`
 	Review               *ApprovalSource `json:"review,omitempty"`
 	Approved             bool            `json:"-"`
@@ -283,6 +284,7 @@ func (q Queue) Schedule(ctx context.Context, s Snapshot) (Delivery, error) {
 			return Delivery{}, ErrGrant
 		}
 		s.Subject = grant.Subject
+		s.GrantExpiry = grant.ExpiresAt
 		expires = grant.ExpiresAt
 		if !grant.fits(kind, buf, s.Alt) {
 			return Delivery{}, ErrMedia

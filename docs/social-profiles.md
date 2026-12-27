@@ -11,6 +11,14 @@ Private development checkpoint for [the proposed screens](connected-accounts-des
 5. Repeating schedules require 2–31 posts per destination, an interval of 1–12 periods and a separate approval for each occurrence. Series admission is atomic per destination and respects the active plan. If one destination fails, check the queue before retrying. A changed source invalidates pending approvals.
 6. In Queue, cancel one occurrence or use **Cancel from here** for the remaining future dates of that destination. Recreate changed series to collect fresh approvals. Removing a manual profile places its pending jobs on hold. Previous receipts remain visible.
 
+## Disconnecting an approved account
+
+In **Connected accounts**, choose the network and expand the identity under **Approved on host**. Check the account, role, permissions and expiry. A workspace owner can choose **Disconnect here** and confirm. This blocks the current host approval in this workspace on this installation. The same or an earlier expiry for this identity stays blocked after a restart. A later independent host approval can allow new work. Disconnect separately at the social network to revoke provider access. A manual profile can still be used for reminders.
+
+The worker checks pending identities at startup and every 15 seconds while active. A missing or invalid host grant puts that identity’s pending automatic deliveries on hold and invalidates their approvals. Each upload and post also has its own checks. A request that has already been sent may still complete. Inspect the receipt or reconcile it before retrying. Restoring access never reschedules a held job. Create a new delivery and approval.
+
+The local tests use fake hosts and connections. Provider sign-in, remote revocation and live delivery require separate approval and testing.
+
 ## Boundaries
 
 Each workspace stores profiles and jobs in its local SQLite database. Project sync does not transfer this queue. Manual targets never supply authorisation. A series stores its image once, with an independent due time and immutable review proof per job. Jobs still accept one JPEG or PNG. Multi-image, document and video publishing need further work.

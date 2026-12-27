@@ -38,7 +38,7 @@ try {
   assert.deepEqual(await api('projects'),[])
   assert.deepEqual(await api('deliveries'),[])
   assert.ok((await api('channels')).every(c=>!c.connected))
-  await page.goto(url+'/#home')
+  await page.goto(url+'/#projects')
   await click('Infographic')
   await click('Build from text')
   assert.equal(await button('Steps').first().getAttribute('aria-pressed'),'true')
@@ -66,7 +66,7 @@ try {
     assert.equal(doc.pages[i+1][doc.locale].title,headline)
     assert.ok(JSON.stringify(doc.pages[i+1][doc.locale]).includes(detail))
   }
-  await click('Projects')
+  await click('My projects')
   await page.getByText(title,{exact:true}).first().click()
   await page.locator('.pe-board canvas').first().waitFor()
   assert.equal(await page.locator('.pe-lang select').inputValue(),doc.locale)

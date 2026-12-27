@@ -20,7 +20,7 @@ try {
     await saveLocal(page)
   }
   const blankDesign = async () => {
-    await click('Blank design')
+    await click('Blank canvas')
     await board.waitFor()
   }
   const rename = async (name) => {
@@ -84,8 +84,8 @@ try {
   }, png.toString('base64'))
   assert.equal(pixels.outside, 0, 'The blank design stays solid outside the attribution area')
   assert.ok(pixels.badge > 500, 'Free exports must show the Studio badge at the bottom right')
-  await click('Projects')
-  await $('.ws-project').getByRole('button', { name: 'New design' }).click()
+  await click('My projects')
+  await $('.ws-project').getByRole('button', { name: 'New content' }).click()
   await blankDesign()
   await tool('Templates').click()
   const templates = page.getByRole('dialog', { name: 'Page templates' })
@@ -212,10 +212,10 @@ try {
   await page.reload()
   const page4 = $('.pe-tile[aria-pressed="true"][title="Page 4"]')
   await page4.waitFor()
-  await click('Projects')
+  await click('My projects')
   await openDesign(blank.name)
   assert.deepEqual(await api('/' + id), project)
-  await click('Projects')
+  await click('My projects')
   await openDesign(original.name)
   await page4.waitFor()
   await tool('Project options').click()
@@ -234,7 +234,7 @@ try {
     (r) => r.method() === 'PUT' && r.url().endsWith('/api/projects/' + id),
   )
   await rename('Changed before leaving')
-  await click('Projects')
+  await click('My projects')
   await saving
   assert.ok(await board.isVisible())
   assert.deepEqual(await api('/' + id), project)
@@ -248,12 +248,12 @@ try {
       : r.continue(),
   )
   await rename('Recovered draft')
-  await click('Projects')
+  await click('My projects')
   await page.getByText('Write failure', { exact: true }).waitFor()
   assert.equal(await $('.pe-title').innerText(), 'Recovered draft')
   assert.equal((await api('/' + id)).name, 'Changed before leaving')
   await page.unroute('**/api/projects/*')
-  await click('Projects')
+  await click('My projects')
   await $('.ws-project').waitFor()
   const stored = await api('/' + id)
   assert.equal(stored.name, 'Recovered draft')

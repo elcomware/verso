@@ -170,7 +170,8 @@ try {
   await page.waitForURL('**/#home')
   assert.equal(await page.locator('.launch').count(), 0)
   assert.equal(await page.evaluate(() => window.studioRuntimeReady), true)
-  await tap('Use template')
+  await page.getByRole('button',{name:'My projects',exact:true}).first().click()
+  await page.locator('.ws-project .ws-open').first().click()
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   assert.equal(await page.locator('.win-controls').count(), 0)
   await tap('Save project')
@@ -245,7 +246,8 @@ try {
   await page.goto('about:blank')
   await page.goto('https://wails.localhost/')
   await page.locator('.sh-home').waitFor()
-  await tap('Open design')
+  await page.getByRole('button',{name:'My projects',exact:true}).first().click()
+  await page.locator('.ws-project .ws-open').first().click()
   await page.locator('.pe-title').getByText('Coastal Forms').waitFor()
   // EW-086. Use the actual local export as the saved-video fixture on
   // WebCodecs-capable browsers, then disable the encoder for the offline path.

@@ -71,7 +71,7 @@ try {
   )
   assert.notEqual(series.pages[0].id, series.pages[1].id)
   console.log(
-    'The same 24 layouts open in New design and Canvas. French copy, dark theme, target and format persisted.',
+    'The same 24 layouts open in New content and Canvas. French copy, dark theme, target and format persisted.',
   )
 } catch (e) {
   await page.screenshot({ path: out + '/error.png' })

@@ -58,8 +58,8 @@ try {
   await button('Books',loc('.new-modes')).tap()
   await button('New book').waitFor()
   await shot('books')
-  await page.goto(base+'/#home')
-  await button('Use template').first().click()
+  await page.goto(base+'/#projects')
+  await page.locator('.ws-project .ws-open').first().click()
   await loc('.pe-board canvas[width="1080"]').waitFor()
   for (const w of [1101,1280,1366,1440]) { await size(w,820); await layout() }
   const preset = page.getByLabel('Canvas zoom',{exact:true})

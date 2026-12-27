@@ -377,7 +377,7 @@ try {
   assert.equal(art.base.intensity, 72)
   assert.equal(art.base.skew, -12)
   assert.equal(art.sizes[saved.format].seed, 581)
-  await btn('Projects').tap()
+  await btn('My projects').tap()
   await at('.ws-open').filter({ hasText: item.name }).first().tap()
   await btn('Backgrounds').tap()
   assert.equal(await field('Seed').inputValue(), '581')

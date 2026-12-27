@@ -29,7 +29,7 @@ page.setDefaultTimeout(10000)
 try {
   await page.clock.setFixedTime(new Date('2027-02-01T00:00:00Z'))
   await page.goto(url + '/#create')
-  await btn('Blank design').tap()
+  await btn('Blank canvas').tap()
   await board(1080, 1350)
   await size.tap()
   await page.getByLabel('Design platform').selectOption('YouTube')

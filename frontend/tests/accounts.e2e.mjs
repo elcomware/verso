@@ -74,7 +74,7 @@ async function existingGuest(page) {
 async function newBrandedDesign(page) {
   await page.getByTitle('Close plan').click()
   await route(page, 'create')
-  await button(page, 'Blank design').click()
+  await button(page, 'Blank canvas').click()
   await button(page, 'Save project').click()
   await page.getByText('Saved locally', { exact: true }).waitFor()
   // Phones keep Brand in More, with the same tools and data as desktop.
@@ -797,7 +797,7 @@ async function testGuestClientAudio(accounts, studio) {
   await first('Create and open').click()
   await page.locator('.ws-current-client').getByText('Guest client').waitFor()
   await route(page, 'create')
-  await first('Blank design').click()
+  await first('Blank canvas').click()
   await first('Duplicate page').click()
   await first('Duplicate page').click()
   await first('Save project').click()
@@ -897,7 +897,7 @@ async function testDevices(accounts, studio) {
   assert.equal(await signIn(fourth), owner)
   await fourth.getByTitle('Close plan').click()
   await route(fourth, 'create')
-  await button(fourth, 'Blank design').click()
+  await button(fourth, 'Blank canvas').click()
   await button(fourth, 'Save project').click()
   await fourth.getByText('Saved locally', { exact: true }).waitFor()
   await fourth.getByTitle('Project options').click()

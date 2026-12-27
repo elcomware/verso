@@ -27,6 +27,13 @@
   user-select:none;
   min-width:0;
 }
+[data-host=desktop] .ss-welcome .wel-top {
+  height:var(--title-height);
+  flex:none;
+  padding:0 4px 0 18px;
+  user-select:none;
+}
+[data-host=desktop] .ss-welcome .wel-top .ws-drag,
 .ss.s-shell .ss-header .ws-drag {
   min-width:32px;
   align-self:stretch;
@@ -98,7 +105,7 @@
 [data-host=desktop] .pe-root .pe-head .pe-breadcrumb {font:500 13px DM;max-width:12vw}
 [data-host=desktop] .pe-root .pe-head .pe-drag {display:block; min-width:48px}
 [data-host=desktop] .pe-root .pe-head .pe-sep {height:16px}
-[data-host=desktop] :is(.pe-head,.ss-header) .win-controls {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls {
   display:flex;
   align-items:center;
   gap:1px;
@@ -117,7 +124,7 @@
   background:currentColor;
   opacity:.18;
 }
-[data-host=desktop] :is(.pe-head,.ss-header) .win-controls button {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button {
   display:grid;
   place-items:center;
   width:37px;
@@ -129,7 +136,7 @@
   border-radius:6px;
   --wails-draggable:no-drag;
 }
-[data-host=desktop] :is(.pe-head,.ss-header) .win-controls svg {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls svg {
   width:16px;
   height:16px;
   stroke:currentColor;
@@ -139,12 +146,12 @@
   fill:none;
   pointer-events:none;
 }
-[data-host=desktop] :is(.pe-head,.ss-header) .win-controls button:focus-visible {
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button:focus-visible {
   outline:2px solid #6589df;
   outline-offset:-3px;
 }
-[data-host=desktop] :is(.pe-head,.ss-header) .win-controls button:hover:enabled {background:#8d949d28}
-[data-host=desktop] :is(.pe-head,.ss-header) .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button:hover:enabled {background:#8d949d28}
+[data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
 @media(max-width:1180px) {
   [data-host=desktop] .ss.s-shell .ss-header {gap:6px}
   [data-host=desktop] .ss.s-shell .ss-header .ws-crumb {max-width:85px}

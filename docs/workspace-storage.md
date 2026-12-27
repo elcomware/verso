@@ -2,15 +2,17 @@
 
 ## One person, several clients
 
-A manager signs in to one Studio account. Each organisation is a space with a separate membership list, language and publishing time zone. Personal work stays in the original profile. XYZ and 123 can have identically named drafts and different handles for the same network. The switcher saves the open design, verifies membership and switches both the local database and browser storage namespace. A stale tab must reload. A workspace name is a label. Membership and folder ownership use immutable IDs.
+An installed app without an account server can keep guest work and [Google profiles](google-account.md) on the device. SQLite remembers the selected profile ID and display email. The same verified Google identity selects the same personal identifier on a second installation. Each device has its own drafts until you transfer them. You can reopen local work offline.
 
-Use the same private account host on every installation. Without a configured service the app remains usable locally. Email verification creates or resumes the account. [Google sign-in](google-account.md) is optional and requires a registered client. First-time Google sign-in creates a new profile only for a verified Google-hosted address. An existing account first verifies its email and links the matching Google identity in Settings. Linked sign-ins use the provider subject. The default limit is three active installation sessions total across all spaces.
+On a shared account host, a manager signs in to one Studio account. Each organisation is a space with a separate membership list, language and publishing time zone. Personal work stays in the original profile. XYZ and 123 can have identically named drafts and different handles for the same network. The switcher saves the open design, verifies membership and switches both the local database and browser storage namespace. A stale tab must reload. A workspace name is a label. Membership and folder ownership use immutable IDs.
+
+For shared spaces, use the same private account host on every installation. On a host with email enabled, use a separate code for each installation. Email verification creates or resumes the account. [Google sign-in](google-account.md) is optional and requires a registered client. First-time Google sign-in creates a new profile only for a verified Google-hosted address. An existing account first verifies its email and links the matching Google identity in Settings. Linked sign-ins use the provider subject. The default limit is three active installation sessions total across all spaces.
 
 | Information | Default location | How a second device receives it |
 | --- | --- | --- |
-| Identity, signed-in installations, roles, invitations and licence decisions | Private Studio account host using SQLite | Sign in to the same host. Recheck membership before switching. |
-| [Personal preferences](preferences.md) | Installation profile | Use **Settings → Preferences → Sync preferences** in the same workspace. Resolve different values explicitly. |
-| Editable projects | Local SQLite on installed hosts, or the user's own private web host | For collaborative editing, opt in to the private project pilot and enable **Sync project** on the design. Otherwise save a copy to Drive and restore it as a new draft. |
+| Hosted identity, signed-in installations, roles, invitations and licence decisions | Private Studio account host using SQLite | Sign in to the same host. Recheck membership before switching. |
+| [Personal preferences](preferences.md) | Installation profile | With a shared account host, use **Settings → Preferences → Sync preferences** in the same workspace. Resolve different values explicitly. |
+| Editable projects | Local SQLite on installed hosts, or the user's own private web host | For collaborative editing, opt in to the private project pilot and enable **Sync project** on the design. For personal transfers, compare saved versions with Drive or restore a separate copy. |
 | Media, original clips, recordings, cached previews and downloadable packs | Workspace-specific device storage or browser profile | Explicitly transfer authorised originals. Pack downloads are per installation. No bulk media upload occurs at sign-in. |
 | Shared review images | Private project pilot only | Grant selected pages to an active reviewer in this organisation. A changed revision or membership ends access. |
 | Manual social profiles, scheduled occurrences and approval records | The originating installation's workspace database | No automatic queue replication. This prevents a second installation from dispatching the same job. |
@@ -18,7 +20,16 @@ Use the same private account host on every installation. Without a configured se
 
 ## Drive and unfinished work
 
-The [Drive adapter](DRIVE-API.md) connects the installation host to the user's Drive. It needs no Elcomware S3 bucket. The Studio account service handles identity and short-lived authorisation. The account host does not receive Drive file bytes. In the private browser edition, the local web host is the installation and handles those bytes.
+The [Drive adapter](DRIVE-API.md) connects the installation host to the user's Drive. It needs no Elcomware S3 bucket. An installed personal profile connects directly. For hosted workspaces the Studio account service handles identity and short-lived authorisation. The account host does not receive Drive file bytes. In the private browser edition, the local web host is the installation and handles those bytes.
+
+Installed personal profiles and the personal space in the [Google-only local web trial](google-account.md#test-web-sign-in-before-hosting) use a stable Drive folder identity derived from the verified Google subject. Restarting that trial resets local data but leaves Drive copies in place. Live access across Google clients still needs verification. Other hosted accounts and all organisation spaces keep separate Drive folders scoped to the Google identity, Studio account ID and workspace ID. A matching email does not combine them. To move work across those boundaries, export an editable project and transfer any separate originals privately.
+
+**Sync now** in **Settings → Account** compares saved drafts after you connect Drive. This is separate from the private server's project sync.
+
+1. Select a draft on the first installation, review it and choose **Send to Drive**. Studio saves versions in **Synced drafts** and keeps earlier versions.
+2. In the corresponding profile on the second device, connect Drive separately. Choose **Sync now**, select the draft and choose **Get this draft**. Transfer audio and video originals separately.
+3. After further edits, compare again. **Use Drive version** updates a draft with no local changes since the last sync. Overlapping edits or incomplete history leave the local version untouched. Choose **Keep both** when available to import a separate copy. If either version changed during review, compare again.
+4. To receive change notices, enable **Check this draft for Drive updates while Studio is open**. This checks metadata. You still confirm transfers. Dated backups below are independent of this comparison.
 
 Only the current workspace owner can copy that space into personal Drive. Being an editor or reviewer does not grant this ability. A manager can use one Google account for all spaces they own. Studio does not move a client's existing Drive into the manager's account. Studio organisations do not grant Google permissions and vice versa. Keep the Drive folders private. Anyone with access outside Studio may retain their own copies. A manager's personal copies remain in their account after leaving. Business-owned shared drives and owner handover need a separate approval and implementation.
 

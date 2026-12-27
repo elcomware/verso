@@ -1,0 +1,44 @@
+# Select the modules in a Studio build
+
+The root [features.json](../features.json) is the developer's build checklist. All nine modules are enabled for private testing as of 27 December 2026. No first-release selection has been approved. Changing a value requires a new build. The editor has no setting for these switches.
+
+| Key | Included when enabled |
+| --- | --- |
+| `video` | Motion editor, video starters and movie export |
+| `articles` | Rich articles, preview and CMS handoff |
+| `ai` | Media generation with local tools or an individual provider account |
+| `packs` | Pack store, recovery and offers |
+| `plans` | Subscription comparison and plan administration |
+| `google` | Google sign-in in a configured installation |
+| `drive` | Optional Drive transfers, draft sync and backups |
+| `planner` | Planning, connected social profiles and scheduling |
+| `teams` | Hosted organisations, shared reviews, kit releases and team sync |
+
+Use exactly one boolean per key. Unknown, missing or non-boolean entries stop the build. Turning off `google` also excludes `drive`. Other choices are independent. Guest editing stays available. A feature being present does not give a user permissions, provide credentials, unlock a plan, activate checkout or enable real publishing.
+
+## Build and verify
+
+From the repository root with Node.js 24 and Go 1.26, run the following in Bash.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run build
+cat frontend/dist/features.json
+node packaging/release.mjs
+bash packaging/build-server.sh
+bash packaging/native.sh linux
+```
+
+The all-enabled build reports `{"disabled":[]}` and prints no Go exclusions. For a configured private Google build, source [google-testing.sh](../packaging/google-testing.sh) before the native step. It contains only public client IDs. Use [native packaging](native.md) for other targets and [the separate web test](google-account.md#test-web-sign-in-before-hosting) to try a browser login locally.
+
+The frontend build reads the tracked file directly. No `.env` is needed. Neither a dotenv file nor an inherited `STUDIO_DISABLED_FEATURES` can remove features from a packaged build. A developer running `npm --prefix frontend run dev` can use that variable to hide additional modules locally. Never put secrets, customer details or private client JSON in the checklist or frontend assets.
+
+For a future reduced edition, edit the root file in a separate checkout. Rebuild the frontend and host together. Do not reuse a previous dist directory. Packaging rejects a stale selection in either direction. For the all-off regression only, set every key to false there and run `bash packaging/acceptance.sh feature-gates` after building the editor and server. This checks desktop and phone navigation, disabled routes and PNG export. Keep the private test branch fully enabled.
+
+## Implementation and boundaries
+
+- [Release selection](../packaging/release.mjs) validates the checked-in data against [the module list](../frontend/src/features/release.ts). The generated file in `frontend/dist` records the effective exclusions. Do not edit it by hand.
+- [Vite module boundaries](../frontend/featureModules.mjs) replace unavailable screen entry points before bundling and reject unexpected imports into disabled features. TypeScript still checks the source tree without emitting it. Shared readers, account controls, styles and policy contracts remain available so a different edition can still recognise existing data.
+- Use the packaging commands above. They apply matching Go build tags to omit optional article, planner, pack, generation and native Google implementations. Native packaging also applies the selection to mobile Google integration. Shared host code and storage are still present. Runtime checks guard the corresponding routes and actions. Building Go directly without these tags bypasses compile-time exclusions.
+- For a new feature, update the typed list and tracked choices together. Put its editor code in `frontend/src/features`, define the disabled entry points, guard all actions and direct routes, and add platform exclusions where relevant. Exercise both profiles. Keep permission checks and licensing independent of the build selection.

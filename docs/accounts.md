@@ -1,10 +1,16 @@
 # One Studio account across devices
 
-Free editing on an installed device needs no email. For a personal subscription, use the same billing email on each installation. The first successful code verification creates the Studio account. Sign in again on each new installation using its own code. Link a verified annual key once from an eligible desktop or web client. Other signed-in installations restore the verified plan and independent annual packs at sign-in or refresh. The [annual pilot](freemius-adapter.md) still requires paid sandbox validation.
+On an installed desktop or phone without an account server, choose guest access or [Google sign-in](google-account.md) when the build supports it. The selected personal profile reopens from local SQLite for offline editing. With separate consent, [Drive sync](workspace-storage.md#drive-and-unfinished-work) can carry selected drafts between those installations. The Google-only [local browser trial](google-account.md#test-web-sign-in-before-hosting) can run before any public hosting.
+
+## Shared account service
+
+The rest of this guide covers the private account host with email verification. This host manages team memberships, subscription checks and device slots. A standalone local profile cannot enforce a central device limit or confer these permissions.
+
+For a personal subscription, use the same billing email on each installation. The first successful code verification creates the Studio account. Sign in again on each new installation using its own code. Link a verified annual key once from an eligible desktop or web client. Other signed-in installations restore the verified plan and independent annual packs at sign-in or refresh. The [annual pilot](freemius-adapter.md) still requires paid sandbox validation.
 
 ## One person, three signed-in installations
 
-The Go account service defaults to three concurrent installation sessions per verified account. This applies to all signed-in accounts. The host operator can change it with `-devices`. Each separate installation profile or private web preview process uses one slot. Reopening an installed client reuses its saved session. Multiple tabs in the same preview share one session. This is a Studio account limit. It does not configure Freemius activation quotas, identify physical hardware, or license multiple people.
+The Go account service defaults to three concurrent installation sessions per verified account. This applies to accounts signed in through that service. The host operator can change it with `-devices`. Each separate installation profile or private web preview process uses one slot. Reopening an installed client reuses its saved session. Multiple tabs in the same preview share one session. This is a Studio account limit. It does not configure Freemius activation quotas, identify physical hardware, or license multiple people.
 
 Account shows the number of occupied slots. A fourth sign-in consumes the verification code and returns a device limit message. Sign out on an existing device or use **Sign out other devices** from a remaining signed-in device and confirm. Request a fresh code on the replacement device. Server revocation invalidates the old sessions. Disconnected installations learn of the change at their next check. Local files remain in each installation's account profile. If sign-out cannot reach the service, the slot remains occupied until remote release or expiry. Lowering a limit blocks new sign-ins until usage drops below the new limit. Existing sessions expire after 30 days.
 
@@ -140,7 +146,7 @@ Refresh, access loss, expiry, opt-out, hiding the document and leaving the view 
 
 ### Personal workspace permissions
 
-The private pilot has one workspace per verified account. The host grants each new account the owner role. An operator with access to the private account directory can use the account service binary to change the existing account's role. For example, to give review access to that account's workspace, run the following command with the directory and the 32-character account ID set in the environment.
+Each verified account has a personal workspace and can hold separate [organisation memberships](organisations.md). The host grants each new account the owner role. An operator with access to the private account directory can use the account service binary to change the existing account's role. For example, to give review access to that account's workspace, run the following command with the directory and the 32-character account ID set in the environment.
 
 ```sh
 studio-accounts -data "$ACCOUNT_DIR" -workspace-account "$ACCOUNT_ID" -workspace-role reviewer

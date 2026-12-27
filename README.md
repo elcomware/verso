@@ -2,6 +2,8 @@
 
 **Private development after 1.0.0-alpha.10** · The previous test builds predate these changes. New distributions are on hold.
 
+All nine modules are enabled for private testing. Review [features.json](features.json) and [how to build a specific edition](docs/release-features.md). Installed builds support Google or guest access without a Studio server when configured. [Test Google and Drive locally](docs/google-account.md) before hosting.
+
 [First campaign](docs/studio-quickstart.md) · [Première campagne](docs/studio-quickstart-fr.md) · [Accounts and storage](docs/workspace-storage.md) · [Local generation](docs/local-media.md) · [Media pack previews](docs/pack-download-implementation.md)
 
 Build a post, keep separate English and French copy, and export a single image, a carousel or a short motion sequence. The desktop application uses Wails 3.2.0. The shared Go core has no dependency on a backend framework.

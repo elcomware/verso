@@ -1,12 +1,16 @@
 import { audioAssets } from './audioAssets.mjs'
-import { defineConfig } from 'vite'
+import { release } from './src/features/release.ts'
+import { defineConfig, loadEnv } from 'vite'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // Ship the same editor under a separate service-worker scope. Only public,
 // build-known assets belong in Cache Storage. Project contents use IndexedDB.
-export default defineConfig({
+export default defineConfig(({mode}) => {
+  const {disabled} = release(loadEnv(mode, process.cwd(), 'STUDIO_').STUDIO_DISABLED_FEATURES)
+  return {
+  define: { __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')) },
   plugins: [
     audioAssets(),
     {
@@ -14,6 +18,7 @@ export default defineConfig({
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
+        this.emitFile({ type: 'asset', fileName: 'features.json', source: JSON.stringify({disabled}) })
         const html = bundle['index.html']
         if (!html || html.type !== 'asset') throw Error('Missing Studio entry point.')
         const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
@@ -37,4 +42,5 @@ export default defineConfig({
       },
     },
   ],
+  }
 })

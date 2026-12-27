@@ -1,0 +1,145 @@
+// Verify that the workspace preference survives changing editors without
+// obstructing modes, panel controls or the compact mobile toolbar.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+
+const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const out=process.env.STUDIO_RESULTS||'test-results/stage-dock'
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const page=await browser.newPage({viewport:{width:1440,height:900},hasTouch:true})
+page.setDefaultTimeout(9000)
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+const dock=page.locator('.sv-stage:visible')
+const handle=dock.locator('.sv-grab')
+const stage=id=>dock.locator('[data-stage="'+id+'"]')
+const settle=()=>page.evaluate(async()=>{
+  await document.fonts.ready
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+})
+const capture=name=>page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
+async function size(width,height){
+  await page.setViewportSize({width,height})
+  await settle()
+}
+async function check(id,mode) {
+  await dock.locator('[data-stage="'+id+'"][aria-current=step]').waitFor()
+  await settle()
+  assert.equal(await handle.isVisible(),!['row','split'].includes(mode))
+  if(!['row','split'].includes(mode))assert.equal(await dock.getAttribute('data-dock'),mode)
+  const bad=await dock.evaluate((el,mode)=>{
+    const r=el.getBoundingClientRect()
+    const ribbon=el.closest('.sv-workspace').querySelector('.sv-ribbon').getBoundingClientRect()
+    const bad=[]
+    if(r.x<0||r.y<0||r.right>innerWidth+1||r.bottom>innerHeight+1)bad.push('outside viewport')
+    if(mode==='left'&&(r.x!==0||r.right>ribbon.left+1||Math.abs(r.top-el.closest('.sv-workspace').querySelector('.ar-top,.pe-head').getBoundingClientRect().bottom)>1))bad.push('left alignment')
+    if(mode==='split'&&Math.abs(r.right-ribbon.left)>1)bad.push('split alignment')
+    if(mode==='row'&&(r.bottom>ribbon.top+1||r.width<ribbon.width-1))bad.push('row alignment')
+    for(const b of el.querySelectorAll('button')){
+      const rect=b.getBoundingClientRect()
+      if(!rect.width||!rect.height)continue
+      if(!b.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))||
+        b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)bad.push(b.title)
+    }
+    return bad
+  },mode)
+  assert.deepEqual(bad,[],id+' '+mode+' '+JSON.stringify(bad))
+}
+async function move(x,y,release=true) {
+  const r=await handle.boundingBox()
+  await page.mouse.move(r.x+10,r.y+10)
+  await page.mouse.down()
+  await page.mouse.move(x+10,y+10,{steps:8})
+  if(release)await page.mouse.up()
+  await settle()
+}
+async function near(x,y) {
+  const r=await dock.boundingBox()
+  assert.ok(Math.abs(r.x-x)<7&&Math.abs(r.y-y)<7,JSON.stringify({r,x,y}))
+}
+try {
+  await page.goto(url+'/#projects')
+  await page.locator('.ws-project .ws-designs .ws-open').first().click()
+  await check('design','left')
+  await capture('design')
+  await move(410,165)
+  await check('design','float')
+  await near(410,165)
+  await handle.press('Shift+ArrowRight')
+  await handle.press('ArrowDown')
+  await near(474,181)
+  await move(700,267,false)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await near(474,181)
+  await capture('floating')
+  for(const id of ['write','video','publish','design']){
+    await stage(id).click()
+    await check(id,'float')
+    await near(474,181)
+  }
+  await move(1400,760)
+  await size(1024,650)
+  await check('design','float')
+  await size(390,844)
+  await check('design','row')
+  await stage('video').tap()
+  for(const [w,h] of [[568,320],[915,412]]){
+    await size(w,h)
+    await check('video','split')
+    const clips=await page.locator('.sv-ribbon .sv-mini-name:visible').evaluateAll(labels=>labels.map(label=>{
+      const r=label.getBoundingClientRect(),band=label.closest('.sv-band').getBoundingClientRect()
+      return r.bottom<=band.bottom+1&&r.top>=band.top-1&&label.clientWidth>=label.scrollWidth-1
+    }))
+    assert.deepEqual(clips,[true,true,true,true,true,true])
+  }
+  await size(390,844)
+  await stage('write').tap()
+  await check('write','row')
+  await size(915,412)
+  await check('write','row')
+  await size(1440,900)
+  await check('write','float')
+  await move(2,180)
+  await check('write','left')
+  await handle.press('Enter')
+  await check('write','float')
+  await handle.press('Home')
+  await check('write','left')
+  await page.emulateMedia({colorScheme:'dark'})
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark')
+  for(const id of ['design','write','video','publish']){
+    await stage(id).click()
+    for(const [w,h] of [[811,520],[1024,650],[1101,740],[1366,768]]) {
+      await size(w,h)
+      await check(id,'left')
+      if(w===1024)await capture(id+'-laptop')
+    }
+  }
+  await move(485,120)
+  await page.reload()
+  await dock.waitFor()
+  await check('publish','float')
+  await near(485,120)
+  await handle.click()
+  await check('publish','left')
+  await page.goto(url+'/#books')
+  await page.getByRole('button',{name:'New book',exact:true}).click()
+  await check('write','left')
+  await move(240,215)
+  await stage('design').click()
+  await check('design','float')
+  await near(240,215)
+  await handle.press('Home')
+  await check('design','left')
+  await capture('book')
+  assert.deepEqual(errors,[])
+  console.log('Dock, pointer release, Escape, keyboard, stage and reload persistence, viewport recovery and book workspace passed.')
+} catch(e) {
+  await capture('failure')
+  throw e
+} finally {
+  await browser.close()
+}

@@ -3,6 +3,7 @@ import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, PenLine, PanelsTopLeft,
   Film, Send, type LucideIcon,
 } from 'lucide-react'
+import { StageDock } from './StageDock'
 import './workflow.css'
 
 export type Stage = 'write' | 'design' | 'video' | 'publish'
@@ -22,7 +23,7 @@ type WorkflowProps = {
 }
 
 export function Workflow({stage,onChange,fr,video=true,visual,end}:WorkflowProps) {
-  return <div className="sv-stage">
+  return <StageDock fr={fr}>
     <nav aria-label={fr?'Étape de création':'Editing mode'} className="sv-modes">
       {stages.map(([id,en,french,Icon])=>{
         if (id==='video'&&!video) return null
@@ -35,7 +36,7 @@ export function Workflow({stage,onChange,fr,video=true,visual,end}:WorkflowProps
       })}
     </nav>
     {end}
-  </div>
+  </StageDock>
 }
 
 export function Command({icon:Icon,label,title,active,disabled,onClick,onMouseDown}:{

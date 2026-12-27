@@ -27,7 +27,8 @@
 }
 .ss .ml-tabs {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 0 26px;
   border-bottom: 1px solid var(--line);
   margin: 17px 0 26px;
   overflow: auto;
@@ -390,12 +391,6 @@
   .ss .ml .ml-full {
     margin: 12px 0;
   }
-  .ss .ml-tabs {
-    gap: 17px;
-  }
-  .ss .ml-tabs button {
-    font-size: 13px;
-  }
   .ss .ml-bg-title h2 {
     font-size: 19px;
   }
@@ -451,17 +446,25 @@
 .ss .ml .ml-tabs button:focus-visible {
   outline-offset: -2px;
 }
-@container (max-width:560px) {
+@container (max-width:760px) {
+  .ss .ml .ml-tabs { column-gap: 13px; }
+  .ss .ml .ml-tabs button { font-size: 13px; gap: 5px; }
+}
+@container (max-width:610px) {
   .ss .ml .ml-tabs {
-    flex-wrap: wrap;
-    row-gap: 0;
-    column-gap: 15px;
+    column-gap: 9px;
     margin: 10px 0 16px;
   }
+  /* Keep media sources and library filters on stable rows as selection changes. */
+  .ss .ml .ml-tabs::after { content: ''; flex-basis: 100%; order: 1; }
   .ss .ml .ml-tabs button {
+    flex: auto;
+    justify-content: center;
     height: 38px;
   }
-
+  .ss .ml .ml-tabs button:nth-last-child(-n+4) { order: 2; }
+}
+@container (max-width:560px) {
   .ss .ml .ml-top .sb {
     min-height: 38px;
   }

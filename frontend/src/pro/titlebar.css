@@ -40,7 +40,7 @@
   --wails-draggable:drag;
 }
 .ss.s-shell:not(.ws-compact) .ss-header > i {display:none}
-.ss.s-shell:not(.ws-compact) .ss-header > b {letter-spacing:-.02em}
+.ss.s-shell:not(.ws-compact) .ss-header > b {letter-spacing:-.02em;flex-shrink:0}
 .ss.s-shell:not(.ws-compact) .ss-header .iconbtn {color:#525862;height:30px;width:30px}
 .ss.s-shell:not(.ws-compact) .ss-header .iconbtn svg {width:17px;height:17px}
 .ss.s-shell:not(.ws-compact) .ss-header .lucide-chevron-right {color:#a1a5a9;width:13px}
@@ -57,6 +57,7 @@
   color:#62676e;
 }
 .ss.s-shell:not(.ws-compact) .ss-header .ssearch > small {
+  white-space:nowrap;
   font:500 10.5px/1.25 Inter,sans-serif;
   letter-spacing:0;
   color:#656b71;
@@ -152,7 +153,13 @@
 }
 [data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls button:hover:enabled {background:#8d949d28}
 [data-host=desktop] :is(.pe-head,.ss-header,.wel-top) .win-controls .win-close:hover:enabled {background:#c2333a;color:white}
+@media (max-width:1080px) {
+  .ss.s-shell:not(.ws-compact) .ss-header button.ssearch {width:134px;white-space:nowrap}
+  .ss.s-shell:not(.ws-compact) .ss-header .ssearch > small {display:none}
+}
 @media(max-width:1180px) {
+  [data-host=desktop] .ss.s-shell:not(.ws-compact) .ss-header button.ssearch {width:134px;white-space:nowrap}
+  [data-host=desktop] .ss.s-shell:not(.ws-compact) .ss-header .ssearch > small {display:none}
   [data-host=desktop] .ss.s-shell .ss-header {gap:6px}
   [data-host=desktop] .ss.s-shell .ss-header .ws-crumb {max-width:85px}
   [data-host=desktop] .pe-root .pe-head {gap:4px;padding-left:9px}

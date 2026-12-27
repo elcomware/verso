@@ -312,7 +312,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
           <span>{size(sum(choices,'received'))}</span>
         </div>}
         <label className="pd-search"><Search /><input type="search" value={query}
-          placeholder={t('Names, categories, tags or formats','Noms, catégories, mots-clés ou formats')} aria-label={t('Search items','Rechercher un élément')}
+          placeholder={t('Name, tag, category or format','Nom, tag, catégorie ou format')} aria-label={t('Search items','Rechercher un élément')}
           onChange={e=>{search(e.target.value);turn(0)}} /></label>
         {!!elsewhere.length && <div className="pd-row pd-filters">
           <small>{t('Also found in','Autres collections')}</small>

@@ -636,7 +636,7 @@
   .ag-head .ag-sample { min-height: 38px; }
   .ag-tools { gap: 7px; }
   .ag-week { margin-top: 14px; }
-  .ss .ag-week button.ag-day { height: 86px; }
+  .ss .ag-week button.ag-day { height: 86px; gap: 3px; padding-block: 6px; }
   .ss .ag-week.monthly button.ag-day { height: 60px; }
   .ag-section { margin: 18px 0 10px; }
   .ag-head .ag-filter,
@@ -788,7 +788,8 @@
   .ag-layout { margin-top: 6px; }
   .ag-main { padding-top: 0; }
   .ag-week { margin-top: 8px; }
-  .ss .ag-week button.ag-day { height: 69px; padding-block: 5px; gap: 3px; }
+  .ss .ag-week button.ag-day { height: 74px; padding-block: 4px; gap: 2px; }
+  .ss .ag-week:not(.monthly) button.ag-day > b { font-size: 19px; }
   .ag-section { margin-top: 12px; }
   .ag-large { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 16px; }
   .ag-large .ag-post { width: 100%; }

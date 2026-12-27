@@ -304,7 +304,13 @@ export function Workspace(x: WorkProps) {
   }, [])
   // Old template links and the New design command open the same gallery.
   const section = view === 'templates' ? 'create' : view
-  const creating = creationModes.some(([v]) => v === section)
+  const modes = creationModes.filter(([key]) => visible(key))
+  const selectedMode = modes.find(([v]) => v === section)
+  const creating = !!selectedMode
+  const modeLabel = (label: typeof creationModes[number][1]) => rights.fr ? ({
+    Templates: 'Modèles', Carousel: 'Carrousel', Infographic: 'Infographie', Diagrams: 'Diagrammes',
+    Video: 'Vidéo', Articles: 'Articles', Books: 'Livres',
+  })[label] : label
   const writingMode = section === 'articles' || section === 'books'
   const galleryOpen = section === 'create'
   const activeView = creating ? 'create' : view
@@ -429,8 +435,7 @@ export function Workspace(x: WorkProps) {
         {overlay ? <Menu size={18} /> : <PanelLeft size={18} />}
       </button>
       {portable ? (
-        ['home','projects','planner','media','packs','trash','settings'].includes(view) || creating
-          ? <Mark size={24} /> : <b>{title}</b>
+        <Mark size={24} />
       ) : (
         <>
           <i />
@@ -439,13 +444,7 @@ export function Workspace(x: WorkProps) {
             {teamName}
           </button>
           <ChevronRight size={14} />
-          <b>{creating ? creationModes.find(([v]) => v === section)?.[1] : title}</b>
-          {view === 'brand' && (
-            <>
-              <ChevronRight size={14} />
-              <b>{kits.data.brand?.name || teamName}</b>
-            </>
-          )}
+          <b>{selectedMode ? modeLabel(selectedMode[1]) : title}</b>
         </>
       )}
       <span className="spacer ws-drag" />
@@ -525,10 +524,10 @@ export function Workspace(x: WorkProps) {
                 </button>}
               </div>
               <nav className="new-modes" aria-label="Start with">
-                {creationModes.filter(([key]) => visible(key)).map(([key, label, Icon]) => (
+                {modes.map(([key, label, Icon]) => (
                   <button key={key} aria-current={section === key ? 'page' : undefined}
                     onClick={() => visit(key)}>
-                    <Icon aria-hidden="true" />{rights.fr?({Templates:'Modèles',Carousel:'Carrousel',Infographic:'Infographie',Diagrams:'Diagrammes',Video:'Vidéo',Articles:'Articles',Books:'Livres'})[label]:label}
+                    <Icon aria-hidden="true" />{modeLabel(label)}
                   </button>
                 ))}
               </nav>
@@ -604,20 +603,21 @@ export function Workspace(x: WorkProps) {
                 Paste a headline and one idea per line. Choose a style, check your pages and then open
                 the editor.
               </p>
-              <button className="sb dark" style={{ margin: '20px 0' }} onClick={() => go('quick')}>
-                Create a carousel
-              </button>
-              <button className="sb" style={{ marginLeft: 10 }} onClick={() => online()}>
-                <Globe />
-                Find free images
-              </button>
+              <div className="sx ws-help-actions">
+                <button className="sb dark" onClick={() => go('quick')}>Create a carousel</button>
+                <button className="sb" onClick={() => online()}>
+                  <Globe />
+                  Find free images
+                </button>
+              </div>
               {[
-                'Find tools, designs or an image source · Ctrl K',
+                'Search Studio · Ctrl K',
                 'Online photos · Choose Free images under Resources. Select your sources before you search.',
                 'Offline photos and uploads · Open Media library, then On device.',
                 plans ? 'Profile and plan · Use the profile at the bottom of the sidebar.' : 'Profile · Use the profile at the bottom of the sidebar.',
                 canSwitch ? 'Organisations and clients · Choose Switch workspace above Home.' : 'Workspace name and storage · Select the workspace name above Home.',
-                features.video ? 'New design · Choose a template, carousel, infographic, diagram, video, article or book.' : 'New design · Choose a template, carousel, infographic or diagram.',
+                'New design · ' + modes.map(([, label]) => modeLabel(label)).join(' · '),
+                'Trash · In Projects, open the options for a saved design and choose Move to Trash. Choose Restore in Trash to return it to Projects on this device.',
                 'Page templates · In Canvas, choose Templates to replace only the current page.',
                 'Editable graphics · Choose Insert for charts, process steps, quotes and figures.',
                 'Feather an image · Select the photo, choose Feather and drag from transparent to solid.',
@@ -896,7 +896,6 @@ function Projects({
         <button className="sb dark" onClick={() => go('create')}>
           <Plus size={17} />
           New design
-          <ChevronDown size={14} />
         </button>
       </div>
       <Tabs
@@ -1358,9 +1357,8 @@ function Settings({
     </div>
   )
   const row = (label: string, button: ReactNode) => (
-    <div className="srow">
-      {label}
-      <span className="spacer" />
+    <div className="srow ws-setting-row">
+      <span>{label}</span>
       {button}
     </div>
   )

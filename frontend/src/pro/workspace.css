@@ -619,9 +619,14 @@
 .ws-settings .ws-pane {
   max-width: 740px;
 }
-.ws-pane .srow {
-  flex-wrap: wrap;
+.ss .ws-pane .ws-setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   margin-top: 12px;
+}
+@media (max-width: 540px) {
+  .ss .ws-pane .ws-setting-row:has(.sb, select) { grid-template-columns: minmax(0, 1fr); }
+  .ss .ws-pane .ws-setting-row > select { width: 100%; }
 }
 @media (max-width: 1350px) {
   .ws-settings .ws-account {
@@ -907,4 +912,12 @@
   font: 400 14px/1.5 DM, sans-serif;
   color: var(--sub);
   margin-block: 12px;
+}
+
+.ss .ws-help-actions {
+  flex-wrap: wrap;
+  margin-block: 20px;
+}
+@media (max-width: 420px) {
+  .ss .ws-help-actions .sb { flex: 1 0 100%; }
 }

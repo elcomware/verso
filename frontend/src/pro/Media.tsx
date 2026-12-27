@@ -31,7 +31,7 @@ import { Dialog } from './UI'
 import { RecordingSearch } from './RecordingSearch'
 import { Generate, type Mode } from '../features/ai/Generate'
 import { Sparkles } from 'lucide-react'
-import { type Creation, labelFor } from '../features/ai/generation'
+import { type Creation, labelFor } from './recordingLibrary'
 import { usePolicy } from '../Policy'
 import { Stock } from './Stock'
 import type { WorkProps } from './Workspace'
@@ -384,12 +384,12 @@ function Browser({
   }
   async function insertResult(item:Creation,layer:boolean){
     if(item.engine.kind==='image'){
-      const {outputFormat}=await import('../features/ai/generatedProject')
+      const {outputFormat}=await import('./recordingProject')
       return use(await generatedImage(item),layer,outputFormat(item))
     }
     if(!features.video || !x)return
     if(item.engine.kind!=='video'&&!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
-    const {newMovie}=await import('../features/ai/generatedProject')
+    const {newMovie}=await import('./recordingProject')
     x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
   }
   function generateFrom(text:string) {

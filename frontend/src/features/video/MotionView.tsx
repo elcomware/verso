@@ -1,6 +1,6 @@
 import { features } from '../release'
 import { Generate, type Mode } from '../ai/Generate'
-import { credited } from '../ai/generatedProject'
+import { credited } from '../../pro/recordingProject'
 import type { Creation } from '../ai/generation'
 import { isPreset } from '../../brandMotion'
 import { BrandPresets } from '../../pro/BrandPresets'

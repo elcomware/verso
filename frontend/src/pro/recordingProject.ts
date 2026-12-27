@@ -1,10 +1,10 @@
-import { blankPage, createProject, id, type Format, type Locale, type Page } from '../../model'
-import type { Brand } from '../../brand'
-import { defaults, tenths } from '../../timing'
-import { localVideo, releaseVideo } from '../video/clipPreview'
-import { clipKey, saveClip } from '../video/motion'
-import { importTrack } from '../video/motionAudio'
-import { labelFor, type Creation } from './generation'
+import { blankPage, createProject, id, type Format, type Locale, type Page } from '../model'
+import type { Brand } from '../brand'
+import { defaults, tenths } from '../timing'
+import { localVideo, releaseVideo } from '../features/video/clipPreview'
+import { clipKey, saveClip } from '../features/video/motion'
+import { importTrack } from '../features/video/motionAudio'
+import { labelFor, type Creation } from './recordingLibrary'
 
 export function outputFormat(c:Creation):Format {
   if(c.engine.id==='local.texture'||c.engine.id==='local.motion'){

@@ -7,20 +7,7 @@ import { ProviderBrief } from './ProviderBrief'
 import { providers, webId } from './providerChoices'
 import './generation.css'
 
-export function PreviewFile({ item, compact=false }: {item:Creation; compact?:boolean}) {
-  const [url,src]=useState('')
-  useEffect(()=>{
-    const target=URL.createObjectURL(item.file)
-    src(target)
-    return ()=>URL.revokeObjectURL(target)
-  },[item.file])
-  if(!url)return null
-  switch(item.engine.kind){
-    case 'image':return <img src={url} alt={item.engine.model}/>
-    case 'video':return <video src={url} controls={!compact} playsInline muted={compact} preload="metadata"/>
-    default:return compact?<AudioLines/>:<audio src={url} controls preload="metadata"/>
-  }
-}
+import { PreviewFile } from '../../pro/PreviewFile'
 const icons={image:ImageIcon,video:Clapperboard,audio:AudioLines,voice:Mic}
 const kinds=Object.keys(icons) as Kind[]
 export type Mode='generate'|'providers'|'history'

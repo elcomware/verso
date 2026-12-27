@@ -52,7 +52,7 @@ export function ruleFor(channel: Platform, format: Format, pages: number) {
     width,
     height,
     safeInsetsPercent: safeArea(channel, format),
-    source: 'Social Studio editorial guides',
+    source: 'Sivora editorial guides',
     custom: format.startsWith('custom-'),
     checkedOn: reviewed,
     reviewDue,

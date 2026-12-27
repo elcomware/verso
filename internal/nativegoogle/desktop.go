@@ -107,7 +107,7 @@ func begin(clientID, secret string, wantDrive bool, transport http.RoundTripper,
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Social Studio</title><h1>Social Studio</h1><p>Return to Social Studio to check your sign-in. You can close this tab.</p></html>`)
+		io.WriteString(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>Sivora</title><h1>Sivora</h1><p>Return to Sivora to check your sign-in. You can close this tab.</p></html>`)
 		go func() {
 			// Let the browser receive its receipt, then release the port before
 			// contacting Google. Never use identity or token fields in the callback.

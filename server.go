@@ -49,7 +49,7 @@ func main() {
 			_ = srv.Close()
 		}
 	}()
-	log.Printf("Elcomware Social Studio  •  http://%s", addr)
+	log.Printf("Elcomware Sivora  •  http://%s", addr)
 	if e := srv.Serve(listener); e != nil && !errors.Is(e, http.ErrServerClosed) {
 		log.Print(e)
 		os.Exit(1)

@@ -126,7 +126,7 @@ async function invite(page, number) {
   await options(page)
   await click(page, 'Sync project')
   await click(page, 'Share selected pages')
-  await page.getByText('Watermarks on shared images · Social Studio', {exact: true}).waitFor()
+  await page.getByText('Watermarks on shared images · Sivora', {exact: true}).waitFor()
   await page.getByLabel('Reviewer email', { exact: true }).fill(reviewer)
   const duration = page.getByRole('combobox', { name: 'Access duration' })
   assert.equal(await duration.inputValue(), '24')

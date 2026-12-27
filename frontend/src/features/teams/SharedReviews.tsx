@@ -42,7 +42,7 @@ export function SharePages({x, back, close}: {x: EditorProps; back: () => void; 
 
   const marks = markPreferences(doc.id)
   const visibleMarks = [
-    rulesForMark(plan).visible(marks.hidden) && 'Social Studio',
+    rulesForMark(plan).visible(marks.hidden) && 'Sivora',
     hasMark(marks.mark) && (marks.mark.name || text.myLogo),
   ].filter(Boolean)
 

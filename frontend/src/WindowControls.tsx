@@ -171,11 +171,11 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
               ? (pending === 1
                   ? 'Une publication automatique est en attente.'
                   : pending + ' publications automatiques sont en attente.') +
-                ' Fermer Social Studio suspend la file sur cet appareil. Des publications risquent d’être retardées ou manquées.'
+                ' Fermer Sivora suspend la file sur cet appareil. Des publications risquent d’être retardées ou manquées.'
               : pending +
                 ' automatic ' +
                 (pending === 1 ? 'post is' : 'posts are') +
-                ' pending. Closing Social Studio stops this device’s publishing queue. Deliveries can be delayed or missed.'}
+                ' pending. Closing Sivora stops this device’s publishing queue. Deliveries can be delayed or missed.'}
         </p>
         <div className="win-actions">
           <button

@@ -430,7 +430,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       if (file.size > 3000000) throw Error('Use a brand file up to 3 MB.')
       const data = JSON.parse(await file.text())
       if (data.format !== 'studio-brand-v1' || !validBrand(data.brand))
-        throw Error('Select a valid Social Studio brand file.')
+        throw Error('Select a valid Sivora brand file.')
       const k: Kit = data.profile || fromBrand(data.brand)
       if (!validProfile(k) || !k.wordmark.trim() ||
           !(['name','logo','accent','ink','paper','heading','font'] as const).every(key => k.brand[key] === data.brand[key]))
@@ -960,7 +960,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             )}
             {modal === 'import' && (
               <>
-                <p>Import a Social Studio brand JSON file. Review changes before saving your default.</p>
+                <p>Import a Sivora brand JSON file. Review changes before saving your default.</p>
                 <input
                   aria-label="Import kit"
                   type="file"

@@ -237,7 +237,7 @@ export function importProject(text: string): Project {
     !p.pages.length ||
     p.pages.length > 20
   )
-    throw Error('Choose a valid Social Studio project.')
+    throw Error('Choose a valid Sivora project.')
   const ids = new Set<string>()
   for (const pg of p.pages) {
     if (!pg || typeof pg.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(pg.id) || ids.has(pg.id))

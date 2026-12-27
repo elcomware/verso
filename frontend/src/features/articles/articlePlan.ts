@@ -119,8 +119,8 @@ export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
     'DESCRIPTION:' +
       escape(
         fr
-          ? 'Ouvrez le planning de Social Studio pour publier sur ' + a.site
-          : 'Open Social Studio Planner to publish on ' + a.site,
+          ? 'Ouvrez le planning de Sivora pour publier sur ' + a.site
+          : 'Open the Sivora planner to publish on ' + a.site,
       ),
     'BEGIN:VALARM',
     'TRIGGER:PT0S',

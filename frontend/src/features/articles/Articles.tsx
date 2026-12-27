@@ -3,11 +3,15 @@ import { BookCoverEditor } from './BookCover.tsx'
 import { bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
 import { BookPreview, BookProperties } from './BookTools'
+import { Workflow, Ribbon, Group, Command } from '../../editor/Workflow'
+import { Preview } from '../../Preview'
+import { motionFromArticle } from './articleMotion'
 import { features } from '../release'
-import { useMemo, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft,
+  Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, PanelLeft, PanelRight,
   BookOpen,
   ImageIcon,
   Check,
@@ -15,7 +19,6 @@ import {
   Clock3,
   Copy,
   Eye,
-  FileText,
   Globe2,
   PenLine,
   ListTree,
@@ -47,9 +50,10 @@ import {
 } from './articlePlan'
 import './articles.css'
 import './writing.css'
+import './writingWorkspace.css'
 
-type Props = { fr: boolean; workspace: string; zone: string }
-type Stage = 'write' | 'preview' | 'cover'
+export type Props = { fr: boolean; workspace: string; zone: string; onMotion?: (doc:import('../../model').Project)=>void }
+type Stage = 'write' | 'design' | 'video' | 'publish' | 'preview' | 'cover'
 const endpoint = '/api/articles'
 const invalidate = 'studio:articleschanged'
 function localZone(fallback: string) {
@@ -65,123 +69,18 @@ const zones = (zone: string) =>
     ]),
   )
 
-export function ArticlesButton(props: Props) {
-  const [open, set] = useState(false)
-  const [due, count] = useState(0)
-  const t = 'Articles'
-  useEffect(() => {
-    if (!features.planner) return
-    let stop = false,
-      loading = false
-    const update = async () => {
-      if (document.hidden || loading) return
-      loading = true
-      try {
-        const res = await studioFetch(endpoint + '/due', { cache: 'no-store' })
-        const n = res.ok ? (await res.json()).due : 0
-        if (!stop) count(Number.isSafeInteger(n) ? n : 0)
-      } catch {
-        if (!stop) count(0)
-      } finally {
-        loading = false
-      }
-    }
-    void update()
-    const timer = window.setInterval(update, 30000)
-    window.addEventListener(invalidate, update)
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      stop = true
-      clearInterval(timer)
-      window.removeEventListener(invalidate, update)
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [])
-  return (
-    <>
-      <button type="button" className="ar-launch" onClick={() => set(true)} aria-label={t}>
-        <BookOpen size={16} />
-        {t}
-        {due > 0 && <b title={props.fr ? 'À publier' : 'Due now'}>{due}</b>}
-      </button>
-      {open && <Board {...props} close={() => set(false)} />}
-    </>
-  )
-}
-
-type Kind = 'article'|'book'
-type Pick = {row?:string; template?:number}
-export function WritingGallery({kind,defaultLocale,...props}:Props & {kind:Kind;defaultLocale?:'en'|'fr'}) {
-  const {fr}=props
-  const {can}=usePolicy()
-  const book=kind==='book'
-  const [pick,open]=useState<Pick>()
-  const [rows,list]=useState<ArticleRow[]>([])
-  const [failure,fail]=useState(false)
-  const [query,find]=useState('')
-  const t=(en:string,f:string)=>fr?f:en
-  const title=book?t('New book','Nouveau livre'):t('New article','Nouvel article')
-  const [locale,language]=useState(defaultLocale??(fr?'fr':'en'))
-  useEffect(()=>{
-    if(pick)return
-    let live=true
-    fail(false)
-    void studioFetch(endpoint,{cache:'no-store'}).then(async r=>{
-      if(!r.ok)throw Error()
-      const docs:ArticleRow[]=await r.json()
-      if(live)list(docs.filter(doc=>(doc.kind||'article')===kind))
-    }).catch(()=>{if(live)fail(true)})
-    return ()=>{live=false}
-  },[pick,kind])
-  const fronts=useMemo(()=>book?bookStarters.map(entry=>{
-    const a=entry.make(newArticle('UTC',locale,'book'),locale==='fr')
-    return a.layout?.cover?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
-      bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front')):''
-  }):[],[book,locale])
-  const starters=book?[t('Field guide','Guide pratique'), t('Collected essays','Recueil d’essais'),...bookStarters.map(s=>s.name[fr?1:0])]:
-    [t('Feature story','Reportage'),t('How-to article','Tutoriel')]
-  const filtered=rows.filter(r=>r.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  return <section className="ss-writing">
-    {(can('articles.write')||can('jobs.write'))&&<>
-      <div className="wr-title">
-        <h2>{t('Start writing','Commencer à écrire')}</h2>
-        <select aria-label={t('Writing language','Langue de rédaction')} value={locale} onChange={e=>language(e.target.value as 'en'|'fr')}>
-          <option value="en">English</option><option value="fr">Français</option>
-        </select>
-      </div>
-      <div className="wr-templates" data-books={book}>
-        {[title,...starters].map((name,i)=><button type="button" key={i} onClick={()=>open({template:i})}>
-          <div className="wr-cover" data-art={!!fronts[i-3]} data-look={i} data-book={book} aria-hidden="true">
-            {fronts[i-3]?<img alt="" src={fronts[i-3]}/>:i===0?<Plus/>:<><small>{book?t('CHAPTER 01','CHAPITRE 01'):t('JOURNAL','JOURNAL')}</small>
-            <b>{name}</b><i/><i/></>}
-          </div>
-          <strong>{name}<ChevronRight size={16}/></strong>
-        </button>)}
-      </div>
-    </>}
-    <div className="wr-title">
-      <h2>{book?t('Your books','Vos livres'):t('Your articles','Vos articles')}</h2>
-      <input type="search" placeholder={t('Search titles','Rechercher un titre')} aria-label={t('Search titles','Rechercher un titre')}
-        value={query} onChange={e=>find(e.target.value)} />
-      <button className="sb" onClick={()=>open({})}>{t('Browse & import','Parcourir et importer')}</button>
-    </div>
-    {failure?<p role="alert">{t('Unable to open this workspace.','Impossible d’ouvrir cet espace.')}</p>:
-      !filtered.length?<p>{query?t('No matching titles.','Aucun résultat.'):t('Saved drafts appear here.','Vos brouillons apparaîtront ici.')}</p>:
-      filtered.map(row=><button type="button" className="wr-entry" key={row.id} onClick={()=>open({row:row.id})}>
-        {book?<BookOpen/>:<FileText/>}<strong>{row.title||t('Untitled','Sans titre')}</strong>
-        <small>{row.locale?.toUpperCase()} · r{row.revision}</small>
-        <time>{new Date(row.updated).toLocaleDateString(fr?'fr-FR':'en-GB')}</time><ChevronRight/>
-      </button>)}
-    {pick&&<Board {...props} kind={kind} initial={pick} locale={locale} close={()=>open(undefined)}/>}
-  </section>
-}
-
-function Board({ close, fr, workspace, zone, kind='article', initial, locale }: Props & {
-  close: () => void; kind?:Kind; initial?:Pick; locale?:'en'|'fr'
+export type Kind = 'article'|'book'
+export type Pick = {row?:string; template?:number}
+export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='article', initial, locale }: Props & {
+  close: () => void; queueOnly?:boolean; kind?:Kind; initial?:Pick; locale?:'en'|'fr'
 }) {
   const t = (en: string, f: string) => (fr ? f : en)
   const { can, enabled } = usePolicy()
   const book=kind==='book'
+  const [ribbon,setRibbon]=useState<HTMLDivElement|null>(null)
+  const [flow,setFlow]=useState(false)
+  const [showTree,showOutline]=useState(true)
+  const [showTools,showInspector]=useState(true)
   const [outline,setOutline]=useState<HTMLDivElement|null>(null)
   const [inspector,setInspector]=useState<HTMLDivElement|null>(null)
   const make=(template=0)=>{
@@ -196,6 +95,19 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
     if(template===2)draft.blocks=book?
       [text('h2','Introduction','Introduction'),text('paragraph'),text('pagebreak'),text('h2','First essay','Premier essai'),text('quote'),text('paragraph')]:
       [text('paragraph'),text('h2','What you need','Matériel'),text('list'),text('h2','Method','Méthode'),text('ordered')]
+    if(!book&&template===3) draft.blocks=[
+      text('paragraph'),
+      text('h2','What first drew you to this work?','Qu’est-ce qui vous a donné envie de faire ce travail ?'),
+      text('paragraph'),
+      text('h2','What changed your approach?','Qu’est-ce qui a changé votre façon de faire ?'),
+      text('paragraph'),text('quote'),
+      text('h2','What comes next?','Quelle est la prochaine étape ?'),text('paragraph'),
+    ]
+    if(!book&&template===4) draft.blocks=[
+      text('paragraph'),text('h2','Progress this month','Progrès du mois'),text('list'),
+      text('h2','Lessons from the field','Leçons du terrain'),text('paragraph'),
+      text('callout'),text('h2','Next milestones','Prochaines étapes'),text('ordered'),
+    ]
     return draft
   }
   const write = can('articles.write') || can('jobs.write')
@@ -240,7 +152,12 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
   const [conflict, stale] = useState(false)
   const lock = useRef(false)
   const a = current
-  const writing = a?.status === 'draft' && write && stage !== 'preview'
+  const mutable = a?.status === 'draft' && write
+  const writing = mutable && (stage==='write'||stage==='design'||stage==='cover')
+  const publishing = stage==='publish'||stage==='preview'
+  const canFilm = !!onMotion && features.video && can('projects.write')
+  const trailer=useMemo(()=>stage==='video'&&a&&canFilm ? motionFromArticle(a) : undefined,[a,stage,canFilm])
+  const workflow=stage==='cover'?'design':stage==='preview'?'publish':stage
   const coverMode = writing && book && stage==='cover'
   const designed = book && !!a && (!!a.layout||a.blocks.some(b=>b.print))
   const list = rows
@@ -285,14 +202,16 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
     reset()
     dirty(false)
     setCurrent(next)
-    mode(next?.status === 'draft' && write ? 'write' : 'preview')
+    mode(next?.status === 'draft' && write ? 'write' : 'publish')
+    showInspector(true)
+    showOutline(true)
     const date = next ? originalTime(next) : { wall: '', fold: '' as const }
     local(date.wall)
     repeat(date.fold)
     jump()
   }
   function edit(values: Partial<Article>) {
-    if (!a || !writing || busy) return
+    if (!a || !mutable || busy) return
     setCurrent({ ...a, ...values })
     dirty(true)
     say('')
@@ -316,7 +235,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
       if (!(e instanceof TypeError)) throw e
       throw Error(
         t(
-          'Studio could not confirm the result. Keep this window open and check your connection before retrying.',
+          'Sivora could not confirm the result. Keep this window open and check your connection before retrying.',
           'Résultat non confirmé. Gardez cette fenêtre ouverte et vérifiez la connexion avant de réessayer.',
         ),
       )
@@ -484,6 +403,33 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
       say(t('Draft saved on this installation.', 'Brouillon enregistré sur cet appareil.'))
     })
   }
+  function toVideo() {
+    if(!a || !trailer || !onMotion || !canFilm) return
+    void run(async()=>{
+      if(mutable && (changed||!a.revision))await persist(toSave(a))
+      onMotion(trailer)
+    })
+  }
+  function go(next:Stage) {
+    if(busy||discard)return
+    mode(next)
+    setPanel('')
+    if(next==='publish'||next==='preview'||next==='design')showInspector(true)
+    requestAnimationFrame(()=>{
+      jump()
+      dialog.current?.querySelector('.ar-story')?.scrollTo(0,0)
+      dialog.current?.querySelector('#wr-properties')?.scrollTo(0,0)
+    })
+  }
+  function property(selector:string) {
+    showInspector(true)
+    if (matchMedia('(max-width:1100px)').matches && writing)switchPanel('properties')
+    requestAnimationFrame(()=>{
+      const node=dialog.current?.querySelector<HTMLElement>('#wr-properties '+selector)
+      node?.scrollIntoView({block:'start'})
+      node?.querySelector<HTMLElement>('input:not([disabled]),select:not([disabled]),button:not([disabled])')?.focus({preventScroll:true})
+    })
+  }
   function act(kind: Act) {
     if (!a) return
     void run(async () => {
@@ -492,6 +438,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
         await api('/' + item.id + '?revision=' + item.revision, 'DELETE')
         select()
         setRows((old) => old.filter((r) => r.id !== item.id))
+        window.dispatchEvent(new Event(invalidate))
         say(t('Draft removed.', 'Brouillon supprimé.'))
         return
       }
@@ -541,7 +488,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
       say(
         kind === 'approve'
           ? t(
-              'Reminder scheduled. Studio has sent nothing to the site.',
+              'Reminder scheduled. Sivora has sent nothing to the site.',
               'Rappel programmé. Aucun envoi au site.',
             )
           : t('Article updated.', 'Article mis à jour.'),
@@ -566,11 +513,11 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
       } catch {
         throw Error(
           book ? t(
-            'Choose article.json from a Studio book ZIP, up to 4 MiB.',
-            'Choisissez article.json dans une archive de livre Studio, 4 Mio maximum.',
+            'Choose article.json from a Sivora book ZIP, up to 4 MiB.',
+            'Choisissez article.json dans une archive de livre Sivora, 4 Mio maximum.',
           ) : t(
-            'Choose article.json from a Studio article ZIP, up to 4 MiB.',
-            'Choisissez le fichier article.json d’une archive Studio, 4 Mio maximum.',
+            'Choose article.json from a Sivora article ZIP, up to 4 MiB.',
+            'Choisissez le fichier article.json d’une archive Sivora, 4 Mio maximum.',
           ),
         )
       }
@@ -585,20 +532,17 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
   const due = a && isDue(a, now)
   const progress = !!a && a.status === 'queued'
   const confirmAction = discard === 'delete' || discard === 'cancel' || discard === 'reopen'
-  const words =
-    a?.blocks
-      .map((b) => b.text)
-      .join(' ')
-      .match(/\S+/gu)?.length || 0
-  const cover = a?.blocks.find(b => b.kind === 'image' && b.featured)
-  const zoneNames = zones(a?.zone || zone)
+  const words=useMemo(()=>a?.blocks.reduce((count,b)=>count+(b.text.match(/\S+/gu)?.length||0),0)||0,[a?.blocks])
+  const cover=useMemo(()=>a?.blocks.find(b=>b.kind==='image' && b.featured),[a?.blocks])
+  const zoneNames=useMemo(()=>zones(a?.zone || zone),[a?.zone,zone])
   const summary = a && displayTime(a, fr)
   const at = t('Publication time', 'Heure de publication')
 
   return createPortal(
     <dialog
       ref={dialog}
-      className="studio-articles ss"
+      className="studio-articles ss sv-workspace"
+      data-stage={stage}
       lang={fr ? 'fr' : 'en'}
       aria-labelledby="article-heading"
       onCancel={(e) => {
@@ -617,11 +561,15 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
     >
       <div className="ar-window">
         <header className="ar-top">
+          <button className="wr-product" aria-label={t('Return to workspace','Retour à l’espace de travail')}
+            disabled={busy} onClick={()=>leave('close')}>
+            <img src="/studio.svg" alt="Sivora" width="24" height="24"/>
+          </button>
           {a ? (
             <button
-              aria-label={book?t('All books','Tous les livres'):t('All articles', 'Tous les articles')}
+              className="wr-back" aria-label={queueOnly?t('Back to planner','Retour au planning'):book?t('All books','Tous les livres'):t('All articles', 'Tous les articles')}
               disabled={busy}
-              onClick={() => leave('list')}
+              onClick={() => leave(queueOnly?'close':'list')}
             >
               <ArrowLeft size={18} />
             </button>
@@ -642,7 +590,9 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
             </span>
           )}
           <div className="ar-spacer" />
-          {write && !a && (
+          {a&&<strong className="wr-project-title" title={a.title}>{a.title||t('Untitled','Sans titre')}</strong>}
+          <div className="ar-spacer" />
+          {write && !a && !queueOnly && (
             <button
               className="ar-primary"
               disabled={busy || !ready}
@@ -666,6 +616,46 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
             <X size={18} />
           </button>
         </header>
+        {a&&<div className="wr-chrome" inert={busy||!!discard}>
+          {mutable?<Workflow fr={fr} stage={workflow} onChange={go} video={canFilm}/>:
+            <div className="wr-review"><BookMarked size={16}/>{book?t('Book preview','Aperçu du livre'):t('Publication review','Suivi de la publication')}</div>}
+          <Ribbon fr={fr} name={t('Document tools','Outils du document')}>
+            {writing && <Group label={t('Document','Document')}>
+              {book&&<Command label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
+              <Command label={t('Preview','Aperçu')} icon={Eye} onClick={()=>go('preview')}/>
+              {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
+            </Group>}
+            {stage==='design'&&<Group label={t('Layout','Disposition')}>
+              {book&&<Command label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>}
+              <Command label={t('Selection','Sélection')} icon={Type} onClick={()=>property('.wr-selected')}/>
+              <Command label={book?t('Cover art','Visuel'):t('Sharing','Partage')} icon={ImageIcon} onClick={()=>property(book&&a.layout?.cover?'.bk-cover-card':'.ar-feature')}/>
+            </Group>}
+            {writing&&!coverMode&&<div ref={setRibbon} className="wr-ribbon-holder" />}
+            {coverMode&&<Group label={t('Interior','Intérieur')}>
+              <Command label={t('Edit pages','Modifier les pages')} icon={PanelsTopLeft} onClick={()=>go('design')}/>
+              <Command label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>
+            </Group>}
+            {stage==='video'&&<Group label={t('Adaptation','Adaptation')}>
+              <Command label={t('Create video','Créer une vidéo')} icon={Film} onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}/>
+            </Group>}
+            {publishing&&<Group label={t('Output','Sortie')}>
+              {!book&&<Command label={t('Website','Site')} icon={Globe2} onClick={()=>property('.wr-site')}/>}
+              {!book&&features.planner&&<Command label={t('Schedule','Programmer')} icon={Clock3} onClick={()=>property('.wr-schedule')}/>}
+              <Command label={t('Export','Exporter')} icon={FileDown} onClick={()=>property('.ar-transfer')}/>
+              {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
+            </Group>}
+            {writing&&<Group label={t('Workspace','Espace de travail')}>
+              {!coverMode&&<Command label={t('Structure','Structure')} icon={PanelLeft} active={showTree} onClick={()=>{
+                if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='outline'?'':'outline')
+                else showOutline(!showTree)
+              }}/>}
+              <Command label={t('Inspector','Inspecteur')} icon={PanelRight} active={showTools} onClick={()=>{
+                if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='properties'?'':'properties')
+                else showInspector(!showTools)
+              }}/>
+            </Group>}
+          </Ribbon>
+        </div>}
         {discard ? (
           <div className="ar-message ar-alert" role="alert">
             <span>
@@ -728,11 +718,11 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
           {panel && <button type="button" onClick={()=>switchPanel('',true)}>{t('Done','OK')}</button>}
         </div>}
         <div className="ar-scroll" ref={surface} aria-busy={busy} inert={busy || !!discard}>
-          {!a ? (
+          {!a&&queueOnly ? <p className="ar-none">{busy?t('Opening…','Ouverture…'):t('This item is no longer scheduled.','Cet élément ne figure plus au planning.')}</p> : !a ? (
             <div className="ar-list">
               <div className="ar-intro">
                 <div>
-                  <h3>{book?t('Books','Livres'):features.planner ? t('Publication schedule', 'Calendrier des publications') : t('My articles', 'Mes articles')}</h3>
+                  <h3>{book?t('Books','Livres'):t('My articles', 'Mes articles')}</h3>
                   <p>
                     {book||!features.planner ? t('Write, preview and export a reading copy.', 'Rédigez, prévisualisez et exportez un exemplaire.') : t(
                       'Local reminders for this workspace. Publish manually in your CMS.',
@@ -766,11 +756,11 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                   </button>
                   <span>
                     {book ? t(
-                      'Choose article.json from a Studio book ZIP to edit a separate copy.',
-                      'Choisissez article.json dans une archive de livre Studio pour modifier une copie.',
+                      'Choose article.json from a Sivora book ZIP to edit a separate copy.',
+                      'Choisissez article.json dans une archive de livre Sivora pour modifier une copie.',
                     ) : t(
-                      'Choose article.json from a Studio ZIP. Imported copies need fresh approval.',
-                      'Choisissez article.json dans une archive Studio. Nouvelle validation requise.',
+                      'Choose article.json from a Sivora ZIP. Imported copies need fresh approval.',
+                      'Choisissez article.json dans une archive Sivora. Nouvelle validation requise.',
                     )}
                   </span>
                 </div>
@@ -811,38 +801,23 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
               ))}
             </div>
           ) : (
-            <div className="ar-columns pe-work" data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel}>
+            <div className="ar-columns pe-work" data-writing={writing} data-cover={coverMode} data-kind={kind} data-panel={panel} data-tree={showTree} data-inspect={showTools} data-flow={flow}>
               <Grip side="inspector" fr={fr}/>
               <div className="ar-story" data-preview={!writing}
                 onFocusCapture={e=>{if(panel && e.currentTarget.contains(e.target))setPanel('')}}>
-                <div className="ar-tools">
-                  {draft && write ? (
-                    <div>
-                      <button aria-pressed={writing&&!coverMode} onClick={() => mode('write')}>
-                        <PenLine size={15} />
-                        {t('Write', 'Rédiger')}
-                      </button>
-                      {book&&<button aria-pressed={coverMode} onClick={()=>{setPanel('');mode('cover')}}>
-                        <BookOpen size={15}/>{t('Cover','Couverture')}
-                      </button>}
-                      <button aria-pressed={!writing} onClick={() => {setPanel(''); mode('preview')}}>
-                        <Eye size={16} />
-                        {t('Preview', 'Aperçu')}
-                      </button>
-                    </div>
-                  ) : (
-                    <strong>{book ? t('Book preview', 'Aperçu du livre') : t('Article preview', 'Aperçu de l’article')}</strong>
-                  )}
-                  <span>
-                    {words} {t(words === 1 ? 'word' : 'words', words === 1 ? 'mot' : 'mots')}
-                    {' · '+Math.max(1,Math.ceil(words/220))+' min'}
-                    {a.revision > 0 ? ' · r' + a.revision : ''}
-                  </span>
-                </div>
-                {coverMode?<BookCoverEditor value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
+                {trailer?<section className="wr-trailer">
+                  <h2>{t('Video storyboard','Scénario vidéo')}</h2>
+                  <p>{t('Create a separate, editable video from the title, excerpts and section headings. Your original stays in the library.',
+                    'Créez une vidéo modifiable à partir du titre, des extraits et des intertitres. L’original reste dans la bibliothèque.')}</p>
+                  <div>{trailer.pages.map((page,i)=><figure key={page.id}>
+                    <Preview p={page} format={trailer.format} lang={trailer.locale} scale={.36}/>
+                    <figcaption>{String(i+1).padStart(2,'0')} · {page.duration}s</figcaption>
+                  </figure>)}</div>
+                </section>:
+                coverMode?<BookCoverEditor value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
                 !writing&&designed?<BookPreview a={a} fr={fr}/>:
-                <ArticleBody layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
+                <ArticleBody ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -885,7 +860,17 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                 </ArticleBody>}
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
-                <section className="wr-document">
+                {trailer?<section>
+                  <h3>{t('Video','Vidéo')}</h3>
+                  <strong>{trailer.pages.length} {t('scenes','scènes')} · {trailer.pages.length*5}s</strong>
+                  <span>1080 × 1920 · 30 fps</span>
+                  <p>{t('Up to eight scenes. Long text is shortened. Only embedded photos are included.',
+                     'Jusqu’à huit scènes. Les textes longs sont abrégés. Seules les photos intégrées sont reprises.')}</p>
+                  <button className="ar-primary" onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}>
+                    <Film size={15}/>{t('Open video editor','Ouvrir l’éditeur vidéo')}
+                  </button>
+                </section>:<>
+                {writing&&<section className="wr-document">
                   <h3>{t('Properties','Propriétés')}</h3>
                   <label>{t('Language','Langue')}
                     <select aria-label="Article language" disabled={!writing} value={a.locale||(fr?'fr':'en')}
@@ -894,7 +879,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                     </select>
                   </label>
                   <div ref={setInspector}/>
-                </section>
+                </section>}
                 {book&&writing&&<BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/>}
                 {book&&a.layout?.cover?<section className="bk-cover-card">
                   <h3>{t('Book cover','Couverture')}</h3>
@@ -921,12 +906,12 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                   {cover && !book && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
                   {cover && book && <small>{t('Cover preview only. Printed photos stay in their original positions.', 'Aperçu de la couverture. Les photos imprimées conservent leur emplacement dans le texte.')}</small>}
                 </section>}
-                {!book && <section>
+                {publishing&&!book && <section className="wr-site">
                   <h3>
                     <Globe2 size={17} />
                     {'Destination'}
                   </h3>
-                  {writing ? (
+                  {mutable ? (
                     <>
                       <label>
                         {t('Website platform', 'Plateforme')}
@@ -983,17 +968,17 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                   )}
                   <p>
                     {t(
-                      'Manual publishing only. Studio will not contact the website.',
-                      'Publication manuelle uniquement. Studio ne contacte pas le site.',
+                      'Manual publishing only. Sivora will not contact the website.',
+                      'Publication manuelle uniquement. Sivora ne contacte pas le site.',
                     )}
                   </p>
                 </section>}
-                {!book && features.planner && <section>
+                {publishing&&!book && features.planner && <section className="wr-schedule">
                   <h3>
                     <Clock3 size={17} />
                     {t('Schedule', 'Programmer')}
                   </h3>
-                  {writing ? (
+                  {mutable ? (
                     <>
                       <label>
                         {t('Time zone', 'Fuseau horaire')}
@@ -1187,7 +1172,7 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                     canPublish={features.planner && can('jobs.publish')}
                   />
                 )}
-                {a.revision > 0 && (
+                {!queueOnly&&a.revision > 0 && (
                   <section>
                     {write && (
                       <button onClick={() => save(true)}>
@@ -1203,11 +1188,18 @@ function Board({ close, fr, workspace, zone, kind='article', initial, locale }: 
                     )}
                   </section>
                 )}
+                </>}
               </aside>
               {writing&&!coverMode&&<><Grip side="outline" fr={fr}/><div id="wr-tree" className="wr-outline" ref={setOutline}/></>}
             </div>
           )}
         </div>
+        {a&&<div className="wr-status">
+          <span>{book?t('Book','Livre'):'Article'} · {a.locale?.toUpperCase()}</span>
+          <span>{words} {t(words===1?'word':'words',words===1?'mot':'mots')} · {Math.max(1,Math.ceil(words/220))} min</span>
+          {book&&<span>{a.layout?.paper||'A4'}</span>}
+          {a.revision>0&&<span>r{a.revision}</span>}
+        </div>}
       </div>
     </dialog>,
     document.body,

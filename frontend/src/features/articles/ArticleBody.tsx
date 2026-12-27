@@ -1,11 +1,12 @@
+import { Group,Command } from '../../editor/Workflow'
 import { BookBlockTools } from './BookTools'
 import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
 import { createPortal } from 'react-dom'
 import { plain } from '../../editor/SidePanels'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, CaseSensitive,
-  Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
+  CodeXml, Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ import { StudioHelp } from '../../pro/StudioHelp'
 import './articleBody.css'
 
 type Props = {
+  ribbon?:HTMLDivElement|null;design?:boolean
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
@@ -25,14 +27,23 @@ const bound = (runs:RichRun[],from:number,to:number) => runs.filter(r=>r.to>from
   ...r,from:Math.max(from,r.from)-from,to:Math.min(to,r.to)-from,
 }))
 
-export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+  const [source,raw]=useState(false)
   const [search,find]=useState('')
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
   const [id,setId]=useState(blocks[0]?.id)
   const [range,select]=useState<SelectionRange>({from:0,to:0})
   const [notice,say]=useState('')
-  const [over,hover]=useState('')
+  // Only the drop indicator changes while crossing blocks. Keep it out of
+  // React state so long books aren't redrawn on each dragover event.
+  const targetRow=useRef<HTMLElement|null>(null)
+  function highlight(node:HTMLElement|null) {
+    if (targetRow.current===node) return
+    if (targetRow.current) delete targetRow.current.dataset.drop
+    if (node) node.dataset.drop='true'
+    targetRow.current=node
+  }
   const [removal,ask]=useState('')
   const [link,prompt]=useState<{label:string;url:string;from:number;to:number}>()
   const drag=useRef('')
@@ -41,13 +52,14 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
   const last=useRef({id:'',time:0})
   const active=Math.max(0,blocks.findIndex(b=>b.id===id))
   const item=blocks[active]
-  const text=item && textKinds.includes(item.kind)
+  const text=item && !source && textKinds.includes(item.kind)
   const limit=book?bookLimit:articleLimit
   const max=blocks.length>=limit
   const existing=item?.runs?.find(r=>r.from<=range.from && r.to>range.from)
-  const structure=book?bookStructure(blocks,locale==='fr',layout):[]
+  const structure=useMemo(()=>book?bookStructure(blocks,locale==='fr',layout):[],[book,blocks,locale,layout])
+  const query=plain(search.trim())
   const blockName=(k:Block['kind'])=>labels[k][fr?1:0]
-  const field=()=>root.current?.querySelectorAll<HTMLElement>('.ab-block')[active]?.querySelector<HTMLElement>('.ab-field')
+  const field=()=>root.current?.querySelector<HTMLElement>('.ab-block[data-active=true] .ab-field')
   const act=(block:Block)=>{
     if (block.id!==id) {setId(block.id);select({from:0,to:0});prompt(undefined);ask('')}
   }
@@ -56,11 +68,31 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
     if (!typing || typing!==last.current.id || now-last.current.time>650) {
       undo.current.push(blocks)
       if (undo.current.length>50) undo.current.shift()
+      // The store allows up to 4 MiB per document. Bound historical images
+      // separately so replacing photos cannot retain 50 full-size copies.
+      if(!typing && blocks.some(b=>b.src)) {
+        const photos=new Set(next.map(b=>b.src))
+        let bytes=0
+        for(let i=undo.current.length-1;i>=0;i--) {
+          for(const b of undo.current[i]) if(b.src&&!photos.has(b.src)) {
+            photos.add(b.src)
+            bytes+=b.src.length
+          }
+          if(bytes>12*1024*1024){undo.current.splice(0,i+1);break}
+        }
+      }
     }
     last.current={id:typing,time:now}
     redo.current=[]
     onChange(next)
     say('');ask('')
+  }
+  function typeset(font:NonNullable<Block['font']>,leading:number) {
+    change(blocks.map(b=>textKinds.includes(b.kind)?{
+      ...b,
+      font,
+      leading:b.kind==='h2'||b.kind==='h3'?115:leading,
+    }:b))
   }
   function travel(back:boolean) {
     const source=back?undo:redo
@@ -163,13 +195,27 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
   const options=(values:Block['kind'][])=>values.map(k=><option key={k} value={k}>{blockName(k)}</option>)
   const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max)
   const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
+  const sheets:{block:Block;index:number}[][]=[[]]
+  blocks.forEach((block,index)=>{
+    sheets[sheets.length-1].push({block,index})
+    if(block.kind==='pagebreak')sheets.push([])
+  })
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
-  return <div className="ab-editor" data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
+  return <div className="ab-editor" data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
     if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase()) && (e.target as HTMLElement).closest('.ab-block,.ab-ribbon')) {
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
   }}>
     {outline && createPortal(<>
+      {sheets.length>1&&<div className="wr-pages">
+        <strong>Pages · {sheets.length}</strong>
+        <div>{sheets.map((sheet,i)=>
+          <button key={i} type="button" aria-label={'Page '+(i+1)} aria-pressed={sheet.some(b=>b.index===active)}
+            onClick={()=>{
+              if(sheet[0]){act(sheet[0].block);focus(sheet[0].index)}
+              else if(!max)add(blocks.length,'paragraph')
+            }}>{i+1}</button>)}</div>
+      </div>}
       <div className="wr-structure-head">
         <strong>{book?t('Chapters','Chapitres'):t('Outline','Plan')}</strong>
         {book && <button type="button" disabled={blocks.length>limit-3} onClick={chapter}>
@@ -182,7 +228,7 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
         {blocks.map((b,i)=>{
           const title=b.text.trim()||b.alt||blockName(b.kind)
           const info=structure[i]
-          if(!plain(title+' '+blockName(b.kind)+' '+(b.print?.bookmark||'')+' '+(info?.label||'')).includes(plain(search.trim())))return null
+          if(query&&!plain(title+' '+blockName(b.kind)+' '+(b.print?.bookmark||'')+' '+(info?.label||'')).includes(query))return null
           return <button type="button" key={b.id} aria-pressed={i===active} data-kind={b.kind}
             onClick={()=>{act(b);focus(i)}} title={title.slice(0,160)}>
             <small style={info?{borderLeft:'3px solid '+info.accent,paddingLeft:4}:undefined}>{String(i+1).padStart(2,'0')}</small>
@@ -215,7 +261,13 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
         <Copy size={14}/>{t('Duplicate selection','Dupliquer la sélection')}
       </button>
     </div>,inspector)}
-    <div className="ab-ribbon">
+    {ribbon&&createPortal(<div className="ab-ribbon">
+      {design&&<Group label={t('Document typography','Typographie du document')}>
+        <Command label={t('Editorial','Éditorial')} icon={BookOpen} title={t('Serif with generous leading throughout','Police à empattements et interligne ample')} onClick={()=>typeset('serif',165)}/>
+        <Command label={t('Modern','Moderne')} icon={LetterText} title={t('Sans serif throughout','Police sans empattements')} onClick={()=>typeset('sans',150)}/>
+        <Command label="Compact" icon={Rows3} title={t('Sans serif with tight leading throughout','Police sans empattements et interligne serré')} onClick={()=>typeset('sans',125)}/>
+      </Group>}
+      <Group label={t('Text','Texte')}>
       <div className="ab-controls" role="toolbar" aria-label={t('Typography','Typographie')}>
         {button(t('Undo body edit','Annuler la modification'),Undo2,()=>travel(true),!undo.current.length)}
         {button(t('Redo body edit','Rétablir la modification'),Redo2,()=>travel(false),!redo.current.length)}
@@ -242,11 +294,14 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
               onChange={e=>mark({[k]:e.target.value})}/></label>
         })}
         {button(t('Clear formatting','Retirer les styles'),Eraser,()=>mark(clear),!text)}
+        <Command icon={CodeXml} label={t('Source','Source')} active={source} onClick={()=>raw(!source)}/>
         <StudioHelp fr={fr} title={t('Formatting text','Mise en forme')}>
           {t('Select words to format them, or place the cursor in a block to style it all. Enter adds a new paragraph. Shift + Enter inserts a line. Use the star on a photo to choose the sharing preview.',
             'Sélectionnez les mots à modifier ou placez le curseur pour appliquer un style au bloc entier. Entrée ajoute un paragraphe et Maj + Entrée une ligne. L’étoile choisit la photo de partage.')}
         </StudioHelp>
       </div>
+      </Group>
+      <Group label={t('Paragraph','Paragraphe')}>
       <div className="ab-controls" role="toolbar" aria-label={t('Layout and insert','Disposition et insertion')}>
         {([['left',AlignLeft,'Left','Gauche'],['center',AlignCenter,'Centre','Centre'],['right',AlignRight,'Right','Droite'],['justify',AlignJustify,'Justify','Justifier']] as const).map(([v,Icon,en,f])=>
           button(t(en,f),Icon,()=>patch(item,{align:v}),!text,(item?.align||'left')===v))}
@@ -271,29 +326,33 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
         {button(t('Subscript','Indice'),Subscript,()=>mark({script:existing?.script==='sub'?undefined:'sub'}),!text,existing?.script==='sub')}
         {button(t('Insert link','Ajouter un lien'),Link2,()=>toggle('link'),!text,!!existing?.href)}
         {existing?.href && button(t('Remove link','Retirer le lien'),Unlink,()=>mark({href:undefined}))}
-        <i/>{addIcon('list',List)}{addIcon('ordered',ListOrdered)}{addIcon('image',ImagePlus)}{addIcon('table',Table2)}
+      </div></Group>
+      <Group label={t('Insert','Insertion')}><div className="ab-controls">
+        {addIcon('list',List)}{addIcon('ordered',ListOrdered)}{addIcon('image',ImagePlus)}{addIcon('table',Table2)}
         {addIcon('callout',MessageSquareQuote)}{addIcon('equation',Sigma)}{addIcon('divider',Minus)}
       </div>
-      {link && <div className="ab-link ab-controls">
+      </Group>
+    </div>,ribbon)}
+    {link && <div className="ab-link ab-controls">
         <input autoFocus aria-label={t('Link text','Texte du lien')} value={link.label} onChange={e=>prompt({...link,label:e.target.value})}/>
         <input type="url" placeholder="https://" aria-label={t('Link URL','URL du lien')} value={link.url} onChange={e=>prompt({...link,url:e.target.value})}/>
         <button type="button" onClick={saveLink} disabled={!link.label.trim()||!articleURL(link.url)}>{t('Apply link','Appliquer')}</button>
         <button type="button" onClick={()=>prompt(undefined)}>{t('Cancel','Annuler')}</button>
       </div>}
-    </div>
-    {children}
-    {blocks.map((b,i)=>{
+    {sheets.map((sheet,page)=><section className="wr-sheet" key={page} data-page={page+1}>
+    {page===0&&children}
+    {sheet.map(({block:b,index:i})=>{
       const info=structure[i]
       const n=i+1
       const update=(p:Partial<Block>)=>patch(b,p)
       return <div key={b.id} data-kind={b.kind} className="ab-block" data-book-role={b.print?.role} data-book-rule={b.print?.rule} data-columns={book?b.print?.columns||layout?.columns:undefined}
-        style={info?{'--book-accent':info.accent} as React.CSSProperties:undefined} data-active={active===i} data-drop={over===b.id}
+        style={info?{'--book-accent':info.accent} as React.CSSProperties:undefined} data-active={active===i}
         onFocus={()=>act(b)} onClick={()=>act(b)}
-        onDragOver={e=>{if(drag.current){e.preventDefault();hover(b.id)}}}
-        onDrop={e=>{if(drag.current){e.preventDefault();move(blocks.findIndex(x=>x.id===drag.current),i);hover('');drag.current=''}}}>
+        onDragOver={e=>{if(drag.current){e.preventDefault();highlight(e.currentTarget)}}}
+        onDrop={e=>{if(drag.current){e.preventDefault();if(b.id!==drag.current)move(blocks.findIndex(x=>x.id===drag.current),i);highlight(null);drag.current=''}}}>
         <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable onDragStart={e=>{
           e.dataTransfer.setData('text/plain',b.id);drag.current=b.id;e.dataTransfer.effectAllowed='move'
-        }} onDragEnd={()=>{drag.current='';hover('')}}><GripVertical size={16}/></span>
+        }} onDragEnd={()=>{drag.current='';highlight(null)}}><GripVertical size={16}/></span>
         {info?.starts&&<div className="bk-part">{partNames[info.part][fr?1:0]}</div>}
         {info?.label&&<span className="bk-number">{info.label}</span>}
         {info?.marker&&<span className="bk-mark">{info.marker}</span>}
@@ -301,8 +360,12 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
           {b.kind==='callout' && <select aria-label={t('Callout tone','Type d’encadré')} value={b.tone||'info'} onChange={e=>patch(b,{tone:e.target.value as Block['tone']})}>
             {['info','success','warning','note'].map((v,i)=><option key={v} value={v}>{(fr?['Info','Réussite','Attention','Note']:['Info','Success','Warning','Note'])[i]}</option>)}
           </select>}
-          <RichField locale={locale} block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
-            edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={r=>split(b,r,i)}/>
+          {source?<textarea className="wr-source" aria-label={blockName(b.kind)+' '+n} value={b.text} maxLength={16000}
+            placeholder={blockName(b.kind)+'…'} onChange={e=>{
+              const text=e.currentTarget.value
+              patch(b,{text,runs:reviseRichText(b.runs||[],b.text,text)},true)
+            }}/>:<RichField locale={locale} block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
+            edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={r=>split(b,r,i)}/>}
         </>:b.kind==='table'?<TableEdit b={b} patch={update} fr={fr} n={n}/>:
           b.kind==='equation'?<EquationEdit b={b} patch={update} fr={fr} n={n}/>:
           mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit b={b} patch={update} fr={fr} n={n}/>:
@@ -319,11 +382,12 @@ export function ArticleBody({blocks,onChange,fr,readOnly,children,book,layout,ou
         </div>}
       </div>
     })}
-    <div className="ab-add ab-controls">
+    {page===sheets.length-1&&<div className="ab-add ab-controls">
       <select aria-label={t('New block type','Type du nouveau bloc')} value={kind}
         onChange={e=>choose(e.target.value as Block['kind'])}>{options(articleKinds)}</select>
       <button type="button" disabled={max} onClick={()=>add(blocks.length,kind)}><Plus/>{t('Add block','Ajouter un bloc')}</button>
       <small role="status">{max?t(limit+' blocks used',limit+' blocs utilisés'):notice}</small>
-    </div>
+    </div>}
+    </section>)}
   </div>
 }

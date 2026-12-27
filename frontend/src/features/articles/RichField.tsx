@@ -46,15 +46,17 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
   const box=useRef<HTMLDivElement>(null)
   const composing=useRef(false)
   const next=useRef<SelectionRange | undefined>(undefined)
-  const previous=useRef('')
+  const previous=useRef<Block|null>(null)
   // Browser edits stay in one plaintext surface. Paint controlled text nodes
   // only at formatting boundaries and never insert pasted markup.
   useLayoutEffect(()=>{
     const el=box.current!
     if (composing.current) return
-    const key=JSON.stringify([b.text,b.runs])
-    if (previous.current===key && el.textContent===b.text && !next.current) return
-    previous.current=key
+    // Edits replace immutable blocks and style runs. Inactive fields therefore
+    // need neither JSON serialization nor a textContent walk on every keypress.
+    const prev=previous.current
+    if (prev?.text===b.text && prev.runs===b.runs && !next.current) return
+    previous.current=b
     const r=next.current || cursor(el)
     next.current=undefined
     const fields=richParts(b).map(({mark,value})=>{
@@ -74,9 +76,9 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
   })
   function update(text:string,pos:SelectionRange) {
     next.current=pos
-    if (Array.from(text).length>16000) {
+    if (text.length>16000 && Array.from(text).length>16000) {
       box.current!.textContent=b.text
-      previous.current=''
+      previous.current=null
       select(pos)
       return
     }

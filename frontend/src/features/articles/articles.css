@@ -1,4 +1,3 @@
-.ss .ag-head button.ar-launch,
 .studio-articles.ss :is(.ar-top, .ar-message, .ar-tools, aside) button {
   display: inline-flex;
   align-items: center;
@@ -14,30 +13,6 @@
   min-height: 38px;
   color: #26312f;
   cursor: pointer;
-}
-.ss .ag-head button.ar-launch {
-  min-height: 40px;
-  font-size: 14px;
-}
-.ss .ar-launch b {
-  border-radius: 25px;
-  padding: 2px 6px;
-  background: #c53718;
-  color: white;
-  font-size: 12px;
-}
-@container ag (max-width:680px) {
-  .ag-head .ar-launch {
-    grid-column: 1/-1;
-  }
-  .ag-head:has(.ag-sample) .ar-launch {
-    grid-column: 1;
-  }
-  .ss .ag-head button.ar-launch {
-    min-width: 0;
-    font-size: 13px;
-    padding-inline: 6px;
-  }
 }
 dialog.ss.studio-articles {
   position: fixed;

@@ -75,7 +75,7 @@ import './pro/titlebar.css'
 import { installDisplayMode } from './pro/DisplayMode'
 import './pro/displayMode.css'
 import './editor/commandBar.css'
-import './pro/sivora.css'
+import './pro/verso.css'
 import './editor/workflow.css'
 import './editor/studio.css'
 import './editor/properties.css'
@@ -137,13 +137,13 @@ const types = [
   ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
 ]
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
-function Studio() {
+function Verso() {
   const access = useAccess()
   const can = workspaceAccess(access.status)
   const [welcome, showWelcome] = useState(!location.hash && !new URLSearchParams(location.search).has('start'))
   // Mount project tools (including autosave and keyboard commands) only after
   // the account has been identified and the server has granted editor access.
-  if (!access.loaded) return <div className="boot">Opening Sivora…</div>
+  if (!access.loaded) return <div className="boot">Opening Verso…</div>
   const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
   // An unconfigured desktop still has a local profile. Web landing pages,
   // explicit editor links and a restored client continue to open directly.
@@ -198,6 +198,8 @@ function EditorStudio({ access, can }: {
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
   const [preferredNetwork, preferNetwork] = useState('')
+  const [previewProfile, setPreviewProfile] = useState<string>()
+  const [manualCopy, setManualCopy] = useState<import('./features/planner/socialSchedule').Piece[]>()
   const [modal, show] = useState(''),
     [mode, kind] = useState('png'),
     [busy, loading] = useState(''),
@@ -272,7 +274,7 @@ function EditorStudio({ access, can }: {
   useEffect(() => {
     void import('./editions')
       .then(setCollection)
-      .catch(() => notify('Photo library unavailable. Reopen Sivora to retry.'))
+      .catch(() => notify('Photo library unavailable. Reopen Verso to retry.'))
   }, [])
   const starters = React.useMemo(
     () => [
@@ -906,8 +908,8 @@ function EditorStudio({ access, can }: {
       show('export')
     },
     dueCount,
-    schedule: () => { if (features.planner && can('jobs.write')) { preferNetwork(''); show('planner') } },
-    scheduleFor: network => { if (features.planner && can('jobs.write')) { preferNetwork(network); show('planner') } },
+    schedule: () => { if (features.planner && can('jobs.write')) { preferNetwork(''); setPreviewProfile(undefined); setManualCopy(undefined); show('planner') } },
+    scheduleFor: (network,styles,profile) => { if (features.planner && can('jobs.write')) { preferNetwork(network); setPreviewProfile(profile); setManualCopy(styles); show('planner') } },
     windows,
     notify,
     media,
@@ -916,7 +918,7 @@ function EditorStudio({ access, can }: {
     motion: () => go('motion'),
     canvas: () => go('canvas'),
   }
-  if (!ready) return <div className="boot">Opening Sivora…</div>
+  if (!ready) return <div className="boot">Opening Verso…</div>
   return (
     <PolicyContext.Provider value={rights}>
       {view === 'landing' ? (
@@ -993,6 +995,8 @@ function EditorStudio({ access, can }: {
       {features.planner && modal === 'planner' && can('jobs.write') && (
         <Planner
           preferredNetwork={preferredNetwork || undefined}
+          manualCopy={manualCopy}
+          previewProfile={previewProfile}
           previewAuthor={common.organisationName || pg.brand?.name}
           previewAvatar={pg.brand?.logo}
           saveSource={async () => {
@@ -1000,7 +1004,7 @@ function EditorStudio({ access, can }: {
             return { projectId: p.id, pageId: pg.id, revision: lastRevision() }
           }}
           allowAutomatic={can('jobs.publish') && (rights.enabled('publish.now','Ultimate') || rights.enabled('publish.automatic','Ultimate'))}
-          close={() => show('')}
+          close={() => {setPreviewProfile(undefined);setManualCopy(undefined);show('')}}
           name={p.name}
           editorialNote={editorialNotice(pg, p.locale)}
           caption={copy.caption}
@@ -1098,4 +1102,4 @@ function EditorStudio({ access, can }: {
     </PolicyContext.Provider>
   )
 }
-createRoot(document.querySelector('#root')!).render(<Studio />)
+createRoot(document.querySelector('#root')!).render(<Verso />)

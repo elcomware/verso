@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const out=process.env.STUDIO_RESULTS||'test-results/viewport-rulers'
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const page=await browser.newPage({viewport:{width:1440,height:900}})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+page.setDefaultTimeout(5000)
+const click=name=>page.getByRole('button',{name,exact:true}).click()
+const field=name=>page.getByLabel(name,{exact:true})
+const focus=name=>page.waitForFunction(n=>document.activeElement?.getAttribute('aria-label')===n,name)
+const shot=name=>page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
+async function edges(){
+  const offsets=await page.evaluate(async()=>{
+    await document.fonts.ready
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const box=sel=>document.querySelector(sel).getBoundingClientRect()
+    const wall=box('.pe-stage'), ruler=box('.sv-rulers'), paper=box('.pe-board')
+    return [ruler.left-wall.left,ruler.top-wall.top,
+      box('.sv-measure-x .sv-scale').left-paper.left,box('.sv-measure-y .sv-scale').top-paper.top]
+  })
+  assert.ok(offsets.every(n=>Math.abs(n)<2),JSON.stringify(offsets))
+}
+try {
+  await page.goto(base+'/#create')
+  await click('Write')
+  await page.getByRole('textbox',{name:'Headline',exact:true}).fill('A day on the coast')
+  await page.locator('.sv-ribbon').getByRole('button',{name:'New page',exact:true}).click()
+  await page.getByRole('textbox',{name:'Headline',exact:true}).fill('MorningEvening')
+  await click('Build from text')
+  await field('Line 1').evaluate(el=>{el.focus();el.setSelectionRange(7,7)})
+  await page.keyboard.press('Enter')
+  await focus('Line 2')
+  assert.equal(await field('Line 2').inputValue(),'Evening')
+  await page.keyboard.press('Shift+Enter')
+  await focus('Detail 2')
+  await page.keyboard.insertText('Return with the tide')
+  await field('Line 1').selectText()
+  await field('Line 1').evaluate(el=>{
+    const data=new DataTransfer()
+    data.setData('text/plain','First light | Follow the shoreline\nAfternoon | Explore the old port')
+    el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+  })
+  await focus('Line 2')
+  assert.equal(await field('Line 2').inputValue(),'Afternoon')
+  assert.equal(await field('Detail 3').inputValue(),'Return with the tide')
+  await shot('outline')
+  await click('Open in editor')
+  await page.locator('.pe-board canvas').first().waitFor()
+  await page.getByTitle('Rulers',{exact:true}).click()
+  await edges()
+  await shot('fit')
+  await field('Canvas zoom').selectOption('100')
+  await edges()
+  await page.locator('.pe-stage').evaluate(el=>el.scrollTo(92,153))
+  await page.waitForFunction(()=>document.querySelector('.pe-stage').scrollTop>0)
+  await edges()
+  await shot('detail')
+  await page.setViewportSize({width:1280,height:720})
+  await edges()
+  await field('Canvas zoom').selectOption('fit')
+  await edges()
+  assert.deepEqual(errors,[])
+  console.log('Keyboard outline split, detail, paste, ruler placement on fit, zoom, scroll and resize passed')
+} finally { await browser.close() }

@@ -25,13 +25,13 @@ import {
   type SocialNetwork,
   type Target,
 } from './ConnectedAccounts'
-import { CaptionTools, issue, RepeatControls } from './ScheduleTools'
+import { CaptionField } from '../../editor/CaptionField'
+import { matchingStyles } from '../../editor/captionEdit'
+import { issue, RepeatControls } from './ScheduleTools'
 import { SocialPost } from '../../editor/SocialPost'
 import { StyledCaption } from '../../StyledCaption'
 import {
-  formatted,
   type Piece,
-  captionText,
   expandSchedule,
   initialRule,
   wallInZone,
@@ -52,6 +52,8 @@ type PlannerProps = {
   editorialNote?: string
   channelCaptions?: PostCaptions
   preferredNetwork?: string
+  previewProfile?: string
+  manualCopy?: Piece[]
   previewAuthor?: string
   previewAvatar?: string
   locale?: Locale
@@ -99,7 +101,7 @@ type Delivery = {
   auto?: boolean
 }
 type Preview = { url: string; width: number; height: number; bytes: number }
-type Variant = { copy: string; alt?: string; when: string; image?: Preview }
+type Variant = { copy: string; styles?: Piece[]; alt?: string; when: string; image?: Preview }
 type Message = { text: string; error?: boolean }
 
 const statuses = {
@@ -154,6 +156,8 @@ function PlannerDialog({
   editorialNote,
   channelCaptions,
   preferredNetwork,
+  previewProfile,
+  manualCopy,
   previewAuthor,
   previewAvatar,
   locale,
@@ -178,7 +182,7 @@ function PlannerDialog({
   const [queueError, setQueueError] = useState('')
   const [showQueue, setShowQueue] = useState(false)
   // Preview choice is separate from delivery selection and consent.
-  const [viewing, view] = useState(preferredNetwork?.toLowerCase() ?? '')
+  const [viewing, view] = useState(previewProfile ?? preferredNetwork?.toLowerCase() ?? '')
   const previewPicker = useRef<HTMLSelectElement>(null)
   const customField = useRef<HTMLTextAreaElement>(null)
   const [selection, setSelection] = useState<string[]>([])
@@ -203,8 +207,10 @@ function PlannerDialog({
   })
   const [rule, setRule] = useState(initialRule)
   const field = useRef<HTMLTextAreaElement>(null)
-  const [rich, setRich] = useState(false)
-  const plain = captionText(copy, rich)
+  const preferred=channelFor(preferredNetwork)
+  const customCopy=preferred && channelCaptions?.[preferred.id]!==undefined
+  const [sharedStyles,setSharedStyles]=useState<Piece[]|undefined>(()=>customCopy?undefined:matchingStyles(caption,manualCopy))
+  const plain=copy
   const [description, setDescription] = useState(alt)
   const [later, setLater] = useState(false)
   const series = later && rule.frequency !== 'once'
@@ -366,7 +372,8 @@ function PlannerDialog({
   function variantFor(key: string): Variant | undefined {
     if (Object.hasOwn(variants, key)) return variants[key] ?? undefined
     const saved = savedCaption(key)
-    return saved !== undefined ? { copy: saved, when: '' } : undefined
+    const sameNetwork=preferred && (destinations.find(c=>c.id===key)?.network||key)===preferred.id
+    return saved !== undefined ? {copy:saved,when:'',styles:sameNetwork&&customCopy?matchingStyles(saved,manualCopy):undefined} : undefined
   }
 
   // Resolve every field the same way for the live post and its queue entry.
@@ -376,7 +383,7 @@ function PlannerDialog({
     return {
       variant, auto,
       caption: variant?.copy ?? plain,
-      styles: !auto && rich && !variant ? formatted(copy) : undefined,
+      styles: auto ? undefined : variant ? matchingStyles(variant.copy,variant.styles) : matchingStyles(copy,sharedStyles),
       alt: variant?.alt ?? description,
     }
   }
@@ -384,6 +391,7 @@ function PlannerDialog({
   const choices = selected.length ? selected : destinations
   const shown = choices.find((c) => c.id === viewing)
     ?? choices.find((c) => c.network === viewing)
+    ?? (viewing===previewProfile && preferredNetwork ? choices.find(c=>c.id===preferredNetwork || c.network===preferredNetwork) : undefined)
     ?? choices[0]
   const active = content(shown)
   const network = shown?.network || shown?.id || preferredNetwork?.toLowerCase() || 'linkedin'
@@ -1111,17 +1119,13 @@ function PlannerDialog({
                   network={network}
                   author={profile?.name || shown?.account || previewAuthor}
                   avatar={profile || shown?.account ? undefined : previewAvatar}
-                  handle={profile?.handle}
+                  handle={profile?.handle} individual={profile?.kind==='profile'}
                   fr={fr}
                   title={name}
                   compact
                   audience={needsApproval && !automatic.length && audience === 'limited'
                     ? (fr ? 'Restreint' : 'Limited') : 'Public'}
                   text={active.caption}
-                  styledText={active.styles?.map(({ mark, text }, i) => {
-                    const Tag = mark === 'bold' ? 'strong' : mark === 'italic' ? 'em' : mark === 'underline' ? 'u' : 'span'
-                    return <Tag key={i}>{text}</Tag>
-                  })}
                   media={
                     <div className="ep-poster">
                       {visual ? (
@@ -1245,39 +1249,15 @@ function PlannerDialog({
                     </p>
                   )}
                 </fieldset>
-                <label className="ep-label">
-                  <span>
-                    {locale === 'fr' ? 'Légende partagée' : 'Shared caption'}
-                    <small>
-                      {Array.from(plain).length.toLocaleString()}{' '}
-                      {locale === 'fr' ? 'caractères' : 'characters'}
-                    </small>
-                  </span>
-                  <textarea
-                    ref={field}
-                    onFocus={previewShared}
-                    value={copy}
-                    disabled={busy}
-                    rows={3}
-                    placeholder="Write a caption…"
-                    onChange={(event) => {
-                      setCopy(event.target.value)
-                      clearApproval()
-                    }}
-                  />
-                </label>
-                <CaptionTools
-                  value={copy}
-                  rich={rich}
-                  field={field}
-                  busy={busy}
-                  fr={fr}
-                  set={(v, r) => {
-                    setCopy(v)
-                    setRich(r)
-                    clearApproval()
-                  }}
-                />
+                <CaptionField field={field} fr={fr} labelClass="ep-label" rows={4} queued
+                  label={<span>
+                    {fr ? 'Légende partagée' : 'Shared caption'}
+                    <small>{Array.from(plain).length.toLocaleString()} {fr ? 'caractères' : 'characters'}</small>
+                  </span>}
+                  text={copy} styles={sharedStyles} network={network} disabled={busy}
+                  placeholder={fr ? 'Rédigez la légende…' : 'Write a caption…'}
+                  onFocus={previewShared}
+                  change={draft=>{setCopy(draft.text);setSharedStyles(draft.styles);clearApproval()}}/>
                 {customTargets.some((c) => variantFor(c.id)) && (
                   <p className="ep-note">
                     {locale === 'fr'
@@ -1322,15 +1302,10 @@ function PlannerDialog({
                                     : 'Project version. Changes here apply to this delivery only.'}
                                 </small>
                               )}
-                              <label>
-                                Caption for {channel.name}
-                                <textarea
-                                  ref={shown?.id === key ? customField : undefined}
-                                  rows={2}
-                                  value={variant.copy}
-                                  onChange={(e) => updateVariant(key, { ...variant, copy: e.target.value })}
-                                />
-                              </label>
+                              <CaptionField field={shown?.id===key?customField:undefined} custom queued
+                                label={'Caption for '+channel.name} rows={4} disabled={busy} fr={fr}
+                                text={variant.copy} styles={variant.styles} network={channel.network||key}
+                                change={draft=>updateVariant(key,{...variant,copy:draft.text,styles:draft.styles})}/>
                               <label>
                                 Image for {channel.name}
                                 <input

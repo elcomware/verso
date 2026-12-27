@@ -34,7 +34,7 @@ export type EditorProps = {
   exportDesign: () => void
   dueCount: number
   schedule: () => void
-  scheduleFor?: (network:string) => void
+  scheduleFor?: (network:string, styles?:import('../features/planner/socialSchedule').Piece[], previewProfile?:string) => void
   windows: React.ReactNode
   notify: (msg: string) => void
   onlineImage: (fn: (url: string) => void) => void

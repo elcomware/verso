@@ -83,7 +83,7 @@ try {
     return { outside, badge }
   }, png.toString('base64'))
   assert.equal(pixels.outside, 0, 'The blank design stays solid outside the attribution area')
-  assert.ok(pixels.badge > 500, 'Free exports must show the Studio badge at the bottom right')
+  assert.ok(pixels.badge > 500, 'Free exports must show the Verso badge at the bottom right')
   await click('My projects')
   await $('.ws-project').getByRole('button', { name: 'New content' }).click()
   await blankDesign()

@@ -439,8 +439,8 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <h3>{title(pack)} · {licence}</h3>
             <p>{fr ? pack.rightsFr : pack.rights}</p>
             <p>{local ? t('No payment or renewal. Original files are generated on this installation.','Aucun paiement ou renouvellement. Fichiers originaux générés sur cette installation.') :
-              t('A separate annual pack renews independently from your Studio subscription. Verify pricing, renewal and refunds in the offer before checkout.',
-                'Un pack annuel se renouvelle indépendamment de votre abonnement Studio. Vérifiez le prix, le renouvellement et les remboursements.')}</p>
+              t('A separate annual pack renews independently from your Verso subscription. Verify pricing, renewal and refunds in the offer before checkout.',
+                'Un pack annuel se renouvelle indépendamment de votre abonnement Verso. Vérifiez le prix, le renouvellement et les remboursements.')}</p>
             {pack.purchaseOnly && <p>{t(
               'This licence covers version '+pack.version+' of this collection only. Use Restore purchases on each device.',
               'Cette licence couvre uniquement la version '+pack.version+' de cette collection. Restaurez vos achats sur chaque appareil.'

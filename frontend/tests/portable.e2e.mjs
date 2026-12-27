@@ -90,7 +90,7 @@ try {
   bad[clip][10] ^= 1
   await upload(page, zipSync(bad, { level: 0 }))
   await page
-    .getByText(/damaged Studio backup/)
+    .getByText(/damaged Verso backup/)
     .first()
     .waitFor()
   assert.deepEqual(
@@ -101,7 +101,7 @@ try {
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await upload(page, attempt)
   await page
-    .getByText(/damaged Studio backup/)
+    .getByText(/damaged Verso backup/)
     .first()
     .waitFor()
   assert.deepEqual(

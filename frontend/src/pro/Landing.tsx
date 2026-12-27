@@ -63,7 +63,7 @@ function Tour({ close }: { close: () => void }) {
   }, [playing])
   const [id, title, desc] = studioTour[Math.min(studioTour.length - 1, Math.floor(tick * studioTour.length / 92))]
   return (
-    <Dialog title="Sivora tour" close={close}>
+    <Dialog title="Verso tour" close={close}>
       <div style={{ maxHeight: '44vh', height: 365, aspectRatio: '4/5', margin: 'auto' }}>
         <Art id={id} />
       </div>
@@ -177,7 +177,7 @@ export function Landing({
                 <b>Sign in</b>
               </button>}
               <button onClick={() => go('home')} className="sb dark">
-                {features.plans ? 'Start free' : 'Open Sivora'} <ArrowUpRight size={17} />
+                {features.plans ? 'Start free' : 'Open Verso'} <ArrowUpRight size={17} />
               </button>
               <button className="landing-menu" aria-label="Menu" onClick={() => toggle(!mobile)}>
                 <Menu />
@@ -254,7 +254,7 @@ export function Landing({
       </div>
       <div className="launch-bound launch-made">
         <div className="sx">
-          <h2>Made in Sivora</h2>
+          <h2>Made in Verso</h2>
           <span className="spacer" />
           <button onClick={() => go('templates')}>
             Browse templates <ArrowRight size={15} />

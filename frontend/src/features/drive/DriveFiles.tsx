@@ -105,8 +105,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
     'Le fichier ou dossier a changé. Actualisez la liste et sélectionnez-le à nouveau.',
   )
   const invalid = t(
-    'Choose a valid Studio draft without private pack content, up to 16 MiB.',
-    'Choisissez un projet Studio valide sans collection privée, limité à 16 Mio.',
+    'Choose a valid Verso draft without private pack content, up to 16 MiB.',
+    'Choisissez un projet Verso valide sans collection privée, limité à 16 Mio.',
   )
   function ensureScope() {
     if (scope.current !== localNamespace()) throw new DriveFailure(contextChanged)
@@ -488,7 +488,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
         <div className="df-scroll" ref={scroller}>
           <p>
             {t(
-              'This folder holds Studio copies for this workspace. Anyone with access to the Drive folder may see them. Audio and video originals transfer separately.',
+              'This folder holds Verso copies for this workspace. Anyone with access to the Drive folder may see them. Audio and video originals transfer separately.',
               'Les personnes ayant accès à ce dossier Drive peuvent voir les copies de cet espace. Les originaux audio et vidéo sont transférés séparément.',
             )}
           </p>
@@ -586,8 +586,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
                     )}
                     <p>
                       {t(
-                        'Up to 16 MiB. Private pack projects stay in Studio. This copy includes text, comments and embedded images.',
-                        '16 Mio maximum. Les projets des collections privées restent dans Studio. La copie contient les textes, commentaires et images intégrées.',
+                        'Up to 16 MiB. Private pack projects stay in Verso. This copy includes text, comments and embedded images.',
+                        '16 Mio maximum. Les projets des collections privées restent dans Verso. La copie contient les textes, commentaires et images intégrées.',
                       )}
                     </p>
                   </>

@@ -16,7 +16,7 @@ export function Watermarks({ project, current = false, page = 0, disabled = fals
   const [open, show] = useState(false)
   const prefs = markPreferences(current ? project.id : undefined)
   const app = rulesForMark(plan).visible(prefs.hidden)
-  const status = [app && 'Sivora', hasMark(prefs.mark) && (prefs.mark.name || t('My logo','Mon logo'))].filter(Boolean)
+  const status = [app && 'Verso', hasMark(prefs.mark) && (prefs.mark.name || t('My logo','Mon logo'))].filter(Boolean)
   return <div className="wm-row">
     <Stamp size={17} aria-hidden/>
     <span><strong>{t('Watermarks', 'Filigranes')}</strong>
@@ -110,8 +110,8 @@ function MarkDialog({ project, page, current, close }: {
         <h2 id="wm-title">{current ? t('Project watermarks','Filigranes du projet') : t('Workspace watermarks','Filigranes de l’espace')}</h2>
         <StudioHelp fr={fr} title={t('Where will marks appear?', 'Où apparaîtront les filigranes ?')} icon={BadgeCheck}
           footer={t('Existing exports and scheduled images stay unchanged.', 'Les exports et images déjà programmées restent inchangés.')}>
-          {t('Sivora adds the marks to images, carousel pages, PDFs and every exported video frame. Your own brand stays separate from the Sivora logo. Settings apply on this device. Editable files keep their original layers.',
-          'Les filigranes sont ajoutés aux images, carrousels, PDF et à chaque image des vidéos exportées. Votre marque reste distincte du logo Sivora. Ces réglages restent sur cet appareil. Les fichiers modifiables gardent leurs calques.')}
+          {t('Verso adds the marks to images, carousel pages, PDFs and every exported video frame. Your own brand stays separate from the Verso logo. Settings apply on this device. Editable files keep their original layers.',
+          'Les filigranes sont ajoutés aux images, carrousels, PDF et à chaque image des vidéos exportées. Votre marque reste distincte du logo Verso. Ces réglages restent sur cet appareil. Les fichiers modifiables gardent leurs calques.')}
         </StudioHelp>
         <button type="button" className="wm-close" aria-label={t('Close watermarks', 'Fermer les filigranes')} onClick={close}><X size={19}/></button>
       </div>
@@ -122,7 +122,7 @@ function MarkDialog({ project, page, current, close }: {
         <div className="wm-fields">
           {!rules.off && <div className="wm-section">
             <label className="wm-check"><input type="checkbox" checked={visible} disabled={current || !rules.optional}
-              onChange={e => hide(!e.target.checked)}/>{t('Show Sivora', 'Afficher Sivora')}</label>
+              onChange={e => hide(!e.target.checked)}/>{t('Show Verso', 'Afficher Verso')}</label>
             <small>{!rules.optional ? t('Required on your plan.', 'Obligatoire avec votre offre.') :
               current ? t('Change in Settings → Preferences.', 'Modifiez dans Paramètres → Préférences.') :
               t('Applies to every project here.', 'Pour tous les projets de cet espace.')}</small>

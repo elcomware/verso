@@ -50,7 +50,7 @@ export function LimitedWorkspace({ access }: { access: ReturnType<typeof useAcce
         <header>
           {status.signedIn ? <button className="sb" aria-label={t('Switch workspace','Changer d’espace')} onClick={() => choose(true)}>
             {status.workspace?.organisation?.name || t('Workspaces','Espaces')}
-          </button> : <strong>Sivora</strong>}
+          </button> : <strong>Verso</strong>}
           <span className="spacer ws-drag" />
           <button className="sb" type="button" onClick={() => show(true)}>
             <CircleUserRound size={17} aria-hidden /> {t('Account', 'Compte')}
@@ -86,7 +86,7 @@ export function LimitedWorkspace({ access }: { access: ReturnType<typeof useAcce
                   lang={fr ? 'fr' : 'en'}
                   allowAutomatic={false}
                   projects={[]}
-                  workspace="Sivora"
+                  workspace="Verso"
                 />
               )}
             </>

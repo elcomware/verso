@@ -29,7 +29,7 @@ async function plan(page) {
   const settings = page.locator('.ws-settings')
   await button(settings, 'Account').click()
   await settings.getByRole('button', { name: /^(Sign in|Manage account)$/ }).click()
-  await page.getByRole('dialog', { name: 'Studio plan' }).waitFor()
+  await page.getByRole('dialog', { name: 'Verso plan' }).waitFor()
 }
 // Personalisation belongs to the current local profile. A workspace name is
 // a label, not an account switch or a signal to transfer private projects.
@@ -63,7 +63,7 @@ async function existingGuest(page) {
   await page.route('**/api/billing', (route) => route.fulfill({ status: 503 }), { times: 1 })
   await page.reload()
   const settings = page.locator('.ws-settings')
-  await settings.getByText('My studio', { exact: true }).waitFor()
+  await settings.getByText('My workspace', { exact: true }).waitFor()
   assert.equal(await page.getByText('Original workspace', { exact: true }).count(), 0)
   assert.equal(await page.getByText('Original editor', { exact: true }).count(), 0)
   await page.reload()
@@ -923,9 +923,9 @@ try {
   await checkIdentity(desktop, 'Guest studio', 'Guest editor', true)
   const account = await signIn(desktop)
   assert.equal(await signIn(other), account)
-  await checkIdentity(desktop, 'My studio', 'Your profile')
+  await checkIdentity(desktop, 'My workspace', 'Your profile')
   await checkIdentity(desktop, 'Creator studio', 'Local creator', true)
-  await checkIdentity(other, 'My studio', 'Your profile')
+  await checkIdentity(other, 'My workspace', 'Your profile')
   await testKitTransfer(desktop, other)
   await testProjectHandoff(desktop, other)
   await checkIdentity(desktop, 'Creator studio', 'Local creator')
@@ -955,7 +955,7 @@ try {
   assert.equal(signedIn.signedIn, true)
   const nextAccount = await signIn(desktop, 'another@example.test')
   assert.notEqual(nextAccount, account)
-  await checkIdentity(desktop, 'My studio', 'Your profile')
+  await checkIdentity(desktop, 'My workspace', 'Your profile')
   assert.deepEqual(await snapshot(desktop, 'kits'), { brand: null, packs: [] })
   assert.deepEqual(await snapshot(desktop, 'projects'), [])
   await Promise.all([desktop.waitForEvent('load'), button(desktop, 'Sign out on this device').click()])

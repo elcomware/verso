@@ -90,8 +90,8 @@ export function OrganisationSwitcher({
         throw Error(
           path === '/invite'
             ? t(
-                'Use an existing Studio account that has not already been invited.',
-                'Utilisez un compte Studio existant qui n’est pas déjà invité.',
+                'Use an existing Verso account that has not already been invited.',
+                'Utilisez un compte Verso existant qui n’est pas déjà invité.',
               )
             : t('Choose a different organisation name.', 'Choisissez un autre nom.'),
         )
@@ -172,8 +172,8 @@ export function OrganisationSwitcher({
     tell(
       path === '/invite'
         ? t(
-            'Invitation ready in their Studio workspace list.',
-            'Invitation disponible dans la liste des espaces Studio.',
+            'Invitation ready in their Verso workspace list.',
+            'Invitation disponible dans la liste des espaces Verso.',
           )
         : t('Membership updated.', 'Accès mis à jour.'),
     )
@@ -460,7 +460,7 @@ export function OrganisationSwitcher({
                   }}
                 >
                   <label>
-                    {t('Studio account email', 'Adresse du compte Studio')}
+                    {t('Verso account email', 'Adresse du compte Verso')}
                     <input
                       type="email"
                       required

@@ -108,7 +108,7 @@ export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Elcomware//Social Studio//EN',
+    'PRODID:-//Elcomware//Verso//EN',
     'BEGIN:VEVENT',
     'UID:' + a.id + '@social-studio.local',
     'SEQUENCE:' + a.revision,
@@ -119,8 +119,8 @@ export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
     'DESCRIPTION:' +
       escape(
         fr
-          ? 'Ouvrez le planning de Sivora pour publier sur ' + a.site
-          : 'Open the Sivora planner to publish on ' + a.site,
+          ? 'Ouvrez le planning de Verso pour publier sur ' + a.site
+          : 'Open the Verso planner to publish on ' + a.site,
       ),
     'BEGIN:VALARM',
     'TRIGGER:PT0S',

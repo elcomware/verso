@@ -6,7 +6,7 @@ export function Mark({ size = 31 }: { size?: number }) {
   return (
     <span className="smark" style={{ fontSize: size * 0.63 }}>
       <img width={size} height={size} src="/studio.svg" alt="" />
-      Sivora
+      Verso
     </span>
   )
 }
@@ -27,6 +27,7 @@ export function Dialog({
   return (
     <div className="ss" style={{ position: 'fixed', height: 0 }}>
       <dialog
+        className="verso-dialog"
         aria-label={title}
         ref={ref}
         style={width ? { width, maxWidth: '94vw' } : {}}
@@ -42,7 +43,6 @@ export function Dialog({
           close()
         }}
       >
-        <div className="slabel">Sivora</div>
         <div className="sdhead">
           <h2>{title}</h2>
           <button className="iconbtn" aria-label={closeLabel} onClick={close}>

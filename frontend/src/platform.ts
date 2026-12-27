@@ -103,7 +103,7 @@ export function localSpaceState(response: Response): {localWorkspaces?: boolean;
   if (!org || typeof org.id !== 'string' || !/^[a-f0-9]{32}$/.test(org.id) ||
     !['en', 'fr'].includes(org.locale) || org.role !== 'owner' || org.pending ||
     typeof org.name !== 'string' || !org.name.trim() || typeof org.zone !== 'string' || !org.zone)
-    throw Error('Could not identify the local organisation. Reopen Studio.')
+    throw Error('Could not identify the local organisation. Reopen Verso.')
   return { localWorkspaces: true, localOrganisation: org }
 }
 
@@ -113,10 +113,10 @@ async function openWorkspace() {
   const plan = await first.clone().json()
   const local = localSpaceState(first)
   if (local.localWorkspaces && (plan?.signedIn || plan?.accountId || plan?.workspace || plan?.organisationId))
-    throw Error('Could not identify the selected workspace. Reopen Studio.')
+    throw Error('Could not identify the selected workspace. Reopen Verso.')
   // The bridge rotates the request generation on sign-in, logout and restart.
   // Use the stable profile ID for local data and the original device namespace
-  // for guests, including people who used Studio before accounts were enabled.
+  // for guests, including people who used Verso before accounts were enabled.
   if (plan?.localGoogle === true || plan?.localProfile !== undefined) {
     // A verified device profile has no shared workspace, team permissions or
     // subscription. Never fall back to a guest namespace on malformed data.
@@ -126,7 +126,7 @@ async function openWorkspace() {
         plan.workspace !== undefined || plan.organisationId !== undefined ||
         (profile !== undefined && (!profile || typeof profile.id !== 'string' ||
           !/^[a-f0-9]{32}$/.test(profile.id) || typeof profile.email !== 'string' ||
-          !profile.email.trim()))) throw Error('Could not identify the local profile. Reopen Studio.')
+          !profile.email.trim()))) throw Error('Could not identify the local profile. Reopen Verso.')
     scope = profile ? 'device.google.' + profile.id : 'device'
   } else if (plan?.accountEnabled === true && first.headers.has(workspaceHeader)) {
     if (

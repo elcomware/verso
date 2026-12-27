@@ -79,7 +79,7 @@ try {
   await page.reload()
   await page.locator('body').waitFor()
   await hash('home')
-  await page.getByRole('button', { name: 'Search studio Ctrl K' }).click()
+  await page.getByRole('button', { name: 'Search Verso Ctrl K' }).click()
   await click('Resort film')
   await page.locator('.pm-root').waitFor()
   await shot('05-Motion')

@@ -126,7 +126,7 @@ async function invite(page, number) {
   await options(page)
   await click(page, 'Sync project')
   await click(page, 'Share selected pages')
-  await page.getByText('Watermarks on shared images · Sivora', {exact: true}).waitFor()
+  await page.getByText('Watermarks on shared images · Verso', {exact: true}).waitFor()
   await page.getByLabel('Reviewer email', { exact: true }).fill(reviewer)
   const duration = page.getByRole('combobox', { name: 'Access duration' })
   assert.equal(await duration.inputValue(), '24')
@@ -183,7 +183,7 @@ async function checkSharedMark(page, src) {
       if (pixels[i] > 180 && pixels[i+1] > 180 && pixels[i+2] > 180) count++
     return count
   }, src)
-  assert.ok(bright > 900, 'Missing Studio badge on the shared JPEG')
+  assert.ok(bright > 900, 'Missing Verso badge on the shared JPEG')
 }
 
 async function inspect(client, project, number, { start, grant: sent }) {

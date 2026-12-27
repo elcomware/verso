@@ -42,7 +42,7 @@ export function moveBlock(blocks: Block[], from: number, to: number): Block[] {
 }
 
 // Only export explicit public web links. Never fetch the address or insert
-// external images into the Studio preview.
+// external images into the Verso preview.
 export function articleURL(value?: string): boolean {
   const link = value?.trim()
   if (!link || !/^https:\/\/[^/]/i.test(link) || /[\p{Cc}\s\\<>"\u007f]/u.test(link)) return false

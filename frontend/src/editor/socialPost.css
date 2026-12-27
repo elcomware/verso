@@ -17,13 +17,50 @@
 .sv-social .svp-post :is(.svp-meta,.svp-tag) {font:400 12px/1.5 Arial,sans-serif;color:var(--sp-note)}
 .sv-social .svp-post .svp-meta {display:block}
 .sv-social .svp-meta svg {display:inline;vertical-align:-2px}
-.sv-social .svp-caption {padding:1px 15px 11px;overflow-wrap:anywhere;text-align:start;min-width:0}
-.sv-social .sv-social-copy {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;white-space:pre-wrap;color:inherit;font:inherit;overflow-wrap:anywhere}
-.sv-social .sv-social-copy[data-expanded=true] {display:block;-webkit-line-clamp:unset}
+.sv-social .svp-caption {position:relative;margin:1px 15px 11px;overflow-wrap:anywhere;text-align:start;min-width:0}
+/* Measure actual lines after the preview has been sized. The final line makes
+   a place for the disclosure, even with a long unbroken tag or a manual break. */
+.sv-social .sv-social-copy {
+ --sp-lines:3;display:block;max-height:calc(var(--sp-lines) * 1.42em);max-height:calc(var(--sp-lines) * 1lh);
+ overflow:hidden;white-space:pre-wrap;color:inherit;font:inherit;overflow-wrap:anywhere
+}
+.sv-social .sv-social-copy[data-expanded=true] {max-height:none}
+@supports (shape-outside:inset(1lh 0 0 0)) {
+ .sv-social[data-vertical=false]:not([data-network=youtube]) .sv-social-copy[data-expanded=false][data-truncated]::before {
+  content:"";float:inline-end;width:min(42%,6.5em);height:calc(var(--sp-lines) * 1lh);
+  shape-outside:inset(calc((var(--sp-lines) - 1) * 1lh) 0 0 0)
+ }
+ .sv-social[data-network=linkedin]:lang(en) .sv-social-copy[data-expanded=false][data-truncated]::before {
+  width:min(42%,4.5em)
+ }
+}
 .sv-social .sv-social-copy .svp-link {color:var(--sp-link)}
 .sv-social .svp-caption button.svp-expand {display:block;background:none;color:var(--sp-note);padding:1px 0;font:500 13px/1.5 Arial,sans-serif;
  width:fit-content;min-height:22px;height:auto;margin:0;border:0;cursor:pointer;border-radius:2px}
-.sv-social .svp-caption .svp-expand:hover {text-decoration:underline}
+.sv-social .svp-caption .svp-expand:hover {text-decoration:underline;color:var(--sp-link)}
+.sv-social[data-vertical=false] .svp-caption[data-open=false] .svp-expand {
+ position:absolute;bottom:0;inset-inline-end:0;line-height:inherit;height:1.42em;min-height:0;font-size:inherit;
+ width:auto;font-family:inherit;background:var(--sp-paper);border-radius:0;box-shadow:-8px 0 6px 1px var(--sp-paper);
+ padding:0 0 0 5px;text-align:right;white-space:nowrap
+}
+.sv-social[data-network=linkedin] .svp-id {gap:9px;padding:13px 16px 8px}
+.sv-social[data-network=linkedin] .svp-user {font:600 14px/1.4 system-ui,sans-serif}
+.sv-social[data-network=linkedin] .svp-photo {width:46px;height:46px}
+.sv-social[data-network=linkedin][data-individual=true] .svp-photo {border-radius:50%}
+.sv-social[data-network=linkedin] .svp-post {font:400 14px/1.43 system-ui,sans-serif}
+.sv-social[data-network=linkedin] .svp-actions svg {width:21px;height:21px}
+.sv-social[data-network=linkedin] .svp-actions i {font:600 13px system-ui,sans-serif}
+.sv-social[data-network=linkedin][data-compact=true] .sv-social-copy {--sp-lines:2}
+.sv-social[data-network=facebook] .sv-social-copy {--sp-lines:5}
+.sv-social[data-network=facebook] .svp-caption .svp-expand {font-weight:600;color:var(--sp-ink)}
+.sv-social[data-network=x] .svp-caption .svp-expand {color:var(--sp-link)}
+.sv-social[data-network=x] .sv-social-copy {--sp-lines:6}
+.sv-social:is([data-network=bluesky],[data-network=threads],[data-network=mastodon]) .sv-social-copy {--sp-lines:5}
+.sv-social[data-network=pinterest] .sv-social-copy {--sp-lines:2}
+.sv-social[data-vertical=true] .sv-social-copy {--sp-lines:2}
+.sv-social[data-network=youtube] .svp-watch+.svp-caption .svp-expand[aria-expanded=false] {position:static;background:none;box-shadow:none;padding:0}
+.sv-social[data-network=instagram] .svp-caption .svp-expand {font-weight:400}
+.sv-social .svp-caption .svp-expand:focus-visible {outline:2px solid var(--sp-link);outline-offset:2px}
 .sv-social .svp-media {width:100%;min-width:0;position:relative;background:var(--sp-paper);overflow:hidden}
 .sv-social .svp-media>img,.sv-social .svp-media>.sv-proof,.sv-social .svp-media>.sv-proof canvas {
  width:100%;height:auto;max-height:none;margin:0;display:block;object-fit:contain;border:0;border-radius:0;box-shadow:none
@@ -40,9 +77,9 @@
 .sv-social[data-network=instagram] .svp-actions {color:var(--sp-ink);justify-content:flex-start;gap:14px}
 .sv-social[data-network=instagram][data-vertical=false] .svp-actions span:last-child {margin-left:auto}
 .sv-social[data-network=instagram] .svp-actions svg {width:22px;height:22px}
-.sv-social[data-network=instagram] .sv-social-copy { -webkit-line-clamp:2 }
+.sv-social[data-network=instagram] .sv-social-copy { --sp-lines:2 }
 .sv-social .svp-thread {padding:0 14px 0 63px;margin-top:-12px;font-size:15px}
-.sv-social .svp-thread .svp-caption {padding:0 0 10px}
+.sv-social .svp-thread .svp-caption {margin:0 0 10px}
 .sv-social .svp-thread .svp-media {border:1px solid var(--sp-border);border-radius:14px}
 .sv-social .svp-thread .svp-actions {padding-inline:0}
 .sv-social[data-network=threads] .svp-actions {justify-content:flex-start;gap:17px;color:var(--sp-ink)}
@@ -66,7 +103,7 @@
 .sv-social[data-vertical=true] .svp-actions {bottom:22%;right:3%;gap:17px;flex-direction:column;filter:drop-shadow(0 1px 3px #07111b85);padding:3px}
 .sv-social .svp-overlay {bottom:0;inset-inline:0;padding:42px 44px 16px 14px;max-height:65%;background:linear-gradient(transparent,#081019c7);overflow:auto;scrollbar-width:thin}
 .sv-social .svp-overlay:has(.sv-social-copy[data-expanded=true]) {pointer-events:auto}
-.sv-social .svp-overlay .svp-caption {padding:2px 0}
+.sv-social .svp-overlay .svp-caption {margin:2px 0}
 .sv-social .svp-overlay button.svp-expand {pointer-events:auto}
 .sv-social .svp-overlay strong {font:700 14px/1.6 Arial,sans-serif;color:inherit}
 .sv-social .svp-status {inset:0 0 auto;padding:7px 9px;background:linear-gradient(#081019b0,transparent)}
@@ -77,11 +114,15 @@
 .sv-social[data-compact=true] {max-width:350px}
 .sv-social[data-compact=true][data-vertical=true] {max-width:265px}
 @container post (max-width:397px) {
- .sv-social[data-network=linkedin] .svp-actions i {display:none}
+ .sv-social[data-network=linkedin] .svp-actions {padding:9px 3px}
+ .sv-social[data-network=linkedin] .svp-actions span {flex-direction:column;gap:3px}
+ .sv-social[data-network=linkedin] .svp-actions i {font-size:11px}
+ .sv-social[data-network=linkedin] .svp-photo {width:38px;height:38px}
+ .sv-social[data-network=linkedin] .sv-social-copy {--sp-lines:2}
  .sv-social .svp-thread {margin-top:0;padding-inline:11px}
  .sv-social .svp-post :is(.svp-id,.svp-watch) {padding:10px}
- .sv-social .svp-post .svp-caption {padding-inline:10px}
- .sv-social .svp-thread .svp-caption,.sv-social .svp-overlay .svp-caption {padding-inline:0}
+ .sv-social .svp-post .svp-caption {margin-inline:10px}
+ .sv-social .svp-post :is(.svp-thread,.svp-overlay) .svp-caption {margin-inline:0}
  .sv-social .svp-actions i {font-size:12px}
 }
 @container post (max-width:270px) {
@@ -92,3 +133,7 @@
  .sv-social .svp-post,.sv-social .svp-overlay strong {font-size:12px}
  .sv-social .svp-post .svp-actions svg {width:16px;height:16px}
 }
+
+.svp-tools .svp-identity, .wr-social-bar .svp-identity {max-width:min(188px,100%);min-width:0}
+.svp-tools .svp-identity select,.studio-articles.ss .wr-social-bar .svp-identity select {max-width:100%;min-width:0;flex:1}
+.svp-tools .svp-identity svg,.wr-social-bar .svp-identity svg {flex-shrink:0}

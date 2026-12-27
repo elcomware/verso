@@ -174,7 +174,7 @@ async function checkBooks() {
   await button('Browse & import', gallery).click()
   await dialog.locator('.ar-scroll[aria-busy="false"] .ar-import').waitFor()
   await field('Article file').setInputFiles(file)
-  await dialog.getByRole('alert').getByText(/Choose article.json from a Sivora article ZIP/).waitFor()
+  await dialog.getByRole('alert').getByText(/Choose article.json from a Verso article ZIP/).waitFor()
   assert.equal(await dialog.locator('.ar-row').count(), 2)
   await click('Close articles')
   console.log('Created, saved, reopened and printed a 2-chapter French book. Separate New content galleries, outline, inspector, HTML contents and ZIP passed.')

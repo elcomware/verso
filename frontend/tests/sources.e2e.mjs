@@ -1,4 +1,4 @@
-// Run against a local social-studio-server with a fresh -data directory.
+// Run against a local verso-server with a fresh -data directory.
 // Only the stock API is simulated. The UI, image decoding and project storage are real.
 import { saveLocal } from './save-local.mjs'
 import assert from 'node:assert/strict'
@@ -172,12 +172,12 @@ try {
   assert.equal(await page.getByRole('dialog').count(), 1)
   await page.keyboard.press('Escape')
   await page
-    .getByRole('complementary', { name: 'Studio navigation' })
+    .getByRole('complementary', { name: 'Workspace navigation' })
     .getByRole('button', { name: 'Free images', exact: true })
     .click()
   await picker.waitFor()
   await page.keyboard.press('Escape')
-  await click('Search studio Ctrl K')
+  await click('Search Verso Ctrl K')
   await page.getByLabel('Search tools, projects and templates').fill('Openverse coast')
   await click('Openverse')
   await box('Openverse').waitFor()

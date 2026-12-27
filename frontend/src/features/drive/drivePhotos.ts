@@ -34,7 +34,7 @@ export async function importDrivePhoto(scope: string, file: File) {
   if (prepared.original.type !== file.type) throw Error('Image type changed')
   const asset: Asset = {
     id: Date.now() + '-' + id(),
-    name: file.name.replace(/\.[^.]+$/, '').slice(0, 80).trim() || 'Studio',
+    name: file.name.replace(/\.[^.]+$/, '').slice(0, 80).trim() || 'Verso',
     source: 'My uploads',
     category: 'Imported',
     collection: 'My uploads',

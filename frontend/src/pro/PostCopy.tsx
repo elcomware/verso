@@ -1,3 +1,6 @@
+import { CaptionField } from '../editor/CaptionField'
+import { reviseCaption } from '../editor/captionEdit'
+import type { Piece } from '../features/planner/socialSchedule'
 import { useRef, useState } from 'react'
 import { Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { copyForSize, sharedPatch } from '../copyVariants'
@@ -15,6 +18,8 @@ import { CopyScope } from './CopyScope'
 import './postCopy.css'
 
 type Props = {
+  styles?: Piece[]
+  onStyles?: (value?:Piece[]) => void
   version?: string
   onVersion?: (value:string) => void
   project: Project
@@ -29,16 +34,17 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   return (
     <small className="post-count" data-over={over} lang={fr ? 'fr' : 'en'}>
       {channelFor(channel)?.name || 'Page'} · {count} / {target}{' '}
-      {fr ? 'caractères · objectif Sivora' : 'characters · Sivora writing target'}
+      {fr ? 'caractères · objectif Verso' : 'characters · Verso writing target'}
       {over && <b> · {fr ? 'Dépassé' : 'Over target'}</b>}
     </small>
   )
 }
 
-export function PostCopy({ project, page, change, edit, notify, version, onVersion }: Props) {
+export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
   const [local, setLocal] = useState('')
+  const [localStyles, setLocalStyles] = useState<Record<string, Piece[]|undefined>>({})
   const selected = version ?? local
   const select = onVersion ?? setLocal
   const input = useRef<HTMLTextAreaElement>(null)
@@ -47,6 +53,13 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
   const variants = page.channelCaptions?.[lang]
   const custom = channel && variants?.[channel.id]
   const text = custom ?? copy.caption
+  const scope = [project.id,page.id,lang,selected||format].join('/')
+  const marks = onStyles ? styles : localStyles[scope]
+  function saveStyles(next?:Piece[]) {
+    if (next===marks) return
+    if (onStyles) onStyles(next)
+    else setLocalStyles(last=>({...last,[scope]:next}))
+  }
   function write(field: 'caption' | 'alt', value: string) {
     if (field === 'caption' && channel) change(writeChannel(page, lang, channel.id, value))
     else change(sharedPatch(page, format, { [lang]: { ...copy, [field]: value } }))
@@ -58,6 +71,7 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
       return notify(
         fr ? 'Raccourcissez la légende avant l’ajout.' : 'Shorten the caption before inserting.',
       )
+    saveStyles(reviseCaption({text,styles:marks},next).styles)
     write('caption', next)
     input.current?.focus()
     requestAnimationFrame(() => input.current?.setSelectionRange(next.length, next.length))
@@ -86,25 +100,22 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
             (fr ? ' Modifiez le texte pour l’adapter.' : ' Edit to create a version.')}
         </small>
       )}
-      <label className="field">
-        {fr ? 'Légende de publication' : 'Post caption'}
-        <textarea
-          ref={input}
-          placeholder={fr ? "Écrivez le texte de votre publication…" : "Write the text to accompany this post…"}
-          aria-label="Post caption"
-          rows={5}
-          value={text}
-          maxLength={4000}
-          onChange={(e) => write('caption', e.target.value)}
-        />
-      </label>
+      <CaptionField key={scope} field={input} fr={fr} labelClass="field"
+        label={fr?'Légende de publication':'Post caption'} ariaLabel="Post caption"
+        text={text} rows={5} maxLength={4000} network={channel?.id ?? project.platform}
+        placeholder={fr ? "Écrivez le texte de votre publication…" : "Write the text to accompany this post…"}
+        styles={marks}
+        change={draft=>{
+          if(draft.text!==text)write('caption',draft.text)
+          saveStyles(draft.styles)
+        }}/>
       <WritingCount text={text} channel={channel?.id ?? project.platform} fr={fr} />
       {!channel && <CopyScope page={page} format={format} lang={lang} field="caption" change={change} />}
       {channel && custom !== undefined && (
         <button
           type="button"
           className="lineBtn"
-          onClick={() => change(writeChannel(page, lang, channel.id))}
+          onClick={() => {saveStyles(undefined);change(writeChannel(page, lang, channel.id))}}
         >
           <RotateCcw />
           {fr ? 'Rétablir la légende de page' : 'Restore page caption'}

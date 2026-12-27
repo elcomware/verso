@@ -112,12 +112,50 @@ export function Ribbon({name,fr,children,end,className=''}:{
   </div>
 }
 
+// Rulers occupy the two fixed viewport edges. Only the graduated strips
+// travel with the board, so zero stays on the page origin while panning.
 export function BoardRulers({w,h,screenWidth}:{w:number;h:number;screenWidth:number}) {
-  const step=[5,10,20,25,50,100,200,250,500,1000,2000,4000].find(n=>n*screenWidth/w>=46) ?? 4000
-  return <div className="sv-rulers" aria-hidden>
+  const box=useRef<HTMLDivElement>(null)
+  const scale=screenWidth/w
+  const step=[5,10,20,25,50,100,200,250,500,1000,2000,4000].find(n=>n*scale>=46) ?? 4000
+  useLayoutEffect(()=>{
+    const el=box.current!
+    const host=el.parentElement!
+    const viewport=host.querySelector<HTMLElement>('.pe-stage')
+    const paper=viewport?.querySelector<HTMLElement>('.pe-board')
+    if(!viewport||!paper)return
+    let handle=0
+    const update=()=>{
+      handle=0
+      const wall=viewport.getBoundingClientRect()
+      const parent=host.getBoundingClientRect()
+      const board=paper.getBoundingClientRect()
+      const css=el.style
+      css.left=(wall.left-parent.left-host.clientLeft)+'px'
+      css.top=(wall.top-parent.top-host.clientTop)+'px'
+      css.width=viewport.clientWidth+'px'
+      css.height=viewport.clientHeight+'px'
+      css.setProperty('--vx',(board.left-wall.left)+'px')
+      css.setProperty('--vy',(board.top-wall.top)+'px')
+    }
+    const schedule=()=>{ if(!handle)handle=requestAnimationFrame(update) }
+    const observer=new ResizeObserver(update)
+    for(const node of [host,viewport,paper])observer.observe(node)
+    viewport.addEventListener('scroll',schedule,{passive:true})
+    update()
+    return ()=>{
+      observer.disconnect()
+      viewport.removeEventListener('scroll',schedule)
+      cancelAnimationFrame(handle)
+    }
+  },[w,h,screenWidth])
+  return <div ref={box} className="sv-rulers" aria-hidden="true">
     {[w,h].map((total,j)=><div key={j} className={j?'sv-measure-y':'sv-measure-x'}>
-      {Array.from({length:Math.ceil(total/step)},(_,i)=>
-        <span key={i} style={{[j?'height':'width']:100*step/total+'%'}}>{i*step}</span>)}
+      <div className="sv-scale" style={{[j?'height':'width']:total*scale}}>
+        {Array.from({length:Math.ceil(total/step)},(_,i)=>
+          <span key={i} style={{[j?'height':'width']:step*scale}}>{i*step}</span>)}
+      </div>
     </div>)}
+    <div className="sv-origin">px</div>
   </div>
 }

@@ -125,7 +125,7 @@ export function BrandPanel({
       if (file.size > 700000) throw Error('Choose a brand file under 700 kB.')
       const input = JSON.parse(await file.text())
       if (input?.format !== 'studio-brand-v1' || !validBrand(input.brand))
-        throw Error('Choose a valid Studio brand file.')
+        throw Error('Choose a valid Verso brand file.')
       const { name, logo, ink, paper, accent, font, heading } = input.brand as Brand
       if (logo) {
         if (logo.length > 600000) throw Error('Logo is too large.')
@@ -133,7 +133,7 @@ export function BrandPanel({
         image.src = logo
         await image.decode()
         if (image.naturalWidth > 640 || image.naturalHeight > 640)
-          throw Error('Choose a Studio logo up to 640 pixels.')
+          throw Error('Choose a Verso logo up to 640 pixels.')
       }
       set({ name, logo, ink, paper, accent, font, heading })
       notify('Preview loaded. Choose Apply theme or Save as default to keep it.')
@@ -391,7 +391,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
           bgs.length > 20 ||
           !bgs.every(validBackground)
         )
-          throw Error('Select a valid Studio background pack.')
+          throw Error('Select a valid Verso background pack.')
         pack = {
           id: input.id ?? id(),
           version: input.version ?? 1,
@@ -511,7 +511,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       <small>
         {busy
           ? 'Preparing your library…'
-          : 'Select up to 20 images at once or import a Studio pack. Library limit 14 MiB.'}
+          : 'Select up to 20 images at once or import a Verso pack. Library limit 14 MiB.'}
       </small>
       {problem && <small role="alert">{problem}</small>}
       {candidate && (

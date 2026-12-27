@@ -116,7 +116,7 @@ export function EquationEdit({b,fr,patch,n}:Props) {
 
 // Decode and re-encode on the installation, stripping EXIF and keeping the
 // original out of the draft. No public site is contacted to create a preview.
-async function localPhoto(file:File) {
+export async function localPhoto(file:File) {
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>16*1024**2) throw Error()
   const pic=new Image(), url=URL.createObjectURL(file)
   try {

@@ -44,8 +44,7 @@ import {
   House,
   Images,
   ShoppingBag,
-  Menu,
-  PanelLeft,
+  ChevronsLeft, ChevronsRight,
   Plus,
   Search,
   Link2,
@@ -213,7 +212,7 @@ export function Workspace(x: WorkProps) {
     }
     savePreferences(values)
   }
-  const teamName = org?.name || team.trim() || 'My studio',
+  const teamName = org?.name || team.trim() || 'My workspace',
     profile = username.trim() || (x.accountStatus.localWorkspaces && !x.accountStatus.localProfile
       ? (rights.fr ? 'Profil local' : 'Local profile')
       : (rights.fr ? 'Votre profil' : 'Your profile'))
@@ -290,7 +289,7 @@ export function Workspace(x: WorkProps) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         D(false)
-        S('Search studio')
+        S('Search Verso')
       }
       if (e.key === 'Escape') D(false)
     }
@@ -359,7 +358,7 @@ export function Workspace(x: WorkProps) {
 
   const favouriteProjects = projects.filter((v) => stars.includes(v.id))
   const sidebar = (
-    <aside className="ss-side" aria-label="Studio navigation" id="studio-navigation">
+    <aside className="ss-side" aria-label="Workspace navigation" id="studio-navigation">
       <button className="slogo" title="Home" onClick={() => visit('home')}>
         <Mark size={desktop ? 23 : 26} />
       </button>
@@ -424,11 +423,12 @@ export function Workspace(x: WorkProps) {
         ref={menuButton}
         className="iconbtn"
         title="Toggle sidebar"
+        aria-label={(overlay ? drawer : !collapsed) ? (rights.fr ? 'Réduire la navigation' : 'Collapse navigation') : (rights.fr ? 'Afficher la navigation' : 'Expand navigation')}
         aria-expanded={overlay ? drawer : !collapsed}
         aria-controls="studio-navigation"
         onClick={() => (overlay ? D(!drawer) : C(!collapsed))}
       >
-        {overlay ? <Menu size={18} /> : <PanelLeft size={18} />}
+        {(overlay ? drawer : !collapsed) ? <ChevronsLeft size={17} /> : <ChevronsRight size={17} />}
       </button>
       {portable ? (
         <Mark size={24} />
@@ -446,12 +446,12 @@ export function Workspace(x: WorkProps) {
       <span className="spacer ws-drag" />
       <button
         className="ssearch"
-        aria-label="Search studio Ctrl K"
+        aria-label="Search Verso Ctrl K"
         title="Find tools, projects and templates"
-        onClick={() => S('Search studio')}
+        onClick={() => S('Search Verso')}
       >
         <Search size={16} />
-        <span>{portable ? 'Find tools and projects' : 'Search studio'}</span>
+        <span>{portable ? 'Find tools and projects' : 'Search Verso'}</span>
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
@@ -891,7 +891,7 @@ function Projects({
       {tab === 'Shared with me' ? (
         <div className="ws-empty">
           <h2>Open a shared project</h2>
-          <p>Import a Sivora backup (.ewstudio) or an editable JSON file as a new copy.</p>
+          <p>Import a Verso backup (.ewstudio) or an editable JSON file as a new copy.</p>
           <button className="sb" onClick={importFile}>
             <Upload size={16} />
             Import project
@@ -1300,7 +1300,7 @@ function Settings({
   }
   const zones = Array.from(new Set([prefs.zone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') || [])]))
   const Device = desktop ? Monitor : native ? Smartphone : Globe
-  const workspaceName = status.localOrganisation?.name || status.workspace?.organisation?.name || team.trim() || 'My studio'
+  const workspaceName = status.localOrganisation?.name || status.workspace?.organisation?.name || team.trim() || 'My workspace'
   const workspace = (
     <>
       <h2>Workspace name</h2>
@@ -1615,7 +1615,7 @@ function Settings({
               <input
                 autoFocus
                 value={draft}
-                placeholder={modal === 'Edit profile' ? 'Your profile' : 'My studio'}
+                placeholder={modal === 'Edit profile' ? 'Your profile' : 'My workspace'}
                 maxLength={modal === 'Edit profile' ? 28 : 26}
                 onChange={(e) => N(e.target.value)}
               />

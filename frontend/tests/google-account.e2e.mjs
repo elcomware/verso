@@ -217,7 +217,7 @@ try {
   }
   await wrongAccount('Link Google account', /same verified email/)
   await web.consent('link', 'Link Google account')
-  await wrongAccount('Connect Google Drive', /Google account linked to this Studio profile/)
+  await wrongAccount('Connect Google Drive', /Google account linked to this Verso profile/)
   await web.consent('drive', 'Connect Google Drive')
   assert.deepEqual(web.calls, ['link', 'link', 'finished-link', 'drive', 'drive', 'finished-drive'])
   await button(web.page, 'Open Google Drive').waitFor()

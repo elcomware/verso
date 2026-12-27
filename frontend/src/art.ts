@@ -510,7 +510,7 @@ function survey(c: Context, p: Palette, t: number, part: DrawPart) {
     })
   }
 }
-// Studio originals. All geometry is resolution-independent. Keep copy away
+// Verso originals. All geometry is resolution-independent. Keep copy away
 // from the active corner and use the shared material, motion and crop controls.
 function prism(c: Context, p: Palette, t: number) {
   const { metal, foil, shadow, high, oxide } = p

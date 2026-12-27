@@ -26,15 +26,25 @@
 .pe-root.sv-workspace.sv-visual:is(.pe-focus,.pm-full)>.sv-tools,.pe-root.sv-workspace.sv-visual.pm-full>.sv-stage {display:none}
 .pe-root.sv-workspace :is(.pe-stage,.pm-screen,.pm-monitor) {background:var(--sv-bg)}
 .pe-root.sv-workspace .pe-board {box-shadow:0 1px 3px #16201e20,0 5px 20px #16201e0c;position:relative;overflow:visible}
-.sv-rulers,.sv-grid {position:absolute;inset:0;pointer-events:none;z-index:5}
+.sv-grid {position:absolute;inset:0;pointer-events:none;z-index:5}
 .sv-grid {background-image:linear-gradient(#198d9e70 1px,transparent 1px),linear-gradient(90deg,#198d9e70 1px,transparent 1px);background-size:10% 10%;border-right:1px solid #198d9e70;border-bottom:1px solid #198d9e70}
-.sv-rulers>div {display:flex;position:absolute;overflow:hidden;white-space:nowrap;background:var(--sv-panel);font:500 9px/12px Inter;color:var(--em);font-variant-numeric:tabular-nums}
-.sv-measure-x {height:15px;left:0;right:0;bottom:100%;border-bottom:1px solid var(--sv-line)}
-.sv-measure-y {width:15px;top:0;bottom:0;right:100%;flex-direction:column;border-right:1px solid var(--sv-line)}
-.sv-rulers span {flex:none;box-sizing:border-box;padding-left:3px;border-left:1px solid var(--sv-muted);
- background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),var(--el) calc(20% - 1px) 20%) left bottom/100% 4px no-repeat}
-.sv-measure-y span {writing-mode:vertical-rl;padding:3px 0 0;border:0;border-top:1px solid var(--sv-muted);
- background:repeating-linear-gradient(transparent 0 calc(20% - 1px),var(--el) calc(20% - 1px) 20%) right top/4px 100% no-repeat}
+.pe-root.sv-workspace .pe-centre {position:relative}
+.pe-root.sv-workspace .pe-centre>.pe-stage:has(+.sv-rulers) {
+  padding:24px 8px 8px 24px;scroll-padding:24px 8px 8px 24px;
+}
+.sv-rulers {--edge:18px;position:absolute;z-index:10;pointer-events:none;overflow:hidden;
+ font:500 9px/12px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--em)}
+.sv-rulers>div {position:absolute;overflow:hidden;background:var(--sv-panel);white-space:nowrap}
+.sv-rulers .sv-scale {position:absolute;display:flex;overflow:hidden;background:var(--sv-field);box-shadow:0 0 0 1px var(--sv-line)}
+.sv-measure-x {height:var(--edge);inset:0 0 auto;border-bottom:1px solid var(--sv-line)}
+.sv-measure-y {width:var(--edge);inset:0 auto 0 0;border-right:1px solid var(--sv-line)}
+.sv-origin {inset:0 auto auto 0;display:grid;place-items:center;width:var(--edge);height:var(--edge);border:solid var(--sv-line);border-width:0 1px 1px 0}
+.sv-measure-x .sv-scale {left:var(--vx);inset-block:0}
+.sv-measure-y .sv-scale {top:var(--vy);inset-inline:0;flex-direction:column}
+.sv-rulers span {flex:none;padding-left:3px;border-left:1px solid var(--sv-muted);
+ background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),var(--sv-muted) calc(20% - 1px) 20%) left bottom/100% 4px no-repeat}
+.sv-measure-y span {writing-mode:vertical-rl;padding:3px 1px 0 0;border:0;border-top:1px solid var(--sv-muted);
+ background:repeating-linear-gradient(transparent 0 calc(20% - 1px),var(--sv-muted) calc(20% - 1px) 20%) right top/4px 100% no-repeat}
 .pe-root.sv-workspace.sv-visual .pe-work :is(.pe-tools,.ss-context) {height:37px;min-height:0;border-top:0}
 .pe-root.sv-workspace.sv-visual .pe-work .ss-context button.pe-btn {height:29px}
 .pe-root.sv-workspace .pe-inspect,.pe-root.sv-workspace .pe-layers,.pe-root.sv-workspace .pm-bin,.pe-root.sv-workspace .pm-options {background:var(--ep)}
@@ -59,7 +69,6 @@
  .pe-root.pe-root.sv-workspace>.pe-work>.ss-grip-inspector {grid-area:1/4}
  .pe-root.pe-root.sv-workspace>.pe-work>:is(.pe-inspect,.pm-options,.sv-inspector) {grid-area:1/5;border-left:1px solid var(--el);border-right:0}
  .pe-root.sv-workspace>.pe-work>.pe-centre>.pe-tools {gap:5px;padding-block:0}
- .pe-root.sv-workspace>.pe-work>.pe-centre .pe-stage:has(.sv-rulers) {padding:21px}
  .pe-root.sv-workspace.sv-visual .pe-work .pe-tools .pe-btn {height:29px}
 }
 @media(max-width:1100px),(max-height:740px){

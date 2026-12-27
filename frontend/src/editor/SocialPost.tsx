@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight, Bookmark, ChartNoAxesColumn, Ellipsis, Globe2, Heart, MessageCircle,
   MessageSquare, MoreVertical, Repeat2, Reply, Send, Share, Share2, Star, ThumbsUp,
@@ -17,7 +17,7 @@ type SocialProps = {
   title?: string
   audience?: string
   compact?: boolean
-  styledText?: ReactNode
+  individual?: boolean
   portraitVideo?: boolean
   avatar?: string
 }
@@ -29,7 +29,7 @@ function highlighted(text: string) {
 
 // Locally model the reading order and line wrapping. Never contact a network,
 // infer follower counts or make the simulated controls perform social actions.
-export function SocialPost({network,author,handle,fr,text,media,title,audience,compact,styledText,portraitVideo,avatar}:SocialProps) {
+export function SocialPost({network,author,handle,fr,text,media,title,audience,compact,individual,portraitVideo,avatar}:SocialProps) {
   const service = channelFor(network)
   const net = service?.id ?? 'other'
   const t = (en:string, french:string) => fr ? french : en
@@ -42,19 +42,27 @@ export function SocialPost({network,author,handle,fr,text,media,title,audience,c
   const account = author?.trim() || handle?.trim() || t('Your profile','Votre profil')
   const tag = handle?.trim().replace(/^@/,'') || ''
   const byline = tag && (instagram || net === 'threads') ? tag : account
+  const captionId = useId()
   const [expanded,expand] = useState(false)
   const [folded,fold] = useState(false)
   const paragraph = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => { expand(false) },[net,text,vertical])
+  useLayoutEffect(() => { expand(false) },[net,text,vertical,byline,compact])
   useLayoutEffect(()=>{
     const node = paragraph.current
     if (!node || expanded) return
-    const check = ()=>fold(node.scrollHeight > node.clientHeight + 1)
+    const check = ()=>{
+      // Measure the natural line count first. Keeping the disclosure's space
+      // while measuring would make a formerly long caption stay collapsed.
+      node.removeAttribute('data-truncated')
+      const clipped=node.scrollHeight > node.clientHeight + 1
+      if(clipped)node.setAttribute('data-truncated','')
+      fold(clipped)
+    }
     const observer = new ResizeObserver(check)
     observer.observe(node)
     check()
     return ()=>observer.disconnect()
-  },[net,text,expanded,vertical,styledText])
+  },[net,text,expanded,vertical,byline,compact])
   const photo = <span className="svp-photo" aria-hidden="true">{avatar?.startsWith('data:image/') ?
     <img src={avatar} alt=""/> : Array.from(account)[0]?.toUpperCase()}</span>
   const identity = <div className="svp-id">
@@ -62,6 +70,7 @@ export function SocialPost({network,author,handle,fr,text,media,title,audience,c
     <div className="svp-who">
       <span className="svp-user">{byline}</span>
       {stream && tag && byline!==tag && <span className="svp-tag"> @{tag}</span>}
+      {stream && <span className="svp-tag"> · {t('now','maintenant')}</span>}
       {!instagram && !stream && !story && net!=='pinterest' &&
         <span className="svp-meta">{t('Just now','À l’instant')}{audience && <> · {audience}</>}
           {(linkedin||facebook) && !audience && <> · <Globe2 aria-hidden size={12}/></>}</span>}
@@ -69,12 +78,14 @@ export function SocialPost({network,author,handle,fr,text,media,title,audience,c
     </div>
     <Ellipsis size={19} aria-hidden/>
   </div>
-  const copy = text && <div className="svp-caption">
-    <div className="sv-social-copy" ref={paragraph} dir="auto" data-expanded={expanded}>
-      {instagram && !vertical && <b>{byline} </b>}{styledText ?? highlighted(text)}
+  const more = facebook ? t('See more','Voir plus') : instagram ? t('more','plus') :
+    net==='x' ? t('Show more','Voir plus') : t('…more','…voir plus')
+  const copy = text && <div className="svp-caption" data-open={expanded}>
+    <div className="sv-social-copy" ref={paragraph} id={captionId} dir="auto" data-expanded={expanded}>
+      {instagram && !vertical && <b>{byline} </b>}{highlighted(text)}
     </div>
-    {(folded || expanded) && <button type="button" className="svp-expand" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
-      {expanded ? t('Show less','Voir moins') : t('…more','…voir plus')}
+    {(folded || expanded) && <button type="button" className="svp-expand" aria-controls={captionId} aria-expanded={expanded} onClick={()=>expand(!expanded)}>
+      {expanded ? t('Show less','Voir moins') : more}
     </button>}
   </div>
   const picture = <div className="svp-media">{media}</div>
@@ -111,7 +122,7 @@ export function SocialPost({network,author,handle,fr,text,media,title,audience,c
       {linkedin ? actions([ThumbsUp,MessageSquare,Repeat2,Send],[like,comment,t('Repost','Republier'),t('Send','Envoyer')]) :
         actions([ThumbsUp,MessageCircle,Share2],[like,comment,share])}</>
   }
-  return <div className="sv-social" data-network={net} data-vertical={!!vertical} data-compact={!!compact}
+  return <div className="sv-social" data-network={net} data-vertical={!!vertical} data-compact={!!compact} data-individual={!!individual}
     role="group" lang={fr?'fr':'en'} aria-label={(service?.name || network)+' '+t('post preview','aperçu de publication')}>
     <div className="svp-post">{content}</div>
   </div>

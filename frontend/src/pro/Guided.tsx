@@ -345,6 +345,70 @@ function Workspace({
   function changeRow(j: number, next: Partial<Entry>) {
     patch({ rows: rows.map((r, i) => (j === i ? { ...r, ...next } : r)) })
   }
+  const editor = useRef<HTMLElement>(null)
+  function focusLine(index:number, detail=false, caret?:number) {
+    requestAnimationFrame(()=>{
+      const input=editor.current?.querySelector<HTMLInputElement>('[data-line="'+index+'"] input:nth-child('+(detail?2:1)+')')
+      input?.focus()
+      if(input) input.setSelectionRange(caret??input.value.length,caret??input.value.length)
+    })
+  }
+  function lineKey(event: React.KeyboardEvent<HTMLInputElement>, j:number, detail=false) {
+    if(event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey)return
+    const field=event.currentTarget
+    const offset=field.selectionStart??field.value.length
+    if(event.key==='Backspace' && !detail && !rows[j].label && !rows[j].detail && j>0 && !fixed(doc)){
+      event.preventDefault()
+      patch({rows:rows.filter((_,n)=>j!==n)})
+      edit(-1)
+      focusLine(j-1)
+      return
+    }
+    if(event.key!=='Enter')return
+    event.preventDefault()
+    if(!detail && (event.shiftKey || info && !rows[j].detail)){
+      edit(j)
+      focusLine(j,true)
+      return
+    }
+    if(fixed(doc)||rows.length>=limit(doc)||(!rows[j].label.trim() && !detail)){
+      if(j<rows.length-1)focusLine(j+1)
+      else if(rows.length>=limit(doc))message(rights.fr?'La dernière ligne est atteinte.':'This layout has reached its last line.')
+      return
+    }
+    const next=rows.slice()
+    const tail=detail?'':field.value.slice(field.selectionEnd??offset)
+    if(!detail)next[j]={...next[j],label:field.value.slice(0,offset)}
+    next.splice(j+1,0,{label:tail,detail:''})
+    patch({rows:next})
+    edit(-1)
+    focusLine(j+1,false,0)
+  }
+  // Insert a pasted outline at the caret. Surrounding lines and their details
+  // survive the edit. Incompatible structured data still gets a review step.
+  function insertOutline(event:React.ClipboardEvent<HTMLInputElement>,j:number) {
+    const text=event.clipboardData.getData('text/plain')
+    if(!/[\r\n]/.test(text))return
+    event.preventDefault()
+    const data=lines(text.replace(/\r\n?/g,'\n'))
+    if(!data.length)return
+    const field=event.currentTarget
+    const last=data.at(-1)!
+    data[0].label=field.value.slice(0,field.selectionStart??0)+data[0].label
+    last.label+=field.value.slice(field.selectionEnd??field.value.length)
+    if(fixed(doc)||rows.length+data.length-1>limit(doc)||data.some(r=>!r.label||r.label.length>160||r.detail.length>220)||
+       (rows[j].detail && data[0].detail)){
+      setPaste(text)
+      launch('paste')
+      return
+    }
+    data[0].detail ||= rows[j].detail
+    const next=rows.slice()
+    next.splice(j,1,...data)
+    patch({rows:next})
+    edit(-1)
+    focusLine(j+data.length-1)
+  }
   function move(from: number, to: number) {
     if (to < 0 || to >= rows.length || from < 0 || from >= rows.length) return
     const next = rows.slice()
@@ -568,7 +632,7 @@ function Workspace({
     </button>
   )
   return (
-    <section className="guided">
+    <section className="guided" ref={editor}>
       <div className="sx g-title">
         {!back && <div role="group" aria-label={rights.fr?'Format':'Design type'} className="sv-kind">
             {(['quick','info'] as const).map(key=><button className="sb" key={key}
@@ -628,6 +692,7 @@ function Workspace({
               aria-label={info ? 'Heading' : 'Cover title'}
               value={title}
               maxLength={106}
+              onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();focusLine(0,false,0)}}}
               onChange={(e) => patch({ title: e.target.value })}
               onFocus={() => select(0)}
             />
@@ -656,12 +721,13 @@ function Workspace({
                 </>
               ) : (
                 <>
-                  <b>One line per slide</b>
+                  <b>{rights.fr?'Diapositives':'Slides'}</b>
                   {gap}
                   <small>{count(rows.length, 'slide')}</small>
                 </>
               )}
             </div>
+            {!fixed(doc)&&<div className="g-keyhint">{rights.fr?'Entrée pour continuer · Maj + Entrée pour les détails':'Enter to continue · Shift + Enter for details'}</div>}
             <div className={info ? 'g-info-rows' : 'g-rows'}>
               {rows.map((r, j) => (
                 <div
@@ -695,7 +761,7 @@ function Workspace({
                         {kind === 'Workflow' ? ['?', 'Yes', 'No'][j] : String(j + 1).padStart(2, '0')}
                       </span>
                     )}
-                    <div className="g-fields">
+                    <div className="g-fields" data-line={j}>
                       <input
                         aria-label={'Line ' + (j + 1)}
                         value={r.label}
@@ -705,18 +771,13 @@ function Workspace({
                         onFocus={() => {
                           if (usesDeck) select(j + 1)
                         }}
-                        onPaste={(e) => {
-                          const raw = e.clipboardData.getData('text/plain')
-                          if (raw.includes('\n')) {
-                            e.preventDefault()
-                            setPaste(raw)
-                            launch('paste')
-                          }
-                        }}
+                        onKeyDown={e=>lineKey(e,j)}
+                        onPaste={e=>insertOutline(e,j)}
                       />
                       {(info || r.detail || j === entry) && (
                         <input
                           aria-label={'Detail ' + (j + 1)}
+                          onKeyDown={e=>lineKey(e,j,true)}
                           value={r.detail}
                           maxLength={220}
                           placeholder={kind === 'Data' && info ? 'Number' : 'Add a detail'}
@@ -772,6 +833,7 @@ function Workspace({
                     onClick={() => {
                       patch({ rows: [...rows, { label: '', detail: '' }] })
                       if (usesDeck) select(rows.length + 1)
+                      focusLine(rows.length)
                     }}
                   >
                     <Plus /> Add {unit}

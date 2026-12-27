@@ -112,8 +112,8 @@ const messages = {
     'Un rappel vous indique quand publier dans l’application du réseau. Confirmez ensuite la publication dans le planning. Seuls les comptes associés et autorisés peuvent publier automatiquement avec votre accord.',
   ],
   keepRunning: [
-    'Keep Sivora or its server running for automatic posts.',
-    'Pour les envois automatiques, laissez Sivora ou son serveur en marche.',
+    'Keep Verso or its server running for automatic posts.',
+    'Pour les envois automatiques, laissez Verso ou son serveur en marche.',
   ],
   remindersOnly: [
     'Reminders only. You publish in the social app.',

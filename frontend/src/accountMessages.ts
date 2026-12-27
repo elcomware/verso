@@ -11,8 +11,8 @@ const messages = {
   ],
   connectionFailed: ['Check your connection and try again.', 'Vérifiez la connexion et réessayez.'],
   driveConsent: [
-    'Choose the same Google account and allow access to Studio files.',
-    'Choisissez le même compte Google et autorisez l’accès aux fichiers Studio.',
+    'Choose the same Google account and allow access to Verso files.',
+    'Choisissez le même compte Google et autorisez l’accès aux fichiers Verso.',
   ],
   expired: [
     'Google sign-in was cancelled or expired. Try again.',
@@ -27,20 +27,20 @@ const messages = {
     'Limite d’appareils atteinte. Déconnectez un autre appareil pour libérer une place.',
   ],
   reconnectDrive: [
-    'Connect Drive again. Choose the Google account linked to this Studio profile and allow file access.',
-    'Reconnectez Drive. Choisissez le compte Google associé à ce profil Studio et autorisez l’accès aux fichiers.',
+    'Connect Drive again. Choose the Google account linked to this Verso profile and allow file access.',
+    'Reconnectez Drive. Choisissez le compte Google associé à ce profil Verso et autorisez l’accès aux fichiers.',
   ],
   wrongLink: [
-    'Choose the Google account with the same verified email as your Studio profile.',
-    'Choisissez le compte Google dont l’adresse vérifiée correspond à celle de votre profil Studio.',
+    'Choose the Google account with the same verified email as your Verso profile.',
+    'Choisissez le compte Google dont l’adresse vérifiée correspond à celle de votre profil Verso.',
   ],
   originalAccount: [
     'Restart sign-in and choose your original Google account.',
     'Reconnectez-vous avec votre compte Google d’origine.',
   ],
   needsSupport: [
-    'Use the Google account linked to your Studio profile. If it was never linked, contact support.',
-    'Utilisez le compte Google associé à votre profil Studio. Si aucun compte n’a été associé, contactez le support.',
+    'Use the Google account linked to your Verso profile. If it was never linked, contact support.',
+    'Utilisez le compte Google associé à votre profil Verso. Si aucun compte n’a été associé, contactez le support.',
   ],
   rejected: [
     'Check the code and account, or restart Google sign-in.',
@@ -50,8 +50,8 @@ const messages = {
   temporary: ['Temporary test workspace', 'Espace de test temporaire'],
   signOut: ['Sign out', 'Se déconnecter'],
   browserStep: [
-    'Continue in your browser, then return here. Studio will finish automatically.',
-    'Confirmez dans votre navigateur et revenez ici. Studio terminera automatiquement.',
+    'Continue in your browser, then return here. Verso will finish automatically.',
+    'Confirmez dans votre navigateur et revenez ici. Verso terminera automatiquement.',
   ],
   nativeStep: [
     'Select your account in the Google window. You will return here automatically.',
@@ -60,8 +60,8 @@ const messages = {
   openGoogle: ['Open Google', 'Ouvrir Google'],
   cancel: ['Cancel', 'Annuler'],
   confirmationStep: [
-    'Keep Studio open. Confirm in your browser, then return with the eight-digit code.',
-    'Gardez Studio ouvert. Confirmez dans votre navigateur, puis revenez avec le code à huit chiffres.',
+    'Keep Verso open. Confirm in your browser, then return with the eight-digit code.',
+    'Gardez Verso ouvert. Confirmez dans votre navigateur, puis revenez avec le code à huit chiffres.',
   ],
   confirmationCode: ['Google confirmation code', 'Code de confirmation Google'],
   finishLogin: ['Finish sign-in', 'Terminer la connexion'],
@@ -79,8 +79,8 @@ const messages = {
     'Connexion active sur cet appareil. Chaque espace a son dossier Drive. Vos copies utilisent votre stockage et suivent les règles de partage du dossier.',
   ],
   driveRequest: [
-    'Allow Studio to manage its own files in your Drive. Your storage is used only when you choose to save a copy.',
-    'Autorisez Studio à gérer ses fichiers dans votre Drive. Seuls les fichiers choisis y seront enregistrés.',
+    'Allow Verso to manage its own files in your Drive. Your storage is used only when you choose to save a copy.',
+    'Autorisez Verso à gérer ses fichiers dans votre Drive. Seuls les fichiers choisis y seront enregistrés.',
   ],
   openDrive: ['Open Google Drive', 'Ouvrir Google Drive'],
   confirmDisconnect: ['Confirm disconnect', 'Confirmer la déconnexion'],
@@ -95,8 +95,8 @@ const messages = {
   personal: ['Personal', 'Personnel'],
   welcome: ['Welcome', 'Bienvenue'],
   hostedWelcome: [
-    'Sign in with Google to create or reopen your Studio account. Guest projects stay separate.',
-    'Connectez-vous avec Google pour créer ou retrouver votre compte Studio. Vos projets invités restent séparés.',
+    'Sign in with Google to create or reopen your Verso account. Guest projects stay separate.',
+    'Connectez-vous avec Google pour créer ou retrouver votre compte Verso. Vos projets invités restent séparés.',
   ],
   guestWelcome: [
     'You can work on this device as a guest.',
@@ -118,8 +118,8 @@ const messages = {
   manage: ['Manage account', 'Gérer le compte'],
   configure: ['Connect account server', 'Configurer le serveur de comptes'],
   serverHelp: [
-    'Use a trusted Studio server for Google sign-in and account access.',
-    'Utilisez un serveur Studio de confiance pour vous connecter avec Google et accéder à votre compte.',
+    'Use a trusted Verso server for Google sign-in and account access.',
+    'Utilisez un serveur Verso de confiance pour vous connecter avec Google et accéder à votre compte.',
   ],
   separateProjects: [
     'Guest projects stay separate from your account.',
@@ -146,8 +146,8 @@ const messages = {
     'Actualisez vos achats avec le compte Google utilisé pour l’achat. Si le problème persiste, contactez le support avec votre reçu avant tout nouvel achat.',
   ],
   purchaseKey: [
-    'Use the email address of your linked Google account. Enter the licence key sent by email in Studio. Access starts after licence verification.',
-    'Utilisez l’adresse du compte Google associé. Saisissez dans Studio la clé de licence reçue par e-mail. Seule la vérification de la licence active vos droits.',
+    'Use the email address of your linked Google account. Enter the licence key sent by email in Verso. Access starts after licence verification.',
+    'Utilisez l’adresse du compte Google associé. Saisissez dans Verso la clé de licence reçue par e-mail. Seule la vérification de la licence active vos droits.',
   ],
   signInAgain: ['Sign in again with Google.', 'Reconnectez-vous avec Google.'],
 } as const satisfies Record<string, readonly [string, string]>

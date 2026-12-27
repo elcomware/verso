@@ -1,0 +1,55 @@
+package articles
+
+import (
+	"bytes"
+	"path/filepath"
+	"reflect"
+	"testing"
+)
+
+func TestCoverLayersAcrossRestart(t *testing.T) {
+	now := start
+	path := filepath.Join(t.TempDir(), "covers.db")
+	client := setup(t, path, &now, nil)
+	c := bookCover{
+		Template: "atlas", Font: "serif", Align: "center", Graphic: "mountains", Front: "#112233", Back: "#112233", Spine: "#332211",
+		Ink: "#ffffff", BackInk: "#ffffee", SpineInk: "#ffffff", Accent: "#12A478", SpineMM: 18, Scale: 100,
+		Elements: []coverElement{
+			{Panel: "back", Kind: "text", X: 22, Y: 22, W: 42, H: 12, Ink: "#223344", Size: 33, Text: "An introduction\n2026"},
+			{Panel: "front", Kind: "photo", X: 10, Y: 45, W: 80, H: 33, Ink: "#223344", Size: 23, Text: "Forest", Src: localPhoto(t, 4, 8)},
+			{Panel: "spine", Kind: "rule", X: 24, Y: 40, W: 5, H: 20, Ink: "#6744BB", Size: 20},
+		},
+	}
+	b := article{summary: summary{ID: "wrap", Kind: "book", Locale: "en", Title: "A field guide", CMS: "manual", Zone: "Africa/Lome",
+		Layout: &bookLayout{Columns: 2, Style: "classic", Paper: "A4", Accent: "#121212", Cover: &c}},
+		Blocks: []block{{ID: "intro", Kind: "paragraph", Text: "Beginning"}}}
+	saved := client.read("PUT", "/wrap", b)
+	client.db.Close()
+	client = setup(t, path, &now, nil)
+	got := client.read("GET", "/wrap", nil)
+	if !reflect.DeepEqual(saved, got) || !reflect.DeepEqual(*got.Layout.Cover, c) {
+		t.Fatal("cover changes lost")
+	}
+	list := client.call("GET", "", nil, 200)
+	if bytes.Contains(list, []byte("base64")) || !bytes.Contains(list, []byte("An introduction")) {
+		t.Fatal("preview listing leaked the photo or lost text")
+	}
+	for _, damage := range []func(*coverElement){
+		func(item *coverElement) { item.Src = "https://invalid.test/image.png" },
+		func(item *coverElement) { item.Kind = "svg" },
+		func(item *coverElement) { item.W = 101 },
+		func(item *coverElement) { item.Panel = "other" },
+		func(item *coverElement) { item.Y = 99 },
+		func(item *coverElement) { item.Ink = "#f00" },
+	} {
+		item := &got.Layout.Cover.Elements[1]
+		old := *item
+		damage(item)
+		client.call("PUT", "/wrap", got, 400)
+		*item = old
+	}
+	for len(got.Layout.Cover.Elements) < 25 {
+		got.Layout.Cover.Elements = append(got.Layout.Cover.Elements, c.Elements[0])
+	}
+	client.call("PUT", "/wrap", got, 400)
+}

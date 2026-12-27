@@ -83,7 +83,7 @@ try {
     return route.fallback()
   })
   await label('Paragraph 3').press('Control+s')
-  await dialog.getByText(/Sivora could not confirm/).waitFor()
+  await dialog.getByText(/Verso could not confirm/).waitFor()
   assert.equal(await dialog.getByRole('textbox', { name: 'Headline', exact: true }).inputValue(), title)
   assert.equal((await list()).length, 0)
   await page.unroute('**/api/articles/*')

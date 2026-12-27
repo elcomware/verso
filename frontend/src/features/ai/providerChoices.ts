@@ -11,7 +11,7 @@ export type Provider = {
 }
 
 // Only fixed, public web destinations. A site never receives a project,
-// prompt, account ID or attachment through a Studio URL.
+// prompt, account ID or attachment through a Verso URL.
 export function providers(fr: boolean): Provider[] {
   const t = (en: string, french: string) => fr ? french : en
   return [

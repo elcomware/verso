@@ -1,3 +1,5 @@
+import { usePreviewIdentity } from './PreviewIdentity'
+import type { Piece } from '../features/planner/socialSchedule'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlignLeft, AlignCenter, AlignRight, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
   CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic,
@@ -297,12 +299,12 @@ function MobilePanels({fr,panel,show}:{fr:boolean;panel:string;show:(v:string)=>
 
 // Paint at display resolution, including export marks. Caption changes are not
 // image changes. Defer the work while typing to avoid decoding on each key.
-function PostArtwork({x,index}:{x:EditorProps;index:number}) {
-  const {p,currentPlan}=x
+function PostArtwork({x,index,artwork:p}:{x:EditorProps;index:number;artwork:Project}) {
+  const {currentPlan}=x
   const [width,height]=formatInfo(p.format)
   const canvas=useRef<HTMLCanvasElement>(null)
   const [error,report]=useState('')
-  const page=pageForSize(p.pages[index],p.format)
+  const page=pageForSize(x.p.pages[index],p.format)
   useEffect(()=>{
     const target=canvas.current!
     let live=true
@@ -387,7 +389,10 @@ export function Publication({x}:{x:EditorProps}) {
   const caption=variant??page[p.locale].caption
   const {alt,title}=page[p.locale]
   const manual=network==='snapchat'||mode!=='page'
-  const openPlanner=()=>x.scheduleFor?x.scheduleFor(network):x.schedule()
+  const [formats,setFormats]=useState<Record<string,Piece[]|undefined>>({})
+  const copyId=[p.id,master.id,p.locale,version||p.format].join('/')
+  const {profile,selector}=usePreviewIdentity(x.workspaceKey||x.organisationName||'',network,fr)
+  const openPlanner=()=>x.scheduleFor?x.scheduleFor(network,formats[copyId],profile?.id):x.schedule()
   function selectNetwork(id:string) {
     choose(id)
     customise(true)
@@ -396,10 +401,10 @@ export function Publication({x}:{x:EditorProps}) {
   const jump=(n:number)=>{x.select(n);show('');turn(0)}
   const sheet=mode==='album'?Math.min(p.pages.length-1,slide):i
   const editCaption=()=>{show('inspector');requestAnimationFrame(()=>document.querySelector<HTMLElement>('.sv-publish textarea')?.focus())}
-  const post=()=> <SocialPost network={network} fr={fr} author={author} avatar={page.brand?.logo}
+  const post=()=> <SocialPost network={network} fr={fr} author={profile?.name||author} handle={profile?.handle} individual={profile?.kind==='profile'} avatar={profile?undefined:page.brand?.logo}
     title={title||p.name} text={caption} compact={compact} portraitVideo={mode==='movie'&&h>w}
     media={mode==='movie'?<PublishMovie p={film.current} plan={x.currentPlan}/>:<>
-      <PostArtwork key={p.pages[sheet].id} x={x} index={sheet}/>
+      <PostArtwork key={p.pages[sheet].id} x={x} index={sheet} artwork={film.current}/>
       {mode==='album'&&<div className="svp-paging">
         <button type="button" aria-label={t('Previous slide','Diapositive précédente')} disabled={!sheet} onClick={()=>turn(sheet-1)}><ChevronLeft/></button>
         <span aria-live="polite">{sheet+1} / {p.pages.length}</span>
@@ -443,6 +448,7 @@ export function Publication({x}:{x:EditorProps}) {
                 {channels.map(c=><option key={c.id} value={c.id}>{c.name}{c.id==='whatsapp'?' Status':''}</option>)}
               </select>
             </label>
+            {selector}
             <select aria-label={t('Post format','Format de publication')} value={mode} onChange={e=>{modeChange(e.target.value);turn(0)}}>
               <option value="page">{t('Single image','Image seule')}</option>
               {p.pages.length>1&&<option value="album">{t('Carousel','Carrousel')}</option>}
@@ -473,6 +479,7 @@ export function Publication({x}:{x:EditorProps}) {
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
         <h3><ProviderMark id={network} decorative/>{channel.name} · {t('Post details','Détails de publication')}</h3>
         <section><PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
+          styles={formats[copyId]} onStyles={next=>setFormats(last=>({...last,[copyId]:next}))}
           onVersion={val=>{
             if(val)selectNetwork(val)
             else if(variant!==undefined)x.notify(t('Restore the page caption to remove this network’s version.','Rétablissez la légende de page pour supprimer cette version.'))

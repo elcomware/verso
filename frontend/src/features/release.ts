@@ -5,7 +5,7 @@ export function release(csv = '') {
   const disabled: Module[] = []
   for (const value of csv.trim() ? csv.split(',') : []) {
     const key = value.trim() as Module
-    if (!modules.includes(key) || disabled.includes(key)) throw Error('Invalid or repeated Studio feature "' + key + '"')
+    if (!modules.includes(key) || disabled.includes(key)) throw Error('Invalid or repeated Verso feature "' + key + '"')
     disabled.push(key)
   }
   if (disabled.includes('google') && !disabled.includes('drive')) disabled.push('drive')

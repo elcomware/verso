@@ -208,7 +208,7 @@ try {
   await click('Save changes')
   await page.reload()
   await identity.waitFor()
-  assert.equal(await $('.steam strong').textContent(), 'My studio')
+  assert.equal(await $('.steam strong').textContent(), 'My workspace')
   assert.equal(await $('.sprofile img').count(), 0)
   await reopen()
   assert.equal((await api('kits')).studio, undefined)
@@ -286,8 +286,8 @@ try {
   assert.deepEqual(await api('kits'), library)
   for (const [data, match] of [
     [originalPack, /already installed/],
-    [{ ...upgraded, format: 'studio-backgrounds-v99' }, /valid Studio/],
-    [{ ...upgraded, version: 0 }, /valid Studio/],
+    [{ ...upgraded, format: 'studio-backgrounds-v99' }, /valid Verso/],
+    [{ ...upgraded, version: 0 }, /valid Verso/],
     [{ ...upgraded, backgrounds: [{ name: 'Damage', src: 'data:image/jpeg;base64,QUJD' }] }, /JPEG/],
     [Buffer.alloc(14 * 1024 * 1024 + 1, 32), /14 MiB/],
   ]) {

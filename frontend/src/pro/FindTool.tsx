@@ -268,7 +268,7 @@ export default function FindTool({
     }
   }
   return (
-    <Dialog title="Search studio" close={close} width={620}>
+    <Dialog title="Search Verso" close={close} width={620}>
       <div className="ft" onKeyDown={key}>
         <div className="ft-search">
           <Search size={18} />

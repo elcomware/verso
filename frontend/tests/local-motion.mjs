@@ -22,7 +22,7 @@ export async function localMotion(page, url) {
       page.waitForEvent('load'),
       panel.locator('.org-select').filter({ hasText: workspaces[index] }).click(),
     ])
-    await home.getByText(index ? workspaces[index] : 'My studio', { exact: true }).waitFor()
+    await home.getByText(index ? workspaces[index] : 'My workspace', { exact: true }).waitFor()
   }
   const api = async (path, data, method = data ? 'PUT' : 'GET') => {
     const res = await page.request.get(url + '/api/billing')

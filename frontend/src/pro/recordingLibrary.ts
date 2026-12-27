@@ -58,5 +58,5 @@ export function decodeFile(data:string,type:string,kind:Kind){
   const raw=atob(data)
   const bytes=new Uint8Array(raw.length)
   for(let n=0;n<bytes.length;n++)bytes[n]=raw.charCodeAt(n)
-  return new File([bytes],'Studio-'+kind+'.'+ext[type],{type})
+  return new File([bytes],'Verso-'+kind+'.'+ext[type],{type})
 }

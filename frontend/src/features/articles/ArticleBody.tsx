@@ -2,16 +2,18 @@ import { Group,Command } from '../../editor/Workflow'
 import { BookBlockTools } from './BookTools'
 import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
 import { createPortal } from 'react-dom'
-import { plain } from '../../editor/SidePanels'
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { DocumentOutline } from './DocumentOutline'
+import { InlineInsert } from './InlineInsert'
+import { splitText, joinText, pasteText, type FlowEdit } from './writingFlow.ts'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
-  Bookmark, Files, ListTree, Search, Type, X, CodeXml, Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
+  ListTree, Search, Type, X, CodeXml, Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
 import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, mediaKinds, moveBlock, textKinds, type Block } from './articleText.ts'
-import { applyRichStyle, changeRichCase, reviseRichText, type RichRun, type RichStyle, type LetterCase } from '../../richStyle.ts'
+import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../../richStyle.ts'
 import { labels, EquationEdit, MediaEdit, Reader, TableEdit } from './ArticleElements'
 import { cursor, RichField, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../../pro/StudioHelp'
@@ -19,19 +21,15 @@ import './articleBody.css'
 
 export type BodyCommands = { insertImage:()=>void }
 type Props = {
-  commands?:Ref<BodyCommands>
+  commands?:Ref<BodyCommands>; contents?:()=>void
   ribbon?:HTMLDivElement|null;design?:boolean
   layout?:BookLayout; locale?:'fr'|'en'; book?:boolean; outline?:HTMLDivElement|null; inspector?:HTMLDivElement|null
   blocks:Block[]; onChange:(blocks:Block[])=>void; fr:boolean; readOnly?:boolean; children?:ReactNode }
 type Change = RichStyle & { href?:string }
 const clear:Change={bold:undefined,italic:undefined,underline:undefined,strike:undefined,script:undefined,scale:undefined,highlight:undefined,ink:undefined,href:undefined}
-const bound = (runs:RichRun[],from:number,to:number) => runs.filter(r=>r.to>from&&r.from<to).map(r=>({
-  ...r,from:Math.max(from,r.from)-from,to:Math.min(to,r.to)-from,
-}))
-
-export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
+export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,readOnly,children,book,layout,outline,inspector,locale=fr?'fr':'en'}:Props) {
   const [source,raw]=useState(false)
-  const [search,find]=useState('')
+  const [anchor,menu]=useState<HTMLElement|null>(null)
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
   const [id,setId]=useState(blocks[0]?.id)
@@ -59,7 +57,6 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
   const max=blocks.length>=limit
   const existing=item?.runs?.find(r=>r.from<=range.from && r.to>range.from)
   const structure=useMemo(()=>book?bookStructure(blocks,locale==='fr',layout):[],[book,blocks,locale,layout])
-  const query=plain(search.trim())
   const blockName=(k:Block['kind'])=>labels[k][fr?1:0]
   const field=()=>root.current?.querySelector<HTMLElement>('.ab-block[data-active=true] .ab-field')
   const act=(block:Block)=>{
@@ -103,6 +100,12 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
     ;(back?redo:undo).current.push(blocks)
     last.current={id:'',time:0}
     prompt(undefined);ask('');say('')
+    const target=Math.max(0,Math.min(active,next.length-1))
+    if(next[target]) {
+      act(next[target])
+      const at=next[target].text.length
+      pending.current={index:target,r:{from:at,to:at}}
+    }
     onChange(next)
   }
   function patch(block:Block,values:Partial<Block>,typing=false) {
@@ -110,44 +113,110 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
     if (updated.runs && updated.runs.length>1000) {say(t('Split this block before adding more styles.','Scindez ce bloc avant de poursuivre.'));return}
     change(blocks.map(b=>b.id===block.id?updated:values.featured && b.featured?{...b,featured:false}:b),typing?block.id:'')
   }
+  const pending=useRef<{index:number;r?:SelectionRange}|null>(null)
+  // Place the next caret as soon as React commits. Waiting a frame can
+  // send the next keystroke into the former paragraph on a fast keyboard.
+  useLayoutEffect(()=>{
+    const task=pending.current
+    if(task){pending.current=null;focus(task.index,task.r)}
+  },[blocks])
   function focus(index:number,r?:SelectionRange) {
-    requestAnimationFrame(()=>{
-      const row=root.current?.querySelectorAll<HTMLElement>('.ab-block')[index]
-      const box=row?.querySelector<HTMLElement>('.ab-field')
-      const control=box || row?.querySelector<HTMLElement>('textarea, input:not([type=file]), button:not(.ab-grip)')
-      control?.focus({preventScroll:true})
-      if (r&&box) {selectText(box,r);select(r)}
-      if (row && !r) row.scrollIntoView({block:'nearest'})
-    })
+    const row=root.current?.querySelector<HTMLElement>('[data-block-index="'+index+'"]')
+    const box=row?.querySelector<HTMLElement>('.ab-field')
+    const control=box||row?.querySelector<HTMLElement>('textarea, input:not([type=file]), .ab-media button, .ab-table-edit button')||row
+    control?.focus({preventScroll:true})
+    if(r&&box){selectText(box,r);select(r)}
+    if(!row)return
+    if(!r)row.scrollIntoView({block:'nearest',inline:'nearest'})
+    else {
+      const sel=window.getSelection()
+      const rect=sel?.rangeCount?sel.getRangeAt(0).getBoundingClientRect():undefined
+      const scroller=row.closest<HTMLElement>(matchMedia('(max-width:1100px)').matches?'.ar-scroll':'.ar-story')
+      if(!scroller)return
+      const viewport=scroller.getBoundingClientRect()
+      const caret=rect?.height?rect:(box||row).getBoundingClientRect()
+      if(caret.bottom>viewport.bottom-20)scroller.scrollTop+=caret.bottom-viewport.bottom+32
+      else if(caret.top<viewport.top+12)scroller.scrollTop+=caret.top-viewport.top-24
+    }
+  }
+  function jump(index:number,page=false) {
+    if(!blocks[index]){if(!max)add(blocks.length,'paragraph');return}
+    act(blocks[index])
+    focus(index)
+    if(page)root.current?.querySelector('[data-block-index="'+index+'"]')?.closest('.wr-sheet')?.scrollIntoView({block:'start'})
+  }
+  function commit({start,count,insert,index,offset}:FlowEdit) {
+    if(blocks.length+insert.length-count>limit) {
+      say(t('Up to '+limit+' blocks.',limit+' blocs maximum.'))
+      return
+    }
+    const next=blocks.slice()
+    next.splice(start,count,...insert)
+    if(!next[index])return
+    pending.current={index,r:{from:offset,to:offset}}
+    act(next[index])
+    change(next)
+  }
+  function boundary(i:number,direction:-1|1,merge:boolean) {
+    if(merge) {
+      const transaction=joinText(blocks,direction===-1?i-1:i)
+      if(!transaction)return false
+      commit(transaction)
+      return true
+    }
+    let index=i+direction
+    while(blocks[index]&&!textKinds.includes(blocks[index].kind))index+=direction
+    if(!blocks[index])return false
+    const at=direction===1?0:blocks[index].text.length
+    act(blocks[index])
+    focus(index,{from:at,to:at})
+    return true
+  }
+  function paste(i:number,r:SelectionRange,value:string) {
+    const transaction=pasteText(blocks[i],i,r,value,limit-blocks.length+1)
+    if(transaction)commit(transaction)
+    else say(t('This paste exceeds the document limit. Paste a shorter passage.','Limite du document dépassée. Collez un extrait plus court.'))
+  }
+  function appendPage() {
+    const last=blocks.at(-1)
+    const insert=last&&last.kind!=='pagebreak'?[makeBlock('pagebreak'),makeBlock('paragraph')]:[makeBlock('paragraph')]
+    commit({start:blocks.length,count:0,insert,index:blocks.length+insert.length-1,offset:0})
+  }
+  function convert(kind:Block['kind']) {
+    const b={...makeBlock(kind),id:item.id,print:item.print}
+    commit({start:active,count:1,insert:[b],index:active,offset:0})
+  }
+  function insert(kind:Block['kind']) {
+    menu(null)
+    if(item.kind==='paragraph'&&!item.text&&kind!=='pagebreak'&&!item.print?.role)convert(kind)
+    else if(kind==='pagebreak'&&text)commit(splitText(blocks,active,range,true))
+    else add(active+1,kind)
+  }
+  function openMenu(i:number) {
+    const row=root.current?.querySelector<HTMLElement>('[data-block-index="'+i+'"]')
+    if(!row)return
+    act(blocks[i])
+    menu(row.querySelector<HTMLElement>('.ab-field')||row)
   }
   function add(index:number,k:Block['kind'],copy?:Block) {
     if (max) return
     const block=makeBlock(k)
     const next=[...blocks]
     next.splice(index,0,copy?{...copy,id:block.id,featured:undefined}:block)
-    act(block);change(next);focus(index)
+    pending.current={index};act(block);change(next)
   }
   function chapter() {
     if(blocks.length>limit-3)return
     const heading=makeBlock('h2')
     if (structure.at(-1)?.part==='front')heading.print={part:'body'}
     const next=[...blocks,makeBlock('pagebreak'),heading,makeBlock('paragraph')]
+    pending.current={index:next.length-2}
     change(next)
     act(heading)
-    find('')
-    focus(next.length-2)
   }
   function move(from:number,to:number) {
     if(!blocks[from]||!blocks[to]) return
-    change(moveBlock(blocks,from,to));act(blocks[from]);focus(to)
-  }
-  function split(b:Block,r:SelectionRange,index:number) {
-    if (max) {say(t('Up to '+limit+' blocks.',limit+' blocs maximum.'));return}
-    const left={...b,text:b.text.slice(0,r.from),runs:bound(b.runs||[],0,r.from)}
-    const right={...makeBlock('paragraph'),text:b.text.slice(r.to),rich:b.rich,runs:bound(b.runs||[],r.to,b.text.length)}
-    const next=[...blocks]
-    next.splice(index,1,left,right)
-    act(right);change(next);focus(index+1,{from:0,to:0})
+    pending.current={index:to};change(moveBlock(blocks,from,to));act(blocks[from])
   }
   const target=()=>{
     const el=field()
@@ -164,7 +233,7 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
     if (!r.to) {say(t('Write a few words first.','Écrivez quelques mots.'));return}
     select(r)
     patch(item,{rich:true,runs:applyRichStyle(item.runs||[],r.from,r.to,delta)})
-    focus(active,r)
+    pending.current={index:active,r}
   }
   function toggle(name:'bold'|'italic'|'underline'|'strike'|'link') {
     if (name==='link') {
@@ -178,7 +247,7 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
     if (Array.from(value).length>16000) return
     const to=link.from+link.label.length
     patch(item,{text:value,rich:true,runs:applyRichStyle(reviseRichText(item.runs||[],item.text,value),link.from,to,{href:link.url.trim()})})
-    prompt(undefined);focus(active,{from:link.from,to})
+    prompt(undefined);pending.current={index:active,r:{from:link.from,to}}
   }
   useEffect(()=>{
     const capture=()=>{
@@ -202,59 +271,32 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
   const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
   const sheets:{block:Block;index:number}[][]=[[]]
   blocks.forEach((block,index)=>{
+    if(structure[index]?.starts&&sheets.at(-1)?.length)sheets.push([])
     sheets[sheets.length-1].push({block,index})
     if(block.kind==='pagebreak')sheets.push([])
   })
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
-  const matches = query ? blocks.map((b,i)=>plain([
-    b.text,b.alt,blockName(b.kind),b.print?.bookmark,structure[i]?.label,
-  ].join(' ')).includes(query)) : null
-  return <div className="ab-editor" data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
+  return <div className="ab-editor" data-long={sheets.length>12} data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
+    if(e.key==='Enter'&&!e.nativeEvent.isComposing&&!e.shiftKey&&(e.target as HTMLElement).closest('.ar-headline,.ar-excerpt')) {
+      e.preventDefault()
+      if((e.target as HTMLElement).closest('.ar-headline'))root.current?.querySelector<HTMLTextAreaElement>('.ar-excerpt textarea')?.focus()
+      else jump(0)
+      return
+    }
     if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase()) && (e.target as HTMLElement).closest('.ab-block,.ab-ribbon')) {
       e.preventDefault();travel(e.key.toLowerCase()==='z'&&!e.shiftKey)
     }
   }}>
-    {outline && createPortal(<>
-      {sheets.length>1&&<div className="wr-pages">
-        <strong><Files size={15}/>Pages <small>{sheets.length}</small></strong>
-        <div>{sheets.map((sheet,i)=>
-          <button key={i} type="button" aria-label={'Page '+(i+1)} aria-pressed={sheet.some(b=>b.index===active)}
-            onClick={()=>{
-              if(sheet[0]){act(sheet[0].block);focus(sheet[0].index)}
-              else if(!max)add(blocks.length,'paragraph')
-            }}>{i+1}</button>)}</div>
-      </div>}
-      <div className="wr-structure-head">
-        <strong><ListTree size={15}/>{book?t('Chapters','Chapitres'):t('Outline','Plan')}</strong>
-        {book && <button type="button" disabled={blocks.length>limit-3} onClick={chapter}>
-          <Plus size={15}/>{t('Add chapter','Ajouter un chapitre')}
-        </button>}
-      </div>
-      <div className="wr-search"><Search size={14}/><input type="search" aria-label={t('Search blocks','Rechercher un bloc')} placeholder={t('Search blocks','Rechercher un bloc')}
-        value={search} onChange={e=>find(e.target.value)}/></div>
-      {matches&&!matches.some(Boolean)&&<div className="wr-empty" role="status">
-        {t('No matching blocks.','Aucun bloc trouvé.')}
-        <button type="button" onClick={()=>find('')}><X size={14}/>{t('Clear search','Effacer la recherche')}</button>
-      </div>}
-      <nav aria-label={t('Document outline','Plan du document')}>
-        {blocks.map((b,i)=>{
-          const title=b.text.trim()||b.alt||blockName(b.kind)
-          const info=structure[i]
-          if(matches&&!matches[i])return null
-          return <button type="button" key={b.id} aria-pressed={i===active} data-kind={b.kind}
-            onClick={()=>{act(b);focus(i)}} title={title.slice(0,160)}>
-            <small className="wr-order">{String(i+1).padStart(2,'0')}</small>
-            {info?.starts&&<small className="wr-part">{partNames[info.part][fr?1:0]}</small>}
-            {b.print?.bookmark&&<small title={b.print.bookmark}><Bookmark size={13}/></small>}<span>{title.slice(0,100)}</span>
-          </button>
-        })}
-      </nav>
-      {item&&<div className="wr-shift">
-        {button(t('Move selection up','Monter la sélection'),ArrowUp,()=>move(active,active-1),active===0)}
-        {button(t('Move selection down','Descendre la sélection'),ArrowDown,()=>move(active,active+1),active===blocks.length-1)}
-        <small>{blocks.length} / {limit}</small>
-      </div>}
-    </>,outline)}
+    {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
+      active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
+      page={appendPage} chapter={chapter} contents={contents}/>,outline)}
+    {anchor&&<InlineInsert anchor={anchor} choose={insert} fr={fr} close={restore=>{
+      menu(null)
+      if(restore)focus(active,range)
+    }}/>}
+    {notice&&<div className="wr-feedback" role="status">{notice}
+      {button(t('Dismiss','Fermer'),X,()=>say(''))}
+    </div>}
     {inspector && !item && createPortal(<div className="wr-empty">
       <p>{t('The page has no blocks.','Cette page ne contient aucun bloc.')}</p>
       <button type="button" onClick={()=>add(0,'paragraph')}><Plus size={14}/>{t('Add paragraph','Ajouter un paragraphe')}</button>
@@ -332,7 +374,7 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
           <select disabled={!text} aria-label={t('Change case','Modifier la casse')} value="" onChange={e=>{
             const r=target(),changed=changeRichCase(item.text,item.runs||[],r.from,r.to,e.target.value as LetterCase)
             if(Array.from(changed.text).length<=16000) {
-              patch(item,{text:changed.text,runs:changed.runs,rich:true});focus(active,{from:r.from,to:changed.to})
+              patch(item,{text:changed.text,runs:changed.runs,rich:true});pending.current={index:active,r:{from:r.from,to:changed.to}}
             }
           }}><option value="" disabled>Aa</option><option value="upper">ABC</option><option value="lower">abc</option><option value="title">Abc Def</option></select>
         </label>
@@ -346,6 +388,7 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
         {existing?.href && button(t('Remove link','Retirer le lien'),Unlink,()=>mark({href:undefined}))}
       </div></Group>
       <Group label={t('Insert','Insertion')}><div className="ab-controls">
+        {button(t('Insert a block','Insérer un bloc'),Plus,()=>item?openMenu(active):add(0,'paragraph'),max)}
         {addIcon('list',List)}{addIcon('ordered',ListOrdered)}{addIcon('image',ImagePlus)}{addIcon('table',Table2)}
         {addIcon('callout',MessageSquareQuote)}{addIcon('equation',Sigma)}{addIcon('divider',Minus)}
       </div>
@@ -363,11 +406,14 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
       const info=structure[i]
       const n=i+1
       const update=(p:Partial<Block>)=>patch(b,p)
-      return <div key={b.id} data-kind={b.kind} data-tone={b.kind==='callout'?b.tone||'info':undefined} className="ab-block" data-book-role={b.print?.role} data-book-rule={b.print?.rule} data-columns={book?b.print?.columns||layout?.columns:undefined}
+      return <div key={b.id} data-kind={b.kind} data-tone={b.kind==='callout'?b.tone||'info':undefined} className="ab-block" data-block-index={i} tabIndex={-1} data-book-role={b.print?.role} data-book-rule={b.print?.rule} data-columns={book?b.print?.columns||layout?.columns:undefined}
         style={info?{'--book-accent':info.accent} as React.CSSProperties:undefined} data-active={active===i}
         onFocus={()=>act(b)} onClick={()=>act(b)}
         onDragOver={e=>{if(drag.current){e.preventDefault();highlight(e.currentTarget)}}}
         onDrop={e=>{if(drag.current){e.preventDefault();if(b.id!==drag.current)move(blocks.findIndex(x=>x.id===drag.current),i);highlight(null);drag.current=''}}}>
+        {active===i&&!source&&<button className="wr-insert" type="button"
+          aria-label={t('Insert at block ','Insérer au bloc ')+n} title={t('Insert a block','Insérer un bloc')}
+          disabled={max} onMouseDown={e=>e.preventDefault()} onClick={()=>openMenu(i)}><Plus size={15}/></button>}
         <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable onDragStart={e=>{
           e.dataTransfer.setData('text/plain',b.id);drag.current=b.id;e.dataTransfer.effectAllowed='move'
         }} onDragEnd={()=>{drag.current='';highlight(null)}}><GripVertical size={16}/></span>
@@ -383,20 +429,27 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
               const text=e.currentTarget.value
               patch(b,{text,runs:reviseRichText(b.runs||[],b.text,text)},true)
             }}/>:<RichField locale={locale} block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
-            edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={r=>split(b,r,i)}/>}
+            edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={(r,page)=>commit(splitText(blocks,i,r,page))}
+            boundary={(direction,merge)=>boundary(i,direction,merge)} menu={()=>openMenu(i)}
+            paste={(r,value)=>paste(i,r,value)} shortcut={convert}/>}
         </>:b.kind==='table'?<TableEdit b={b} patch={update} fr={fr} n={n}/>:
           b.kind==='equation'?<EquationEdit b={b} patch={update} fr={fr} n={n}/>:
           mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit b={b} patch={update} fr={fr} n={n}/>:
           b.kind==='divider'?<hr/>:<div className="ab-break">{blockName('pagebreak')}</div>}
-        <div className="ab-actions ab-controls">
+        {active===i&&<div className="ab-actions ab-controls">
           {button(t('Move block '+n+' up','Monter le bloc '+n),ArrowUp,()=>move(i,i-1),!i)}
           {button(t('Move block '+n+' down','Descendre le bloc '+n),ArrowDown,()=>move(i,i+1),i+1===blocks.length)}
           {button(t('Duplicate block ','Dupliquer le bloc ')+n,Copy,()=>add(i+1,b.kind,b),max)}
           {button(t('Remove block ','Supprimer le bloc ')+n,Trash2,()=>ask(b.id))}
-        </div>
+        </div>}
         {removal===b.id && <div className="ab-controls"><span>{t('Remove this block?','Supprimer ce bloc ?')}</span>
           <button type="button" onClick={()=>ask('')}>{t('Cancel','Annuler')}</button>
-          <button type="button" onClick={()=>{change(blocks.filter(x=>x.id!==b.id));focus(Math.max(0,i-1))}}>{t('Remove','Supprimer')}</button>
+          <button type="button" onClick={()=>{
+            const index=Math.max(0,i-1)
+            const next=blocks.filter(x=>x.id!==b.id)
+            if(next[index]){pending.current={index};act(next[index])}
+            change(next)
+          }}>{t('Remove','Supprimer')}</button>
         </div>}
       </div>
     })}
@@ -404,7 +457,7 @@ export function ArticleBody({commands,ribbon,design,blocks,onChange,fr,readOnly,
       <select aria-label={t('New block type','Type du nouveau bloc')} value={kind}
         onChange={e=>choose(e.target.value as Block['kind'])}>{options(articleKinds)}</select>
       <button type="button" disabled={max} onClick={()=>add(blocks.length,kind)}><Plus/>{t('Add block','Ajouter un bloc')}</button>
-      <small role="status">{max?t(limit+' blocks used',limit+' blocs utilisés'):notice}</small>
+      <small>{max?t(limit+' blocks used',limit+' blocs utilisés'):t('Enter for a paragraph · / to insert','Entrée pour écrire · / pour insérer')}</small>
     </div>}
     </section>)}
   </div>

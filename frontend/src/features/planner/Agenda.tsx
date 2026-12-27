@@ -360,8 +360,7 @@ function Post({ row, workspace, t, fr, compact }: { row: Job; workspace: string;
   return (
     <div className="ag-post ag-network-preview">
       <SocialPost network={row.channel} author={author?.replace(/^@/,'')} handle={handle}
-        title={row.project} text={row.caption} media={media} compact={compact} fr={fr}
-        styledText={row.styles?.length ? <StyledCaption parts={row.styles} fr={fr}/> : undefined}/>
+        title={row.project} text={row.caption} media={media} compact={compact} fr={fr} individual={row.target?.kind==='profile'}/>
       {multi && <div className="ag-sample-pages">
         {covers.map((id,i)=><button type="button" key={id} aria-label={t('previewPage')+' '+(i+1)}
           aria-pressed={page===i} onClick={()=>setPage(i)}>{i+1}</button>)}

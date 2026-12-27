@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type PointerEvent } from 'react'
-import { GripHorizontal, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { GripHorizontal, ChevronsRight, ChevronsLeft } from 'lucide-react'
 
 type Point = {x:number; y:number}
 type Drag = {id:number; start:Point; origin:Point; target?:Point}
@@ -122,7 +122,7 @@ export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
         save(position?null:{x:28,y:bounds.current.top+84})
       }}>
       <GripHorizontal aria-hidden/>
-      {position?<PanelLeftOpen aria-hidden/>:<PanelLeftClose aria-hidden/>}
+      {position?<ChevronsLeft aria-hidden/>:<ChevronsRight aria-hidden/>}
     </button>
     {children}
   </div>

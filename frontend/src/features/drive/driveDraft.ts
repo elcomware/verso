@@ -70,7 +70,7 @@ export function localOriginalName(name: string, mime: string) {
     .replace(/\.[^./\\]{1,10}$/, '')
     .replace(/[.\/:*?"<>|\\\p{Cc}\p{Cf}]/gu, ' ')
     .trim()
-  return (Array.from(stem).slice(0, 56).join('') || 'Studio') + '.' + extension
+  return (Array.from(stem).slice(0, 56).join('') || 'Verso') + '.' + extension
 }
 
 export async function driveDigest(blob: Blob) {

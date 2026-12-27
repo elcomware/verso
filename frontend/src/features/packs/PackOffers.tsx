@@ -127,8 +127,8 @@ export function AnnualButton({ offerKey, inspect }: { offerKey: string; inspect?
                 {pack && (
                   <p>
                     {fr
-                      ? 'Ce pack se renouvelle indépendamment de votre abonnement Studio.'
-                      : 'This pack renews separately from your Studio plan.'}
+                      ? 'Ce pack se renouvelle indépendamment de votre abonnement Verso.'
+                      : 'This pack renews separately from your Verso plan.'}
                   </p>
                 )}
                 <dl>

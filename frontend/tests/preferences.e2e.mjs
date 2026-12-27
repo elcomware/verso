@@ -23,7 +23,7 @@ let browser
 
 function build(name, ...args) {
   if (process.env.STUDIO_WORKSPACE_BINS)
-    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'social-studio-server' : name)
+    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'verso-server' : name)
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
   execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
   return bin

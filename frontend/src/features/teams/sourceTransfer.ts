@@ -112,7 +112,7 @@ async function receive(path: string, info: Piece | undefined, progress: Progress
       parts.push(part)
       progress(Math.round(((i + 1) / info.next) * 100) + '%')
     }
-    const file = new File(parts, 'Studio.' + info.mime.split('/')[1], { type: info.mime })
+    const file = new File(parts, 'Verso.' + info.mime.split('/')[1], { type: info.mime })
     const valid = file.size === info.size && (await checksum(file)) === info.hash
     await cache?.clear()
     if (!valid) throw Error('Incomplete download. The local copy has not changed.')

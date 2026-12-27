@@ -62,12 +62,12 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
       setCloseError(
         saved
           ? t(
-              'Your edits were saved, but Sivora could not finish checking the queue or closing the window.',
-              'Vos modifications sont enregistrées. Sivora n’a pas pu vérifier les publications ou fermer la fenêtre.',
+              'Your edits were saved, but Verso could not finish checking the queue or closing the window.',
+              'Vos modifications sont enregistrées. Verso n’a pas pu vérifier les publications ou fermer la fenêtre.',
             )
           : t(
-              'Sivora could not verify the last save.',
-              'Sivora n’a pas pu vérifier le dernier enregistrement.',
+              'Verso could not verify the last save.',
+              'Verso n’a pas pu vérifier le dernier enregistrement.',
             ),
       )
       confirmClose()
@@ -164,18 +164,18 @@ export default function WindowControls({ host, save, busy, warn, fr }: Props) {
           {closeError
             ? closeError +
               t(
-                ' Keep Sivora open to make an editable backup. Closing pauses queued posts on this device.',
-                ' Gardez Sivora ouvert pour créer une sauvegarde modifiable. Fermer suspend la file de publication sur cet appareil.',
+                ' Keep Verso open to make an editable backup. Closing pauses queued posts on this device.',
+                ' Gardez Verso ouvert pour créer une sauvegarde modifiable. Fermer suspend la file de publication sur cet appareil.',
               )
             : fr
               ? (pending === 1
                   ? 'Une publication automatique est en attente.'
                   : pending + ' publications automatiques sont en attente.') +
-                ' Fermer Sivora suspend la file sur cet appareil. Des publications risquent d’être retardées ou manquées.'
+                ' Fermer Verso suspend la file sur cet appareil. Des publications risquent d’être retardées ou manquées.'
               : pending +
                 ' automatic ' +
                 (pending === 1 ? 'post is' : 'posts are') +
-                ' pending. Closing Sivora stops this device’s publishing queue. Deliveries can be delayed or missed.'}
+                ' pending. Closing Verso stops this device’s publishing queue. Deliveries can be delayed or missed.'}
         </p>
         <div className="win-actions">
           <button

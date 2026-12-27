@@ -1,6 +1,6 @@
 import { features } from '../release'
 import { useState } from 'react'
-import { CalendarPlus, Clipboard, Download, FileCode, Copy, BookOpen } from 'lucide-react'
+import { CalendarPlus, Clipboard, Download, FileCode, Copy, BookOpen, Printer, FileDown } from 'lucide-react'
 import { native, saveBlob, studioFetch } from '../../platform'
 import { StudioHelp } from '../../pro/StudioHelp'
 import { articleIssue, htmlBody, markdownBody, textBody } from './articleText.ts'
@@ -54,14 +54,24 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       say(t('Select the text below to copy it manually.', 'Sélectionnez le texte ci-dessous pour le copier.'))
     }
   }
-  async function save(kind: 'calendar' | 'book' | 'zip' | 'cover') {
+  async function save(kind: 'calendar' | 'book' | 'zip' | 'cover' | 'coverPDF' | 'print') {
     setBusy(true)
     say('')
     try {
       const name = a.id.slice(0, 12) + '-r' + a.revision
       let blob: Blob
       let filename: string
-      if (kind === 'cover' && a.layout?.cover && !native) {
+      if (kind === 'print') {
+        const {printInterior}=await import('./bookPrint')
+        await printInterior(articleBook(a,fr))
+        say(t('Select Save as PDF in the print window. If it did not open, download the offline book and print it from your browser.',
+          'Sélectionnez Enregistrer en PDF dans la fenêtre d’impression. Si elle ne s’ouvre pas, imprimez le livre hors ligne depuis votre navigateur.'))
+        return
+      } else if(kind==='coverPDF'){
+        const {coverPDF}=await import('./bookPrint')
+        blob=await coverPDF(a)
+        filename='cover-'+name+'.pdf'
+      } else if (kind === 'cover' && a.layout?.cover && !native) {
         blob=new Blob([bookCoverHTML(a.layout.cover,a.title,a.layout.author,a.layout.paper)],{type:'text/html;charset=utf-8'})
         filename='cover-'+name+'.html'
       } else if (kind === 'calendar') {
@@ -81,7 +91,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       }
       const result = await saveBlob(blob, filename)
       if (result === 'cancelled') say(t('Cancelled.', 'Annulé.'))
-      else if (kind==='cover') say(t('Print the spread at actual size.','Imprimez la couverture à taille réelle.'))
+      else if (kind==='cover'||kind==='coverPDF') say(t('Print the spread at actual size.','Imprimez la couverture à taille réelle.'))
       else if (kind === 'calendar')
         say(t(
           'Import the reminder in your calendar. Update it manually if you change or cancel this date.',
@@ -101,7 +111,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         'Le ZIP contient le livre hors ligne, le brouillon, les fichiers CMS et les éventuelles photos locales.',
       ))
     } catch {
-      say(t('Check available space and retry.', 'Vérifiez l’espace disponible et réessayez.'))
+      say(kind==='print'?t('Download the offline book and print it from a browser.','Téléchargez le livre hors ligne et imprimez-le depuis un navigateur.'):
+        t('Check available space and retry.', 'Vérifiez l’espace disponible et réessayez.'))
     } finally {
       setBusy(false)
     }
@@ -190,6 +201,14 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           'Importez les photos locales dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les photos.',
         )}</p>
       )}
+      {book&&!native&&<button type="button" onClick={()=>save('print')} disabled={busy||!!error}>
+        <Printer size={15}/>{t('Print or save pages as PDF','Imprimer ou enregistrer les pages en PDF')}
+      </button>}
+      {book&&a.layout?.cover&&<button type="button" onClick={()=>save('coverPDF')} disabled={busy}>
+        <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
+      </button>}
+      {book&&native&&<p>{t('For a PDF of the pages, extract book.html from the offline ZIP. Open in a browser and choose Print → Save as PDF.',
+        'Pour les pages en PDF, extrayez book.html du ZIP. Ouvrez ce fichier dans un navigateur et choisissez Imprimer → Enregistrer en PDF.')}</p>}
       <button onClick={() => save('book')} disabled={busy || !!error}>
         <BookOpen size={15} />
         {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}

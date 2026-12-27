@@ -33,3 +33,20 @@
   .studio-articles .wr-social-bar {align-items:end}
   .studio-articles.ss .wr-social-bar :is(select,button) {padding-inline:7px}
 }
+
+/* A link attachment has a headline and domain. Never invent a photograph,
+   host name, follower count or reading time when the document has none. */
+.studio-articles.ss .wr-social-card[data-link=true] {
+ min-height:0;border-top:1px solid var(--sp-border);color:var(--sp-ink);
+ background:color-mix(in srgb,var(--sp-note) 9%,var(--sp-paper))
+}
+.studio-articles.ss .wr-social-card[data-link=true]>div {gap:4px;padding:13px 16px}
+.studio-articles.ss .wr-social-card[data-link=true] strong {
+ letter-spacing:0;font:600 16px/1.35 system-ui,sans-serif;-webkit-line-clamp:2
+}
+.studio-articles.ss .wr-social-card[data-link=true] small {
+ color:var(--sp-note);font:400 12px/1.4 system-ui,sans-serif;letter-spacing:0;text-transform:none
+}
+.studio-articles.ss [data-network=linkedin] .wr-social-card[data-link=true] strong {order:-1;font-size:14px}
+.studio-articles.ss [data-network=facebook] .wr-social-card[data-link=true] small {text-transform:uppercase}
+.studio-articles.ss .svp-thread .wr-social-card[data-link=true] {background:var(--sp-paper);border-top:0}

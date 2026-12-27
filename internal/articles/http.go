@@ -146,6 +146,18 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 			reply(w, nil, storage)
 			return
 		}
+		// A list preview must not transfer full resolution private photos.
+		// The complete artwork is loaded on opening the saved revision.
+		if s.Layout != nil && s.Layout.Cover != nil {
+			c := s.Layout.Cover
+			visible := make([]coverElement, 0, len(c.Elements))
+			for _, e := range c.Elements {
+				if e.Kind != "photo" {
+					visible = append(visible, e)
+				}
+			}
+			c.Elements = visible
+		}
 		out = append(out, s)
 	}
 	reply(w, out, rows.Err())

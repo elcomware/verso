@@ -1,4 +1,4 @@
-// Studio writes ordinary immutable draft JSON into its own Drive folder.
+// Verso writes ordinary immutable draft JSON into its own Drive folder.
 // The previous file digest records ancestry. Device clocks and local revision
 // numbers are display metadata, never an instruction to replace a draft.
 import type { Summary } from '../../model.ts'
@@ -15,7 +15,7 @@ export type Checkpoint = { remote: string; local: string; auto?: boolean; change
 export type Comparison = 'send' | 'receive' | 'update' | 'same' | 'conflict' | 'missing'
 
 export function versionName(project: Summary, digest: string, parent = '') {
-  const label = Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim()).slice(0, 44).join('') || 'Studio'
+  const label = Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim()).slice(0, 44).join('') || 'Verso'
   return label + ' · ss1.' + project.id + '.' + (parent || 'new') + '.' + digest.slice(0, 16) + '.json'
 }
 

@@ -1,3 +1,27 @@
+import { validPhoto } from './articleText.ts'
+
+// Cover overlays use integer percentages of the selected face. The spine
+// uses its reading direction, so the same controls work on all three faces.
+export type CoverPanel='back'|'front'|'spine'
+export type CoverElement = {
+  panel:CoverPanel; kind:'text'|'photo'|'rule'|'box'|'ellipse'
+  x:number; y:number; w:number; h:number
+  ink:string; size:number; text:string; src?:string
+}
+export const maxCoverElements=24
+function validElements(layers: CoverElement[]) {
+  return Array.isArray(layers) && layers.length<=maxCoverElements &&
+    layers.filter(l=>l?.kind==='photo').length<=2 && layers.every(l=>
+      l && typeof l==='object' && Object.keys(l).every(k=>['panel','kind','x','y','w','h','ink','size','text','src'].includes(k)) &&
+      ['front','spine','back'].includes(l.panel) && ['text','photo','rule','box','ellipse'].includes(l.kind) &&
+      [l.x,l.y,l.w,l.h,l.size].every(Number.isInteger) && l.x>=0 && l.y>=0 && l.w>=1 && l.h>=1 &&
+      l.x+l.w<=100 && l.y+l.h<=100 && l.size>=8 && l.size<=120 &&
+      typeof l.text==='string' && [...l.text].length<=320 && !/\p{Cc}/u.test(l.text.replaceAll('\n','')) &&
+      typeof l.ink==='string' && /^#[0-9a-f]{6}$/i.test(l.ink) &&
+      (l.kind==='photo'? validPhoto(l.src) : l.src===undefined)
+    )
+}
+
 // The editor, gallery and print file all use this same vector spread.
 // Unit coordinates are per panel. Physical width is two trims plus the selected spine.
 export type BookCover = {
@@ -20,6 +44,7 @@ export type BookCover = {
   publisher: string
   spineMM: number
   scale: number
+  elements?: CoverElement[]
 }
 
 const looks = {
@@ -53,7 +78,8 @@ export function isBookCover(value: unknown): value is BookCover {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const v = value as BookCover
   const within = (n:number, min:number, max:number) => Number.isInteger(n) && n >= min && n <= max
-  return Object.keys(value).length === fields.length && fields.every(k => Object.hasOwn(v, k)) &&
+  return Object.keys(value).every(k=>fields.includes(k)||k==='elements') &&
+    (v.elements===undefined||validElements(v.elements)) && fields.every(k => Object.hasOwn(v, k)) &&
     typeof v.template === 'string' && Object.hasOwn(looks, v.template) &&
     ['serif','sans','mono'].includes(v.font) && ['left','center','right'].includes(v.align) &&
     ['arch','mountains','orbits','botanical','none'].includes(v.graphic) &&
@@ -198,8 +224,8 @@ function motif(c: BookCover) {
   return ''
 }
 
-function frontPanel(c:BookCover, h:number, title:string, author:string) {
-  const {template,front,ink,align,font,scale,accent} = c
+export function frontGrid(c:BookCover) {
+  const {template}=c
   const folio = template === 'folio'
   const full = c.graphic === 'none'
   const artFirst = template === 'orbit' || template === 'bloom'
@@ -207,8 +233,13 @@ function frontPanel(c:BookCover, h:number, title:string, author:string) {
   const width = folio ? 482 : 508
   const region = full ? .39 : .32
   const sub = c.subtitle.trim() ? region * .28 : 0
-  const artHeight = h*(folio ? .4 : .42)
-  const artY = artFirst ? .055*h : folio ? h*.455 : .445*h
+  return {folio,place,width,region,sub,artHeight:folio?.4:.42,artY:artFirst?.055:folio?.455:.445}
+}
+
+function frontPanel(c:BookCover, h:number, title:string, author:string) {
+  const {template,front,ink,align,font,scale,accent} = c
+  const {folio,place,width,region,sub,artHeight:rh,artY:ry}=frontGrid(c)
+  const artHeight=h*rh, artY=h*ry
   const margin = (600-width)/2
   const graphic = '<g transform="translate(0 '+artY+') scale(1 '+(artHeight/340)+')">'+motif(c)+'</g>'
   const border = folio ? `<rect x="22" y="22" width="556" height="${h-44}" stroke="${accent}" stroke-width="2" fill="none"/>
@@ -244,6 +275,23 @@ function spinePanel(c:BookCover,s:number,h:number,title:string,author:string) {
     <g transform="translate(${s} 0) rotate(90)">${copy}${name}</g>`
 }
 
+function extras(c:BookCover,panel:CoverPanel,height:number,spine:number) {
+  const spineMode=panel==='spine'
+  const w=(spineMode?height:600)/100, h=(spineMode?spine:height)/100
+  const svg=(c.elements||[]).filter(e=>e.panel===panel).map(e=>{
+    const x=e.x*w,y=e.y*h,width=e.w*w,high=e.h*h
+    const area=`x="${x}" y="${y}" width="${width}" height="${high}"`
+    switch(e.kind) {
+      case 'text': return textBox(e.text,{x,y,w:width,h:high,size:e.size,ink:e.ink,align:c.align,font:c.font})
+      case 'photo': return `<image ${area} href="${e.src}" preserveAspectRatio="xMidYMid slice"><title>${escape(e.text)}</title></image>`
+      case 'ellipse': return `<ellipse cx="${x+width/2}" cy="${y+high/2}" rx="${width/2}" ry="${high/2}" fill="${e.ink}"/>`
+      case 'rule': return `<path d="M${x} ${y+high/2}h${width}" stroke="${e.ink}" stroke-width="${Math.min(high,e.size/10)}"/>`
+      case 'box': return `<rect ${area} fill="${e.ink}"/>`
+    }
+  }).join('')
+  return svg&&spineMode?`<g transform="translate(${spine} 0) rotate(90)">${svg}</g>`:svg
+}
+
 export function bookCoverSVG(c:BookCover, title:string, author:string, paper:CoverPaper='A4', face:CoverFace='spread') {
   if (!isBookCover(c)) throw new Error('Invalid cover')
   const {trim,height} = coverSize(paper,c.spineMM)
@@ -253,7 +301,7 @@ export function bookCoverSVG(c:BookCover, title:string, author:string, paper:Cov
   const spread = face === 'spread'
   const width = spread ? 1200+s : face === 'spine' ? s : 600
   const group = (panel:Exclude<CoverFace,'spread'>, x:number, draw:()=>string) =>
-    face === panel || spread ? '<g data-panel="'+panel+'" transform="translate('+(spread?x:0)+' 0)">'+draw()+'</g>' : ''
+    face === panel || spread ? '<g data-panel="'+panel+'" transform="translate('+(spread?x:0)+' 0)">'+draw()+extras(c,panel,h,s)+'</g>' : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${h}" role="img">
     <title>${escape(name)}</title>
     ${group('back',0,()=>backPanel(c,h,name,by))}

@@ -113,7 +113,7 @@ async function changeArtwork(page, pattern, expected) {
 }
 
 // The editable canvas must survive sync untouched. The scheduled image adds
-// a Studio badge, so compare both sides of the export boundary separately.
+// a Verso badge, so compare both sides of the export boundary separately.
 async function artwork(page) {
   return page.locator('.pe-board canvas[width="1080"]').first().evaluate(c => c.toDataURL('image/jpeg', 0.9))
 }
@@ -143,7 +143,7 @@ async function checkBadge(page, source, scheduled) {
     return {badge, outside}
   }, [source, scheduled])
   assert.equal(delta.outside, 0, 'The image changed outside the badge corner')
-  assert.ok(delta.badge > 1000, 'Scheduled JPEG must include the Studio badge')
+  assert.ok(delta.badge > 1000, 'Scheduled JPEG must include the Verso badge')
 }
 
 async function preview(page) {

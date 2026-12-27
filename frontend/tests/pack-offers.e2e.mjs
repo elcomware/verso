@@ -227,7 +227,7 @@ try {
   await settings.getByRole('button', { name: 'Compte', exact: true }).click()
   await settings.getByRole('button', { name: 'Gérer le compte' }).click()
   await page.getByLabel('Offre annuelle').waitFor()
-  const french = page.getByRole('dialog', { name: 'Offre Studio', exact: true })
+  const french = page.getByRole('dialog', { name: 'Offre Verso', exact: true })
   await french.getByText('Appareils connectés · 2 / 3').waitFor()
   await french.getByRole('button', { name: 'Déconnecter les autres appareils' }).click()
   await french.getByRole('button', { name: 'Annuler' }).click()

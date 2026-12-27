@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Plus, Trash2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2 } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
+import { CoverSurface } from './CoverSurface'
+import { AddCoverElement, CoverLayers } from './CoverLayers'
+import { maxCoverElements, type CoverElement } from './bookCover'
 import './bookCover.css'
 
 type Props = {
@@ -10,6 +13,7 @@ type Props = {
   title: string
   author: string
   fr: boolean
+  openTools:()=>void
   inspector?: HTMLDivElement | null
   paper?: CoverPaper
 }
@@ -23,12 +27,18 @@ function picture(c:BookCover, title:string, author:string, paper:CoverPaper, fac
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bookCoverSVG(c, title, author, paper, face))
 }
 
-export function BookCoverEditor({inspector,value, onChange, title, author, fr, paper='A4'}: Props) {
+export function BookCoverEditor({openTools,inspector,value, onChange, title, author, fr, paper='A4'}: Props) {
   const [panel, setPanel] = useState<typeof panels[number]>('design')
+  const [selected,select]=useState(-1)
+  const [past,undo]=useState<(BookCover|undefined)[]>([])
+  const [future,redo]=useState<(BookCover|undefined)[]>([])
   const [focus, setFocus] = useState(false)
   const [removing, setRemoving] = useState(false)
   const t = (en:string, french:string) => fr ? french : en
   const c = value ?? makeBookCover()
+  const all=c.elements||[]
+  const active=all[selected]
+  const target=panel==='design'?'front':panel
   const size = coverSize(paper,c.spineMM)
   const labels = {
     folio:'Folio', atlas:'Atlas', orbit:t('Orbit','Orbite'), bloom:t('Bloom','Flore'),
@@ -38,25 +48,72 @@ export function BookCoverEditor({inspector,value, onChange, title, author, fr, p
     picture(makeBookCover(key), key[0].toUpperCase()+key.slice(1), '', paper, 'front')), [paper])
   const face = focus && (panel==='front'||panel==='back') ? panel : 'spread'
   const preview = picture(c,title,author,paper,face)
-  const patch = (changes:Partial<BookCover>) => {
+  const save = (next:BookCover|undefined) => {
     setRemoving(false)
-    onChange({...c,...changes})
+    undo(list=>[...list.slice(-23),value])
+    redo([])
+    onChange(next)
+  }
+  const history=(reverse=false)=>{
+    const from=reverse?future:past
+    if(!from.length)return
+    if(reverse){redo(from.slice(0,-1));undo([...past,value])}
+    else{undo(from.slice(0,-1));redo([...future,value])}
+    setRemoving(false);select(-1);setFocus(false)
+    onChange(from.at(-1))
+  }
+  const patch = (changes:Partial<BookCover>) => save({...c,...changes})
+  const side=(key:typeof panels[number])=>{
+    select(-1)
+    setPanel(key)
+    if(key==='design'||key==='spine')setFocus(false)
+  }
+  const choose=(index:number)=>{
+    select(index)
+    const item=all[index]
+    if(item)setPanel(item.panel)
+  }
+  const change=(i:number,values:Partial<CoverElement>)=>{
+    if(!all[i])return
+    if(values.panel){setPanel(values.panel);setFocus(false)}
+    patch({elements:all.map((item,index)=>index===i?{...item,...values}:item)})
+  }
+  const add=(el:CoverElement)=>{
+    if(all.length>=maxCoverElements)return
+    select(all.length)
+    setPanel(el.panel)
+    patch({elements:[...all,el]})
+    if(matchMedia('(min-width:1101px)').matches){
+      openTools()
+      requestAnimationFrame(()=>inspector?.querySelector<HTMLTextAreaElement>('.bc-layers textarea')?.select())
+    }
+  }
+  const remove=(i:number)=>{
+    select(-1)
+    patch({elements:all.filter((_,n)=>n!==i)})
+  }
+  const move=(i:number,to:number)=>{
+    const next=[...all]
+    const [item]=next.splice(i,1)
+    next.splice(to,0,item)
+    patch({elements:next})
+    select(to)
   }
   const apply = (id:BookCover['template']) => {
     const style = makeBookCover(id)
     patch({...style, title:c.title, byline:c.byline, subtitle:c.subtitle, blurb:c.blurb,
       spineTitle:c.spineTitle, publisher:c.publisher, spineMM:c.spineMM})
   }
-  const field = (key:TextKey, label:string, fallback='') => {
-    const update = (text:string) => {
+  const update = (key:TextKey,text:string) => {
       const clean = text.replace(/\p{Cc}/gu,ch => ch === '\n' && key === 'blurb' ? ch : '')
       patch({[key]:Array.from(clean).slice(0,key==='blurb'?800:160).join('')})
     }
+  const field = (key:TextKey, label:string, fallback='') => {
     return <label className="bc-field">
       <span>{label}</span>
       {key === 'blurb'
-        ? <textarea rows={5} value={c.blurb} onChange={e=>update(e.target.value)}/>
-        : <input type="text" value={c[key]} placeholder={fallback} onChange={e=>update(e.target.value)}/>}
+        ? <textarea rows={5} value={c.blurb} onChange={e=>update(key,e.target.value)}/>
+        : <input type="text" value={c[key]} placeholder={fallback} onChange={e=>update(key,e.target.value)}/>}
     </label>
   }
   const colour = (key:ColourKey,label:string) => <label className="bc-colour">
@@ -73,7 +130,13 @@ export function BookCoverEditor({inspector,value, onChange, title, author, fr, p
   return <section className="book-cover" aria-label={t('Cover design','Création de la couverture')}>
     <div className="bc-heading">
       <strong>{t('Book cover','Couverture du livre')}</strong>
-      {!value ? <button type="button" className="bc-primary" onClick={()=>onChange(c)}>
+      <small className="bc-intro">{t('Click the text to edit it. Choose a panel to add elements.',
+        'Cliquez sur le texte pour le modifier. Choisissez une face pour ajouter des éléments.')}</small>
+      <div className="bc-history">
+        <button type="button" aria-label={t('Undo cover edit','Annuler la modification')} title={t('Undo cover edit','Annuler la modification')} disabled={!past.length} onClick={()=>history()}><Undo2 size={16}/></button>
+        <button type="button" aria-label={t('Redo cover edit','Rétablir la modification')} title={t('Redo cover edit','Rétablir la modification')} disabled={!future.length} onClick={()=>history(true)}><Redo2 size={16}/></button>
+      </div>
+      {!value ? <button type="button" className="bc-primary" onClick={()=>save(c)}>
         <Plus size={15}/>{t('Add cover','Ajouter la couverture')}
       </button> : !removing ?
         <button type="button" onClick={()=>setRemoving(true)}>
@@ -84,7 +147,7 @@ export function BookCoverEditor({inspector,value, onChange, title, author, fr, p
             setRemoving(false)
             setFocus(false)
             setPanel('design')
-            onChange(undefined)
+            select(-1);save(undefined)
           }}>{t('Confirm removal','Confirmer le retrait')}</button>
         </div>}
     </div>
@@ -96,31 +159,44 @@ export function BookCoverEditor({inspector,value, onChange, title, author, fr, p
     </div>
     <div className="bc-work">
       <div className="bc-proof">
-        <div className="bc-artboard" data-face={face}>
-          <img src={preview} alt={face==='spread' ?
-            t('Back cover, spine and front cover','Quatrième de couverture, dos et première de couverture') :
-            labels[face]}/>
+        <div className="bc-strip">
+          <div className="bc-where" role="group" aria-label={t('Active panel','Face active')}>
+            <small>{t('Add to','Ajouter sur')}</small>
+            {(['back','spine','front'] as const).map(part=>
+              <button type="button" key={part} aria-pressed={target===part}
+                aria-label={(fr?'Ajouter sur · ':'Add to ')+labels[part]}
+                onClick={()=>side(part)}>{labels[part]}</button>)}
+          </div>
+          <AddCoverElement cover={c} face={target} fr={fr} add={add}/>
+          <button type="button" className="bc-edit" aria-label={t('Edit cover style','Modifier le style')} onClick={()=>{side('design');openTools()}}>
+            <Palette size={15}/>{t('Style','Style')}</button>
+          {active&&<button type="button" className="bc-edit" onClick={openTools}>
+            <Settings2 size={15}/>{t('Edit element','Modifier l’élément')}</button>}
         </div>
+        <CoverSurface c={c} paper={paper} face={face} preview={preview} title={title} author={author} fr={fr}
+          alt={face==='spread'?t('Back cover, spine and front cover','Quatrième de couverture, dos et première de couverture'):labels[face]}
+          onPanel={side} onEdit={update} selected={selected} onChange={change} onRemove={remove}
+          onSelect={choose} onStyle={()=>{side('design');openTools()}}/>
         <div className="bc-caption">
           <span>{paper} · {face==='spread'?size.width:size.trim} × {size.height} mm</span>
-          {(panel==='front'||panel==='back')&&<button type="button" onClick={()=>setFocus(!focus)}>
-            {focus?<ZoomOut size={15}/>:<ZoomIn size={15}/>}
-            {focus?t('Full spread','Vue complète'):t('Enlarge','Agrandir')}
-          </button>}
+          <small className="bc-guide">{t('Drag elements to move them. Double-click added text to edit.',
+            'Déplacez les éléments en les faisant glisser. Double-cliquez sur un texte ajouté pour le modifier.')}</small>
+          <button type="button" onClick={()=>{if(panel==='design'||panel==='spine')side('front');setFocus(!focus)}}>
+            {face!=='spread'?<ZoomOut size={15}/>:<ZoomIn size={15}/>}
+            {face!=='spread'?t('Full spread','Vue complète'):t('Enlarge','Agrandir')}
+          </button>
         </div>
-        <small>{value ?
-          t('Print cover.html from the offline book at actual size. The spine width should match your binding.',
-            'Imprimez cover.html du livre hors ligne à taille réelle. Adaptez la largeur du dos à la reliure.') :
-          t('Preview only. Add the cover or choose a style to include it in your book.',
-            'Aperçu seul. Ajoutez la couverture ou sélectionnez un modèle pour l’inclure dans votre livre.')}</small>
+        {!value&&<small>{t('Choose a style or add an element to include this cover in your book.',
+          'Choisissez un modèle ou ajoutez un élément pour inclure cette couverture.')}</small>}
       </div>
       {inspector&&createPortal(<div className="book-cover wr-cover-panel">
       <div className="bc-controls">
         <div className="bc-switch" role="group" aria-label={t('Cover tools','Outils de couverture')}>
           {panels.map(key=><button key={key} type="button" aria-pressed={panel===key}
-            onClick={()=>{setPanel(key);setFocus(false)}}>{labels[key]}</button>)}
+            onClick={()=>{side(key);setFocus(false)}}>{labels[key]}</button>)}
         </div>
-        {panel==='design'&&<>
+        {all.length>0&&<CoverLayers all={all} i={selected} fr={fr} select={choose} update={change} move={move} remove={remove}/>}
+        {!active&&panel==='design'&&<>
           {options('graphic',t('Illustration','Illustration'),{
             arch:t('Arch','Arche'), mountains:t('Mountains','Montagnes'), orbits:t('Orbits','Orbites'),
             botanical:t('Botanical','Fleur'),none:t('None','Aucune')})}
@@ -136,7 +212,7 @@ export function BookCoverEditor({inspector,value, onChange, title, author, fr, p
           </label>
           {colour('accent',t('Accent','Accent'))}
         </>}
-        {panel==='front'&&<>
+        {!active&&panel==='front'&&<>
           {field('title',t('Cover title','Titre de couverture'),title)}
           {field('subtitle',t('Subtitle','Sous-titre'))}
           {field('byline',t('Byline','Signature'),author)}
@@ -144,15 +220,16 @@ export function BookCoverEditor({inspector,value, onChange, title, author, fr, p
             'Laissez le titre et la signature vides pour reprendre le titre et l’auteur du livre.')}</small>
           <div className="bc-row">{colour('front',colourLabels[0])}{colour('ink',colourLabels[1])}</div>
         </>}
-        {panel==='spine'&&<>
+        {!active&&panel==='spine'&&<>
           {field('spineTitle',t('Spine title','Titre au dos'),c.title.trim()||title)}
           <label className="bc-field"><span>{t('Spine width','Largeur du dos')} · {c.spineMM} mm</span>
             <input type="range" min={4} max={60} step={1} value={c.spineMM}
               onChange={e=>patch({spineMM:e.target.valueAsNumber})}/>
           </label>
+          <small>{t('Match the spine width to the binding.','Adaptez la largeur du dos à la reliure.')}</small>
           <div className="bc-row">{colour('spine',colourLabels[0])}{colour('spineInk',colourLabels[1])}</div>
         </>}
-        {panel==='back'&&<>
+        {!active&&panel==='back'&&<>
           {field('blurb',t('Back cover text','Texte de quatrième de couverture'))}
           {field('publisher',t('Publisher','Maison d’édition'),c.byline.trim()||author)}
           <div className="bc-row">{colour('back',colourLabels[0])}{colour('backInk',colourLabels[1])}</div>

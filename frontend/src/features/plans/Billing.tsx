@@ -80,8 +80,8 @@ const messagesFR = new Map([
   ],
   ['Plan information is unavailable. Try again.', 'Offre indisponible. Réessayez.'],
   [
-    'Could not reach Studio. Check your connection and try again.',
-    'Studio est inaccessible. Vérifiez votre connexion et réessayez.',
+    'Could not reach Verso. Check your connection and try again.',
+    'Verso est inaccessible. Vérifiez votre connexion et réessayez.',
   ],
   [
     'Could not sync. Check your account and connection.',
@@ -210,7 +210,7 @@ export function useAccess() {
         annual: undefined,
         redeem: undefined,
         preview: false,
-        error: 'Could not reach Studio. Check your connection and try again.',
+        error: 'Could not reach Verso. Check your connection and try again.',
       }))
       return false
     } finally {
@@ -297,7 +297,7 @@ export function useAccess() {
 type Access = ReturnType<typeof useAccess>
 export function PlanButton({ access, open }: { access: Access; open: () => void }) {
   const { fr } = usePolicy()
-  const title = access.status.googleOnly ? (fr ? 'Compte' : 'Account') : (fr ? 'Offre Studio' : 'Studio plan')
+  const title = access.status.googleOnly ? (fr ? 'Compte' : 'Account') : (fr ? 'Offre Verso' : 'Verso plan')
   const label =
     access.status.accountEnabled && !access.status.signedIn
       ? fr
@@ -407,7 +407,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       ref={dialog}
       className="dialog billing"
       lang={fr ? 'fr' : 'en'}
-      aria-label={!plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offre Studio' : 'Studio plan'}
+      aria-label={!plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offre Verso' : 'Verso plan'}
       onCancel={(e) => {
         e.preventDefault()
         if (!pending && !busy) close()
@@ -420,8 +420,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               ? 'Compte et offre'
               : 'Account and plan'
             : fr
-              ? 'Offre Studio'
-              : 'Studio plan'}
+              ? 'Offre Verso'
+              : 'Verso plan'}
         </h2>
         <select
           className="account-language"
@@ -528,7 +528,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       )}
       {message && <small role="status">{display(message)}</small>}
       {features.teams && s.accountEnabled && (
-        <section className="studio-account" aria-label={fr ? 'Compte Studio' : 'Studio account'}>
+        <section className="studio-account" aria-label={fr ? 'Compte Verso' : 'Verso account'}>
           {s.signedIn ? (
             <>
               <div className="account-identity">
@@ -785,8 +785,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                 {s.sandbox ? (fr ? 'Utilisez une clé de test. ' : 'Only use a test licence. ') : ''}
                 {s.accountEnabled
                   ? fr
-                    ? 'Utilisez la clé associée à votre adresse de facturation. Studio la vérifie pour tous vos appareils.'
-                    : 'Use the key purchased with your account email. Studio verifies it with Freemius for all your devices.'
+                    ? 'Utilisez la clé associée à votre adresse de facturation. Verso la vérifie pour tous vos appareils.'
+                    : 'Use the key purchased with your account email. Verso verifies it with Freemius for all your devices.'
                   : fr
                     ? 'L’activation transmet votre clé et l’identifiant de cette installation à Freemius. Conservez la clé après le redémarrage.'
                     : 'Activation sends your key and installation ID to Freemius. You may need the key again after a restart.'}

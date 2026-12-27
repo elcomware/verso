@@ -6,7 +6,7 @@ export async function cleanDesign(page, url) {
   const button = name => page.getByRole('button', { name, exact: true })
   await page.locator('.ws-settings').getByRole('button',{name:'Preferences', exact:true}).click()
   await button('Edit watermarks').click()
-  const checkbox = page.getByLabel('Show Sivora')
+  const checkbox = page.getByLabel('Show Verso')
   if (await checkbox.count()) await checkbox.uncheck()
   await button('Save watermarks').click()
 }

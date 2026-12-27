@@ -63,16 +63,16 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `public/fonts/liberation-OFL.txt` | Notice | `f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9` |
 | `public/fonts/montserrat-OFL.txt` | Notice | `8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e` |
 | `public/fonts/studio-variable-OFL.txt` | Notice | `5fe92ca8b92ede0724df0cc1cda0ca65dbd1b879e6cc20354b8a75c759b5ba3f` |
-| `public/icon.png` | Studio interface | `ba50d1695af5cd7cc0efb71110475f60517d1ee860fef24b0e90ce6a8eafdc1c` |
-| `public/provider-notices.txt` | Notice | `c0ea273c7c98aa0922b537b83f35b05a3bc26a553c6c0a92393ee6c8e73edb59` |
-| `public/studio.svg` | Studio interface | `02ffcbd383322b715a3cae86421bf350a3c9366cf29d153e4a0586b3bbba2f3c` |
-| `public/studio/arch.jpg` | Studio sample | `eb03ae5e24fd9a01c9203d8da1aff3ea53a40fc97190479de02e9938128603a3` |
-| `public/studio/audio.jpg` | Studio sample | `f72cae395ff6694083b7b81d7437f1466610ca1c709eeba29759349c705a01d2` |
-| `public/studio/hero.jpg` | Studio sample | `7ad3a324df90a40bb6532ffac0404fda1a1831d42f0a997a0f9695dcc70bb405` |
-| `public/studio/jazz.jpg` | Studio sample | `8b084bfeedb3279d83b46095e33cbeec9ff21835f9a0baba38f564c5bd2f46b6` |
-| `public/studio/petal.jpg` | Studio sample | `01d180842d70212b36933e9504901a7cd256608a944fafb99367b18662a43b48` |
-| `public/studio/run.jpg` | Studio sample | `beb7e0f15441716a7c1f78062bd349171a5c773f5969a586b8fc6d315b2629ea` |
-| `public/studio/veil.jpg` | Studio sample | `0a791038cd8b3baaf9de576188cba990ef389dc703db4e95c74b084ee677b449` |
+| `public/icon.png` | Verso interface | `68516861127794a18e51a15564e93e82bb3679422c3e95f59266d712cd33abc5` |
+| `public/provider-notices.txt` | Notice | `1dc7b0c51a6396bdfa0c74811d7009577f43fae737926c714aae381be6a1cea7` |
+| `public/studio.svg` | Verso interface | `8a6c5992571d263d9b029ccd686f4b62cd43456b7c7804559d3bd761a912fc93` |
+| `public/studio/arch.jpg` | Verso sample | `eb03ae5e24fd9a01c9203d8da1aff3ea53a40fc97190479de02e9938128603a3` |
+| `public/studio/audio.jpg` | Verso sample | `f72cae395ff6694083b7b81d7437f1466610ca1c709eeba29759349c705a01d2` |
+| `public/studio/hero.jpg` | Verso sample | `7ad3a324df90a40bb6532ffac0404fda1a1831d42f0a997a0f9695dcc70bb405` |
+| `public/studio/jazz.jpg` | Verso sample | `8b084bfeedb3279d83b46095e33cbeec9ff21835f9a0baba38f564c5bd2f46b6` |
+| `public/studio/petal.jpg` | Verso sample | `01d180842d70212b36933e9504901a7cd256608a944fafb99367b18662a43b48` |
+| `public/studio/run.jpg` | Verso sample | `beb7e0f15441716a7c1f78062bd349171a5c773f5969a586b8fc6d315b2629ea` |
+| `public/studio/veil.jpg` | Verso sample | `0a791038cd8b3baaf9de576188cba990ef389dc703db4e95c74b084ee677b449` |
 | `node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `64e0cfdfd2d6a58119d28f5ca308da6bef3bc42efad1f11d22db6b54a69eda2c` |
 | `node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `cd094dbd6cee4699482f29076813a29f1c804b9d71b3847ded2fa8529291afc0` |
 | `node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46` |

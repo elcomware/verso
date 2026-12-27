@@ -46,7 +46,7 @@ function transaction<T>(
     const req = indexedDB.open('social-studio-soundtracks', 1)
     req.onupgradeneeded = () => req.result.createObjectStore('audio')
     req.onerror = () => reject(Error('Unable to open local audio storage.'))
-    req.onblocked = () => reject(Error('Close other Studio windows and retry.'))
+    req.onblocked = () => reject(Error('Close other Verso windows and retry.'))
     req.onsuccess = () => {
       const db = req.result
       let result: T

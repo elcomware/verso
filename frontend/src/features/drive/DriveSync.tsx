@@ -170,7 +170,7 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
           </div>
           {link && <label><input type="checkbox" disabled={busy} checked={!!link.auto}
             onChange={(e) => { try { watch(selected, e.target.checked) } catch { fail(true) } }} />
-            {t('Check this draft for Drive updates while Studio is open', 'Vérifier les mises à jour de ce projet quand Studio est ouvert')}
+            {t('Check this draft for Drive updates while Verso is open', 'Vérifier les mises à jour de ce projet quand Verso est ouvert')}
           </label>}
         </>}
       </>}

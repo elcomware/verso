@@ -41,12 +41,12 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
       'Créez une vidéo vierge, importez un fichier ou choisissez un exemple. Coupez le plan et ajoutez des sous-titres depuis Texte. Exportez le film.'),
     t('Browse videos','Voir les vidéos'),()=>go('videos')])
   if(schedule) guides.splice(4,0,[CalendarDays,t('Preview and schedule a release','Préparer une publication'),
-    t('In Publish, choose a destination and write the accompanying caption. Check the post preview before queuing it. Review releases on Home. For a local reminder, keep Sivora open and publish the file yourself.',
+    t('In Publish, choose a destination and write the accompanying caption. Check the post preview before queuing it. Review releases on Home. For a local reminder, keep Verso open and publish the file yourself.',
       'Dans Publier, choisissez la destination et rédigez la légende. Vérifiez l’aperçu avant la programmation. Consultez le calendrier depuis l’accueil. Un rappel local nécessite une publication manuelle.'),
     t('View releases','Afficher le calendrier'),()=>go('home')])
   const norm=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase()
   const results=guides.filter(([,title,text,action])=>norm(title+' '+text+' '+action).includes(norm(query.trim())))
-  const keys=[[t('Search Sivora','Rechercher dans Sivora'),'Ctrl K'],[t('Find an editor tool','Trouver un outil'),'Ctrl /'],
+  const keys=[[t('Search Verso','Rechercher dans Verso'),'Ctrl K'],[t('Find an editor tool','Trouver un outil'),'Ctrl /'],
     [t('Save project','Enregistrer'),'Ctrl S'],[t('Undo','Annuler'),'Ctrl Z'],[t('Redo','Rétablir'),'Ctrl Shift Z']]
   return <div className="sv-help">
     <header><h1>{t('Help & support','Aide et assistance')}</h1>

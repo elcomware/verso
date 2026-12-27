@@ -324,7 +324,7 @@ function PackDialog({
               <p>
                 {locale === 'fr'
                   ? 'Couverture, infographie et invitation. Modifiez chaque élément dans le studio.'
-                  : 'Cover, infographic and invitation. Edit the words, shapes and backgrounds in Studio.'}
+                  : 'Cover, infographic and invitation. Edit the words, shapes and backgrounds in Verso.'}
               </p>
               <div>
                 <select
@@ -395,7 +395,7 @@ function PackDialog({
                 <strong>
                   {locale === 'fr'
                     ? 'Création originale · Disponible hors ligne'
-                    : 'Studio original · Available offline'}
+                    : 'Verso original · Available offline'}
                 </strong>
                 {locale === 'fr'
                   ? 'Exemple à personnaliser. Vérifiez les chiffres et les horaires. La diffusion commerciale reste à valider.'
@@ -489,7 +489,7 @@ function PackDialog({
                     ? 'Separate annual licence. '
                     : rights.annual?.[rule]
                       ? 'Available separately each year. '
-                      : 'Built into Studio. '}
+                      : 'Built into Verso. '}
                   {item.sector === 'Technology'
                     ? 'Original dashboard illustrations use sample data.'
                     : 'Replace sample photos before publishing.'}

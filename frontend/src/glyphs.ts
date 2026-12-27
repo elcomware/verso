@@ -5,7 +5,7 @@ import type { Item } from './scene'
 export { fontNames }
 
 // Canvas may silently substitute another font. Check the actual files that
-// ship with Studio. Avoid assuming glyph coverage for a user's private font.
+// ship with Verso. Avoid assuming glyph coverage for a user's private font.
 function missing(item: Item, fallback?: BuiltIn) {
   for (const row of item.rows) {
     for (const part of row.parts) {

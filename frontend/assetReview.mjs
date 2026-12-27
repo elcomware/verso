@@ -37,7 +37,7 @@ const publicFiles = readdirSync(publicDir, { recursive: true, withFileTypes: tru
   .map(entry => relative(publicDir, join(entry.parentPath, entry.name)).split(sep).join('/'))
   .sort()
 for (const file of publicFiles) {
-  let purpose = 'Studio interface'
+  let purpose = 'Verso interface'
   if (file.startsWith('fonts/') && !file.endsWith('.txt')) {
     const family = fonts[basename(file, '.ttf').split('_')[0]]
     assert.ok(family, 'Map a notice to ' + file)
@@ -45,7 +45,7 @@ for (const file of publicFiles) {
     assert.match(read('public/' + notice).toString(), /SIL OPEN FONT LICENSE/i)
     purpose = '[' + basename(notice) + '](../frontend/public/' + notice + ')'
   } else if (file.endsWith('.txt')) purpose = 'Notice'
-  else if (file.startsWith('studio/')) purpose = 'Studio sample'
+  else if (file.startsWith('studio/')) purpose = 'Verso sample'
   record('public/' + file, purpose)
 }
 // The locked WOFF2 subsets are emitted by Vite with a content hash. Verify

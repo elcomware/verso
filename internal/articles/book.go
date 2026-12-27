@@ -17,26 +17,47 @@ type bookLayout struct {
 	Cover    *bookCover `json:"cover,omitempty"`
 }
 
+type coverElement struct {
+	Panel string `json:"panel"`
+	Kind  string `json:"kind"`
+	X     int    `json:"x"`
+	Y     int    `json:"y"`
+	W     int    `json:"w"`
+	H     int    `json:"h"`
+	Ink   string `json:"ink"`
+	Size  int    `json:"size"`
+	Text  string `json:"text"`
+	Src   string `json:"src,omitempty"`
+}
+
+func (l coverElement) valid() bool {
+	return option(l.Panel, "front", "back", "spine") && option(l.Kind, "text", "photo", "rule", "box", "ellipse") &&
+		l.X >= 0 && l.X < 100 && l.Y >= 0 && l.Y < 100 && l.W >= 1 && l.W <= 100-l.X && l.H >= 1 && l.H <= 100-l.Y &&
+		l.Size >= 8 && l.Size <= 120 && paperColor.MatchString(l.Ink) && short(l.Text, 320, true) && !strings.ContainsAny(l.Text, "\r\t") &&
+		((l.Kind == "photo" && validPhoto(l.Src)) || (l.Kind != "photo" && l.Src == ""))
+}
+
 type bookCover struct {
-	Template   string `json:"template"`
-	Font       string `json:"font"`
-	Align      string `json:"align"`
-	Graphic    string `json:"graphic"`
-	Front      string `json:"front"`
-	Back       string `json:"back"`
-	Spine      string `json:"spine"`
-	Ink        string `json:"ink"`
-	BackInk    string `json:"backInk"`
-	SpineInk   string `json:"spineInk"`
-	Accent     string `json:"accent"`
-	Title      string `json:"title"`
-	Subtitle   string `json:"subtitle"`
-	Byline     string `json:"byline"`
-	SpineTitle string `json:"spineTitle"`
-	Publisher  string `json:"publisher"`
-	Blurb      string `json:"blurb"`
-	SpineMM    int    `json:"spineMM"`
-	Scale      int    `json:"scale"`
+	Elements   []coverElement `json:"elements,omitempty"`
+	Template   string         `json:"template"`
+	Font       string         `json:"font"`
+	Align      string         `json:"align"`
+	Graphic    string         `json:"graphic"`
+	Front      string         `json:"front"`
+	Back       string         `json:"back"`
+	Spine      string         `json:"spine"`
+	Ink        string         `json:"ink"`
+	BackInk    string         `json:"backInk"`
+	SpineInk   string         `json:"spineInk"`
+	Accent     string         `json:"accent"`
+	Title      string         `json:"title"`
+	Subtitle   string         `json:"subtitle"`
+	Byline     string         `json:"byline"`
+	SpineTitle string         `json:"spineTitle"`
+	Publisher  string         `json:"publisher"`
+	Blurb      string         `json:"blurb"`
+	SpineMM    int            `json:"spineMM"`
+	Scale      int            `json:"scale"`
 }
 
 type printBlock struct {
@@ -57,6 +78,21 @@ func (l *bookLayout) valid() bool {
 		option(l.Style, "classic", "journal", "modern") && option(l.Paper, "", "A4", "A5", "Letter") && (l.Cover == nil || l.Cover.valid())
 }
 func (c *bookCover) valid() bool {
+	if len(c.Elements) > 24 {
+		return false
+	}
+	photos := 0
+	for _, item := range c.Elements {
+		if !item.valid() {
+			return false
+		}
+		if item.Kind == "photo" {
+			photos++
+			if photos > 2 {
+				return false
+			}
+		}
+	}
 	for _, ink := range []string{c.Front, c.Back, c.Spine, c.Ink, c.BackInk, c.SpineInk, c.Accent} {
 		if !paperColor.MatchString(ink) {
 			return false

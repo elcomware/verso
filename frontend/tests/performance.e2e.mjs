@@ -122,7 +122,7 @@ await measure(async (page, browser) => {
   await page.goto(url + '/#settings')
   await activate(button('Preferences'))
   await activate(button('Edit watermarks'))
-  const mark = page.getByLabel('Show Sivora', { exact: true })
+  const mark = page.getByLabel('Show Verso', { exact: true })
   assert.ok(await mark.isEnabled(), 'The benchmark needs an optional watermark in the local preview')
   await mark.uncheck()
   await activate(button('Save watermarks'))

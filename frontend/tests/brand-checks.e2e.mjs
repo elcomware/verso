@@ -37,7 +37,7 @@ try {
     }),
   }
   design.layers = [
-    { id: 'mark', kind: 'brand', name: 'Studio logo', x: 0.1, y: 0.1, w: 200 / 1080 },
+    { id: 'mark', kind: 'brand', name: 'Verso logo', x: 0.1, y: 0.1, w: 200 / 1080 },
     { id: 'line', kind: 'box', name: 'Accent', x: 278 / 1080, y: 0.12, w: 0.03, h: 0.01 },
     {
       id: 'text1',
@@ -92,7 +92,7 @@ try {
   await checks.getByRole('button', { name: /Use solid backing/ }).tap()
   await checks.getByText(/Low contrast/).waitFor({ state: 'detached' })
   await checks.getByText(/120 px · 140 px minimum/).waitFor()
-  await checks.getByRole('button', { name: /Studio logo/ }).tap()
+  await checks.getByRole('button', { name: /Verso logo/ }).tap()
   await dialog.waitFor({ state: 'hidden' })
   await page.locator('.pe-inspect .pe-heading').getByText('Logo', { exact: false }).waitFor()
   await page.setViewportSize(desktop)

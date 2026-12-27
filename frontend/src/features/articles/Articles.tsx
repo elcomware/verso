@@ -249,7 +249,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       if (!(e instanceof TypeError)) throw e
       throw Error(
         t(
-          'Sivora could not confirm the result. Keep this window open and check your connection before retrying.',
+          'Verso could not confirm the result. Keep this window open and check your connection before retrying.',
           'Résultat non confirmé. Gardez cette fenêtre ouverte et vérifiez la connexion avant de réessayer.',
         ),
       )
@@ -506,7 +506,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       say(
         kind === 'approve'
           ? t(
-              'Reminder scheduled. Sivora has sent nothing to the site.',
+              'Reminder scheduled. Verso has sent nothing to the site.',
               'Rappel programmé. Aucun envoi au site.',
             )
           : t('Article updated.', 'Article mis à jour.'),
@@ -531,11 +531,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       } catch {
         throw Error(
           book ? t(
-            'Choose article.json from a Sivora book ZIP, up to 4 MiB.',
-            'Choisissez article.json dans une archive de livre Sivora, 4 Mio maximum.',
+            'Choose article.json from a Verso book ZIP, up to 4 MiB.',
+            'Choisissez article.json dans une archive de livre Verso, 4 Mio maximum.',
           ) : t(
-            'Choose article.json from a Sivora article ZIP, up to 4 MiB.',
-            'Choisissez le fichier article.json d’une archive Sivora, 4 Mio maximum.',
+            'Choose article.json from a Verso article ZIP, up to 4 MiB.',
+            'Choisissez le fichier article.json d’une archive Verso, 4 Mio maximum.',
           ),
         )
       }
@@ -604,7 +604,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         <header className="ar-top">
           <button className="wr-product" aria-label={t('Return to workspace','Retour à l’espace de travail')}
             disabled={busy} onClick={()=>leave('close')}>
-            <img src="/studio.svg" alt="Sivora" width="24" height="24"/>
+            <img src="/studio.svg" alt="Verso" width="24" height="24"/>
           </button>
           {a ? (
             <button
@@ -801,11 +801,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   </button>
                   <span>
                     {book ? t(
-                      'Choose article.json from a Sivora book ZIP to edit a separate copy.',
-                      'Choisissez article.json dans une archive de livre Sivora pour modifier une copie.',
+                      'Choose article.json from a Verso book ZIP to edit a separate copy.',
+                      'Choisissez article.json dans une archive de livre Verso pour modifier une copie.',
                     ) : t(
-                      'Choose article.json from a Sivora ZIP. Imported copies need fresh approval.',
-                      'Choisissez article.json dans une archive Sivora. Nouvelle validation requise.',
+                      'Choose article.json from a Verso ZIP. Imported copies need fresh approval.',
+                      'Choisissez article.json dans une archive Verso. Nouvelle validation requise.',
                     )}
                   </span>
                 </div>
@@ -862,10 +862,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <figcaption>{String(i+1).padStart(2,'0')} · {page.duration}s</figcaption>
                   </figure>)}</div>
                 </section>:
-                coverMode?<BookCoverEditor value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
+                coverMode?<BookCoverEditor openTools={()=>property('.wr-document')} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
                 !writing&&designed?<BookPreview a={a} fr={fr}/>:
-                <ArticleBody commands={body} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
+                <ArticleBody commands={body} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
                   readOnly={!writing}
@@ -1027,8 +1027,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   )}
                   <p>
                     {t(
-                      'Manual publishing only. Sivora will not contact the website.',
-                      'Publication manuelle uniquement. Sivora ne contacte pas le site.',
+                      'Manual publishing only. Verso will not contact the website.',
+                      'Publication manuelle uniquement. Verso ne contacte pas le site.',
                     )}
                   </p>
                 </section>}

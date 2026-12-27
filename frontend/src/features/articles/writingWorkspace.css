@@ -213,3 +213,103 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
   dialog.ss.studio-articles.sv-workspace[open]:has(.ar-list) {width:100vw}
   .studio-articles.ss.sv-workspace .ar-list {margin:6px}
 }
+
+/* The two navigators scroll separately. An explicit page break or part
+   change starts a sheet. Print pagination can still add physical pages. */
+.studio-articles.ss.sv-workspace #wr-tree.wr-outline {padding:0;overflow:hidden}
+.studio-articles.ss #wr-tree .wr-index {
+  height:100%;min-height:0;display:flex;flex-direction:column;color:var(--wr-text);
+  --wr-gutter:11px
+}
+.studio-articles.ss #wr-tree .wr-index>.wr-pages {
+  display:flex;flex-direction:column;flex:none;gap:0;padding:0 0 6px;
+  border-bottom:1px solid var(--wr-edge);min-width:0
+}
+.studio-articles.ss #wr-tree .wr-pages header {
+  display:flex;align-items:center;gap:2px;min-width:0;padding:4px 7px
+}
+.studio-articles.ss #wr-tree .wr-pages header button {
+  padding:0;border:none;min-height:28px;height:28px;min-width:23px;
+  flex:none;border-radius:4px;display:flex;align-items:center;justify-content:center
+}
+.studio-articles.ss #wr-tree .wr-pages header .wr-pages-title {
+  padding:0 4px;flex:1;justify-content:flex-start;gap:6px;font:650 13px Inter,sans-serif
+}
+.studio-articles.ss #wr-tree .wr-pages-title svg {color:var(--sv-accent)}
+.studio-articles.ss #wr-tree .wr-pages-title small {font-weight:450;color:var(--sv-muted)}
+.studio-articles.ss #wr-tree .wr-index .wr-pages .wr-page-list {
+  display:block;max-height:clamp(64px,19dvh,260px);margin:0;overflow:auto;
+  overscroll-behavior:contain;scrollbar-width:thin
+}
+.studio-articles.ss #wr-tree .wr-page-list button {
+  width:100%;height:31px;min-height:31px;gap:9px;justify-content:flex-start;
+  padding:0 10px;border-radius:0;border:0;text-align:left
+}
+.studio-articles.ss #wr-tree .wr-page-list small {
+  display:block;width:24px;text-align:right;font-variant-numeric:tabular-nums;
+  font-size:11.5px;color:var(--sv-muted)
+}
+.studio-articles.ss #wr-tree .wr-page-list span {
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.studio-articles.ss #wr-tree .wr-page-list [aria-pressed=true],
+.studio-articles.ss #wr-tree .wr-node-row:has([aria-pressed=true]) {
+  background:var(--sv-soft);color:var(--sv-accent);font-weight:600;
+  box-shadow:inset 2px 0 var(--sv-accent)
+}
+.studio-articles.ss #wr-tree .wr-index>.wr-structure-head {
+  padding:0 7px 0 var(--wr-gutter);margin:0;flex:none
+}
+.studio-articles.ss #wr-tree .wr-index-search {
+  display:flex;align-items:center;gap:4px;padding:0 8px 8px;flex:none;border-bottom:1px solid var(--wr-edge)
+}
+.studio-articles.ss #wr-tree .wr-index-search .wr-search {flex:1;min-width:0}
+.studio-articles.ss #wr-tree .wr-index-search button {flex:none}
+.studio-articles.ss #wr-tree .wr-index nav {
+  flex:1;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+  padding:5px 0;min-height:0;margin:0
+}
+.studio-articles.ss #wr-tree .wr-index .wr-empty {padding:12px}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-row {
+  display:flex;align-items:center;min-width:0;padding-inline-end:5px
+}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-row:hover {background:var(--sv-hover)}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-row[data-parent=true] {
+  color:var(--sv-accent);background:var(--sv-soft)
+}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-row button {
+  height:30px;min-height:30px;min-width:0;flex:1;padding:0 4px;gap:5px;
+  white-space:nowrap;background:none;font-weight:inherit;overflow:hidden;font-size:12px
+}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-row[data-heading=true]:not([data-part]) .wr-node-link {font-weight:600}
+.studio-articles.ss #wr-tree .wr-index nav button.wr-part-toggle {
+  font-weight:650;font-size:12.5px;height:34px
+}
+.studio-articles.ss #wr-tree .wr-part-toggle small {margin-left:auto;color:var(--sv-muted);font-weight:500}
+.studio-articles.ss #wr-tree .wr-index nav button.wr-fold,
+.studio-articles.ss #wr-tree .wr-indent {
+  display:flex;align-items:center;justify-content:center;flex:none;width:22px;
+  padding:0;min-width:22px;color:var(--sv-muted)
+}
+.studio-articles.ss #wr-tree .wr-index nav button.wr-fold:hover {background:var(--sv-soft);border-radius:4px}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-link small {font-size:10px}
+.studio-articles.ss #wr-tree .wr-index nav .wr-node-link[aria-pressed=true] {font-weight:600}
+.studio-articles.ss #wr-tree .wr-index .wr-shift {
+  position:static;flex:none;border-top:1px solid var(--wr-edge);padding:3px 10px
+}
+.studio-articles.ss #wr-tree .wr-index .wr-shift small {color:var(--sv-muted);font-variant-numeric:tabular-nums}
+@media(max-width:1100px) {
+  .studio-articles.ss.sv-workspace .ar-columns[data-writing=true]>#wr-tree.wr-outline {
+    height:min(49dvh,450px);max-height:49dvh;overflow:auto
+  }
+  .studio-articles.ss #wr-tree .wr-index {min-height:225px}
+  .studio-articles.ss #wr-tree .wr-index .wr-pages .wr-page-list {max-height:clamp(36px,11dvh,125px)}
+  .studio-articles.ss #wr-tree .wr-index nav .wr-node-row button,
+  .studio-articles.ss #wr-tree .wr-page-list button {height:36px;min-height:36px}
+  .studio-articles.ss #wr-tree .wr-index>.wr-structure-head {min-height:33px}
+  .studio-articles.ss #wr-tree .wr-index .wr-shift {padding-block:0}
+}
+@media(max-height:540px) {
+  .studio-articles.ss #wr-tree .wr-index {min-height:258px}
+  .studio-articles.ss #wr-tree .wr-index .wr-pages .wr-page-list {max-height:37px}
+}

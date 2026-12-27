@@ -428,3 +428,38 @@
   .ss.s-shell .sv-help label {width:100%}
   .ss.s-shell .sv-help details p,.ss.s-shell .sv-help details .sb {margin-left:0}
 }
+
+/* Keep shared dialogs recognisable without repeating the product name. */
+:root[data-theme] .ss dialog.verso-dialog[open] {
+  border:1px solid var(--sv-line);border-radius:10px;box-shadow:0 12px 48px #0a22263d;
+  background:var(--sv-panel);color:var(--sv-ink);overscroll-behavior:contain;
+  scrollbar-color:var(--sv-line) transparent;overflow-wrap:anywhere
+}
+.ss dialog.verso-dialog::backdrop {background:#0a23294f}
+.ss dialog.verso-dialog>.sdhead {
+  gap:16px;padding-bottom:12px;border-bottom:1px solid var(--sv-line);
+  margin-bottom:16px;min-width:0
+}
+.ss dialog.verso-dialog>.sdhead h2 {
+  font:700 clamp(18px,1.55vw,23px)/1.2 DM,Inter,sans-serif;letter-spacing:-.032em;
+  color:var(--sv-ink);margin:0;min-width:0;text-wrap:balance
+}
+.ss dialog.verso-dialog>.sdhead button.iconbtn {
+  flex-shrink:0;color:var(--sv-muted);border-radius:5px
+}
+.ss dialog.verso-dialog>.sdhead .iconbtn:hover {color:var(--sv-accent);background:var(--sv-soft)}
+.ss dialog.verso-dialog .sb {border-radius:5px}
+.ss .g-keyhint {color:var(--sv-muted);font:400 12px/1.5 Inter;margin:3px 0 8px}
+.ss .guided .g-line:focus-within {background:var(--sv-field);box-shadow:inset 2px 0 var(--sv-accent)}
+.ss .guided .g-line:focus-within .iconbtn:first-child {color:var(--sv-accent)}
+:root[data-theme] .ss .smenu {
+  border-radius:7px;border:1px solid var(--sv-line);background:var(--sv-panel);
+  color:var(--sv-ink);box-shadow:0 6px 22px #0a222628;padding:5px;max-width:calc(100vw - 16px)
+}
+:root[data-theme] .ss .smenu button {border-radius:4px;font:500 13px/1.35 Inter;white-space:normal;min-height:34px}
+:root[data-theme] .ss .smenu button:hover {background:var(--sv-hover)}
+@media(max-width:680px) {
+  .ss dialog.verso-dialog>.sdhead {padding-bottom:6px;gap:6px;margin-bottom:10px}
+  .ss .g-keyhint {display:none}
+  :root[data-theme] .ss .smenu button {min-height:42px}
+}

@@ -72,8 +72,8 @@ import {
   Minus,
   MoveHorizontal,
   MoveVertical,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronsLeft,
+  ChevronsRight,
   Pencil,
   Play,
   Plus,
@@ -293,7 +293,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
     <>
       <div className="pe-head">
         <button className="pe-product" aria-label="Return to workspace" onClick={x.home}>
-          <img alt="Sivora" src="/studio.svg" />
+          <img alt="Verso" src="/studio.svg" />
         </button>
         <i className="pe-sep" />
         <Tool title="My projects" icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
@@ -1222,7 +1222,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   icon={Search}
                 />
               )}
-              <Tool title="Collapse panel" run={() => setPanel('')} icon={docked ? X : PanelLeftClose} />
+              <Tool title="Collapse panel" run={() => setPanel('')} icon={docked ? X : ChevronsLeft} />
             </div>
             {panel === 'Insert' ? (
               <div className="pe-insert-scroll">
@@ -1318,7 +1318,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         {panel && <Grip side="outline" fr={a.fr}/>}
         <div className="pe-centre">
           <div className="pe-tools">
-            {!panel && <Tool title="Show layers" icon={PanelLeftOpen} run={() => menu('Layers')} />}
+            {!panel && <Tool title="Show layers" icon={ChevronsRight} run={() => menu('Layers')} />}
             <FormatPicker p={p} choose={() => openTool('Resize')} />
             <span />
             <Tool title="Safe area" active={a.guides} run={a.toggleGuides} icon={ScanLine} />
@@ -1354,7 +1354,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </div>}
           <div className="pe-stage" ref={stage}>
             <div className="pe-board" style={{ width, height: width / ratio }}>
-              {rulers&&<BoardRulers w={pw} h={ph} screenWidth={width}/>}
               {gridLines&&<div className="sv-grid" aria-hidden/>}
               <div className="artboard" ref={a.frame}>
                 <canvas ref={cv} />
@@ -1362,6 +1361,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               </div>
             </div>
           </div>
+          {rulers && <BoardRulers w={pw} h={ph} screenWidth={width} />}
           {docked && selectionTools}
           <TypeWarning scene={scene} inspect={inspectText} />
           <div className={'pe-pages ' + (collapsed ? 'mini' : '')}>

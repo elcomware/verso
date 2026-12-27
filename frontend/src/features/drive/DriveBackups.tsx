@@ -91,7 +91,7 @@ async function run(force: boolean) {
       const res = await studioFetch('/api/account/google/status', { cache: 'no-store' })
       online = res.ok && (await res.json()).drive === true
     } catch {
-      /* Retry only while Studio is open. */
+      /* Retry only while Verso is open. */
     }
   for (const item of selected) {
     const id = item.id
@@ -117,7 +117,7 @@ async function run(force: boolean) {
       const label =
         Array.from(project.name.replace(/[\\/\p{Cc}\p{Cf}]/gu, ' ').trim())
           .slice(0, 52)
-          .join('') || 'Studio'
+          .join('') || 'Verso'
       const name = label + ' · r' + project.revision + ' · ' + digest.slice(0, 16) + '.json'
       if (!allowed()) continue
       const listing = await backupFolder(project.updated, name, allowed)
@@ -154,7 +154,7 @@ async function run(force: boolean) {
 }
 
 // Only explicit, installation-specific selections are considered. No
-// background job runs while Studio is closed or a different user is active.
+// background job runs while Verso is closed or a different user is active.
 export function useDriveBackups(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
@@ -259,8 +259,8 @@ export function DriveBackups({
             'L’arrêt de la sauvegarde conserve les copies déjà présentes dans Drive.',
           )}>
           {t(
-            'Studio saves a new version of each changed draft at most once every 15 minutes while online. Choose Back up now to save changes sooner.',
-            'En ligne, Studio sauvegarde chaque projet modifié au plus une fois toutes les 15 minutes. Choisissez « Sauvegarder maintenant » pour enregistrer les changements plus tôt.',
+            'Verso saves a new version of each changed draft at most once every 15 minutes while online. Choose Back up now to save changes sooner.',
+            'En ligne, Verso sauvegarde chaque projet modifié au plus une fois toutes les 15 minutes. Choisissez « Sauvegarder maintenant » pour enregistrer les changements plus tôt.',
           )}
           <br /><br />
           {t(
@@ -273,8 +273,8 @@ export function DriveBackups({
         <>
           <p>
             {t(
-              'While Studio is open, Drive backs up selected drafts, review comments and embedded images. Each version uses storage. Audio and video originals stay here.',
-              'Quand Studio est ouvert, Drive sauvegarde les projets choisis, les commentaires et les images intégrées. Chaque version occupe de l’espace. Les originaux audio et vidéo restent ici.',
+              'While Verso is open, Drive backs up selected drafts, review comments and embedded images. Each version uses storage. Audio and video originals stay here.',
+              'Quand Verso est ouvert, Drive sauvegarde les projets choisis, les commentaires et les images intégrées. Chaque version occupe de l’espace. Les originaux audio et vidéo restent ici.',
             )}
           </p>
           {connected && (

@@ -26,7 +26,7 @@ const lines = guide.split('```text')[1].split('```')[0].trim().split('\n').map(l
 assert.equal(lines.length,4)
 const title=t('Open studio in Lomé','Portes ouvertes à Lomé')
 const caption=t('Open studio in Lomé. Saturday at 09:00. Free entry.','Portes ouvertes à Lomé. Samedi à 9 h. Entrée gratuite.')
-const profiles=[['Sivora','@studio_demo'],[t('Partner','Partenaire'),'@partner_demo']]
+const profiles=[['Verso','@studio_demo'],[t('Partner','Partenaire'),'@partner_demo']]
 const planner=page.locator('dialog.ew-planner')
 const accounts=page.locator('dialog.social-accounts')
 const field=(name,root=page)=>root.getByLabel(name,{exact:true})

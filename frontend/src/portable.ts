@@ -11,7 +11,7 @@ import { readMix, slots, type StoredMix } from './features/video/audioMix'
 const projectLimit = 16 << 20
 const limit = 256 << 20
 const invalid = () =>
-  Error('Incomplete or damaged Studio backup. Open the original or choose another copy.')
+  Error('Incomplete or damaged Verso backup. Open the original or choose another copy.')
 type Entry = { path: string; size: number; sha256: string; type: string }
 type Inventory = {
   version: 1
@@ -44,7 +44,7 @@ function fontList(doc: Project) {
   const missing = [...fonts].filter((s) => !validFace(s))
   if (missing.length)
     throw Error(
-      'Unbundled font. Replace it with a Studio font before transferring: ' +
+      'Unbundled font. Replace it with a Verso font before transferring: ' +
         missing.join(', ').slice(0, 100),
     )
   return [...fonts].sort()
@@ -197,7 +197,7 @@ export async function openBackup(file: Blob) {
       row.size > (kind === 'audio' ? 50 << 20 : 200e6)
     )
       throw invalid()
-    return new File([new Uint8Array(files[path])], kind === 'video' ? 'Studio clip' : 'Studio audio', {
+    return new File([new Uint8Array(files[path])], kind === 'video' ? 'Verso clip' : 'Verso audio', {
       type: row.type,
     })
   }

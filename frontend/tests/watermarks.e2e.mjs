@@ -18,7 +18,7 @@ await page.route('**/api/billing**', route => route.fulfill({
 const button = (name, el = page) => el.getByRole('button',{name,exact:true})
 const click = (name, el) => button(name, el).click()
 const panel = page.locator('dialog.wm-panel')
-const checkbox = panel.getByLabel('Show Sivora')
+const checkbox = panel.getByLabel('Show Verso')
 const brand = panel.getByLabel('Brand name')
 const save = () => click('Save watermarks',panel)
 const shot = async name => {

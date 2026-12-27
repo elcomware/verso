@@ -1,3 +1,6 @@
+import { usePreviewIdentity } from '../../editor/PreviewIdentity'
+import { CaptionField } from '../../editor/CaptionField'
+import type { Piece } from '../planner/socialSchedule'
 import { useRef, useState } from 'react'
 import { Copy, PenLine, RotateCcw, Share2 } from 'lucide-react'
 import { SocialPost } from '../../editor/SocialPost'
@@ -19,7 +22,7 @@ type Preview = {
 
 // Never fetch a remote photograph or visit the CMS to assemble a preview.
 // Show only the featured local image, or the first local one if none is set.
-function PostMedia({ article: a, fr }: Pick<Preview, 'article' | 'fr'>) {
+function PostMedia({ article: a, fr, network }: Pick<Preview, 'article' | 'fr' | 'network'>) {
   const book = a.kind === 'book'
   const title = a.title || (fr ? 'Sans titre' : 'Untitled')
   const layout = a.layout
@@ -34,7 +37,8 @@ function PostMedia({ article: a, fr }: Pick<Preview, 'article' | 'fr'>) {
   const image = a.blocks.find(b=>b.kind==='image' && b.featured)
     ?? a.blocks.find(b=>b.kind==='image' && b.src)
   const local = image?.src && /^data:image\/(png|jpeg|webp);base64,/.test(image.src)
-  return <div className="wr-social-card" data-photo={!!local}>
+  const link=!book && ['linkedin','facebook','x','threads','bluesky','mastodon'].includes(network)
+  return <div className="wr-social-card" data-link={link} data-photo={!!local}>
     {local && <img src={image.src} alt={image.alt || ''} />}
     <div>
       <small>{origin || (book ? fr ? 'Livre' : 'Book' : 'Article')}</small>
@@ -45,6 +49,7 @@ function PostMedia({ article: a, fr }: Pick<Preview, 'article' | 'fr'>) {
 
 export function DocumentPost({ article:a, workspace, fr, network, text, switchTo, focusCaption }: Preview) {
   const t = (en:string, french:string) => fr ? french : en
+  const {profile,selector}=usePreviewIdentity(workspace,network,fr)
   return <div className="wr-social-view">
     <div className="wr-social-bar">
       <label>{t('Preview network','Réseau à prévisualiser')}
@@ -53,10 +58,11 @@ export function DocumentPost({ article:a, workspace, fr, network, text, switchTo
           {channels.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
+      {selector}
       <button type="button" onClick={focusCaption}><PenLine size={15}/>{t('Post text','Texte du post')}</button>
     </div>
-    <SocialPost network={network} fr={fr} author={a.layout?.author.trim() || workspace}
-      title={a.title} text={text} media={<PostMedia article={a} fr={fr}/>} />
+    <SocialPost network={network} fr={fr} author={profile?.name || a.layout?.author.trim() || workspace} handle={profile?.handle} individual={profile?.kind==='profile'}
+      title={a.title} text={text} media={<PostMedia article={a} fr={fr} network={network}/>} />
     <p className="wr-social-note">{t('Local preview only. Copy your text and share manually in the app.',
       'Aperçu local. Copiez le texte et publiez vous-même dans l’application.')}</p>
   </div>
@@ -72,6 +78,7 @@ export function DocumentCaption({network,fr,text,custom,editable,change}:Caption
   const t = (en:string, french:string) => fr ? french : en
   const field=useRef<HTMLTextAreaElement>(null)
   const [message,say]=useState('')
+  const [formats,setFormats]=useState<Partial<Record<Network,Piece[]|undefined>>>({})
   const {count,target,over}=writingCount(text,network)
   async function copy() {
     try {
@@ -85,17 +92,16 @@ export function DocumentCaption({network,fr,text,custom,editable,change}:Caption
   }
   return <section className="wr-social-caption">
     <h3><Share2 size={16}/>{t('Social preview','Aperçu social')}</h3>
-    <label>{t('Post text','Texte du post')}
-      <textarea ref={field} aria-label={t('Post text','Texte du post')} rows={6} maxLength={4000} value={text} readOnly={!editable}
-        placeholder={t('Write a caption…','Rédigez une légende…')}
-        onChange={e=>{say('');change(e.target.value)}} />
-    </label>
+    <CaptionField key={network} field={field} ariaLabel={t('Post text','Texte du post')} rows={6} maxLength={4000}
+      label={t('Post text','Texte du post')} text={text} readOnly={!editable} network={network} fr={fr}
+      placeholder={t('Write a caption…','Rédigez une légende…')} styles={formats[network]}
+      change={draft=>{say('');if(draft.text!==text)change(draft.text);setFormats(last=>({...last,[network]:draft.styles}))}}/>
     <small data-over={over}>{count} {t('characters','caractères')} · {t('Suggested','Conseil')} {target}</small>
     <div>
       <button type="button" className="ar-primary" disabled={!text.trim()} onClick={copy}>
         <Copy size={15}/>{t('Copy text','Copier le texte')}
       </button>
-      {editable && <button type="button" disabled={!custom} onClick={()=>{say('');change()}}>
+      {editable && <button type="button" disabled={!custom} onClick={()=>{say('');setFormats(last=>({...last,[network]:undefined}));change()}}>
         <RotateCcw size={14}/>{t('Use excerpt','Utiliser l’extrait')}
       </button>}
     </div>

@@ -70,7 +70,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       if(!live)return
       list(config.engines)
       warn(config.configurationError?t('Check the local engine configuration.','Vérifiez la configuration des moteurs locaux.'):'')
-    }).catch(()=>{if(live)warn(t('Model service unavailable. Local Studio tools and saved history still work.','Service indisponible. Les outils Studio et l’historique restent accessibles.'))})
+    }).catch(()=>{if(live)warn(t('Model service unavailable. Local Verso tools and saved history still work.','Service indisponible. Les outils Verso et l’historique restent accessibles.'))})
     return ()=>{live=false}
   },[reload])
   useEffect(()=>{review(false);remove('');say('')},[item?.id,mode])
@@ -172,7 +172,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
           <div><strong>{model.provider} · {model.model}</strong><small>{names[model.kind]} · {model.format} · {model.licence}</small></div>
           {(!imageOnly||model.kind==='image')&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
         </div>)}
-        <small>{t('To enable local AI, install ComfyUI or Piper on the private studio host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Studio, then refresh. Models are downloaded separately.','Pour utiliser l’IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Studio, puis actualisez. Les modèles sont installés séparément.')}</small>
+        <small>{t('To enable local AI, install ComfyUI or Piper on the private studio host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Verso, then refresh. Models are downloaded separately.','Pour utiliser l’IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Verso, puis actualisez. Les modèles sont installés séparément.')}</small>
         <button onClick={()=>refresh(reload+1)}>{t('Refresh engines','Actualiser les moteurs')}</button>
       </div>
     </div>

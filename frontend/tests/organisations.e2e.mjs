@@ -23,7 +23,7 @@ let browser
 
 function build(name, ...args) {
   if (process.env.STUDIO_WORKSPACE_BINS)
-    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'social-studio-server' : name)
+    return join(process.env.STUDIO_WORKSPACE_BINS, name === 'studio' ? 'verso-server' : name)
   const bin = join(home, name + (process.platform === 'win32' ? '.exe' : ''))
   execFileSync('go', [...(name === 'accounts' ? ['test', '-c'] : ['build']), '-buildvcs=false', '-o', bin, ...args], { cwd: root, env })
   return bin
@@ -178,7 +178,7 @@ try {
   let dialog = await list(page)
   await page.screenshot({ path: out + '/workspaces.png' })
   await click(dialog, 'Manage XYZ')
-  await page.getByLabel('Studio account email').fill(guest)
+  await page.getByLabel('Verso account email').fill(guest)
   await click(page, 'Invite')
   await page.getByText('Invitation pending', { exact: true }).waitFor()
   await page.screenshot({ path: out + '/members.png' })

@@ -372,10 +372,13 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         else reset()
         return
       }
+      // Leave Enter on disclosure controls and links to their native action.
+      // A text layer can remain selected while focus moves to the outline.
+      if (e.key === 'Enter' && el.closest?.('summary, button, a[href], [role="button"]')) return
       if (l.locked || editing) return
       const step = e.shiftKey ? 10 : 1
       if (cropping) {
-        if (e.key === 'Enter' && el.tagName !== 'BUTTON') stopCrop()
+        if (e.key === 'Enter') stopCrop()
         else if (e.key.startsWith('Arrow') && original.current) {
           const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
           const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
@@ -386,7 +389,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         } else return
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         remove()
-      } else if (e.key === 'Enter' && l.kind === 'text' && el.tagName !== 'BUTTON') select(l.id, true)
+      } else if (e.key === 'Enter' && l.kind === 'text') select(l.id, true)
       else if (e.key.startsWith('Arrow')) {
         const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
         const y = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
@@ -457,7 +460,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                 }
               }}
               onFocus={(e) => {
-                if (e.target === e.currentTarget && !active) pick(obj.id)
+                if (e.target === e.currentTarget && !active) select(obj.id)
               }}
             >
               {active && feathering && <FeatherGuide item={it} scale={scale} />}

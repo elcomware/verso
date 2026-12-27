@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useModalFocus } from './useModalFocus'
+import { type ReactNode } from 'react'
 export { ProviderMark as Network } from './ProviderMark'
 import { X } from 'lucide-react'
 export function Mark({ size = 31 }: { size?: number }) {
@@ -20,12 +21,7 @@ export function Dialog({
   children: ReactNode
   width?: number
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
-    const x = ref.current!
-    x.showModal()
-    return () => x.close()
-  }, [])
+  const ref = useModalFocus()
   return (
     <div className="ss" style={{ position: 'fixed', height: 0 }}>
       <dialog

@@ -1,3 +1,4 @@
+import { useModalFocus } from './useModalFocus'
 import { features } from '../features/release'
 import { pageForSize, sharedPatch } from '../copyVariants'
 import { CopyScope } from './CopyScope'
@@ -14,7 +15,7 @@ import { ProjectNotes, type ReviewClock } from './ProjectNotes'
 import { ProjectSync } from '../features/teams/ProjectSync'
 import { Cloud, CloudOff } from 'lucide-react'
 import { PaintField } from './PaintField'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEventHandler, type ReactNode } from 'react'
 import {
   AlignStartHorizontal,
   AlignCenterHorizontal,
@@ -140,19 +141,19 @@ export function Popup({
   title,
   children,
   close,
+  onKeyDown,
 }: {
   title: string
   children: ReactNode
   close: () => void
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
+  const ref = useModalFocus()
   return (
     <dialog
       ref={ref}
       className="pe-popup"
+      onKeyDown={onKeyDown}
       aria-label={title}
       onCancel={close}
       onClick={(e) => {
@@ -1050,6 +1051,17 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         ]),
       ]
     : ['#202124', '#c84221', '#e2c6a4', '#729db9', '#fff']
+  const navigatePreview: KeyboardEventHandler<HTMLDialogElement> = (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+    const target = event.key === 'ArrowLeft' ? i - 1 : event.key === 'ArrowRight' ? i + 1 :
+      event.key === 'Home' ? 0 : event.key === 'End' ? p.pages.length - 1 : null
+    if (target === null) return
+    event.preventDefault()
+    if (target >= 0 && target < p.pages.length && target !== i) select(target)
+  }
+  const pageLabel = p.locale === 'fr'
+    ? `Page ${i + 1} sur ${p.pages.length}` : `Page ${i + 1} of ${p.pages.length}`
   const grid = (large = false) =>
     p.pages.map((g, n) => (
       <button
@@ -1064,6 +1076,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           if (v !== '') movePage(Number(v), n)
         }}
         title={'Page ' + (n + 1)}
+        aria-label={'Page ' + (n + 1)}
         aria-pressed={i === n}
         onClick={() => {
           select(n)
@@ -1137,6 +1150,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               {panel === 'Layers' && (
                 <Tool
                   title="Search layers"
+                  active={find}
                   run={() => {
                     toggle(!find)
                     query('')
@@ -1176,7 +1190,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                     onChange={(e) => query(e.target.value)}
                   />
                 )}
-                <button className="pe-cover" onClick={() => expand(!open)}>
+                <button className="pe-cover" aria-expanded={open} onClick={() => expand(!open)}>
                   <small>{String(i + 1).padStart(2, '0')}</small>
                   {i ? 'Page ' + (i + 1) : 'Cover'}
                   <span />
@@ -1195,6 +1209,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                           >
                             <button
                               title={'Select ' + name}
+                              aria-pressed={l.id === a.selection}
                               onClick={(e) => {
                                 if (
                                   (e.shiftKey || e.ctrlKey || e.metaKey) &&
@@ -1381,7 +1396,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         </Popup>
       )}
       {modal && (
-        <Popup title={modal} close={close}>
+        <Popup title={modal} close={close} onKeyDown={modal === 'Preview' ? navigatePreview : undefined}>
           {modal.startsWith('Delete page ') && (
             <>
               <p>This removes the page and its layers. You can undo this change.</p>
@@ -1398,11 +1413,17 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           )}
           {modal === 'Preview' && (
             <>
-              <Preview p={pg} format={p.format} lang={p.locale} scale={1} />
+              <Preview p={pg} format={p.format} lang={p.locale} scale={1}
+                description={pg[p.locale].alt?.trim() || scene.items
+                  .filter(({ l }) => l.kind === 'text' && !l.hidden && l.opacity !== 0)
+                  .map(({ raw }) => raw.trim()).filter(Boolean).join(' · ') || pageLabel}
+              />
               <TypeWarning scene={scene} inspect={inspectText} />
               <div className="pe-row">
                 <Tool title="Previous" icon={ChevronLeft} disabled={!i} run={() => select(i - 1)} />
-                {i + 1} / {p.pages.length}
+                <div role="status" aria-live="polite" aria-atomic="true" aria-label={pageLabel} lang={p.locale}>
+                  {i + 1} / {p.pages.length}
+                </div>
                 <Tool
                   title="Next"
                   icon={ChevronRight}
@@ -1454,7 +1475,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
               it on this or another page, and Ctrl+D duplicates it. Ctrl+G opens the folder settings.
               Ctrl+Shift+G ungroups. Use the arrow keys to nudge, or hold Shift to move ten pixels. Drag
               pages to reorder them. Ctrl+B, Ctrl+I and Ctrl+U format selected words. On Mac, use Command
-              instead of Ctrl. Escape cancels an inline edit.
+              instead of Ctrl. Escape cancels an inline edit. Ctrl+Enter saves your text. In Preview, use
+              the left and right arrows to change pages, or Home and End for the first and last page.
             </p>
           )}
           {modal === 'Text settings' && a.inspector}

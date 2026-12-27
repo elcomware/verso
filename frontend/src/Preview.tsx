@@ -7,12 +7,14 @@ export function Preview({
   lang = 'en',
   blank = false,
   scale = 0.26,
+  description,
 }: {
   p: Page
   format?: Format
   lang?: Locale
   blank?: boolean
   scale?: number
+  description?: string
 }) {
   const r = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -42,5 +44,6 @@ export function Preview({
       live = false
     }
   }, [p, lang, format, blank, scale])
-  return <canvas ref={r} />
+  return <canvas ref={r} role={description ? 'img' : undefined}
+    lang={description ? lang : undefined} aria-label={description} />
 }

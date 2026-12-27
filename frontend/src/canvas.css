@@ -47,6 +47,10 @@
   outline: 3px solid #427de7;
   outline-offset: 3px;
 }
+.hit:focus-visible {
+  /* Keep the keyboard target distinct from the current selection. */
+  box-shadow: 0 0 0 3px white, 0 0 0 7px #172b53;
+}
 .grip-frame {
   position: absolute;
   pointer-events: none;

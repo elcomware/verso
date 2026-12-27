@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useModalFocus } from './useModalFocus'
+import { useEffect, type ReactNode } from 'react'
 import type { Tool } from './types'
 import { ArrowLeft, X } from 'lucide-react'
 import './toolDrawer.css'
@@ -28,17 +29,8 @@ export function ToolDrawer({
   page: number
   message: string
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalFocus()
   const title = titles[tool] || tool
-  useEffect(() => {
-    const el = ref.current!
-    const origin = document.activeElement
-    el.showModal()
-    return () => {
-      el.close()
-      if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true })
-    }
-  }, [])
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = 0
   }, [tool])

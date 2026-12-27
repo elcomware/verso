@@ -114,6 +114,13 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
     remember()
     if (value !== raw) write(value)
   }
+  function leave(commitEdit: boolean) {
+    // Return to this layer before unmounting the editable element, so that
+    // the next Tab or Enter continues from the same point on the canvas.
+    el.current?.parentElement?.focus({ preventScroll: true })
+    if (commitEdit) finish()
+    else cancel()
+  }
   function insert(txt: string) {
     const [from, to] = offsets(el.current!) ?? range
     const s = raw.slice(0, from) + txt + raw.slice(to)
@@ -164,11 +171,11 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
         if (e.key === 'Escape') {
           e.preventDefault()
           e.stopPropagation()
-          cancel()
+          leave(false)
         }
         if (e.key === 'Enter') {
           e.preventDefault()
-          if (e.ctrlKey || e.metaKey) finish()
+          if (e.ctrlKey || e.metaKey) leave(true)
           else insert('\n')
         }
         if ((e.ctrlKey || e.metaKey) && ['b', 'i', 'u'].includes(key)) {

@@ -31,6 +31,13 @@ export const Window = {
 }
 export const Call = {ByName:async(name,method,path)=>{
  if(name==='main.Bridge.SetCloseGuard') {window.calls.push('guard-'+method);return}
+ if(new URLSearchParams(location.search).has('standalone')){
+   if(path.startsWith('/api/account/google/')) window.calls.push('unavailable-google-request')
+   if(path==='/api/billing') return {
+     status:200, headers:{'X-Studio-Workspace':'standalone','X-Studio-Local':'personal'},
+     body:JSON.stringify({tier:'free',configured:false,preview:false})
+   }
+ }
  if(method==='PUT') window.calls.push('saved')
  if(window.failQueue && path==='/api/deliveries')return {status:503,headers:{},body:'{}'}
  if(path.startsWith('/api/deliveries') && method!=='GET')window.queueWrites++
@@ -159,6 +166,28 @@ try {
   await confirm.waitFor({state:'hidden'})
   assert.equal(await page.evaluate(() => window.calls.includes('close')), false)
   assert.equal(await page.evaluate(() => window.queueWrites), 0)
+  // Real standalone desktop reports the local workspace in a bridge header.
+  // A display preference alone must never open an account or change the plan.
+  const standalone = 'https://wails.localhost/?host=desktop&standalone'
+  await page.goto(standalone)
+  const click = (name) => page.getByRole('button', { name, exact: true }).click()
+  await click('Créer un profil local')
+  const displayName = page.getByLabel('Nom affiché')
+  await displayName.fill('   ')
+  assert.ok(await page.getByRole('button', { name: 'Enregistrer et continuer' }).isDisabled())
+  await displayName.fill('Élodie')
+  await click('Enregistrer et continuer')
+  await page.locator('.sh-home').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('social-studio.device.profile')), '"Élodie"')
+  assert.equal(await page.locator('#active-plan').innerText(), 'Free')
+  assert.ok(!(await page.evaluate(() => window.calls.includes('unavailable-google-request'))))
+  await page.evaluate(() => localStorage.setItem('social-studio.account-language', 'en'))
+  await page.goto(standalone + '&reopened')
+  await click('Continue with local profile · Élodie')
+  await page.locator('.sh-home').waitFor()
+  assert.equal(await page.locator('#active-plan').innerText(), 'Free')
+  assert.ok(!(await page.evaluate(() => window.calls.includes('unavailable-google-request'))))
+  console.log('Standalone desktop profile creation in French and reopening in English passed without Google.')
   assert.deepEqual(errors, [])
   console.log(
     'Direct Home, native history, custom title bar, save-before-close, native close request, queue warning and mobile exclusion passed with a mock host.',

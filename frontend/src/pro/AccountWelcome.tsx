@@ -19,7 +19,7 @@ export function AccountWelcome({
   const { language, status } = access
   const [signingIn, setSigningIn] = useState(false)
   const [error, warn] = useState('')
-  const local = status.localWorkspaces && status.localGoogle && !status.localProfile &&
+  const local = status.localWorkspaces && !status.localProfile && !status.signedIn &&
     localNamespace() === 'social-studio.device'
   const [naming, setNaming] = useState(false)
   const profileKey = localNamespace() + '.profile'
@@ -36,7 +36,8 @@ export function AccountWelcome({
   const fr = language === 'fr' || (language === 'auto' && navigator.language.startsWith('fr'))
   const t = accountText(fr)
   const temporary = !status.localGoogle && status.googleOnly
-  const description = !features.google
+  const google = features.google && (status.accountEnabled || status.localGoogle)
+  const description = !google
     ? t('guestWelcome')
     : status.localGoogle
       ? t('localWelcome')
@@ -57,10 +58,10 @@ export function AccountWelcome({
           {!signingIn && !naming && (
             <p>
               {description}
-              {features.drive && features.google && ' ' + t(temporary ? 'driveOptional' : 'driveLater')}
+              {features.drive && google && ' ' + t(temporary ? 'driveOptional' : 'driveLater')}
             </p>
           )}
-          {features.google && !naming && (
+          {google && !naming && (
             <GoogleAccount status={status} welcome onFlow={setSigningIn} fr={fr} save={noDraft} />
           )}
           {local && !signingIn && (naming ? (

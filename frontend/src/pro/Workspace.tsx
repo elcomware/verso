@@ -194,14 +194,26 @@ export function Workspace(x: WorkProps) {
     [username, U] = useStored(identity + '.profile', ''),
     [team, W] = useStored(workspace + '.team', '')
   const [avatar, A] = useStored(identity + '.avatar', '')
-  const [prefs, P] = useStored<Preferences>(workspace + '.preferences', {
+  const defaults: Preferences = {
     layout: 'grid',
     sort: 'Last edited',
     zone: org?.zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     language: org?.locale === 'fr' ? 'fr-FR' : 'en-GB',
     samples: true,
     confirm: true,
-  })
+  }
+  // A client can change its language and zone after creation. Only keep
+  // intentional date-display overrides when saving unrelated preferences.
+  const [stored, savePreferences] = useStored<Partial<Preferences>>(workspace + '.preferences', {})
+  const prefs: Preferences = { ...defaults, ...stored }
+  const P = (next: Preferences) => {
+    const values: Partial<Preferences> = { ...next }
+    if (x.accountStatus.localOrganisation) {
+      if (next.language === defaults.language) delete values.language
+      if (next.zone === defaults.zone) delete values.zone
+    }
+    savePreferences(values)
+  }
   const teamName = org?.name || team.trim() || 'My studio',
     profile = username.trim() || (x.accountStatus.localWorkspaces && !x.accountStatus.localProfile
       ? (rights.fr ? 'Profil local' : 'Local profile')
@@ -304,6 +316,9 @@ export function Workspace(x: WorkProps) {
   }
   function newBlank() {
     open({ ...createProject(), locale: org?.locale ?? 'en', pages: [blankPage(kits.data.brand ?? undefined)] })
+  }
+  function openGenerated(doc: Project) {
+    open(org ? { ...doc, locale: org.locale } : doc)
   }
   function launchDiagram(n: number) {
     if (n === 0) return newBlank()
@@ -461,6 +476,7 @@ export function Workspace(x: WorkProps) {
   const toggle = (id: string) => fav(stars.includes(id) ? stars.filter((v) => v !== id) : [...stars, id])
   const common = {
     ...x,
+    defaultLocale: org?.locale,
     projects,
     workspaceName: teamName,
     switchWorkspace: canSwitch ? manage : undefined,
@@ -514,8 +530,8 @@ export function Workspace(x: WorkProps) {
             </header>
           )}
           {galleryOpen && (rights.enabled('tool.templates')?<Templates {...common} />:<p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
-          {view === 'videos' && <FilmStarters open={x.newVideo} />}
-          {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={open} starter={starter} />}
+          {view === 'videos' && <FilmStarters open={x.newVideo} defaultLocale={org?.locale} />}
+          {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
           {view === 'planner' && canPlan && (
             <Agenda lang={x.p.locale} allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')} schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
           )}
@@ -526,7 +542,7 @@ export function Workspace(x: WorkProps) {
               newBlank={newBlank}
               mode={view as 'quick' | 'info' | 'packs'}
               onMode={go}
-              open={open}
+              open={openGenerated}
               currentPlan={currentPlan}
               plan={plans ? x.account : () => visit('settings', 'Account')}
               media={x.media}

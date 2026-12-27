@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/elcomware/social-studio/internal/features"
 	"github.com/elcomware/social-studio/internal/nativegoogle"
@@ -121,5 +124,79 @@ func TestStandaloneLocalSpacesNeedTeamsFeature(t *testing.T) {
 	defer stop()
 	if _, ok := h.(*bridge); ok {
 		t.Fatal("disabled workspace management still available")
+	}
+}
+
+// A refresh in an already open account must stop writes until a fresh document
+// has identified its guest client. A cold boot must report the restored client
+// on the first response, including when the account expires during startup.
+func TestGuestClientAfterAccountExit(t *testing.T) {
+	for _, mode := range []string{"logout", "expired", "expired-at-boot"} {
+		t.Run(mode, func(t *testing.T) {
+			user := session{strings.Repeat("a", 32), "account@example.test", time.Now().Add(time.Hour), "fixture"}
+			host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/v1/me":
+					_ = json.NewEncoder(w).Encode(result{AccountID: user.AccountID, Email: user.Email, SessionExpiry: user.Expiry,
+						Workspace: projectsync.Membership(user.AccountID, "owner", false), Tier: plans.Max, Configured: true, Activated: true})
+				case "/v1/free", "/v1/logout":
+					_ = json.NewEncoder(w).Encode(result{OK: true})
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer host.Close()
+			root := t.TempDir()
+			var active string
+			cfg := Config{Directory: root, Origin: host.URL, Device: "linux", Open: func(path string, connected bool, _ plans.Source, remote projectsync.Remote) (http.Handler, func(), error) {
+				active = path
+				if connected || (remote != nil) != (filepath.Base(path) == "profile-"+user.AccountID) {
+					t.Fatal("workspace inherited connections")
+				}
+				return http.NotFoundHandler(), func() {}, nil
+			}}
+			handler, stop, err := New(cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer stop()
+			d := &installation{t, handler, stop, ""}
+			d.call("GET", "billing", "", 200)
+			client := d.client("Atelier")
+			d.switchTo(client, 200)
+			b := handler.(*bridge)
+			if err := b.switchTo(user); err != nil {
+				t.Fatal(err)
+			}
+			d.generation = ""
+			if mode != "expired-at-boot" {
+				if status := d.call("GET", "billing", "", 200); !strings.Contains(status, `"tier":"max"`) {
+					t.Fatal("account did not open")
+				}
+			}
+			stale := *d
+			if mode == "logout" {
+				d.call("POST", "account/logout", "{}", 200)
+			} else {
+				b.active.Expiry = time.Now().Add(-time.Second)
+				if mode == "expired" {
+					d.call("GET", "billing", "", 409)
+				}
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest("GET", "/api/billing", nil))
+			scoped, err := url.PathUnescape(w.Header().Get("X-Studio-Local"))
+			var org localSpace
+			var plan struct {
+				SignedIn bool
+				Tier     string
+			}
+			if err != nil || w.Code != 200 || json.Unmarshal([]byte(scoped), &org) != nil ||
+				org.ID != client || active != filepath.Join(root, "clients", client) ||
+				json.Unmarshal(w.Body.Bytes(), &plan) != nil || plan.SignedIn || plan.Tier != "free" {
+				t.Fatal("restored guest client and billing status differ")
+			}
+			stale.switchTo(personal, 409)
+		})
 	}
 }

@@ -10,7 +10,7 @@ import { renderer } from './motion'
 import { buildFilmStarter, starterKeys, starterLabel, type Starter } from './FilmStartersData'
 import './FilmStarters.css'
 
-type Open = { open: (p: Project) => void }
+type Open = { open: (p: Project) => void; defaultLocale?: Locale }
 const duration = (p: Project) => p.pages.reduce((sum, g) => sum + g.duration, 0)
 const clock = (seconds: number) => '0:' + String(Math.floor(seconds)).padStart(2, '0')
 
@@ -239,8 +239,8 @@ function FilmCard({
 export function FilmStarters(props: Open) {
   return features.video ? <VideoTemplates {...props} /> : null
 }
-function VideoTemplates({ open }: Open) {
-  const [locale, language] = useState<Locale>('en')
+function VideoTemplates({ open, defaultLocale = 'en' }: Open) {
+  const [locale, language] = useState<Locale>(defaultLocale)
   const [selected, preview] = useState<Project>()
   return (
     <section className="fs-gallery" aria-label="Video templates">

@@ -47,6 +47,7 @@ import { Stock } from './Stock'
 import './home.css'
 
 type Props = {
+  defaultLocale?: Locale
   newBlank: () => void
   go: Nav
   projects: Summary[]
@@ -567,7 +568,7 @@ library.splice(4,0,patterned[1])
 library.push(...patterned.slice(2))
 const available = [...new Set(library.map((c) => c.category))]
 const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial', 'Patterns']
-export function Templates({ projects = [], open, start, workspace, notify }: Props) {
+export function Templates({ projects = [], open, start, workspace, notify, defaultLocale = 'en' }: Props) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -577,7 +578,7 @@ export function Templates({ projects = [], open, start, workspace, notify }: Pro
     [number, browse] = useState(0)
   const [platform, destination] = useState<Platform>('Instagram')
   const [format, resize] = useState<Format>('portrait'),
-    [locale, language] = useState<Locale>('en')
+    [locale, language] = useState<Locale>(defaultLocale)
   const [modal, D] = useState(''),
     [only, star] = useState(false),
     [unlocked, unlock] = useState(false),

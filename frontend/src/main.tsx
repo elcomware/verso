@@ -131,8 +131,12 @@ function Studio() {
   // Mount project tools (including autosave and keyboard commands) only after
   // the account has been identified and the server has granted editor access.
   if (!access.loaded) return <div className="boot">Opening Social Studio…</div>
-  const { accountEnabled, signedIn, localProfile, localGoogle } = access.status
-  if (welcome && !signedIn && !localProfile && !access.status.localOrganisation && ((features.teams && accountEnabled) || (features.google && localGoogle)))
+  const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
+  // An unconfigured desktop still has a local profile. Web landing pages,
+  // explicit editor links and a restored client continue to open directly.
+  const welcomeAvailable = (features.teams && (accountEnabled || (desktop && localWorkspaces))) ||
+    (features.google && localGoogle)
+  if (welcome && welcomeAvailable && !signedIn && !localProfile && !localOrganisation)
     return <AccountWelcome access={access} guest={() => showWelcome(false)} />
   if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
   return <EditorStudio access={access} can={can} />
@@ -310,6 +314,9 @@ function EditorStudio({ access, can }: {
     if(!doc.revision && doc.pages.length>rights.pages && rights.matrix) return plan('Page limit · '+rights.pages)
     try {
       await save()
+      // The same project can be reopened from Home without a document reload.
+      // Restore its last page before the initial selection can replace it.
+      opened.current = ''
       replace(doc)
       if (next) go(next)
       select(next === 'motion' && !doc.revision && doc.pages[0].edition === 'film' ? 1 : 0)
@@ -752,7 +759,11 @@ function EditorStudio({ access, can }: {
           { kind: 'image', id: 'photograph', w: 1, h: 1, x: 0, y: 0, photo: url, name: 'Photograph' },
         ]
         page.en.caption = page.fr.caption = credit
-        openPro({ ...createProject(), pages: [page], name: 'Photo post' })
+        openPro({
+          ...createProject(),
+          locale: access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale ?? 'en',
+          pages: [page], name: 'Photo post',
+        })
       }
     } catch (e) {
       notify(errMsg(e))

@@ -6,9 +6,10 @@ Practise in an installed Studio workspace or a private Studio server preview. Th
 
 ## Choose where to work
 
-- **On this device** — Choose **Continue on this device as a guest** if offered. Guest projects stay separate when you sign in. In a private web preview, projects live on the Studio host.
+- **On this device** — On desktop, choose **Create local profile**, enter a display name and choose **Save and continue**. You can also choose **Continue on this device as a guest**. Both choices open the same local guest projects. Your display name gives you no extra access. Signing in opens a separate profile. In a private web preview, projects live on the Studio host.
 - **With a Studio account** — Choose **Sign in with Google**. Follow the Google prompt and return to Studio. On a shared host, enter the confirmation shown by the browser only in the window where you started. Use the same Google account on each installation. Drive access is optional.
-- **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Create a separate space for each client.
+- **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Choose **Personal workspace** to return to your own work. If a save fails, resolve the error and retry the switch.
+- **For a shared team** — Invitations require a shared account service. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Local clients stay on the installation.
 
 ## Set up the editor
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Building2,
@@ -72,6 +72,7 @@ export function OrganisationSwitcher({
   const [error, warn] = useState('')
   const [note, tell] = useState('')
   const [remove, confirm] = useState('')
+  const nameInput = useRef<HTMLInputElement>(null)
   const can = workspaceAccess(status)
   async function call(path = '', body?: Record<string, string>): Promise<Directory> {
     const res = await studioFetch(
@@ -128,6 +129,11 @@ export function OrganisationSwitcher({
   useEffect(() => {
     void run(refresh)
   }, [])
+  // WebKit initially focuses the modal's close control. The directory request
+  // temporarily disables the form, so focus the name only once it is usable.
+  useEffect(() => {
+    if (mode === 'create' && !busy && !error) nameInput.current?.focus()
+  }, [mode, busy, error])
   function back() {
     view('list')
     select(undefined)
@@ -367,7 +373,7 @@ export function OrganisationSwitcher({
                 <input
                   required
                   maxLength={80}
-                  autoFocus={!current}
+                  ref={nameInput}
                   value={name}
                   onChange={(e) => rename(e.target.value)}
                 />

@@ -35,12 +35,12 @@ jobs:
         run: |
           mkdir -p bin
           bash packaging/build-server.sh
-          tar -C bin -czf social-studio-server-linux-amd64.tar.gz social-studio-server
+          tar -C bin -czf verso-server-linux-amd64.tar.gz verso-server
       - name: Check layouts and user flows on a clean database
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
-          ../bin/social-studio-server -data "$RUNNER_TEMP/social-studio-tests" &
+          ../bin/verso-server -data "$RUNNER_TEMP/verso-tests" &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
           node tests/window.e2e.mjs

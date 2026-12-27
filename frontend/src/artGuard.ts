@@ -58,7 +58,7 @@ function sampleItem(item: Item, width: number, height: number, scene: Scene, pix
         for (let j = 0; j < samples; j++) {
           const u = left + ((j + 0.5) * part.width) / samples - w / 2
           for (const line of [0.25, 0.55, 0.8]) {
-            const v = (index * item.leading + line) * size - h / 2
+            const v = (row.top ?? index * item.leading * size) + (part.offset ?? 0) + line * (part.size ?? size) - h / 2
             const px = Math.floor(((x + w / 2 + cos * u - sin * v) * width) / scene.w)
             const py = Math.floor(((y + h / 2 + sin * u + cos * v) * height) / scene.h)
             if (px < 0 || px >= width || py < 0 || py >= height) continue
@@ -69,7 +69,8 @@ function sampleItem(item: Item, width: number, height: number, scene: Scene, pix
                 .map((n) => n.toString(16).padStart(2, '0'))
                 .join('')
             const alpha = l.opacity ?? 1
-            const behind = l.textBackground ? mix(bg, l.textBackground, alpha) : bg
+            const frame = l.textBackground ? mix(bg, l.textBackground, alpha) : bg
+            const behind = part.highlight ? mix(frame, part.highlight, alpha) : frame
             const colour = part.ink ?? item.ink
             worst = Math.min(worst, contrast(behind, alpha === 1 ? colour : mix(behind, colour, alpha)))
           }
@@ -91,7 +92,7 @@ export function measureCopy(canvas: HTMLCanvasElement, scene: Scene) {
       id: item.l.id,
       name: item.l.name || item.l.field || 'Text',
       ratio: sampleItem(item, width, height, scene, pixels),
-      goal: item.size >= 66 ? 3 : 4.5,
+      goal: item.size >= 66 && item.rows.every(row => row.parts.every(part => (part.size ?? item.size) >= 66)) ? 3 : 4.5,
     }))
     .filter((r) => isFinite(r.ratio))
 }

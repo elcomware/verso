@@ -1,9 +1,12 @@
 import { CopyScope } from './CopyScope'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline } from 'lucide-react'
-import { content, mark, revise, stack, update, type Layer } from '../layers'
+import { content, inkAt, letterCase, mark, revise, stack, update, type Emphasis, type Layer } from '../layers'
 import { id, type Locale, type Page, type Format } from '../model'
 import { Tool } from './CanvasView'
+import { LetterTools } from './LetterTools'
+import { compose } from '../scene'
+import type { LetterCase } from '../richStyle'
 
 function visibleText(page: Page) {
   return stack(page).filter((l) => l.kind === 'text' && !l.hidden)
@@ -42,6 +45,33 @@ export function MotionText({
   const layer = layers.find((l) => l.id === selected) ?? primary(page, locale)
   const history = useRef(Symbol())
   const value = layer ? content(page, layer, locale) : ''
+  const [range, remember] = useState<{ id: string; from: number; to: number }>()
+  const [warning, warn] = useState('')
+  const text = useRef<HTMLTextAreaElement>(null)
+  const item = useMemo(() => compose(page, format, locale).items.find(it => it.l.id === layer?.id),
+    [page, format, locale, layer?.id])
+  const selection = range && layer && layer.id === range.id && range.from < range.to && range.to <= value.length
+    ? range : undefined
+  const style = layer ? inkAt(layer, locale, selection?.from ?? 0) : {}
+  const error = locale === 'fr' ? 'Limite de mise en forme atteinte.' : 'This text has reached its formatting limit.'
+  function applyWord(props: Emphasis) {
+    if (!layer || layer.locked || !value) return
+    const next = mark(layer, locale, value.length, selection?.from ?? 0, selection?.to ?? value.length, props)
+    if ((next.runs?.[locale]?.length ?? 0) > 256) return warn(error)
+    warn('')
+    apply(update(page, layer, next))
+  }
+  function convert(mode: LetterCase) {
+    if (!layer || layer.locked || !value) return
+    const result = letterCase(page, layer, locale, selection?.from ?? 0, selection?.to ?? 0, mode)
+    if (!result) return warn(error)
+    warn('')
+    apply(result.patch)
+    if (selection) {
+      remember({ ...selection, to: result.end })
+      requestAnimationFrame(() => text.current?.setSelectionRange(selection.from, result.end))
+    }
+  }
   function add() {
     const next: Layer = {
       id: id(),
@@ -59,6 +89,8 @@ export function MotionText({
       align: 'center',
     }
     apply({ layers: [...stack(page), next] })
+    remember(undefined)
+    warn('')
     select(next.id)
   }
   return (
@@ -72,7 +104,7 @@ export function MotionText({
       </div>
       {layer ? (
         <>
-          <select aria-label="Text layer" value={layer.id} onChange={(e) => select(e.target.value)}>
+          <select aria-label="Text layer" value={layer.id} onChange={(e) => { remember(undefined); warn(''); select(e.target.value) }}>
             {layers.map((l, i) => (
               <option key={l.id} value={l.id}>
                 {i + 1} · {l.name || 'Text'}
@@ -84,7 +116,9 @@ export function MotionText({
             <CopyScope page={master} format={format} lang={locale} field={layer.field} change={apply} />
           )}
           <textarea
+            ref={text}
             key={layer.id}
+            onSelect={e => remember({ id: layer.id, from: e.currentTarget.selectionStart, to: e.currentTarget.selectionEnd })}
             aria-label="Scene text"
             value={value}
             readOnly={layer.locked}
@@ -111,9 +145,10 @@ export function MotionText({
                     key={style}
                     icon={icon}
                     title={'Toggle ' + style}
-                    active={!!layer[style]}
-                    run={() =>
-                      apply(
+                    active={selection ? !!inkAt(layer, locale, selection.from)[style] : !!layer[style]}
+                    run={() => selection
+                      ? applyWord({ [style]: !inkAt(layer, locale, selection.from)[style] })
+                      : apply(
                         update(
                           page,
                           layer,
@@ -140,9 +175,11 @@ export function MotionText({
                   />
                 ))}
               </div>
-              <small>
-                Changes apply to this layer. Use Canvas to adjust its position or style individual words.
-              </small>
+              {value && item && (
+                <LetterTools style={style} ink={item.ink} selection={!!selection}
+                  apply={applyWord} convert={convert} fr={locale === 'fr'} />
+              )}
+              {warning && <small role="alert">{warning}</small>}
             </>
           )}
         </>

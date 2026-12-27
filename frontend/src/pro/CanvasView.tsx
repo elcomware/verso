@@ -723,6 +723,7 @@ function Inspector({
                 />
               </div>
             </div>
+            {a.letters}
             <div className="pe-row">
               <small>Text box</small>
               <span />

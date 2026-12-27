@@ -106,9 +106,9 @@ function frames(item: Item, source?: Artwork) {
       ? [
           {
             x: (item.w - row.width) * anchor,
-            y: n * item.leading * item.size,
+            y: row.top ?? n * item.leading * item.size,
             w: row.width,
-            h: item.size,
+            h: row.size ?? item.size,
           },
         ]
       : [],
@@ -164,12 +164,23 @@ export function contrastFix(item: Item, palette: string[], goal: number): Partia
   const textBackground = [...palette, '#ffffff', '#000000'].find((bg) =>
     colours.every((ink) => contrast(ink, bg) >= goal),
   )
-  if (textBackground) return { textBackground, opacity: 1 }
+  const poorHighlight = Object.values(l.runs ?? {}).some(spans =>
+    spans?.some(span => span.highlight && contrast(span.ink ?? item.ink, span.highlight) < goal),
+  )
+  if (textBackground && !poorHighlight) return { textBackground, opacity: 1 }
   // Preserve bold, italics, underline, text and positions in both languages.
   const runs: Layer['runs'] = {}
   for (const lang of ['en', 'fr'] as const) {
     const spans = l.runs?.[lang]
-    if (spans) runs[lang] = spans.map(({ ink: _, ...style }) => style)
+    if (spans) runs[lang] = spans.map(({ ink, highlight, ...style }) => {
+      const fg = textBackground ? ink ?? item.ink : '#000000'
+      return {
+        ...style,
+        ...(textBackground && ink ? { ink } : {}),
+        ...(highlight && contrast(fg, highlight) >= goal ? { highlight } : {}),
+      }
+    })
   }
+  if (textBackground) return { textBackground, opacity: 1, runs }
   return { textBackground: '#ffffff', ink: '#000000', opacity: 1, runs }
 }

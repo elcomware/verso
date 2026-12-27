@@ -1,0 +1,79 @@
+.letter-tools {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--ei,#202124);
+  padding: 9px 0 3px;
+  border-top: 1px solid var(--el,#e3e4e4);
+}
+.letter-tools-scope {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px/1.2 DM, sans-serif;
+}
+.letter-tools .letter-tools-scope select {
+  width: 79px;
+  min-width: 74px;
+  padding: 4px 6px;
+  height: 32px;
+  color: inherit;
+  border: 1px solid var(--el,#e3e4e4);
+  border-radius: 6px;
+  background: var(--ep,#fff);
+  font: 500 13px DM, sans-serif;
+}
+.letter-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: 3px;
+}
+.letter-tools .letter-tools-grid :is(button,label) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  height: 34px;
+  min-width: 0;
+  cursor: pointer;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: var(--ef,#f5f6f7);
+}
+.letter-tools .letter-tools-grid label {
+  padding-bottom: 4px;
+}
+.letter-tools-grid label i {
+  position: absolute;
+  bottom: 3px;
+  width: 19px;
+  height: 4px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #7c808755;
+}
+.letter-tools .letter-tools-grid input[type=color] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.letter-tools .letter-tools-grid :is(button,label):hover {
+  box-shadow: inset 0 0 0 1px var(--em,#6a6c71);
+}
+.letter-tools .letter-tools-grid button[aria-pressed=true] {
+  color: var(--ep,#fff);
+  background: var(--ei,#202124);
+}
+.letter-tools .letter-tools-grid label:focus-within {
+  outline: 2px solid #5888cc;
+  outline-offset: 1px;
+}
+@media (max-width: 810px), (pointer:coarse) {
+  .letter-tools .letter-tools-grid :is(button,label) { height: 42px }
+  .letter-tools .letter-tools-scope select { height: 38px; font-size: 16px }
+}

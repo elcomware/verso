@@ -36,16 +36,9 @@ func (variants CopyOverrides) valid() bool {
 				if word.Value == nil || len(*word.Value) > 16000 || len(word.Runs) > 256 {
 					return false
 				}
-				n := len(utf16.Encode([]rune(*word.Value)))
-				if n > 4000 {
+				units := utf16.Encode([]rune(*word.Value))
+				if len(units) > 4000 || !validSpans(word.Runs, units) {
 					return false
-				}
-				cursor := 0
-				for _, span := range word.Runs {
-					if span.From < cursor || span.To <= span.From || span.To > n || (span.Ink != "" && !hexInk.MatchString(span.Ink)) {
-						return false
-					}
-					cursor = span.To
 				}
 			}
 		}

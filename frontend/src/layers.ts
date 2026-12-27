@@ -1,6 +1,7 @@
 import type { Page, Locale } from './model.ts'
+import { applyRichStyle, changeRichCase, reviseRichText, validRichStyle, type LetterCase, type RichStyle } from './richStyle.ts'
 export type Field = 'label' | 'title' | 'body' | 'footer'
-export type Emphasis = { bold?: boolean; italic?: boolean; underline?: boolean; ink?: string }
+export type Emphasis = RichStyle
 export type Span = Emphasis & { from: number; to: number }
 // Fractions of the untrimmed image frame. Cropping never rewrites its pixels.
 export type PhotoTrim = { left: number; top: number; right: number; bottom: number }
@@ -69,31 +70,11 @@ export function inkAt(l: Layer, locale: Locale, index: number): Emphasis {
     italic: r?.italic ?? l.italic,
     underline: r?.underline ?? l.underline,
     ink: r?.ink ?? l.ink,
+    strike: r?.strike ?? l.strike,
+    script: r?.script ?? l.script,
+    scale: r?.scale ?? l.scale,
+    highlight: r?.highlight ?? l.highlight,
   }
-}
-function compress(chars: Emphasis[]) {
-  const spans: Span[] = []
-  for (let i = 0; i < chars.length; i++) {
-    const a = chars[i]
-    if (Object.values(a).every((v) => v === undefined)) continue
-    const prev = spans.at(-1)
-    if (
-      prev &&
-      prev.to === i &&
-      prev.ink === a.ink &&
-      prev.bold === a.bold &&
-      prev.italic === a.italic &&
-      prev.underline === a.underline
-    )
-      prev.to++
-    else spans.push({ ...a, from: i, to: i + 1 })
-  }
-  return spans
-}
-function expand(n: number, spans: Span[] = []) {
-  const chars: Emphasis[] = Array.from({ length: n }, () => ({}))
-  for (const { from, to, ...a } of spans) chars.fill(a, from, to)
-  return chars
 }
 export function mark(
   l: Layer,
@@ -115,31 +96,43 @@ export function mark(
         .filter((r) => Object.keys(r).length > 2)
     return { ...props, runs }
   }
-  const chars = expand(n, l.runs?.[lang])
-  for (let i = from; i < Math.min(to, n); i++) chars[i] = { ...chars[i], ...props }
-  return { runs: { ...l.runs, [lang]: compress(chars) } }
+  const spans = applyRichStyle(l.runs?.[lang] ?? [], from, Math.min(to, n), props)
+  return { runs: { ...l.runs, [lang]: spans } }
 }
-export function revise(p: Page, l: Layer, lang: Locale, value: string): Partial<Page> {
-  const before = content(p, l, lang)
-  let start = 0,
-    end = 0
-  while (start < before.length && before[start] === value[start]) start++
-  while (
-    end < Math.min(before.length, value.length) - start &&
-    before.at(-1 - end) === value.at(-1 - end)
-  )
-    end++
-  const ch = expand(before.length, l.runs?.[lang])
-  const inherit = ch[Math.max(0, start - 1)] ?? {}
-  const result = [
-    ...ch.slice(0, start),
-    ...Array(value.length - start - end).fill(inherit),
-    ...ch.slice(before.length - end),
-  ]
-  const patch: Partial<Layer> = { runs: { ...l.runs, [lang]: compress(result) } }
+
+function replaceText(p: Page, l: Layer, lang: Locale, value: string, runs: Span[]): Partial<Page> {
+  const patch: Partial<Layer> = { runs: { ...l.runs, [lang]: runs } }
   if (!l.field) patch[lang] = value
   return { ...update(p, l, patch), ...(l.field ? { [lang]: { ...p[lang], [l.field]: value } } : {}) }
 }
+
+export function revise(p: Page, l: Layer, lang: Locale, value: string): Partial<Page> {
+  const runs = reviseRichText(l.runs?.[lang] ?? [], content(p, l, lang), value)
+  return replaceText(p, l, lang, value, runs)
+}
+
+export function letterCase(p: Page, l: Layer, lang: Locale, from: number, to: number, mode: LetterCase) {
+  const value = content(p, l, lang)
+  const selected = from < to
+  const edit = changeRichCase(value, l.runs?.[lang] ?? [], selected ? from : 0, selected ? to : value.length, mode)
+  if (edit.text.length > 4000 || edit.runs.length > 256) return
+  return { patch: replaceText(p, l, lang, edit.text, edit.runs), end: selected ? edit.to : to }
+}
+
+// One validator for shared fields and format-specific copy.
+export function validTextRuns(runs: Span[], text: string): boolean {
+  if (!Array.isArray(runs) || runs.length > 256) return false
+  const splitsPair = (pos: number) => /[\uD800-\uDBFF]/.test(text.charAt(pos - 1)) && /[\uDC00-\uDFFF]/.test(text.charAt(pos))
+  let cursor = 0
+  for (const r of runs) {
+    if (!validRichStyle(r) || 'href' in r || !Number.isInteger(r.from) || !Number.isInteger(r.to) ||
+        r.from < cursor || r.to <= r.from || r.to > text.length || splitsPair(r.from) || splitsPair(r.to))
+      return false
+    cursor = r.to
+  }
+  return true
+}
+
 export function validLayers(p: Page) {
   if (p.layers === undefined) return true
   if (!Array.isArray(p.layers) || !p.layers.length || p.layers.length > 64) return false
@@ -147,9 +140,6 @@ export function validLayers(p: Page) {
   const ids = new Set<string>(),
     seen = new Set<string>()
   const okInk = (v?: string) => v === undefined || /^#[0-9a-f]{6}$/i.test(v)
-  const validFlags = (l: Emphasis) =>
-    okInk(l.ink) &&
-    [l.bold, l.italic, l.underline].every((v) => v === undefined || typeof v === 'boolean')
   for (const l of p.layers) {
     if (
       !l ||
@@ -157,7 +147,8 @@ export function validLayers(p: Page) {
       typeof l.id !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(l.id) ||
       ids.has(l.id) ||
-      !validFlags(l)
+      !validRichStyle(l) ||
+      (l.kind !== 'text' && [l.highlight, l.strike, l.script, l.scale].some(v => v !== undefined))
     )
       return false
     ids.add(l.id)
@@ -254,21 +245,7 @@ export function validLayers(p: Page) {
     for (const lang of ['en', 'fr'] as const) {
       const s = content(p, l, lang)
       if (typeof s !== 'string' || s.length > 4000) return false
-      const runs = l.runs?.[lang] ?? []
-      if (!Array.isArray(runs) || runs.length > 256) return false
-      let i = 0
-      for (const r of runs) {
-        if (
-          !Number.isInteger(r.from) ||
-          !Number.isInteger(r.to) ||
-          r.from < i ||
-          r.to <= r.from ||
-          r.to > s.length ||
-          !validFlags(r)
-        )
-          return false
-        i = r.to
-      }
+      if (!validTextRuns(l.runs?.[lang] ?? [], s)) return false
     }
   }
   return true

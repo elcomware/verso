@@ -220,3 +220,35 @@ func TestPhotoShading(t *testing.T) {
 		t.Fatal("accepted photo shading on text")
 	}
 }
+
+func TestCharacterStylesAndDetachedFields(t *testing.T) {
+	doc := designFixture(t)
+	layer := &doc.Pages[0].Layers[1]
+	scale, yes := 135, true
+	layer.Runs["fr"][0].Emphasis = Emphasis{
+		Ink: "#214253", Strike: &yes, Highlight: "#FFEF66", Scale: &scale, Script: "sub",
+	}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if err := json.Unmarshal(data, &restored); err != nil || restored.Validate() != nil || !reflect.DeepEqual(restored, doc) {
+		t.Fatalf("rich text did not round-trip: %v", err)
+	}
+	small, large := 49, 301
+	for _, invalid := range []Emphasis{
+		{Highlight: "red"}, {Scale: &small}, {Scale: &large}, {Script: "unrecognised"},
+	} {
+		layer.Runs["fr"][0].Emphasis = invalid
+		title := doc.Pages[0].FR.Title
+		variant := CopyOverrides{"wide": {"fr": {"title": {Value: &title, Runs: layer.Runs["fr"]}}}}
+		if doc.Validate() == nil || variant.valid() {
+			t.Fatalf("invalid style allowed in project or format-specific wording: %+v", invalid)
+		}
+	}
+	layer.Runs["fr"] = []Span{{From: 1, To: 3}}
+	if doc.Validate() == nil {
+		t.Fatal("selection split a UTF-16 surrogate pair")
+	}
+}

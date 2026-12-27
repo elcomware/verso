@@ -35,8 +35,10 @@ import {
 import { FeatherGuide, PhotoBar } from './pro/PhotoControls'
 import { moveFolder } from './layerFolders'
 import { useLayerActions } from './layerActions'
-import { revise, update, stack, mark, inkAt, type Layer, type Emphasis } from './layers'
+import { revise, update, stack, mark, inkAt, letterCase, type Layer, type Emphasis } from './layers'
 import { Inline, type RangePair } from './Inline'
+import { LetterTools } from './pro/LetterTools'
+import type { LetterCase } from './richStyle'
 import { guideInset } from './placement'
 import type { Platform } from './model'
 import './canvas.css'
@@ -84,6 +86,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     [guides, toggle] = useState(false),
     [snap, guide] = useState([false, false])
   const [sheet, setSheet] = useState(false)
+  const [fieldRange, setFieldRange] = useState<RangePair>([0, 0])
   const [crop, setCrop] = useState<symbol>()
   const [featherMode, feather] = useState(false)
   const original = useRef<HTMLImageElement | null>(null)
@@ -144,6 +147,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     pick(value)
     type(edit)
     setRange([0, 0])
+    setFieldRange([0, 0])
     setSheet(false)
   }
   const reset = () => select()
@@ -208,6 +212,26 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       return notify('This text has reached its formatting limit.')
     patch(next)
   }
+  const [from, to] = editing ? range : fieldRange
+  const words = from < to && !!item && to <= item.raw.length
+  function applyLetters(props: Emphasis) {
+    if (!item?.raw || !l || l.locked) return
+    const next = mark(l, lang, item.raw.length, words ? from : 0, words ? to : item.raw.length, props)
+    if ((next.runs?.[lang]?.length ?? 0) > 256)
+      return notify('This text has reached its formatting limit.')
+    patch(next)
+  }
+  function convert(mode: LetterCase) {
+    if (!l || l.locked || !item?.raw) return
+    const result = letterCase(p, l, lang, words ? from : 0, words ? to : 0, mode)
+    if (!result) return notify('Shorten this text before changing case.')
+    if (words) (editing ? setRange : setFieldRange)([from, result.end])
+    change(result.patch, true, editing ? session : undefined)
+  }
+  const letters = item && l?.kind === 'text' && !!item.raw && (
+    <LetterTools style={inkAt(l, lang, words ? from : 0)} ink={item.ink} selection={words}
+      apply={applyLetters} convert={convert} fr={lang === 'fr'} />
+  )
   function active(key: MarkKey) {
     return ink[key] ?? (key === 'bold' && !!item?.bold)
   }
@@ -839,9 +863,11 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                   type(false)
                   setRange([0, 0])
                 }}
-                maxLength={2000}
+                maxLength={4000}
+                onSelect={(e) => setFieldRange([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])}
                 onChange={(e) => change(revise(p, l, lang, e.target.value))}
               />
+              {letters}
               <div className="eyebrow">Typography</div>
               <div className="pair">
                 {num('Line height', item.leading, 0.8, 2.5, (n) => patch({ leading: n }), 0.05)}
@@ -922,6 +948,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     resize,
     autoWidth,
     layerTools,
+    letters,
     ink,
     patch,
     apply,

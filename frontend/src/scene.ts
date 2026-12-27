@@ -6,8 +6,8 @@ import { formatInfo, accents, type Page, type Format, type Locale } from './mode
 import { stack, content, inkAt, fields, type Layer, type Emphasis } from './layers'
 import { photoFrame, photoScale } from './geometry'
 type Ctx = CanvasRenderingContext2D
-type Part = Emphasis & { value: string; width: number }
-type Row = { parts: Part[]; width: number }
+type Part = Emphasis & { value: string; width: number; size: number; offset: number }
+type Row = { parts: Part[]; width: number; top: number; size: number }
 export type Item = {
   l: Layer
   x: number
@@ -34,11 +34,11 @@ export type Scene = {
   motion: number
 }
 let ruler: Ctx
-function setFont(c: Ctx, item: Item, part: Emphasis) {
+function setFont(c: Ctx, item: Item, part: Emphasis, size: number) {
   c.font =
     (part.italic ? 'italic ' : '') +
     ((part.bold ?? item.bold) ? '700 ' : '400 ') +
-    item.size +
+    size +
     'px ' +
     item.face
   c.letterSpacing = item.tracking + 'px'
@@ -52,15 +52,19 @@ function typeset(item: Item, lang: Locale, banner: boolean) {
   const line = (from: number, to: number): Row => {
     const stops = [from, ...spans.flatMap((s) => [s.from, s.to]).filter((n) => n > from && n < to), to]
     const parts: Part[] = []
+    let size = item.size
     for (let i = 0; i < stops.length - 1; i++) {
       const start = stops[i],
         value = text.slice(start, stops[i + 1])
       if (!value) continue
       const style = inkAt(item.l, lang, start)
-      setFont(c, item, style)
-      parts.push({ ...style, value, width: c.measureText(value).width })
+      const base = item.size * ((style.scale ?? 100) / 100)
+      const px = style.script ? base * 0.7 : base
+      size = Math.max(size, base)
+      setFont(c, item, style, px)
+      parts.push({ ...style, value, size: px, offset: 0, width: c.measureText(value).width })
     }
-    return { parts, width: parts.reduce((s, r) => s + r.width, 0) }
+    return { parts, size, top: 0, width: parts.reduce((s, r) => s + r.width, 0) }
   }
   let start = 0,
     pos = 0
@@ -91,7 +95,18 @@ function typeset(item: Item, lang: Locale, banner: boolean) {
     pos = end
   }
   item.rows.push(line(start, pos))
-  item.h = item.rows.length * item.size * item.leading
+  // Align mixed sizes on a common baseline. Scripts reserve the normal
+  // line box so x² and H₂O do not push the following lines down.
+  let top = 0
+  for (const row of item.rows) {
+    row.top = top
+    for (const part of row.parts) {
+      const base = item.size * ((part.scale ?? 100) / 100)
+      part.offset = (row.size - base) * 0.8 + (part.script === 'sub' ? base * 0.35 : 0)
+    }
+    top += row.size * item.leading
+  }
+  item.h = top
 }
 export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
   p = pageForSize(p, format)
@@ -274,17 +289,24 @@ export async function drawScene(
       const animate = l.field === 'title' && title ? title : undefined
       const phase = animate ? titleProgress(animate, l.window) : 1
       item.rows.forEach((row, i) => {
-        const top = i * item.size * item.leading
+        const top = row.top
         let left = item.align === 'left' ? 0 : (w - row.width) / (item.align === 'center' ? 2 : 1)
         if (animate) {
           c.save()
-          animateLine(c, animate.timing.effect, phase, i, item.rows.length, left, row.width, item.size)
+          animateLine(c, animate.timing.effect, phase, i, item.rows.length, left, row.width, row.size)
         }
         for (const run of row.parts) {
-          setFont(c, item, run)
+          const y = top + run.offset
+          setFont(c, item, run, run.size)
+          if (run.highlight) {
+            c.fillStyle = run.highlight
+            c.fillRect(left, y, run.width, run.size * 1.04)
+          }
           c.fillStyle = run.ink ?? item.ink
-          c.fillText(run.value, left, top)
-          if (run.underline) c.fillRect(left, top + item.size, run.width, Math.max(1, item.size * 0.045))
+          c.fillText(run.value, left, y)
+          const stroke = Math.max(1, run.size * 0.045)
+          if (run.underline) c.fillRect(left, y + run.size, run.width, stroke)
+          if (run.strike) c.fillRect(left, y + run.size * 0.55, run.width, stroke)
           left += run.width
         }
         if (animate) c.restore()

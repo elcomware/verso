@@ -1,5 +1,5 @@
 import { validFormat } from './formats.ts'
-import { stack, type Span } from './layers.ts'
+import { stack, validTextRuns, type Span } from './layers.ts'
 import type { Copy, Format, Locale, Page } from './model.ts'
 
 type Variant = { value: string; runs?: Span[] }
@@ -29,31 +29,8 @@ export function validCopyOverrides(v: unknown) {
         )
           return false
         if (entry.runs === undefined) continue
-        if (
-          name === 'caption' ||
-          name === 'alt' ||
-          !Array.isArray(entry.runs) ||
-          entry.runs.length > 256
-        )
+        if (name === 'caption' || name === 'alt' || !validTextRuns(entry.runs as Span[], entry.value))
           return false
-        let end = 0
-        for (const run of entry.runs as Span[]) {
-          if (
-            !run ||
-            !Number.isInteger(run.from) ||
-            run.from < end ||
-            !Number.isInteger(run.to) ||
-            run.to <= run.from ||
-            run.to > entry.value.length ||
-            (run.ink !== undefined &&
-              (typeof run.ink !== 'string' || !/^#[a-f0-9]{6}$/i.test(run.ink))) ||
-            [run.bold, run.italic, run.underline].some(
-              (flag) => flag !== undefined && typeof flag !== 'boolean',
-            )
-          )
-            return false
-          end = run.to
-        }
       }
     }
   }

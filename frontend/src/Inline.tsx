@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Item } from './scene'
+import { richCSS } from './richStyle'
 import { inkAt } from './layers'
 import type { Locale } from './model'
 
@@ -62,7 +63,7 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
     if (composing.current) return
     const cursor = first.current
       ? ([0, raw.length] as RangePair)
-      : document.activeElement === root
+      : document.activeElement === root && root.textContent === raw
         ? (offsets(root) ?? range)
         : range
     const stops = [0, ...(l.runs?.[lang] ?? []).flatMap((r) => [r.from, r.to]), raw.length]
@@ -78,7 +79,8 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
         color: a.ink ?? item.ink,
         fontWeight: (a.bold ?? item.bold) ? 700 : 400,
         fontStyle: a.italic ? 'italic' : 'normal',
-        textDecoration: a.underline ? 'underline' : 'none',
+        textDecoration: 'none',
+        ...richCSS(a),
       })
       fragment.appendChild(span)
     }
@@ -108,18 +110,18 @@ export function Inline({ item, lang, range, setRange, write, cancel, finish, for
           : root.innerText
     )
       .replaceAll('\u00a0', ' ')
-      .slice(0, 2000)
+      .slice(0, 4000)
     remember()
     if (value !== raw) write(value)
   }
   function insert(txt: string) {
     const [from, to] = offsets(el.current!) ?? range
     const s = raw.slice(0, from) + txt + raw.slice(to)
-    const cursor = Math.min(from + txt.length, 2000)
-    el.current!.textContent = s.slice(0, 2000)
+    const cursor = Math.min(from + txt.length, 4000)
+    el.current!.textContent = s.slice(0, 4000)
     restore(el.current!, [cursor, cursor])
     setRange([cursor, cursor])
-    write(s.slice(0, 2000))
+    write(s.slice(0, 4000))
   }
   return (
     <div

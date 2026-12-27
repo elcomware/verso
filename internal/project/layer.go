@@ -11,6 +11,10 @@ type Emphasis struct {
 	Italic    *bool  `json:"italic,omitempty"`
 	Underline *bool  `json:"underline,omitempty"`
 	Ink       string `json:"ink,omitempty"`
+	Highlight string `json:"highlight,omitempty"`
+	Strike    *bool  `json:"strike,omitempty"`
+	Script    string `json:"script,omitempty"`
+	Scale     *int   `json:"scale,omitempty"`
 }
 
 // Ranges are UTF-16 offsets as used by editor selections. Never accept
@@ -89,6 +93,27 @@ func bound(v *float64, low, high float64) bool {
 
 var hexInk = regexp.MustCompile("^#[A-Fa-f0-9]{6}$")
 
+func (e Emphasis) valid() bool {
+	return (e.Ink == "" || hexInk.MatchString(e.Ink)) &&
+		(e.Highlight == "" || hexInk.MatchString(e.Highlight)) &&
+		(e.Scale == nil || (*e.Scale >= 50 && *e.Scale <= 300)) &&
+		(e.Script == "" || e.Script == "super" || e.Script == "sub")
+}
+
+func validSpans(runs []Span, text []uint16) bool {
+	split := func(i int) bool {
+		return i > 0 && i < len(text) && text[i] >= 0xdc00 && text[i] <= 0xdfff
+	}
+	cursor := 0
+	for _, r := range runs {
+		if r.From < cursor || r.To <= r.From || r.To > len(text) || split(r.From) || split(r.To) || !r.Emphasis.valid() {
+			return false
+		}
+		cursor = r.To
+	}
+	return true
+}
+
 func (p Page) validLayers() bool {
 	fraction := func(v float64) bool { return v >= 0 && v <= 1 }
 	if len(p.Layers) > 64 {
@@ -142,7 +167,7 @@ func (p Page) validLayers() bool {
 			}
 			fields[l.Field] = true
 		}
-		if l.Ink != "" && !hexInk.MatchString(l.Ink) {
+		if !l.Emphasis.valid() || l.Kind != "text" && (l.Highlight != "" || l.Strike != nil || l.Script != "" || l.Scale != nil) {
 			return false
 		}
 		if l.Align != "" && l.Align != "left" && l.Align != "center" && l.Align != "right" {
@@ -186,13 +211,8 @@ func (p Page) validLayers() bool {
 			case "footer":
 				text = c.Footer
 			}
-			length := len(utf16.Encode([]rune(text)))
-			cursor := 0
-			for _, r := range runs {
-				if r.From < cursor || r.To <= r.From || r.To > length || (r.Ink != "" && !hexInk.MatchString(r.Ink)) {
-					return false
-				}
-				cursor = r.To
+			if !validSpans(runs, utf16.Encode([]rune(text))) {
+				return false
 			}
 		}
 	}

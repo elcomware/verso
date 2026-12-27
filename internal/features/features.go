@@ -35,6 +35,13 @@ var modules = map[string]Module{
 // A zero Set retains the behaviour of builds predating the manifest.
 type Set struct{ disabled Module }
 
+// Without applies additional exclusions from the compiled host. It cannot
+// reverse a disabled choice in the embedded manifest.
+func (s Set) Without(m Module) Set {
+	s.disabled |= m
+	return s
+}
+
 func (s Set) Enabled(m Module) bool {
 	if m == Drive {
 		m |= Google

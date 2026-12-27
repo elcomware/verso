@@ -18,15 +18,12 @@ import (
 	"github.com/elcomware/social-studio/internal/adapters/httpapi"
 	"github.com/elcomware/social-studio/internal/adapters/sqlite"
 	"github.com/elcomware/social-studio/internal/application"
-	"github.com/elcomware/social-studio/internal/articles"
 	"github.com/elcomware/social-studio/internal/billing"
 	"github.com/elcomware/social-studio/internal/features"
 	"github.com/elcomware/social-studio/internal/kit"
 	"github.com/elcomware/social-studio/internal/media"
-	"github.com/elcomware/social-studio/internal/packmedia"
 	"github.com/elcomware/social-studio/internal/plans"
 	"github.com/elcomware/social-studio/internal/projectsync"
-	"github.com/elcomware/social-studio/internal/publishing"
 )
 
 //go:embed all:frontend/dist
@@ -57,6 +54,12 @@ func studioRelease(dataDir string, root fs.FS) (http.Handler, func(), error) {
 	flags, err := features.Read(root)
 	if err != nil {
 		return nil, nil, err
+	}
+	// A stale web manifest cannot expose a compiled-out operation or let it
+	// reach a private service through one of the workspace aliases.
+	flags = flags.Without(omittedArticles | omittedPacks | omittedPlanner)
+	if !media.GenerationBuilt {
+		flags = flags.Without(features.AI)
 	}
 	build := release{Set: flags}
 	endpoint := strings.TrimSpace(os.Getenv("STUDIO_ACCOUNT_URL"))
@@ -164,24 +167,15 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	if b.Enabled(features.Packs) {
-		err = packmedia.Mount(mux, repo.DB, dataDir, source)
-	}
-	if err != nil {
+	if err := b.mountPacks(mux, repo.DB, dataDir, source); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	if b.Enabled(features.Articles) {
-		err = articles.MountPolicy(mux, repo.DB, source)
-	}
-	if err != nil {
+	if err := b.mountArticles(mux, repo.DB, source); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	stop := func() {}
-	if b.Enabled(features.Planner) {
-		stop, err = publishing.MountPolicy(mux, repo.DB, access, connected, source)
-	}
+	stop, err := b.mountPlanner(mux, repo.DB, access, connected, source)
 	if err != nil {
 		repo.DB.Close()
 		return nil, nil, err
@@ -213,15 +207,4 @@ func mountGuestStatus(mux *http.ServeMux, preview bool) {
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]any{"tier": "free", "configured": false, "preview": preview})
 	})
-}
-
-func (b release) mountCatalog(mux *http.ServeMux) error {
-	if !b.Enabled(features.Packs) {
-		return nil
-	}
-	var offers string
-	if b.Enabled(features.Plans) && !allowPreview && !mobile && os.Getenv("STUDIO_FREEMIUS_SANDBOX") == "false" {
-		offers = os.Getenv("STUDIO_FREEMIUS_PACKS")
-	}
-	return billing.MountCatalog(mux, offers, deviceName)
 }

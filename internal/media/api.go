@@ -17,7 +17,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/elcomware/social-studio/internal/generation"
 	"github.com/elcomware/social-studio/internal/media/core"
 )
 
@@ -62,11 +61,6 @@ func (r *refs) Lookup(id string) (core.Candidate, bool) {
 		return core.Candidate{}, false
 	}
 	return t.item, true
-}
-
-func Mount(mux *http.ServeMux) {
-	generation.Mount(mux)
-	MountSearch(mux)
 }
 
 // MountSearch leaves all generation engines unregistered.

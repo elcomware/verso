@@ -365,3 +365,23 @@ func TestPrivatePagesAndUntrustedMetadata(t *testing.T) {
 		t.Fatal("private bytes returned")
 	}
 }
+
+func TestListHeadroom(t *testing.T) {
+	rows := make([]file, 1500)
+	rows[0] = file{ID: "keep", Name: "Existing"}
+	for _, tc := range []struct {
+		label, except string
+		expected      error
+	}{
+		{"New", "", ErrTooLarge},
+		{"Move here", "elsewhere", ErrTooLarge},
+		{"Rename", "keep", nil},
+		{"Existing", "keep", nil},
+		{"existing", "other", ErrConflict},
+	} {
+		if err := roomForEntry(rows, tc.label, tc.except); !errors.Is(err, tc.expected) {
+			t.Fatalf("%q %q: got %v, want %v", tc.label, tc.except, err, tc.expected)
+		}
+	}
+	check(t, roomForEntry(rows[:1499], "One more", ""))
+}

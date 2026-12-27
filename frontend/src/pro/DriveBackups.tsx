@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { localNamespace, studioFetch } from '../platform'
 import { request } from '../project'
 import type { Project, Summary } from '../model'
-import { driveDigest, driveProjectBlob, validEntry, type Listing } from './driveDraft'
+import { driveDigest, driveProjectBlob, validEntry, type DriveEntry, type Listing } from './driveDraft'
 
 type Item = { id: string; digest?: string; time?: number; status?: 'current' | 'waiting' | 'blocked' }
 const changed = 'studio:backup'
@@ -34,6 +34,48 @@ function record(id: string, result: Partial<Item>) {
   if (current.some((item) => item.id === id))
     write(current.map((item) => (item.id === id ? { ...item, ...result } : item)))
 }
+// Date by the saved revision, so retries on a different day find the same
+// folder. Older backups at the workspace root remain discoverable.
+async function backupFolder(updated: string, name: string, allowed: () => boolean) {
+  const day = new Date(updated).toISOString().slice(0, 10)
+  const readFolder = async (expected?: DriveEntry) => {
+    if (!allowed()) throw Error()
+    const response = await studioFetch('/api/drive' + (expected ? '?parent=' + expected.id : ''), {
+      cache: 'no-store',
+    })
+    if (!response.ok) throw Error()
+    const listing: Listing = await response.json()
+    const { folder, entries } = listing
+    if (
+      !validEntry(folder) || !folder.folder ||
+      (expected && (folder.id !== expected.id || folder.name !== expected.name || folder.parentId !== expected.parentId)) ||
+      !Array.isArray(entries) || entries.some((e) => !validEntry(e) || e.parentId !== folder.id)
+    ) throw Error()
+    return listing
+  }
+  let listing = await readFolder()
+  if (listing.entries.some((entry) => entry.name === name)) return listing
+  for (const label of ['Backups · ' + day.slice(0, 7), day]) {
+    if (!allowed()) throw Error()
+    const matches = listing.entries.filter((entry) => entry.name === label)
+    if (matches.length > 1) throw Error()
+    let child = matches[0]
+    if (!child) {
+      const response = await studioFetch('/api/drive/folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: label, parent: listing.folder.id }),
+      })
+      if (!response.ok) throw Error()
+      child = await response.json()
+    }
+    if (!validEntry(child) || !child.folder || child.parentId !== listing.folder.id || child.name !== label)
+      throw Error()
+    listing = await readFolder(child)
+  }
+  return listing
+}
+
 let working: Promise<void> | undefined
 export function backUpNow(force = false) {
   if (working) return working
@@ -64,7 +106,7 @@ async function run(force: boolean) {
         record(id, { status: 'waiting' })
         continue
       }
-      const project = await request<Project>('/' + encodeURIComponent(id))
+      const project = await request<Project>('/' + encodeURIComponent(id) + '?purpose=drive-copy')
       if (project.id !== id) throw Error()
       const data = driveProjectBlob(project)
       const digest = await driveDigest(data)
@@ -82,11 +124,7 @@ async function run(force: boolean) {
           .join('') || 'Studio'
       const name = label + ' · r' + project.revision + ' · ' + digest.slice(0, 16) + '.json'
       if (!allowed()) continue
-      const root = await studioFetch('/api/drive', { cache: 'no-store' })
-      if (!root.ok) throw Error()
-      const listing: Listing = await root.json()
-      if (!validEntry(listing.folder) || !listing.folder.folder || !Array.isArray(listing.entries))
-        throw Error()
+      const listing = await backupFolder(project.updated, name, allowed)
       const existing = listing.entries.find((file) => file.name === name)
       if (!allowed()) continue
       let saved = existing
@@ -217,8 +255,8 @@ export function DriveBackups({
         <>
           <p>
             {t(
-              'Save selected drafts, review comments and embedded images to your Drive while Studio is open. New versions use more space, at most once every 15 minutes per changed draft. Audio and video originals stay here.',
-              'Sauvegardez les projets sélectionnés, leurs commentaires et leurs images dans Drive quand Studio est ouvert. Chaque version prend de la place, au plus une par projet modifié toutes les 15 minutes. Les originaux audio et vidéo restent ici.',
+              'Save selected drafts, review comments and embedded images in dated Drive folders while Studio is open. New versions use more space, at most once every 15 minutes per changed draft. Audio and video originals stay here.',
+              'Sauvegardez les projets sélectionnés, leurs commentaires et leurs images dans des dossiers Drive datés quand Studio est ouvert. Chaque version prend de la place, au plus une par projet modifié toutes les 15 minutes. Les originaux audio et vidéo restent ici.',
             )}
           </p>
           {connected && (

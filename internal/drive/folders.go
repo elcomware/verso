@@ -243,10 +243,22 @@ func (c *Client) availableName(ctx context.Context, parentID, name, except strin
 	if err != nil {
 		return err
 	}
+	return roomForEntry(rows, name, except)
+}
+
+// Leave room below the bounded 20-page listing for concurrent changes.
+// A full destination may still be browsed, renamed and organised.
+func roomForEntry(rows []file, name, except string) error {
+	present := false
 	for _, f := range rows {
-		if f.ID != except && strings.EqualFold(name, f.Name) {
+		if except != "" && f.ID == except {
+			present = true
+		} else if strings.EqualFold(name, f.Name) {
 			return ErrConflict
 		}
+	}
+	if !present && len(rows) >= 1500 {
+		return ErrTooLarge
 	}
 	return nil
 }

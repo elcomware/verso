@@ -118,6 +118,13 @@ async function fixture(signedIn, width) {
       }
       if (path === 'finish') {
         assert.ok(pending)
+        if (body.code === '88888888' && pending !== 'login') {
+          // A mismatched identity consumes the attempt. The browser flow
+          // has to restart before the matching account can be chosen.
+          const status = pending === 'drive' ? 403 : 409
+          pending = url = ''
+          return respond({ error: 'Choose the matching account.' }, status)
+        }
         if (body.code === '99999999') {
           assert.deepEqual(body, { code: '99999999' })
           return respond({ error: 'Try again.' }, 401)
@@ -200,9 +207,19 @@ try {
   await button(settings, 'Account').click()
   await settings.getByText(address, { exact: true }).first().waitFor()
   assert.deepEqual(web.calls, [])
+  const wrongAccount = async (action, expected) => {
+    await button(web.page, action).click()
+    await web.page.getByLabel('Google confirmation code').fill('88888888')
+    await button(web.page, 'Confirm').click()
+    await web.page.locator('.google-control [role=alert]').filter({ hasText: expected }).waitFor()
+    await button(web.page, action).waitFor()
+    assert.equal(await button(web.page, 'Open Google Drive').count(), 0)
+  }
+  await wrongAccount('Link Google account', /same verified email/)
   await web.consent('link', 'Link Google account')
+  await wrongAccount('Connect Google Drive', /Google account linked to this Studio profile/)
   await web.consent('drive', 'Connect Google Drive')
-  assert.deepEqual(web.calls, ['link', 'finished-link', 'drive', 'finished-drive'])
+  assert.deepEqual(web.calls, ['link', 'link', 'finished-link', 'drive', 'drive', 'finished-drive'])
   await button(web.page, 'Open Google Drive').waitFor()
   await web.page.screenshot({ path: out + '/connected.png' })
   // A Studio reload can still query a valid grant on the running account
@@ -210,7 +227,7 @@ try {
   await web.page.reload()
   await button(settings, 'Account').click()
   await button(web.page, 'Open Google Drive').waitFor()
-  assert.deepEqual(web.calls, ['link', 'finished-link', 'drive', 'finished-drive'])
+  assert.deepEqual(web.calls, ['link', 'link', 'finished-link', 'drive', 'drive', 'finished-drive'])
   await button(web.page, 'Disconnect Drive').click()
   await button(web.page, 'Confirm disconnect').click()
   await button(web.page, 'Connect Google Drive').waitFor()

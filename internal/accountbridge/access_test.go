@@ -35,6 +35,11 @@ func TestWorkspaceChecksIdentityAndOfflineRole(t *testing.T) {
 			v.Workspace = projectsync.Membership(user.AccountID, "revoked", true)
 		case 5:
 			v.AccountID = strings.Repeat("b", 32)
+		case 6:
+			v.Workspace = projectsync.Membership(user.AccountID, "owner", true)
+		case 7:
+			w.WriteHeader(401)
+			return
 		}
 		_ = json.NewEncoder(w).Encode(v)
 	}))
@@ -116,4 +121,17 @@ func TestWorkspaceChecksIdentityAndOfflineRole(t *testing.T) {
 		launch("revoked")
 		invoke("GET", "projects", 403)
 	}
+
+	// Neither manual nor automatic Drive reads should make the backed-up
+	// project the last opened draft when the owner's session ends.
+	mode.Store(6)
+	launch("owner")
+	invoke("GET", "projects/active", 200)
+	invoke("GET", "projects/archived?purpose=drive-copy", 200)
+	invoke("GET", "projects/previous?purpose=drive-copy", 200)
+	mode.Store(7)
+	invoke("PUT", "projects/active", 200)
+	invoke("PUT", "projects/archived", 403)
+	invoke("PUT", "projects/previous", 403)
+	invoke("GET", "projects/active?purpose=drive-copy", 403)
 }

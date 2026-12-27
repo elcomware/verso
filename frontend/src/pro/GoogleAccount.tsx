@@ -85,7 +85,23 @@ export function GoogleAccount({ status, fr, save, welcome, workspace, onFlow }: 
               'Déconnectez un autre appareil pour libérer une place.',
             ),
           )
-        else if (res.status === 409)
+        else if (res.status === 403 && mode === 'drive') {
+          // Drive consent is a new browser step. Restart it so the user can
+          // select the linked Google identity and receive a fresh code.
+          prompt(undefined)
+          enter('')
+          warn(t(
+            'Connect Drive again. Choose the Google account linked to this Studio profile and allow file access.',
+            'Reconnectez Drive. Choisissez le compte Google associé à ce profil Studio et autorisez l’accès aux fichiers.',
+          ))
+        } else if (res.status === 409 && mode === 'link') {
+          prompt(undefined)
+          enter('')
+          warn(t(
+            'Choose the Google account with the same verified email as your Studio profile.',
+            'Choisissez le compte Google dont l’adresse vérifiée correspond à celle de votre profil Studio.',
+          ))
+        } else if (res.status === 409)
           warn(
             t(
               'Sign in with your Studio email first. Link the matching Google account in Settings.',

@@ -95,6 +95,11 @@ func (b *bridge) authorise(ctx context.Context, action string, local bool, draft
 // Preserve just the current device document when a remote session ends.
 // A rejected request or an unsuccessful lookup cannot select another file.
 func draftID(r *http.Request) string {
+	// Reading a saved version for Drive never opens it in the editor. Preserve
+	// the actual in-progress document if the session ends during a backup.
+	if r.Method == http.MethodGet && r.URL.Query().Get("purpose") == "drive-copy" {
+		return ""
+	}
 	if r.Method != "GET" && r.Method != "PUT" && r.Method != "DELETE" {
 		return ""
 	}

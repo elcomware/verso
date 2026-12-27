@@ -137,8 +137,8 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       case 413:
         throw new DriveFailure(
           t(
-            'Keep drafts under 16 MiB and originals under 48 MiB.',
-            'Limitez les projets à 16 Mio et les originaux à 48 Mio.',
+            'Use up to 16 MiB per draft, 48 MiB per original and 1,500 items per folder.',
+            'Limites de 16 Mio par projet, 48 Mio par original et 1 500 éléments par dossier.',
           ),
         )
       default:
@@ -344,7 +344,7 @@ export function DriveFiles({ fr, workspace, close, save, canWrite }: Props) {
       }
       if (action === 'draft') {
         const project: Project = await (
-          await request('/api/projects/' + encodeURIComponent(chosen!.id))
+          await request('/api/projects/' + encodeURIComponent(chosen!.id) + '?purpose=drive-copy')
         ).json()
         if (
           project.id !== chosen!.id ||

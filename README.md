@@ -8,6 +8,8 @@ Build a post, keep separate English and French copy, and export a single image, 
 
 [Public edition sprint](docs/pro-sprint.md) · [Online images](docs/online-media.md) · [Continue development](docs/HANDOVER.md) · [Technical specification](docs/Elcomware-Social-Studio-Specification.pdf) · [Scrum plan](docs/Elcomware-Social-Studio-Backlog.xlsx) · [Builds](https://github.com/elcomware/social-studio/actions/workflows/alpha.yml)
 
+Choose **Settings → Preferences** for System, Light or Dark and [workspace watermarks](docs/export-watermarks.md). Use **Export → This project** to change the brand for one design. Open **Media library → Find media** for images, video or audio and **Generate → AI providers** for [local tools and individual provider accounts](docs/ai-providers.md). **Planner → Articles** supports [article review, reminders and formatted CMS handoff](docs/cms-delivery.md). Live publishing and checkout remain disabled.
+
 ## Try it locally
 
 The previous alpha.10 checkpoint included a single Android test package for ARMv7 and ARM64 phones, a Linux x86-64 app and a local web preview. See [alpha.10 verification](docs/alpha10-verification.md) for the files, local checks and open acceptance decisions. Review the [verified stories](docs/scrum-audit.md) and [test steps](docs/alpha-testing.md). The previous [six-target build](https://github.com/elcomware/social-studio/actions/runs/51888598048) applies to alpha.3 only.

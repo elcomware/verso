@@ -10,6 +10,12 @@ Practise in an installed Studio workspace or a private Studio server preview. Th
 - **With a Studio account** — On a configured host, enter your own email, choose **Send sign-in code**, enter the eight digits and choose **Sign in**. First verification creates your account. Use the same email and a fresh code on each installation. The default limit is three signed-in installations.
 - **For a client** — Choose **Switch workspace → Create organisation**, set name, language and time zone, then **Create and open**. Check the workspace name before every import or schedule. Owners can open **Members and settings → Invite** for an existing Studio account. The recipient chooses **Accept** in **Workspaces**. Create a separate space for each client.
 
+## Set up the editor
+
+**Settings → Preferences → App appearance** starts on **System**. Choose **Light** or **Dark** to keep one theme on this device. The artwork keeps its own colours.
+
+Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Studio mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
+
 ## Reference brief · Open studio
 
 Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it for review. Prepare two weekly reminders per manual profile for the fictional workshop and partner. Keep the social networks closed. Real social sign-in and live delivery have not been verified.
@@ -30,9 +36,14 @@ Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it f
 6. Return to **Compose**. Select both saved profiles, check the caption, then **Schedule**. Set next Monday at 09:00, **Africa/Lome**, **Weekly**, interval **1**, **2** posts per account. Verify both dates and **4 individual approvals**. Choose **Prepare for review**.
 7. In **Queue**, open **Review saved output** on each row. Verify the account, time, audience, image and words. Enter your name as the test owner, check the manual handoff box and select **Approve delivery** separately for each. Saving source changes can put approvals on hold. Cancel each test series from its earliest date with **Cancel from here → Confirm series cancellation**.
 
+## Prepare an article
+
+In **Planner → Articles**, add a headline and arrange paragraphs, headings, quotations, links or images. Review the destination, time zone and preview before submitting the draft. Approval applies to that revision. Export a calendar reminder or copy the approved body as formatted text, HTML, Markdown or plain text. A person still schedules or publishes in the CMS. WordPress and Ghost previews stay local. See [article handoff](cms-delivery.md).
+
 ## Media and backups
 
-- In **Media library**, use **On device** or **Upload media**. **Generate** includes local graphics without AI. Check **AI providers** for optional local models. Use **Refine** to make another version, verify rights and credits, then **Save to library**. **History** stays local. Online image search sends a query to the chosen source. Cloud AI and shared credits are unavailable.
+- **Pack store → Built-in styles** lets you select Education, NGO, Christian or Business. Search by tag or format, then open a collection to inspect its designs and video. Check plan access before editing.
+- In **Media library**, use **On device** or **Upload media**. **Generate** includes local graphics without AI. Check **AI providers** for optional local models. Use **Refine** to make another version, verify rights and credits, then **Save to library**. **History** stays local. Online image search sends a query to the chosen source. Use **Find media** for images, video and audio. **Generate → AI providers** also lists [provider websites](ai-providers.md). In normal use, you choose a free or paid account there and bring the result back for review. Studio buys no credits and sends no prompt automatically.
 - **Pack store → Media packs → Studio paper** lets you preview all eight images. Open **View licence & renewal → Back to previews → Choose items**. Check the size before **Install**, or choose **Download later**. Manage unused files under **Storage**.
 - **Private server sync**, when enabled, keeps a working project updated. Use **Project options → Sync project → Enable sync**. On another installation, open the same workspace and choose **Settings → Account → Manage account → Sync now**. Originals need separate consent. After an outage, use **Retry sync**. For competing edits, choose **Compare versions → Keep both** to retain a separate local draft. The publishing queue stays on its original host.
 - **Google Drive** stores separate copies. Real Google sign-in and transfers still need an approved host and live verification. Tests used simulations. On an enabled owner account, **Settings → Account** offers **Link Google account** and separate **Connect Google Drive** consent. **Open Google Drive → Save a draft** includes embedded pictures. Check folder access first. **Restore a copy** creates a new project. **Upload original → Choose from My uploads** lets you send a photo from this workspace. To import one here, choose **Download → Save image to → My uploads**. Check the photo and workspace before confirming. **Automatic draft backups** requires **Enable backup** per draft. **Stop backup** leaves existing copies in Drive.

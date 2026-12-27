@@ -50,6 +50,10 @@ Both previews require the current approved revision and at least two minutes rem
 
 A production connector still needs scoped site authorisation, verified account and publication identity, site-specific format checks, media rights, duplicate prevention, remote schedule reconciliation, revocation, cancellation and delivery receipts. A remote schedule and local reminder must never produce two posts. Keep all provider delivery disabled until specifically authorised.
 
+## Offline scheduling checks
+
+The [dispatch code](../internal/articles/dispatch.go) has only a test transport. It has no registered app route, credentials or background job. Tests simulate authorisation for the chosen account, site and revision. They reserve a single attempt, check the returned identifier and schedule against the approved article, then read the record back. An uncertain response or unverifiable read leaves the attempt on hold, even after restarting the local service. This exercise never marks an article as published or enables automatic delivery. Check the actual destination before any future recovery decision.
+
 ## Verification
 
 Run `go test -race -tags server ./internal/articles` and, after rebuilding the frontend and server, `bash packaging/acceptance.sh articles`. Tests use disposable SQLite profiles, an injected clock and in-process HTTP recorders. Coverage includes a repeated daylight-saving hour, delayed confirmation, stale edits, concurrent approvals, queue capacity, restart, per-database isolation, reserved IDs, deletion and provider preview bodies. These checks do not contact WordPress or Ghost.

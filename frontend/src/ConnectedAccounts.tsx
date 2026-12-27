@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import bluesky from './pro/marks/bluesky.svg?inline'
 import { Network } from './pro/UI'
 import { studioFetch } from './platform'
 import { usePolicy } from './Policy'
@@ -380,7 +381,11 @@ export function ConnectedAccounts({
                         <div>
                           <b>{p.name}</b>
                           <small>
-                            {labels[p.kind]?.[Number(fr)]} · {p.handle}
+                            {labels[p.kind]?.[Number(fr)]} ·{' '}
+                            {p.channel === 'bluesky' && /^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(p.handle) && (
+                              <img src={bluesky} className="profile-butterfly" alt="" />
+                            )}
+                            {p.handle}
                           </small>
                         </div>
                         {manage && (

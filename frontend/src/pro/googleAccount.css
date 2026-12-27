@@ -88,3 +88,35 @@
   padding: 11px 8px;
   font-size: 14px;
 }
+
+@font-face {
+  font-family: 'Studio Google Sign In';
+  src: url('/fonts/GoogleSans_Login.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+.ss .google-control .google-actions .sb.google-sign-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #747775;
+  border-radius: 20px;
+  gap: 10px;
+  padding: 9px 12px;
+  background: white;
+  color: #1f1f1f;
+  font: 500 14px/20px 'Studio Google Sign In', 'Google Sans', sans-serif;
+  letter-spacing: normal;
+  min-height: 40px;
+  height: auto;
+}
+.ss .google-control .google-actions .sb.google-sign-in:hover {
+  box-shadow: 0 1px 3px #20212433;
+}
+.ss .google-control .google-actions .sb > img {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}

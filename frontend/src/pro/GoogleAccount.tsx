@@ -1,6 +1,8 @@
 import { DriveBackups } from './DriveBackups'
 import { useEffect, useRef, useState } from 'react'
-import { Cloud, ExternalLink, FolderOpen } from 'lucide-react'
+import google from './marks/google.svg?inline'
+import drive from './marks/drive.svg?inline'
+import { ExternalLink } from 'lucide-react'
 import type { Status } from '../Billing'
 import { googleAuthAddress, openGoogle, studioFetch } from '../platform'
 import { closeOtherReviews } from './reviewPreviews'
@@ -236,8 +238,13 @@ export function GoogleAccount({ status, fr, save, welcome, workspace, onFlow }: 
           )}
           <div className="google-actions">
             {canUse && (
-              <button type="button" className="sb" onClick={() => show(true)}>
-                <FolderOpen size={17} />
+              <button
+                type="button"
+                className="sb"
+                title={t('Open Google Drive', 'Ouvrir Google Drive')}
+                onClick={() => show(true)}
+              >
+                <img src={drive} width={20} height={20} alt="" />
                 {t('Open Google Drive', 'Ouvrir Google Drive')}
               </button>
             )}
@@ -256,11 +263,14 @@ export function GoogleAccount({ status, fr, save, welcome, workspace, onFlow }: 
               (action !== 'drive' || owner) && (
                 <button
                   type="button"
-                  className="sb"
+                  className={action === 'login' ? 'sb google-sign-in' : 'sb'}
+                  title={action === 'drive' ? t('Connect Google Drive', 'Connecter Google Drive') : undefined}
                   disabled={busy}
                   onClick={() => void call('start', action)}
                 >
-                  {action === 'drive' && <Cloud size={17} />}
+                  {action !== 'link' && (
+                    <img src={action === 'login' ? google : drive} width={20} height={20} alt="" />
+                  )}
                   {action === 'login'
                     ? t('Sign in with Google', 'Se connecter avec Google')
                     : action === 'link'

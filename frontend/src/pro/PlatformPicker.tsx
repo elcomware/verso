@@ -3,8 +3,9 @@ import { ArrowLeftRight } from 'lucide-react'
 import { minDimension, maxDimension, validFormat } from '../formats'
 import { targetOf, placement, reviewRequired, ruleFor } from '../placement'
 export { targetOf } from '../placement'
-import { Check, ChevronDown, Globe2, Instagram, Youtube, Music2 } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { platforms, formats, formatInfo, type Format, type Platform, type Project } from '../model'
+import { ProviderMark } from './ProviderMark'
 import './platformPicker.css'
 
 // These are editing presets, not a list of connected posting accounts.
@@ -24,35 +25,13 @@ const preferred: Record<Platform, Format[]> = {
   Snapchat: ['story'],
   Other: Object.keys(formats) as Format[],
 }
-const badges: Record<Platform, [string, string]> = {
-  Instagram: ['#b63376', ''],
-  Facebook: ['#1269d8', 'f'],
-  LinkedIn: ['#0a66ac', 'in'],
-  TikTok: ['#16171a', ''],
-  YouTube: ['#c91919', ''],
-  X: ['#15171b', 'X'],
-  Pinterest: ['#bb1231', 'P'],
-  Threads: ['#232326', '@'],
-  WhatsApp: ['#168658', 'W'],
-  Bluesky: ['#1674da', 'B'],
-  Mastodon: ['#554dd3', 'M'],
-  Snapchat: ['#695214', 'S'],
-  Other: ['#565c62', ''],
-}
 export function suggestedFormat(name: Platform, current: Format) {
   return current.startsWith('custom-') || preferred[name].includes(current)
     ? current
     : preferred[name][0]
 }
 export function Badge({ name }: { name: Platform }) {
-  const [color, text] = badges[name]
-  const Icon =
-    name === 'Instagram' ? Instagram : name === 'TikTok' ? Music2 : name === 'YouTube' ? Youtube : Globe2
-  return (
-    <span className="platform-mark" aria-hidden="true" style={{ background: color }}>
-      {text || <Icon />}
-    </span>
-  )
+  return <ProviderMark id={name} preset />
 }
 export function FormatPicker({ p, choose }: { p: Project; choose: () => void }) {
   const platform = targetOf(p)

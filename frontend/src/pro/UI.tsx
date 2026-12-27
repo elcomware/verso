@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Instagram, X } from 'lucide-react'
+import { ProviderMark } from './ProviderMark'
+import { X } from 'lucide-react'
 export function Mark({ size = 31 }: { size?: number }) {
   return (
     <span className="smark" style={{ fontSize: size * 0.63 }}>
@@ -9,29 +10,7 @@ export function Mark({ size = 31 }: { size?: number }) {
   )
 }
 export function Network({ id, size = 19 }: { id: string; size?: number }) {
-  return (
-    <span
-      className={'particle ' + id}
-      style={{ '--sz': size + 'px' } as React.CSSProperties}
-      title={
-        ({ ig: 'Instagram', in: 'LinkedIn', fb: 'Facebook', tt: 'TikTok' } as Record<string, string>)[
-          id
-        ] || id
-      }
-    >
-      {id === 'ig' ? (
-        <Instagram size={size * 0.8} />
-      ) : id === 'fb' ? (
-        'f'
-      ) : id === 'tt' ? (
-        '♪'
-      ) : id === 'in' ? (
-        'in'
-      ) : (
-        id.slice(0, 1)
-      )}
-    </span>
-  )
+  return <ProviderMark id={id} size={size} />
 }
 export function Dialog({
   title,

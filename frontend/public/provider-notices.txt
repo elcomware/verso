@@ -1,0 +1,54 @@
+Provider marks in Social Studio
+
+Service names and graphics belong to their respective owners. They identify
+destinations and actions only. They do not indicate sponsorship or endorsement.
+Do not include these assets in exportable templates or customer artwork.
+
+Google and Google Drive are trademarks of Google LLC. Use is subject to Google
+Permissions. The full-colour G appears only on the Google sign-in button.
+The Google Drive logo appears on labelled connection and file actions.
+https://developers.google.com/identity/branding-guidelines
+https://developers.google.com/workspace/drive/api/guides/branding
+Google G vector source, pheralb/svgl, static/library/google.svg
+Git blob 8ab1351b939a780aa05645d31e5bed3fcf5c5493
+Google Drive vector source, gilbarbara/logos, logos/google-drive.svg
+Git blob cf120f024d61dbc59f6a41739df644a1c0eeea81
+Google Sans button subset from https://github.com/google/fonts/tree/main/ofl/googlesans
+Copyright 2025 The Google Sans Project Authors. SIL Open Font License 1.1.
+See fonts/google-sans-OFL.txt for the licence.
+
+Mastodon and the Mastodon logo are trademarks of Mastodon GmbH.
+The logo identifies the Mastodon service.
+https://joinmastodon.org/trademark
+https://github.com/mastodon/mastodon/blob/main/app/javascript/images/logo.svg
+Git blob 11d0c30c56271bf7d31fff8115aca14ad6a9740c
+
+Bluesky and the butterfly logo belong to Bluesky Social PBC.
+The butterfly accompanies a non-interactive Bluesky account handle.
+https://bsky.social/about/support/trademarks
+Vector source, gilbarbara/logos, logos/bluesky.svg
+Git blob bfc1c544765841372117e5098a721c32883c6e42
+
+SVGL source repository notice. This licence does not grant trademark rights.
+
+MIT License
+
+Copyright (c) 2022 Pablo Hdez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

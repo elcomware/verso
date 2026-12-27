@@ -24,13 +24,14 @@ func main() {
 	}
 	data := flag.String("data", filepath.Join(home, "Elcomware", "SocialStudioWeb"), "local project directory")
 	port := flag.Int("port", 7891, "local HTTP port")
+	store := flag.String("project-store", "sqlite", "project storage (sqlite or postgres for isolated staging)")
 	flag.Parse()
 	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer listener.Close()
-	h, stop, err := studioHandler(*data)
+	h, stop, err := serverStorage(*data, *store)
 	if err != nil {
 		log.Fatal(err)
 	}

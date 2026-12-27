@@ -1,6 +1,6 @@
 //go:build ignore
 
-// Run from native.sh after Wails has resized the two-colour Studio mark.
+// Run from native.sh after Wails has resized the folded Verso mark.
 // Only generated files under build/ are ever written.
 package main
 
@@ -17,8 +17,9 @@ import (
 )
 
 var (
-	graphite = color.RGBA{32, 34, 38, 255}
-	paper    = color.NRGBA{251, 250, 246, 255}
+	pine  = color.RGBA{7, 61, 52, 255}
+	paper = color.RGBA{255, 243, 220, 255}
+	mint  = color.RGBA{159, 221, 191, 255}
 )
 
 func check(err error) {
@@ -37,7 +38,7 @@ func readIcon(path string, size int) *image.RGBA {
 	}
 	// Fill rounded corners. iOS supplies the mask and needs a full-bleed image.
 	out := image.NewRGBA(src.Bounds())
-	draw.Draw(out, out.Bounds(), image.NewUniform(graphite), image.Point{}, draw.Src)
+	draw.Draw(out, out.Bounds(), image.NewUniform(pine), image.Point{}, draw.Src)
 	draw.Draw(out, out.Bounds(), src, image.Point{}, draw.Over)
 	return out
 }
@@ -51,26 +52,19 @@ func saveIcon(path string, img image.Image) {
 func main() {
 	mark := readIcon("build/appicon.png", 1024)
 	// Fail on accidental fallback to the Wails example or a mismatched palette.
-	if mark.RGBAAt(512, 96) != graphite || mark.RGBAAt(512, 512) != color.RGBAModel.Convert(paper) {
-		log.Fatal("expected Verso's two-colour mark in build/appicon.png")
+	if mark.RGBAAt(512, 96) != pine || mark.RGBAAt(430, 512) != paper || mark.RGBAAt(580, 512) != mint {
+		log.Fatal("expected Verso’s folded V in build/appicon.png")
 	}
 	saveIcon("build/ios/icon.png", mark)
 	// Use an 80 dp copy of the artwork inside Android's 108 dp layer. This
-	// keeps the S within the 66 dp safe circle across launcher masks.
+	// keeps the V within the 66 dp safe circle across launcher masks.
 	for density, size := range map[string]int{"mdpi": 80, "hdpi": 120, "xhdpi": 160, "xxhdpi": 240, "xxxhdpi": 320} {
 		src := readIcon(fmt.Sprintf("build/icons/%dx%d.png", size, size), size)
 		side := size * 108 / 80
 		pad := (side - size) / 2
 		dst := image.NewNRGBA(image.Rect(0, 0, side, side))
-		// Recover anti-aliased glyph coverage from the mark's red channel.
-		for y := range size {
-			for x := range size {
-				ink := paper
-				coverage := int(src.RGBAAt(x, y).R) - int(graphite.R)
-				ink.A = uint8(max(0, min(255, coverage*255/int(paper.R-graphite.R))))
-				dst.SetNRGBA(x+pad, y+pad, ink)
-			}
-		}
+		// Retain both page colours. The opaque tile and launcher background use the same pine.
+		draw.Draw(dst, image.Rect(pad, pad, pad+size, pad+size), src, image.Point{}, draw.Src)
 		saveIcon("build/android/app/src/main/res/drawable-"+density+"/studio_foreground.png", dst)
 	}
 }

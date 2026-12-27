@@ -15,7 +15,9 @@
   background: var(--ep);
 }
 .pm-root .pe-product img {
-  filter: invert(1) grayscale(1);
+  filter: none;
+  border-radius:21%;
+  outline:1px solid #9fddbf50;
 }
 .pe-root.pm-root .pe-head .pe-mode {
   background: #141518;

@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="Social Studio">
-<rect x="0" y="0" width="100" height="100" rx="22" fill="#202226"/>
-<path fill="#fbfaf6" d="M77 19H42C30 19 20 29 20 41c0 5 2 10 5 14l12-7a9 9 0 0 1 6-16h26zM23 81h35c12 0 22-10 22-22 0-5-2-10-5-14l-12 7a9 9 0 0 1-6 16H31z"/>
-<path fill="#fbfaf6" d="M21 68l8-15 50-21-8 15z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-label="Verso">
+  <rect width="100" height="100" rx="21" fill="#073d34"/>
+  <path fill="#fff3dc" d="M10.8 20H32c3 0 4.6 1.7 5.9 4.6L49.1 51v36L10 21.4q-.7-1.4.8-1.4Z"/>
+  <path fill="#9fddbf" d="M51 51 63.4 24.5Q65.5 20 70 20h6l13.5 13.5L51 87Z"/>
+  <path fill="#fff3dc" d="M76 20v10.5q0 3 3 3h10.5Z"/>
 </svg>

@@ -13,7 +13,7 @@ function change(file, from, to) {
 // catalog, which contains the default Wails artwork.
 for (const file of ['Info.plist', 'Info.dev.plist']) {
   change('build/darwin/' + file, /<key>CFBundleIconName<\/key>\s*<string>appicon<\/string>/,
-    '<key>CFBundleDisplayName</key>\n            <string>Social Studio</string>')
+    '<key>CFBundleDisplayName</key>\n            <string>Verso</string>')
 }
 const gradle = 'build/android/app/build.gradle'
 change(gradle, 'applicationId = "com.wails.app"', 'applicationId = "com.elcomware.socialstudio"')
@@ -37,12 +37,12 @@ change(androidTask, '          arm64)', `          arm|armeabi-v7a)
 const x86Step = '      - task: compile:go:shared\n        vars:\n          ARCH: amd64'
 // Ship one phone package with both Android ARM runtimes.
 change(androidTask, new RegExp(x86Step, 'g'), x86Step.replace('ARCH: amd64', 'ARCH: arm'))
-change(main + 'res/values/strings.xml', '>Wails App<', '>Social Studio<')
+change(main + 'res/values/strings.xml', '>Wails App<', '>Verso<')
 const manifest = main + 'AndroidManifest.xml'
 change(manifest, 'android:allowBackup="true"', 'android:allowBackup="false" android:usesCleartextTraffic="false"')
 change(manifest, / +<uses-permission android:name="android.permission.(?!INTERNET|ACCESS_NETWORK_STATE)[A-Z_]+" \/>\n/g, '')
 // AndroidX Biometric contributes these permissions during manifest merging.
-// Social Studio never invokes biometric authentication.
+// Verso never invokes biometric authentication.
 change(manifest, '    <application', `    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
 
@@ -54,13 +54,13 @@ change(main + 'res/xml/file_paths.xml', '</paths>', '    <files-path name="studi
 // Keep a failed cold start local and make a retry possible without clearing data.
 const retryPage = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Social Studio</title>
+<title>Verso</title>
 <style>
-body{margin:0;background:#f5f5f3;color:#202226;font:16px/1.5 sans-serif}
+body{margin:0;background:#f5f5f3;color:#073D34;font:16px/1.5 sans-serif}
 main{max-width:28rem;margin:15vh auto;padding:24px}
 h1{font-size:24px;line-height:1.2}
-a{display:inline-block;padding:12px 20px;background:#202226;color:white;border-radius:8px;text-decoration:none}
-</style></head><body><main><strong>Social Studio</strong>
+a{display:inline-block;padding:12px 20px;background:#073D34;color:white;border-radius:8px;text-decoration:none}
+</style></head><body><main><strong>Verso</strong>
 <h1>The editor couldn’t start</h1><p>Try opening it again. If this continues, share this screen with support.</p>
 <a href="/">Try again</a><p>Local startup · SS-01</p></main></body></html>`
 change(main + 'java/com/wails/app/WailsPathHandler.java',
@@ -97,7 +97,7 @@ for (const [density, size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',14
 }
 // Older launchers read the PNGs above. Adaptive and themed launchers use
 // the isolated foreground derived from that same source by icons.go.
-change(main + 'res/values/colors.xml', /#3574D4|#2C5FB8|#1B2636/g, '#202226')
+change(main + 'res/values/colors.xml', /#3574D4|#2C5FB8|#1B2636/g, '#073D34')
 const adaptive = main + 'res/mipmap-anydpi-v26/'
 mkdirSync(adaptive, { recursive: true })
 for (const suffix of ['', '_round']) {

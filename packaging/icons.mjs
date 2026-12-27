@@ -62,5 +62,5 @@ writeFileSync(project, src)
 
 // Use the same privacy descriptions and product identity as the CLI bundle.
 const plist = readFileSync('build/ios/Info.plist', 'utf8')
-assert(plist.includes('<string>social-studio</string>'))
-writeFileSync(dir + 'main/Info.plist', plist.replace('<string>social-studio</string>', '<string>$(EXECUTABLE_NAME)</string>'))
+assert(plist.includes('<string>verso</string>'))
+writeFileSync(dir + 'main/Info.plist', plist.replace('<string>verso</string>', '<string>$(EXECUTABLE_NAME)</string>'))

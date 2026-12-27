@@ -133,7 +133,9 @@
 }
 :root[data-theme='dark'] .pe-root:not(.pm-root) .pe-product img[src="/studio.svg"],
 :root[data-theme='dark'] .smark > img[src="/studio.svg"] {
-  filter: invert(1) grayscale(1);
+  filter: none;
+  border-radius:21%;
+  outline:1px solid #9fddbf50;
 }
 :root[data-theme='dark'] .pe-root:not(.pm-root) .pe-centre {
   background: #191b1f;

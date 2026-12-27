@@ -14,7 +14,7 @@ cp "$root/packaging/mark.png" "$out/product.png"
   cd "$out"
   sha256sum --check --status <<'HASHES'
 c9c02413ab7a667c3f877d78738b8dc6d0182df656e739de3d1f51346b3ec5a5  company.png
-067c56bda42aa30780111219d93cf341582c0aebe80ef65d32428c494994250b  product.png
+9d9da7003c3116f46eb4d8068bf27cda29e70dcdb41bf1bdd52d8f1245d2bb1d  product.png
 HASHES
   convert company.png -resize 300x300 -strip PNG32:store.png
   convert product.png -resize 300x300 -strip PNG32:studio.png

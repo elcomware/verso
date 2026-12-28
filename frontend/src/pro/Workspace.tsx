@@ -87,10 +87,11 @@ import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 import './homeResponsive.css'
 import './releaseDesk.css'
+const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
 const WritingSettings=lazy(()=>import('../features/spelling/WritingSettings'))
 const ContentWizard=lazy(()=>import('../features/wizard/Wizard'))
 export type WorkProps = {
-  openWizard?: (p:Project)=>Promise<void>
+  openDraft?: (p:Project)=>Promise<void>
   write: (p: Project) => void
   newVideo: (p: Project) => void
   view: View
@@ -157,7 +158,7 @@ function useStored<T>(key: string, def: T) {
 }
 export function Workspace(x: WorkProps) {
   const rights=usePolicy()
-  const { p, kits, go, workspace, open, windows, notify, start, currentPlan } = x
+  const { kits, go, workspace, open, windows, notify, start, currentPlan } = x
   const plans = features.plans && !x.accountStatus.googleOnly
   const canPlan = features.planner && rights.can('jobs.read')
   const canSwitch = features.teams && !!(x.accountStatus.signedIn || x.accountStatus.localWorkspaces)
@@ -329,6 +330,9 @@ export function Workspace(x: WorkProps) {
   const visit = (v: View, tab = 'Workspace') => {
     D(false)
     S('')
+    // The gallery and its builder share a route, so a search result can
+    // reopen the gallery even when there is no hash change.
+    if (v === 'quick' || v === 'info') build(undefined)
     if (v === 'settings') settings((prev) => ({ name: tab, key: prev.key + 1 }))
     go(v)
   }
@@ -518,7 +522,7 @@ export function Workspace(x: WorkProps) {
           </button>}
         </div>
       </div>
-      <ModeLinks modes={modes} go={key=>{build(undefined);visit(key)}} section={section} fr={rights.fr}/>
+      <ModeLinks modes={modes} go={visit} section={section} fr={rights.fr}/>
     </header>
   )
   const blankKind = section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
@@ -531,7 +535,7 @@ export function Workspace(x: WorkProps) {
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
-      {wizard&&creating&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
+      {wizard&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
         <ContentWizard key={workspace} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
       </Suspense>}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
@@ -560,7 +564,7 @@ export function Workspace(x: WorkProps) {
             view==='quick'?<button className="sb" onClick={()=>startBuilder('quick')}>Build from text</button>:
             <p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
           {view==='info' && !composing && <InfoGallery choose={kind=>startBuilder('info',kind)} />}
-          {view === 'videos' && <FilmStarters open={x.newVideo} defaultLocale={org?.locale} />}
+          {view === 'videos' && <FilmStarters open={x.newVideo} openDraft={x.openDraft} defaultLocale={org?.locale} />}
           {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
@@ -647,6 +651,7 @@ export function Workspace(x: WorkProps) {
         <FindTool
           close={() => S('')}
           go={visit}
+          wizard={() => showWizard(true)}
           write={() => startBlank('create')}
           build={() => startBuilder('quick')}
           account={() => visit('settings', 'Account')}
@@ -1555,6 +1560,8 @@ function Settings({
               onChange={(e) => update({ confirm: e.target.checked })}
             />,
           )}
+          {native && x.workspace==='social-studio.device' && !status.signedIn &&
+            <Suspense fallback={null}><DiagnosticSettings fr={fr} /></Suspense>}
         </div>
       )}
       {publishing && tab === 'Publishing' && (

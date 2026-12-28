@@ -14,7 +14,6 @@ import {
   Download,
   Eye,
   Ellipsis,
-  ImagePlus,
   Maximize2,
   Pencil,
   Plus,

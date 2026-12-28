@@ -151,7 +151,7 @@ export function Landing({
                     onClick={(e) => {
                       e.stopPropagation()
                       if (links[n]) drop(menu === n ? '' : n)
-                      else if (n === 'Templates') go('templates')
+                      else if (n === 'Templates') go('create')
                       else if(n==='Brand kits')go('brand')
                       else show(n)
                     }}
@@ -256,7 +256,7 @@ export function Landing({
         <div className="sx">
           <h2>Made in Verso</h2>
           <span className="spacer" />
-          <button onClick={() => go('templates')}>
+          <button onClick={() => go('create')}>
             Browse templates <ArrowRight size={15} />
           </button>
         </div>

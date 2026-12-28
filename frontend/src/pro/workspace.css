@@ -534,6 +534,8 @@
   display: grid;
   gap: 8px;
 }
+/* Keep account actions beside their labels on wide displays. */
+.ss .ws-settings {width:100%;max-width:1330px;margin-inline:auto}
 .ws-settings .ws-account {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(310px, 1fr);

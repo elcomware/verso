@@ -25,6 +25,13 @@ try {
   await page.goto(url)
   await page.getByText('Start designing').waitFor()
   await shot('01-Landing')
+  for (const label of ['Templates','Browse templates']) {
+    await click(label)
+    await page.waitForURL('**/#create')
+    await page.locator('.sh-templates').waitFor()
+    await hash('landing')
+    await page.locator('.launch').waitFor()
+  }
   await click('Start designing')
   await page.locator('.sh-home').waitFor()
   await shot('02-Home')

@@ -125,7 +125,10 @@
   border-radius: 0;
   gap: 5px;
   color: #575a60;
-  font: 500 11.5px DM;
+  font: 500 11.5px/1.18 DM;
+  white-space: normal;
+  padding-inline: 3px;
+  text-wrap: balance;
   letter-spacing: -0.02em;
   position: relative;
 }

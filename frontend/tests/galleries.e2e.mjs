@@ -13,6 +13,15 @@ page.on('pageerror',e=>failures.push(e.message))
 const all=['Templates','Carousel','Infographic','Diagrams','Video','Articles','Books']
 const modeNames=['create','quick','info','diagrams','videos','articles','books']
 const widths=[320,360,390,690,768,951,1101,1280,1440]
+async function findTool(query,expected=query){
+  await page.keyboard.press('Control+k')
+  const dialog=page.getByRole('dialog',{name:'Search Verso'})
+  const field=dialog.getByLabel('Search tools, projects and templates')
+  await field.fill(query)
+  assert.equal(await dialog.locator('.ft-option[data-current=true] .ft-run').getAttribute('aria-label'),expected)
+  await field.press('Enter')
+  await dialog.waitFor({state:'hidden'})
+}
 const check=async(route,theme)=>{
   const info=await page.evaluate(()=>{
     const report=[]
@@ -69,6 +78,9 @@ try {
       await page.getByRole('button',{name:'Data',exact:true}).click()
       await page.locator('.g-types button[aria-pressed=true]').waitFor()
       assert.equal(await page.locator('.g-types button[aria-pressed=true]').innerText(),'Data')
+      await findTool('Infographic templates')
+      await page.locator('.sv-info .sv-gallery-bar').waitFor()
+      assert.equal(await page.locator('.ss-info .guided').count(),0)
     }
     if(route==='videos'||route==='books'){
       const query=page.locator('.sv-search input').first()
@@ -107,6 +119,20 @@ try {
   console.log('All seven blank actions open in Write.')
   await page.goto('about:blank')
   await page.goto(base+'/#home')
+  await page.locator('.ss-home').waitFor()
+  // Searching for the wizard is local, including its French name in an
+  // English workspace. Returning from the dialog must preserve the page.
+  await page.route('**/api/media/search**',r=>{failures.push('Unexpected online search');return r.abort()})
+  await findTool('Content wizard')
+  const wizard=page.getByRole('dialog',{name:'Content wizard'})
+  const topic=wizard.getByLabel('Topic or idea',{exact:true})
+  await topic.fill('An offline outline')
+  await page.keyboard.press('Escape')
+  await wizard.waitFor({state:'hidden'})
+  assert.equal(new URL(page.url()).hash,'#home')
+  await findTool('Assistant de contenu','Content wizard')
+  assert.equal(await topic.inputValue(),'An offline outline')
+  await wizard.getByRole('button',{name:'Close wizard'}).click()
   await page.getByRole('button',{name:'Search Verso Ctrl K'}).click()
   const search=page.locator('dialog input').first()
   await search.fill('Build from text')
@@ -114,6 +140,11 @@ try {
   await page.locator('.ss-quick .guided').waitFor()
   const saved='An independent gallery draft'
   await page.getByLabel('Cover title',{exact:true}).fill(saved)
+  await findTool('Carousel templates')
+  await page.locator('.ss-quick .sv-gallery-bar').waitFor()
+  assert.equal(await page.locator('.ss-quick .guided').count(),0)
+  await findTool('Build from text')
+  assert.equal(await page.getByLabel('Cover title',{exact:true}).inputValue(),saved)
   // Build from text is also available in the main Write ribbon, without
   // losing the preceding project or exporting a temporary screenshot.
   await page.goto(base+'/#create')

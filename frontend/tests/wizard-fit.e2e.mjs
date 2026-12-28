@@ -8,7 +8,7 @@ const out = process.env.STUDIO_RESULTS || 'test-results/wizard-fit'
 await mkdir(out, { recursive: true })
 const sizes = [
   [320, 568], [360, 800], [390, 844], [568, 320], [768, 1024],
-  [820, 530], [1024, 768], [1440, 900], [1920, 1080],
+  [820, 530], [1024, 768], [1440, 900], [1920, 1080], [2560, 1440],
 ]
 const errors = []
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })

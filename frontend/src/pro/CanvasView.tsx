@@ -20,7 +20,7 @@ import { ProjectNotes, type ReviewClock } from './ProjectNotes'
 import { ProjectSync } from '../features/teams/ProjectSync'
 import { Cloud, CloudOff } from 'lucide-react'
 import { PaintField } from './PaintField'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEventHandler, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEventHandler, type ReactNode } from 'react'
 import {
   AlignStartHorizontal,
   AlignCenterHorizontal,
@@ -96,7 +96,7 @@ import {
 import { type EditorProps } from './types'
 import { targetOf as guideTarget } from '../placement'
 import { useCanvas } from '../Canvas'
-import { type Layer, stack, update, revise } from '../layers'
+import { type Layer, update, revise } from '../layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../model'
 import { paint } from '../render'
 import { frameBuffer } from '../editor/frameBuffer'

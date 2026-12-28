@@ -20,7 +20,7 @@ const modes = {
 const screens = ['landing', 'home', ...Object.keys(modes), 'projects', 'media', 'brand', 'packs',
   'planner', 'settings', 'help', 'trash']
 const widths = [320, 360, 420, 640, 689, 690, 720, 768, 806, 820, 821, 950, 951, 1024, 1100,
-  1101, 1180, 1280, 1366, 1440, 1920]
+  1101, 1180, 1280, 1366, 1440, 1920, 2560]
 const details = {
   create: ['Editorial', 'Patterns'],
   projects: ['My content', 'Shared with me', 'Favourites'],
@@ -33,7 +33,7 @@ const details = {
 let checked = 0
 async function check(screen, width, main) {
   const height = width < 380 ? 680 : width <= 800 ? 900 : width === 806 ? 360 :
-    width === 820 ? 530 : width > 1400 ? 1080 : 820
+    width === 820 ? 530 : width >= 2560 ? 1440 : width > 1400 ? 1080 : 820
   await page.setViewportSize({ width, height })
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -74,7 +74,7 @@ async function check(screen, width, main) {
   checked++
   if (issues.length) failures.push({ screen, width, height, issues })
   if (issues.length || width === 320 || width === 1366 ||
-    (main && (width === 768 || width === 951)) || process.env.STUDIO_FIT_ALL)
+    (main && (width === 768 || width === 951 || width === 2560)) || process.env.STUDIO_FIT_ALL)
     await page.screenshot({ path: out + '/' + screen + '-' + width + '.jpg', quality: 80, animations: 'disabled' })
 }
 
@@ -96,7 +96,7 @@ try {
       }
       else await page.locator('.ss-body').getByRole('button', { name: title, exact: true }).first().click()
       const label = route + '-' + title.toLowerCase().replace(/[^a-z]+/g, '-')
-      for (const width of [320, 768, 951, 1366]) await check(label, width, false)
+      for (const width of [320, 768, 951, 1366, 2560]) await check(label, width, false)
     }
     // Exercise route changes after the previous view has been scrolled.
     await page.evaluate(() => document.querySelector('.ss-body')?.scrollTo(0, 1000))

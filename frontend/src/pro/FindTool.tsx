@@ -16,6 +16,7 @@ import {
   LayoutTemplate,
   Film,
   ListOrdered,
+  ListTree,
   PencilLine,
   ClipboardPaste,
   Network,
@@ -42,6 +43,7 @@ type Props = {
   account: () => void
   image: (query?: string, source?: string) => void
   loadFile: () => void
+  wizard: () => void
   build: () => void
   write?: () => void
   diagram: (n: number) => void
@@ -91,6 +93,7 @@ export default function FindTool({
   account,
   image,
   loadFile,
+  wizard,
   build,
   write,
   diagram,
@@ -104,6 +107,7 @@ export default function FindTool({
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const name = useId()
+  const { can, fr } = usePolicy()
   const q = clean(query)
   const words = q.split(/\s+/)
   const entries: Item[] = []
@@ -139,12 +143,13 @@ export default function FindTool({
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
   tool('New content', Plus, 'create', 'create new design templates starters post graphic')
+  tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
+    'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')
   if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
   tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
-  const { can } = usePolicy()
   if (features.articles && can('projects.read')) {
     tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
     tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')

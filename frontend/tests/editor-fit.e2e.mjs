@@ -15,8 +15,8 @@ const loc=s=>page.locator(s).first()
 const button=name=>page.getByRole('button',{name,exact:true}).first()
 const shot=name=>page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
 const settle=()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))})
-const sizes=[[320,568],[360,740],[390,844],[414,896],[568,320],[640,360],[720,860],[768,1024],[810,810],[811,650],[820,1180],[915,412],[1000,695],[1001,810],[1024,768],[1100,780],[1101,740],[1180,820],[1280,720],[1366,768],[1440,900],[1920,1080]]
-const samples=[320,390,568,768,915,1001,1101,1366,1920]
+const sizes=[[320,568],[360,740],[390,844],[414,896],[568,320],[640,360],[720,860],[768,1024],[810,810],[811,650],[820,1180],[915,412],[1000,695],[1001,810],[1024,768],[1100,780],[1101,740],[1180,820],[1280,720],[1366,768],[1440,900],[1920,1080],[2560,1440]]
+const samples=[320,390,568,768,915,1001,1101,1366,1920,2560]
 async function check(view) {
   for (const [width,height] of sizes) {
     const id=view+'-'+width

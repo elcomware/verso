@@ -17,6 +17,8 @@ export function blankContent(kind: BlankFormat, locale: Locale, limit: number, b
   const count = kind === 'quick' ? Math.max(1, Math.min(3, limit)) : 1
   return {
     ...createProject(brand),
+    contentType: ({ create:'poster', posters:'poster', quick:'carousel', info:'infographic',
+      diagrams:'diagram', videos:'video' } as const)[kind],
     name: blankFormats[kind][locale === 'fr' ? 3 : 2],
     locale,
     pages: Array.from({ length: count }, () => blankPage(brand)),

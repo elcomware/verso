@@ -1,4 +1,5 @@
 // Use local SQLite, an app fixture photograph, and the real generated PDF.
+import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -34,7 +35,7 @@ async function download(name){
 }
 try {
   await page.goto(origin+'/#books')
-  await button('School code',page).click()
+  await useWritingTemplate(page, 'School code')
   await button('Cover').click()
   await dialog.locator('#wr-properties .bc-styles').waitFor()
   assert.equal(await dialog.locator('.ar-story .bc-styles').count(),0)
@@ -138,7 +139,7 @@ try {
   await dialog.getByText(/Draft saved/).waitFor()
   await button('Close books').click()
   await page.reload()
-  await page.locator('.wr-entry').filter({hasText:'Our Reading Room'}).click()
+  await (await documentProjects(page, 'book')).filter({hasText:'Our Reading Room'}).click()
   await button('Preview').click()
   await dialog.frameLocator('.bk-preview iframe').locator('#contents').waitFor()
   await dialog.getByRole('tab',{name:'Files'}).click()

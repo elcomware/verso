@@ -135,11 +135,6 @@
   .studio-articles.ss .ar-columns[data-writing=true]>:is(#wr-properties,#wr-tree) {max-height:55dvh}
   .studio-articles.ss #wr-properties .wr-inspector-head {position:static}
 }
-.ss .ss-writing .wr-note {
-  display:flex;flex-wrap:wrap;align-items:center;gap:12px;font:500 13px/1.5 Inter;
-  color:var(--sv-muted);border-top:1px solid var(--sv-line);padding-block:15px
-}
-.ss .ss-writing .wr-note button {margin-left:auto}
 .studio-articles.ss.sv-workspace .ar-top h2 {letter-spacing:0}
 :root[data-theme=dark] .studio-articles.ss[data-stage=write] .wr-sheet [data-tone] {
   --wr-tone-fill:#2a4350;--wr-tone-line:#80bfe6;--wr-tone-text:#e4eeec

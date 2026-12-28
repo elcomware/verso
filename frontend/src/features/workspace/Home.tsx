@@ -1,3 +1,5 @@
+import { useSaved } from '../creation/savedTemplates'
+import { GalleryPager, SourceSwitch, pageSize } from '../creation/GalleryControls'
 import { patterns,patternDesign } from '../backgrounds/PatternDesigns'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
@@ -93,27 +95,6 @@ function useRecent(inputs: Summary[], selected?: string, previewOf?: PreviewLook
     return () => controller.abort()
   }, [key, selected, previewOf, workspace])
   return { docs, active: active?.id === selected ? active : undefined }
-}
-export function useSaved(workspace: string, notify: Props['notify']) {
-  const key = 'studio:starred-templates:' + workspace
-  const [saved, S] = useState<string[]>(() => {
-    try {
-      const data = JSON.parse(localStorage.getItem(key) || '[]')
-      return Array.isArray(data) ? data : []
-    } catch {
-      return []
-    }
-  })
-  const toggle = (id: string) => {
-    const next = saved.includes(id) ? saved.filter((s) => s !== id) : [...saved, id]
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-      S(next)
-    } catch {
-      notify('Storage is full. Could not save this bookmark.')
-    }
-  }
-  return { saved, toggle }
 }
 export function Home({
   go, workspaceName, switchWorkspace, addWorkspace, username, children,
@@ -261,9 +242,9 @@ export function Templates({ account, projects = [], previewOf, open, start, work
         .toLowerCase()
         .includes(term.trim().toLowerCase()),
   )
-  const total = Math.max(1, Math.ceil(all.length / 8)),
+  const total = Math.max(1, Math.ceil(all.length / pageSize)),
     index = Math.min(number, total - 1),
-    shown = all.slice(index * 8, index * 8 + 8)
+    shown = all.slice(index * pageSize, (index + 1) * pageSize)
   const current = shown.find((c) => c.id === selected) || shown[0]
   const brief = current?.category === 'Patterns' && patterns.find(b => b.id === current.id)
   const blocked = brief && !rights.enabled('background.' + brief.style)
@@ -434,23 +415,16 @@ export function Templates({ account, projects = [], previewOf, open, start, work
       <div className={current ? "sh-body" : "sh-body sh-full"}>
         <div className="sh-results">
           <div className="sh-find" data-compact={!!singleFormat}>
-            {(generator||canBrowseEditorial||industries) && <div className="sv-library-switch" role="group" aria-label={fr?'Type de modèle':'Template type'}>
-              {[['visual',fr?'Visuels':'Visuals'],
-                ...(generator?[['ideas',fr?'Idées de création':'Design ideas']]:[]),
-                ...(canBrowseEditorial?[['editorial',fr?'Modèles éditoriaux':'Editorial layouts']]:[]),
-                ...(industries?[['industry',fr?'Secteurs':'Industries']]:[])].map(([value,label])=>
-                <button key={value} type="button" aria-pressed={collection===value}
-                onClick={()=>{
-                  if(value===collection)return
-                  switchCollection(value)
-                  clear()
-                  if(value==='ideas')search(term || subject)
-                  select(0)
-                  star(false)
-                }}>
-                {label}
-              </button>)}
-            </div>}
+            {(generator||canBrowseEditorial||industries) && <SourceSwitch
+              value={collection} ideas={generator} editorial={canBrowseEditorial} industries={industries}
+              change={value=>{
+                switchCollection(value)
+                clear()
+                if(value==='ideas')search(term || subject)
+                select(0)
+                star(false)
+              }}/>
+            }
             {ideasOnly || industryOnly ? null : editorialOnly ? <>
               <label className="sv-language">
                 <Languages size={16}/>
@@ -553,42 +527,7 @@ export function Templates({ account, projects = [], previewOf, open, start, work
               </button>
             </div>
           ) : (
-            <div className="sx sh-pagination">
-              <small>
-                {index * 8 + 1}–{index * 8 + shown.length} of {all.length} templates
-              </small>
-              <span className="spacer" />
-              <button
-                aria-label="Previous results"
-                className="iconbtn"
-                disabled={!index}
-                onClick={() => browse(index - 1)}
-              >
-                <ChevronLeft />
-              </button>
-              {Array.from({ length: total }, (_, n) =>
-                Math.abs(n - index) <= 2 || n === total - 1 || n === 0 ? (
-                  <button
-                    aria-label={'Results page ' + (n + 1)}
-                    key={n}
-                    aria-pressed={n === index}
-                    onClick={() => browse(n)}
-                  >
-                    {n + 1}
-                  </button>
-                ) : n === 1 || n === total - 2 ? (
-                  <span key={n}>…</span>
-                ) : null,
-              )}
-              <button
-                aria-label="Next results"
-                className="iconbtn"
-                disabled={index >= total - 1}
-                onClick={() => browse(index + 1)}
-              >
-                <ChevronRight />
-              </button>
-            </div>
+            <GalleryPager index={index} count={all.length} browse={browse}/>
           )}
           </>}
         </div>

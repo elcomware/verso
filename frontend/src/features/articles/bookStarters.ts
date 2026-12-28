@@ -6,8 +6,6 @@ import type { BookLayout, PrintBlock } from './bookDesign.ts'
 type Starter = {
   category: 'guides' | 'policies' | 'editions'
   name: [string, string]
-  color: string
-  accent: string
   make: (draft: Article, fr: boolean) => Article
 }
 
@@ -28,11 +26,8 @@ function starter(
   layout: Pick<BookLayout, 'style' | 'paper' | 'columns' | 'accent'>,
   compose: (t: (en: string, fr: string) => string) => Edition,
 ): Starter {
-  const preview = makeBookCover(template)
   return {
     category, name,
-    color: preview.front,
-    accent: preview.accent,
     make(draft, fr) {
       const { title, subtitle, author, excerpt, publisher, blocks } = compose((en, french) => fr ? french : en)
       const cover = { ...makeBookCover(template), subtitle, publisher, blurb: excerpt }

@@ -2,8 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
-const selectors={create:'.sh-tile',posters:'.sh-tile',quick:'.sh-tile',info:'.sv-layouts>button',diagrams:'.s-cards>button',
-  videos:'.fs-card',articles:'.wr-templates>button',books:'.wr-templates>button'}
+const routes=['create','posters','quick','info','diagrams','videos','articles','books']
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const errors=[]
 const out=process.env.STUDIO_RESULTS||'test-results/gallery-filters'
@@ -14,11 +13,11 @@ try{
     page.setDefaultTimeout(8000)
     page.on('pageerror',e=>errors.push(e.message))
     await page.addInitScript(l=>localStorage.setItem('social-studio.account-language',l),locale)
-    for(const [route,selector] of Object.entries(selectors)){
+    for(const route of routes){
       await page.goto(base+'/#'+route)
       const root=page.locator('.ss-body.ss-'+route)
       const select=root.locator('.sv-gallery-bar .sv-gallery-filter select')
-      const cards=root.locator(selector)
+      const cards=root.locator('.sh-tile')
       if(route==='posters'){
         assert.equal(await root.locator('.new-modes [aria-current]').innerText(),locale==='fr'?'Affiches':'Posters')
         await root.getByRole('button',{name:locale==='fr'?'Affiche vierge':'Blank poster',exact:true}).waitFor()
@@ -59,7 +58,7 @@ try{
       await select.selectOption({index:0})
       assert.equal(await cards.count(),count)
       await page.setViewportSize({width:1560,height:1020})
-      if(route==='videos')await root.locator('.fs-card canvas[data-rendered]').nth(7).waitFor()
+      if(route==='videos')await root.locator('.sh-tile[data-starter=tip] canvas[data-rendered]').first().waitFor()
       await capture('all')
       if(locale==='fr'){
         const navigation=page.locator('.ss-side')

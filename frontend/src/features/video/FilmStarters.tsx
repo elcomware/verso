@@ -1,4 +1,5 @@
-import { GalleryBar, GalleryFilter, GalleryReset } from '../creation/CreationModes'
+import { StarterGallery } from '../creation/StarterGallery'
+import { GalleryFilter } from '../creation/CreationModes'
 import { usePolicy } from '../../app/Policy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Download, Languages, Pause, Play } from 'lucide-react'
@@ -9,7 +10,7 @@ import { Preview } from '../rendering/Preview'
 import { Dialog } from '../../ui/UI'
 import { renderer } from './motion'
 import { buildFilmStarter, filmPoster, starterKeys, starterLabel, type Starter } from './FilmStartersData'
-import { Reel } from './Reel'
+import { ReelPoster, ReelPreview, startReel } from './Reel'
 import './FilmStarters.css'
 
 type Open = { open: (p: Project) => void; defaultLocale?: Locale; openDraft?:(p:Project)=>Promise<void> }
@@ -17,7 +18,7 @@ const duration = (p: Project) => p.pages.reduce((sum, g) => sum + g.duration, 0)
 const clock = (seconds: number) => '0:' + String(Math.floor(seconds)).padStart(2, '0')
 
 function FilmPreview({ project, open, close }: { project: Project; close: () => void } & Open) {
-  const {fr}=usePolicy()
+  const {fr,can}=usePolicy()
   const [playing, play] = useState(false)
   const [time, seek] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -107,12 +108,13 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
     }
   }
   return (
-    <Dialog title={project.name} close={close} width={730}>
+    <Dialog title={project.name} close={close} closeLabel={fr?'Fermer':'Close'} width={730}>
       <div className="fs-preview">
         <div className="fs-monitor">
           <canvas aria-label={fr?"Image sélectionnée":"Selected video frame"} ref={monitor} />
         </div>
         <div className="fs-panel">
+          <small>{cuts.length} {fr?'scènes':'scenes'} · 1080 × 1920 px · {project.locale.toUpperCase()}</small>
           <div className="fs-transport">
             <button
               className="sb dark"
@@ -159,10 +161,10 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
               <Download />
               {fr?'Enregistrer la couverture':'Save cover'}
             </button>
-            <button className="sb dark" disabled={busy} onClick={() => open(project)}>
+            {can('projects.write')&&<button className="sb dark" disabled={busy} onClick={() => open(project)}>
               {fr?'Utiliser le modèle':'Use template'}
               <ArrowRight />
-            </button>
+            </button>}
           </div>
           {notice && <small role="status">{notice}</small>}
         </div>
@@ -171,142 +173,133 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
   )
 }
 
-function FilmCard({
-  starter,
-  locale,
-  preview,
-  open,
-}: { starter: Starter; locale: Locale; preview: (p: Project) => void } & Open) {
+type Movie = { key: Starter|'reel'; name: string; kind: string }
+function Still({movie,locale,large=false}:{movie:Movie;locale:Locale;large?:boolean}) {
   const {fr}=usePolicy()
-  const [poster, ready] = useState<Awaited<ReturnType<typeof filmPoster>>>()
-  const pending = useRef(0)
-  const [busy, wait] = useState(false)
-  useEffect(() => {
-    wait(false)
-    return () => { pending.current++ }
-  }, [starter, locale])
-  async function choose(action: (p:Project) => void) {
-    const request = ++pending.current
-    wait(true)
+  const [poster,ready]=useState<Awaited<ReturnType<typeof filmPoster>>>()
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    if(movie.key==='reel')return
+    let live=true
+    filmPoster(movie.key).then(doc=>{if(live)ready(doc)}).catch(()=>{if(live)fail(true)})
+    return ()=>{live=false}
+  },[movie.key])
+  if(failed)return <small>{fr?'Aperçu indisponible':'Preview unavailable'}</small>
+  if(!poster&&movie.key!=='reel')return <small>{fr?'Chargement…':'Loading…'}</small>
+  return <>
+    {poster?<Preview p={poster.page} format={poster.format} lang={locale} scale={large?.56:.32}/>
+      :<ReelPoster locale={locale}/>}
+    {!large&&<span className="fs-duration"><Play size={13} fill="currentColor"/>{clock(poster?.seconds??9)}</span>}
+  </>
+}
+
+function UseFilm({movie,locale,open,openDraft}:{movie:Movie;locale:Locale}&Open) {
+  const {fr,can}=usePolicy()
+  const [failed,fail]=useState(false)
+  const [busy,wait]=useState(false)
+  const job=useRef<AbortController|null>(null)
+  useEffect(()=>()=>job.current?.abort(),[])
+  async function edit(){
+    if(job.current)return
+    const controller=job.current=new AbortController()
+    wait(true);fail(false)
     try {
-      const doc = await buildFilmStarter(starter, locale)
-      if (request === pending.current) action(doc)
-    } catch {
-      if (request === pending.current) fail(true)
-    } finally {
-      if (request === pending.current) wait(false)
-    }
+      if(movie.key==='reel'){
+        if(openDraft)await startReel({name:movie.name,locale,open:openDraft},controller.signal)
+      }else{
+        const doc=await buildFilmStarter(movie.key,locale)
+        if(!controller.signal.aborted)open(doc)
+      }
+    } catch {if(!controller.signal.aborted)fail(true)}
+    finally {job.current=null;if(!controller.signal.aborted)wait(false)}
   }
-  const [failed, fail] = useState(false)
-  const [revision, retry] = useState(0)
-  const { name, kind } = starterLabel(starter, locale)
-  useEffect(() => {
-    let live = true
-    fail(false)
-    filmPoster(starter)
-      .then((doc) => {
-        if (live) ready(doc)
-      })
-      .catch(() => {
-        if (live) fail(true)
-      })
-    return () => {
-      live = false
-    }
-  }, [starter, revision])
-  return (
-    <article className="fs-card">
-      {failed ? (
-        <button className="fs-retry" onClick={() => retry(revision + 1)}>
-          {fr?'Recharger':'Reload'} {name}
-        </button>
-      ) : (
-        <button
-          className="fs-art"
-          disabled={!poster || busy || failed}
-          aria-label={(fr?'Aperçu de ':'Preview ') + name}
-          onClick={() => choose(preview)}
-        >
-          {poster && (
-            <>
-              <Preview p={poster.page} format={poster.format} lang={locale} scale={0.32} />
-              <span data-preview={fr?"Aperçu":"Preview"}>
-                <Play size={14} fill="currentColor" /> {clock(poster.seconds)}
-              </span>
-            </>
-          )}
-        </button>
-      )}
-      <div className="fs-caption">
-        <div>
-          <h3>{name}</h3>
-          <small>
-            {kind} · {poster?.count || '…'} {fr?'scènes':'scenes'}
-          </small>
-        </div>
-        <button
-          className="sb"
-          aria-label={(fr?'Utiliser ':'Use ') + name}
-          disabled={!poster || busy || failed}
-          onClick={() => choose(open)}
-        >
-          {fr?'Utiliser':'Use'}
-          <ArrowRight size={16} />
-        </button>
-      </div>
-    </article>
-  )
+  if(!can('projects.write'))return <small>{fr?'Aperçu uniquement':'Preview only'}</small>
+  return <>
+    <button className="sb dark" type="button" onClick={edit} disabled={busy}>
+      {busy?(fr?'Ouverture…':'Opening…'):(fr?'Utiliser le modèle':'Use template')} <ArrowRight size={16}/>
+    </button>
+    {failed&&<small role="alert">{fr?'Ouverture impossible. Réessayez.':'Could not open this template. Try again.'}</small>}
+  </>
+}
+
+function MotionPreview({movie,locale,open,close}:{
+  movie:Movie; locale:Locale; close:()=>void
+}&Open){
+  const {fr}=usePolicy()
+  const [project,ready]=useState<Project>()
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    if(movie.key==='reel')return
+    let live=true
+    buildFilmStarter(movie.key,locale).then(p=>{if(live)ready(p)}).catch(()=>{if(live)fail(true)})
+    return ()=>{live=false}
+  },[movie.key,locale])
+  if(project)return <FilmPreview project={project} open={open} close={close}/>
+  return <Dialog title={movie.name} close={close} closeLabel={fr?'Fermer':'Close'} width={730}>
+    <p role="status">{failed?(fr?'Aperçu indisponible. Réessayez.':'Preview unavailable. Try again.'):
+      (fr?'Chargement…':'Loading…')}</p>
+  </Dialog>
 }
 
 export function FilmStarters(props: Open) {
   return usePolicy().enabled('video') ? <VideoTemplates {...props} /> : null
 }
-const genres:Record<Starter,string> = {
-  tip:'tutorial', crop:'tutorial', testimonial:'story', film:'story',
+const genres:Record<Movie['key'],string> = {
+  tip:'tutorial', crop:'tutorial', testimonial:'story', film:'story', reel:'story',
   demo:'product', service:'product', event:'event', running:'event',
 }
-function VideoTemplates({ open, openDraft, defaultLocale = 'en' }: Open) {
-  const [locale, language] = useState<Locale>(defaultLocale)
-  const [selected, preview] = useState<Project>()
+function VideoTemplates({ open, openDraft, defaultLocale }: Open) {
   const {fr,pages}=usePolicy()
+  const [locale,language]=useState<Locale>(defaultLocale??(fr?'fr':'en'))
+  const [selected,preview]=useState<Movie>()
   const [term,search]=useState('')
   const [category,filter]=useState('all')
-  const reelName=locale==='fr'?'Études de mouvement':'Motion studies'
-  const reel=!!openDraft && pages>=3 && (category==='all'||category==='story') &&
-    (reelName+' mp4 '+(fr?'animation montage':'animation clips')).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
-  const visible=starterKeys.filter(key=>{
-    if(category!=='all' && genres[key]!==category)return false
-    const {name,kind}=starterLabel(key,locale)
-    return (name+' '+kind).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
-  })
-  return (
-    <section className="fs-gallery" aria-label="Video templates">
-      <div className="fs-heading">
-        <GalleryBar title={fr?'Modèles vidéo':'Video templates'}
-          search={{label:fr?'Rechercher une vidéo':'Search videos',term,set:search}}>
-          <GalleryFilter label={fr?'Catégorie':'Category'} value={category} set={filter} options={[
-            ['all',fr?'Toutes les catégories':'All categories'], ['tutorial',fr?'Tutoriels':'Tutorials'],
-            ['story',fr?'Récits':'Stories'], ['product',fr?'Produits et services':'Products and services'],
-            ['event',fr?'Événements':'Events'],
-          ]}/>
-          <label className="sv-language">
-            <Languages size={16} />
-            <select aria-label={fr?"Langue du modèle":"Template language"} value={locale}
-              onChange={(e) => language(e.target.value as Locale)}>
-              <option value="en">English</option>
-              <option value="fr">Français</option>
-            </select>
-          </label>
-        </GalleryBar>
-      </div>
-      {!reel&&!visible.length&&<GalleryReset fr={fr} clear={()=>{search('');filter('all')}}/>}
-      <div className="fs-grid">
-        {reel&&<Reel name={reelName} locale={locale} fr={fr} open={openDraft!}/>}
-        {visible.map((key) => (
-          <FilmCard key={key} starter={key} locale={locale} preview={preview} open={open} />
-        ))}
-      </div>
-      {selected && <FilmPreview project={selected} open={open} close={() => preview(undefined)} />}
-    </section>
-  )
+  const movies:Movie[]=starterKeys.map(key=>({key,...starterLabel(key,locale)}))
+  if(openDraft&&pages>=3)movies.unshift({key:'reel',name:locale==='fr'?'Études de mouvement':'Motion studies',
+    kind:fr?'3 séquences MP4':'3 MP4 clips'})
+  const visible=movies.filter(({key,name,kind})=>
+    (category==='all'||genres[key]===category) &&
+    (name+' '+kind+(key==='reel'?(fr?' animation montage':' animation'):'')).toLocaleLowerCase()
+      .includes(term.trim().toLocaleLowerCase()))
+  const close=()=>preview(undefined)
+  const use=(movie:Movie)=><UseFilm key={movie.key+locale} movie={movie} locale={locale} open={open} openDraft={openDraft}/>
+  return <>
+    <StarterGallery
+      className="fs-gallery"
+      title={fr?'Modèles vidéo':'Video templates'}
+      search={{label:fr?'Rechercher une vidéo':'Search videos',term,set:search}}
+      filters={<>
+        <GalleryFilter label={fr?'Catégorie':'Category'} value={category} set={filter} options={[
+          ['all',fr?'Toutes les catégories':'All categories'], ['tutorial',fr?'Tutoriels':'Tutorials'],
+          ['story',fr?'Récits':'Stories'], ['product',fr?'Produits et services':'Products and services'],
+          ['event',fr?'Événements':'Events'],
+        ]}/>
+        <label className="sv-language">
+          <Languages size={16}/>
+          <select aria-label={fr?'Langue du modèle':'Template language'} value={locale}
+            onChange={e=>language(e.target.value as Locale)}>
+            <option value="en">English</option><option value="fr">Français</option>
+          </select>
+        </label>
+      </>}
+      clear={()=>{search('');filter('all')}}
+      items={visible}
+      identify={movie=>movie.key}
+      name={movie=>movie.name}
+      summary={movie=>movie.kind}
+      thumbnail={movie=><Still key={movie.key} movie={movie} locale={locale}/>}
+      preview={movie=><Still key={movie.key} movie={movie} locale={locale} large/>}
+      details={movie=><small>{movie.key==='reel'?'1080 × 1350':'1080 × 1920'} px · {locale.toUpperCase()}</small>}
+      onExpand={preview}
+      actions={movie=><>
+        <button className="sb" type="button" onClick={()=>preview(movie)}>
+          <Play size={15}/> {fr?'Lire la vidéo':'Preview video'}
+        </button>
+        {use(movie)}
+      </>}
+    />
+    {selected&&(selected.key==='reel'?
+      <ReelPreview fr={fr} locale={locale} name={selected.name} close={close} action={use(selected)}/>:
+      <MotionPreview movie={selected} locale={locale} open={open} close={close}/>)}
+  </>
 }

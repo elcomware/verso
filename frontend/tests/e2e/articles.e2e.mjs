@@ -1,4 +1,5 @@
 // Real local SQLite workspace. No live site, sign-in, or publishing channel.
+import { documentProjects, importDocument } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createProject } from '../../src/features/projects/model.ts'
@@ -34,8 +35,8 @@ const shot = async (n) => {
 }
 const list = async () => await (await page.request.get(base + '/api/articles')).json()
 const open = async () => {
-  await page.goto(base + '/#articles')
-  await button('Browse & import', page).or(button('Parcourir et importer',page)).click()
+  await page.goto(base + '/#projects')
+  await importDocument(page, 'article')
   await dialog.waitFor()
 }
 const expectFit = async () =>
@@ -156,8 +157,7 @@ try {
   await page.locator('.ag-job').filter({hasText:title}).locator('.iconbtn').click()
   await dialog.getByText('Reminder set',{exact:true}).waitFor()
   await click('Close articles')
-  await page.goto(base+'/#articles')
-  await page.locator('.wr-entry').filter({hasText:title}).click()
+  await (await documentProjects(page, 'article')).filter({hasText:title}).click()
   await click('Return to draft')
   await click('Confirm')
   await button('Save draft').waitFor()

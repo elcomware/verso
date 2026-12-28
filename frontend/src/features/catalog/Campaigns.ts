@@ -364,6 +364,7 @@ export function campaignProject(
 export function campaignVideo(design: Project): Project {
   return {
     ...design,
+    contentType: 'video',
     videoProject: true,
     pages: design.pages.map((page, i) => ({
       ...page,

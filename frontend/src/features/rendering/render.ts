@@ -353,10 +353,10 @@ export async function paint(
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
   }
-  const scene = prepared ?? compose(p, format, locale, t)
-  if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, scene, p, options.mask)
+  const complete = prepared ?? compose(p, format, locale, t)
+  if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
-  if (backgroundProof) scene.items = scene.items.filter((it) => it.l.kind !== 'text')
+  const scene = backgroundProof ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete
   if (split) {
     // Keep the full scene for the copy mask. Cache everything above the
     // moving item once, including logos, clipped photos and typeset text.

@@ -1,4 +1,4 @@
-import { contrast, neutral } from '../../brand/brand.ts'
+import { contrast, mix, neutral } from '../../brand/brand.ts'
 import { formatInfo, type Format } from '../../projects/formats.ts'
 import type { Page } from '../../projects/model.ts'
 
@@ -10,6 +10,7 @@ export const categories = {
   Connectors: ['Connectors', 'Connecteurs', .34],
   Flowchart: ['Flowcharts', 'Organigrammes', .32],
   Rules: ['Dividers', 'Séparateurs', .58],
+  Illustrations: ['Illustrations', 'Illustrations', .58],
 } as const
 
 export interface ElementAsset {
@@ -19,7 +20,22 @@ export interface ElementAsset {
   fr: string
   width: number
   height: number
-  paths: { d: string; stroke?: number; dash?: number[] }[]
+  paths: ElementPath[]
+}
+
+// Paths are compiled into the app, never read from a project. All coordinates
+// are in the asset viewBox, including gradient endpoints.
+export type ElementPath = {
+  d: string
+  stroke?: number
+  dash?: number[]
+  opacity?: number
+  tone?: number
+  gradient?: [x1: number, y1: number, x2: number, y2: number, startTone: number, endTone: number]
+}
+
+export function elementTone(ink: string, tone = 0) {
+  return tone ? mix(ink, tone < 0 ? '#000000' : '#ffffff', Math.abs(tone)) : ink
 }
 
 const normal = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

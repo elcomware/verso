@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { id, type Format, type Page } from '../../projects/model'
 import { contrast } from '../../brand/brand'
 import type { Layer } from '../layers'
-import { categories, elementColors, elementFrame, filterElements, type ElementAsset } from './elements'
+import { categories, elementColors, elementFrame, elementTone, filterElements, type ElementAsset } from './elements'
 import { elements } from './catalog'
 import PortraitPicker from './PortraitPicker'
 import './elements.css'
@@ -17,6 +17,29 @@ type Props = {
 }
 
 const size = 8
+
+function Preview({ item, ink, paper }: { item: ElementAsset; ink: string; paper: string }) {
+  const prefix = useId()
+  return <svg aria-hidden="true" viewBox={`0 0 ${item.width} ${item.height}`}
+    style={{ background: paper }} strokeLinecap="round" strokeLinejoin="round">
+    <defs>
+      {item.paths.map(({ gradient }, i) => {
+        if (!gradient) return null
+        const [x1, y1, x2, y2, from, to] = gradient
+        return <linearGradient key={i} id={`${prefix}-${i}`} gradientUnits="userSpaceOnUse"
+          x1={x1} y1={y1} x2={x2} y2={y2}>
+          <stop offset="0" stopColor={elementTone(ink, from)}/>
+          <stop offset="1" stopColor={elementTone(ink, to)}/>
+        </linearGradient>
+      })}
+    </defs>
+    {item.paths.map(({ d, stroke, dash, opacity, tone, gradient }, i) => {
+      const paint = gradient ? `url(#${prefix}-${i})` : elementTone(ink, tone)
+      return <path key={i} d={d} fill={stroke ? 'none' : paint} opacity={opacity}
+        stroke={stroke ? paint : 'none'} strokeWidth={stroke} strokeDasharray={dash?.join(' ')}/>
+    })}
+  </svg>
+}
 
 export default function Elements({ page, format, fr, disabled, insert }: Props) {
   const [query, search] = useState('')
@@ -66,11 +89,7 @@ export default function Elements({ page, format, fr, disabled, insert }: Props) 
     <div className="ve-grid">
       {matches.slice(offset, offset + size).map(item =>
         <button type="button" key={item.id} disabled={disabled || lowContrast} onClick={() => place(item)}>
-          <svg aria-hidden="true" viewBox={'0 0 ' + item.width + ' ' + item.height}
-            style={{ background: previewPaper }} strokeLinecap="round" strokeLinejoin="round">
-            {item.paths.map(({d, stroke, dash}, i) => <path key={i} d={d} fill={stroke ? 'none' : ink}
-              stroke={stroke ? ink : 'none'} strokeWidth={stroke} strokeDasharray={dash?.join(' ')}/>)}
-          </svg>
+          <Preview item={item} ink={ink} paper={previewPaper}/>
           {t(item.en, item.fr)}
         </button>)}
     </div>

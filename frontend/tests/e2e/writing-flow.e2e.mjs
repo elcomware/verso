@@ -1,5 +1,6 @@
 // Keyboard writing, one-operation paste and large document navigation.
 // Uses a disposable local database and no external services.
+import { importDocument } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -83,8 +84,7 @@ try {
   await button('Save draft').click()
   await dialog.getByText(/Draft saved/).waitFor()
   await button('Close articles').click()
-  await page.goto(url+'/#books')
-  await button('Browse & import',page).click()
+  await importDocument(page, 'book')
   const draft=newArticle('UTC','en','book')
   draft.title='Notes from the coast'
   draft.layout=defaultLayout

@@ -19,7 +19,7 @@ const sectors: Record<string,string> = {
   'Field to table':'restaurant cuisine menu food diner repas',
   'The ritual':'cosmetics beaute skin skincare wellness soin',
   'Inside the studio':'ceramics crafts atelier poterie artisanat',
-  'Field report':'ngo ong charity nonprofit volunteering volunteer benevole association humanitarian humanitaire solidarite',
+  'Field report':'ngo ong garden gardening jardin potager charity nonprofit volunteering volunteer benevole association humanitarian humanitaire solidarite',
   'Learning together':'lesson cours classroom teacher teaching eleve classe enseignant pedagogie enseignement',
   'Open house':'housing realty homes immobilier maison logement',
   'Summit series':'conference summit event evenement sommet',
@@ -45,7 +45,7 @@ export function readBrief(query:string, packs:Collection[]) {
   const kind:Artwork | undefined = match('infogram infographic infographics infographie infographies timeline roadmap chronologie') ? 'infographic'
     : match('diagram diagrams diagramme diagrammes organigramme flowchart flux process processus') ? 'diagram'
     : match('carousel carousels carrousel carrousels carosel slides diapositives') ? 'carousel'
-    : match('poster posters affiche affiches post flyer publication portrait portraits people personnage personnages') ? 'poster' : undefined
+    : match('poster posters affiche affiches post flyer publication photo photos photography photographie photorealistic photorealiste portrait portraits people personnage personnages') ? 'poster' : undefined
   const style:Style | undefined = match('vintage ancien retro heritage') ? 'vintage'
     : match('modern moderne minimal minimaliste') ? 'modern'
     : match('editorial magazine revue journal') ? 'editorial'

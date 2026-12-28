@@ -69,6 +69,9 @@ for (const jpg of readdirSync(join(root,'src/features/packs/plates')).sort()) {
   record('src/features/packs/plates/' + jpg, 'Generated editorial image · private review')
 }
 record('src/features/layers/elements/catalog.ts', 'Industry Library 01 · 150 vector elements')
+for (const file of ['illustrations', 'carouselArt', 'posterArt', 'infographicArt']) {
+  record('src/features/layers/elements/' + file + '.ts', 'Original editable vector artwork · private review')
+}
 record('src/features/packs/motifs/library.ts', 'Industry Library 01 · 15 editable motifs')
 record('src/features/catalog/technologyArt.ts', 'Generated dashboard drawing')
 record('../packaging/assets/video-samples.py', 'Original silent clip generator')

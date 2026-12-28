@@ -1,4 +1,5 @@
 // Disposable local database. Exercise native input through the real editors.
+import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
@@ -86,7 +87,7 @@ async function documentCheck(kind) {
   await board.getByText(/Draft saved/).waitFor()
   await button('Close ' + kind + 's', board).click()
   await page.reload()
-  await page.locator('.wr-entry').filter({ hasText: name }).click()
+  await (await documentProjects(page, kind)).filter({ hasText: name }).click()
   await link.waitFor()
   assert.equal(await link.textContent(), 'writing')
   assert.equal(await link.getAttribute('title'), 'https://example.org/guide')
@@ -98,8 +99,7 @@ async function documentCheck(kind) {
 try {
   await documentCheck('article')
   await documentCheck('book')
-  await page.goto(base + '/#projects')
-  await page.locator('.ws-project .ws-open').first().click()
+  await (await documentProjects(page, 'carousel')).first().click()
   await page.locator('.pe-board canvas').first().waitFor()
   await page.locator('.sv-modes button[data-stage=write]').click()
   const headline = page.locator('.sv-field[data-field=title] .sv-copy').first()

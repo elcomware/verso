@@ -1,5 +1,6 @@
 // Round-trip through SQLite, the editor, both inert CMS previews and the portable files.
 // All media stays local. No website, sign-in or publishing action is involved.
+import { documentProjects, importDocument } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -61,7 +62,6 @@ async function checkBooks() {
   const headings = ['La préparation', 'La cuisson']
   const modes = page.getByRole('navigation', { name: 'Start with' })
   const gallery = page.locator('.ss-writing')
-  const library = gallery.locator('.wr-entry')
   const outline = dialog.getByRole('navigation', { name: 'Document outline' })
   const inspector = dialog.locator('.wr-selected')
   const fit = async () => {
@@ -96,10 +96,11 @@ async function checkBooks() {
   await click('Save draft')
   await dialog.getByText(/Draft saved/).waitFor()
   await click('Close books')
+  const library = await documentProjects(page, 'book')
   await library.filter({ hasText: title }).waitFor()
   assert.equal(await library.count(), 1)
   await page.reload()
-  await library.filter({ hasText: title }).click()
+  await (await documentProjects(page, 'book')).filter({ hasText: title }).click()
   await field('Heading 4').waitFor()
   assert.equal(await field('Heading 4').textContent(), headings[1])
   assert.equal(await field('Paragraph 5').getAttribute('lang'), 'fr')
@@ -162,10 +163,11 @@ async function checkBooks() {
   assert.equal(await field('Article language').inputValue(), 'fr')
   await click('Close books')
   await click('Discard')
-  await button('Articles', modes).click()
-  await library.filter({ hasText: editions[0].title }).waitFor()
-  assert.equal(await library.count(), 2)
-  assert.equal(await library.filter({ hasText: title }).count(), 0)
+  const articles = await documentProjects(page, 'article')
+  await articles.filter({ hasText: editions[0].title }).waitFor()
+  assert.equal(await articles.count(), 2)
+  assert.equal(await articles.filter({ hasText: title }).count(), 0)
+  await page.goto(base + '/#articles')
   await button('New article', gallery).click()
   await field('Paragraph 1').waitFor()
   assert.equal(await button('Add chapter').count(), 0)
@@ -173,7 +175,7 @@ async function checkBooks() {
   await click('Publish')
   assert.equal(await field('Site address').count(),1)
   await click('Close articles')
-  await button('Browse & import', gallery).click()
+  await importDocument(page, 'article')
   await dialog.locator('.ar-scroll[aria-busy="false"] .ar-import').waitFor()
   await field('Article file').setInputFiles(file)
   await dialog.getByRole('alert').getByText(/Choose article.json from a Verso article ZIP/).waitFor()
@@ -230,7 +232,7 @@ try {
     await dialog.getByText(/Draft saved/).waitFor()
 
     await page.reload()
-    await page.locator('.wr-entry').filter({ hasText: title }).click()
+    await (await documentProjects(page, 'article')).filter({ hasText: title }).click()
     await p.waitFor()
     assert.equal(await field('Article language').inputValue(), locale)
     assert.equal(await p.getAttribute('lang'), locale)
@@ -292,6 +294,7 @@ try {
     const { body } = JSON.parse(await field('Request preview').inputValue())
     assert.equal(cms === 'wordpress' ? body.content : body.posts[0].html, html)
     await page.reload()
+    await page.goto(base + '/#articles')
   }
   await checkBooks()
   assert.deepEqual(issues, [])

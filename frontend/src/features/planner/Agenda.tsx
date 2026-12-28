@@ -34,7 +34,7 @@ import {
 } from 'lucide-react'
 import { id as newId, type Summary, type Locale } from '../projects/model'
 import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
-import { saveBlob, organisationZone } from '../../adapters/platform'
+import { saveBlob, organisationZone, browserDrafts } from '../../adapters/platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { DeliveryApproval, type Approval } from './DeliveryApproval'
 import { PlannerReview } from './PlannerReview'
@@ -53,6 +53,7 @@ type Props = {
   schedule?: () => void
   open?: (id: string) => void
   projects: Summary[]
+  articleRows?: () => Promise<ArticleRow[]>
   workspace: string
   lang?: Locale
   allowAutomatic: boolean
@@ -377,10 +378,10 @@ export function Agenda(props: Props) {
   return features.planner ? <ActiveAgenda {...props} /> : null
 }
 
-function ActiveAgenda({ home = false, showSamples = true, schedule, open, projects, workspace, allowAutomatic, lang = 'en' }: Props) {
+function ActiveAgenda({ home = false, showSamples = true, schedule, open, projects, articleRows, workspace, allowAutomatic, lang = 'en' }: Props) {
   const messages = useMemo(() => agendaMessages(lang), [lang])
   const { t, locale, when, longDay, dateTime } = messages
-  const { can } = usePolicy()
+  const { can, enabled } = usePolicy()
   const editable = can('projects.read') && can('projects.write') && !!open
   const scheduling = can('jobs.write') && !!schedule
   const publish = can('jobs.publish')
@@ -399,9 +400,11 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [selected, setSelected] = useState('')
   const [channels, setChannels] = useState<Channel[]>([])
   const [filter, setFilter] = useState('')
-  const canReadArticles = features.articles && can('projects.read')
+  const canReadArticles = !browserDrafts && enabled('articles') && can('projects.read')
   const [article, selectArticle] = useState('')
-  const [queue, setQueue] = useState<Job[] | null>(null)
+  const [received, setQueue] = useState<Job[] | null>(null)
+  const queue = useMemo(()=>canReadArticles || !received ? received :
+    received.filter(row=>!row.article), [received,canReadArticles])
   const [articleError, setArticleError] = useState(false)
   const [view, setView] = useState<'all' | 'agenda' | 'calendar'>(home ? 'all' : 'agenda')
   const [page, setPage] = useState(0)
@@ -434,7 +437,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       try {
         const [posts, articles] = await Promise.all([
           read<Job[]>('/api/deliveries'),
-          canReadArticles ? read<ArticleRow[]>('/api/articles').catch(()=>null) : [],
+          canReadArticles ? (articleRows ? articleRows() : read<ArticleRow[]>('/api/articles')).catch(()=>null) : [],
         ])
         if (!active) return
         setArticleError(!Array.isArray(articles))
@@ -475,7 +478,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       window.removeEventListener('studio:articleschanged', reconnect)
       document.removeEventListener('visibilitychange', reload)
     }
-  }, [refresh, lang, canReadArticles])
+  }, [refresh, lang, canReadArticles, articleRows])
 
   const names = useMemo(()=> canReadArticles ? {...socialNames,article:'Article'} : socialNames,[canReadArticles])
   const accounts = useMemo(() => {

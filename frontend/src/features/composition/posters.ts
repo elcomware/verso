@@ -1,4 +1,4 @@
-import { contrast } from '../brand/brand'
+import { contrast, mix } from '../brand/brand'
 import type { Recipe } from './recipe'
 import { blankPage, createProject, type Project } from '../projects/model'
 import type { Field, Layer } from '../layers/layers'
@@ -7,15 +7,30 @@ import { sections } from '../packs/sections'
 import { stories } from '../packs/posts/stories'
 
 type Slot = [x:number, y:number, w:number, h:number]
+type Pair = [en:string, fr:string]
 const frame = ([x,y,w,h]:Slot) => ({ x:x/1080, y:y/1350, w:w/1080, h:h/1350 })
-const tau = 2*Math.PI
+const sheet:Slot = [0,0,1080,1350]
 
-// Keep every part of the print editable. The designer can move the whole
-// drawing as a group or adjust a single petal, tile, contour or dot.
+// Keep the gallery swatches identical to the pigments on the finished page.
+export function posterPalette(r:Recipe) {
+  const {paper,ink,accent,secondary,tint}=r
+  const subject=sections[r.item.name].image
+  if(subject==='ngo' && r.layout===2) return {
+    paper:'#fff0cb',ink:'#103f38',accent:mix('#f7592c','#a84418',r.pattern*.028),
+    secondary:mix('#587d20','#1f7753',r.ornament*.089),tint:'#ffdc90',
+  }
+  if(subject==='software' && r.layout===1) return {
+    paper:'#0e172c',ink:'#e6f0ff',accent:mix('#89ffde','#96c8fe',r.pattern*.1),
+    secondary:'#959eff',tint:'#273655',
+  }
+  return {paper,ink,accent,secondary,tint}
+}
+
 export function posters(r:Recipe):Project {
-  const { item, locale, paper, ink, accent, secondary, tint, pattern, ornament, rhythm } = r
-  const story = stories[sections[item.name].image]
-  const layout = r.layout % 4
+  const { item, locale, layout, ornament, rhythm, pattern } = r
+  const { paper, ink, accent, secondary, tint } = r
+  const subject = sections[item.name].image
+  const story = stories[subject]
   const lang = locale==='fr' ? 1 : 0
   const page = blankPage()
   const layers:Layer[] = []
@@ -26,112 +41,231 @@ export function posters(r:Recipe):Project {
   for(const key of ['en','fr'] as const){
     const [title,body,section,more] = story[key]
     const headline = title.replaceAll('\n',' ')
-    page[key] = { label:item.brand, title, body, footer:section.toUpperCase(),
+    page[key] = { label:item.brand.toUpperCase(), title, body, footer:section.toUpperCase(),
       caption:[headline,body,more].join('\n\n'), alt:headline+' — '+body }
   }
 
-  function text(field:Field, slot:Slot, size:number, align:Layer['align']='left', colour=ink){
-    const title = field==='title', folio = field==='footer'
-    const name = {label:['Brand','Marque'],title:['Headline','Titre'],
-      body:['Subheading','Sous-titre'],footer:['Section','Rubrique']}[field][lang]
-    layers.push({id:field,kind:'text',field,name,...frame(slot),size,align,ink:colour,
-      face:title?r.heading:folio?'Mono':r.body,
-      bold:title?!['Display','PlayfairDisplay','CormorantGaramond'].includes(r.heading):field==='label',
-      leading:title?.99:1.14, tracking:title?-size*.04:folio?2:0})
-    limits[field] = slot[3]/1350
+  const labels:Record<Field,Pair>={
+    label:['Brand','Marque'],title:['Headline','Titre'],body:['Subheading','Sous-titre'],footer:['Section','Rubrique'],
   }
-  const names = [['Contour','Courbe'],['Screen','Trame'],['Bloom','Floraison'],['Mosaic','Mosaïque']][layout]
-  function mark(kind:'box'|'ellipse',slot:Slot,colour:string,angle=0){
-    const n = layers.length+1
-    layers.push({id:'print-'+n,kind,name:names[lang]+' '+n,folderId:'print',folderName:names[lang],
-      ...frame(slot),ink:colour,angle})
+  function text(field:Field|Pair,slot:Slot,size:number,style:Partial<Layer>={}){
+    const title=field==='title', minor=field==='footer'||field==='label'
+    const id=typeof field==='string'?field:'note-'+layers.length
+    const copy=typeof field==='string'?{field,name:labels[field][lang]}:{en:field[0],fr:field[1],name:field[lang]}
+    const layer:Layer={id,kind:'text',...copy,...frame(slot),size,align:'left',ink,
+      face:title?r.heading:field==='footer'?'Mono':r.body,
+      bold:title?!['Display','PlayfairDisplay','CormorantGaramond','LiberationSerif'].includes(r.heading):field!=='footer',
+      leading:title?.96:1.18,tracking:title?-size*.042:minor?2:0,...style}
+    layers.push(layer)
+    limits[id]=slot[3]/1350
+    return layer
   }
-  function oval(x:number,y:number,w:number,h:number,colour:string,angle=0){
-    mark('ellipse',[x-w/2,y-h/2,w,h],colour,angle)
+  function shape(kind:'ellipse'|'box'|number,slot:Slot,colour:string,name:Pair,angle=0,opacity=1){
+    const graphic=typeof kind==='number'?{kind:'element' as const,elementId:kind}:{kind}
+    layers.push({id:'art-'+layers.length,name:name[lang],...graphic,...frame(slot),ink:colour,
+      folderId:'print',folderName:lang?'Illustration':'Artwork',angle,opacity})
   }
-  const phase = (r.seed%997)/997*tau
-  const drift = (r.seed&1)?1:-1
-  const primary = (pattern&1)?secondary:accent
-  const other = (pattern&1)?accent:secondary
-  const spot = [ink,primary,other][ornament%3]
-  if(layout===0){
-    // A vibrating contour print, built from eccentric, progressively rotated ellipses.
-    const count = 15+rhythm*2
-    for(let i=0;i<count;i++){
-      const t = i/count
-      const orbit = phase+t*(1+pattern*.2)*tau
-      const x = 540+Math.cos(orbit)*t*(90+15*ornament)
-      const y = 832+Math.sin(orbit)*t*102
-      const colour = i%2 ? paper : i<count*.36 ? ink : i<count*.72 ? primary : other
-      oval(x,y,960-875*t,548-495*t,colour,drift*(t*ornament*7-7))
+  const dot=(x:number,y:number,d:number,c:string,name:Pair,opacity=1)=>
+    shape('ellipse',[x-d/2,y-d/2,d,d],c,name,0,opacity)
+  const rule=(x:number,y:number,width:number,opacity=.48)=>
+    shape('box',[x,y,width,2],ink,['Rule','Filet'],0,opacity)
+
+  function masthead(){
+    text('label',[68,51,402,48],35,{face:'DM',tracking:3.5})
+    text('footer',[475,59,537,39],27,{align:'right',tracking:1.7})
+    rule(68,124,944)
+  }
+
+  function headline(slot:Slot,size:number,center=false){
+    const face=subject==='ngo'&&layout===2?'LiberationSerif':r.heading
+    const layer=text('title',slot,size,{face,align:center?'center':'left'})
+    if(['Display','PlayfairDisplay','CormorantGaramond','LiberationSerif'].includes(face)){
+      layer.bold=false
+      const italic=(s:string)=>[{from:s.indexOf('\n')+1,to:s.length,italic:true}]
+      layer.runs={en:italic(page.en.title),fr:italic(page.fr.title)}
     }
-    text('label',[60,42,506,60],43)
-    text('footer',[575,55,445,40],26,'right')
-    text('title',[53,140,970,388],195)
-    text('body',[60,1160,928,142],50)
+  }
+
+  // The stem and tip of the engraved leaf sit at (26,314) and (232,6)
+  // in its 260 by 320 viewBox. Rotate each leaf along a new pair of points.
+  function leaf(x:number,y:number,endX:number,endY:number,c:string){
+    const dx=endX-x,dy=endY-y
+    const scale=Math.hypot(dx,dy)/Math.hypot(206,308)
+    const w=260*scale,h=320*scale
+    const a=(Math.atan2(dy,dx)-Math.atan2(-308,206))*180/Math.PI
+    shape(191,[Math.max(0,(x+endX-w)/2),Math.max(0,(y+endY-h)/2),w,h],
+      c,['Veined leaf','Feuille nervurée'],a>180?a-360:a)
+  }
+
+  function garden(){
+    shape(202,sheet,tint,['Evening light','Lumière du soir'],0,.47)
+    dot(973,515+rhythm*10,525,accent,['Setting sun','Soleil couchant'])
+    shape(200,[0,820,1080,530],secondary,['Hills','Collines'])
+    const green=mix(ink,secondary,.58)
+    shape('box',[716,334,16,1100],ink,['Main stem','Tige principale'],20)
+    shape('box',[363,906,14,499],ink,['Branch','Rameau'],-34)
+    leaf(905,416,913+ornament*4,160,green)
+    leaf(861,511,1128,197,secondary)
+    leaf(831,589,748,264,green)
+    leaf(788,694,1240,467,ink)
+    leaf(769,759,692,475,secondary)
+    leaf(710,904,1198,720,green)
+    leaf(705,906,412,665,secondary)
+    leaf(655,1060,1200,958,ink)
+    leaf(662,1035,153,742,green)
+    leaf(393,1129,-48,865,green)
+    leaf(455,1266,5,1176,secondary)
+    leaf(542,1338,1242,1119,ink)
+    leaf(565,1339,69,1320,ink)
+    for(const [x,y,d] of [[864,1030,120],[954,984,76],[797,1079,62],[322,1038,94],[270,1072,59]]){
+      dot(x,y,d,accent,['Berry','Baie'])
+      dot(x-d*.13,y-d*.19,12,tint,['Glint','Reflet'])
+    }
+    headline([59,155,633,338],169)
+    text('body',[68,537,579,130],46)
+  }
+
+  // The spike is illustrative. It carries no invented measured values.
+  function chart(plot:Slot){
+    const [x,y,w,h]=plot
+    for(let k=0;k<4;k++)rule(x,y+h*(.048+.245*k),w,.16)
+    shape(195,plot,accent,['Signal','Signal'])
+    const pinX=x+w*.6,pinY=y+h*.048
+    dot(pinX,pinY,54,accent,['Peak','Pic'])
+    dot(pinX,pinY,49,paper,['Inset','Intérieur'])
+    dot(pinX,pinY,18,accent,['Point','Point'])
+  }
+
+  function analytics(){
+    shape(202,sheet,paper,['Night sky','Ciel nocturne'],0,.22)
+    headline([59,141,932,347],186)
+    chart([0,556,1080,453])
+    shape('box',[662,548,60,3],accent,['Pointer','Repère'],-45)
+    shape('box',[713,527,299,3],accent,['Callout','Légende'])
+    text(['CHECK','À VÉRIFIER'],[761,489,251,37],28,{face:'Mono',ink:accent,align:'right',tracking:2})
+    page.en.body='Before you share the chart, check'
+    page.fr.body='Avant de publier, vérifiez'
+    text('body',[68,1055,944,74],51)
+    rule(68,1159,944,.3)
+    const keys:Pair[]=[['Dates','Dates'],['Data gaps','Lacunes'],['Weekdays','Jours']]
+    for(const [i,x] of [68,318,748].entries()){
+      text(['0'+(i+1),'0'+(i+1)],[x,1215,58,47],32,{face:'Mono',ink:accent})
+      text(keys[i],[x+65,1205,[177,348,210][i],72],41)
+    }
+  }
+
+  // Reposition each still life or landscape in the local illustration frame.
+  function illustration([x,y,w,h]:Slot){
+    const slot=(a:number,b:number,u:number,v:number):Slot=>[x+a*w,y+b*h,u*w,v*h]
+    const art=(id:number,box:Slot,c:string,name:Pair,angle=0,opacity=1)=>shape(id,slot(...box),c,name,angle,opacity)
+    const disk=(a:number,b:number,d:number,c:string,opacity=1)=>
+      dot(x+a*w,y+b*h,d*h,c,['Disc','Disque'],opacity)
+    const foliage=(a:number,b:number,u:number,v:number,c:string)=>leaf(x+a*w,y+b*h,x+u*w,y+v*h,c)
+    const left=(pattern%4-1.5)*.024
+    const tilt=(rhythm-2)*2.2
+    const main=page.light?accent:secondary
+    const spot=page.light?secondary:accent
+    const muted=mix(ink,paper,.77)
+    const shadow=(a:number,b:number,width:number)=>shape('ellipse',slot(a-width/2,b,width,.048),ink,['Shadow','Ombre'],0,.18)
+    switch(subject){
+      case 'ngo':
+        disk(.57+left,.44,.82,spot,.83)
+        art(200,[0,.45,1,.55],main,['Hills','Collines'])
+        art(192,[.28,.04,.48,.96],ink,['Branch','Branche'],tilt)
+        foliage(.4,.94,.1,.25,spot)
+        foliage(.57,.99,.9,.43,main)
+        break
+      case 'software':
+        chart(slot(0,.08,1,.86))
+        break
+      case 'hotel':
+      case 'travel':
+        disk(.59+left,.39,.6,spot)
+        if(subject==='hotel'){
+          art(222,[0,.29,1,.71],main,['Cove','Crique'])
+          foliage(.02,.97,.24,.08,ink)
+          foliage(.04,1,.36,.79,ink)
+        }else{
+          art(200,[0,.13,1,.87],main,['Ridge','Crête'])
+          art(196,[0,.36,1,.64],paper,['Elevation lines','Courbes de niveau'],0,.6)
+        }
+        break
+      case 'architecture':
+      case 'property':
+        disk(.72+left,.32,.52,spot)
+        art(subject==='architecture'?194:193,[.055,.025,.89,.95],main,['Arcade','Arcade'])
+        if(subject==='property')art(192,[.61,.29,.32,.7],ink,['Plant','Plante'],tilt)
+        break
+      case 'school':
+        art(198,[.09,0,.82,1],muted,['Study','Étude'])
+        art(221,[.24+left,.04,.57,.9],main,['Model','Maquette'])
+        break
+      case 'education':
+        art(197,[.04,.21,.87,.71],spot,['Wind','Vent'],0,.7)
+        art(217,[.31+left,.05,.54,.74],main,['Paper glider','Avion en papier'],tilt-7)
+        break
+      case 'summit':
+        art(201,[.05,.09,.9,.84],spot,['Sound waves','Ondes sonores'],tilt)
+        art(218,[.3,.03,.4,.91],main,['Microphone','Microphone'])
+        break
+      case 'faith':
+        art(199,[.155,0,.69,1],spot,['Sunbeams','Rayons'],tilt,.76)
+        art(220,[.24+left,.12,.53,.74],main,['Dove','Colombe'],tilt)
+        break
+      case 'enterprise':
+        art(193,[.17,.035,.66,.9],muted,['Archway','Arche'])
+        shadow(.5,.91,.56)
+        art(219,[.271,.05,.45,.9],main,['Chair','Chaise'])
+        break
+      case 'restaurant': {
+        foliage(.52,.68,.23,.03,main)
+        foliage(.51,.64,.89,.25,main)
+        disk(.44+left,.56,.76,ink,.18)
+        const d=h*.74
+        shape(214,[x+w*(.44+left)-d/2,y+h*.16,d,d],spot,['Citrus','Agrume'],tilt)
+        shape(214,[x+w*.52,y+h*.47,d*.65,d*.65],main,['Citrus','Agrume'],tilt+13)
+        break
+      }
+      case 'skincare':
+        disk(.51+left,.46,.83,muted)
+        foliage(.49,.82,.21,.35,spot)
+        foliage(.51,.88,.78,.04,main)
+        shadow(.5,.9,.59)
+        art(215,[.352,.04,.29,.89],main,['Bottle','Flacon'])
+        break
+      case 'craft':
+        art(201,[.059,.08,.89,.78],spot,['Wheel','Tour'],tilt,.72)
+        shadow(.5,.84,.54)
+        art(216,[.21,.16,.58,.71],main,['Bowl','Bol'])
+        break
+      case 'commerce':
+        disk(.5+left,.46,.89,spot,.27)
+        art(213,[.162,.025,.676,.93],main,['Coffee','Café'])
+    }
+  }
+
+  if(subject==='ngo'&&layout===2)garden()
+  else if(subject==='software'&&layout===1)analytics()
+  else if(layout===0){
+    headline([63,164,585,330],168)
+    text('body',[690,217,322,235],42)
+    illustration([0,540,1080,810])
   }else if(layout===1){
-    // A coarse halftone. Wave angle, troughs and ink changes vary independently.
-    const theta = pattern*Math.PI/8
-    const skew = ornament*Math.PI/6
-    for(let y=0;y<6;y++)for(let x=0;x<9;x++){
-      const u = Math.cos(theta)*x+Math.sin(theta)*y
-      const v = Math.cos(skew)*y-Math.sin(skew)*x
-      const wave = Math.cos(phase+u*(.6+rhythm*.19)+Math.sin(v))
-      const d = 59+wave*45
-      const colour = Math.cos(v*.84+phase)>0 ? ink : wave<.08 ? other : primary
-      oval(108+108*x,194+108*y,d,d,colour)
-    }
-    text('label',[54,44,458,62],46)
-    text('footer',[530,56,494,46],29,'right')
-    mark('box',[55,836,970,4],ink)
-    text('title',[48,872,600,425],201)
-    text('body',[684,897,338,365],46)
+    illustration([0,156,1080,745])
+    rule(68,933,944)
+    headline([60,968,606,325],165)
+    text('body',[702,996,311,282],43)
   }else if(layout===2){
-    // Two offset whorls around a contrasting centre.
-    const count = 8+rhythm*2
-    const cx=540,cy=496
-    for(const row of [0,1]){
-      const radius = row?117:190
-      const width = row?168:286
-      for(let i=0;i<count;i++){
-        const angle = phase+tau*(i+row*.5)/count
-        const x=cx+radius*Math.cos(angle), y=cy+radius*Math.sin(angle)
-        const rotation = (angle*180/Math.PI+drift*(5+pattern*6)+720)%180
-        const colour = row ? i%(ornament+2)===0?other:paper : i%2?primary:ink
-        oval(x,y,width,(row?33:66)+ornament*7,colour,rotation)
-      }
-    }
-    oval(cx,cy,152,152,other)
-    oval(cx,cy,59+rhythm*8,59+rhythm*8,spot===other?ink:spot)
-    text('label',[80,38,920,84],68,'center')
-    text('footer',[80,847,920,44],29,'center')
-    text('title',[57,907,966,258],130,'center')
-    text('body',[127,1190,826,108],43,'center')
+    headline([55,151,970,315],160,true)
+    illustration([53,481,974,646])
+    text('body',[117,1170,846,130],47,{align:'center'})
   }else{
-    // Constructivist tiles cut from three inks. Each disc can be pulled
-    // away from its mask to reveal the full form underneath.
-    const colours=[ink,primary,other,tint]
-    for(let j=0;j<3;j++)for(let i=0;i<4;i++){
-      const x=60+i*240, y=468+j*240
-      const n=(i+rhythm*j+Math.floor(phase))%4
-      const tile=(i*(pattern+1)+j*(ornament+1)+r.seed)%8
-      const base=colours[n], print=colours[(n+1)%4]
-      mark('box',[x,y,240,240],base)
-      oval(x+120,y+120,240,240,print)
-      if(tile<4){
-        const cut:Slot = tile<2 ? [x+tile*120,y,120,240] : [x,y+(tile-2)*120,240,120]
-        mark('box',cut,base)
-      }else{
-        const diameter=tile===4?44:tile===5?98:tile===6?145:188
-        oval(x+120,y+120,diameter,diameter,(i+j)%2?paper:base)
-      }
-    }
-    text('title',[51,51,966,381],191)
-    text('label',[60,1215,416,78],48)
-    text('body',[513,1217,505,102],36)
-    text('footer',[61,1280,415,43],25)
+    headline([65,163,942,378],193)
+    text('body',[68,573,945,114],43)
+    illustration([0,713,1080,637])
   }
+  masthead()
   fitArtwork(page,'portrait',limits)
-  return {...createProject(),format:'portrait',locale,pages:[page],
+  return {...createProject(),contentType:'poster',format:'portrait',locale,pages:[page],
     name:item.brand+' · '+page[locale].title.replaceAll('\n',' ')}
 }

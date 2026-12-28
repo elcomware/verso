@@ -1,7 +1,7 @@
 /* One creation header from templates to editable graphics. */
 .ss .ss-creating {--desk-limit:1600px}
 .ss .ss-creating:is(.ss-quick,.ss-info) {--desk-limit:1360px}
-.ss .ss-creating > :is(.new-head,.s-cards,.s-tabs,.guided,.sh-templates) {
+.ss .ss-creating > :is(.new-head,.s-tabs,.guided,.sh-templates) {
   max-width:var(--desk-limit);
   margin-inline:auto;
   width:100%;
@@ -36,10 +36,6 @@
 .ss .ss-creating .guided .g-title {margin-bottom:16px}
 .ss .ss-creating .guided .g-title h2 {font:650 20px DM;letter-spacing:-.035em}
 .ss .ss-creating .guided .g-title .sb {min-height:36px}
-.ss .ss-diagrams .s-cards {grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px}
-.ss .ss-diagrams .s-cards > button {background:#fff;text-align:left;border:1px solid var(--line)}
-.ss .ss-diagrams .s-cards > button:hover {border-color:#a1a6a7}
-.ss .ss-diagrams .s-cards > button > div > svg {width:80%;height:80%}
 @media(max-height:820px) and (min-width:1101px) {
   .ss .new-modes {margin:8px 0 12px}
   .ss .new-modes button {height:43px}
@@ -47,16 +43,12 @@
 @media(max-width:1100px){
   .ss .ss-creating .new-modes {margin:8px 0 18px}
   .ss .ss-diagrams .s-tabs {display:none}
-  .ss .ss-diagrams .s-cards {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
   .ss .ss-creating .g-title {display:flex;justify-content:flex-end}
   .ss .ss-creating .g-title h2 {display:none}
 }
 @media(max-width:720px) {
   .ss .ss-creating .new-title h1 {font:700 23px DM;letter-spacing:-.04em}
   .ss .ss-creating .new-title button.sb {font-size:13px;gap:5px;padding-inline:10px}
-  .ss .ss-diagrams .s-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .ss .ss-diagrams .s-cards > button > div {height:112px!important}
-  .ss .ss-diagrams .s-cards > button b {font-size:14px}
 }
 .ss .sh-body.sh-full {grid-template-columns:minmax(0,1fr)}
 .ss .sh-grid:empty {display:none}

@@ -102,9 +102,15 @@ try {
   await vite.close()
   vite = undefined
   await page.goto(url + '/#videos')
-  await at('.fs-card canvas[data-rendered]').nth(7).waitFor()
-  assert.equal(await at('.fs-card:not(.fs-reel)').count(), 8)
-  assert.equal(await at('.fs-reel').count(), 1)
+  await at('.fs-gallery .sh-tile canvas[data-rendered]').nth(7).waitFor()
+  const keys=()=>at('.fs-gallery [data-starter]').evaluateAll(tiles=>tiles.map(t=>t.dataset.starter))
+  const pageOne=await keys()
+  assert.equal(pageOne.length,8)
+  assert.equal(pageOne[0],'reel')
+  await button('Next results').click()
+  await at('.fs-gallery .sh-tile canvas[data-rendered]').waitFor()
+  assert.deepEqual(pageOne.concat(await keys()), ['reel',...report.keys])
+  await button('Previous results').click()
   for (const [width, height] of [
     [1440, 900],
     [1280, 720],
@@ -114,15 +120,16 @@ try {
     [806, 360],
   ]) {
     await page.setViewportSize({ width, height })
-    await button('Preview First light').scrollIntoViewIfNeeded()
+    await button('First light').scrollIntoViewIfNeeded()
     await shot('films-' + width)
-    await button('Preview First light').tap()
+    await button('First light').tap()
+    if(width>1100)await button('Preview video').tap()
     await at('.fs-monitor canvas[width="367"]').waitFor()
     await shot('preview-' + width)
     for (const selector of [
       '.fs-gallery',
-      '.fs-heading',
-      '.fs-grid',
+      '.sv-gallery-bar',
+      '.sh-grid',
       '.fs-preview',
       'dialog',
       '.fs-transport',
@@ -136,7 +143,8 @@ try {
   }
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.getByLabel('Template language').selectOption('fr')
-  await button('Preview Premières lueurs').tap()
+  await button('Premières lueurs').tap()
+  await button('Expand preview').tap()
   await button('Play preview').tap()
   await page.waitForFunction(() => +document.querySelector('.fs-transport input').value > 1)
   await button('Pause preview').tap()
@@ -148,7 +156,7 @@ try {
   const data = await readFile(await file.path())
   assert.equal(data.readUInt32BE(16), 1080)
   assert.equal(data.readUInt32BE(20), 1920)
-  await button('Use template').tap()
+  await page.getByRole('dialog').getByRole('button',{name:'Use template'}).tap()
   await at('.pm-root').waitFor()
   assert.equal(await at('.pm-clip').count(), 3)
   await at('.pm-title').last().tap()

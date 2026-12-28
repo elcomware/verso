@@ -27,20 +27,6 @@
 @media (min-width:1101px){
   .studio-articles.ss .ar-columns.pe-work[data-cover=true] {grid-template-columns:var(--ss-panel-inspector,292px) 10px minmax(0,1fr)}
 }
-.ss-writing .wr-cover[data-art=true] {padding:10px;background:#eef0ec;align-items:center;box-shadow:none!important}
-.ss-writing .wr-cover[data-art=true]::after {display:none}
-.ss-writing .wr-cover[data-art=true] img {height:150px;max-width:100%;object-fit:contain;filter:drop-shadow(0 5px 5px #14261928)}
-@media (min-width:1101px) {
-  .ss-writing .wr-templates[data-books=true] {grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-  .ss-writing .wr-templates[data-books=true] button:first-child {grid-column:span 2}
-}
-@media (min-width:641px) and (max-width:1100px) {
-  .ss-writing .wr-templates[data-books=true] {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ss-writing .wr-templates[data-books=true] button:first-child {grid-column:span 2}
-}
-@media (max-width:640px) {
-  .ss-writing .wr-cover[data-art=true] img {height:78px}
-}
 .studio-articles .ab-editor[data-print] {container:writing / inline-size}
 .studio-articles .ab-editor:is([data-print=classic],[data-print=journal]) [data-kind=paragraph] .ab-field:not([style*='font-family']) {font-family:Georgia,serif}
 .studio-articles .ab-editor[data-print] .ab-block[data-kind=h2] {border-top:4px solid var(--book-accent);margin-top:15px}

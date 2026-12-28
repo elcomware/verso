@@ -40,7 +40,7 @@ func (s ProjectService) Save(ctx context.Context, p project.Project) (project.Su
 	if err := s.Repo.Put(ctx, p, expected); err != nil {
 		return project.Summary{}, err
 	}
-	return project.Summary{ID: p.ID, Name: p.Name, Revision: p.Revision, Updated: p.Updated}, nil
+	return project.Summary{ContentType: p.Category(), Format: p.Format, ID: p.ID, Name: p.Name, Revision: p.Revision, Updated: p.Updated}, nil
 }
 func (s ProjectService) Delete(ctx context.Context, id string, v int64) error {
 	if !project.ValidID(id) || v < 1 {

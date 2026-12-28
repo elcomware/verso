@@ -1,5 +1,6 @@
 // Local editing only. The inspector should stay attached to the same
 // document across stage changes, panel resizing and compact tool drawers.
+import { useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -40,7 +41,7 @@ async function fit(width,height) {
 }
 try {
   await page.goto(origin+'/#books')
-  await btn('School code',page).click()
+  await useWritingTemplate(page, 'School code')
   await field('Heading 1').waitFor()
   await field('Search blocks').fill('Missing block 4962')
   await btn('Clear search').click()

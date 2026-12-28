@@ -49,7 +49,7 @@ export const stagesFr=['À faire','En cours','Terminé']
 
 export function diagram(mode:number,name:string,rows:string[],month=0,symbols=[1,2,1,0,2],locale:Locale='en'):Project{
   const page=blankPage()
-  const doc={...createProject(),name,locale,pages:[page]}
+  const doc:Project={...createProject(),contentType:'diagram',name,locale,pages:[page]}
   if(!mode)return doc
   const [paper,ink,accent,warm,pale]=themes[mode]
   page.fill=paper

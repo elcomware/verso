@@ -147,8 +147,12 @@ func TestPrivateRestore(t *testing.T) {
 				}
 				personal := application.ProjectService{Repo: other, Now: time.Now}
 				draft.Name = "Personal"
+				draft.ContentType, draft.Format = "diagram", "square"
 				if _, err := personal.Save(ctx, draft); err != nil {
 					t.Fatal(err)
+				}
+				if items, err := other.All(ctx); err != nil || len(items) != 1 || items[0].ContentType != "diagram" || items[0].Format != "square" {
+					t.Fatal("personal metadata", items, err)
 				}
 				result.Name = "Revised"
 				call("PUT", path, result, 200, nil)
@@ -209,6 +213,11 @@ func TestPrivateRestore(t *testing.T) {
 		call("GET", "projects", nil, 200, &list)
 		if len(list) != count {
 			t.Fatal("restored projects count")
+		}
+		for _, item := range list {
+			if item.ContentType != "poster" || item.Format != "portrait" {
+				t.Fatal("team metadata after restore", item)
+			}
 		}
 		for id, want := range saved {
 			var got project.Project

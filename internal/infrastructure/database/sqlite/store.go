@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"time"
 
 	"github.com/elcomware/verso/internal/domain/project"
 	"github.com/elcomware/verso/internal/infrastructure/database/migrations"
+	"github.com/elcomware/verso/internal/infrastructure/database/projectlist"
 	"github.com/elcomware/verso/internal/ports"
 
 	_ "modernc.org/sqlite"
@@ -34,22 +34,13 @@ func Open(path string) (Store, error) {
 	return Store{db}, nil
 }
 func (s Store) All(ctx context.Context) ([]project.Summary, error) {
-	r, e := s.DB.QueryContext(ctx, "SELECT id,name,revision,updated FROM projects ORDER BY updated DESC,id")
-	if e != nil {
-		return nil, e
-	}
-	defer r.Close()
-	out := []project.Summary{}
-	for r.Next() {
-		var item project.Summary
-		var t int64
-		if e = r.Scan(&item.ID, &item.Name, &item.Revision, &t); e != nil {
-			return nil, e
-		}
-		item.Updated = time.UnixMilli(t).UTC()
-		out = append(out, item)
-	}
-	return out, r.Err()
+	return projectlist.Read(ctx, s.DB,
+		`SELECT p.id,p.name,p.revision,p.updated,COALESCE(m.format,''),COALESCE(m.content_type,''),
+            CASE WHEN m.id IS NULL THEN p.document END
+         FROM projects p LEFT JOIN project_library m USING(id, revision)`,
+		`INSERT INTO project_library(format,content_type,id,revision)
+         SELECT ?,?,id,revision FROM projects WHERE id=? AND revision=?
+         ON CONFLICT(id) DO UPDATE SET format=excluded.format,content_type=excluded.content_type,revision=excluded.revision`)
 }
 func (s Store) Get(ctx context.Context, id string) (project.Project, error) {
 	var v project.Project

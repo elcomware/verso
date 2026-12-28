@@ -45,7 +45,12 @@ export type Page = {
   fr: Copy
 }
 export type Locale = 'en' | 'fr'
-export type Summary = { id: string; revision: number; updated: string; name: string }
+export const projectContentTypes = ['poster','carousel','infographic','diagram','video'] as const
+export type ProjectContentType = typeof projectContentTypes[number]
+export type Summary = {
+  id: string; revision: number; updated: string; name: string
+  contentType?: ProjectContentType; format?: Format
+}
 // A design destination never selects a publishing account or grants posting consent.
 export const platforms = [
   'Instagram', 'Facebook', 'LinkedIn', 'TikTok', 'YouTube', 'X', 'Pinterest', 'Threads',
@@ -225,6 +230,7 @@ export function importProject(text: string): Project {
     ![1, 2].includes(p.schema) ||
     typeof p.name !== 'string' ||
     !validFormat(p.format) ||
+    (p.contentType !== undefined && !projectContentTypes.includes(p.contentType)) ||
     (p.presetVersion !== undefined && p.presetVersion !== 1) ||
     (p.reviewComments !== undefined && (p.schema !== 2 || !validComments(p.reviewComments))) ||
     (p.approvedCopy !== undefined && (p.schema !== 2 || !validApprovedCopy(p.approvedCopy))) ||

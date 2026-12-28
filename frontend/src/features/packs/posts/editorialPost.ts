@@ -14,11 +14,19 @@ export function featuredPost(name:string) {
 
 // The gallery, preview, open copy and export all use these same text fields.
 // Avoid a pre-flattened thumbnail or a different design per display language.
-export function editorialPost(pack:Collection,format:Format,locale:Locale,dark:boolean,photo='',second=false):Project {
+type PhotoLayout = {
+  frame:'column'|'round'|'inset'|'plate'
+  face:NonNullable<Layer['face']>
+  ink:string; paper:string; accent:string
+}
+export function editorialPost(pack:Collection,format:Format,locale:Locale,dark:boolean,photo='',second=false,layout?:PhotoLayout):Project {
   const section=sections[pack.name], subject=section.image
-  const { face, ...story }=stories[subject]
+  const story=stories[subject]
+  const face=layout?.face??story.face
+  const frame=layout?.frame??story.photo
   const [deep,cream,accent,gold]=section.colours
-  const ink=dark?cream:deep, paper=dark?deep:cream, spot=dark?gold:accent
+  const ink=layout?.ink??(dark?cream:deep), paper=layout?.paper??(dark?deep:cream)
+  const spot=layout?.accent??(dark?gold:accent)
   const page=blankPage()
   page.fill=paper
   page.light=!dark
@@ -85,7 +93,7 @@ export function editorialPost(pack:Collection,format:Format,locale:Locale,dark:b
       text('title',.055,.501,.89,.274,tall?228:191,ink,centre)
       text('body',.114,.839,.772,.114,tall?53:43,ink,{...centre,leading:1.16})
     }
-  }else if(story.photo==='cover'){
+  }else if(frame==='cover'){
     image(0,0,1,1)
     box('Shadows',0,0,1,1,deep,{opacity:dark?.83:.64,photoShade:true})
     box('wash',0,0,1,1,dark?deep:'#151719',{opacity:.90})
@@ -97,26 +105,26 @@ export function editorialPost(pack:Collection,format:Format,locale:Locale,dark:b
     text('title',.054,y,.9,.269,tall?217:182,cream,{tracking:-4})
     box('Accent',.06,.853,.115,.009,gold)
     text('body',.059,.881,.866,.093,tall?48:40,cream)
-  }else if(story.photo==='column'){
+  }else if(frame==='column'){
     image(0,0,1,.624)
     box('Panel',.045,.498,.91,.46,paper)
-    box('Edge',.045,.498,.91,.017,dark?gold:accent)
+    box('Edge',.045,.498,.91,.017,spot)
     text('label',.504,.549,.407,.052,46,ink,{align:'right'})
     text('footer',.074,.56,.405,.043,28,spot)
     text('title',.079,.625,.837,.204,tall?175:151,ink)
     text('body',.085,.852,.802,.094,tall?48:40,ink)
-    page.fill=ink
-  }else if(story.photo==='round'){
+    if(!layout)page.fill=ink
+  }else if(frame==='round'){
     text('label',.052,.037,.896,.115,tall?127:110,ink,
       {...centre,face:'Display',bold:false,tracking:-3})
     const w=square?.442:tall?.74:.57
     const h=w*ratio
-    box('Tint',0,.288,1,.146,dark?accent:gold,{opacity:.69})
+    box('Tint',0,.288,1,.146,layout?.accent??(dark?accent:gold),{opacity:.69})
     image((1-w)/2,.365-h/2,w,h,{mask:'ellipse'})
     text('footer',.06,.625,.88,.042,tall?34:27,spot,centre)
     text('title',.06,.682,.88,.185,tall?151:131,ink,centre)
     text('body',.076,.89,.848,.089,tall?45:37,ink,centre)
-  }else if(story.photo==='inset'){
+  }else if(frame==='inset'){
     text('label',.525,.042,.42,.066,tall?57:46,ink,{tracking:-1,align:'right'})
     text('footer',.06,.055,.44,.05,tall?35:26,spot)
     box('Rule',.055,.116,.89,.003,spot)

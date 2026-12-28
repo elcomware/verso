@@ -1,6 +1,6 @@
 import { wizardDocument } from './wizardDocument.ts'
 import type { WizardDocument } from '../wizard/outputs.ts'
-import { bookStarters } from './bookStarters.ts'
+import { writingDraft } from './writingStarters.ts'
 import { DocumentCaption, DocumentPost } from './DocumentPost'
 import type { PostCaptions } from '../publishing/copy'
 import { BookCoverEditor } from './BookCover.tsx'
@@ -39,10 +39,9 @@ import { organisationZone, studioFetch } from '../../adapters/platform'
 import { DocumentInspector, DocumentPanel, type InspectorLink } from './DocumentInspector'
 import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../editor/SidePanels'
-import { articleIssue, articleLimit, bookLimit, makeBlock, type Block } from './articleText.ts'
+import { articleIssue, articleLimit, bookLimit, type Block } from './articleText.ts'
 import { ArticleTransfer } from './ArticleTransfer'
 import {
-  newArticle,
   readArticleFile,
   originalTime,
   resolveTime,
@@ -92,33 +91,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [outline,setOutline]=useState<HTMLDivElement|null>(null)
   const body = useRef<BodyCommands>(null)
   const [inspector,setInspector]=useState<HTMLDivElement|null>(null)
-  const make=(template=0)=>{
-    const draft=newArticle(localZone(zone),locale??(fr?'fr':'en'),kind)
-    const french=draft.locale==='fr'
-    const text=(k:Block['kind'],en='',f='')=>({...makeBlock(k),text:french?f:en})
-    if(book&&template>=3&&bookStarters[template-3])return bookStarters[template-3].make(draft,french)
-    if(template===1)draft.blocks=book?
-      [text('h2','Getting started','Pour commencer'),text('paragraph'),text('callout'),text('pagebreak'),
-       text('h2','In practice','En pratique'),text('ordered')]:
-      [text('paragraph'),text('quote'),text('h2','A closer look','De plus près'),text('paragraph')]
-    if(template===2)draft.blocks=book?
-      [text('h2','Introduction','Introduction'),text('paragraph'),text('pagebreak'),text('h2','First essay','Premier essai'),text('quote'),text('paragraph')]:
-      [text('paragraph'),text('h2','What you need','Matériel'),text('list'),text('h2','Method','Méthode'),text('ordered')]
-    if(!book&&template===3) draft.blocks=[
-      text('paragraph'),
-      text('h2','What first drew you to this work?','Qu’est-ce qui vous a donné envie de faire ce travail ?'),
-      text('paragraph'),
-      text('h2','What changed your approach?','Qu’est-ce qui a changé votre façon de faire ?'),
-      text('paragraph'),text('quote'),
-      text('h2','What comes next?','Quelle est la prochaine étape ?'),text('paragraph'),
-    ]
-    if(!book&&template===4) draft.blocks=[
-      text('paragraph'),text('h2','Progress this month','Progrès du mois'),text('list'),
-      text('h2','Lessons from the field','Leçons du terrain'),text('paragraph'),
-      text('callout'),text('h2','Next milestones','Prochaines étapes'),text('ordered'),
-    ]
-    return draft
-  }
+  const make=(template=0)=>writingDraft(kind,localZone(zone),locale??(fr?'fr':'en'),template)
   const write = can('articles.write') || can('jobs.write')
   const fileInput = useRef<HTMLInputElement>(null)
   const future = enabled('publish.schedule')

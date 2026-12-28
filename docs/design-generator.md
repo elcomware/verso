@@ -1,6 +1,8 @@
 # Design ideas
 
-Open **New content → Templates → Design ideas**. Enter *vintage education carousel* or *affiche avec personnages pour une ONG*. Each format also has a fixed tab. Under **Posters**, choose **Artwork → People** to keep the sector and change the illustration. **More ideas** makes another batch. Choosing **Open a copy** creates an editable project. Browsing alone leaves the library untouched.
+Open **New content → Templates → Design ideas**. Enter *vintage education carousel* or *affiche avec personnages pour une ONG*. Each format also has a fixed tab. Under **Posters**, choose **Artwork → Illustrated people** to keep the sector and change the illustration. For photography choose **Artwork → Photography**. Each pack offers two local photographs in four compositions. Only the picture layer contains pixels. Each layout reuses the existing image file, and an opened document keeps a portable JPEG. **More ideas** makes another batch. Choosing **Open a copy** creates an editable project. Browsing alone leaves the library untouched.
+
+Each New content tab includes Visuals and, where enabled, Design ideas. Use the preview to inspect a starter before opening a copy. Bookmarks stay within a workspace. Check saved work under **My projects**, including article and book drafts. Legacy one-page files with no identifiable format default to Posters.
 
 ## Code map
 
@@ -12,15 +14,20 @@ The composition feature lives in `frontend/src/features/composition`. It uses th
 | `recipe.ts` and `generate.ts` | Bind collection, language, format and style to a seeded layout, type pair, inks, pattern, ornament and rhythm. |
 | `posters.ts` and `portraitPoster.ts` | Compose single cards with editable copy, geometric artwork or portraits. |
 | `ribbons.ts` | Lay out coordinated slides. The video path converts the selected sequence into editable timed scenes. |
-| `maps.ts` | Build diagrams and infographics from vector parts, connectors and labels. |
+| `maps.ts` | Build diagrams and infographics. `mapCopy.ts` contains short guide steps, and `decisions.ts` supplies a question, branches and outcome per sector. Longer copy stays in the caption. |
 | `publications.ts`, `publications/jacket.ts` and `Editions.tsx` | Build article blocks, book pages and jackets. |
+| `quality.ts` | Compare line positions and sample the artwork underneath the type in both languages. |
 | `Ideas.tsx` | Coordinate filters, cancellation, previews and handoff. Apply enabled format and project limits. |
 
 ## How selection works
 
 The first edition is random. For the same collection, style, format, edition, slot and retry number, the sampler reconstructs the same design decisions. New project IDs stay independent. Each four-slot set rotates the layouts and base colours. Typography and colours come from compatible families. The palette function adjusts the accent against paper until it reaches 4.7 to 1 contrast or falls back to ink.
 
-For visual pages, the generator tests the actual composed layout in both languages and enforces the 64-layer limit. It can try five candidates per slot. A failed slot is omitted. The gallery yields between slots and stops obsolete work after a filter change. Articles and books use their publication builders. This is a bounded search over design choices. Similar results can recur, and the number of seeds is not a count of distinct designs.
+For visual pages, the generator tests the actual composed layout in both languages and enforces the 64-layer limit. It can try five type and colour combinations per layout. The gallery checks foreground contrast at a quarter of the intended dimensions, using a single reusable canvas. A failed contrast check or repeated cover causes a retry with a different type and palette seed. There are at most three such passes. A failed slot is omitted. Signatures store only cover choices for the previous batch. They cannot judge the artistic quality of a design. The gallery yields between slots and stops obsolete work after a filter change. Articles and books use their publication builders. This is a bounded search over design choices. Similar results can recur, and the number of seeds is not a count of distinct designs.
+
+## Artwork dictionary
+
+The Elements picker includes independently recolourable vector parts with stable IDs 191–230. The artwork lives in `layers/elements` as path commands, tonal gradients and stroke definitions. A project saves the ID, ink and transform. The renderer caches each path on first use. Change a part by moving, resizing or recolouring its layer. Path nodes remain defined in code.
 
 ## Illustrated people
 
@@ -35,7 +42,7 @@ Preserve existing numeric IDs when adding artwork. Update the editor and Go vali
 Run the following from the root after building the frontend and loopback server. Use disposable test profiles.
 
 ```sh
-bash packaging/checks/acceptance.sh design-ideas elements
+bash packaging/checks/acceptance.sh design-ideas design-proof poster-art elements gallery-parity project-library writing-gallery
 STUDIO_BENCH_LAYOUT=laptop bash packaging/checks/acceptance.sh portrait-performance
 ```
 

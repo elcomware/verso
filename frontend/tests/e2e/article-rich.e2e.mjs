@@ -1,4 +1,5 @@
 // Exercise the actual editor, SQLite and offline handoff. No remote media or CMS.
+import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -150,7 +151,7 @@ try {
 
   // Reopen via the library, with no local state or site address to supply missing data.
   await page.reload()
-  await page.locator('.wr-entry').filter({ hasText: title }).first().click()
+  await (await documentProjects(page, 'article')).filter({ hasText: title }).click()
   await field('Paragraph 1').waitFor()
   assert.equal(await field('Table 9 · 2 × 1').inputValue(), 'Tea bowl')
   assert.equal(await field('Equation 11').inputValue(), equation)

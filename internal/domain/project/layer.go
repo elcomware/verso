@@ -192,7 +192,7 @@ func (p Page) validLayers() bool {
 		}
 		switch l.Kind {
 		case "element":
-			if l.ElementID < 1 || l.ElementID > 190 || !hexInk.MatchString(l.Ink) ||
+			if l.ElementID < 1 || l.ElementID > 230 || !hexInk.MatchString(l.Ink) ||
 				(l.ElementPaper != "" && !hexInk.MatchString(l.ElementPaper)) ||
 				l.CropX != nil || l.CropY != nil || l.Zoom != nil {
 				return false

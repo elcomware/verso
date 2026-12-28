@@ -49,5 +49,5 @@ export function portraitPoster(r:Recipe):Project {
   else type('body',layout===1?.64:.05,.405,.31,.373,44)
   layers.push({kind:'box',id:'rule',x:.05,y:.96,w:.90,h:.004,ink:accent})
   fitArtwork(page,'portrait',limits)
-  return {...createProject(),locale,format:'portrait',name:item.brand+' · '+page[locale].title,pages:[page]}
+  return {...createProject(),contentType:'poster',locale,format:'portrait',name:item.brand+' · '+page[locale].title,pages:[page]}
 }

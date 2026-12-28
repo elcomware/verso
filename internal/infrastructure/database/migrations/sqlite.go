@@ -14,6 +14,14 @@ func SQLiteProjects(db *sql.DB) error {
 		updated INTEGER NOT NULL,
 		document BLOB NOT NULL
 	);
+	CREATE TABLE IF NOT EXISTS project_library (
+		id TEXT PRIMARY KEY,
+		revision INTEGER NOT NULL,
+		format TEXT NOT NULL,
+		content_type TEXT NOT NULL
+	);
+	CREATE TRIGGER IF NOT EXISTS drop_library_entry AFTER DELETE ON projects
+		BEGIN DELETE FROM project_library WHERE id=OLD.id; END;
 	CREATE TABLE IF NOT EXISTS project_sync (
 		id TEXT PRIMARY KEY,
 		local INTEGER NOT NULL,

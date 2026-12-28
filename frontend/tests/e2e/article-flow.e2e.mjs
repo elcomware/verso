@@ -1,4 +1,5 @@
 // Draft, adapt and re-open on the local loopback host. No external destinations.
+import { importDocument } from '../helpers/writing-gallery.mjs'
 import { strict as assert } from 'node:assert'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -17,12 +18,23 @@ const field=name=>dialog.getByLabel(name,{exact:true})
 const capture=async name=>page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
 const settle=()=>page.evaluate(async()=>{await document.fonts.ready; await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
 try {
-  await page.goto(url+'/#books')
-  await btn('Browse & import',page).click()
+  await page.goto(url+'/#projects')
+  await importDocument(page, 'book')
   await field('Search books').waitFor()
   await capture('dark-library')
   await btn('Close books').click()
-  await btn('School code',page).click()
+  await page.goto(url+'/#books')
+  await btn('School code', page).click()
+  await btn('Expand preview', page).click()
+  const preview=page.locator('.starter-expanded')
+  const bookTitle=await preview.frameLocator('iframe').locator('h1').first().innerText()
+  await btn('Next heading',preview).click()
+  for(const mode of ['Front','Back','Spread']) {
+    await btn(mode,preview).click()
+    await preview.locator('.bk-proof img').waitFor()
+  }
+  await btn('Use template',preview).click()
+  assert.equal(await dialog.locator('.wr-project-title').textContent(),bookTitle)
   await field('Heading 1').waitFor()
   await settle()
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')

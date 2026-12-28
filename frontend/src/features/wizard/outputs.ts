@@ -314,6 +314,6 @@ export function visual(copy: Copy, kind: Kind, brief: Brief, platform: Platform,
   // The project name is a short file label. Its complete title remains
   // editable on the cover, even if the library's display name is shorter.
   const name = Array.from(copy.title.trim()).slice(0, 78).join('')
-  return { ...createProject(), name, pages, platform, locale: lang, format,
+  return { ...createProject(), contentType:kind==='post'?'poster':kind, name, pages, platform, locale: lang, format,
     ...(kind === 'video' && { videoProject: true }) }
 }

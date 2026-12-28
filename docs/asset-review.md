@@ -108,7 +108,11 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `src/features/packs/plates/summit.jpg` | Generated editorial image · private review | `9f5d8516802a09cd0311e13899d93214f6af3768cc83f148cc22dd9650680dc9` |
 | `src/features/packs/plates/travel-world.jpg` | Generated editorial image · private review | `d2497a403b04739a45508d6501f5faaf044b23a599e7a93e495298f26d0d9db2` |
 | `src/features/packs/plates/travel.jpg` | Generated editorial image · private review | `8db406861e7c73f66de289618aea0580e1fb146a1998c381027bc64c6590a1b4` |
-| `src/features/layers/elements/catalog.ts` | Industry Library 01 · 150 vector elements | `7de0d07eb227f8f191055bace319e37a72467db9cabca2f8abf889d9b2b98ca2` |
+| `src/features/layers/elements/catalog.ts` | Industry Library 01 · 150 vector elements | `a6ac4ad8b6345f49bdcb90a3240e8451c45715a92deeef59eb943ca3a941ee3d` |
+| `src/features/layers/elements/illustrations.ts` | Original editable vector artwork · private review | `79665b44e3da618387cde471a236a520676fe29aa6ced57ba09b2be25bc4565e` |
+| `src/features/layers/elements/carouselArt.ts` | Original editable vector artwork · private review | `088db023f1d4668a163d42874c73b15f09f6c8979dcb25a8b97d57a862a94b08` |
+| `src/features/layers/elements/posterArt.ts` | Original editable vector artwork · private review | `fa4d74b075fe7b505870299e7c2af8c82917b6e10af9546c503ae37798526595` |
+| `src/features/layers/elements/infographicArt.ts` | Original editable vector artwork · private review | `227344b22c0d5a40c5d54f95ba4fb017abf6bc99834cfb7c64b01f12c1d21b80` |
 | `src/features/packs/motifs/library.ts` | Industry Library 01 · 15 editable motifs | `8a89d6059875a124c55b38d349754b02f71f57c386fa9bed4d0060ac7f09b594` |
 | `src/features/catalog/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
 | `../packaging/assets/video-samples.py` | Original silent clip generator | `09bd8171a9a5667f5a35aa3321361bebdd77b8c571040d6a47f309c2e0433c28` |

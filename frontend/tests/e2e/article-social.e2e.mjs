@@ -1,5 +1,6 @@
 // Independent, in-memory captions on the article and book Publish surface.
 // All source records are disposable. Never visit a destination or send a post.
+import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -80,7 +81,7 @@ try {
   assert.equal(await field('Publication time').count(),1)
   assert.equal(await button('Save draft').isDisabled(),true)
   await button('Close articles').click()
-  await page.locator('.wr-entry').filter({hasText:title}).click()
+  await (await documentProjects(page, 'article')).filter({hasText:title}).click()
   await social()
   assert.equal(await post.inputValue(),excerpt)
   const rows=await (await page.request.get(url+'/api/articles')).json()
@@ -91,7 +92,7 @@ try {
   await page.setViewportSize({width:1280,height:850})
   await page.emulateMedia({colorScheme:'dark'})
   await page.goto(url+'/#books')
-  await button('School code',page).click()
+  await useWritingTemplate(page, 'School code')
   await social()
   await network.selectOption('facebook')
   await post.fill('Our school reading guide')

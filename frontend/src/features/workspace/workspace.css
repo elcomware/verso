@@ -335,8 +335,9 @@
   min-height: 36px;
   font-size: 14px;
 }
-.ws-controls label:focus-within {
-  outline: 2px solid #3672e9;
+.ss .ws-controls label.sfield:focus-within {
+  outline: 1px solid var(--sv-accent);
+  border-color:var(--sv-accent);
 }
 .ss .ws-controls select,
 .ss .ws-settings select {
@@ -903,4 +904,33 @@
   font: 400 14px/1.5 DM, sans-serif;
   color: var(--sub);
   margin-block: 12px;
+}
+
+.ss .ws-project > .sx:first-child, .ss .ws-project .ws-controls {flex-wrap:wrap}
+.ss .ws-project .ws-controls label.sfield {flex:1 1 230px; min-width:0}
+.ss .ws-project .ws-controls input[type=search] {min-width:0}
+:root .ss.s-shell .ws-project .ws-controls .sfield input[type=search]:focus {outline:none;box-shadow:none}
+.ss .ws-project .ws-controls select {width:auto;max-width:100%;flex:0 1 auto}
+.ss .ws-project .ws-controls select[data-filter=category]:not(:has(option[value=all]:checked)) {
+  background-color:var(--sv-soft);border-color:var(--sv-accent)
+}
+.ss .ws-project .ws-library-error {margin-top:12px;gap:12px;flex-wrap:wrap}
+.ss .ws-project .ws-thumbnail {container-type:size}
+.ss .ws-project .ws-document {
+  display:flex;flex-direction:column;align-items:start;justify-content:start;gap:6cqh;
+  height:88cqh;aspect-ratio:4/5;overflow:hidden;padding:8cqh 6cqh;
+  background:#fffaf0;color:#272943;box-shadow:0 2px 6px #10141820;
+  font:700 9cqh/1.09 Georgia,serif;text-wrap:balance;overflow-wrap:anywhere;
+}
+.ss .ws-project [data-kind=book] .ws-document {background:#153f3c;color:#f8eac0;border-left:3cqh solid #37605b}
+.ss .ws-project .ws-document svg {width:12cqh;height:12cqh;flex:none}
+.ss .ws-project .ws-document :is(span,em){overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.ss .ws-project .ws-document em {font:400 4.4cqh/1.2 DM,sans-serif}
+@container projects (max-width:790px) {
+  .ss .ws-project .ws-controls label.sfield {flex-basis:100%}
+  .ss .ws-project .ws-controls select {flex:1 1 auto}
+}
+@container projects (max-width:570px) {
+  .ss .ws-project .ws-controls select {flex:1 1 42%;min-width:max-content}
+  .ss .ws-project > .sx:first-child button.sb {flex:1 1 auto}
 }

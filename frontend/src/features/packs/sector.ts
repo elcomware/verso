@@ -65,7 +65,7 @@ export function sectorGraphic(pack:Collection,format:Format,locale:Locale,dark:b
     text('Detail-'+i,pack.steps[i].detail,fr.steps[i][1],tx,top+(wide?.35:cell*.5),tw,wide?.177:cell*.412,banner?40:wide?32:34)
   }
   fitArtwork(page,format,limits)
-  return {...createProject(),format,locale,name:pack.name+' · '+page[locale].title,pages:[page]}
+  return {...createProject(),contentType:'infographic',format,locale,name:pack.name+' · '+page[locale].title,pages:[page]}
 }
 
 export { sectorSequence } from './carousels/sectorSequence'

@@ -1,4 +1,6 @@
-import { contrast } from '../brand/brand'
+import { stops } from './mapCopy'
+import { decisions } from './decisions'
+import { contrast, mix } from '../brand/brand'
 import { fitArtwork } from '../catalog/artFit'
 import type { Field, Layer } from '../layers/layers'
 import { guides } from '../packs/carousels/guides'
@@ -27,6 +29,25 @@ const pictograms: Record<string,[number,number,number,number]> = {
   'Product pulse': [134,86,88,113],
   'Sunday fellowship': [96,73,77,106],
   'Business briefing': [87,129,88,85],
+}
+
+export function mapPalette(r:Recipe):Recipe {
+  const {item,layout,kind}=r
+  const guide=kind==='infographic'
+  if(!guide&&layout!==1 || guide&&layout!==1&&layout!==2) return r
+  // Keep the type dark on the process and graph paper, independently
+  // of the edition's alternating positive and negative print colours.
+  const garden=guide&&layout===1&&item.name==='Field report'
+  const campus=guide&&layout===2&&item.name==='Campus life'
+  const proof= !guide&&item.name==='Business briefing'
+  const colors=garden?'f8f2de 103b31 a33d1e 306240 f4b747':campus?'f1effc 1b1b44 4934c9 1b4479 f6df48':
+    proof?'e6f2f5 142c44 a23610 1446b4 c9ed73':
+    ['fff6df 292836 633eb6 945210 ffb364','f0f6fa 0e253e 225bb1 8b2318 b0e9dd',
+      'f8eee8 361436 9d2244 623092 ffbc98','eff5ed 173938 0d6341 a13c12 d6eb73'][r.seed%4]
+  const [paper,ink,accent,secondary,tint]=colors.split(' ').map(c=>'#'+c)
+  const wash=r.pattern*.008
+  return {...r, paper:mix(paper,tint,wash), ink, accent:mix(accent,ink,r.rhythm*.038),
+    secondary:mix(secondary,ink,r.ornament*.024),tint:mix(tint,paper,wash)}
 }
 
 // Layout coordinates belong to the portrait artboard. The saved result contains
@@ -85,17 +106,13 @@ export function maps(r:Recipe):Project {
     type('Number',[n,n],[x-d*.25,y-d*.26,d*.5,d*.52],d*.42,
       {bold:true,ink:paper,align:'center',leading:1},true)
   }
-  function pictogram(i:number,x:number,y:number,d:number){
-    const edge=d*(marker===53||marker===48 ? .41 : .5)
-    vector(marker,[x-d/2,y-d/2,d,d],color(i))
-    vector(pictograms[item.name][i],[x-edge/2,y-edge/2,edge,edge],paper)
-  }
   function label(i:number,rect:Rect,size:number,align:Layer['align']='left',tone=ink){
     type('Step',[steps[i][0],steps[i][2]],rect,size,
       {face:r.heading,bold:true,tracking:-.5,leading:1.04,align,ink:tone},true)
   }
   function detail(i:number,rect:Rect,size:number,align:Layer['align']='left',middle=false){
-    type('Detail',[steps[i][1],steps[i][3]],rect,size,{align},middle)
+    const short=stops[item.name]
+    type('Detail',[short[0][i],short[1][i]],rect,size,{align},middle)
   }
   function each(draw:(i:number)=>void){
     for(let i=0;i<steps.length;i++){
@@ -145,32 +162,39 @@ export function maps(r:Recipe):Project {
       disc(x,y,134,paper)
       node(i,x,y,125)
       label(i,[x-175,y+78,350,82],38,'center')
-      detail(i,[x-175,y+174,350,169],29,'center')
+      detail(i,[x-175,y+174,350,169],39,'center')
     })
   }
 
   function process(){
-    // A check at the end gives a real decision with two labelled exits.
-    const x=248+rhythm*8
-    for(let i=0;i<3;i++){
-      const y=509+i*191
-      box([x-6,y,12,18],accent)
-      vector(49,[x-19,y+13,38,24],accent,180)
+    const flow=decisions[item.name]
+    const pair=(i:number):Pair=>[flow[0][i],flow[1][i]]
+    const action=(name:string,copy:Pair,rect:Rect,size:number,tone=ink,bold=true)=>{
+      type(name,copy,rect,size,{ink:tone,align:'center',leading:1.06,bold},true)
     }
-    each(i=>{
-      const y=355+i*191
-      box([55,y,2*x-110,154],i%2?tint:ink)
-      label(i,[78,y+19,2*x-156,116],37,'center',i%2?ink:paper)
-      node(i,2*x+16,y+77,93)
-      detail(i,[2*x+80,y+6,946-2*x,142],32,'left',true)
-    })
-    box([x-6,1082,12,36],accent)
-    vector(33,[x-205,1100,410,207],accent)
-    type('Decision',['All done?','Terminé ?'],[x-104,1176,208,54],33,{align:'center',bold:true},true)
-    vector(28,[x+172,1127,200,154],accent)
-    type('Complete',['YES   /   Finish','OUI   /   Terminer'],[x+388,1120,619-x,66],30,{bold:true},true)
-    type('Review',['NO   /   Review the steps','NON   /   Revoir les étapes'],
-      [x+388,1223,619-x,66],30,{bold:true},true)
+    for(const [j,key] of (['en','fr'] as const).entries()){
+      const [headline,start,question,no,end,detail]=flow[j]
+      const body=[start,question,(j?'Non → ':'No → ')+no,(j?'Oui → ':'Yes → ')+end,detail]
+        .map(x=>x.replaceAll('\n',' ')).join('\n')
+      const caption=headline+'\n\n'+body
+      Object.assign(page[key],{title:headline,body,caption,alt:caption})
+    }
+    type('Brand','label',[56,48,574,39],29,{bold:true,tracking:2.4})
+    type('Topic',['DECISION GUIDE','AIDE À LA DÉCISION'],[634,48,390,39],26,{align:'right',tracking:2})
+    box([56,113,968,3],ink)
+    type('Headline','title',[52,150,973,129],107,{bold:true,leading:1,tracking:-2.2,face:r.heading},true)
+    box([55,316,970,160],ink)
+    action('Action',pair(1),[91,332,898,126],52,paper)
+    vector(227,[55,475,970,670],ink)
+    vector(228,[44,570,552,402],ink)
+    action('Decision',pair(2),[155,700,330,142],51)
+    action('No',['NO','NON'],[612,702,184,53],39,accent)
+    action('Yes',['YES','OUI'],[345,1019,150,56],39,secondary)
+    box([604,850,420,149],accent)
+    action('Alternative',pair(3),[623,861,382,127],46,paper)
+    box([55,1132,970,171],tint)
+    action('Outcome',pair(4),[82,1147,916,79],57)
+    action('Next',pair(5),[82,1228,916,54],39,ink,false)
   }
 
   function switchback(){
@@ -187,12 +211,12 @@ export function maps(r:Recipe):Project {
       box([x-w/2,y,w,12],color(i))
       node(i,x,y+65,90)
       label(i,[x-w/2+22,y+117,w-44,84],38,'center')
-      detail(i,[x-w/2+22,y+210,w-44,142],28,'center')
+      detail(i,[x-w/2+22,y+210,w-44,142],38,'center')
     })
   }
 
   function route(){
-    const spread=104+rhythm*14
+    const spread=83+rhythm*6
     const xs=[540-spread,540+spread,540-spread,540+spread]
     for(let i=0;i<3;i++){
       const y=464+i*233
@@ -206,9 +230,9 @@ export function maps(r:Recipe):Project {
       const x=back?57:540+spread+6
       const w=477-spread
       const align=back?'right':'left'
-      node(i,xs[i],y,171)
-      label(i,[back?xs[i]+102:57,y-78,381-spread,156],43,back?'left':'right')
-      detail(i,[x,y-98,w,196],29,align,true)
+      node(i,xs[i],y,140)
+      label(i,[back?xs[i]+102:57,y-78,381-spread,156],46,back?'left':'right')
+      detail(i,[x,y-98,w,196],39,align,true)
     })
   }
 
@@ -222,45 +246,61 @@ export function maps(r:Recipe):Project {
       const n=folio(i)
       type('Number',[n,n],[x+6,y+58,147,120],93,
         {ink:paper,bold:true,face:r.heading,tracking:-3,align:'center'},true)
-      label(i,[x+189,y+15,844-x,83],42)
-      detail(i,[x+189,y+108,844-x,116],31)
+      label(i,[x+189,y+15,844-x,90],51)
+      detail(i,[x+189,y+108,844-x,116],45)
       vector(marker,[x+61,y+179,37,37],paper)
     })
   }
 
-  function timeline(){
-    box([534,428,12,734],secondary)
+  function itinerary(grid:boolean){
+    const plant=item.name==='Field report'
+    const campus=item.name==='Campus life'
+    const head=grid?paper:ink
+    const highlight=grid?tint:secondary
+    if(grid){
+      layer('Grid','element',[0,330,1080,1020],{elementId:225,ink:accent,opacity:.29})
+      box([0,0,1080,330],ink)
+      vector(226,[845,77,190,190],tint)
+      vector(224,[62,355,956,896],accent)
+    }else{
+      if(plant||item.name==='The ritual'){
+        disc(951,140,252,tint)
+        vector(192,[810,24,245,306],secondary)
+      }else{
+        disc(928,167,214,secondary)
+        vector(icon,[864,103,128,128],paper)
+      }
+      vector(223,[70,407,226,840],secondary)
+      box([60,1282,960,4],ink)
+    }
+    type('Brand','label',[59,52,747,40],29,{bold:true,tracking:3.3,ink:highlight})
+    if(campus && grid){
+      page.en.title='Four stops on your campus visit'
+      page.fr.title='Visiter le campus en quatre étapes'
+    }
+    type('Headline','title',[54,106,748,197],92,
+      {face:grid?'SpaceGrotesk':r.heading,ink:head,bold:true,leading:1,tracking:-2},true)
+    const signs=plant?[117,230,71,229]:campus?[115,116,113,122]:pictograms[item.name]
+    const palette=plant&&!grid?['#195d48','#aa421c','#0d5c70','#885222']:[secondary,accent,ink,secondary]
     each(i=>{
-      const y=453+i*240
-      const right=i%2===1
-      const width=397-rhythm*5
-      const x=right?1022-width:58
-      const align=right?'right':'left'
+      const even=i%2===0
+      const x=grid?(even?140:940):(even?124:242)
+      const y=grid?458+234*i:434+230*i
+      const start=grid?(even?254:60):358
+      const w=grid?743:661
+      const tone=grid?accent:palette[i]
+      disc(x,y,153,tone)
+      disc(x,y,144,paper)
+      disc(x,y,127,tone)
+      vector(signs[i],[x-39,y-39,78,78],plant&&!grid?'#fff8e3':paper)
       const n=folio(i)
-      pictogram(i,540,y,144)
-      type('Index',[n,n],[x,y-98,width,195],167,
-        {face:r.heading,align:right?'left':'right',bold:true,ink:color(i),tracking:-6},true)
-      label(i,[right?58:1022-width,y-103,width,84],39,align)
-      detail(i,[right?58:1022-width,y-10,width,146],28,align)
+      if(grid) box([start,y-59,79,57],tint)
+      type('Index',[n,n],[start,y-61,79,61],37,
+        {align:'center',bold:true,ink:grid?ink:tone},true)
+      label(i,[start+96,y-75,w-96,85],55)
+      detail(i,[start+3,y+15,w-3,69],42,'left',true)
+      if(i<3&&!grid) box([start,y+116,w,2],ink,.25)
     })
-  }
-
-  function chain(){
-    const d=175+rhythm*8
-    box([152,470,776,11],ink)
-    each(i=>{
-      const x=159+i*254
-      const y=617+i*157
-      disc(x,475,d,color(i))
-      disc(x,475,d-14,paper)
-      pictogram(i,x,475,d-26)
-      const n=folio(i)
-      box([59,y,962,2],ink,.35)
-      type('Index',[n,n],[59,y+29,87,99],59,{face:r.heading,bold:true,ink:color(i)},true)
-      label(i,[158,y+11,302,135],37)
-      detail(i,[492,y+10,529,137],29,'left',true)
-    })
-    box([59,1245,962,3],ink)
   }
 
   function fieldNotes(){
@@ -272,7 +312,7 @@ export function maps(r:Recipe):Project {
       node(i,x+inset+38,y+53,82)
       box([x+inset+96,y+52,384-inset*2,3],color(i))
       label(i,[x+inset,y+99,480-2*inset,89],41)
-      detail(i,[x+inset,y+197,480-2*inset,157],30)
+      detail(i,[x+inset,y+197,480-2*inset,157],40)
     })
     box([0,1137,1080,213],ink)
     vector(8,[55,1190,133,91],paper)
@@ -284,8 +324,8 @@ export function maps(r:Recipe):Project {
     }
   }
 
-  masthead()
-  const layouts=diagram?[branches,process,switchback,route]:[staircase,timeline,chain,fieldNotes]
+  if(diagram?r.layout!==1:r.layout===0||r.layout===3)masthead()
+  const layouts=diagram?[branches,process,switchback,route]:[staircase,()=>itinerary(false),()=>itinerary(true),fieldNotes]
   layouts[r.layout]()
   fitArtwork(page,'portrait',limits)
   // Centre within the reserved slot using the taller translation. Switching
@@ -303,5 +343,5 @@ export function maps(r:Recipe):Project {
       l.h=h
     }
   }
-  return {...createProject(),format:'portrait',locale,pages:[page],name:item.name+' · '+page[locale].title}
+  return {...createProject(),contentType:diagram?'diagram':'infographic',format:'portrait',locale,pages:[page],name:item.name+' · '+page[locale].title}
 }

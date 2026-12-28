@@ -1,10 +1,12 @@
 import { contrast, mix } from '../brand/brand'
+import { readableLayout } from './quality'
 import { compose } from '../rendering/scene'
 import type { Project } from '../projects/model'
-import { maps } from './maps'
+import { mapPalette, maps } from './maps'
+import { editorialPost } from '../packs/posts/editorialPost'
 import { portraitPoster } from './portraitPoster'
-import { posters } from './posters'
-import { ribbons } from './ribbons'
+import { posterPalette, posters } from './posters'
+import { ribbonPalette, ribbons } from './ribbons'
 import type { Recipe, Style } from './recipe'
 
 export type Request = Pick<Recipe,'kind'|'item'|'locale'|'style'>
@@ -74,13 +76,19 @@ export function recipe(req:Request,edition:number,slot:number,attempt=0):Recipe 
 // Keep the editor and all previews on the same materialised project.
 // Check both languages before accepting a variant. Bound retries so a
 // missing font or a future oversized brief cannot hang the gallery.
-export function propose(req:Request,edition:number,slot:number,people=false) {
+export function propose(req:Request,edition:number,slot:number,people=false,photo?:{src:string; alternate:boolean},variation=0) {
   const build = req.kind==='carousel'?ribbons:req.kind==='poster'?(people?portraitPoster:posters):maps
   for(let attempt=0;attempt<5;attempt++) {
-    const r=recipe(req,edition,slot,attempt)
-    const project:Project=build(r)
+    const base=recipe(req,edition,slot,attempt+variation)
+    const r=req.kind==='carousel'?ribbonPalette(base):req.kind==='poster'?
+      (people||photo?base:{...base,...posterPalette(base)}):mapPalette(base)
+    const project:Project=photo&&r.kind==='poster'?
+      editorialPost(r.item,'portrait',r.locale,contrast(r.paper,'#ffffff')>contrast(r.paper,'#000000'),
+        photo.src,photo.alternate,{...r,frame:(['plate','column','round','inset'] as const)[r.layout],face:r.heading})
+      :build(r)
+    if(r.kind==='poster')project.contentType='poster'
     if(project.pages.every(page=>page.layers && page.layers.length<=64 &&
-      !compose(page,project.format,'en').overflow && !compose(page,project.format,'fr').overflow)) {
+      readableLayout(compose(page,project.format,'en')) && readableLayout(compose(page,project.format,'fr')))) {
       return {project,r}
     }
   }

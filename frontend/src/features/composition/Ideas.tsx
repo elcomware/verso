@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, LockKeyhole, RefreshCw } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { packs, canUse } from '../catalog/guidedProjects'
@@ -6,6 +6,8 @@ import type { Project, Locale } from '../projects/model'
 import { Preview } from '../rendering/Preview'
 import { fonts } from '../rendering/render'
 import { formats, styles, readBrief, names } from './brief'
+import { proofContrast, coverSignature } from './quality'
+import { photograph } from '../packs/photography'
 import { propose, type Request } from './generate'
 import type { Artwork, Style } from './recipe'
 import { features } from '../../app/release'
@@ -38,7 +40,8 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
     item:packs.find(p=>p.name==='Field report')??packs[0],locale,style:'editorial',kind:fixed==='poster'||fixed==='infographic'||fixed==='diagram'?fixed:'carousel',
   }))
   const [edition,change]=useState(()=>Math.floor(Math.random()*0x1000000))
-  const [people,showPeople]=useState(false)
+  const [artwork,setArtwork]=useState('shapes')
+  const previous=useRef<{brief:string;covers:Set<string>}>({brief:'',covers:new Set()})
   const [ready,display]=useState<Proposal[] | null>(null)
   const [selected,choose]=useState(0)
   const [page,go]=useState(0)
@@ -57,8 +60,12 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
         Editions&&rights.enabled('books')&&/\b(books?|livres?)\b/.test(words)?'book':
         Editions&&rights.enabled('articles')&&/\barticles?\b/.test(words)?'article':undefined)
       if(match&&!fixed) selectFormat(match)
-      if(match==='poster') showPeople(/portraits?|persons?|people|personnages?/.test(words))
-      hint(!(item || match || style))
+      if((fixed??match??format)==='poster'){
+        if(/photo/.test(words))setArtwork('photo')
+        else if(/portraits?|persons?|people|personnages?/.test(words))setArtwork('people')
+        else if(match==='poster')setArtwork('shapes')
+      }
+      hint(!(item || match || style || (fixed??format)==='poster'&&/photo|portrait|person|people/.test(words)))
       if(item || kind || style) {
         configure(prev=>({...prev,item:item??prev.item,style:style??prev.style}))
         change(n=>n+1)
@@ -72,21 +79,51 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
     display(null)
     choose(0)
     go(0)
-    // Yield between options. Changing a control cancels the previous batch.
+    // Yield when the time slice runs out. A control change cancels the old batch.
+    const brief=JSON.stringify([format,req.item.name,req.style,req.locale,artwork])
     const next:Proposal[]=[]
-    let slot=0
-    const build=()=>{
+    const covers=new Set<string>()
+    const surface=document.createElement('canvas')
+    surface.getContext('2d',{willReadFrequently:true})
+    let slot=0, deadline=0
+    const build=async()=>{
       if(!live)return
+      if(!deadline)deadline=performance.now()+7
       try {
-        const option=propose(req,edition,slot,people)
-        if(option)next.push(option)
+        const alternate=(edition+slot)%2===0
+        const photo=format==='poster'&&artwork==='photo'?
+          {src:await photograph(req.item.name,alternate),alternate}:undefined
+        if(!live)return
+        // Re-roll the palette and type within this layout. A new brief may
+        // legitimately reuse a cover (for example, a language change).
+        for(let trial=0;trial<3&&live;trial++){
+          const option=propose(req,edition,slot,artwork==='people',photo,trial)
+          if(!option)continue
+          const key=coverSignature(option.project)
+          if(covers.has(key)||(previous.current.brief===brief&&previous.current.covers.has(key)))continue
+          if(await proofContrast(option.project,surface,()=>!live)){
+            covers.add(key)
+            next.push(option)
+            break
+          }
+        }
       } catch { /* A broken starter must not hide the other layouts. */ }
-      if(++slot<4) frame=requestAnimationFrame(build)
-      else display(next)
+      if(!live)return
+      if(++slot<4){
+        if(performance.now()<deadline)void build()
+        else {
+          deadline=0
+          frame=requestAnimationFrame(build)
+        }
+      }else {
+        surface.width=surface.height=0
+        previous.current={brief,covers}
+        display(next)
+      }
     }
     void fonts.then(build,()=>{ if(live)display([]) })
-    return ()=>{live=false;cancelAnimationFrame(frame)}
-  },[req,edition,format,people])
+    return ()=>{live=false;cancelAnimationFrame(frame);surface.width=surface.height=0}
+  },[req,edition,format,artwork])
   const {item,kind,style}=req
   const video=format==='video'
   const options={...formats,...(features.video&&rights.enabled('video')?{video:['Video','Vidéo']}:{}),
@@ -116,9 +153,10 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
         </select>
       </label>
       {format==='poster'&&<label>{t('Artwork','Illustration')}
-        <select value={people?'people':'shapes'} onChange={e=>showPeople(e.target.value==='people')}>
+        <select value={artwork} onChange={e=>setArtwork(e.target.value)}>
           <option value="shapes">{t('Abstract','Abstrait')}</option>
-          <option value="people">{t('People','Personnages')}</option>
+          <option value="people">{t('Illustrated people','Personnages illustrés')}</option>
+          <option value="photo">{t('Photography','Photographie')}</option>
         </select>
       </label>}
       <label>{t('Language','Langue')}

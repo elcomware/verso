@@ -25,7 +25,7 @@ async function findTool(query,expected=query){
 const check=async(route,theme)=>{
   const info=await page.evaluate(()=>{
     const report=[]
-    for(const el of document.querySelectorAll('.sv-gallery-bar,.sh-find,.sv-library-switch,.new-title,.new-modes,.ss-body,.g-title,.sv-layouts,.wr-templates,.fs-grid,.sh-top,.sv-language,.sv-search')){
+    for(const el of document.querySelectorAll('.sv-gallery-bar,.sh-find,.sv-library-switch,.new-title,.new-modes,.ss-body,.g-title,.sh-grid,.sh-pagination,.starter-proof,.sh-top,.sv-language,.sv-search')){
       if(!el.clientWidth)continue
       if(el.scrollWidth>el.clientWidth+1) report.push([el.className,'overflow',el.scrollWidth-el.clientWidth])
     }
@@ -76,6 +76,7 @@ try {
     await page.waitForURL('**/#'+route)
     if(route==='info'){
       await page.getByRole('button',{name:'Data',exact:true}).click()
+      await page.locator('.sh-details button.sb.dark').click()
       await page.locator('.g-types button[aria-pressed=true]').waitFor()
       assert.equal(await page.locator('.g-types button[aria-pressed=true]').innerText(),'Data')
       await findTool('Infographic templates')
@@ -85,7 +86,7 @@ try {
     if(route==='videos'||route==='books'){
       const query=page.locator('.sv-search input').first()
       await query.fill('No title matches this')
-      const cards=page.locator(route==='videos'?'.fs-card':'.wr-templates>button')
+      const cards=page.locator('.starter-gallery .sh-tile')
       assert.equal(await cards.count(),0)
       await page.locator('.sv-gallery-empty').getByRole('button',{name:'Clear search'}).click()
       assert.equal(await query.inputValue(),'')

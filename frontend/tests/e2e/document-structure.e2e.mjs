@@ -1,4 +1,5 @@
 // Isolated book editor. Persist editorial pages, nested groups & explicit matter.
+import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -85,7 +86,7 @@ async function group(name,first,last) {
 }
 try {
   await page.goto(origin+'/#books')
-  await click('Brand guide',page)
+  await useWritingTemplate(page, 'Brand guide')
   await nav.waitFor()
   const initial=await sheets.count()
   assert.equal(initial,4)
@@ -183,7 +184,7 @@ try {
   await click('Save draft')
   await editor.getByText(/Draft saved/).waitFor()
   await page.reload()
-  await page.locator('.wr-entry').filter({hasText:'Indigo Gate'}).click()
+  await (await documentProjects(page, 'book')).filter({hasText:'Indigo Gate'}).click()
   await click('Page 1 · Spacing and scale')
   await click('Edit group Spacing')
   await click('Ungroup',modal)
@@ -254,6 +255,7 @@ try {
   await editor.waitFor()
   await click('Close books')
   await click('Discard')
+  await page.goto(origin+'/#books')
   await click('New book',page)
   await editor.getByLabel('Heading 1',{exact:true}).fill('Starting point')
   await click('Add page')

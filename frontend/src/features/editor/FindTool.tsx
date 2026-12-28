@@ -34,6 +34,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Summary } from '../projects/model'
+import type { LibraryItem } from '../workspace/projectLibrary'
+import { browserDrafts } from '../../adapters/platform'
 import type { View } from '../../app/types'
 import { gallery, cardPreview } from '../catalog/Art'
 import { Dialog } from '../../ui/UI'
@@ -50,7 +52,7 @@ type Props = {
   write?: () => void
   diagram: (n: number) => void
   show: (id: string) => void
-  projects: Summary[]
+  projects: (Summary|LibraryItem)[]
   stars: string[]
   toggle: (id: string) => void
 }
@@ -154,7 +156,7 @@ export default function FindTool({
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
-  if (features.articles && can('projects.read')) {
+  if (!browserDrafts && features.articles && can('projects.read')) {
     if(enabled('articles')) tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
     if(enabled('books')) tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
   }
@@ -171,12 +173,14 @@ export default function FindTool({
   const favourites = new Set(stars)
   for (const project of projects) {
     const saved = favourites.has(project.id)
+    const type = project.contentType
     entries.push({
       group: saved ? 'Favourites' : 'My projects',
       id: project.id,
       title: project.name,
-      icon: FileImage,
-      aliases: saved ? 'favourite favorite saved' : '',
+      icon: type==='book' ? BookOpen : type==='article' ? Newspaper : FileImage,
+      aliases: (saved ? 'favourite favorite saved ' : '') +
+        (type==='book'?'book livre':type==='article'?'article':''),
       run: () => show(project.id),
     })
   }

@@ -1,5 +1,6 @@
 // Cross responsive boundaries with the same open draft and inspect the real
 // panels. Additional suites exercise authoring, export and keyboard controls.
+import { useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -84,7 +85,7 @@ try {
   for(const kind of ['article','book']) {
     await page.goto(base+'/#'+kind+'s')
     await page.reload()
-    await loc('.wr-templates button').click()
+    await useWritingTemplate(page, kind==='book'?'Field guide':'Feature story')
     await loc('.ar-story').waitFor()
     await check(kind)
     await button('Close '+kind+'s').click()

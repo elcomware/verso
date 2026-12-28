@@ -287,6 +287,7 @@ export async function buildFilmStarter(key: Starter, locale: Locale, posterOnly 
     return {
       ...project,
       name,
+      contentType: 'video',
       platform: 'TikTok',
       pages: project.pages.map((page) => ({ ...page, timing: { ...defaults, effect: 'Zoom', keys: [] } })),
     }
@@ -335,5 +336,5 @@ export async function buildFilmStarter(key: Starter, locale: Locale, posterOnly 
       }
     }),
   )
-  return { ...createProject(), name, platform: 'TikTok', format: 'story', locale, pages }
+  return { ...createProject(), contentType:'video', name, platform: 'TikTok', format: 'story', locale, pages }
 }

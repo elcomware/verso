@@ -54,6 +54,9 @@ function sampleItem(item: Item, width: number, height: number, scene: Scene, pix
     let left = align === 'right' ? w - row.width : align === 'center' ? (w - row.width) / 2 : 0
     for (const part of row.parts) {
       const samples = Math.min(12, Math.max(1, Math.ceil(part.width / 30)))
+      // Most text sits on a solid fill. Within one run, sampling the same
+      // RGB twice cannot change its minimum contrast.
+      let last = -1
       if (part.value.trim())
         for (let j = 0; j < samples; j++) {
           const u = left + ((j + 0.5) * part.width) / samples - w / 2
@@ -63,11 +66,10 @@ function sampleItem(item: Item, width: number, height: number, scene: Scene, pix
             const py = Math.floor(((y + h / 2 + sin * u + cos * v) * height) / scene.h)
             if (px < 0 || px >= width || py < 0 || py >= height) continue
             const off = (px + py * width) * 4
-            const bg =
-              '#' +
-              [pixels[off], pixels[off + 1], pixels[off + 2]]
-                .map((n) => n.toString(16).padStart(2, '0'))
-                .join('')
+            const rgb=(pixels[off]<<16)|(pixels[off+1]<<8)|pixels[off+2]
+            if(rgb===last)continue
+            last=rgb
+            const bg='#'+rgb.toString(16).padStart(6,'0')
             const alpha = l.opacity ?? 1
             const frame = l.textBackground ? mix(bg, l.textBackground, alpha) : bg
             const behind = part.highlight ? mix(frame, part.highlight, alpha) : frame
@@ -83,9 +85,9 @@ function sampleItem(item: Item, width: number, height: number, scene: Scene, pix
 
 // Sample the actual artwork under each line. This is a legibility warning,
 // not certification. Decorative glyphs and antialiasing differ by platform.
-export function measureCopy(canvas: HTMLCanvasElement, scene: Scene) {
+export function measureCopy(canvas: HTMLCanvasElement, scene: Scene, samples?: Uint8ClampedArray) {
   const { width, height } = canvas
-  const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+  const pixels = samples ?? canvas.getContext('2d')!.getImageData(0, 0, width, height).data
   return scene.items
     .filter(({ l, raw }) => l.kind === 'text' && !l.hidden && l.opacity !== 0 && raw.trim())
     .map((item) => ({

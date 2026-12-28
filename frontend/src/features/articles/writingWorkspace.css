@@ -194,7 +194,7 @@ dialog.studio-articles.ss.sv-workspace {
   .studio-articles.ss.sv-workspace .wr-mobile button {min-height:33px}
   .studio-articles.ss.sv-workspace .ar-message {padding-block:4px;max-height:25vh;overflow:auto}
 }
-/* Browse & import is a picker. It grows with the number of saved drafts,
+/* My projects opens a document picker. It grows with the number of saved drafts,
    while the editor itself continues to use all of the available window. */
 dialog.ss.studio-articles.sv-workspace[open]:has(.ar-list) {
   width:min(940px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px);border-radius:10px

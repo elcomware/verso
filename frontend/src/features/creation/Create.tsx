@@ -1,7 +1,9 @@
-import { GalleryBar, GalleryFilter, GalleryReset } from './CreationModes'
+import { ArrowRight } from 'lucide-react'
+import { StarterGallery } from './StarterGallery'
+import { GalleryFilter } from './CreationModes'
 import { usePolicy } from '../../app/Policy'
 import { useState, useEffect, useMemo } from 'react'
-import type { Project } from '../projects/model'
+import { formatInfo, type Project } from '../projects/model'
 import { Preview } from '../rendering/Preview'
 import { fonts } from '../rendering/render'
 import { diagram,entries,kinds,frenchKinds,stages,stagesFr,strengths,strengthsFr } from '../catalog/diagrams'
@@ -59,7 +61,7 @@ export function Create({
   go: Nav
   open: (p: Project) => void
 }) {
-  const {fr}=usePolicy()
+  const {fr,can}=usePolicy()
   const names=fr?frenchKinds:kinds
   const details=fr?descriptionsFr:descriptions
   const lang=fr?'fr':'en'
@@ -75,34 +77,46 @@ export function Create({
   useEffect(() => {
     if (starter) pick(starter.id)
   }, [starter])
-  const samples=useMemo(()=>Array.from({length:9},(_,n)=>diagram(n+1,names[n+1],entries(n+1,fr),month,undefined,lang).pages[0]),
-    [fr,month,loaded])
-  const matches=(i:number)=>i>0&&i<10&&(!cat||groups[i].includes(String(cat)))&&
-    (names[i]+' '+details[i]).toLowerCase().includes(q.trim().toLowerCase())
+  const samples=useMemo(()=>Array.from({length:9},(_,n)=>{
+    const id=n+1
+    const initial=entries(id,fr)
+    const doc=diagram(id,names[id],initial,month,undefined,lang)
+    const [width,height]=formatInfo(doc.format)
+    return {id,name:names[id],description:details[id],count:initial.length,doc,size:width+' × '+height+' px'}
+  }),[fr,month,loaded])
+  const visible=samples.filter(({id,name,description})=>(!cat||groups[id].includes(String(cat)))&&
+    (name+' '+description).toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()))
   function pick(i: number) {
     if (i === 0) return newBlank()
     if (i >= 10) return go(i === 10 ? 'info' : 'quick')
+    setSymbols([1, 2, 1, 0, 2])
     N(names[i])
     M(i)
     R(entries(i,fr))
   }
   return (
     <>
-      <GalleryBar title={fr?'Modèles de diagrammes':'Diagram templates'}
-        search={{label:fr?'Rechercher un diagramme':'Search diagram types',term:q,set:Q}}>
-        <GalleryFilter className="create-category" label={fr?'Catégorie':'Category'} value={String(cat)}
+      <StarterGallery
+        title={fr?'Modèles de diagrammes':'Diagram templates'}
+        search={{label:fr?'Rechercher un diagramme':'Search diagram types',term:q,set:Q}}
+        filters={<GalleryFilter className="create-category" label={fr?'Catégorie':'Category'} value={String(cat)}
           set={v=>C(+v)} options={cats.map((name,i)=>[String(i),fr ?
             ['Toutes les catégories','Opérations et processus','Organisation','Informatique','Risques et conformité','Santé','Stratégie et planification','Projets'][i] :
-            i===0?'All categories':name] as const)}/>
-      </GalleryBar>
-      {!names.some((_,i)=>matches(i)) && <GalleryReset fr={fr} clear={()=>{C(0);Q('')}}/>}
-      <div className="s-cards sv-layouts">
-        {names.map((s,i)=>matches(i)?<button key={s} onClick={()=>pick(i)}>
-          <div><Preview p={samples[i-1]} format="portrait" lang={lang} scale={.38}/></div>
-          <strong>{s}</strong>
-          <small>{details[i]}</small>
-        </button>:null)}
-      </div>
+            i===0?'All categories':name] as const)}/>}
+        clear={()=>{C(0);Q('')}}
+        items={visible}
+        identify={item=>String(item.id)}
+        name={item=>item.name}
+        summary={item=>item.description}
+        thumbnail={({doc})=><Preview p={doc.pages[0]} format={doc.format} lang={lang} scale={.32}/>}
+        preview={({doc,name},expanded)=><Preview p={doc.pages[0]} format={doc.format} lang={lang}
+          description={name} scale={expanded?1:.56}/>}
+        details={({count,size})=><small>{count} {fr?'éléments modifiables':'editable entries'} · {size}</small>}
+        actions={({id},close)=>can('projects.write')?
+          <button type="button" className="sb dark" onClick={()=>{close();pick(id)}}>
+            {fr?'Utiliser le modèle':'Use template'} <ArrowRight size={16}/>
+          </button>:<small>{fr?'Aperçu uniquement':'Preview only'}</small>}
+      />
       {mode > 0 && (
         <Dialog title={names[mode]} close={() => M(0)}>
           <p>{fr?'Modifiez les éléments ci-dessous, puis ajustez chaque objet sur le canevas.':'Edit the entries below, then adjust individual objects on the canvas.'}</p>
@@ -156,7 +170,7 @@ export function Create({
           <button
             className="sb dark"
             style={{ marginTop: 16 }}
-            disabled={!name.trim() || rows.some((r) => !r.trim())}
+            disabled={!can('projects.write') || !name.trim() || rows.some((r) => !r.trim())}
             onClick={() => open(diagram(mode, name, rows, month, symbols, lang))}
           >
             {fr?'Ouvrir dans l’éditeur':'Open in editor'}

@@ -56,6 +56,7 @@ type Page struct {
 	FR         Copy        `json:"fr"`
 }
 type Project struct {
+	ContentType    string         `json:"contentType,omitempty"`
 	ReviewComments ReviewComments `json:"reviewComments,omitempty"`
 	ApprovedCopy   ApprovedCopy   `json:"approvedCopy,omitempty"`
 
@@ -74,10 +75,12 @@ type Project struct {
 	Pages         []Page    `json:"pages"`
 }
 type Summary struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Revision int64     `json:"revision"`
-	Updated  time.Time `json:"updated"`
+	ContentType string    `json:"contentType,omitempty"`
+	Format      string    `json:"format,omitempty"`
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Revision    int64     `json:"revision"`
+	Updated     time.Time `json:"updated"`
 }
 
 func ValidID(id string) bool { return validID.MatchString(id) }
@@ -98,7 +101,7 @@ func (p Project) Validate() error {
 	default:
 		return ErrInvalid
 	}
-	if !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
+	if !validContentType(p.ContentType) || !validFormat(p.Format) || (p.PresetVersion != nil && *p.PresetVersion != 1) {
 		return ErrInvalid
 	}
 	seen := map[string]bool{}

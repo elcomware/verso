@@ -8,10 +8,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"time"
 
 	"github.com/elcomware/verso/internal/domain/project"
 	"github.com/elcomware/verso/internal/infrastructure/database/migrations"
+	"github.com/elcomware/verso/internal/infrastructure/database/projectlist"
 	"github.com/elcomware/verso/internal/ports"
 )
 
@@ -35,22 +35,14 @@ func New(db *sql.DB, workspace string) (Store, error) {
 }
 
 func (s Store) All(ctx context.Context) ([]project.Summary, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,name,revision,updated FROM studio_projects WHERE workspace=$1 ORDER BY updated DESC,id`, s.workspace)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []project.Summary{}
-	for rows.Next() {
-		var v project.Summary
-		var updated int64
-		if err := rows.Scan(&v.ID, &v.Name, &v.Revision, &updated); err != nil {
-			return nil, err
-		}
-		v.Updated = time.UnixMilli(updated).UTC()
-		items = append(items, v)
-	}
-	return items, rows.Err()
+	return projectlist.Read(ctx, s.db,
+		`SELECT p.id,p.name,p.revision,p.updated,COALESCE(m.format,''),COALESCE(m.content_type,''),
+            CASE WHEN m.id IS NULL THEN p.document END
+         FROM studio_projects p LEFT JOIN studio_project_library m USING(workspace,id,revision)
+         WHERE p.workspace=$1`,
+		`INSERT INTO studio_project_library(format,content_type,id,revision,workspace)
+         SELECT $1,$2,id,revision,workspace FROM studio_projects WHERE id=$3 AND revision=$4 AND workspace=$5
+         ON CONFLICT(workspace,id) DO UPDATE SET format=excluded.format,content_type=excluded.content_type,revision=excluded.revision`, s.workspace)
 }
 
 func (s Store) Get(ctx context.Context, id string) (project.Project, error) {

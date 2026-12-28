@@ -1,5 +1,6 @@
 // Run with packaging/checks/acceptance.sh wizard-documents on an isolated profile.
 // Both documents use one accepted local image. No destination is contacted.
+import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -154,8 +155,7 @@ try {
   }
   await button(wizard, 'Close wizard').click()
   for (const doc of docs) {
-    await page.goto(url + '/#' + doc.kind + 's')
-    await page.locator('.wr-entry').filter({ hasText: title }).click()
+    await (await documentProjects(page, doc.kind)).filter({ hasText: title }).click()
     await board.locator('.ab-field').filter({ hasText: doc.updated }).waitFor()
     await button(board, 'Preview').click()
     if (doc.kind === 'book') {

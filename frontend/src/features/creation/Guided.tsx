@@ -1,5 +1,6 @@
 import { profileKeys } from '../../adapters/profileKeys.ts'
-import { GalleryBar, GalleryFilter, GalleryReset } from './CreationModes'
+import { StarterGallery } from './StarterGallery'
+import { GalleryFilter } from './CreationModes'
 import { features } from '../../app/release'
 import { buildAccess } from '../plans/buildAccess'
 import {usePolicy} from '../../app/Policy'
@@ -253,7 +254,10 @@ function Workspace({
   const [fontReady, setFontReady] = useState(false)
   const drag = useRef<number | null>(null)
   const dialogError = (e: unknown) => message(e instanceof Error ? e.message : 'Please try again.')
-  const [imported, changeImported] = useState(() => fromWriter(startingDraft))
+  // A gallery selection starts from the displayed example. Never overwrite
+  // the user's local Build from text draft with that example.
+  const [imported, changeImported] = useState<Partial<Record<Doc,Draft>>>(() =>
+    initialKind ? { [initialKind]:example(initialKind,editorial,rights.fr) } : fromWriter(startingDraft))
   const [useSaved, selectSaved] = useState(false)
   const temporary = !useSaved && !!imported[doc]
   const draft = temporary ? imported[doc]! : drafts[doc],
@@ -903,7 +907,9 @@ function Workspace({
           <div className="sx g-bottom">
             <small role="status">
               {notice ||
-                (temporary ? 'From Write · opens as a new project' : remember === true
+                (temporary ? initialKind
+                  ? (rights.fr?'Modèle · ouvrez l’éditeur pour enregistrer':'Template · open in editor to save')
+                  : 'From Write · opens as a new project' : remember === true
                   ? 'Draft saved on this device'
                   : remember === false
                     ? 'Storage full. Open in editor to save.'
@@ -1193,12 +1199,39 @@ export function BuildFromText({ close, initial='quick', ...props }:BuilderProps)
   </Dialog>
 }
 
-export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
-  const {fr}=usePolicy()
+// Stable editions of the same native process maps that power Design ideas.
+// The first four choices still lead to the text builder and its saved drafts.
+const featured = [
+  ['Campus life','modern',2,'Campus visit','Visite du campus'],
+  ['Field report','editorial',1,'Community garden','Jardin partagé'],
+  ['Product pulse','bold',2,'Dashboard guide','Tableau de bord'],
+  ['Summit series','editorial',1,'Roundtable','Table ronde'],
+  ['Trail journal','vintage',3,'Group walk','Randonnée en groupe'],
+] as const
+type InfoCard = {
+  id:string; kind:Procedure|'Guides'; name:string; detail:string; title:string
+  project?:Project; pack?:Collection
+}
+type MakeIdea=typeof import('../composition/generate').propose
+
+export function InfoGallery({choose,open,plan}:Pick<Props,'open'|'plan'> & {choose:(kind?:Procedure)=>void}) {
+  const rights=usePolicy()
+  const {fr,can,enabled}=rights
+  const lang=fr?'fr':'en'
   const [term,set]=useState('')
   const [type,filter]=useState('')
-  const cards=useMemo(() => (Object.keys(options) as Procedure[]).map(kind=>{
-    const {title,rows,format}=example(kind)
+  const [generate,load]=useState<MakeIdea|null|false>(null)
+  const showPacks=features.packs && enabled('packs') && enabled('tool.graphics') && enabled('tool.templates')
+  useEffect(()=>{
+    if(!showPacks)return
+    let live=true
+    void Promise.all([import('../composition/generate'),fonts]).then(([{propose}])=>{
+      if(live)load(()=>propose)
+    },()=>{if(live)load(false)})
+    return ()=>{live=false}
+  },[showPacks])
+  const builders=useMemo(() => (Object.keys(options) as Procedure[]).map(kind=>{
+    const {title,rows,format}=example(kind,editorial,fr)
     const project=materialize({kind,title,rows,format,picture:'',pack:editorial,kit:sampleBrand(editorial)},false)
     const [name,detail] = ({
       Steps: fr ? ['Étapes','Une séquence numérotée'] : ['Steps','Numbered sequence'],
@@ -1206,27 +1239,62 @@ export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
       Data: fr ? ['Données','Graphique avec valeurs'] : ['Data','Chart with editable values'],
       Compare: fr ? ['Comparaison','Deux options côte à côte'] : ['Compare','Side-by-side options'],
     })[kind]
-    return {kind,name,detail,project}
+    return {id:kind,kind,name,detail,project,title}
   }),[fr])
-  const matches=cards.filter(({kind,name,detail})=>(!type||type===kind)&&
-    (name+' '+detail).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
-  return <section className="sv-info">
-    <GalleryBar title={fr?'Modèles d’infographie':'Infographic templates'}
-      search={{label:fr?'Rechercher un modèle':'Search templates',term,set}}>
+  const guides=useMemo(()=>{
+    const list:InfoCard[]=[]
+    if(showPacks && generate!==false) for(const [key,style,slot,en,french] of featured){
+      const pack=packs.find(p=>p.name===key)
+      if(!pack || !features.plans&&!canUse(pack,rights.plan,rights.matrix))continue
+      const project=generate?.({item:pack,locale:lang,kind:'infographic',style},0,slot)?.project
+      if(generate&&!project)continue
+      const name=fr?french:en
+      list.push({id:'guide-'+key,kind:'Guides',name,pack,project,title:project?.pages[0][lang].title??name,
+        detail:pack.brand+' · '+(fr?'Guide illustré':'Illustrated guide')})
+    }
+    return list
+  },[showPacks,generate,lang,fr,rights.plan,rights.matrix])
+  const normalize=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase()
+  const query=normalize(term.trim())
+  const matches:InfoCard[]=[...builders,...guides].filter(({kind,name,detail,title})=>(!type||type===kind)&&
+    normalize(name+' '+detail+' '+title).includes(query))
+  function proof({project,title}:InfoCard,scale:number) {
+    return project?<Preview p={project.pages[0]} format={project.format} lang={lang}
+      description={title} scale={scale}/>:<small>{fr?'Chargement…':'Loading…'}</small>
+  }
+  function apply({kind,project,pack}:InfoCard,close:()=>void) {
+    if(!project)return null
+    if(!can('projects.write'))return <small>{fr?'Aperçu uniquement':'Preview only'}</small>
+    if(pack && (!canUse(pack,rights.plan,rights.matrix) || project.pages.length>rights.pages))
+      return features.plans?<button type="button" className="sb" onClick={()=>{close();plan()}}>
+        {fr?'Voir les offres':'View plans'}
+      </button>:<small>{fr?'Aperçu uniquement':'Preview only'}</small>
+    return <button type="button" className="sb dark" onClick={()=>{
+      close()
+      if(kind==='Guides')open(project)
+      else choose(kind)
+    }}>{fr?'Utiliser le modèle':'Use template'} <ArrowRight size={16}/></button>
+  }
+  return <StarterGallery
+    className="sv-info"
+    title={fr?'Modèles d’infographie':'Infographic templates'}
+    search={{label:fr?'Rechercher un modèle':'Search templates',term,set}}
+    filters={<>
       <GalleryFilter label={fr?'Type d’infographie':'Infographic type'} value={type} set={filter}
-        options={[['',fr?'Tous les types':'All types'],...cards.map(c=>[c.kind,c.name] as const)]}/>
-      <button type="button" className="sb sv-build"  onClick={()=>choose()}>
+        options={[['',fr?'Tous les types':'All types'],...builders.map(c=>[c.kind,c.name] as const),
+          ...(guides.length?[['Guides',fr?'Guides illustrés':'Illustrated guides'] as const]:[])]}/>
+      <button type="button" className="sb sv-build" onClick={()=>choose()}>
         <ClipboardPaste size={17}/> {fr?'À partir du texte':'Build from text'}
       </button>
-    </GalleryBar>
-    <div className="sv-layouts">
-      {matches.map(({kind,name,detail,project})=>
-        <button key={kind} type="button" aria-label={name} onClick={()=>choose(kind)}>
-          <div><Preview p={project.pages[0]} format={project.format} lang={fr?'fr':'en'} scale={.29}/></div>
-          <strong>{name}<ChevronRight size={16}/></strong>
-          <small>{detail}</small>
-        </button>)}
-    </div>
-    {!matches.length&&<GalleryReset fr={fr} clear={()=>{filter('');set('')}}/>}
-  </section>
+    </>}
+    clear={()=>{filter('');set('')}}
+    items={matches}
+    identify={item=>item.id}
+    name={item=>item.name}
+    summary={item=>item.detail}
+    thumbnail={item=>proof(item,.32)}
+    preview={(item,expanded)=>proof(item,expanded?1:.56)}
+    details={({project,title})=>project&&<small>{title} · {formatInfo(project.format).slice(0,2).join(' × ')} px</small>}
+    actions={apply}
+  />
 }

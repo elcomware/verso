@@ -14,6 +14,15 @@ func PostgresProjects(ctx context.Context, db *sql.DB) error {
 		updated BIGINT NOT NULL,
 		document BYTEA NOT NULL,
 		PRIMARY KEY(workspace,id)
+	);
+	CREATE TABLE IF NOT EXISTS studio_project_library (
+		workspace TEXT NOT NULL,
+		id TEXT NOT NULL,
+		revision BIGINT NOT NULL,
+		format TEXT NOT NULL,
+		content_type TEXT NOT NULL,
+		PRIMARY KEY(workspace,id),
+		FOREIGN KEY(workspace,id) REFERENCES studio_projects(workspace,id) ON DELETE CASCADE
 	)`)
 	return err
 }

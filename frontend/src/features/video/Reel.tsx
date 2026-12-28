@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Pause, Play } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
+import { Dialog } from '../../ui/UI'
 import { blankPage, createProject, id, type Locale, type Project } from '../projects/model'
 import { defaults } from '../animation/timing'
 import { clips, sampleFile } from './sampleFiles'
 import { localVideo, releaseVideo } from './clipPreview'
 import { clipKey, saveClip } from './motion'
 
-type Props={fr:boolean; locale:Locale; name:string; open:(doc:Project)=>Promise<void>}
+type Props={ locale:Locale; name:string; open:(doc:Project)=>Promise<void>}
 
 // Persist originals only when the editor takes ownership. If opening the
 // project fails, remove just the files inserted by this attempt.
-async function start({open,name,locale}:Props,signal:AbortSignal) {
+export async function startReel({open,name,locale}:Props,signal:AbortSignal) {
   const p=createProject()
   p.videoProject=true
   p.name=name
@@ -57,45 +58,77 @@ async function start({open,name,locale}:Props,signal:AbortSignal) {
   }
 }
 
-export function Reel(props:Props) {
-  const {name,fr}=props
+// Use a still on the shelf so browsing a gallery never keeps MP4 decoders open.
+export function ReelPoster({locale}:{locale:Locale}) {
+  const poster=useRef<HTMLCanvasElement>(null)
+  const [failed,fail]=useState(false)
+  useEffect(()=>{
+    const controller=new AbortController()
+    const canvas=poster.current!
+    void sampleFile(clips[0]).then(file=>localVideo(file,locale,controller.signal)).then(video=>{
+      try {
+        if(controller.signal.aborted)return
+        canvas.width=video.videoWidth
+        canvas.height=video.videoHeight
+        canvas.getContext('2d')!.drawImage(video,0,0)
+        canvas.dataset.rendered='reel'
+      } finally {releaseVideo(video)}
+    }).catch(()=>{if(!controller.signal.aborted)fail(true)})
+    return ()=>{controller.abort();canvas.width=0}
+  },[locale])
+  return failed?<small>{locale==='fr'?'Aperçu indisponible':'Preview unavailable'}</small>:<canvas ref={poster}/>
+}
+
+export function ReelPreview({fr,locale,name,close,action}:{
+  fr:boolean;locale:Locale;name:string;close:()=>void;action:React.ReactNode
+}) {
   const [playing,play]=useState(false)
   const [index,select]=useState(0)
-  const [busy,wait]=useState(false)
   const [failed,fail]=useState(false)
   const video=useRef<HTMLVideoElement>(null)
-  const job=useRef<AbortController|null>(null)
-  useEffect(()=>()=>job.current?.abort(),[])
   useEffect(()=>{
     const el=video.current!
-    let url='', live=true
+    let live=true
+    fail(false)
     void sampleFile(clips[index]).then(file=>{
-      if(!live)return
-      el.src=url=URL.createObjectURL(file)
-      if(playing) void el.play().catch(()=>{if(live)play(false)})
+      if(live)el.src=URL.createObjectURL(file)
     }).catch(()=>{if(live)fail(true)})
-    return ()=>{live=false;if(url)releaseVideo(el)}
+    return ()=>{live=false;releaseVideo(el)}
+  },[index])
+  useEffect(()=>{
+    const el=video.current!
+    if(!playing){el.pause();return}
+    let live=true
+    const start=()=>{void el.play().catch(()=>{if(live)play(false)})}
+    if(el.readyState>=2)start()
+    else el.addEventListener('loadeddata',start,{once:true})
+    return ()=>{live=false;el.removeEventListener('loadeddata',start)}
   },[index,playing])
-  async function edit(){
-    if(job.current)return
-    const controller=job.current=new AbortController()
-    wait(true);play(false);fail(false)
-    try {await start(props,controller.signal)}
-    catch {if(!controller.signal.aborted)fail(true)}
-    finally {job.current=null;wait(false)}
-  }
-  return <article className="fs-card fs-reel">
-    <button className="fs-art" aria-label={(playing?(fr?'Arrêter ':'Stop '):(fr?'Lire ':'Preview '))+name}
-      onClick={()=>{select(0);play(!playing)}} disabled={busy}>
-      <video ref={video} muted playsInline preload="auto" onError={()=>{fail(true);play(false)}}
-        onEnded={()=>{if(index===clips.length-1){play(false);select(0)}else select(index+1)}}/>
-      <span data-preview={playing?(fr?"Arrêter":"Stop"):(fr?"Lire":"Preview")}>{playing?<Pause size={14}/>:<Play size={14}/>} 0:09</span>
-    </button>
-    <div className="fs-caption"><div><h3>{name}</h3><small>3 {fr?'séquences':'clips'} · MP4</small></div>
-      <button className="sb" disabled={busy} aria-label={(fr?'Utiliser ':'Use ')+name} onClick={edit}>
-        {busy?'…':fr?'Utiliser':'Use'}<ArrowRight size={16}/>
-      </button>
+  return <Dialog title={name} close={close} closeLabel={fr?'Fermer':'Close'} width={730}>
+    <div className="fs-preview fs-reel">
+      <div className="fs-monitor">
+        <video ref={video} muted playsInline preload="auto" onError={()=>{fail(true);play(false)}}
+          onEnded={()=>{if(index===clips.length-1){play(false);select(0)}else select(index+1)}}/>
+        <b>{clips[index][locale]}</b>
+      </div>
+      <div className="fs-panel">
+        <div className="fs-transport">
+          <button className="sb dark" type="button" disabled={failed} onClick={()=>play(!playing)}
+            aria-label={playing?(fr?'Mettre en pause':'Pause preview'):(fr?'Lire l’aperçu':'Play preview')}>
+            {playing?<Pause/>:<Play/>}
+          </button>
+          <small>MP4 · 0:09 · 1080 × 1350 px</small>
+        </div>
+        <div className="fs-list" role="group" aria-label={fr?'Séquences':'Clips'}>
+          {clips.map((clip,i)=><button key={clip.en} type="button" aria-pressed={i===index}
+            onClick={()=>{select(i);if(i===index&&video.current)video.current.currentTime=0}}>
+            <span>0{i+1}</span><b>{clip[locale]}</b><small>3s</small>
+          </button>)}
+        </div>
+        <small>{fr?'Montez trois séquences vidéo et modifiez leurs titres.':'Trim and reorder three video clips and edit their titles.'}</small>
+        {failed&&<small role="alert">{fr?'Séquence indisponible.':'Clip unavailable.'}</small>}
+        {action}
+      </div>
     </div>
-    {failed&&<small role="alert">{fr?'Impossible de charger les séquences. Réessayez.':'Could not load these clips. Try again.'}</small>}
-  </article>
+  </Dialog>
 }

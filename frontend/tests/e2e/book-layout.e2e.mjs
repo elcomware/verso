@@ -1,4 +1,5 @@
 // Exercise the real inspector, body, wraparound cover and exported files.
+import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { strFromU8, unzipSync } from 'fflate'
@@ -37,7 +38,7 @@ try {
   await page.goto(base+'/#books')
   await button('School code',page).waitFor()
   await shot('gallery')
-  await button('School code',page).click()
+  await useWritingTemplate(page, 'School code')
   await field('Heading 1').waitFor()
   await fit('design')
   await dlg.getByRole('tab',{name:'Layout'}).click()
@@ -70,7 +71,7 @@ try {
   await dlg.getByText(/Draft saved/).waitFor()
   await click('Close books')
   await page.reload()
-  await page.locator('.wr-entry').filter({hasText:'Our Reading Room'}).click()
+  await (await documentProjects(page, 'book')).filter({hasText:'Our Reading Room'}).click()
   await dlg.getByRole('tab',{name:'Layout'}).click()
   await field('Columns').waitFor()
   assert.equal(await field('Columns').inputValue(),'2')

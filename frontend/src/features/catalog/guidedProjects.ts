@@ -740,7 +740,7 @@ export function materialize(input: Design, carousel: boolean): Project {
   if (input.picture && input.credit) {
     for (const lang of ['en', 'fr'] as const) pages[0][lang].caption += '\n\n' + input.credit
   }
-  return { ...createProject(), ...(frenchDraft&&{locale:'fr' as const}), format, name: (frenchDraft?sample.title:title).trim().slice(0, 78) || 'Untitled design', pages }
+  return { ...createProject(), contentType: carousel ? 'carousel' : 'infographic', ...(frenchDraft&&{locale:'fr' as const}), format, name: (frenchDraft?sample.title:title).trim().slice(0, 78) || 'Untitled design', pages }
 }
 
 // Store proofs and editable projects share the same layout functions and bundled assets.

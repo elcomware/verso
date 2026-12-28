@@ -114,7 +114,14 @@ async function boot(browser, executable, run) {
 
 async function articles(page, origin) {
   await page.goto(origin + '/#articles')
-  await button(page, 'Browse & import').click()
+  await page.locator('.ss-writing').waitFor()
+  if (await button(page, 'Browse & import').count()) {
+    await button(page, 'Browse & import').click()
+  } else {
+    await page.goto(origin + '/#projects')
+    await button(page, 'Import document').click()
+    await button(page, 'Import article').click()
+  }
   return page.locator('dialog.studio-articles')
 }
 

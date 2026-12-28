@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build } from 'esbuild'
 
-// Render the same editor panel in isolation so all 150 draws can be verified
+// Render the same editor panel in isolation so all 230 draws can be verified
 // without creating or saving hundreds of slides.
 const bundle = await build({
   stdin: {
@@ -11,6 +11,7 @@ const bundle = await build({
       "import { createRoot } from 'react-dom/client'",
       "import Elements from './src/features/layers/elements/ElementPicker'",
       "export * from './src/features/layers/elements/catalog'",
+      "export { peoplePaths } from './src/features/layers/elements/people'",
       "export { portrait } from './src/features/composition/people'",
       "export { drawElement } from './src/features/layers/elements/draw'",
       "export * from './src/features/rendering/scene'",
@@ -45,6 +46,14 @@ try {
   await page.getByRole('button', {name: 'Coude', exact:true}).click()
   assert.equal(await page.evaluate(() => window.added[0].name), 'Coude')
   assert.equal(await page.evaluate(() => window.added[0].elementPaper), '#ffffff')
+  await page.getByLabel('Catégorie').selectOption('Illustrations')
+  await page.getByRole('searchbox').fill('feuille gravee')
+  const leaf = page.getByRole('button', {name:'Feuille gravée', exact:true})
+  assert.ok(await leaf.locator('linearGradient').count() > 0)
+  await leaf.click()
+  const added = await page.evaluate(() => window.added[0])
+  assert.equal(added.elementId,191)
+  assert.equal(added.paths,undefined)
   await page.getByLabel('Catégorie').selectOption('People')
   await page.getByRole('combobox',{name:'Visage',exact:true}).selectOption('2')
   await page.getByRole('combobox',{name:'Tenue',exact:true}).selectOption('1')
@@ -90,26 +99,41 @@ try {
   assert.equal(portraits,64)
   const count = await page.evaluate(async () => {
     const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 96
+    canvas.width = canvas.height = 384
     const ctx = canvas.getContext('2d', {willReadFrequently: true})
     async function draw(item, paper) {
       const l = { kind:'element', id:'one', elementId:item.id, elementPaper:paper }
-      const layer = { l, x:0, y:0, w:96, h:96, ink:'#101820' }
-      ctx.clearRect(0, 0, 96, 96)
+      const layer = { l, x:0, y:0, w:384, h:384, ink:'#101820' }
+      ctx.clearRect(0, 0, 384, 384)
       await toolkit.drawScene(ctx, {items:[layer]}, {}, null, () => {throw Error('unexpected image')}, '')
-      return ctx.getImageData(0, 0, 96, 96).data
+      return ctx.getImageData(0, 0, 384, 384).data
     }
-    for (const item of toolkit.elements) {
+    const assets = [...toolkit.elements,...toolkit.peoplePaths]
+    for (const item of assets) {
       const pixels = await draw(item)
-      if (!pixels.some((v,i) => i % 4 === 3 && v > 55) || pixels[3]) throw Error(item.en)
+      if (!pixels.some((v,i) => i % 4 === 3 && v > 55) || (item.id <= 190 && pixels[3])) throw Error(item.en)
     }
     const paper = await draw(toolkit.elements[0], '#FFFFFF')
     if (paper[3] !== 255 || paper[0] !== 255) throw Error('background')
-    return toolkit.elements.length
+    // The same compiled path must respond to new ink, scale and opacity.
+    function sample(ink) {
+      ctx.clearRect(0, 0, 384, 384)
+      ctx.save()
+      ctx.globalAlpha = .5
+      toolkit.drawElement(ctx, 202, 96, 96, ink)
+      ctx.restore()
+      return [2,90].map(i => ctx.getImageData(i,i,1,1).data)
+    }
+    const [redStart,redEnd] = sample('#D01010')
+    const [blueStart,blueEnd] = sample('#1010D0')
+    if (redStart[0] <= redEnd[0] || blueStart[2] <= blueEnd[2] ||
+      redEnd[0] <= blueEnd[0] || redEnd[2] >= blueEnd[2] || Math.abs(redStart[3] - 128)>1)
+      throw Error('Tinted gradient must preserve opacity')
+    return assets.length
   })
-  assert.equal(count, 150)
+  assert.equal(count, 230)
   assert.deepEqual(errors, [])
-  console.log('Elements — English and French insertion, 150 native vectors and 64 bilingual portrait combinations verified')
+  console.log('Elements — English and French insertion, 230 native vectors and 64 bilingual portrait combinations verified')
 } finally {
   await browser.close()
 }

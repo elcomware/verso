@@ -1,6 +1,7 @@
 // EW-113. Choose the project language in the app, leaving the host in English.
 // Exercise the French captions and inspect the actual selection-specific tools.
 // The saved inventory exposes mixed-language accessible names for follow-up.
+import { useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -179,7 +180,7 @@ try {
   assert.equal(await caption.inputValue(),'Une promenade à Lomé')
 
   await page.goto(url+'/#books')
-  await loc('.wr-templates button').first().click()
+  await useWritingTemplate(page, 'Guide pratique')
   const blocks=loc('.ab-block')
   await blocks.first().waitFor()
   await record('book','.ab-ribbon button:visible')

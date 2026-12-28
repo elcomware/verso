@@ -104,14 +104,18 @@ try {
     await shot(name)
   }
   await hash('diagrams')
+  await page.locator('.ss-diagrams .sh-grid').waitFor()
   const categories = page.locator('.ss-diagrams .create-category select')
   assert.equal(await categories.locator('option').count(),8)
   for (let i = 1; i < 8; i++) {
     await categories.selectOption({index:i})
-    assert.ok((await page.locator('.s-cards button').count()) > 1)
+    assert.ok((await page.locator('.ss-diagrams .sh-open').count()) > 1)
   }
   await categories.selectOption({index:0})
-  assert.equal(await page.locator('.s-cards button').count(), 9)
+  assert.equal(await page.locator('.ss-diagrams .sh-open').count(), 8)
+  await click('Next results')
+  assert.equal(await page.locator('.ss-diagrams .sh-open').count(), 1)
+  await click('Previous results')
   for (const name of [
     'Genogram',
     'Flowchart',
@@ -123,11 +127,12 @@ try {
     'Monthly Timeline',
     'SWOT Analysis',
   ]) {
-    await page
-      .locator('.s-cards button')
-      .filter({ has: page.getByText(name, { exact: true }) })
-      .first()
-      .click()
+    await page.locator('.ss-diagrams .sh-grid').waitFor()
+    if(name==='SWOT Analysis')await click('Next results')
+    await click(name)
+    assert.equal(await page.locator('.sh-details h2').innerText(),name)
+    await page.locator('.sh-details canvas[data-rendered]').waitFor()
+    await click('Use template')
     await click('Open in editor')
     await page.locator('.pe-board').waitFor()
     await click('Save project')

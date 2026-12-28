@@ -31,7 +31,7 @@ func TestLegacyProfileKeepsDraftAndSyncState(t *testing.T) {
 		}
 		db := store.DB
 		var count int
-		if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`).Scan(&count); err != nil || count != 2 {
+		if err := db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`).Scan(&count); err != nil || count != 3 {
 			t.Fatal("unexpected tables in a regular profile", count, err)
 		}
 		if err := db.QueryRow(`SELECT count(*) FROM projects WHERE name='Original' AND document=X'010203'`).Scan(&count); err != nil || count != 1 {

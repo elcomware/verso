@@ -1,6 +1,6 @@
 // Closed paradigms. Do not infer gender or number from a name.
 type Person = 0 | 1 | 2 | 3 | 4 | 5 // I, you, she, we, you (pl.), they
-type Verb = { forms: string[]; base: string; tense: 'present' | 'past' | 'future' | 'imperfect' }
+type Verb = { forms: string[]; base: string; tense: 'present' | 'past' | 'future' | 'imperfect' | 'conditional' }
 type Noun = { one: string; many: string; feminine?: boolean; plural: boolean }
 export type Subject = { person: Person; feminine?: boolean }
 
@@ -17,7 +17,8 @@ function nouns(groups: [string, boolean?][]) {
 }
 export const englishNouns = nouns([
   ['school parent teacher student pupil child/children family/families guardian person/people visitor client colleague applicant employee manager member reader customer editor author designer partner user participant'],
-  ['writer photographer subscriber contributor illustrator publisher sponsor director mentor speaker assistant coordinator researcher developer journalist neighbour neighbor friend owner buyer seller supplier guest tutor coach/coaches lawyer advocate official volunteer'],
+  ['writer photographer subscriber contributor illustrator publisher sponsor director mentor speaker assistant coordinator researcher developer journalist neighbour neighbor friend owner buyer seller supplier guest tutor coach/coaches lawyer advocate official'],
+  ['list presenter ticket attachment receipt notice subscription shipment delivery/deliveries reservation booking cancellation contact volunteer supervisor recipient attendee resident donor grant budget fund expense donation partnership programme program proposal trainer newcomer enquiry/enquiries inquiry/inquiries issue solution incident item task response seat place opening interview month date hour minute location room office centre center copy/copies password archive brochure classroom learner recommendation suggestion correction translation outline summary/summaries departure arrival edition explanation announcement entry/entries'],
   ['app site campaign brand community/communities post caption headline draft newsletter channel platform link guide layout chapter cover paragraph heading section sentence dictionary/dictionaries word template diagram carousel infographic slide illustration chart table graph map label title publication podcast recording clip episode story/stories gallery/galleries library/libraries resource source reference note revision version schedule deadline appointment invitation registration admission course class/classes tutorial exercise activity/activities certificate requirement instruction detail step checklist option choice opportunity/opportunities update notification reminder order invoice address/addresses branch/branches city/cities country/countries policy/policies process/processes analysis/analyses criterion/criteria'],
   ['application document form letter request message file page book article image photograph video account example payment result report question answer decision change lesson session workshop event meeting project service product website organisation organization company/companies day week year'],
 ])
@@ -26,9 +27,11 @@ export const frenchNouns = nouns([
   ['école fille enseignante directrice lectrice auteure cliente candidate participante utilisatrice famille demande inscription candidature admission page image vidéo photo application réponse question décision modification leçon formation séance réunion activité équipe organisation entreprise semaine année date procédure pièce information',true],
   ['abonné rédacteur éditeur illustrateur formateur chercheur fournisseur intervenant invité acheteur étudiant animateur administrateur correspondant',false],
   ['abonnée rédactrice éditrice illustratrice formatrice chercheuse intervenante invitée acheteuse étudiante animatrice administratrice correspondante',true],
+  ['justificatif reçu renseignement financement don montant budget soutien ticket incident échange entretien logement abonnement départ besoin contact passage virement établissement siège courrier changement contrôle lieu/lieux niveau/niveaux bureau/bureaux centre transport trajet voyage retour hiver hôtel homme',false],
+  ['personne somme aide subvention bourse démarche participation impression arrivée échéance promesse dépense réservation livraison recommandation correction minute journée contribution rédaction édition salle donnée sortie entrée copie période collection préparation réduction annulation confirmation autorisation convention connexion explication action intervention expédition expérience visite habitude',true],
   ['titre brouillon chapitre paragraphe modèle schéma carrousel graphique tableau/tableaux plan contenu texte canal/canaux lien calendrier rappel enregistrement épisode certificat exercice détail critère contrat conseil point élément test ajout numéro courriel horaire code bouton support membre billet aperçu mot dictionnaire réseau/réseaux',false],
   ['publication campagne lettre légende couverture section diapositive illustration carte rubrique liste bibliothèque ressource référence plateforme version révision invitation notification étape commande facture condition adresse ville politique analyse option indication annonce tâche consigne règle exception possibilité occasion offre place classe session description introduction conclusion traduction marque phrase série histoire suggestion erreur heure revue catégorie présentation conférence association solution signature validation absence',true],
-  ['élève enfant responsable collègue artiste bénévole journaliste photographe partenaire spécialiste stagiaire'],
+  ['élève enfant responsable collègue artiste bénévole journaliste photographe partenaire spécialiste stagiaire bénéficiaire destinataire'],
 ])
 function paradigms() {
   const index = new Map<string, Verb>()
@@ -38,7 +41,7 @@ function paradigms() {
   } }
 }
 const en = paradigms()
-for (const item of ('have/has do/does go/goes check receive need send review apply/applies study/studies try/tries work write read attend learn teach/teaches create open close start end finish/finishes share offer provide prepare use require include contain help support want understand publish/publishes accept confirm submit complete contact organise organize manage improve meet follow visit see know make take choose give ask show approve return prefer look seem become say explain deliver request connect add edit select update save invite plan join agree describe build announce upload download design develop enter sign attach/attaches register schedule present recommend remind introduce view list compare order pay reply/replies arrive reach/reaches allow access/accesses fix/fixes carry/carries display indicate notify/notifies lead begin forget run come find bring keep leave tell believe speak think put buy sell spend hold draw drive').split(' ')) {
+for (const item of ('have/has do/does go/goes check receive need send review apply/applies study/studies try/tries work write read attend learn teach/teaches create open close start end finish/finishes share offer provide prepare use require include contain help support want understand publish/publishes accept confirm submit complete contact organise organize manage improve meet follow visit see know make take choose give ask show approve return prefer look seem become say explain deliver request connect add edit select update save invite plan join agree describe build announce upload download design develop enter sign attach/attaches register schedule present recommend remind introduce view list compare order pay reply/replies arrive reach/reaches allow access/accesses fix/fixes carry/carries display indicate notify/notifies lead begin forget run come find bring keep leave tell believe speak think put buy sell spend hold draw drive qualify/qualifies represent repay identify/identifies contribute assist respond decide cover process/processes book resolve collect specify/specifies depend change remain wait expire participate owe cancel live fill appear disappear belong matter happen remember get/gets expect intend place search/searches consider reserve discuss/discusses transfer forward translate enrol mention wish/wishes').split(' ')) {
   const [base, third = base + 's'] = item.split('/')
   en.add(base,[base,base,third,base,base,base])
 }
@@ -57,7 +60,7 @@ export const englishPerfect = new Map<string,string>()
 for (const row of [
   'be was been','be were been','go went gone','write wrote written','do did done',
   'see saw seen','take took taken','give gave given','know knew known','make made made',
-  'come came come','become became become','choose chose chosen','begin began begun',
+  'leave left left','come came come','become became become','choose chose chosen','begin began begun',
   'forget forgot forgotten','speak spoke spoken','draw drew drawn','drive drove driven',
   'send sent sent','meet met met','teach taught taught','think thought thought',
   'bring brought brought','build built built','tell told told','hold held held',
@@ -75,13 +78,22 @@ for (const item of 'write/written choose/chosen do/done go/gone give/given recei
 }
 
 const fr = paradigms()
-const regularRoots = ('vérifi demand prépar consult présent confirm accept visit examin travaill rest termin donn aid expliqu publi invit propos cherch cré particip contact enseign étudi organis amélior utilis souhait décid valid compar indiqu dépos sign trouv arriv retourn ferm pass ajout dessin enregistr sauvegard sélectionn montr signal planifi continu refus accompagn not class réserv appliqu augment diminu respect illustr écout recherch adapt apport command cit racont diffus décal modifi précis calcul compt livr collabor réalis notifi adress associ oubli fix remerci numérot').split(' ')
+const regularRoots = ('vérifi demand prépar consult présent confirm accept visit examin travaill rest termin donn aid expliqu publi invit propos cherch cré particip contact enseign étudi organis amélior utilis souhait décid valid compar indiqu dépos sign trouv arriv retourn ferm pass ajout dessin enregistr sauvegard sélectionn montr signal planifi continu refus accompagn not class réserv appliqu augment diminu respect illustr écout recherch adapt apport command cit racont diffus décal modifi précis calcul compt livr collabor réalis notifi adress associ oubli fix remerci numérot cliqu connect inform accord destin détaill annul imprim gard report rembours install abord coût estim recommand regroup favoris intéress résum trait collect réclam comport discut').split(' ')
 export const frenchParticiples = new Map<string,string>()
 for (const root of regularRoots) {
   frenchParticiples.set(root+'er',root+'é')
   fr.add(root + 'er',['e','es','e','ons','ez','ent'].map(s => root+s))
 }
 for (const row of [
+  'inscrire inscris inscris inscrit inscrivons inscrivez inscrivent',
+  'transmettre transmets transmets transmet transmettons transmettez transmettent',
+  'fournir fournis fournis fournit fournissons fournissez fournissent',
+  'réunir réunis réunis réunit réunissons réunissez réunissent',
+  'partir pars pars part partons partez partent','sortir sors sors sort sortons sortez sortent',
+  'relire relis relis relit relisons relisez relisent',
+  'revenir reviens reviens revient revenons revenez reviennent',
+  'contenir contiens contiens contient contenons contenez contiennent',
+  'appartenir appartiens appartiens appartient appartenons appartenez appartiennent',
   'être suis es est sommes êtes sont', 'avoir ai as a avons avez ont',
   'aller vais vas va allons allez vont', 'faire fais fais fait faisons faites font',
   'recevoir reçois reçois reçoit recevons recevez reçoivent', 'lire lis lis lit lisons lisez lisent',
@@ -110,6 +122,9 @@ for (const row of [
 }
 // Derive only the forms whose stems are known. Preserve tense.
 for (const [verb, imperfect, future] of [
+  ['inscrire','inscriv','inscrir'],['transmettre','transmett','transmettr'],['fournir','fourniss','fournir'],
+  ['réunir','réuniss','réunir'],['partir','part','partir'],['sortir','sort','sortir'],['relire','relis','relir'],
+  ['revenir','reven','reviendr'],['contenir','conten','contiendr'],['appartenir','apparten','appartiendr'],
   ['être','ét','ser'],['avoir','av','aur'],['aller','all','ir'],['faire','fais','fer'],
   ['recevoir','recev','recevr'],['devoir','dev','devr'],['pouvoir','pouv','pourr'],
   ['vouloir','voul','voudr'],['venir','ven','viendr'],['voir','voy','verr'],
@@ -126,6 +141,7 @@ for (const [verb, imperfect, future] of [
 ]) {
   fr.add(verb,['ais','ais','ait','ions','iez','aient'].map(s=>imperfect+s),'imperfect')
   fr.add(verb,['ai','as','a','ons','ez','ont'].map(s=>future+s),'future')
+  fr.add(verb,['ais','ais','ait','ions','iez','aient'].map(s=>future+s),'conditional')
 }
 // Soft g and c need an extra e or a cedilla before a, but never before i.
 for (const root of ['télécharg','partag','rédig','corrig','annonc','commenc']) {
@@ -133,11 +149,12 @@ for (const root of ['télécharg','partag','rédig','corrig','annonc','commenc']
   const soft=root.endsWith('g')?root+'e':root.slice(0,-1)+'ç'
   fr.add(verb,['ais','ais','ait','ions','iez','aient'].map(s=>(s[0]==='a'?soft:root)+s),'imperfect')
   fr.add(verb,['ai','as','a','ons','ez','ont'].map(s=>verb+s),'future')
+  fr.add(verb,['ais','ais','ait','ions','iez','aient'].map(s=>verb+s),'conditional')
 }
 // « suis » may be être or suivre. Never infer one of the two.
 fr.index.delete('suis')
 export const frenchVerbs = fr.index
-for (const pair of 'avoir/eu être/été aller/allé faire/fait recevoir/reçu lire/lu écrire/écrit devoir/dû pouvoir/pu vouloir/voulu prendre/pris venir/venu suivre/suivi répondre/répondu envoyer/envoyé choisir/choisi finir/fini ouvrir/ouvert partager/partagé commencer/commencé voir/vu comprendre/compris mettre/mis permettre/permis attendre/attendu rendre/rendu connaître/connu savoir/su obtenir/obtenu apprendre/appris décrire/décrit tenir/tenu remplir/rempli offrir/offert réussir/réussi télécharger/téléchargé rédiger/rédigé corriger/corrigé annoncer/annoncé construire/construit'.split(' ')) {
+for (const pair of 'inscrire/inscrit transmettre/transmis fournir/fourni réunir/réuni partir/parti sortir/sorti relire/relu revenir/revenu contenir/contenu appartenir/appartenu avoir/eu être/été aller/allé faire/fait recevoir/reçu lire/lu écrire/écrit devoir/dû pouvoir/pu vouloir/voulu prendre/pris venir/venu suivre/suivi répondre/répondu envoyer/envoyé choisir/choisi finir/fini ouvrir/ouvert partager/partagé commencer/commencé voir/vu comprendre/compris mettre/mis permettre/permis attendre/attendu rendre/rendu connaître/connu savoir/su obtenir/obtenu apprendre/appris décrire/décrit tenir/tenu remplir/rempli offrir/offert réussir/réussi télécharger/téléchargé rédiger/rédigé corriger/corrigé annoncer/annoncé construire/construit'.split(' ')) {
   const [base,participle]=pair.split('/')
   frenchParticiples.set(base,participle)
 }
@@ -147,17 +164,20 @@ for (const [base,form] of frenchParticiples) {
   if (base.endsWith('er')) frenchInfinitives.set(form,base)
 }
 export const participleStem = new Set(frenchParticiples.values())
+// Intransitive participles such as « participé » are needed for avoir,
+// but must never generate feminine or plural passive adjectives.
 export const adjectives = new Map<string,string[]>()
-for (const pair of ('prêt complet/complète ouvert fermé disponible nécessaire utile important nouveau/nouvelle petit grand premier/première dernier/dernière bon/bonne clair court simple gratuit obligatoire correct actif/active satisfait présent absent inscrit accessible prévu concerné adapté pratique précis/précise intéressant prochain ancien/ancienne exact lent rapide lisible payant public/publique différent récent heureux/heureuse attentif/attentive concret/concrète régulier/régulière efficace fixe essentiel/essentielle professionnel/professionnelle inclus/incluse').split(' ').concat([...participleStem].filter(s=>!['été','dû','pu','su','eu'].includes(s)))) {
+for (const pair of ('prêt complet/complète ouvert fermé disponible nécessaire utile important nouveau/nouvelle petit grand premier/première dernier/dernière bon/bonne clair court simple gratuit obligatoire correct actif/active satisfait présent absent inscrit accessible prévu concerné adapté pratique précis/précise intéressant prochain ancien/ancienne exact lent rapide lisible payant public/publique différent récent heureux/heureuse attentif/attentive concret/concrète régulier/régulière efficace fixe essentiel/essentielle professionnel/professionnelle inclus/incluse urgent joint immédiat valide commun/commune possible facile difficile certain sûr vrai seul beau/belle vieux/vieille faux/fausse').split(' ').concat([...participleStem].filter(s=>!['été','dû','pu','su','eu','participé','cliqué','appartenu'].includes(s)))) {
   const [m, f = m.endsWith('e') ? m : m+'e'] = pair.split('/')
-  const forms = [m,f,m==='nouveau'?'nouveaux':m.endsWith('s')||m.endsWith('x')?m:m+'s',f+'s']
+  const forms = [m,f,m.endsWith('eau')?m+'x':m.endsWith('s')||m.endsWith('x')?m:m+'s',f+'s']
   for (const form of forms) adjectives.set(form, forms)
 }
-adjectives.set('nouvel', adjectives.get('nouveau')!)
-export const beginsVowel = (word:string) => /^(?:[aeiouéèêàîôûœ]|heure|histoire|horaire)/.test(word)
+const beforeVowel=new Map([['nouveau','nouvel'],['beau','bel'],['vieux','vieil']])
+for(const [base,special] of beforeVowel)adjectives.set(special,adjectives.get(base)!)
+export const beginsVowel = (word:string) => /^(?:[aeiouéèêàîôûœ]|heure|histoire|horaire|hôtel|hiver|homme|habitud|hérit)/.test(word)
 export function adjective(form:string, noun:Subject, before='') {
   const forms=adjectives.get(form)
   if (!forms || noun.feminine === undefined) return
-  if (forms[0]==='nouveau' && noun.person===2 && !noun.feminine && beginsVowel(before)) return 'nouvel'
+  if (noun.person===2 && !noun.feminine && beginsVowel(before)) return beforeVowel.get(forms[0])??forms[0]
   return forms[(noun.person===5?2:0) + Number(noun.feminine)]
 }

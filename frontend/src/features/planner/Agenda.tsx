@@ -7,6 +7,8 @@ import { StyledCaption } from '../../StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
+  Search,
+  ArrowDownUp,
   Newspaper,
   CalendarCheck,
   CalendarDays,
@@ -401,6 +403,10 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
   const [articleError, setArticleError] = useState(false)
   const [view, setView] = useState<'all' | 'agenda' | 'calendar'>(home ? 'all' : 'agenda')
   const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(12)
+  const [order, setOrder] = useState('priority')
+  const [search, setSearch] = useState('')
+  const term=search.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
   const [error, setError] = useState('')
   const [demo, setDemo] = useState(!home && showSamples)
   const example = editable && queue?.length === 0 && demo && !error && !articleError
@@ -486,10 +492,12 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
         .filter(
           (r) =>
             (!filter || r.channel === filter || r.channel + ':' + r.account === filter || (r.target && 'profile:' + r.target.id === filter)) &&
-            (!status || phase(r) === status),
+            (!status || phase(r) === status) &&
+            (!term || [r.project,r.caption,r.account,r.target?.handle,names[r.channel]].join(' ')
+              .toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(term)),
         )
         .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt)),
-    [example, key(today), zone, queue, filter, status, t],
+    [example, key(today), zone, queue, filter, status, term, names, t],
   )
   const start = focus || dateOfFirst(items, today, zone)
   const month = new Date(start.getFullYear(), start.getMonth(), 1, 12)
@@ -511,23 +519,26 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
       if (active) pending.push(day)
       else history.push(day)
     }
-    // Keep upcoming dates first, then show history with the latest day first.
-    const ordered = [...pending, ...history.reverse()].flatMap(day =>
-      byDay.get(day)!.map(row => ({day, row})))
-    return {byDay, ordered}
-  }, [items, zone])
+    const dates=order==='priority'?[...pending,...history.reverse()]:[...byDay.keys()]
+    const ordered = dates.flatMap(day=>byDay.get(day)!)
+    if (order==='latest') ordered.reverse()
+    return {byDay,ordered}
+  }, [items, zone, order])
   const rows = (d: Date) => byDay.get(key(d)) || []
-  const perPage = 12
-  const pageCount = Math.ceil(items.length / perPage)
+  const near=allDates?[]:[...rows(start),...rows(next)]
+  if (order==='latest') near.reverse()
+  const results=allDates?ordered:near
+  const pageCount = Math.ceil(results.length / perPage)
   const position = Math.min(page, Math.max(0, pageCount - 1))
-  const pageRows = new Map<string, Job[]>()
-  if (allDates) {
-    for (const {day,row} of ordered.slice(position * perPage, (position + 1) * perPage)) {
-      if (!pageRows.has(day)) pageRows.set(day, [])
-      pageRows.get(day)!.push(row)
-    }
+  const offset=position*perPage
+  const visible=results.slice(offset,offset+perPage)
+  const pageRows=new Map<string,Job[]>()
+  for(const row of visible){
+    const day=key(dateOf(row,zone))
+    if(!pageRows.has(day)) pageRows.set(day,[])
+    pageRows.get(day)!.push(row)
   }
-  const visible = allDates ? [...pageRows.values()].flat() : [...rows(start), ...rows(next)]
+  useEffect(()=>{if(page!==position)setPage(position)},[page,position])
   // A background refresh can reorder or remove rows. A pending confirmation
   // must never fall through to a different post, even when dates change.
   const active = dialog
@@ -571,6 +582,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     setNotice('')
   }
   const go = (d: Date) => {
+    setPage(0)
     setFocus(d)
     setSelected('')
     setNotice('')
@@ -722,7 +734,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
     )
   }
   const group = (d: Date) => {
-    const jobs = allDates ? (pageRows.get(key(d)) || []) : rows(d)
+    const jobs = pageRows.get(key(d)) || []
     return (
       <div className="ag-group" key={key(d)}>
         <div className="ag-section">
@@ -810,6 +822,8 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
             title={t('hideSample')}
             onClick={() => {
               setDemo(false)
+              setSearch('')
+              setOrder('priority')
               setStatus('')
               setFilter('')
               go(today)
@@ -936,16 +950,31 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               {!empty && <button aria-pressed={allDates} onClick={() => {setView('all');resetView()}}>
                 <ListFilter size={16} />{fr?'Toutes les dates':'All dates'}
               </button>}
-              <button aria-pressed={!allDates && !calendar} onClick={() => setView('agenda')}>
+              <button aria-pressed={!allDates && !calendar} onClick={() => {setPage(0);setView('agenda')}}>
                 <List size={16} />
                 {t('agenda')}
               </button>
-              <button aria-pressed={calendar} onClick={() => setView('calendar')}>
+              <button aria-pressed={calendar} onClick={() => {setPage(0);setView('calendar')}}>
                 <CalendarDays size={15} />
                 {t('calendar')}
               </button>
             </div>
           </div>
+          {!empty && (!!queue?.length || example || !!term) && <div className="ag-browse">
+            <label className="ag-find"><Search size={15}/>
+              <input type="search" aria-label={fr?'Rechercher une publication':'Search releases'}
+                placeholder={fr?'Projet ou légende':'Project or caption'} value={search}
+                onChange={e=>{setSearch(e.target.value);resetView()}}/>
+            </label>
+            <label className="ag-order"><ArrowDownUp size={14}/>
+              <select aria-label={fr?'Ordre des publications':'Sort releases'} value={order}
+                onChange={e=>{setOrder(e.target.value);setPage(0);setSelected('')}}>
+                <option value="priority">{fr?'À venir en premier':'Upcoming first'}</option>
+                <option value="earliest">{fr?'Date croissante':'Earliest first'}</option>
+                <option value="latest">{fr?'Date décroissante':'Latest first'}</option>
+              </select>
+            </label>
+          </div>}
           {!allDates && <div className={'ag-week' + (calendar ? ' monthly' : '')}>
             {calendar &&
               Array.from({ length: 7 }, (_, i) => (
@@ -955,15 +984,40 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               ))}
             {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
           </div>}
+          {results.length>6&&<nav className="ag-pages" aria-label={fr?'Pages du calendrier':'Release pages'}>
+            <span aria-live="polite">{offset+1}–{offset+visible.length} {fr?'sur':'of'} {results.length}</span>
+            <label><select aria-label={fr?'Publications par page':'Releases per page'} value={perPage}
+              onChange={e=>{setPerPage(+e.target.value);setPage(0);setSelected('')}}>
+              {[6,12,24,48].map(size=><option key={size} value={size}>{size} / page</option>)}
+            </select></label>
+            {pageCount>1&&<div className="ag-turn">
+              <button className="iconbtn" aria-label={t('earlier')} disabled={!position}
+                onClick={()=>{setPage(position-1);setSelected('')}}><ChevronLeft size={16}/></button>
+              {Array.from({length:Math.min(5,pageCount)},(_,i)=>Math.max(0,Math.min(pageCount-5,position-2))+i)
+                .map(i=><button key={i} aria-current={i===position?'page':undefined}
+                  aria-label={'Page '+(i+1)} onClick={()=>{setPage(i);setSelected('')}}>{i+1}</button>)}
+              <button className="iconbtn" aria-label={t('later')} disabled={position>=pageCount-1}
+                onClick={()=>{setPage(position+1);setSelected('')}}><ChevronRight size={16}/></button>
+            </div>}
+            {pageCount>5&&<label>Page <input type="number" min={1} max={pageCount} key={position}
+              aria-label={fr?'Aller à la page':'Go to page'} defaultValue={position+1}
+              onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
+              onBlur={e=>{
+                const n=e.target.valueAsNumber
+                if(Number.isInteger(n)&&n>=1&&n<=pageCount){setPage(n-1);setSelected('')}
+                else e.target.value=String(position+1)
+              }}/> / {pageCount}</label>}
+          </nav>}
           {queue === null ? (
             !error && <p aria-live="polite">{t('loading')}</p>
-          ) : !items.length && (status || filter) ? (
+          ) : !items.length && (status || filter || term) ? (
             <div className="ag-empty ag-no-match">
               {t('noMatches')}
               <button
                 className="sb"
                 onClick={() => {
                   setFilter('')
+                  setSearch('')
                   setStatus('')
                   resetView()
                 }}
@@ -972,24 +1026,11 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               </button>
             </div>
           ) : empty ? null : allDates ? (
-            <>
-              {[...pageRows.keys()].map(d => group(new Date(d + 'T12:00')))}
-              {pageCount > 1 && <div className="ag-pages">
-                <button className="iconbtn" aria-label={t('earlier')} disabled={!position}
-                  onClick={() => {go(today); setPage(position - 1); agenda.current?.scrollIntoView({block:'start'})}}>
-                  <ChevronLeft size={16}/>
-                </button>
-                <span>{position + 1} / {pageCount}</span>
-                <button className="iconbtn" aria-label={t('later')} disabled={position + 1 === pageCount}
-                  onClick={() => {go(today); setPage(position + 1); agenda.current?.scrollIntoView({block:'start'})}}>
-                  <ChevronRight size={16}/>
-                </button>
-              </div>}
-            </>
+            [...pageRows.keys()].map(d=>group(new Date(d+'T12:00')))
           ) : (
             <>
-              {group(start)}
-              {group(next)}
+              {(order==='latest'&&rows(next).length?[next,start]:[start,next])
+                .filter(d=>!rows(d).length||pageRows.has(key(d))).map(group)}
               {(previousDay || laterDay) && (
                 <div className="ag-jump">
                   {previousDay && (

@@ -107,7 +107,7 @@ try {
   await button('My projects',page.locator('.ws-dock')).tap()
   await page.locator('.ws-project .ws-open').first().waitFor()
   assert.equal(await page.locator('.agenda').count(), 0)
-  assert.equal(await page.locator('.ws-project .sv-shortcuts button').count(), 8)
+  assert.equal(await page.locator('.ws-project .sv-shortcuts button').count(), 0)
   assert.deepEqual(errors, [])
   console.log('Home lists real manual releases across pages. Filters, rescheduling, cancellation, mobile preview and library separation passed.')
 } finally {

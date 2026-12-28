@@ -98,7 +98,7 @@ function useRecent(inputs: Summary[], selected?: string, previewOf?: PreviewLook
 }
 export function Home({
   go, workspaceName, switchWorkspace, addWorkspace, username, children,
-}: Props & {children?: ReactNode}) {
+}: Pick<Props,'go'|'workspaceName'|'switchWorkspace'|'addWorkspace'|'username'> & {children?: ReactNode}) {
   const {fr} = usePolicy()
   const date = new Date()
   const greeting = fr ? (date.getHours() < 18 ? 'Bonjour' : 'Bonsoir')

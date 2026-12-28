@@ -1,41 +1,23 @@
-import { buildAccess, inBuild } from '../plans/buildAccess'
+import { useTemplateColours } from '../brand/TemplateColours'
+import { useEffect, useRef, useState } from 'react'
+import { Bookmark, Check, ChevronDown, LockKeyhole, Pin, Search } from 'lucide-react'
 import { features } from '../../app/release'
-import { ResourceDialog } from './SectorResources'
-
-import { PackMovie } from './PackMovie'
-import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
-import { PackRecovery } from './PackRecovery'
-import { Organisation } from '../teams/Organisation'
 import { usePolicy } from '../../app/Policy'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowRight,
-  Bookmark,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  LockKeyhole,
-  Search,
-} from 'lucide-react'
-import { campaigns, campaignProject, campaignVideo } from '../catalog/Campaigns'
-import { formatInfo, type Format, type Locale, type Project } from '../projects/model'
-import { mix } from '../brand/brand'
-import { plans, type Plan } from '../plans/plans'
-import { Preview } from '../rendering/Preview'
 import { Dialog } from '../../ui/UI'
-import {
-  canUse,
-  packs,
-  packAssets,
-  packRule,
-  packProject,
-  type PackAsset,
-  type Collection,
-} from '../catalog/guidedProjects'
+import { packs } from '../catalog/guidedProjects'
+import { blankPage, createProject, id, type Project } from '../projects/model'
+import { plans, type Plan } from '../plans/plans'
+import { libraryPacks, validLayers } from '../layers/layers'
+import { groupInsert } from '../layers/layerFolders'
+import { accessLabel, canReuseLayers, defaultsByPack, eligible, entitled } from '../creative/access'
+import { catalogue, instantiate, type Entry } from '../creative/catalogue'
+import { EntryPreview } from '../creative/LibraryPicker'
+import { photos, photoAllowed, type Photo } from '../creative/photos'
+import { Organisation } from '../teams/Organisation'
+import { categories, matchesWords, tagLine } from './packDiscovery'
+import { PackRecovery } from './PackRecovery'
 import { PackDownloads, PackNavigation, type PackMode } from './PackDownloads'
-import { PackOffers } from './PackOffers'
+import { AnnualButton, PackOffers } from './PackOffers'
 import './packStore.css'
 
 // The photos, artwork recipes and layouts ship inside the app. Store only references
@@ -44,7 +26,7 @@ function readShelf(key?: string): string[] {
   if (!key) return []
   try {
     const rows: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(rows) ? packs.filter((p) => rows.includes(p.name)).map((p) => p.name) : []
+    return Array.isArray(rows) ? libraryPacks.filter(name => rows.includes(name)) : []
   } catch {
     return []
   }
@@ -82,67 +64,11 @@ export function usePackShelf(prefix?: string) {
 }
 
 type Props = {
-  currentPlan: Plan
-  previewPlan?: boolean
   plan: () => void
   open: (p: Project) => void
-  guided: (p: Collection, m: 'quick' | 'info') => void
-  editedDraft: (m: 'quick' | 'info') => string | undefined
   shelf: ReturnType<typeof usePackShelf>
 }
 const industryName = (name: string) => (name === 'Nonprofit' ? 'Nonprofit / NGO' : name)
-const industries = [...new Set(packs.map((p) => p.sector))].sort()
-const shelves = ['All packs', 'Installed', 'Saved'] as const
-function proofStyle(pack: Collection) {
-  return { backgroundColor: mix(pack.color, '#faf9f5', 0.84) }
-}
-
-function Proof({ pack, asset }: { pack: Collection; asset: PackAsset }) {
-  const design = useMemo(() => packProject(pack, asset), [pack, asset])
-  const { fr } = usePolicy()
-  return <Preview p={design.pages[0]} format={design.format} lang={fr ? 'fr' : 'en'} scale={0.21} />
-}
-
-// Render the actual finished designs and defer off-screen canvases on phones.
-function SeriesProof({ name, fr }: { name: string; fr: boolean }) {
-  const series = useMemo(() => campaignProject(name, 'portrait', fr ? 'fr' : 'en'), [name, fr])
-  return <>{series.pages.map(p =>
-    <Preview key={p.id} p={p} format={series.format} lang={series.locale} scale={0.21} />)}</>
-}
-function Samples({ pack, asset }: { pack: Collection; asset: PackView }) {
-  const { fr } = usePolicy()
-  const ref = useRef<HTMLSpanElement>(null)
-  const [shown, show] = useState(false)
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) {
-      show(true)
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          show(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '220px' },
-    )
-    observer.observe(ref.current!)
-    return () => observer.disconnect()
-  }, [])
-  const pair: PackAsset[] =
-    asset === 'Campaign series' || asset === 'Video' ? [] :
-    asset === 'Carousel'
-      ? ['Carousel', 'Artwork', 'Square post']
-      : [asset, asset === 'Artwork' ? 'Infographic' : 'Artwork', 'Carousel']
-  return (
-    <span aria-hidden="true" ref={ref} className="pk-proof" style={proofStyle(pack)}>
-      {shown && (pair.length ? pair.map((a) => <Proof pack={pack} asset={a} key={a} />) :
-        <SeriesProof name={pack.name} fr={fr} />)}
-      {asset === 'Video' && <span className="pk-film-label">▶ 14 s</span>}
-    </span>
-  )
-}
 function Filter({
   label,
   value,
@@ -171,569 +97,199 @@ function Filter({
 }
 
 
-function PackDialog({
-  item,
-  initial,
-  close,
-  plan,
-  currentPlan,
-  previewPlan,
-  open,
-  guided,
-  editedDraft,
-  shelf,
-}: Props & {
-  item: Collection
-  initial: PackView
-  close: () => void
-}) {
-  const rights = usePolicy()
-  const campaign = initial === 'Video' || initial === 'Campaign series'
-  const [asset, select] = useState<PackAsset>(campaign ? 'Carousel' : initial)
-  const [film, watch] = useState(initial === 'Video')
-  const rule = packRule(item)
-  const [index, page] = useState(0)
-  const [series, chooseSeries] = useState(campaign)
-  const [inverse, tone] = useState(false)
-  const [format, resize] = useState<Format>('portrait')
-  const [locale, language] = useState<Locale>(rights.fr ? 'fr' : 'en')
-  const design = useMemo(
-    () => series
-      ? campaignProject(item.name, format, locale, inverse)
-      : { ...packProject(item, asset), locale },
-    [item, asset, series, format, locale, inverse],
-  )
-  const [w, h] = formatInfo(design.format),
-    total = design.pages.length
-  const allowed = canUse(item, currentPlan, rights.matrix)
-  const coverEnabled =
-    inBuild(currentPlan,rule) && rights.enabled('tool.templates') && rights.enabled('background.' + design.pages[0].style)
-  const permitted =
-    allowed &&
-    rights.enabled('tool.templates') &&
-    total <= rights.pages &&
-    design.pages.every((p) => p.style === 12 || rights.enabled('background.' + p.style))
-  function begin(video: boolean, cover = false) {
-    if ((video && !rights.enabled('video')) || (cover ? !coverEnabled : !permitted)) return
-    close()
-    if (cover) {
-      const first = design.pages[0]
-      open({
-        ...design,
-        pages: [{ ...first, layers: first.layers?.filter((l) => l.id !== 'Sequence') }],
-      })
-    } else open(video ? campaignVideo(design) : design)
+const shelves = ['All packs', 'Installed', 'Saved'] as const
+const blank = blankPage()
+const lines = libraryPacks.map(name => {
+  const sector = packs.find(p => p.name === name)
+  return {
+    name,
+    sector:sector?.sector ?? 'Components',
+    tags:sector ? [tagLine(sector,false),tagLine(sector,true)] : ['Components','Composants'],
+    parts:catalogue.filter(e=>e.pack===name),
+    media:photos.filter(p=>p.pack===name),
   }
-  const active = shelf.installed.includes(item.name),
-    saved = shelf.saved.includes(item.name)
-  const [replaceDraft, confirm] = useState<string>()
-  const target = asset === 'Carousel' ? 'quick' : asset === 'Infographic' ? 'info' : undefined
-  function start() {
-    if (!canUse(item, currentPlan, rights.matrix)) {
+}).filter(row=>row.parts.length || row.media.length).sort((a,b)=>
+  Number(b.sector==='Components')-Number(a.sector==='Components'))
+type Row = typeof lines[number]
+const industries = [...new Set(lines.map(p=>p.sector))].sort()
+
+function PackArt({item,fr}:{item:Row;fr:boolean}) {
+  // Show one photograph and two native components for a mixed collection.
+  const mixed=item.sector==='Components' && item.media.length>0
+  const media=mixed?item.media.slice(0,1):item.media
+  const parts=mixed?item.parts.slice(0,2):item.parts
+  return <span className={media.length?'pk-photo-art':'pk-piece-art'} aria-hidden>
+    {media.map(p=><img key={p.id} alt="" loading="lazy" src={p.preview}/>)}
+    {parts.map(entry=><EntryPreview key={entry.key} entry={entry} page={blank} fr={fr}/>)}
+  </span>
+}
+
+function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>void}) {
+  const rights=usePolicy(), {fr}=rights, lang=Number(fr)
+  const t=(en:string,french:string)=>fr?french:en
+  const {enabled,brand}=useTemplateColours()
+  const palette=enabled?brand:null
+  const current=useRef(rights)
+  current.current=rights
+  const live=useRef(true)
+  useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
+  const [busy,wait]=useState(false),[error,warn]=useState('')
+  const {name,parts,media}=item
+  const rule='pack.'+name
+  const active=shelf.installed.includes(name), saved=shelf.saved.includes(name)
+  const allowed=entitled(name,rights)
+  const viewPlan=()=>{close();plan()}
+  async function usePart(asset:Entry|Photo) {
+    if(busy)return
+    if(!entitled(name,current.current))return viewPlan()
+    const pg=blankPage()
+    const label='label' in asset ? asset.label[lang] : asset.name[lang]
+    const unavailable=t('Check your workspace access.','Vérifiez vos droits dans cet espace.')
+    wait(true);warn('')
+    try {
+      if('load' in asset) {
+        if(!photoAllowed(asset,current.current))return warn(unavailable)
+        const src=await asset.load()
+        if(!live.current)return
+        pg.layers=[{id:id(),kind:'image',photo:src,name:label,photoFit:'fit',x:0,y:0,w:1,h:1,libraryPack:name}]
+      } else {
+        const layers=instantiate(asset.key,'square',pg,current.current,undefined,undefined,palette)
+        if(!layers)return warn(unavailable)
+        if(palette){
+          pg.brand={...pg.brand!,name:palette.name,ink:palette.ink,paper:palette.paper,accent:palette.accent}
+          pg.fill=palette.paper
+        }else if(asset.kind==='pattern')pg.fill=asset.motif.paper
+        pg.layers=layers.length>1?groupInsert(layers,label):layers
+      }
+      const r=current.current
+      if(!r.can('assets.read') || !canReuseLayers(pg.layers,r) || !validLayers(pg))return warn(unavailable)
       close()
-      plan()
-      return
-    }
-    const existing = target && !replaceDraft && editedDraft(target)
-    if (existing) return confirm(existing)
-    close()
-    if (target) guided(item, target)
-    else open(design)
+      open({...createProject(),name:label,locale:fr?'fr':'en',format:'square',pages:[pg]})
+    } catch {if(live.current)warn(t('Could not load this item.','Chargement impossible.'))}
+    finally {if(live.current)wait(false)}
   }
-  const [resources, browse] = useState(false)
-  if (resources) return <ResourceDialog item={item} locale={locale} close={close}
-    back={()=>browse(false)} plan={plan} open={open} />
-  const place =
-    asset === 'Carousel' ? 'Quick create' : asset === 'Infographic' ? 'Infographics' : 'the editor'
-  return (
-    <Dialog title={item.name} width={875} close={close}>
-      <div className="pk-detail">
-        <div className="pk-display" style={proofStyle(item)}>
-          {film ? <PackMovie design={design} /> :
-            <Preview p={design.pages[index]} format={design.format} lang={design.locale} scale={0.52} />}
-          {!film && total > 1 && (
-            <div className="pk-flip">
-              <button
-                aria-label="Previous preview"
-                disabled={index === 0}
-                onClick={() => page(index - 1)}
-              >
-                <ChevronLeft />
-              </button>
-              <span aria-live="polite">
-                {index + 1} / {total}
-              </span>
-              <button
-                aria-label="Next preview"
-                disabled={index + 1 === total}
-                onClick={() => page(index + 1)}
-              >
-                <ChevronRight />
-              </button>
-            </div>
-          )}
-        </div>
-        <div className="pk-details">
-          <div className="pk-line">
-            <span>
-              {industryName(item.sector)} · {item.topic}
-            </span>
-            <button
-              aria-label={saved ? 'Unsave pack' : 'Save pack'}
-              aria-pressed={saved}
-              onClick={() => shelf.toggle(item.name, 'bookmark')}
-            >
-              <Bookmark fill={saved ? 'currentColor' : 'none'} />
-              {saved ? 'Saved' : 'Save'}
-            </button>
-          </div>
-          {rule !== 'pack.' + item.name &&
-            <small>{rights.fr ? 'Édition de ' : 'Edition of '}{rule.slice(5)}</small>}
-          <PackRecovery name={rule} />
-          {campaigns[item.name] && (
-            <div className="campaign-tabs">
-              <button
-                aria-pressed={!series}
-                onClick={() => {
-                  watch(false)
-                  chooseSeries(false)
-                  page(0)
-                }}
-              >
-                {rights.fr ? 'Contenu du pack' : 'Pack contents'}
-              </button>
-              <button
-                aria-pressed={series && !film}
-                onClick={() => {
-                  watch(false)
-                  chooseSeries(true)
-                  confirm(undefined)
-                  page(0)
-                }}
-              >
-                {rights.fr ? 'Campagne' : 'Campaign series'}
-              </button>
-              <button onClick={()=>browse(true)}>{rights.fr ? 'Ressources' : 'Resources'}</button>
-              {rights.enabled('video') && <button
-                aria-pressed={film}
-                onClick={() => {
-                  chooseSeries(true)
-                  watch(true)
-                  confirm(undefined)
-                  page(0)
-                }}
-              >
-                {rights.fr ? 'Vidéo' : 'Video'} · 14 s
-              </button>}
-            </div>
-          )}
-          {series ? (
-            <div className="campaign-options">
-              <strong>{design.pages[0][locale].title}</strong>
-              <p>
-                {locale === 'fr'
-                  ? 'Couverture, infographie et invitation. Modifiez chaque élément dans le studio.'
-                  : 'Cover, infographic and invitation. Edit the words, shapes and backgrounds in Verso.'}
-              </p>
-              <div>
-                <select
-                  aria-label="Series format"
-                  value={format}
-                  onChange={(e) => resize(e.target.value as Format)}
-                >
-                  <option value="portrait">4∶5 · Portrait</option>
-                  <option value="square">1∶1 · Square</option>
-                  <option value="story">9∶16 · Story</option>
-                  <option value="landscape">16∶9 · Landscape</option>
-                </select>
-                <button
-                  onClick={() => language(locale === 'en' ? 'fr' : 'en')}
-                  aria-label="Switch series language"
-                >
-                  {locale.toUpperCase()}
-                </button>
-                <button onClick={() => tone(!inverse)} aria-pressed={inverse}>
-                  Invert tone
-                </button>
-              </div>
-              <p>
-                {w} × {h} px · 3 {locale === 'fr' ? 'pages modifiables' : 'editable pages'} ·{' '}
-                {Math.ceil(new Blob([JSON.stringify(film ? campaignVideo(design) : design)]).size / 1024)} KiB
-              </p>
-              {!film && <div className="campaign-thumbs">
-                {design.pages.map((p, i) => (
-                  <button
-                    key={p.id}
-                    aria-pressed={index === i}
-                    aria-label={'Preview page ' + (i + 1)}
-                    onClick={() => page(i)}
-                  >
-                    <Preview p={p} format={format} lang={locale} scale={0.16} />
-                  </button>
-                ))}
-              </div>}
-              <div className="pk-actions">
-                {permitted ? (
-                  <>
-                    {(rights.enabled('video') ? [film, !film] : [false]).map((asVideo, i) => (
-                      <button key={String(asVideo)} className={i ? 'sb' : 'sb dark'} onClick={() => begin(asVideo)}>
-                        {asVideo
-                          ? rights.fr ? 'Modifier la vidéo · 14 s' : 'Edit as video · 14 s'
-                          : rights.fr ? 'Utiliser la série' : 'Use series'}
-                      </button>
-                    ))}
-                  </>
-                ) : features.plans && (
-                  <button
-                    className="sb dark"
-                    onClick={() => {
-                      close()
-                      plan()
-                    }}
-                  >
-                    View plan options
-                  </button>
-                )}
-                {coverEnabled && (
-                  <button className="sb" onClick={() => begin(false, true)}>
-                    Free cover
-                  </button>
-                )}
-              </div>
-              <div className="pk-rights">
-                <strong>
-                  {locale === 'fr'
-                    ? 'Création originale · Disponible hors ligne'
-                    : 'Verso original · Available offline'}
-                </strong>
-                {locale === 'fr'
-                  ? 'Exemple à personnaliser. Vérifiez les chiffres et les horaires. La diffusion commerciale reste à valider.'
-                  : 'Sample copy. Check figures and times. Commercial distribution awaits approval.'}
-                <span>{locale === 'fr' ? 'Aucun achat activé.' : 'No purchase enabled.'}</span>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="pk-contents" role="group" aria-label="Pack contents">
-                {packAssets.map((a) => (
-                  <button
-                    key={a}
-                    aria-pressed={asset === a}
-                    onClick={() => {
-                      confirm(undefined)
-                      select(a)
-                      page(0)
-                    }}
-                  >
-                    <Proof pack={item} asset={a} />
-                    <span>{viewName(a, rights.fr)}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="pk-caption" aria-live="polite">
-                {w} × {h} px · {total > 1 ? total + ' pages · ' : ''}Opens in {place}
-              </div>
-              {replaceDraft && allowed ? (
-                <div className="pk-confirm">
-                  <p role="alert">
-                    Replace your edited draft “{replaceDraft}” in {place}? Saved projects will stay as
-                    they are.
-                  </p>
-                  <div className="pk-actions">
-                    <button className="sb" onClick={() => confirm(undefined)}>
-                      Keep draft
-                    </button>
-                    <button className="sb dark" onClick={start}>
-                      Replace draft
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="pk-actions">
-                  {(allowed || features.plans) && <button className="sb dark" onClick={start}>
-                    {allowed ? 'Use ' + asset.toLowerCase() : 'View plan options'}
-                    <ArrowRight />
-                  </button>}
-                  {(allowed || active) && (
-                    <button
-                      className="sb"
-                      onClick={() => {
-                        if (active || canUse(item, currentPlan, rights.matrix))
-                          shelf.toggle(item.name, 'install')
-                      }}
-                    >
-                      {active ? <Check /> : <Download />}
-                      {active ? 'Remove pack' : 'Install pack'}
-                    </button>
-                  )}
-                </div>
-              )}
-              {shelf.error && <span role="alert">{shelf.error}</span>}
-              <div className="pk-rights">
-                <strong>
-                  {!features.plans
-                    ? allowed ? 'Available' : 'Preview only'
-                    : allowed
-                    ? rights.licences[rule]
-                      ? 'Annual pack · ' +
-                        new Date(rights.licences[rule]).toLocaleDateString()
-                      : canUse(item, 'Free', rights.matrix)
-                        ? 'Free to use'
-                        : previewPlan
-                          ? 'Available in your ' + currentPlan + ' preview'
-                          : 'Included in your ' + currentPlan + ' plan'
-                    : rights.matrix || Object.hasOwn(buildAccess,rule)
-                      ? 'Available plans · ' + rights.unlock(rule)
-                      : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
-                </strong>
-                {active
-                  ? allowed
-                    ? 'Pinned on this device. Removing a built-in style keeps your designs and does not free disk space.'
-                    : 'Installed here. Your current plan does not include this pack.'
-                  : allowed
-                    ? 'Install pins this built-in style in Carousel and Infographic. No additional files are downloaded.'
-                    : 'You can still preview and save the pack.'}
-                <span>
-                  {rights.licences[rule]
-                    ? 'Separate annual licence. '
-                    : rights.annual?.[rule]
-                      ? 'Available separately each year. '
-                      : 'Built into Verso. '}
-                  {item.sector === 'Technology'
-                    ? 'Original dashboard illustrations use sample data.'
-                    : 'Replace sample photos before publishing.'}
-                </span>
-              </div>
-            </>
-          )}
-        </div>
+  const hint=allowed?t('Open a copy','Ouvrir une copie'):accessLabel(name,rights)
+  return <Dialog title={name} width={800} close={close}>
+    <section className="creative-view pk-pieces">
+      <PackRecovery name={rule}/>
+      <div className="creative-actions">
+        {allowed || active ? <button type="button" className="sb" onClick={()=>shelf.toggle(name,'install')}>
+          <Pin size={16}/>{active?t('Unpin pack','Détacher'):t('Pin pack','Épingler')}</button> : null}
+        <button className="sb" onClick={()=>shelf.toggle(name,'bookmark')} aria-pressed={saved}>
+          <Bookmark size={16} fill={saved?'currentColor':'none'}/>{saved?t('Saved','Enregistré'):t('Save pack','Enregistrer')}</button>
+        {!allowed&&features.plans&&<><button className="sb dark" onClick={viewPlan}>
+          <LockKeyhole size={15}/>{t('View plans','Voir les offres')}</button>
+          <AnnualButton offerKey={rule}/></>}
       </div>
-    </Dialog>
-  )
+      <p>{allowed?t('Choose an item to start a new design.','Choisissez un élément pour commencer une création.') :
+        t('Available with ','Disponible avec ')+hint}</p>
+      {(shelf.error||error)&&<p role="alert">{error||shelf.error}</p>}
+      <div className="creative-grid">
+        {parts.map(entry=><button type="button" className="creative-tile" disabled={busy} key={entry.key} onClick={()=>void usePart(entry)}>
+          <EntryPreview entry={entry} page={blank} fr={fr}/>
+          <strong>{entry.name[lang]}</strong><small>{!allowed&&<LockKeyhole size={13}/>}{hint}</small></button>)}
+        {media.map(p=><button type="button" className="creative-tile" disabled={busy} key={p.id} onClick={()=>void usePart(p)}>
+          <img alt="" src={p.preview}/><strong>{p.label[lang]}</strong><small>{!allowed&&<LockKeyhole size={13}/>}{hint}</small></button>)}
+      </div>
+    </section>
+  </Dialog>
 }
 export function PackStore(props: Props) {
   return usePolicy().enabled('packs') ? <Catalogue {...props} /> : null
 }
-
-function Catalogue(props: Props) {
-  const rights = usePolicy()
-  const { shelf, currentPlan } = props
-  const [mode, chooseMode] = useState<PackMode>('bundled')
-  const [section, go] = useState<(typeof shelves)[number]>('All packs')
-  const [tier, plan] = useState('All plans')
-  const [sector, industry] = useState('All industries')
-  const [query, search] = useState('')
-  const [asset, choose] = useState<PackView>('Carousel')
-  const { fr } = rights
-  const [item, show] = useState<Collection | null>(null)
-  const [sort, order] = useState('Featured')
-  const selected = section === 'Installed' ? shelf.installed : section === 'Saved' ? shelf.saved : null
-  const results = packs.filter(
-    (p) =>
-      (!selected || selected.includes(p.name)) &&
-      (tier === 'All plans' ||
-        canUse(p, tier as Plan, rights.base)) &&
-      (sector === 'All industries' || p.sector === sector) &&
-      findStyle(p, query),
-  )
-  if (sort === 'A to Z') results.sort((a, b) => a.name.localeCompare(b.name))
-  if (sort === 'Included first')
-    results.sort(
-      (a, b) =>
-        Number(canUse(b, currentPlan, rights.matrix)) - Number(canUse(a, currentPlan, rights.matrix)),
-    )
-  const filtered = tier !== 'All plans' || sector !== 'All industries' || !!query
-  function clear() {
-    search('')
-    choose('Carousel')
-    plan('All plans')
-    industry('All industries')
+function Catalogue(props:Props) {
+  const rights=usePolicy(), {fr}=rights, {shelf}=props
+  const t=(en:string,french:string)=>fr?french:en
+  const [mode,chooseMode]=useState<PackMode>('bundled')
+  const [section,go]=useState<(typeof shelves)[number]>('All packs')
+  const [tier,plan]=useState('All plans'),[sector,industry]=useState('All industries')
+  const [query,search]=useState(''),[sort,order]=useState('Featured')
+  const [view,choose]=useState('All items')
+  const [item,show]=useState<Row>()
+  const selected=section==='Installed'?shelf.installed:section==='Saved'?shelf.saved:null
+  const results=lines.filter(p=>
+    (!selected||selected.includes(p.name)) &&
+    (tier==='All plans'||eligible(p.name,rights).includes(tier as Plan)) &&
+    (sector==='All industries'||p.sector===sector) &&
+    (view==='All items'||(view==='Photos'?p.media.length>0:p.parts.some(e=>e.kind===view))) &&
+    matchesWords(query,p.name,p.sector,...p.tags,...p.parts.flatMap(e=>[...e.name,...e.category]),
+      ...p.media.flatMap(m=>['photo',...m.label,m.keywords])))
+  if(sort==='A to Z')results.sort((a,b)=>a.name.localeCompare(b.name))
+  if(sort==='Included first')results.sort((a,b)=>Number(entitled(b.name,rights))-Number(entitled(a.name,rights)))
+  const filtered=tier!=='All plans'||sector!=='All industries'||!!query||view!=='All items'
+  function clear(){search('');choose('All items');plan('All plans');industry('All industries')}
+  const inspect=(name:string)=>{
+    const match=lines.find(p=>p.name===name)
+    if(match){chooseMode('bundled');show(match)}
   }
-  const inspect = (name: string) => {
-    const match = packs.find((p) => p.name === name)
-    if (!match) return
-    chooseMode('bundled')
-    choose('Carousel')
-    show(match)
+  const labels:Record<string,string>={
+    'All packs':t('All packs','Tous'),Installed:t('Pinned','Épinglés'),Saved:t('Saved','Enregistrés'),
+    'All industries':t('All industries','Tous les secteurs'),'All plans':t('All plans','Toutes les offres'),
+    'All items':t('All items','Tous les éléments'),pattern:t('Patterns','Motifs'),component:t('Components','Composants'),
+    Components:t('Components','Composants'),Featured:t('Featured','Sélection'),'A to Z':t('A to Z','De A à Z'),
+    'Included first':t('Included first','Inclus en premier'),
   }
-  if (mode !== 'bundled') return (
-    <section className="pack-store">
-      <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect} />
-    </section>
-  )
-  return (
-    <section className="pack-store">
-      <div className="pk-head">
-        <div>
-          <h1>Pack store</h1>
-          <p>{!rights.enabled('video')
-            ? fr ? 'Carrousels, infographies, publications et fonds modifiables.' : 'Editable carousels, infographics, posts, artwork and backgrounds.'
-            : fr ? 'Modèles de carrousels, infographies, publications, fonds et vidéos modifiables.' :
-            'Editable carousels, infographics, posts, artwork, backgrounds and short videos.'}</p>
-        </div>
-        <div className="pk-shelves" role="group" aria-label="Pack library">
-          {shelves.map((tab) => (
-            <button
-              key={tab}
-              aria-pressed={section === tab}
-              onClick={() => {
-                go(tab)
-                clear()
-              }}
-            >
-              {tab}
-              <span>
-                {(tab === 'Installed' ? shelf.installed : tab === 'Saved' ? shelf.saved : packs).length}
-              </span>
-            </button>
-          ))}
-        </div>
+  const display=(name:string)=>labels[name]??industryName(name)
+  if(mode!=='bundled')return <section className="pack-store">
+    <PackDownloads open={props.open} mode={mode} chooseMode={chooseMode} inspect={inspect}/>
+  </section>
+  return <section className="pack-store">
+    <div className="pk-head">
+      <div><h1>{t('Pack store','Boutique')}</h1></div>
+      <div className="pk-shelves" role="group" aria-label={t('Pack library','Packs')}>
+        {shelves.map(tab=><button key={tab} aria-pressed={section===tab} onClick={()=>{go(tab);clear()}}>
+          {display(tab)}<span>{(tab==='Installed'?shelf.installed:tab==='Saved'?shelf.saved:lines).length}</span>
+        </button>)}
       </div>
-      <PackNavigation mode={mode} chooseMode={chooseMode} />
-      {features.teams && rights.signedIn && (
-        <Organisation
-          open={props.open}
-          shelf={section}
-          query={query}
-          hidden={tier !== 'All plans' || sector !== 'All industries'}
-        />
-      )}
-      {features.plans && section === 'All packs' && !filtered && <PackOffers inspect={inspect} />}
-      <div className="pk-categories" role="group" aria-label={fr ? 'Catégories' : 'Pack categories'}>
-        {categories.map(([value,en,french]) =>
-          <button key={value} aria-pressed={sector === value} onClick={() => industry(value)}>
-            {fr ? french : en}
-          </button>)}
-      </div>
-      <div className="pk-filters">
-        <label className="pk-search">
-          <Search />
-          <input
-            type="search"
-            aria-label={fr ? 'Rechercher des packs' : 'Search packs'}
-            placeholder={fr ? 'Mots-clés, formats, secteurs…' : 'Tags, formats, industries…'}
-            value={query}
-            onChange={(e) => {
-              const value = e.target.value
-              search(value)
-              const view = requestedView(value)
-              if (view && (rights.enabled('video') || view !== 'Video')) choose(view)
-            }}
-          />
-        </label>
-        <Filter
-          label="Industry"
-          value={sector}
-          options={['All industries', ...industries]}
-          pick={industry}
-        />
-        {features.plans && <Filter label="Plan" value={tier} options={['All plans', ...plans]} pick={plan} />}
-        <Filter
-          label="Sort packs"
-          value={sort}
-          options={['Featured', 'Included first', 'A to Z']}
-          pick={order}
-        />
-        <Filter
-          label={fr ? 'Format de l’aperçu' : 'Preview content'}
-          display={(name) => viewName(name as PackView, fr)}
-          value={asset}
-          options={[...packAssets, 'Campaign series', ...(rights.enabled('video') ? ['Video'] : [])]}
-          pick={(a) => choose(a as PackView)}
-        />
-      </div>
-      <div className="pk-summary">
-        <b aria-live="polite">
-          {results.length} {results.length === 1 ? 'pack' : 'packs'}
-        </b>
-        {filtered && <button onClick={clear}>Clear filters</button>}
-        <span>{fr ? 'Aperçu · ' + viewName(asset, true) : 'Viewing ' + asset.toLowerCase() + ' previews'}</span>
-      </div>
-      <div className="pk-grid">
-        {results.map((p) => {
-          const allowed = canUse(p, currentPlan, rights.matrix)
-          const installed = shelf.installed.includes(p.name)
-          const saved = shelf.saved.includes(p.name)
-          return (
-            <article key={p.name}>
-              <button className="g-pack" onClick={() => show(p)} aria-label={'Preview ' + p.name}>
-                <Samples pack={p} asset={asset} />
-                <span className="pk-label">
-                  <b>{p.name}</b>
-                  {features.plans && <span className={'pk-tier ' + p.plan}>
-                    {!allowed && <LockKeyhole />}
-                    {rights.licences[packRule(p)]
-                      ? 'Annual licence'
-                      : rights.matrix || Object.hasOwn(buildAccess,packRule(p))
-                        ? rights.unlock(packRule(p))
-                        : p.plan}
-                  </span>}
-                </span>
-                <small>
-                  {industryName(p.sector)} · {p.topic}
-                </small>
-                <small>
-                  {packAssets.length} {fr ? 'modèles' : 'designs'}{rights.enabled('video') && (fr ? ' + vidéo de 14 s' : ' + 14 s video')}
-                  {installed && (
-                    <span className="pk-installed">
-                      <Check />
-                      Installed
-                    </span>
-                  )}
-                </small>
-                <span className="pk-tags">{tagLine(p, fr)}</span>
-              </button>
-              <button
-                className="pk-bookmark"
-                aria-label={(saved ? 'Unsave ' : 'Save ') + p.name}
-                aria-pressed={saved}
-                onClick={() => shelf.toggle(p.name, 'bookmark')}
-              >
-                <Bookmark fill={saved ? 'currentColor' : 'none'} />
-              </button>
-            </article>
-          )
-        })}
-      </div>
-      {!item && shelf.error && <p role="alert">{shelf.error}</p>}
-      {!results.length && (
-        <div className="pk-empty">
-          <h2>
-            {filtered
-              ? 'No packs found'
-              : section === 'Installed'
-                ? 'No packs installed here'
-                : 'No saved packs yet'}
-          </h2>
-          <p>
-            {filtered
-              ? 'Try a different search, industry or plan.'
-              : section === 'Installed'
-                ? 'Open a pack and choose Install pack to pin its style on this device.'
-                : 'Select the bookmark on a pack to keep it here.'}
-          </p>
-          <button
-            className="sb"
-            onClick={() => {
-              clear()
-              go('All packs')
-            }}
-          >
-            Browse all packs
+    </div>
+    <PackNavigation mode={mode} chooseMode={chooseMode}/>
+    {features.teams&&rights.signedIn&&<Organisation open={props.open} shelf={section} query={query}
+      hidden={tier!=='All plans'||sector!=='All industries'||view!=='All items'}/>}
+    {features.plans&&section==='All packs'&&!filtered&&<PackOffers inspect={inspect}/>}
+    <div className="pk-categories" role="group" aria-label={t('Pack categories','Catégories')}>
+      {[...categories,['Components','Components','Composants']].map(([key,en,french])=>
+        <button key={key} aria-pressed={sector===key} onClick={()=>industry(key)}>{t(en,french)}</button>)}
+    </div>
+    <div className="pk-filters">
+      <label className="pk-search"><Search/><input type="search" aria-label={t('Search packs','Rechercher des packs')}
+        placeholder={t('Search packs or parts','Rechercher un pack ou un élément')} value={query} onChange={e=>search(e.target.value)}/></label>
+      <Filter display={display} label={t('Industry','Secteur')} value={sector} options={['All industries',...industries]} pick={industry}/>
+      {features.plans&&<Filter display={display} label={t('Plan','Offre')} value={tier} options={['All plans',...plans]} pick={plan}/>}
+      <Filter display={display} label={t('Sort packs','Trier')} value={sort} options={['Featured','Included first','A to Z']} pick={order}/>
+      <Filter display={display} label={t('Contents','Contenu')} value={view} options={['All items','component','pattern','Photos']} pick={choose}/>
+    </div>
+    <div className="pk-summary">
+      <b aria-live="polite">{results.length} {results.length===1?'pack':'packs'}</b>
+      {filtered&&<button onClick={clear}>{t('Clear filters','Effacer les filtres')}</button>}
+    </div>
+    <div className="pk-grid">
+      {results.map(p=>{
+        const allowed=entitled(p.name,rights)
+        const installed=shelf.installed.includes(p.name), saved=shelf.saved.includes(p.name)
+        const plansForPack=eligible(p.name,rights)
+        const level=plansForPack[0]??defaultsByPack[p.name]
+        return <article key={p.name}>
+          <button className="g-pack" onClick={()=>show(p)} aria-label={t('Preview ','Aperçu ')+p.name}>
+            <PackArt item={p} fr={fr}/>
+            <span className="pk-label"><b>{p.name}</b>
+              {features.plans&&<span className={'pk-tier '+level}>{!allowed&&<LockKeyhole/>}
+                {allowed&&rights.licences['pack.'+p.name]?t('Annual licence','Licence annuelle'):
+                  plansForPack[0]==='Free'&&allowed?t('Included','Inclus'):plansForPack.join(' · ')||accessLabel(p.name,rights)}</span>}
+            </span>
+            <small>{p.tags[Number(fr)]} · {p.media.length+p.parts.length} {t('items','éléments')}
+              {installed&&<span className="pk-installed"><Check/>{display('Installed')}</span>}</small>
           </button>
-        </div>
-      )}
-      {item && (
-        <PackDialog
-          {...props}
-          item={item}
-          initial={asset}
-          close={() => {
-            shelf.clear()
-            show(null)
-          }}
-        />
-      )}
-    </section>
-  )
+          <button className="pk-bookmark" aria-label={(saved?t('Unsave ','Retirer '):t('Save ','Enregistrer '))+p.name}
+            aria-pressed={saved} onClick={()=>shelf.toggle(p.name,'bookmark')}>
+            <Bookmark fill={saved?'currentColor':'none'}/></button>
+        </article>
+      })}
+    </div>
+    {!item&&shelf.error&&<p role="alert">{shelf.error}</p>}
+    {!results.length&&<div className="pk-empty">
+      <h2>{t('No packs here','Aucun pack ici')}</h2>
+      <button className="sb" onClick={()=>{clear();go('All packs')}}>{t('Browse all packs','Voir tous les packs')}</button>
+    </div>}
+    {item&&<PackDialog {...props} item={item} close={()=>{shelf.clear();show(undefined)}}/>}
+  </section>
 }

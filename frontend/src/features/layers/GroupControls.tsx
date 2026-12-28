@@ -1,14 +1,32 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  ArrowDown, ArrowUp, Eye, EyeOff, Columns2, CopyPlus, Group, LayoutGrid, LockKeyhole, LockKeyholeOpen,
-  MoveHorizontal, MoveVertical, Rows2, Settings2, Trash2, Ungroup, X, type LucideIcon,
+  AlignHorizontalJustifyCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd,
+  AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
+  LayoutPanelTop, Move, Eye, EyeOff, Columns2, CopyPlus, Folder, FolderPlus, Group, Layers3, LayoutGrid, LockKeyhole, LockKeyholeOpen,
+  MoveHorizontal, MoveVertical, Rows2, AlignHorizontalSpaceBetween, AlignVerticalSpaceBetween, Trash2, Ungroup, type LucideIcon,
 } from 'lucide-react'
+import { ColourShortcut, SelectionColours } from '../canvas/SelectionColours'
 import type { useCanvas } from '../canvas/Canvas'
-import { groupContents, type GroupLayout } from './layerGroupGeometry'
+import { groupContents, layerBounds, type GroupLayout } from './layerGroupGeometry'
 import type { Layer } from './layers'
-import { inFolder, pathOf } from './folderTree'
-import { layerTitle } from './layerFolders'
+import type { Format, Page, Project } from '../projects/model'
+import { GraphicInspector } from '../editor/VisualObjects'
+import type { PropertyJump } from '../editor/settingIndex'
+import { LayoutProperties } from './LayoutProperties'
+import { layoutSettings } from './gridSettings'
+import { inFolder, maxDepth, pathOf } from './folderTree'
+import { ContainerLayout, ContainerName, ParentPath } from './ContainerProperties'
+import { GroupSection, GroupSections } from './GroupSections'
+import { GroupAppearance } from './GroupAppearance'
+import { GroupMotion } from './GroupMotion'
+import { usePolicy } from '../../app/Policy'
+import { readGraphic } from '../editor/graphicEditing'
+import { PortraitProperties } from './PortraitProperties'
+import { StackOrder } from './StackOrder'
+import { distributeLayers,layerTitle } from './layerFolders'
 import { Num } from '../../ui/NumberField'
+
+export { GroupContext } from './GroupContext'
 
 type Engine = ReturnType<typeof useCanvas>
 
@@ -32,31 +50,38 @@ function Lock({ a, layer, suffix = '' }: { a: Engine; layer: Layer; suffix?: str
     run={() => a.layerTools.toggleLock(key)} />
 }
 
-export function GroupHeading({ a, layer, select }: { a: Engine; layer: Layer; select: () => void }) {
-  const name = layer.folderName!
-  const members = a.scene.items.filter(it => inFolder(it.l, layer.folderId!))
-  const hidden = members.some(it => it.l.hiddenBy === layer.folderId) || members.every(it => it.l.hidden)
-  const inherited = hidden && members.every(it => it.l.hiddenBy && it.l.hiddenBy !== layer.folderId)
+export function GroupHeading({ a, layer, select, layout }: {
+  a: Engine; layer: Layer; select: () => void; layout?: 'row'|'column'
+}) {
+  const name = layer.folderName!, key = layer.folderId!
+  const members = a.scene.items.filter(it => inFolder(it.l, key))
+  const locked = a.layerTools.groupLocked(key)
+  const empty = !members.length
+  const hidden = !empty && (members.some(it => it.l.hiddenBy === key) || members.every(it => it.l.hidden))
+  const inherited = hidden && members.every(it => it.l.hiddenBy && it.l.hiddenBy !== key)
   const visibility = hidden ? (a.fr ? 'Afficher le groupe ' : 'Show group ') : (a.fr ? 'Masquer le groupe ' : 'Hide group ')
   const title = (a.fr ? 'Sélectionner le groupe ' : 'Select group ') + name
+  const selected = a.activeFolder === key
+  const Icon = layout === 'row' ? Columns2 : layout === 'column' ? Rows2 : empty ? Folder : Group
+  const kind = layout === 'row' ? (a.fr?'Rangée':'Row') : layout === 'column' ? (a.fr?'Colonne':'Column') : ''
   return <>
-    <button type="button" className="pe-group-pick" data-outline-path={'group-' + layer.folderId} title={title} aria-label={title}
-      aria-pressed={a.group?.layer.folderId === layer.folderId}
-      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+    <button type="button" className="pe-group-pick" data-outline-path={'group-' + key} title={title} aria-label={title}
+      aria-pressed={selected} data-hint={kind ? title + ' · ' + kind : undefined}
+      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
       onFocus={e => {
-        if (a.group?.layer.folderId !== layer.folderId && e.currentTarget.matches(':focus-visible'))
-          a.selectGroup(layer.id, layer.folderId!)
+        if (!selected && e.currentTarget.matches(':focus-visible')) a.selectGroup(layer.id, key)
       }}
       onClick={e => { e.preventDefault(); select() }}>
-      <Group /><span>{name}</span>
+      <Icon aria-hidden/><span>{name}</span>
     </button>
-    <Action title={visibility + name} Icon={hidden ? EyeOff : Eye} disabled={inherited || a.layerTools.groupLocked(layer.folderId!)}
-      run={() => a.layerTools.toggleVisibility(layer.folderId!)} />
-    <Lock a={a} layer={layer} suffix={' ' + name} />
-    <Action title={(a.fr ? 'Gérer le groupe ' : 'Manage group ') + name} Icon={Settings2}
-      run={() => a.layerTools.editFolder(layer)} />
+    <Action title={(a.fr ? 'Nouveau sous-groupe dans ' : 'New subgroup in ') + name} Icon={FolderPlus}
+      disabled={locked || pathOf(layer).length >= maxDepth} run={() => a.layerTools.newGroup(key)} />
     <Action title={(a.fr ? 'Supprimer le groupe ' : 'Delete group ') + name} Icon={Trash2}
-      disabled={a.layerTools.groupLocked(layer.folderId!)} run={() => a.layerTools.deleteGroup(layer.folderId)} />
+      disabled={locked} run={() => a.layerTools.deleteGroup(key)} />
+    {empty ? <Action title={(a.fr ? 'Verrouiller le groupe ' : 'Lock group ') + name} Icon={LockKeyholeOpen}
+      disabled run={() => a.layerTools.toggleLock(key)}/> : <Lock a={a} layer={layer} suffix={' ' + name}/>}
+    <Action title={visibility + name} Icon={hidden ? EyeOff : Eye} disabled={empty || inherited || locked}
+      run={() => a.layerTools.toggleVisibility(key)} />
   </>
 }
 
@@ -65,6 +90,7 @@ export function GroupBar({ a, details }: { a: Engine; details: () => void }) {
   return <div className="pe-text-tools pe-image-tools" role="toolbar" aria-label={a.fr ? 'Actions du groupe' : 'Group actions'}>
     <Action title={a.fr ? 'Réglages du groupe' : 'Group settings'} Icon={Group} run={details}
       label={a.fr ? 'Groupe' : 'Group'} />
+    <ColourShortcut a={a} details={details}/>
     <Lock a={a} layer={layer} />
     <Action title={a.fr ? 'Dupliquer le groupe sélectionné' : 'Duplicate selected group'} Icon={CopyPlus} run={a.duplicate} />
     <Action title={a.fr ? 'Dissocier le groupe' : 'Ungroup selection'} Icon={Ungroup}
@@ -74,20 +100,30 @@ export function GroupBar({ a, details }: { a: Engine; details: () => void }) {
   </div>
 }
 
-export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
+export function GroupInspector({ a, hide, page, project, format, change, jump }: {
+  project: Project
+  a: Engine; hide: () => void; page: Page; format: Format; change:(patch:Partial<Page>)=>void; jump?:PropertyJump
+}) {
   const group = a.group!
   const { layer, locked, items } = group
   const t = (en: string, fr: string) => a.fr ? fr : en
+  const rights=usePolicy()
+  const graphic=useMemo(()=>rights.enabled('tool.graphics')&&readGraphic(page,layer.folderId!,a.fr?'fr':'en',format),[page,format,layer.folderId,a.fr,rights])
+  const portrait=items.length===10&&items.every(({l})=>l.kind==='element'&&l.elementId!>=151&&l.elementId!<=190&&l.folderId===layer.folderId)
   const [gap, setGap] = useState(12)
   const [padding, setPadding] = useState(12)
   const [error, warn] = useState(false)
   const [columns, setColumns] = useState(2)
   const [align, setAlign] = useState(0.5)
+  const settings=layoutSettings(page,layer.folderId!)
   const contents = groupContents(group)
   const children = new Map<string, Layer>()
   for (const { l } of items) {
     const child = pathOf(l)[pathOf(layer).length]
     if (child && !children.has(child.id)) children.set(child.id, l)
+  }
+  for(const child of page.containers??[]){
+    if(child.parent===layer.folderId&&!children.has(child.id))children.set(child.id,{kind:'box',id:'',folderId:child.id,folderName:child.name})
   }
   const scale = a.pixelWidth / a.scene.w
   const modes: [GroupLayout, string, LucideIcon][] = [
@@ -95,54 +131,11 @@ export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
     ['row', t('Row', 'Rangée'), Columns2],
     ['grid', t(columns + ' columns', columns + ' colonnes'), LayoutGrid],
   ]
-  return <div className="pe-inspect pe-group-inspector">
-    <div className="pe-heading">
-      <Group /><b title={layer.folderName}>{layer.folderName}</b><span />
-      <Lock a={a} layer={layer} />
-      <Action title={t('Close inspector', 'Fermer l’inspecteur')} Icon={X} run={hide} />
-    </div>
-    {layer.ancestors?.length && <div className="ss-group-path">
-      {layer.ancestors.map(parent => <button type="button" key={parent.id}
-        onClick={() => a.selectGroup(layer.id, parent.id)}>↑ {parent.name}</button>)}
-    </div>}
-    <div className="pe-section pe-group-tools">
-      <div className="pe-row">
-        <strong>{items.length} {t('layers', 'calques')}</strong>
-        <span />
-        <Action title={t('Edit group', 'Modifier le groupe')} Icon={Settings2}
-          run={() => a.layerTools.editFolder()} label={t('Edit', 'Modifier')} />
-        <Action title={t('Duplicate selected group', 'Dupliquer le groupe sélectionné')} Icon={CopyPlus} run={a.duplicate} />
-        <Action title={t('Delete group', 'Supprimer le groupe')} Icon={Trash2} disabled={locked} run={a.remove} />
-      </div>
-      {locked && <small>{t('Unlock the group to edit its members.', 'Déverrouillez le groupe pour le modifier.')}</small>}
-      <div className="pe-pair">
-        <Action title={t('Ungroup', 'Dissocier')} label={t('Ungroup', 'Dissocier')} Icon={Ungroup}
-          disabled={locked} run={() => a.layerTools.dissolve()} />
-        <div className="pe-row">
-          <Action title={t('Lower group', 'Reculer le groupe')} Icon={ArrowDown}
-            disabled={locked || a.scene.items[0] === items[0]} run={() => a.reorder(-1)} />
-          <Action title={t('Raise group', 'Avancer le groupe')} Icon={ArrowUp}
-            disabled={locked || a.scene.items.at(-1) === items.at(-1)} run={() => a.reorder(1)} />
-        </div>
-      </div>
-    </div>
-    <fieldset disabled={locked}>
-      <div className="pe-section">
-        <div className="pe-row"><strong>{t('Position & size', 'Position et taille')}</strong><span /><small>px</small></div>
-        <div className="pe-pair">
-          <Num text="X" value={group.x * scale} min={0} max={Math.max(0, a.pixelWidth - group.w * scale)}
-            change={x => a.placeGroup(x)} />
-          <Num text="Y" value={group.y * scale} min={0} max={Math.max(0, a.pixelHeight - group.h * scale)}
-            change={y => a.placeGroup(undefined, y)} />
-          <Num text={t('Width', 'Largeur')} caption={<MoveHorizontal />} value={group.w * scale}
-            min={1} max={a.pixelWidth} change={w => a.resize(w)} />
-          <Num text={t('Height', 'Hauteur')} caption={<MoveVertical />} value={group.h * scale}
-            min={1} max={a.pixelHeight} change={h => a.resize(undefined, h)} />
-        </div>
-        <small>{t('Resizing scales all layers together.', 'Les calques conservent leurs proportions.')}</small>
-      </div>
-      {contents.length > 0 && <div className="pe-section">
-        <strong>{t('Arrange contents', 'Répartir le contenu')}</strong>
+  const manual=<GroupSection tab="Layout" icon={LayoutGrid} locked={locked}
+    title={settings?t('Free arrangement','Disposition libre'):t('Arrange contents','Répartir le contenu')}
+    keywords={settings?'free arrangement disposition libre':'arrange contents spacing gap padding grid columns align stack distribute vertical horizontal position espace marge grille colonnes alignement pile répartir'}
+    collapsed={!!settings}>
+        {settings&&<ContainerLayout a={a} page={page}/>}
         <div className="pe-pair">
           <div><small>{t('Gap', 'Espacement')}</small>
             <Num text={t('Gap', 'Espacement')} caption="↔" min={0} max={a.pixelWidth} value={gap}
@@ -169,21 +162,97 @@ export function GroupInspector({ a, hide }: { a: Engine; hide: () => void }) {
           {modes.map(([mode, name, Icon]) => <Action key={mode} Icon={Icon} label={name} title={name}
             run={() => warn(!a.layoutGroup(mode, gap, padding, columns, align))} />)}
         </div>
+        {!children.size&&contents.length>=3&&<div className="pe-pair">
+          {(['x','y'] as const).map(axis=><Action key={axis}
+            title={axis==='x'?t('Distribute horizontally','Répartir horizontalement'):t('Distribute vertically','Répartir verticalement')}
+            label={axis==='x'?t('Horizontal','Horizontal'):t('Vertical','Vertical')}
+            Icon={axis==='x'?AlignHorizontalSpaceBetween:AlignVerticalSpaceBetween}
+            disabled={contents.some(it=>it.l.hidden)}
+            run={()=>{
+              try {change({layers:distributeLayers(page,a.scene,new Set(contents.map(it=>it.l.id)),axis)});warn(false)}
+              catch{warn(true)}
+            }}/>)}
+        </div>}
         {contents.length < items.length && <small>{t('The back panel stays in place.', 'Le fond reste en place.')}</small>}
         {error && <small role="alert">{t('Enlarge the group or reduce the gap and padding.', 'Agrandissez le groupe ou réduisez les marges et les espaces.')}</small>}
-      </div>}
-    </fieldset>
-    <div className="pe-section">
-      <strong>{t('Edit a layer', 'Modifier un calque')}</strong>
+      </GroupSection>
+  const parent=layer.ancestors?.at(-1)
+  const frame=parent?layerBounds(a.scene.items.filter(it=>inFolder(it.l,parent.id))):{x:0,y:0,w:a.scene.w,h:a.scene.h}
+  const aligners=[
+    ['x',0,AlignHorizontalJustifyStart,t('Align group left','Aligner à gauche')],
+    ['x',.5,AlignHorizontalJustifyCenter,t('Centre group horizontally','Centrer horizontalement')],
+    ['x',1,AlignHorizontalJustifyEnd,t('Align group right','Aligner à droite')],
+    ['y',0,AlignVerticalJustifyStart,t('Align group top','Aligner en haut')],
+    ['y',.5,AlignVerticalJustifyCenter,t('Centre group vertically','Centrer verticalement')],
+    ['y',1,AlignVerticalJustifyEnd,t('Align group bottom','Aligner en bas')],
+  ] as const
+  const video=rights.enabled('video')
+  return <GroupSections a={a} hide={hide} jump={jump} name={<ContainerName a={a} page={page}/>}
+    actions={<Lock a={a} layer={layer}/>} path={<ParentPath a={a} page={page}/>}
+    colours={<SelectionColours a={a}/>} initial={graphic||portrait?'Content':'Layout'} motion={video}
+    footer={<div className="pe-edit-foot ss-group-foot">
+      <small>{items.length} {t('layers','calques')}</small>
+      <Action title={t('Duplicate selected group','Dupliquer le groupe sélectionné')} Icon={CopyPlus} run={a.duplicate}/>
+      <Action title={t('Ungroup','Dissocier')} label={t('Ungroup','Dissocier')} Icon={Ungroup}
+        disabled={locked} run={()=>a.layerTools.dissolve()}/>
+      <Action title={t('Delete group','Supprimer le groupe')} Icon={Trash2} disabled={locked} run={a.remove}/>
+    </div>}>
+    {locked&&<small className="ss-group-locked">{t('Unlock the group to edit its members.', 'Déverrouillez le groupe pour le modifier.')}</small>}
+    {(graphic||portrait)&&<GroupSection tab="Content" locked={locked} title={t('Content','Contenu')} icon={Group} custom
+      keywords={portrait?'portrait face skin hair clothing detail couleur personnage visage peau cheveux vêtement':
+        'graphic chart measure percent values theme accent position data label graphique mesure valeur légende thème '+(graphic&&graphic.name)}>
+      {portrait&&<PortraitProperties group={group} fr={a.fr} page={page} format={format} change={change}/>}
+      {graphic&&<GraphicInspector group={group} fr={a.fr} page={page} format={format} change={change}/>}
+    </GroupSection>}
+    <GroupSection tab="Content" title={t('Edit a layer','Modifier un calque')} icon={Layers3} detail={items.length}
+      keywords={'content layers children groups contenu calques groupes '+items.map(it=>layerTitle(it.l,it.raw)).join(' ')}
+      collapsed={!!(graphic||portrait)}>
       <div className="pe-group-members">
-        {[...children].map(([key, l]) => <button type="button" key={'child-' + key}
-          onClick={() => a.selectGroup(l.id, key)}>
-          <Group /><span>{pathOf(l).find(f => f.id === key)?.name}</span>
+        {[...children].map(([key,l])=><button type="button" key={'child-'+key} onClick={()=>a.selectGroup(l.id,key)}>
+          <Group/><span>{pathOf(l).find(f=>f.id===key)?.name}</span>
         </button>)}
-        {items.slice().reverse().map(({ l, raw }) => <button type="button" key={l.id} onClick={() => a.selectMember(l.id)}>
-          <span>{layerTitle(l, raw) || l.kind}</span>{l.locked && <LockKeyhole />}
-        </button>)}
+        {items.filter(it=>it.l.folderId===layer.folderId).reverse().map(({l,raw})=>
+          <button type="button" key={l.id} onClick={()=>a.selectMember(l.id)}>
+            <span>{layerTitle(l,raw)||l.kind}</span>{l.locked&&<LockKeyhole/>}
+          </button>)}
       </div>
-    </div>
-  </div>
+    </GroupSection>
+    {settings?<LayoutProperties key={layer.folderId} settings={settings} fr={a.fr} page={page} format={format}
+      width={a.pixelWidth} commit={layers=>{
+        if(locked)return
+        if(!layers.some(l=>l.id===a.selection))a.selectGroup(settings.members[0].id,layer.folderId!)
+        change({layers})
+      }}/>:<GroupSection tab="Layout" title={t('Auto layout','Disposition automatique')} icon={LayoutPanelTop}
+        keywords="auto layout free row column disposition automatique libre rangée colonne" locked={locked}>
+        <ContainerLayout a={a} page={page} label={false}/>
+      </GroupSection>}
+    <GroupSection tab="Layout" section="Position" icon={Move} title={t('Position & size','Position et taille')} locked={locked}
+      keywords="position dimensions width height x y alignment centre scale taille largeur hauteur alignement" detail="px">
+      <div className="ss-matrix" role="group" aria-label={parent?t('Align inside parent','Aligner dans le parent'):t('Align to page','Aligner sur la page')}>
+        {aligners.map(([axis,r,Icon,label])=>
+          <Action key={axis+r} Icon={Icon} title={label} run={()=>{
+            const size=axis==='x'?'w':'h'
+            const next=(frame[axis]+(frame[size]-group[size])*r)*scale
+            if(axis==='x')a.placeGroup(next)
+            else a.placeGroup(undefined,next)
+          }}/>)}
+      </div>
+      <div className="pe-pair">
+        <Num text="X" value={group.x*scale} min={0} max={Math.max(0,a.pixelWidth-group.w*scale)} change={x=>a.placeGroup(x)}/>
+        <Num text="Y" value={group.y*scale} min={0} max={Math.max(0,a.pixelHeight-group.h*scale)} change={y=>a.placeGroup(undefined,y)}/>
+        <Num text={t('Width','Largeur')} caption={<MoveHorizontal/>} value={group.w*scale}
+          min={1} max={a.pixelWidth} change={w=>a.resize(w)}/>
+        <Num text={t('Height','Hauteur')} caption={<MoveVertical/>} value={group.h*scale}
+          min={1} max={a.pixelHeight} change={h=>a.resize(undefined,h)}/>
+      </div>
+      <small>{t('Resizing scales all layers together.', 'Les calques conservent leurs proportions.')}</small>
+    </GroupSection>
+    <GroupSection tab="Layout" section="Stack order" icon={Layers3} title={t('Stack order','Ordre des calques')} locked={locked}
+      keywords="layer stacking order send backward back bring forward front ordre calques avancer reculer plan">
+      <StackOrder a={a}/>
+    </GroupSection>
+    {manual}
+    <GroupAppearance a={a} page={page} change={change} allowPanel={!portrait&&!graphic&&!settings}/>
+    {video&&<GroupMotion project={project} a={a} page={page} change={change}/>}
+  </GroupSections>
 }

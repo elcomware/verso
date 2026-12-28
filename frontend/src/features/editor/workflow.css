@@ -17,7 +17,9 @@
   font:550 12.5px/1 Inter,sans-serif;color:var(--em);background:transparent;cursor:pointer;min-height:0;height:100%;padding:0 16px;margin:0;white-space:nowrap;box-shadow:none}
 .sv-stage.sv-stage .sv-modes button[data-stage] svg {width:15px;height:15px;stroke-width:1.85}
 .sv-stage.sv-stage .sv-modes button[data-stage]:hover {background:var(--ef);color:var(--ei)}
-.sv-stage.sv-stage .sv-modes button[data-stage][aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent);font-weight:700;box-shadow:inset 0 -2px var(--sv-accent)}
+.sv-stage.sv-stage .sv-modes button[data-stage][aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent);font-weight:700;box-shadow:none}
+.sv-stage.sv-stage .sv-modes button[data-stage][aria-pressed=true] svg {stroke-width:2.15}
+.sv-stage.sv-stage .sv-modes button[data-stage]:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}
 .sv-ribbon.sv-ribbon {padding:0 5px;gap:3px;height:68px;width:100%;justify-content:flex-start;flex-flow:row nowrap;box-shadow:none;position:relative;inset:auto;overflow:hidden}
 .sv-ribbon[data-folded=true] {height:25px;justify-content:flex-end}
 .sv-ribbon .sv-band {display:flex;align-items:stretch;overflow:auto hidden;flex:1;height:100%;min-width:0;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -65,81 +67,6 @@
  .sv-ribbon.sv-ribbon:not([data-folded=true]) {height:36px}
  .sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn[title]) {height:31px;flex-direction:row}
  .sv-stage{height:30px}
-}
-
-/* The compact row stays in flow on phones and short landscape windows.
-   Reopening a wide window restores the user's floating position. */
-.sv-stage.sv-stage .sv-grab,.sv-stage.sv-stage .sv-turn {display:none}
-@media (min-width:811px) and (min-height:520px) {
- .sv-workspace {--sv-dock-width:72px}
- .studio-articles.sv-workspace .ar-window {position:relative}
- .sv-workspace.pe-root:not(.pm-full):has(>.sv-stage[data-dock=left]),
- .sv-workspace .ar-window:has(>.wr-chrome>.sv-stage[data-dock=left]) {
-   padding-left:var(--sv-dock-width);box-sizing:border-box
- }
- .sv-workspace.pe-root:not(.pm-full):has(>.sv-stage[data-dock=left])>.pe-head,
- .sv-workspace .ar-window:has(>.wr-chrome>.sv-stage[data-dock=left])>.ar-top {
-   margin-left:calc(-1 * var(--sv-dock-width));width:calc(100% + var(--sv-dock-width))
- }
- .sv-workspace .sv-stage {
-   --wails-draggable:no-drag;
-   position:absolute;z-index:6;left:0;top:var(--dock-top,42px);bottom:0;height:auto;
-   width:var(--sv-dock-width);display:flex;flex-direction:column;align-items:stretch;
-   justify-content:flex-start;gap:4px;padding:4px;border:0;border-right:1px solid var(--el);
-   overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;user-select:none;
- }
- .sv-stage.sv-stage button.sv-grab {
-   display:flex;flex:none;align-items:center;justify-content:space-between;gap:2px;
-   background:transparent;border:none;border-radius:4px;box-shadow:none;
-   min-height:26px;width:100%;padding:0 8px;color:var(--em);cursor:grab;touch-action:none
- }
- .sv-stage.sv-stage .sv-grab:hover {background:var(--ef);color:var(--ei)}
- .sv-stage.sv-stage button.sv-grab svg {width:15px;height:15px;stroke-width:1.6}
- .sv-stage.sv-stage button.sv-grab svg:first-child {width:18px;height:18px}
- .sv-workspace .sv-stage :is(.sv-modes,.sv-aids) {flex:none;display:flex;flex-direction:column;gap:3px;align-items:stretch}
- .sv-workspace .sv-stage .sv-aids {border-top:1px solid var(--el);margin-top:5px;padding-top:8px}
- .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage],
- .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn {
-   flex:none;flex-direction:column;gap:6px;font:550 11px/1.14 Inter,sans-serif;letter-spacing:-.01em;
-   height:56px;width:100%;padding:3px 0;box-sizing:border-box;box-shadow:none;border-radius:5px;
-   justify-content:center;align-items:center
- }
- .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage] svg {width:20px;height:20px;stroke-width:1.7}
- .sv-workspace .sv-stage.sv-stage .sv-modes button[data-stage][aria-pressed=true] {
-   color:var(--sv-accent);background:var(--sv-soft);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sv-accent) 18%,transparent)
- }
- .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn {height:46px;font-size:10.5px;gap:4px}
- .sv-workspace.pe-root .sv-stage .sv-aids button.pe-btn svg {width:16px;height:16px;stroke-width:1.7}
- .sv-workspace .sv-stage:is([data-dock=float],[data-moving=true]) {
-   z-index:45;top:0;bottom:auto;max-height:calc(100dvh - var(--dock-top,42px) - 10px);
-   transform:translate(var(--dock-x,6px),var(--dock-y,52px));border:1px solid var(--el);
-   border-radius:8px;box-shadow:0 2px 5px #10222119,0 8px 26px #10222124
- }
-
- .sv-stage.sv-stage[data-dock=float] button.sv-turn {
-   display:flex;flex:none;justify-content:center;align-items:center;height:28px;
-   background:transparent;border:0;border-top:1px solid var(--el);color:var(--em);
-   border-radius:3px;min-width:0;padding:0;cursor:pointer;box-shadow:none
- }
- .sv-stage.sv-stage[data-dock=float] button.sv-turn:hover {color:var(--ei);background:var(--ef)}
- .sv-workspace .sv-stage[data-dock=float][data-axis=row] {width:max-content;max-width:calc(100vw - 12px);flex-direction:row}
- .sv-workspace .sv-stage[data-dock=float][data-axis=row] :is(.sv-modes,.sv-aids) {flex-direction:row}
- .sv-workspace .sv-stage[data-dock=float][data-axis=row] .sv-aids {
-   border:0;border-left:1px solid var(--el);margin:0;padding:0 0 0 4px
- }
- .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] button.sv-grab {
-   flex-direction:column;width:26px;justify-content:space-around;padding:0
- }
- .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] button.sv-turn {
-   height:auto;width:28px;border:0;border-left:1px solid var(--el)
- }
- .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] .sv-modes button[data-stage],
- .sv-workspace.pe-root .sv-stage[data-dock=float][data-axis=row] .sv-aids button.pe-btn {
-   width:auto;min-width:62px;padding:3px 6px;height:50px;gap:4px
- }
- .sv-workspace .sv-stage[data-moving=true] {will-change:transform}
- .sv-workspace .sv-stage[data-moving=true] button.sv-grab {cursor:grabbing;background:var(--ef)}
- .sv-workspace .sv-stage[data-snap=true] {outline:2px solid var(--sv-accent);outline-offset:1px}
 }
 
 /* In a split landscape video window give the two toolbars a shared baseline.

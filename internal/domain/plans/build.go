@@ -19,8 +19,7 @@ var switches = strings.Fields("tool.graphics tool.templates assets.online collec
 
 func knownKey(k string) bool {
 	if name, ok := strings.CutPrefix(k, "pack."); ok {
-		_, known := industry[name]
-		return known
+		return KnownPack(name)
 	}
 	return slices.Contains(scopes, k) || slices.Contains(switches, k)
 }
@@ -77,7 +76,7 @@ func (b Build) Restricts(keys ...string) bool {
 	return false
 }
 
-// ExpandLegacyPacks only migrates historical rows that predate both packs.
+// ExpandLegacyPacks migrates older account rows without granting new packs.
 // Draft validation still requires independent switches on every new plan.
 func (r Rules) ExpandLegacyPacks() {
 	_, a := r["pack.Sunday fellowship"]
@@ -85,6 +84,16 @@ func (r Rules) ExpandLegacyPacks() {
 	if r != nil && !a && !b {
 		r["pack.Sunday fellowship"] = r["pack.Summit series"]
 		r["pack.Business briefing"] = r["pack.Product pulse"]
+	}
+	// The component packs launched together and have no parent purchase.
+	// Existing accounts keep their own policy until the owner opts in.
+	_, violet := r["pack."+violetGrid]
+	_, coral := r["pack."+coralNoir]
+	_, process := r["pack."+processStudio]
+	if r != nil && !violet && !coral && !process {
+		r["pack."+violetGrid] = 0
+		r["pack."+coralNoir] = 0
+		r["pack."+processStudio] = 0
 	}
 }
 

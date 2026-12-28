@@ -1,0 +1,182 @@
+/* Lock and visibility stay aligned at the right of every row, even when
+   a group is nested. Reserve the left edge of summaries for disclosure. */
+.pe-root .pe-work .ss-layer-outline {
+  --row-height: var(--sv-outline-row, 30px);
+  --row-action: 26px;
+  --row-toggle: 20px;
+  --row-indent: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  min-width: 0;
+}
+.pe-root .pe-work .ss-layer-outline > * {flex: none}
+.pe-root .pe-work .ss-layer-outline .pe-group {position:relative;min-width:0}
+/* Branch lines follow the disclosure arrow. Deeper levels spend less
+   space on indentation so the actions remain aligned at the far right. */
+.pe-root .pe-work .ss-layer-outline .pe-group[open]::before {
+  content: ''; pointer-events: none;
+  position:absolute;inset-inline-start:calc(var(--row-toggle) / 2);
+  top:var(--row-height);bottom:5px;border-inline-start:1px solid var(--el)
+}
+.pe-root .pe-work .ss-layer-outline .pe-folder-heading .pe-folder-heading {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  margin-inline-start: var(--row-indent);
+}
+.pe-root .pe-work .ss-layer-outline .pe-group .pe-group .pe-group {
+  --row-indent: 7px;
+}
+.pe-root .pe-work .ss-layer-outline :is(.pe-group > summary, .pe-layer) {
+  min-width: 0;
+  min-height: var(--row-height);
+  height: var(--row-height);
+  gap: 0;
+  font: 500 12px/1.35 Inter, sans-serif;
+  border-radius: 5px;
+}
+.pe-root .pe-work .ss-layer-outline .pe-group > summary {
+  font-weight: 650;
+  padding: 0;
+}
+.pe-root .pe-work .ss-layer-outline .pe-group > summary > svg:first-child {
+  width: var(--row-toggle);
+}
+.pe-root .pe-work .ss-layer-outline .pe-folder-heading > summary {
+  display: grid;
+  grid-template-columns: var(--row-toggle) minmax(0,1fr) repeat(4, var(--row-action));
+}
+.pe-root .pe-work .ss-layer-outline .pe-layer {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) repeat(2, var(--row-action));
+  padding: 0;
+  padding-inline-start: var(--row-toggle);
+}
+.pe-root .pe-work .ss-layer-outline .pe-group .pe-layer {
+  margin-inline-start: var(--row-indent);
+}
+.pe-root.sv-workspace .pe-work .ss-layer-outline button[data-outline-path] {
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 3px 0 0;
+  font: inherit;
+  min-width: 0;
+}
+.pe-root .pe-work .ss-layer-outline [data-outline-path] span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pe-root .pe-work .ss-layer-outline .pe-layer img {
+  width: 16px;
+  height: 18px;
+}
+.pe-root .pe-work .ss-layer-outline svg {
+  width: 15px;
+  height: 15px;
+}
+.pe-root.sv-workspace .pe-work .pe-tree .ss-layer-outline :is(summary,.pe-layer) > button.pe-btn {
+  min-width: 0;
+  width: var(--row-action);
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  color: var(--em);
+}
+.pe-root .pe-work .ss-layer-outline :is(summary,.pe-layer) > button.pe-btn:enabled {
+  opacity: 1;
+}
+.pe-root .pe-work .ss-layer-outline :is(summary,.pe-layer) > button.pe-btn:hover:enabled {
+  background: color-mix(in srgb, var(--ei) 8%, transparent);
+  color: var(--ei);
+}
+.pe-root .pe-work .ss-layer-outline button.pe-btn:hover:enabled:has(.lucide-trash-2) {
+  color: color-mix(in srgb, #f34d4d 74%, var(--ei));
+  background: #c3353516;
+}
+.pe-root.sv-workspace .pe-work .ss-layer-outline button.pe-group-pick[aria-pressed=true] {
+  background:transparent;
+}
+.pe-root .pe-work .ss-layer-outline .pe-folder-heading > summary:has([aria-pressed=true]) {
+  background: var(--sv-soft);
+  color: var(--sv-accent);
+}
+.pe-root .pe-work .ss-layer-outline .pe-group-pick > svg {color: var(--sv-accent); flex: none}
+.pe-root .pe-work .ss-layer-outline .ss-layer-drop {
+  margin: 2px 0 4px var(--row-toggle);
+  padding: 6px 4px;
+  min-height: 28px;
+  border-radius: 5px;
+  text-align: center;
+  font: 500 11px/1.3 Inter,sans-serif;
+  color: var(--em);
+  border: 1px dashed color-mix(in srgb,var(--em) 55%,transparent)
+}
+.pe-root .pe-work .ss-layer-outline [data-move-target=inside] {
+  background: var(--sv-soft);
+  color: var(--sv-accent);
+  outline: 2px solid var(--sv-accent);
+  outline-offset: -2px;
+}
+.pe-root .pe-work .pe-tree:has(.ss-move-layer) {scroll-padding-bottom: 42px}
+.pe-root .pe-work .ss-layer-outline .ss-move-layer {
+  --step-size: 29px;
+  grid-template-columns: repeat(4,var(--step-size)) minmax(0,1fr);
+  align-items: center;
+  gap: 2px;
+  position: sticky;
+  z-index: 1;
+  bottom: -4px;
+  margin-top: auto;
+  padding: 4px 0;
+  background: var(--ep);
+}
+.pe-root .pe-work .ss-layer-outline .ss-move-layer button {
+  padding: 0;
+  height: var(--step-size);
+  width: var(--step-size);
+  color: var(--sv-accent);
+}
+.pe-root .pe-work .ss-layer-outline .ss-move-layer button:disabled { color: var(--em) }
+.pe-root .pe-work .ss-layer-outline .ss-move-layer select {
+  padding: 2px 1px 2px 5px;
+  height: var(--step-size);
+  text-overflow: ellipsis;
+  font: 550 11.5px/1.2 Inter,sans-serif;
+  background-color: var(--sv-field);
+}
+.pe-root .pe-work .ss-layer-outline :is(summary,button):focus-visible {
+  outline: 2px solid var(--sv-accent);
+  outline-offset: -2px;
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  .pe-root .pe-work .ss-layer-outline {
+    --row-height: 44px;
+    --row-action: 36px;
+    --row-toggle: 24px;
+  }
+  .pe-root .pe-work .ss-layer-outline .ss-move-layer {--step-size: 36px}
+  @container (max-width: 288px) {
+    .pe-root .pe-work .ss-layer-outline :is(.pe-group,.pe-layer) {
+      --row-action: 32px;
+    }
+    .pe-root .pe-work .ss-layer-outline .ss-move-layer {--step-size: 32px}
+    .pe-root .pe-work .ss-layer-outline .pe-group {--row-indent: 10px}
+  }
+}
+/* The inner width of a docked tree can drop below 210px. Keep all actions
+   available, compress the nesting guides and preserve the folder name. */
+@container (max-width: 241px) {
+  .pe-root .pe-work .ss-layer-outline .pe-group {
+    --row-indent: 7px;
+  }
+  .pe-root .pe-work .ss-layer-outline .ss-move-layer {--step-size: 24px}
+  .pe-root .pe-work .ss-layer-outline .pe-group-pick > svg {width: 13px}
+  .pe-root.sv-workspace .pe-work .ss-layer-outline .pe-group-pick[data-outline-path] {gap:3px}
+  .pe-root .pe-work .ss-layer-outline :is(.pe-group,.pe-layer) {
+    --row-action: 24px;
+    --row-toggle: 17px;
+  }
+}

@@ -52,9 +52,14 @@ export function sizeFromGrip(
   const kind = it.l.kind
   const angle = it.l.angle ?? 0
   const reflow = shift && kind === 'text' && sy === 0
-  const proportional = !reflow && (kind === 'text' || kind === 'brand' || shift)
-  const minW = w * 0.01,
-    minH = h * 0.001
+  const proportional = !reflow && (kind === 'text' || kind === 'brand' || it.l.lockRatio || shift)
+  // Content reflow or a new aspect preset may already be outside a bound.
+  // Do not snap the other axis when the next resize starts.
+  const r=it.l.limits
+  const minW = r?.minW ? Math.min(it.w,r.minW*w) : w*.01
+  const minH = r?.minH ? Math.min(it.h,r.minH*h) : h*.001
+  const maxW = r?.maxW ? Math.max(it.w,r.maxW*w) : w
+  const maxH = r?.maxH ? Math.max(it.h,r.maxH*h) : h
   if (proportional) {
     // Project diagonal motion onto the original aspect vector. On an edge,
     // only the perpendicular component controls the size.
@@ -66,13 +71,13 @@ export function sizeFromGrip(
     const factor = clamp(
       1 + growth,
       Math.max(fontMin, minW / it.w, minH / it.h),
-      Math.min(fontMax, w / it.w, h / it.h),
+      Math.min(fontMax, maxW / it.w, maxH / it.h),
     )
     dw = it.w * (factor - 1)
     dh = it.h * (factor - 1)
   } else {
-    dw = clamp(it.w + dw, minW, w) - it.w
-    dh = clamp(it.h + dh, minH, h) - it.h
+    dw = clamp(it.w + dw, minW, maxW) - it.w
+    dh = clamp(it.h + dh, minH, maxH) - it.h
     if (angle === 0) {
       dw = Math.min(dw, sx < 0 ? it.x : Math.max(0, w - it.x - it.w))
       dh = Math.min(dh, sy < 0 ? it.y : Math.max(0, h - it.y - it.h))
@@ -142,7 +147,9 @@ export function trimSide(
   const length = horizontal ? frame.width : frame.height
   const delta = (trim[side] - Math.max(0, fraction)) * length
   const change = Math.max(delta, length * 0.02 - (horizontal ? it.w : it.h))
-  const resized = sizeFromGrip(it, grip, horizontal ? change : 0, horizontal ? 0 : change, w, h)
+  // Trim is an edge operation on the source, not a proportional resize.
+  const cropItem=it.l.lockRatio?{...it,l:{...it.l,lockRatio:false}}:it
+  const resized = sizeFromGrip(cropItem, grip, horizontal ? change : 0, horizontal ? 0 : change, w, h)
   const growth = horizontal ? resized.w! * w - it.w : resized.h! * h - it.h
   const limit = 0.98 - trim[opposite[side]]
   const edge = clamp(trim[side] - growth / length, 0, limit)

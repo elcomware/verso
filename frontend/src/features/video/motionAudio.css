@@ -90,3 +90,16 @@
   height: 20px;
   accent-color: var(--pm-mint);
 }
+.pm-library-audio,.pm-recording,.pm-cut-note,.pm-timing-review{
+  display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:7px;overflow-wrap:anywhere
+}
+.pm-recording,.pm-cut-note{padding:10px;background:color-mix(in srgb,var(--sv-accent,#146755) 8%,var(--ep));border-radius:7px}
+.pm-library-audio audio{display:block;width:100%;height:35px}
+.pm-root .pm-library-audio button,.pm-root .pm-timing-review button,.pm-root .pm-cut-note button{white-space:normal;min-height:32px;height:auto;padding:6px 9px}
+.pm-root .pm-audio small{overflow-wrap:anywhere}
+.pm-root .pm-audio:has(small+small){height:auto;min-height:46px}
+.pm-root .pe-popup:has(.pm-draw-gallery){width:min(94vw,570px);max-width:94vw}
+.pm-draw-gallery{min-width:0;max-height:74vh;overflow:auto;padding:2px}
+.pm-root .pe-popup .pm-draw-gallery .ve-elements button{height:auto}
+@container(max-height:176px){.pe-root.pm-root .pm-start-scene button{padding:5px 6px}}
+@container(max-height:140px){.pm-root .pm-start-scene{overflow:auto;align-content:start}}

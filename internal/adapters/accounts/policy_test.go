@@ -199,3 +199,37 @@ func TestLegacyPolicyAcquiresStudioPlates(t *testing.T) {
 		t.Fatal("legacy migration failed")
 	}
 }
+
+func TestOlderPolicyRequiresOptInForComponentPacks(t *testing.T) {
+	f := setup(t)
+	p := plans.Default()
+	keys := []string{"pack.Violet Grid", "pack.Coral Noir", "pack.Process Studio"}
+	for _, r := range p.Matrix {
+		for _, key := range keys {
+			delete(r, key)
+		}
+	}
+	if p.Validate() == nil {
+		t.Fatal("new drafts require explicit pack decisions")
+	}
+	raw, _ := json.Marshal(p)
+	if _, err := f.s.db.Exec("INSERT INTO plan_revisions VALUES(2,'fixture','',0,'[]',?)", raw); err != nil {
+		t.Fatal(err)
+	}
+	migrated, v, err := f.s.snapshot(t.Context(), 0)
+	if err != nil || v != 2 {
+		t.Fatal("failed to load old policy", err)
+	}
+	for tier, r := range migrated.Matrix {
+		for _, key := range keys {
+			if value, ok := r[key]; !ok || value != 0 {
+				t.Fatal("legacy policy inferred a new entitlement", tier, key)
+			}
+		}
+	}
+	migrated.Matrix[plans.Mini][keys[0]] = 1
+	migrated.Matrix[plans.Mini].ExpandLegacyPacks()
+	if migrated.Matrix[plans.Mini][keys[0]] != 1 || migrated.Matrix[plans.Ultimate][keys[0]] != 0 || migrated.Validate() != nil {
+		t.Fatal("the owner must retain independent, non-monotonic switches")
+	}
+}

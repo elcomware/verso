@@ -1,3 +1,9 @@
+import {objectFrame, type FrameLayer} from '../animation/engine'
+import {handTransitMs} from '../animation/handMotion'
+import {drawPresenter, preparePresenter, choosePresenter, type Presenter} from '../animation/presenter'
+import {startFrame,finishFrame,isolateLayer} from './layerAppearance'
+import {animateEntrance} from '../animation/entrance'
+import { drawShape } from './shape'
 import { renderFace } from '../typography/localFonts'
 import { animateLine, titleProgress, type TitleMotion } from '../animation/brandMotion'
 import { pageForSize } from '../projects/copyVariants'
@@ -35,7 +41,7 @@ export type Scene = {
   motion: number
 }
 let ruler: Ctx
-function setFont(c: Ctx, item: Item, part: Emphasis, size: number) {
+export function setFont(c: Ctx, item: Item, part: Emphasis, size: number) {
   c.font =
     (part.italic ? 'italic ' : '') +
     ((part.bold ?? item.bold) ? '700 ' : '400 ') +
@@ -208,11 +214,16 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       rows: [],
     }
     if (l.kind === 'text') {
+      const gap=l.padding
+      const usable=1-(gap?.left??0)-(gap?.right??0)
+      item.w=bw*usable
       typeset(item, lang, banner && !!f)
       if (hug) {
-        item.w = Math.min(bw, Math.max(w * 0.01, ...item.rows.map((row) => Math.ceil(row.width + 0.5))))
+        item.w = Math.min(bw, Math.max(w * 0.01, ...item.rows.map((row) => Math.ceil(row.width + 0.5)/usable)))
         item.x = Math.max(0, Math.min(w - item.w, x - item.w * anchor))
       }
+      else item.w=bw
+      if(gap)item.h+=item.w*(gap.top+gap.bottom)
     }
     return item
   })
@@ -220,10 +231,12 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
   let cursor = (h * p.y) / 100
   for (const field of fields.slice(0, 3)) {
     const item = items.find((it) => it.l.field === field)
-    if (!item || item.l.hidden || !item.raw) continue
-    if (field === 'body') cursor += 32 * k
-    if (item.l.y === undefined) item.y = cursor
-    cursor += item.h + (field === 'label' ? 26 * k : 0)
+    if (!item || item.l.hidden) continue
+    // Select empty fields where the first line will appear. They reserve
+    // no space until they contain text, so the other slots stay in place.
+    const start = cursor + (field === 'body' ? 32 * k : 0)
+    if (item.l.y === undefined) item.y = start
+    if (item.raw) cursor = start + item.h + (field === 'label' ? 26 * k : 0)
   }
   const visible = items.filter(({ l }) => !l.hidden && !(l.kind === 'brand' && p.logo === 'none'))
   const hasFooter = visible.some((it) => it.l.field === 'footer' && it.l.y === undefined && it.raw)
@@ -233,7 +246,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       it.raw &&
       (it.y + it.h > h + 1 ||
         it.x + it.w > w + 1 ||
-        it.rows.some((row) => row.width > it.w + 1) ||
+        it.rows.some((row) => row.width > it.w*(1-(it.l.padding?.left??0)-(it.l.padding?.right??0)) + 1) ||
         (it.l.field &&
           it.l.field !== 'footer' &&
           it.l.y === undefined &&
@@ -244,10 +257,11 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
 }
 
 // Load the bounded path catalogue only if a visible element needs it.
+let drawContours: typeof import('../animation/strokePaths').traceInk | undefined
 let drawVector: typeof import('../layers/elements/draw').drawElement | undefined
 
 export async function drawScene(
-  c: Ctx,
+  target: Ctx,
   scene: Scene,
   p: Page,
   logo: HTMLImageElement | null,
@@ -255,14 +269,44 @@ export async function drawScene(
   omit: string,
   title?: TitleMotion,
 ) {
+  const animated=scene.items.some(it=>(it.l as FrameLayer)[objectFrame])
+  const effects=animated?await import('../animation/reveal'):undefined
+  let presenter:Presenter|undefined
   for (const item of scene.items) {
     const { l, x, y, w, h } = item
-    if (l.hidden || l.id === omit) continue
-    c.save()
-    c.globalAlpha = l.opacity ?? 1
-    c.translate(x + w / 2, y + h / 2)
-    c.rotate(((l.angle ?? 0) * Math.PI) / 180)
-    c.translate(-w / 2, -h / 2)
+    const f=(l as FrameLayer)[objectFrame]
+    const lead=f&&l.motion?.presenterEnabled&&f.time<f.start&&f.start-f.time<handTransitMs&&
+      (!l.window||l.window.start*p.duration*1000<=f.start)
+    const release=f&&l.motion?.presenterEnabled&&l.motion.exitEffect==='hand_erase'&&
+      f.time>=f.stop&&f.time<f.stop+handTransitMs&&
+      (!l.window||(l.window.start*p.duration*1000<=f.stop&&f.time<l.window.end*p.duration*1000))
+    if ((l.hidden&&!lead&&!release) || l.id === omit) continue
+    target.save()
+    target.globalAlpha = lead?0:(l.opacity ?? 1)
+    if (!f && title?.timing.effect === 'Line reveal' && l.window && l.kind !== 'element' && l.field !== 'title') {
+      const t=title.time, span=title.duration
+      const fadeIn=Math.min(1,Math.max(0,(t-l.window.start*span)/.24))
+      const fadeOut=l.window.end<1 ? Math.max(0,Math.min(1,(l.window.end*span-t)/.24)) : 1
+      target.globalAlpha *= fadeIn*fadeOut
+    }
+    const pivotX=w*(f?l.motion?.anchorX??.5:.5),pivotY=h*(f?l.motion?.anchorY??.5:.5)
+    target.translate(x + pivotX, y + pivotY)
+    if(!f&&l.entrance) animateEntrance(target,l,w,h)
+    target.rotate(((l.angle ?? 0) * Math.PI) / 180)
+    target.translate(-pivotX, -pivotY)
+    if(f)effects!.transformObject(target,item,f,scene.w,scene.h)
+    // The eraser can leave after the object has gone. Use the final
+    // transformed corner without drawing or loading the hidden artwork.
+    if(release){
+      const candidate=effects!.presenterAt(target,target,item)
+      if(candidate)presenter=choosePresenter(candidate,presenter)
+      target.restore()
+      continue
+    }
+    const isolate=!!f&&effects!.needsSurface(f,l.motion!)
+    const layer=isolateLayer(target,l,w,h,isolate)
+    const c=layer?.c??target
+    startFrame(c,l,w,h)
     c.fillStyle = item.ink
     if (l.kind === 'brand') {
       if (logo && p.brand?.logo) {
@@ -273,15 +317,24 @@ export async function drawScene(
         if (p.logo === 'mark') c.drawImage(logo, 33, 143, 445, 226, 0, 0, w, h)
       }
     } else if (l.kind === 'element' && l.elementId) {
-      drawVector ??= (await import('../layers/elements/draw')).drawElement
-      drawVector(c, l.elementId, w, h, item.ink, l.elementPaper)
+      const phase = !f && title?.timing.effect === 'Line reveal' && l.window ? titleProgress(title,l.window) : 1
+      if (phase < 1) {
+        // A timed vector with no object animation uses the page's reveal.
+        drawContours ??= (await import('../animation/strokePaths')).traceInk
+        if (l.elementPaper) {
+          c.fillStyle = l.elementPaper
+          c.fillRect(0,0,w,h)
+        }
+        drawContours(c,item,{},phase)
+      } else {
+        drawVector ??= (await import('../layers/elements/draw')).drawElement
+        drawVector(c, l.elementId, w, h, item.ink, l.elementPaper, l.elementPalette)
+      }
     } else if (l.kind === 'image' && l.photo) {
       const img = await load(l.photo)
       drawPhoto(c, item, img, scene.motion)
-    } else if (l.kind === 'ellipse') {
-      c.beginPath()
-      c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
-      c.fill()
+    } else if (l.kind === 'box' || l.kind === 'ellipse' || l.kind === 'line') {
+      drawShape(c, l, w, h, item.ink)
     } else if (l.kind === 'text') {
       if (l.textBackground) {
         c.fillStyle = l.textBackground
@@ -293,11 +346,13 @@ export async function drawScene(
       }
       c.textAlign = 'left'
       c.textBaseline = 'top'
-      const animate = l.field === 'title' && title ? title : undefined
+      const animate = !f && l.field === 'title' && title ? title : undefined
       const phase = animate ? titleProgress(animate, l.window) : 1
       item.rows.forEach((row, i) => {
-        const top = row.top
-        let left = item.align === 'left' ? 0 : (w - row.width) / (item.align === 'center' ? 2 : 1)
+        const pad=l.padding
+        const top = row.top+w*(pad?.top??0)
+        const available=w*(1-(pad?.left??0)-(pad?.right??0))
+        let left = w*(pad?.left??0)+(item.align==='left'?0:(available-row.width)/(item.align==='center'?2:1))
         if (animate) {
           c.save()
           animateLine(c, animate.timing.effect, phase, i, item.rows.length, left, row.width, row.size)
@@ -318,26 +373,19 @@ export async function drawScene(
         }
         if (animate) c.restore()
       })
-    } else if (l.kind === 'box' && l.photoShade) {
-      // Leave the subject visible between the masthead and lower caption.
-      // Opacity, colour and placement remain normal editable layer controls.
-      const gradient = c.createLinearGradient(0, 0, 0, h)
-      gradient.addColorStop(0, item.ink)
-      gradient.addColorStop(0.115, item.ink + 'ed')
-      gradient.addColorStop(0.285, item.ink + '29')
-      gradient.addColorStop(0.435, item.ink + 'ad')
-      gradient.addColorStop(0.59, item.ink + 'da')
-      gradient.addColorStop(1, item.ink)
-      c.fillStyle = gradient
-      c.fillRect(0, 0, w, h)
-    } else if (l.id === 'wash' && l.kind === 'box') {
-      const gradient = c.createLinearGradient(0, h, 0, h * 0.46)
-      gradient.addColorStop(0, item.ink)
-      gradient.addColorStop(1, item.ink + '00')
-      c.fillStyle = gradient
-      c.fillRect(0, 0, w, h)
     } else c.fillRect(0, 0, w, h)
-    c.restore()
+    finishFrame(c,l,w,h)
+    if(f&&(isolate||f.kind==='hand_slide_in'||f.kind==='hand_place')){
+      const candidate=effects!.presenterAt(target,c,item)
+      if(candidate)presenter=choosePresenter(candidate,presenter)
+    }
+    layer?.finish()
+    target.restore()
+  }
+  if(presenter){
+    const ready=preparePresenter(presenter)
+    if(ready)await ready
+    drawPresenter(target,presenter,scene.w)
   }
 }
 

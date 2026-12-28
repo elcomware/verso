@@ -24,6 +24,13 @@ async function edges(){
   })
   assert.ok(offsets.every(n=>Math.abs(n)<2),JSON.stringify(offsets))
 }
+const menu=page.locator('.ss-view-menu')
+async function zoom(value) {
+  const select=page.locator('select[aria-label="Canvas zoom"]:visible')
+  if(!await select.isVisible()) await click('Canvas view')
+  await select.selectOption(value)
+  if(await menu.isVisible()) await page.keyboard.press('Escape')
+}
 try {
   await page.goto(base+'/#create')
   await click('Blank post')
@@ -50,10 +57,13 @@ try {
   await shot('outline')
   await click('Open in editor')
   await page.locator('.pe-board canvas').first().waitFor()
-  await page.getByTitle('Rulers',{exact:true}).click()
+  await click('Canvas view')
+  await menu.getByTitle('Rulers',{exact:true}).click()
+  await page.keyboard.press('Escape')
+  await menu.waitFor({state:'hidden'})
   await edges()
   await shot('fit')
-  await field('Canvas zoom').selectOption('100')
+  await zoom('100')
   await edges()
   await page.locator('.pe-stage').evaluate(el=>el.scrollTo(92,153))
   await page.waitForFunction(()=>document.querySelector('.pe-stage').scrollTop>0)
@@ -61,7 +71,7 @@ try {
   await shot('detail')
   await page.setViewportSize({width:1280,height:720})
   await edges()
-  await field('Canvas zoom').selectOption('fit')
+  await zoom('fit')
   await edges()
   assert.deepEqual(errors,[])
   console.log('Keyboard outline split, detail, paste, ruler placement on fit, zoom, scroll and resize passed')

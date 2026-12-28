@@ -27,7 +27,7 @@ const $ = (s) => page.locator(s)
 const tool = (t) => page.getByTitle(t, { exact: true })
 const board = $('.pe-board canvas[width="1080"]')
 const save = async () => {
-  await board.waitFor()
+  await $('.pe-board canvas').first().waitFor()
   await saveLocal(page)
 }
 const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
@@ -62,10 +62,13 @@ try {
   )
   await page.goto(url + '/#canvas')
   await board.waitFor()
-  await tool('Templates').click()
-  const templates = page.getByRole('dialog', { name: 'Page templates' })
-  await templates.getByRole('button', { name: 'Announcement', exact: true }).click()
-  await templates.waitFor({ state: 'detached' })
+  // Save an explicit edit on the new canvas. The templates drawer now lists library designs.
+  await hit('title').dblclick()
+  await editor.waitFor()
+  await page.keyboard.insertText('Project announcement')
+  await tool('Finish editing').click()
+  await page.locator('[data-outline-path="item-body"]').click()
+  await field('Selected text').fill('A short update')
   await save()
   const initial = await first()
   await hit('title').dblclick()
@@ -242,12 +245,12 @@ try {
     hit(id).evaluate((n) => ['left', 'top', 'width', 'height'].map((k) => parseFloat(n.style[k])))
   const ids = {}
   for (const name of ['text', 'rectangle', 'ellipse', 'line', 'image']) {
-    if (!(await $('.object-panel').isVisible())) await tool('Insert').click()
+    await tool(name==='text'?'Text':name==='image'?'Media':'Shapes').click()
     if (name === 'image') {
       await $('.object-panel input[type=file]').setInputFiles(
         fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)),
       )
-    } else await tool('Add ' + name).click()
+    } else if(name!=='text') await tool('Add ' + name).click()
     await $(
       '.hit.picked[aria-label="' +
         (name === 'image' ? 'Image' : name.charAt(0).toUpperCase() + name.slice(1)) +
@@ -295,8 +298,7 @@ try {
   if (!(await $('.pe-tree').isVisible())) await tool('Layers').click()
   await tool('Select Rectangle').click()
   assert.equal(await $('.hit.picked').getAttribute('data-layer'), ids.rectangle)
-  await page.getByRole('button', { name: 'Stack order', exact: true }).click()
-  await tool('Raise').click()
+  await tool('Bring forward').click()
   await tool('Hide Rectangle').click()
   await tool('Lock Rectangle').click()
   await save()

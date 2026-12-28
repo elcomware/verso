@@ -1,5 +1,7 @@
 // IDs are permanent project references. Only append new IDs.
 // Verso Industry Library 01 / Toolkit. Original geometry converted to path commands.
+import { moonArt } from './moonArt.ts'
+import { explainer } from './explainer.ts'
 import type { ElementAsset } from './elements.ts'
 import { infographicArt } from './infographicArt.ts'
 import { illustrations } from './illustrations.ts'
@@ -157,5 +159,5 @@ export const elements: ElementAsset[] = [
   {"id":148,"category":"Rules","en":"Solid rule","fr":"Filet plein","width":440,"height":80,"paths":[{"d":"M12 40H428","stroke":5.0}]},
   {"id":149,"category":"Rules","en":"Stitched line","fr":"Trait cousu","width":440,"height":80,"paths":[{"d":"M12 40H428","stroke":3.0,"dash":[12,8]}]},
   {"id":150,"category":"Rules","en":"Tide","fr":"Marée","width":440,"height":80,"paths":[{"d":"M12 40q13-14 26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0t26 0","stroke":3.0}]},
-  ...illustrations, ...carouselArt, ...posterArt, ...infographicArt,
+  ...illustrations, ...carouselArt, ...posterArt, ...infographicArt, explainer, ...moonArt,
 ]

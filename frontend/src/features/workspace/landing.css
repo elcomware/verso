@@ -152,12 +152,16 @@
 }
 .launch-scene .front {
   width: 55.7%;
-  height: 80%;
+  aspect-ratio: 1;
   left: 21.8%;
-  top: 7.1%;
+  top: 13%;
   transform: rotate(-3deg);
 }
-.front > .ssart {
+.launch-scene :is(.front, .frontside) > img, .launch-samples img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
   border-radius: 5px;
 }
 .launch-scene .frontside {
@@ -171,10 +175,10 @@
 .text-select {
   position: absolute;
   border: 1.6px solid #397bff;
-  left: 5.7%;
-  top: 53.6%;
-  width: 68%;
-  height: 31.4%;
+  left: 68%;
+  top: 49%;
+  width: 27%;
+  height: 27%;
 }
 .text-select span {
   position: absolute;
@@ -213,8 +217,8 @@
 }
 .context-sample {
   position: absolute;
-  top: 42%;
-  left: -7.4%;
+  top: 36%;
+  right: -9%;
   padding: 0 2.1cqw;
   gap: 1.8cqw;
   height: 8.2%;
@@ -237,8 +241,8 @@
 }
 .cursor {
   position: absolute;
-  left: 71%;
-  top: 82%;
+  left: 91%;
+  top: 74%;
 }
 .cursor b {
   position: absolute;
@@ -275,7 +279,7 @@
 }
 .launch-samples button {
   overflow: hidden;
-  aspect-ratio: 0.978;
+  aspect-ratio: 1;
   display: block;
   min-width: 0;
   transition: transform 0.2s;

@@ -1,59 +1,50 @@
-import { useEffect, useRef, useState } from 'react'
-import { Shuffle } from 'lucide-react'
+import { useEffect, useMemo, useRef } from 'react'
 import { portrait } from '../../composition/people'
 import { formatInfo, id, type Format } from '../../projects/model'
 import { drawElement } from './draw'
 import type { Layer } from '../layers'
 
 type Props = {
-  fr:boolean; disabled:boolean; format:Format
+  fr:boolean; disabled:boolean; format:Format; number?:number
   insert:(layers:Layer[],name:string)=>void
 }
-const swatches=['#532b21','#78432a','#aa5e38','#c58354','#e2a375','#f1c5a0','#f7d4ba']
 
-export default function PortraitPicker({fr,disabled,format,insert}:Props) {
-  const t=(en:string,french:string)=>fr?french:en
+const presets=[
+  {head:0,hair:0,body:0,skin:'#aa5e38',cloth:'#1d5768',detail:'#f5bf74'},
+  {head:1,hair:1,body:1,skin:'#e2a375',cloth:'#743354',detail:'#ffdfc1'},
+  {head:2,hair:2,body:2,skin:'#78432a',cloth:'#bf533a',detail:'#fcc070'},
+  {head:3,hair:3,body:3,skin:'#c58354',cloth:'#296052',detail:'#c8dfbd'},
+  {head:2,hair:1,body:0,skin:'#532b21',cloth:'#48396b',detail:'#e9dafe'},
+  {head:0,hair:2,body:1,skin:'#f1c5a0',cloth:'#2851a0',detail:'#ffeae1'},
+  {head:1,hair:3,body:2,skin:'#78432a',cloth:'#be8c31',detail:'#4e331d'},
+  {head:3,hair:0,body:3,skin:'#f7d4ba',cloth:'#7b3444',detail:'#ffbb88'},
+]
+function Sample({parts}:{parts:Layer[]}) {
   const canvas=useRef<HTMLCanvasElement>(null)
-  const [head,face]=useState(0)
-  const [body,dress]=useState(0)
-  const [hair,style]=useState(0)
-  const [skin,tone]=useState(swatches[3])
-  const [cloth,dye]=useState('#1d5768')
-  const [detail,trim]=useState('#f5bf74')
-  const [width,height]=formatInfo(format)
-  const edge=Math.min(width,height)*.49, w=edge/width, h=edge/height
-  const layers=portrait({head,body,hair,skin,cloth,detail,locale:fr?'fr':'en'},{x:(1-w)/2,y:(1-h)/2,w,h})
   useEffect(()=>{
     const context=canvas.current!.getContext('2d')!
-    context.clearRect(0,0,320,320)
-    for (const part of layers) {
+    context.clearRect(0,0,224,224)
+    for(const part of parts) {
       context.save()
-      drawElement(context,part.elementId!,320,320,part.ink!)
+      drawElement(context,part.elementId!,224,224,part.ink!)
       context.restore()
     }
-  },[layers])
-  function variation(){
-    const next=(n:number)=>(n+1+Math.floor(Math.random()*3))%4
-    face(next(head)); style(next(hair)); dress(next(body))
-  }
-  return <div className="ve-person">
-    <canvas ref={canvas} width={320} height={320} aria-label={t('Portrait preview','Aperçu du portrait')}/>
-    {([[t('Face','Visage'),head,face],[t('Hair','Coiffure'),hair,style],[t('Outfit','Tenue'),body,dress]] as const)
-      .map(([name,current,set])=><label key={name}>{name}
-        <select value={current} onChange={e=>set(+e.target.value)}>
-          {[0,1,2,3].map(i=><option value={i} key={i}>{name} {i+1}</option>)}
-        </select>
-      </label>)}
-    <div className="ve-skins">{swatches.map(c=><button type="button" key={c}
-      style={{background:c}} aria-pressed={c===skin} aria-label={t('Skin tone ','Teint ')+c} onClick={()=>tone(c)}/>)}</div>
-    <div className="ve-samples">
-      <label><input type="color" value={skin} onChange={e=>tone(e.target.value)}/>{t('Skin','Peau')}</label>
-      <label><input type="color" value={cloth} onChange={e=>dye(e.target.value)}/>{t('Fabric','Tissu')}</label>
-      <label><input type="color" value={detail} onChange={e=>trim(e.target.value)}/>{t('Detail','Détail')}</label>
-    </div>
-    <button type="button" onClick={variation}><Shuffle size={14}/>{t('Try another combination','Autre combinaison')}</button>
-    <button type="button" disabled={disabled} onClick={()=>insert(layers.map(l=>({...l,id:id()})),t('Portrait','Personnage'))}>
-      {t('Add portrait','Ajouter le personnage')}
-    </button>
+  },[parts])
+  return <canvas ref={canvas} width={224} height={224} aria-hidden="true"/>
+}
+
+export default function PortraitPicker({fr,disabled,format,insert,number}:Props) {
+  const samples=useMemo(()=>{
+    const [width,height]=formatInfo(format)
+    const edge=Math.min(width,height)*.49, w=edge/width, h=edge/height
+    return presets.map(p=>portrait({...p,locale:fr?'fr':'en'},{x:(1-w)/2,y:(1-h)/2,w,h}))
+  },[fr,format])
+  const name=fr?'Personnage':'Portrait'
+  return <div className="ve-grid ve-person">
+    {samples.map((parts,i)=>(!number||number===i+1)&&<button type="button" key={i} disabled={disabled}
+      aria-label={name+' '+(i+1)} title={name+' '+(i+1)}
+      onClick={()=>insert(parts.map(l=>({...l,id:id()})),name)}>
+      <Sample parts={parts}/>
+    </button>)}
   </div>
 }

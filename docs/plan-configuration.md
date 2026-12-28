@@ -33,7 +33,7 @@ For a later release with the Agent on all tiers, change its list to `["free", "m
 | `control.background`, `control.size`, `assets.online` | Backgrounds, resizing and online media |
 | `video.captions`, `video.audio` | Caption editing and audio tools |
 | `export.jpg`, `export.webp`, `export.zip`, `export.pdf`, `export.mp4` | Export formats. MP4 also requires video access and device support. |
-| `pack.<name>` | One of the 15 exact built-in keys in the root file. The pack store also requires `packs`. |
+| `pack.<name>` | One of the 15 industry packs or three component packs in the root file. The pack store also requires `packs`. |
 
 ## What grants access
 

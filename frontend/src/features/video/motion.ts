@@ -1,3 +1,4 @@
+import {applyCamera} from '../animation/engine'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
 import { isPreset, progress } from '../animation/brandMotion'
@@ -20,7 +21,8 @@ export const clipKey = (project: string, asset: string) =>
 export class MissingClip extends Error {}
 export function retrieve(proj: string, page: Page): Motion | undefined {
   if (page.timing) return page.timing
-  if (localNamespace() !== profileKeys.device) return undefined
+  const frameSettings = page.layers?.some(l=>l.motion) ? defaults : undefined
+  if (localNamespace() !== profileKeys.device) return frameSettings
   try {
     const raw = localStorage.getItem('studio:motion:v1:' + proj + ':' + page.id)
     if (raw) {
@@ -28,6 +30,7 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
       if (validTiming(settings, page.duration)) return settings
     }
   } catch {}
+  return frameSettings
 }
 export function saveClip(id: string, file?: File | null, onlyIfMissing = false): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
@@ -154,13 +157,14 @@ export function renderer() {
     const title = isPreset(m.effect) && m.effect !== 'Still'
       ? { timing: m, time, duration: g.duration }
       : undefined
-    g = layersAt(g, time)
+    g = layersAt(g, time, p)
     if (m.source) {
       await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
           ctx = raw.getContext('2d')!
         ctx.scale(raw.width / scene.w, raw.height / scene.h)
+        applyCamera(ctx,scene.items,scene.w,scene.h)
         const logo = g.brand?.logo ? await load(g.brand.logo) : await legacyMark(g)
         await drawScene(ctx, scene, g, logo, load, '', title)
         overflow = scene.overflow
@@ -174,8 +178,8 @@ export function renderer() {
     const e = effectAt(m, time, g.duration)
     c.fillStyle = '#111'
     c.fillRect(0, 0, w, h)
-    c.filter =
-      'brightness(' + m.brightness + '%) saturate(' + m.saturation + '%) contrast(' + m.contrast + '%)'
+    if (m.brightness!==100 || m.saturation!==100 || m.contrast!==100)
+      c.filter = 'brightness(' + m.brightness + '%) saturate(' + m.saturation + '%) contrast(' + m.contrast + '%)'
     c.globalAlpha = e.opacity
     c.drawImage(raw, (w * (1 - e.scale)) / 2, h * ((1 - e.scale) / 2 + e.rise), w * e.scale, h * e.scale)
     return overflow
@@ -195,7 +199,7 @@ export function renderer() {
   ) {
     const fps = m.fps ?? 30
     const frame = Math.max(0, Math.min(frameCount(g.duration, fps) - 1, Math.floor(time * fps + 1e-8))) / fps
-    const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.indexOf(g) - 1] : undefined
+    const prev = m.dissolve && frame < m.dissolve ? p.pages[p.pages.findIndex(page=>page.id===g.id) - 1] : undefined
     if (prev && m.dissolve) {
       if (
         cached?.page !== prev ||
@@ -219,7 +223,7 @@ export function renderer() {
             throw Error('Relink the preceding video to preview the dissolve.')
           throw error
         }
-        cached = { page: prev, format: p.format, locale: p.locale, factor }
+        cached = prev.layers?.some(l=>l.motion?.voiceoverAnchorId)?undefined:{ page: prev, format: p.format, locale: p.locale, factor }
       }
     }
     const overflow = await drawCut(dst, p, g, frame, m, factor, preview)
@@ -232,7 +236,7 @@ export function renderer() {
     const track = p.locale === 'fr' ? p.captionsFr : p.captions
     if (track?.burn) {
       const start =
-        p.pages.slice(0, p.pages.indexOf(g)).reduce((t, page) => t + Math.round(page.duration * 10), 0) /
+        p.pages.slice(0, p.pages.findIndex(page=>page.id===g.id)).reduce((t, page) => t + Math.round(page.duration * 10), 0) /
         10
       drawCaptions(dst, track, start + frame)
     }

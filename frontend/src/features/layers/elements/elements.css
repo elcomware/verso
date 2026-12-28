@@ -16,7 +16,7 @@
 }
 .pe-root .ve-elements select { margin-top: 3px }
 .pe-root .ve-elements small { font-size: 11px }
-.ve-elements :is(.ve-nav, .ve-palette, .ve-palette label) {
+.ve-elements .ve-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -43,15 +43,26 @@
 .pe-root .ve-elements .ve-grid svg { width: 100%; height: 48px; padding: 4px; border-radius: 3px }
 .pe-root .ve-elements button:enabled:hover { background: var(--el) }
 .pe-root .ve-elements button:focus-visible { outline: 2px solid #4880ac; outline-offset: 1px }
-.pe-root .ve-elements .ve-transparent { display: flex; align-items: center; gap: 6px; cursor: pointer }
-.pe-root .ve-elements input[type="checkbox"] { width: 15px; height: 15px; margin: 0 }
 .pe-root .ve-elements input[type="color"]:disabled { cursor: default; opacity: .5 }
-.ve-person {display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
-.ve-person canvas {width:min(100%,155px);height:auto;justify-self:center;border-radius:5px;background:#f2efe7}
-.ve-person > label {display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center}
-.ve-person .ve-samples,.ve-person .ve-skins {display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap}
-.ve-person .ve-samples label {display:grid;gap:3px;text-align:center;justify-items:center}
-.pe-root .ve-elements .ve-person button {flex-direction:row}
-.pe-root .ve-person .ve-skins button {min-width:14px;flex:1;min-height:23px;border-radius:3px}
-.pe-root .ve-person .ve-skins button[aria-pressed=true] {outline:1px solid currentColor;outline-offset:2px}
-.pe-root .ve-elements .ve-person > button:last-child {background:var(--ei);color:var(--ef);font-weight:600}
+.pe-root .ve-elements .ve-person button {
+  padding:0;overflow:hidden;background:#e9f0ea;border:1px solid var(--el)
+}
+.pe-root .ve-elements .ve-person button:nth-child(4n+2),
+.pe-root .ve-elements .ve-person button:nth-child(4n+3) {background:#f5eee4}
+.pe-root .ve-elements .ve-person button:hover:enabled {
+  border-color:var(--sv-accent);box-shadow:0 0 0 1px var(--sv-accent)
+}
+.ve-person canvas {display:block;width:100%;max-width:168px;aspect-ratio:1;height:auto}
+
+.ve-elements .ve-search {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,.92fr);
+  align-items:center;
+  gap:6px;
+}
+.pe-root .ve-elements .ve-search select {margin:0; text-overflow:ellipsis}
+.pe-root .ve-elements .ve-empty {display:grid;gap:8px;text-align:center;padding:10px}
+.pe-root .ve-elements .ve-empty button {background:var(--sv-soft);color:var(--sv-accent)}
+@media(max-width:400px) {
+  .ve-elements .ve-search {grid-template-columns:minmax(0,1fr)}
+}

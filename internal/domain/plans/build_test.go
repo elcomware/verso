@@ -32,7 +32,7 @@ func TestBuildSchemaMatchesEditor(t *testing.T) {
 	if err = json.Unmarshal(raw, &input); err != nil {
 		t.Fatal(err)
 	}
-	if len(input.PlanAccess) != len(industry)+len(scopes)+len(switches) {
+	if len(input.PlanAccess) != len(packDefaults)+len(scopes)+len(switches) {
 		t.Fatal("incomplete planAccess")
 	}
 	for k := range input.PlanAccess {
@@ -98,5 +98,51 @@ func TestHistoricalPacksAreIndependentAfterUpgrade(t *testing.T) {
 	p.Matrix[Mini].ExpandLegacyPacks()
 	if p.Matrix[Mini]["pack.Business briefing"] != 1 || p.Matrix[Mini]["pack.Product pulse"] != 0 {
 		t.Fatal("independence lost")
+	}
+}
+
+func TestKnownPackUsesOnlyExactDisplayNames(t *testing.T) {
+	for _, name := range []string{"Violet Grid", "Coral Noir", "Process Studio", "Studio collection", "The ritual"} {
+		if !KnownPack(name) || KnownPack("pack."+name) || KnownPack(strings.ToLower(name)) {
+			t.Fatal("expected exact, unprefixed pack name", name)
+		}
+	}
+	for _, invalid := range []string{"", "mini", "pack.", "Unknown", "Coral Noir "} {
+		if KnownPack(invalid) {
+			t.Fatal("accepted", invalid)
+		}
+	}
+}
+
+func TestComponentPackDefaultsAndReleaseCeilings(t *testing.T) {
+	p := Default()
+	if len(p.Offers) != 0 {
+		t.Fatal("adding a component pack must not publish a listing")
+	}
+	for key, allow := range map[string][4]int{
+		"pack.Violet Grid":    {0, 1, 1, 1},
+		"pack.Coral Noir":     {0, 0, 1, 1},
+		"pack.Process Studio": {0, 0, 0, 1},
+	} {
+		for i, tier := range tiers {
+			if p.Matrix[tier][key] != allow[i] || Build(nil).Apply(tier, nil)[key] != allow[i] {
+				t.Fatalf("unexpected standalone/host default: %s %s", key, tier)
+			}
+		}
+		// An optional annual listing still needs distinct, valid operator IDs.
+		if !(DraftIDs{Product: 1, Plan: 2}).Valid(key) {
+			t.Fatal("owner cannot map", key)
+		}
+		b, err := ParseBuild([]byte(`{"` + key + `":["free","max"]}`))
+		if err != nil || b.Apply(Free, p.Matrix[Free])[key] != 0 {
+			t.Fatal("build expanded hosted rights", key, err)
+		}
+		release := PackRelease{ID: "components", Version: 1, Revision: strings.Repeat("a", 64)}
+		grant := release.GrantKey(key)
+		owner := Rules{key: 1, grant: 1}
+		if b.Apply(Free, owner)[grant] != 1 || b.Apply(Ultimate, owner)[grant] != 0 ||
+			(Build{"packs": {Max}}).Apply(Free, owner)[grant] != 0 {
+			t.Fatal("approved grant must still respect build switches", key)
+		}
 	}
 }

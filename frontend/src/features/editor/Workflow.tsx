@@ -3,8 +3,10 @@ import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, PenLine, PanelsTopLeft,
   Film, Send, type LucideIcon,
 } from 'lucide-react'
+import { useHints } from './OutlineBar'
 import { StageDock } from './StageDock'
 import './workflow.css'
+import './stageDock.css'
 
 export type Stage = 'write' | 'design' | 'video' | 'publish'
 const stages = [
@@ -28,8 +30,9 @@ export function Workflow({stage,onChange,fr,video=true,visual,end}:WorkflowProps
       {stages.map(([id,en,french,Icon])=>{
         if (id==='video'&&!video) return null
         const label=fr?french:en
-        const action=visual&&id==='design'?(stage==='video'?'Back to canvas':'Canvas editor'):
-          visual&&id==='video'?'Video editor':label
+        const action=visual&&id==='design'
+          ? stage==='video' ? (fr?'Retour au canevas':'Back to canvas') : (fr?'Éditeur de création':'Canvas editor')
+          : visual&&id==='video' ? (fr?'Éditeur vidéo':'Video editor') : label
         return <button key={id} type="button" data-stage={id} title={action} aria-label={action}
           aria-current={stage===id?'step':undefined} aria-pressed={stage===id}
           onClick={()=>{if(stage!==id) onChange(id)}}><Icon aria-hidden/>{label}</button>
@@ -60,6 +63,7 @@ export function Group({label,children}:{label:string;children:ReactNode}) {
 export function Ribbon({name,fr,children,end,className=''}:{
   name:string;fr?:boolean;children:ReactNode;end?:ReactNode;className?:string
 }) {
+  const hints=useHints()
   const bar=useRef<HTMLDivElement>(null)
   const [edge,setEdge]=useState(0)
   const [folded,fold]=useState(false)
@@ -89,7 +93,7 @@ export function Ribbon({name,fr,children,end,className=''}:{
   },[])
   const slide=(dir:number)=>bar.current?.scrollBy({left:dir*Math.max(150,bar.current.clientWidth*.72),behavior:'auto'})
   const foldTitle=folded?(fr?'Développer le ruban':'Expand ribbon'):(fr?'Réduire le ruban':'Collapse ribbon')
-  return <div className={'sv-ribbon '+className} data-folded={folded} role="region" aria-label={name}
+  return <div className={'sv-ribbon '+className} data-folded={folded} {...hints.events} role="region" aria-label={name}
     onKeyDown={e=>{
       if(!(e.target instanceof HTMLButtonElement)||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
       const actions=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('.sv-group button:enabled')).filter(b=>b.offsetWidth>0)
@@ -99,6 +103,7 @@ export function Ribbon({name,fr,children,end,className=''}:{
       e.stopPropagation()
       actions[e.key==='Home'?0:e.key==='End'?actions.length-1:(index+(e.key==='ArrowRight'?1:-1)+actions.length)%actions.length].focus()
     }}>
+    {hints.tooltip}
     {!folded&&edge!==0&&<button type="button" className="sv-step" disabled={!(edge&1)} onClick={()=>slide(-1)}
       aria-label={fr?'Outils précédents':'Previous tools'}><ChevronLeft/></button>}
     <div className="sv-band" ref={bar} onScroll={refresh} hidden={folded}>{children}</div>

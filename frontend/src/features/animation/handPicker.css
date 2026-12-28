@@ -1,0 +1,104 @@
+.pe-root .om-hands {
+  container: hand-picker / inline-size;
+  min-width: 0;
+  scroll-margin-block: 10px;
+}
+.pe-root .om-hands .om-hand-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--sv-line);
+  background: var(--prop-field);
+  border-radius: 6px;
+}
+.pe-root.sv-workspace .pe-work .om-hands .om-hand-choice {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  color: var(--sv-ink);
+  background: transparent;
+  text-align: left;
+  font: 600 12px/1.4 Inter;
+}
+.pe-root .om-hand-choice span {min-width: 0;flex: 1}
+.pe-root .om-hand-choice small {
+  display: block;
+  font: 500 10.5px/1.4 Inter;
+  color: var(--sv-muted);
+  margin-top: 1px;
+}
+.pe-root .om-hand-choice[aria-expanded=true] svg {transform: rotate(180deg)}
+.pe-root .om-hand-choice:is(:hover,:focus-visible) span {color: var(--sv-accent)}
+.pe-root .om-hands canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  border-radius: 3px;
+  background: #f4f4f0;
+  pointer-events: none;
+}
+.pe-root .om-hand-choice canvas {width: min(32%,78px)}
+.pe-root.sv-workspace .pe-work .vf-object-motion .om-hand-head .om-switch[aria-pressed=true] {
+  width: auto;
+  flex: none;
+  background: transparent;
+  padding: 5px;
+}
+.pe-root .om-hands > div:not(.om-hand-head,[hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+  padding-top: 7px;
+}
+.pe-root .om-hands .om-hand-tools {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 4px;
+}
+.pe-root.sv-workspace .pe-work .om-hand-tools button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 550 10.5px/1.3 Inter;
+  color: var(--sv-ink);
+  padding: 2px 2px 4px;
+  background: var(--prop-field);
+  min-width: 0;
+  height: auto;
+  border: 1px solid var(--sv-line);
+  border-radius: 5px;
+}
+.pe-root.sv-workspace .pe-work .om-hand-tools button:hover:enabled {
+  background: var(--sv-hover);
+  border-color: var(--sv-muted);
+}
+.pe-root.sv-workspace .pe-work .om-hand-tools button[aria-pressed=true]:enabled {
+  background: var(--sv-soft);
+  color: var(--sv-accent);
+  border-color: var(--sv-accent);
+}
+.pe-root .om-hands .om-size {
+  display: grid;
+  grid-template-columns: minmax(60px,31%) minmax(0,1fr);
+  gap: 8px;
+  align-items: center;
+}
+.pe-root .om-hands .om-size small {font: 500 11px/1.4 Inter; color: var(--sv-muted)}
+.pe-root .om-tone {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 18px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.pe-root .om-tone svg {width: 13px; height: 13px; stroke-width: 3}
+@container hand-picker (max-width: 225px) {
+  .pe-root .om-hands .om-hand-tools {grid-template-columns: repeat(3,minmax(0,1fr))}
+  .pe-root .om-hand-choice canvas {width: 26%}
+}

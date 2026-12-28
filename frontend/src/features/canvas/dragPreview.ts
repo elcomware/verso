@@ -40,7 +40,7 @@ export function dragPreview(
   const layer = item?.l
   // Only independent shapes and photos can bypass text layout. A topmost
   // item needs no foreground. Keep reflowing text and groups on the full path.
-  const isolated = !folder && layer && !layer.field && ['box','line','ellipse','image','element'].includes(layer.kind)
+  const isolated = !layer?.shadow && !initial.items.slice(index).some(it=>it.l.blendMode) && !folder && layer && !layer.field && ['box','line','ellipse','image','element'].includes(layer.kind)
   const split = isolated && index < initial.items.length - 1
     ? { index, foreground: document.createElement('canvas') } : undefined
   function releaseBuffers() {

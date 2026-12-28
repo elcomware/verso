@@ -1,10 +1,51 @@
 package project
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"reflect"
+	"strings"
 	"testing"
 )
+
+func TestTransparentImageLayer(t *testing.T) {
+	doc := designFixture(t)
+	raster := func(w int) string {
+		pixels := image.NewNRGBA(image.Rect(0, 0, w, 1))
+		pixels.SetNRGBA(1, 0, color.NRGBA{R: 255, A: 127})
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, pixels); err != nil {
+			t.Fatal(err)
+		}
+		return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+	}
+	src := raster(2)
+	doc.Pages[0].Layers = []Layer{{ID: "cutout", Kind: "image", Photo: src}}
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"data:image/png;base64,PHN2Zy8+", "data:image/png;base64,broken",
+		strings.Replace(src, "png", "webp", 1), raster(8193)} {
+		doc.Pages[0].Layers[0].Photo = bad
+		if doc.Validate() == nil {
+			t.Fatal("invalid PNG or unsupported layer image accepted")
+		}
+	}
+	doc.Pages[0].Layers[0].Photo = src
+	doc.Pages[0].Layers[0].Kind = "box"
+	if doc.Validate() == nil {
+		t.Fatal("shape accepted a photo")
+	}
+	doc.Pages[0].Layers[0].Kind = "image"
+	doc.Pages[0].Picture = src
+	if doc.Validate() == nil {
+		t.Fatal("the background photo validator was widened")
+	}
+}
 
 func TestPhotoTrimAndFeather(t *testing.T) {
 	doc := designFixture(t)

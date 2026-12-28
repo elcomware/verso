@@ -1,7 +1,6 @@
 // EW-113. Choose the project language in the app, leaving the host in English.
 // Exercise the French captions and inspect the actual selection-specific tools.
 // The saved inventory exposes mixed-language accessible names for follow-up.
-import { useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -32,11 +31,12 @@ const inventory={}
 const labels={
   write:['Créer à partir de texte','Nouvelle page','Paragraphe','Gras','Italique','Souligner','Barrer','Surligner',
     'Majuscules','Minuscules','Page','En continu','Source','Dupliquer','Supprimer'],
-  design:['Modèles','Insérer','Texte','Images libres','Médias','Fonds','Marque','Calques',
+  design:['Modèles','Texte','','Formes','Éléments','Disposition','Graphiques','Bibliothèque','Réutiliser',
+    'Médias','Fonds','Marque','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
   video:['Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
-    'Importer','Exemples','Sous-titres','Rechercher Ctrl /',''],
-  publish:['Image','Carrousel','PDF','MP4','Sauvegarde','Légende','Planifier'],
+    'Importer','Exemples','Animer','Voix off','Sous-titres','Rechercher Ctrl /',''],
+  publish:['Image','Carrousel','PDF','MP4','Sauvegarde','Plateforme et taille','Légende','Planifier'],
 }
 async function record(name,selector){
   const rows=await loc(selector).evaluateAll(nodes=>nodes.map(el=>({
@@ -67,14 +67,20 @@ async function compact(stage,expected){
     if(stage==='design'&&width>680)continue
     await page.setViewportSize({width,height})
     await settle()
-    const labels=bar.locator('.sv-mini-name:visible')
-    assert.deepEqual(await labels.allInnerTexts(),expected)
-    const invalid=await labels.evaluateAll(nodes=>nodes.filter(n=>{
+    const design=stage==='design'
+    const controls=bar.locator(design?'.sv-band button:visible':'.sv-mini-name:visible')
+    if(design){
+      assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(b=>b.getAttribute('aria-label'))),expected)
+      assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(b=>b.dataset.hint)),
+        ['Texte','Formes','Éléments','Disposition','Médias','Calques','Propriétés','Plus'])
+      assert.ok(await controls.evaluateAll(nodes=>nodes.every(b=>b.querySelector('svg')?.getBoundingClientRect().width>0)))
+    }else assert.deepEqual(await controls.allInnerTexts(),expected)
+    const invalid=await controls.evaluateAll(nodes=>nodes.filter(n=>{
       const b=n.closest('button'),band=n.closest('.sv-band').getBoundingClientRect()
       const r=n.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
       return !b.contains(hit)||r.top<band.top-1||r.bottom>band.bottom+1||
         n.clientWidth<n.scrollWidth-1||n.clientHeight<n.scrollHeight-1
-    }).map(n=>n.textContent))
+    }).map(n=>n.closest('button').getAttribute('aria-label')))
     assert.deepEqual(invalid,[],stage+' clipped or covered at '+width)
     if(width===568)await shot(stage+'-fr-landscape')
   }
@@ -107,32 +113,81 @@ try {
   assert.ok(await tool('Supprimer').isDisabled())
 
   await inspect('design')
-  await compact('design',['Ajout','Texte','Images','Média','Fond','Plans','Régl.','Plus'])
+  await compact('design',['Text','Shapes','Elements','Layouts','Media','Layers','Open inspector','More'])
+  // "Grille" also occurs in the aliases for layout containers.
+  await page.keyboard.press('Control+/')
+  const gridSearch=page.getByRole('searchbox',{name:'Rechercher un outil'})
+  await gridSearch.fill('grille')
+  assert.equal(await loc('.ss-commands button').first().innerText(),'Grille')
+  await gridSearch.press('Enter')
+  await loc('.sv-grid').waitFor()
+  await button('Affichage du canevas').click()
+  const view=loc('.ss-view-menu')
+  for(const title of ['Règles','Grille']){
+    await view.getByTitle(title,{exact:true}).waitFor()
+    assert.equal(await loc('.sv-stage').getByTitle(title,{exact:true}).count(),0)
+  }
+  await view.getByTitle('Grille',{exact:true}).click()
+  await loc('.sv-grid').waitFor({state:'hidden'})
+  await page.keyboard.press('Escape')
+  await view.waitFor({state:'hidden'})
+  const styles=bar.locator('button.sv-text-styles')
+  await styles.press('Enter')
+  const menu=page.getByRole('dialog',{name:'Styles de texte',exact:true})
+  await menu.waitFor()
+  assert.deepEqual(await menu.locator('.sv-options button').allTextContents(),
+    ['Grand titre','Sous-titre','Paragraphe','Surtitre','Éditorial','Signature'])
+  for(const [key,name] of [['End','Signature'],['ArrowDown','Grand titre'],['ArrowUp','Signature'],['Home','Grand titre']]){
+    await page.keyboard.press(key)
+    assert.ok(await button(name,menu).evaluate(el=>document.activeElement===el))
+  }
+  await page.keyboard.press('Escape')
+  await menu.waitFor({state:'hidden'})
+  assert.ok(await styles.evaluate(el=>document.activeElement===el))
+  await styles.press('Space')
+  await button('Grand titre',menu).press('Enter')
+  await menu.waitFor({state:'hidden'})
+  await loc('.pe-tree').waitFor()
   const find=tool('Rechercher un outil')
+  await tool('Creative library').hover()
+  await page.getByRole('tooltip').filter({hasText:'Bibliothèque'}).waitFor()
+  await tool('Creative library').click()
+  const library=page.getByRole('dialog',{name:'Bibliothèque créative'})
+  await library.getByRole('button',{name:'Composants'}).waitFor()
+  await page.keyboard.press('Escape')
+  await library.waitFor({state:'hidden'})
   await find.click()
   const search=page.getByRole('searchbox',{name:'Rechercher un outil'})
   await search.fill('operation absente')
   await page.getByText('Aucun outil trouvé',{exact:true}).waitFor()
-  await search.fill('inserer')
-  assert.deepEqual(await loc('.ss-commands button').allInnerTexts(),['Insérer'])
+  await search.fill('medias')
+  assert.deepEqual(await loc('.ss-commands button').allInnerTexts(),['Médias'])
   await search.press('Enter')
-  const insert=loc('.pe-insert-scroll')
-  await insert.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg',import.meta.url)))
+  const media=page.getByRole('dialog',{name:'Médias',exact:true})
+  await button('Médiathèque',media).waitFor()
+  await button('Images libres',media).waitFor()
+  const choosing=page.waitForEvent('filechooser')
+  await button('Importer une image',media).click()
+  await (await choosing).setFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg',import.meta.url)))
+  await media.waitFor({state:'hidden'})
   const photos=loc('.photo-sizing')
   await photos.waitFor()
   await record('image','.photo-sizing button:visible,.ss-context button:visible')
-  for(const name of ['Fit image','Fill frame','Flip horizontally','Flip vertically']){
+  for(const name of ['Ajuster l’image','Remplir le cadre','Miroir horizontal','Miroir vertical']){
     const control=photos.getByTitle(name,{exact:true})
     await control.click()
     await pressed(control)
   }
-  const mask=labelled('Image mask')
+  const mask=labelled('Masque de l’image')
   await mask.selectOption('diamond')
   assert.equal(await mask.inputValue(),'diamond')
   await button('Undo').click()
   assert.equal(await mask.inputValue(),'')
-  if(!await insert.isVisible())await bar.getByText('Insérer',{exact:true}).click()
-  await button('Deux colonnes',insert).click()
+  await bar.locator('[data-gallery=layouts]').click()
+  const layouts=page.getByRole('dialog',{name:'Disposition',exact:true})
+  for(const label of ['Groupe','Rangée','Colonne'])await button(label,layouts).waitFor()
+  await button('Deux colonnes',layouts).click()
+  await layouts.waitFor({state:'hidden'})
   await button('Sélectionner le groupe Colonne 1').waitFor()
   await record('columns','.pe-folder-heading > summary button:visible,.ss-context button:visible')
   await button('Masquer le groupe Colonne 1').click()
@@ -180,7 +235,9 @@ try {
   assert.equal(await caption.inputValue(),'Une promenade à Lomé')
 
   await page.goto(url+'/#books')
-  await useWritingTemplate(page, 'Guide pratique')
+  await button('Idées de création',page.getByRole('group',{name:'Type de modèle'})).click()
+  await loc('.vi-jacket').nth(3).waitFor()
+  await button('Ouvrir une copie',loc('.vi-actions')).click()
   const blocks=loc('.ab-block')
   await blocks.first().waitFor()
   await record('book','.ab-ribbon button:visible')

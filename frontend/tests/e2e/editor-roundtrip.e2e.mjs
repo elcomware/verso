@@ -54,7 +54,7 @@ async function insert() {
     c.fill()
     return canvas.toDataURL().split(',')[1]
   })
-  await tool('Insert').click()
+  await tool('Layouts').click()
   await button('Photo & list').click()
   await button('My uploads').click()
   await field('Upload images').setInputFiles({

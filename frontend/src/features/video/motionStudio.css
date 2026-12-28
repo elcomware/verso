@@ -43,6 +43,53 @@
 .pm-root .pm-screen {
   margin: 18px 0;
 }
+.pm-root .pm-screen > div { container-type: size; }
+.pm-root .pm-start-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ei);
+  font-size: 13px;
+}
+.pm-root .pm-start-scene b {
+  text-align: center;
+  font-size: 15px;
+  padding: 6px 12px 10px;
+  color: #203930;
+}
+.pe-root.pm-root .pm-start-scene button {
+  display: flex;
+  gap: 9px;
+  padding: 9px 12px;
+  align-items: center;
+  border-radius: 5px;
+  border: 1px solid var(--el);
+  background: var(--ep);
+  color: var(--ei);
+  font: 500 12px Inter, sans-serif;
+}
+.pe-root.pm-root .pm-start-scene button svg {width: 16px; height: 16px}
+.pe-root.pm-root .pm-start-scene button:is(:hover,:focus-visible) {
+  border-color: var(--sv-accent, #108779);
+  background: color-mix(in srgb, var(--sv-accent,#108779) 10%,var(--ep));
+}
+@container (max-height: 202px) {
+  .pm-root .pm-start-scene b {display: none}
+}
+@container (max-width: 202px) {
+  .pe-root.pm-root .pm-start-scene button {
+    max-width: 168px;
+    padding-inline: 7px;
+    gap: 5px;
+    white-space: normal;
+  }
+}
+@container (max-width: 174px) or (max-height: 144px) {
+  .pm-root .pm-start-scene {display: none}
+}
 .pe-root.pm-root .pm-head:before {
   width: 12px;
   height: 14px;
@@ -309,4 +356,19 @@
 }
 @media(max-height:530px) {
   #root:has(.pm-root) .toast {inset:6px auto auto 8px;max-width:min(42vw,280px)}
+}
+.pm-root .pm-start-scene{pointer-events:none}
+.pm-root .pm-start-scene button{pointer-events:auto}
+.pm-root .pm-placeholder{font-weight:400;opacity:.76;font-size:10px;margin-left:auto;white-space:nowrap}
+.pm-root .pe-popup .pm-timing-review{gap:9px}
+.pm-root .pe-popup .pm-timing-review>button{background:color-mix(in srgb,var(--ei) 5%,var(--ep));justify-content:center;min-height:36px;border:1px solid var(--el)}
+.pm-root .pe-popup .pm-timing-review>button:last-child{background:transparent}
+.pm-root .pe-popup .pm-timing-review>button:hover{border-color:var(--sv-accent,#147564)}
+.pm-root .pe-popup .pm-timing-review>button:first-of-type{justify-content:flex-start}
+/* On narrow screens Import video and Split are already in the toolbar. */
+@media(max-width:400px) {
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn.pm-import-clip{display:none}
+}
+@media(max-width:345px) {
+  .pe-root.pm-root .pm-controls .pe-row button.pe-btn.pm-split-clip{display:none}
 }

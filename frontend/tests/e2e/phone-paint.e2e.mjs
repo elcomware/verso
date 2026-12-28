@@ -44,12 +44,13 @@ try {
     'Delete current page',
     'More',
     'Open inspector',
-    'Backgrounds',
+    'Media',
     'Video editor',
-    'Find free images',
+    'Shapes',
     'Layers',
   ])
     await within(name)
+  await tap('More')
   await tap('Backgrounds')
   await input('Page colour hex').fill('#632345')
   await tap('Apply page colour')
@@ -63,6 +64,7 @@ try {
     const c = document.querySelector('.pe-board canvas')
     return c && [...c.getContext('2d').getImageData(0, 0, 1, 1).data].join(',') === '99,35,69,255'
   })
+  await tap('More')
   await tap('Backgrounds')
   const spectrum = page.locator('.paint-field').filter({ has: input('Page colour hex') }).locator('.ss-spectrum')
   await spectrum.locator('summary').tap()
@@ -77,6 +79,7 @@ try {
   await tap('Close tools')
   await tap('Undo')
   assert.deepEqual((await saved()).pages, doc.pages, 'a colour drag commits one undo step')
+  await tap('More')
   await tap('Backgrounds')
   await tap('No colour · default paper')
   await tap('Close tools')

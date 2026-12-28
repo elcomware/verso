@@ -65,6 +65,37 @@ try {
     isolated: true,
     refused: true,
   })
+  const library=await page.evaluate(async()=>{
+    const {loadTrack,importTrack,discardTrack,rememberAudio,savedAudio,forgetAudio,saveMix,attachMoonAudio}=await import('/src/features/video/motionAudio.ts')
+    const {builtinId}=await import('/src/features/video/soundLibrary.ts')
+    const source=await loadTrack('scene-test')
+    await rememberAudio(source,'soundtrack')
+    const [recording]=await savedAudio()
+    // Copying a file and giving it a bundled name never grants approval.
+    const renamed=new File([recording.blob],'Moon · English narration.mp3',{type:recording.blob.type})
+    const copy=await importTrack('duplicate-test',renamed,'voice')
+    await importTrack('duplicate-test',renamed,'voice')
+    const rows=await savedAudio()
+    await forgetAudio(recording.id)
+    const after=await loadTrack('duplicate-test','voice')
+    await discardTrack('duplicate-test','voice')
+    const original=await loadTrack('scene-test')
+    const undo=await attachMoonAudio('builtin-test')
+    const included=await loadTrack('builtin-test')
+    await saveMix('builtin-test',{gain:.2,muted:false})
+    const removeSecond=await attachMoonAudio('second-film')
+    const independent=await loadTrack('second-film')
+    const first=await loadTrack('builtin-test')
+    await undo()
+    const remained=await loadTrack('second-film','voice')
+    await removeSecond()
+    return {count:rows.length,refs:rows[0].refs,approved:copy.approved,active:!!after,
+      saved:(await savedAudio()).length,original:original.gain,score:builtinId(included.file),
+      narration:builtinId(remained.file),gain:first.gain,independent:independent.gain,
+      absent:!(await loadTrack('builtin-test','voice'))}
+  })
+  assert.deepEqual(library,{count:1,refs:2,approved:false,active:true,saved:0,original:.5,
+    score:'moon.score.1',narration:'moon.voice.1',gain:.2,independent:1,absent:true})
   const unavailable = await page.evaluate(async () => {
     const { prepareTrack } = await import('/src/features/video/motionAudio.ts')
     const previous = window.AudioEncoder

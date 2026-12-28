@@ -1,8 +1,7 @@
 import { blankPage, createProject, type Locale, type Project } from '../projects/model.ts'
 import type { Brand } from '../brand/brand.ts'
 
-// Starting empty changes the document shape, never the entry stage. An outline
-// needs independent pages, even when every page starts with the same brand.
+// Each page needs an independent copy, even with the same starting brand.
 export const blankFormats = {
   create: ['Blank post', 'Publication vierge', 'Untitled post', 'Publication sans titre'],
   posters: ['Blank poster', 'Affiche vierge', 'Untitled poster', 'Affiche sans titre'],

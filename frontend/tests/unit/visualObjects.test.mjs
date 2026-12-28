@@ -75,3 +75,62 @@ test('graphics preserve existing layers and bilingual text through portable file
   assert.equal(graphicLimit(page, 64 - source.length), '')
   assert.match(graphicLimit(page, 65 - source.length), /64/)
 })
+
+test('graphic inspector recognizes native parts after renaming and preserves independent edits', async () => {
+  const {readGraphic,editGraphic}=await import('../../src/features/editor/graphicEditing.ts')
+  for(const name of graphicNames) {
+    const page=blankPage()
+    const style={theme:'dark',position:'top',accent:'#097457'}
+    const data=graphicDefaults(name,'en')
+    const layers=graphicLayers(name,data,style,'portrait')
+    const folder=layers[0].folderId
+    const text=layers.find(l=>l.name===Object.keys(data)[0])
+    text.ink='#445566'
+    text.fr='Traduction'
+    text.x+=.01
+    text.runs={en:[{from:0,to:1,italic:true}]}
+    page.layers=[...stack(page),...layers.map(l=>({...l,folderName:'Renamed'})).reverse()]
+    const selected=readGraphic(page,folder,'en','portrait')
+    assert.equal(selected.name,name)
+    assert.equal(selected.original.position,'top')
+    const changed=editGraphic(page,selected,{...selected.original,theme:'light',position:'bottom',accent:'#ff3400'})
+    assert.deepEqual(changed.map(l=>l.id),page.layers.map(l=>l.id))
+    const updated=changed.find(l=>l.id===text.id)
+    assert.equal(updated.x,text.x)
+    assert.ok(updated.y>text.y)
+    assert.equal(updated.fr,'Traduction')
+    assert.equal(updated.ink,text.ink)
+    assert.deepEqual(updated.runs,text.runs)
+    assert.equal(changed.find(l=>l.name==='Panel').ink,'#faf9f5')
+    assert.ok(changed.some(l=>l.ink==='#ff3400'))
+    assert.equal(readGraphic({...page,layers:page.layers.slice(0,-1)},folder,'en','portrait'),undefined)
+    page.layers.at(-1).locked=true
+    assert.throws(()=>editGraphic(page,selected,selected.original),/unlocked/)
+  }
+})
+
+test('graphic inspector updates chart geometry and restores zero bars without replacing their IDs', async () => {
+  const {readGraphic,editGraphic}=await import('../../src/features/editor/graphicEditing.ts')
+  const page=blankPage()
+  const data=graphicDefaults('Compare values','en')
+  page.layers=graphicLayers('Compare values',{...data,'Value 1':'0'},graphicStyle(page),'square')
+  const folder=page.layers[0].folderId
+  const read=()=>readGraphic(page,folder,'en','square')
+  function edit(value){
+    const s=read()
+    page.layers=editGraphic(page,s,{...s.original,data:{...s.original.data,'Value 1':value}})
+    assert.ok(validLayers(page))
+  }
+  const bar=()=>page.layers.find(l=>l.name==='Bar 1')
+  assert.equal(bar(),undefined)
+  edit('12.5')
+  const id=bar().id
+  assert.ok(Math.abs(bar().w/page.layers.find(l=>l.name==='Track 1').w-12.5/59)<1e-6)
+  edit('0')
+  assert.equal(bar().opacity,0)
+  edit('90')
+  assert.equal(bar().id,id)
+  assert.equal(bar().opacity,1)
+  assert.equal(bar().w,page.layers.find(l=>l.name==='Track 1').w)
+  assert.throws(()=>edit('-2'),/Value 1/)
+})

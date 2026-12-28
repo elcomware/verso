@@ -548,16 +548,6 @@
   .pe-root.pe-root .pe-work .pe-layers .pe-tree {
     max-height: clamp(145px, 32dvh, 295px);
   }
-  .pe-root.pe-root .pe-work .pe-layers .pe-kit {
-    padding: 10px 15px;
-    gap: 8px;
-  }
-  .pe-root.pe-root .pe-work .pe-layers .pe-kit > small {
-    display: none;
-  }
-  .pe-root.pe-root .pe-work .pe-layers .pe-lang {
-    height: 46px;
-  }
   .pe-root.pe-root.pe-writing .pe-work :is(.pe-pages, .pe-rail) {
     display: none;
   }

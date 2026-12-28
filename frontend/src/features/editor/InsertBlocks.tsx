@@ -1,15 +1,18 @@
-import { lazy, Suspense, useState } from 'react'
-import { Columns2, Columns3, GalleryVerticalEnd, ImagePlus, LayoutPanelLeft, List, PanelTop, Rows3 } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { ImagePlus, Type } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import type { Page, Format } from '../projects/model'
 import { stack, type Layer } from '../layers/layers'
-import { blockLayers, containerChild, type InsertKind, type LayoutOptions } from './insertLayouts'
+import { blockLayers, containerChild, type InsertKind } from './insertLayouts'
 import type { LayerGroup } from '../layers/layerGroupGeometry'
+import type { GalleryKind } from './ToolGallery'
 import './insertBlocks.css'
 
 const Elements = lazy(() => import('../layers/elements/ElementPicker'))
 
 type Props = {
+  view: GalleryKind
+  fr: boolean
   page: Page
   format: Format
   media: (pick:(url:string)=>void)=>void
@@ -22,100 +25,104 @@ const types = [
   ['serif','Editorial','Éditorial'], ['signature','Signature','Signature'],
 ] as const
 const layouts = [
-  ['briefing',LayoutPanelLeft,'Photo & list','Photo et liste'],
-  ['columns',Columns2,'Two columns','Deux colonnes'],
-  ['three',Columns3,'Three columns','Trois colonnes'],
-  ['article',Rows3,'News brief','Brève'],
-  ['reading',GalleryVerticalEnd,'Reading card','Fiche de lecture'],
-  ['list',List,'Numbered list','Liste numérotée'],
-  ['aside',LayoutPanelLeft,'Image beside text','Image et texte'],
-  ['feature',PanelTop,'Image above text','Image et légende'],
+  ['columns','Two columns','Deux colonnes'],
+  ['three','Three columns','Trois colonnes'],
+  ['article','News brief','Brève'],
+  ['reading','Reading card','Fiche de lecture'],
+  ['list','Numbered list','Liste numérotée'],
+  ['briefing','Photo & list','Photo et liste'],
+  ['aside','Image beside text','Image et texte'],
+  ['feature','Image above text','Image et légende'],
 ] as const
+type Layout = typeof layouts[number][0]
 
-export function InsertBlocks({page, format, group, media, insert}:Props) {
-  const {fr,enabled}=usePolicy()
-  const t=(en:string,french:string)=>fr?french:en
-  const [options, set] = useState<LayoutOptions>({})
-  const [elementsOpen, setElementsOpen] = useState(false)
-  const room = 64 - stack(page).length
-  const sizes: Record<string, number> = {
-    briefing: 14, columns: 1 + (options.rows ?? 1) * 4, three: 1 + (options.rows ?? 1) * 6,
-    article: 7, reading: 5, list: 9, aside: 5, feature: 5,
+// Miniatures use the initial layout. The Inspector edits placed groups.
+function LayoutSample({kind}: {kind:Layout}) {
+  const accent='var(--sv-accent)'
+  function lines(x:number,y:number,w:number,h:number) {
+    const n=h<20 ? 3 : h<28 ? 4 : 5
+    return Array.from({length:n},(_,i)=>{
+      const length=w*(i===0 ? .65 : i===n-1 ? .78 : 1)
+      return <rect key={i} x={x} y={y+i*h/n} width={length} height={i?2:3.8}
+        rx=".8" fill={i?'currentColor':accent} opacity={i ? .47 : 1}/>
+    })
   }
+  function photo(x:number,y:number,w:number,h:number) {
+    return <g transform={`translate(${x} ${y})`} fill={accent}>
+      <rect width={w} height={h} rx="1.8" opacity=".15"/>
+      <circle cx={w*.26} cy={h*.28} r={Math.min(w,h)*.12} opacity=".8"/>
+      <path d={`M0 ${h} L${w*.33} ${h*.52} L${w*.48} ${h*.68} L${w*.72} ${h*.32} L${w} ${h*.7} V${h}Z`} opacity=".6"/>
+    </g>
+  }
+  function list(x:number,w:number) {
+    return [0,1,2].map(i=><g key={i} transform={`translate(${x} ${8+i*13})`}>
+      <text y="5.3" fill={accent} fontSize="6.5" fontWeight="700">0{i+1}</text>
+      <rect x="11" y="1.5" width={w-11} height="2.6" rx="1" opacity=".64"/>
+      {i<2&&<rect y="9" width={w} height="1" opacity=".15"/>}
+    </g>)
+  }
+  return <svg aria-hidden="true" className="ss-block-sample" viewBox="0 0 84 48" fill="currentColor">
+    {kind==='article'&&<>
+      <path d="M6 5h54v6H6z M6 14h72v1H6z"/>
+      {lines(6,18,33,24)}{lines(45,18,33,24)}
+    </>}
+    {kind==='columns'&&<>{lines(6,6,33,36)}{lines(45,6,33,36)}</>}
+    {kind==='three'&&<>{lines(6,6,20,36)}{lines(32,6,20,36)}{lines(58,6,20,36)}</>}
+    {kind==='reading'&&<>
+      <rect width="4" height="48" fill={accent}/>
+      {lines(12,7,64,31)}
+      <rect x="12" y="40" width="30" height="2" rx="1" opacity=".4"/>
+    </>}
+    {kind==='list'&&list(7,70)}
+    {kind==='aside'&&<>{photo(6,6,33,36)}{lines(45,6,33,36)}</>}
+    {kind==='feature'&&<>{photo(0,0,84,25)}{lines(6,30,72,15)}</>}
+    {kind==='briefing'&&<>{photo(6,6,33,19)}{lines(6,28,33,15)}{list(45,33)}</>}
+  </svg>
+}
+
+export function InsertBlocks({view, fr, page, format, group, media, insert}:Props) {
+  const rights=usePolicy()
+  const t=(en:string,french:string)=>fr?french:en
+  if (!rights.enabled('tool.graphics') || !['shapes','text','layouts','elements'].includes(view)) return null
+  const room = 64 - stack(page).length
   const locked = !!group?.locked
   function place(kind:InsertKind, label:string) {
-    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{...options,fr}),label)
+    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}),label)
     if(kind==='aside'||kind==='feature'||kind==='briefing') media(add)
     else add()
   }
-  if(!enabled('tool.graphics')) return null
-  return <div className="ss-blocks">
-    <details className="ss-elements" onToggle={e => setElementsOpen(e.currentTarget.open)}>
-      <summary>{t('Elements', 'Éléments')}</summary>
-      {elementsOpen && <Suspense fallback={<small>{t('Loading…', 'Chargement…')}</small>}>
-        <Elements key={page.id} page={page} format={format} fr={fr} disabled={locked || room < 1} insert={insert}/>
-      </Suspense>}
-    </details>
-    {group && <section className="ss-block-member">
-      <h3>{t('Add to','Ajouter à')} · {group.layer.folderName}</h3>
-      <div>
-        <button type="button" disabled={locked || !room}
-          onClick={()=>insert([containerChild(group,format,page)],'',group.layer)}>
-          Aa　{t('Text','Texte')}
-        </button>
-        <button type="button" disabled={locked || !room} onClick={()=>media(src =>
-          insert([containerChild(group,format,page,src)],'',group.layer))}>
-          <ImagePlus size={16}/> Image
-        </button>
-      </div>
-    </section>}
-    <section>
-      <h3>{t('Text styles','Styles de texte')}</h3>
-      <div className="ss-block-type">
-        {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} disabled={locked || !room}
-          onClick={()=>place(kind,t(en,french))}>{t(en,french)}</button>)}
-      </div>
-    </section>
-    <section>
-      <h3>{t('Containers & grids','Conteneurs et grilles')}</h3>
-      <details className="ss-block-options">
-        <summary>{t('Grid & list settings','Options des grilles et listes')}</summary>
-        <label>{t('Grid rows','Lignes')}
-          <select value={options.rows ?? 1} onChange={e=>set({...options, rows:Number(e.target.value) as LayoutOptions['rows']})}>
-            {[1,2,3].map(n=><option key={n}>{n}</option>)}
-          </select>
-        </label>
-        <label>{t('Two columns','Deux colonnes')}
-          <select value={options.firstWidth ?? 50} onChange={e=>set({...options, firstWidth:Number(e.target.value) as LayoutOptions['firstWidth']})}>
-            {[40,50,60].map(n=><option key={n} value={n}>{n} / {100-n}</option>)}
-          </select>
-        </label>
-        <label>{t('Gap','Écart')}
-          <select value={options.gap ?? 32} onChange={e=>set({...options,gap:Number(e.target.value)})}>
-            {[12,24,32,48].map(n=><option key={n} value={n}>{n} px</option>)}
-          </select>
-        </label>
-        <label>{t('Padding','Marge')}
-          <select value={options.padding ?? 38} onChange={e=>set({...options,padding:Number(e.target.value)})}>
-            {[20,30,38,52].map(n=><option key={n} value={n}>{n} px</option>)}
-          </select>
-        </label>
-        <label>{t('Alignment','Alignement')}
-          <select value={options.align ?? 'left'} onChange={e=>set({...options,align:e.target.value as Layer['align']})}>
-            <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Center','Centré')}</option>
-            <option value="right">{t('Right','Droite')}</option>
-          </select>
-        </label>
-        <label>{t('List style','Style de liste')}
-          <select value={options.marker ?? 'number'} onChange={e=>set({...options,marker:e.target.value as LayoutOptions['marker']})}>
-            <option value="number">01, 02, 03</option><option value="letter">A, B, C</option>
-            <option value="bullet">{t('Bullets','Puces')}</option>
-          </select>
-        </label>
-      </details>
-      {layouts.map(([key,Icon,en,french])=><button type="button" key={key} disabled={locked || room < sizes[key]} onClick={()=>place(key,t(en,french))}>
-        <Icon size={17}/>{t(en,french)}{room < sizes[key] && <small>{sizes[key]} {t("layers","calques")}</small>}
-      </button>)}
-    </section>
+  if (view==='shapes') return group ? <section className="ss-blocks ss-block-member">
+    <h3>{t('Add to','Ajouter à')} · {group.layer.folderName}</h3>
+    <div className="ss-block-grid">
+      <button type="button" disabled={locked || room<1}
+        onClick={()=>insert([containerChild(group,format,page)],'',group.layer)}>
+        <Type aria-hidden/>{t('Text','Texte')}
+      </button>
+      <button type="button" disabled={locked || room<1} onClick={()=>media(src =>
+        insert([containerChild(group,format,page,src)],'',group.layer))}>
+        <ImagePlus aria-hidden/> Image
+      </button>
+    </div>
+  </section> : null
+  if (view==='elements') return <div className="ss-blocks">
+    <Suspense fallback={<small role="status">{t('Loading…', 'Chargement…')}</small>}>
+      <Elements key={page.id} page={page} format={format} fr={fr} disabled={locked || room < 1} insert={insert}/>
+    </Suspense>
+  </div>
+  if (view==='text') return <div className="ss-blocks ss-block-grid ss-block-type">
+    {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} disabled={locked || room<1}
+      onClick={()=>place(kind,t(en,french))}>{t(en,french)}</button>)}
+  </div>
+  const sizes: Record<Layout, number> = {
+    briefing: 14, columns: 5, three: 7,
+    article: 7, reading: 5, list: 9, aside: 5, feature: 5,
+  }
+  return <div className="ss-blocks ss-block-grid ss-block-layouts">
+    {layouts.map(([key,en,french])=><button type="button" key={key} aria-label={t(en,french)}
+      disabled={locked || room < sizes[key]} onClick={()=>place(key,t(en,french))}>
+      <LayoutSample kind={key}/>
+      <span>{t(en,french)}</span>
+      {room < sizes[key] && <small>{sizes[key]} {t('layers','calques')}</small>}
+    </button>)}
   </div>
 }

@@ -1,3 +1,4 @@
+import { useTemplateColours } from './TemplateColours'
 import { backgroundFormat, backgroundVersion, brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
 import { ColourSpectrum } from '../../ui/ColourSpectrum'
 import { usePolicy } from '../../app/Policy'
@@ -77,9 +78,10 @@ export function BrandPanel({
   format: Format
   locale: Locale
   hasOverrides: boolean
-  apply: (b: Brand, all: boolean, includeOverrides: boolean) => void
+  apply: (b: Brand, all: boolean, includeOverrides: boolean, coloursOnly?:boolean) => void
 } & Props) {
-  const [b, set] = useState(page.brand ?? kits.data.brand ?? neutral)
+  const defaults=useTemplateColours()
+  const [b, set] = useState(page.ownTheme ? page.brand ?? kits.data.brand ?? neutral : kits.data.brand ?? page.brand ?? neutral)
   const [loading, wait] = useState(false)
   const [all, toggle] = useState(!page.ownTheme)
   const [includeOverrides, overwrite] = useState(false)
@@ -101,6 +103,7 @@ export function BrandPanel({
   async function store(value: Brand | null) {
     try {
       await kits.save({ brand: value })
+      defaults.setEnabled(!!value)
       notify(
         value ? 'Your default is saved for new projects.' : 'New projects will use neutral styling.',
       )
@@ -149,6 +152,36 @@ export function BrandPanel({
   const ready = validBrand(patch) && !loading && !kits.busy
   return (
     <div className="kit">
+      <section className="kit-apply">
+        <strong>{fr?'Couleurs de la création':'Design colours'}</strong>
+        {kits.data.brand && <button type="button" className="kit-load" onClick={()=>set(kits.data.brand!)}>
+          <span className="tc-swatches">{[kits.data.brand.ink,kits.data.brand.paper,kits.data.brand.accent].map((hex,n)=>
+            <i key={n} style={{backgroundColor:hex}}/>)}</span>
+          {fr?'Charger':'Load'} {kits.data.brand.name}
+        </button>}
+      <label className="kit-check">
+        <input type="checkbox" checked={all} onChange={(e) => toggle(e.target.checked)} />
+        {fr?'Appliquer à toutes les pages':'Apply to every page'}
+      </label>
+      {all && hasOverrides && (
+        <label className="kit-check">
+          <input
+            type="checkbox"
+            checked={includeOverrides}
+            onChange={(e) => overwrite(e.target.checked)}
+          />
+          {fr?'Remplacer les thèmes personnalisés':'Replace individual page themes'}
+        </label>
+      )}
+        <button className="gold lineBtn" type="button" disabled={!ready}
+          onClick={()=>apply(patch,all,includeOverrides,true)}>
+          <Palette/>{fr?'Appliquer les couleurs':'Apply colours'}
+        </button>
+        {kits.data.brand&&<label className="kit-check">
+          <input type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
+          {fr?'Couleurs enregistrées par défaut pour les modèles':'Use saved colours for new templates'}
+        </label>}
+      </section>
       <div
         className="brand-proof"
         style={{
@@ -249,20 +282,6 @@ export function BrandPanel({
       </div>
       <KitReleases draft={patch} ready={ready} page={page} format={format} locale={locale}
         migrate={brand => apply(brand, false, false)} />
-      <label className="kit-check">
-        <input type="checkbox" checked={all} onChange={(e) => toggle(e.target.checked)} />
-        Apply to every page
-      </label>
-      {all && hasOverrides && (
-        <label className="kit-check">
-          <input
-            type="checkbox"
-            checked={includeOverrides}
-            onChange={(e) => overwrite(e.target.checked)}
-          />
-          Replace individual page themes
-        </label>
-      )}
       <button
         disabled={!ready}
         className="gold lineBtn"

@@ -1,64 +1,8 @@
-.pe-root .pe-commands {
-  display: grid;
-  flex: none;
-  grid-template-columns: 1.2fr repeat(3, 1fr);
-  padding: 5px;
-  gap: 2px;
-  border-bottom: 1px solid var(--el);
-}
-.pe-root.pe-root .pe-commands button {
-  flex-direction: column;
-  font: 500 11px Inter;
-  gap: 4px;
-  min-height: 46px;
-  padding: 4px 0;
-}
-.pe-root .pe-folder-editor {
-  display: grid;
-  width: min(345px, 94vw - 40px);
-  gap: 12px;
-}
-.pe-root .pe-folder-editor > label {
-  display: grid;
-  gap: 6px;
-  font-weight: 600;
-}
-.pe-root .pe-folder-editor .pe-folder-choices {
-  overflow-y: auto;
-  max-height: clamp(118px, 38dvh, 360px);
-  border: 1px solid var(--el);
-  border-radius: 8px;
-}
-.pe-root .pe-folder-choices label {
-  display: flex;
-  align-items: center;
-  padding: 8px;
-  gap: 10px;
-  font-size: 13px;
-  min-height: 43px;
-  cursor: pointer;
-}
-.pe-root .pe-folder-choices label:has(:checked) {
-  background: #eff3ff;
-  color: #265dce;
-}
-.pe-root .pe-folder-choices label + label {
-  border-top: 1px solid var(--el);
-}
-.pe-root .pe-folder-choices span,
 .pe-root .pe-folder-heading summary span {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.pe-root.pe-root .pe-folder-choices input[type='checkbox'] {
-  appearance: auto;
-  width: 16px;
-  height: 16px;
-  accent-color: #265dce;
-  margin: 0;
-  flex: none;
 }
 .pe-root .pe-folder-heading > summary {
   padding-left: 2px;
@@ -94,45 +38,6 @@
     width: 35px;
     height: 38px;
     opacity: 0.85;
-  }
-}
-
-.pe-root .pe-folder-editor .pe-spacing {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.pe-root .pe-folder-editor .pe-spacing button {
-  justify-content: flex-start;
-  gap: 6px;
-  min-height: 42px;
-  padding: 0 10px;
-  font-size: 13px;
-}
-.pe-root .pe-folder-editor .pe-spacing button[aria-pressed="true"] {
-  color: white;
-  background: #23262a;
-  border-color: #23262a;
-}
-.pe-root .pe-folder-editor .pe-spacing small {
-  grid-column: 1 / -1;
-  line-height: 1.45;
-}
-.pe-root .pe-folder-editor [role="alert"] {
-  color: #a3251e;
-  font-size: 13px;
-}
-@media (max-width: 425px), (max-height: 650px) {
-  .pe-root .pe-folder-editor {
-    width: min(340px, 92vw - 44px);
-    gap: 9px;
-  }
-  .pe-root .pe-folder-editor .pe-folder-choices {
-    max-height: clamp(112px, 32dvh, 230px);
-  }
-  .pe-root .pe-folder-editor .pe-spacing button {
-    padding: 0 6px;
-    font-size: 12px;
   }
 }
 
@@ -236,33 +141,3 @@
 .pe-root .ss-layer-outline { container-type: inline-size; }
 .pe-root .ss-group-grid label { font-size: 12px; display:grid; gap:4px; min-width:0; }
 .pe-root .ss-group-grid select { width: 100%; min-width:0; }
-@container (max-width: 325px) {
-  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary {
-    display: grid;
-    grid-template-columns: 15px minmax(0,1fr) repeat(2,30px);
-    gap: 0;
-    margin-block: 2px;
-    min-width: 0;
-    border-block-end: 1px solid var(--el);
-  }
-  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary > :is(svg,.pe-group-pick) {
-    grid-row: span 2;
-  }
-  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary > .pe-btn {
-    width: 30px;
-    height: 27px;
-    min-height: 27px;
-  }
-  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary .pe-group-pick span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-@media (pointer:coarse) {
-  .pe-root.pe-root .ss-layer-outline .pe-folder-heading > summary > .pe-btn {
-    min-height: 36px;
-  }
-}

@@ -1,3 +1,5 @@
+import {applyCamera} from '../animation/engine'
+import { rasterFormat } from '../media/raster'
 import { imageCache } from './imageCache'
 import type { TitleMotion } from '../animation/brandMotion'
 import { legacyMark } from '../brand/legacyMarks'
@@ -341,6 +343,8 @@ export async function paint(
   } else if (typeof c.reset === 'function') c.reset()
   else canvas.width = pw // Older WebKit also needs a fresh transform and clip.
   c.scale(canvas.width / w, canvas.height / h)
+  const complete = prepared ?? compose(p, format, locale, t)
+  applyCamera(c,complete.items,w,h)
   const options = treatment(p, format)
   if (!pic) pattern(c, p, w, h, t, format)
   if (pic) {
@@ -353,7 +357,6 @@ export async function paint(
     c.fillRect(0, 0, w, h)
     c.globalAlpha = 1
   }
-  const complete = prepared ?? compose(p, format, locale, t)
   if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, complete, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   const scene = backgroundProof ? { ...complete, items:complete.items.filter(it => it.l.kind !== 'text') } : complete
@@ -380,25 +383,56 @@ export function renderBlob(cv: HTMLCanvasElement, type = 'image/png', quality = 
     ),
   )
 }
-export async function photo(file: File, logo = false, max = 2400) {
-  if (!/^image\/(jpeg|webp|png)$/.test(file.type) || file.size > 20 * 1024 * 1024)
+// Inspect actual pixels. Opaque PNG/WebP photos stay compact JPEGs, even
+// when their source file includes an unused alpha channel. Scan in strips
+// so a large opaque photo doesn't require another full-size pixel buffer.
+function hasAlpha(c: CanvasRenderingContext2D) {
+  const {width, height} = c.canvas
+  for (let y = 0; y < height; y += 96) {
+    const {data} = c.getImageData(0, y, width, Math.min(96, height - y))
+    for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) return true
+  }
+  return false
+}
+
+export async function photo(file: Blob, mode: boolean | 'layer' = false, max = 2400) {
+  if (!/^image\/(jpeg|webp|png)$/.test(file.type) || !file.size || file.size > 20 * 1024 * 1024)
     throw Error('Use a JPEG, PNG or WebP up to 20 MB.')
+  const layer = mode === 'layer'
+  if (layer) {
+    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+    const kind = rasterFormat(String.fromCharCode(...bytes))
+    if (!kind || file.type !== 'image/' + kind.toLowerCase()) throw Error('Choose a valid JPEG, PNG or WebP image.')
+  }
   const src = URL.createObjectURL(file)
+  const cv = document.createElement('canvas')
   try {
     const image = new Image()
     image.src = src
     await image.decode()
-    const cv = document.createElement('canvas')
-    const f = Math.min(1, (logo ? 640 : max) / Math.max(image.width, image.height))
+    const f = Math.min(1, (mode === true ? 640 : max) / Math.max(image.width, image.height))
     cv.width = Math.max(1, image.width * f)
     cv.height = Math.max(1, image.height * f)
-    cv.getContext('2d')!.drawImage(image, 0, 0, cv.width, cv.height)
-    try {
-      return logo ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.89)
-    } finally {
-      cv.width = 0
+    const inspect = layer && file.type !== 'image/jpeg'
+    const c = cv.getContext('2d', {willReadFrequently:inspect})!
+    c.drawImage(image, 0, 0, cv.width, cv.height)
+    if (mode === true) return cv.toDataURL('image/png')
+    if (!inspect || !hasAlpha(c)) return cv.toDataURL('image/jpeg', 0.89)
+
+    // One working copy gets at most a quarter of the 16 MiB project limit.
+    // Redraw from the original only when an unusually dense PNG exceeds it.
+    const budget = 4 << 20
+    for (;;) {
+      const png = cv.toDataURL('image/png')
+      if (!png.startsWith('data:image/png;base64,')) throw Error('Cannot prepare this image.')
+      if (png.length <= budget) return png
+      const ratio = .93 * Math.sqrt(budget / png.length)
+      cv.width = Math.max(1, Math.floor(cv.width * ratio))
+      cv.height = Math.max(1, Math.floor(cv.height * ratio))
+      c.drawImage(image, 0, 0, cv.width, cv.height)
     }
   } finally {
+    cv.width = 0
     URL.revokeObjectURL(src)
   }
 }

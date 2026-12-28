@@ -51,3 +51,5 @@
   margin: 20px 0 10px;
 }
 .pattern-drawer > summary {cursor:pointer;font:600 13px Inter,sans-serif;padding:12px 0; border-bottom:1px solid #8883}
+
+.page-layouts .tile :is(canvas,img){width:100%!important;max-width:100%;height:auto!important;display:block;border-radius:4px}

@@ -1,3 +1,5 @@
+import { TemplateColourProvider } from '../features/brand/TemplateColours'
+import { pageColours } from '../features/brand/templatePalette'
 import { profileKeys } from '../adapters/profileKeys.ts'
 import { features } from './release'
 import { hostView, readView } from './routes'
@@ -7,10 +9,10 @@ import { addCredit, copyForSize } from '../features/projects/copyVariants'
 import { PostCopy } from '../features/publishing/PostCopy'
 import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks'
 import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
-import { patterns } from '../features/backgrounds/PatternDesigns'
 import { PageLayouts } from '../features/catalog/PageLayouts'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
+import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
 import { RenderedVideo } from '../features/video/RenderedVideo'
 import { BrandPanel, PackPanel } from '../features/brand/Kits'
 import { ExportFontWarning } from '../features/typography/ExportFontWarning'
@@ -18,7 +20,7 @@ import { PaintField } from '../ui/PaintField'
 import { brandLocked, contrast, neutral, withBrand, type Brand } from '../features/brand/brand'
 import {policy,PolicyContext} from './Policy'
 import { useAccess, PlanDialog } from '../features/plans/Billing'
-import { stack } from '../features/layers/layers'
+import { stack, type Layer } from '../features/layers/layers'
 import WindowControls from './WindowControls'
 import { browserDrafts, desktop, desktopWindow, native } from '../adapters/platform'
 import React, { useEffect, useRef, useState } from 'react'
@@ -35,19 +37,14 @@ import {
   LoaderCircle,
 } from 'lucide-react'
 import {
-  makePage,
   blankPage,
   createProject,
   importProject,
-  templates,
   formatInfo,
   accents,
   type Project,
   type Summary,
   type Page,
-  type Platform,
-  type Format,
-  type Locale,
 } from '../features/projects/model'
 import { photo } from '../features/rendering/render'
 import { Watermarks } from '../features/export/Watermarks'
@@ -70,7 +67,8 @@ import { PlatformSettings, targetOf, type Target } from '../features/publishing/
 import { ToolDrawer } from '../features/editor/ToolDrawer'
 import { CanvasView } from '../features/canvas/CanvasView'
 import { MotionView } from '../features/video/MotionView'
-import { buildDesign, jpegSource } from '../features/catalog/catalog'
+import { jpegSource } from '../features/catalog/catalog'
+import { validLayerPhoto } from '../features/media/raster'
 import type { View, Tool, EditorProps } from './types'
 import { localNamespace, projectSaveMessage } from '../adapters/platform'
 import './titlebar.css'
@@ -83,7 +81,6 @@ import '../features/editor/properties.css'
 import { Manuscript, Publication } from '../features/editor/ProjectFlow'
 import { Spellcheck } from '../features/spelling/Spellcheck'
 
-const previews = templates.map((_, i) => makePage(i))
 const types = [
   ['png', 'PNG', 'Current page'],
   ['jpg', 'JPEG', 'Current page'],
@@ -94,6 +91,19 @@ const types = [
   ['json', 'Editable project', 'JSON · all pages'],
   ['ewstudio', 'Portable backup', 'Design + original clips and audio'],
 ]
+const movieTypes = [...types].sort(([a], [b]) => Number(b === 'mp4') - Number(a === 'mp4'))
+const videoDetails: Record<string, [string, string]> = {
+  mp4: ['All scenes · optional audio', 'Toutes les scènes · audio facultatif'],
+  pdf: ['All scenes', 'Toutes les scènes'],
+  zip: ['ZIP · stills and copy', 'ZIP · images et textes'],
+  json: ['JSON · all scenes', 'JSON · toutes les scènes'],
+  ewstudio: ['Project, clips and audio', 'Projet, vidéos et audio'],
+}
+function runtime(project: Project) {
+  const ms = Math.round(project.pages.reduce((sum, scene) => sum + scene.duration, 0) * 1000)
+  return Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
+    (ms % 1000 ? '.' + String(ms % 1000).padStart(3, '0').replace(/0+$/, '') : '')
+}
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not complete that action.')
 export function Verso() {
   const access = useAccess()
@@ -121,6 +131,7 @@ function EditorStudio({ access, can }: {
   const [pick, setPick] = useState<{
     choose?: (url: string) => void
     tab?: 'Saved'
+    layer?: boolean
     online?: boolean
     query?: string
     source?: string
@@ -208,6 +219,12 @@ function EditorStudio({ access, can }: {
   const view = allowedView(route)
   const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
   const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
+  const workspace = localNamespace()
+  const videoDialog = view === 'motion' || mode === 'mp4'
+  const exportHeading = view === 'motion' ? p.locale === 'fr' ? 'Exporter la vidéo' : 'Export video' : 'Export design'
+  const mp4 = useVideoCheck(
+    modal === 'export' && mode === 'mp4' && features.video && !restricted('mp4') ? p : undefined, workspace,
+  )
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
     pg = p.pages[i],
@@ -241,20 +258,6 @@ function EditorStudio({ access, can }: {
       .then(setCollection)
       .catch(() => notify('Photo library unavailable. Reopen Verso to retry.'))
   }, [])
-  const starters = React.useMemo(
-    () => [
-      ...(collection?.editions ?? []).map((t) => ({
-        ...t,
-        page: kits.data.brand ? withBrand(t.page, kits.data.brand) : t.page,
-      })),
-      ...previews.map((page, i) => ({
-        name: templates[i].name,
-        category: 'Graphics',
-        page: withBrand(page, chosen),
-      })),
-    ],
-    [collection, kits.data.brand, chosen],
-  )
   const notify = (s: string) => {
     tell(s)
     clearTimeout(timer.current)
@@ -309,7 +312,8 @@ function EditorStudio({ access, can }: {
       notify(errMsg(e))
     }
   }
-  function applyBrand(b: Brand, all: boolean, includeOverrides: boolean) {
+  function applyBrand(b: Brand, all: boolean, includeOverrides: boolean, coloursOnly=false) {
+    if (!rights.can('projects.write')) return
     let protectedKit = false
     const pages = p.pages.map((v, j) => {
       if (all ? v.ownTheme && !includeOverrides : j !== i) return v
@@ -317,7 +321,8 @@ function EditorStudio({ access, can }: {
         protectedKit = true
         return v
       }
-      return { ...withBrand(v, b), ownTheme: all ? undefined : true }
+      const recoloured = pageColours(v, b)
+      return { ...(coloursOnly ? recoloured : withBrand(recoloured, b)), ownTheme: all ? undefined : true }
     })
     if (new Blob([JSON.stringify({ ...p, pages })]).size > 16 * 1024 * 1024)
       return notify('Try a smaller logo or apply to just one page.')
@@ -333,6 +338,10 @@ function EditorStudio({ access, can }: {
     }
     edit({ pages })
     open(false)
+    if(coloursOnly) {
+      const count=pages.filter((v,index)=>v!==p.pages[index]).length
+      return notify(rights.fr?'Pages recolorées · '+count+' / '+pages.length:'Colours applied · '+count+' / '+pages.length)
+    }
     notify(
       all
         ? pages.some((page) => page.ownTheme)
@@ -355,11 +364,6 @@ function EditorStudio({ access, can }: {
     edit({pages})
     open(false)
   }
-  function loadTemplate(idx: number) {
-    applyPage(idx < 0 ? blankPage(kits.data.brand ?? neutral)
-      : (collection?.reflow(starters[idx].page, 'portrait', p.format) ?? starters[idx].page))
-  }
-
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
@@ -396,10 +400,11 @@ function EditorStudio({ access, can }: {
     return () => window.removeEventListener('keydown', key)
   })
   async function download() {
+    if (busy || (mode === 'mp4' && !mp4.ready)) return
     if (restricted(mode)) return plan('Choose a single image or editable project to export for free.')
     warn('')
     loading('Preparing…')
-    const controller = mode === 'mp4' && desktop ? new AbortController() : null
+    const controller = mode === 'mp4' ? new AbortController() : null
     videoExport.current = controller
     try {
       const out = mode === 'ewstudio'
@@ -553,8 +558,8 @@ function EditorStudio({ access, can }: {
         )
       case 'Templates':
         return (
-          <PageLayouts page={i + 1} format={p.format} locale={lang} starters={starters}
-            useLayout={loadTemplate} apply={applyPage} />
+          <PageLayouts key={pg.id} format={p.format} plan={()=>plan()}
+            blank={()=>applyPage(blankPage(kits.data.brand ?? neutral))} apply={applyPage} />
         )
       case 'Backgrounds':
         return (
@@ -726,31 +731,22 @@ function EditorStudio({ access, can }: {
   }
   const openPro = (doc: Project) =>
     void switchTo(doc, doc.videoProject || ['film', 'running'].includes(doc.pages[0].edition || '') ? 'motion' : 'canvas')
-  const startDesign = (id: string, format?: Format, locale?: Locale, platform?: Platform) => {
-    if (!rights.enabled('tool.templates')) return plan('Template gallery · ' + rights.unlock('tool.templates'))
-    const pattern = patterns.find(brief => brief.id === id)
-    if (pattern && !rights.enabled('background.' + pattern.style))
-      return plan('Background · ' + rights.unlock('background.' + pattern.style))
-    void buildDesign(id, format, locale ?? access.status.localOrganisation?.locale ?? access.status.workspace?.organisation?.locale)
-      .then(doc => openPro({ ...doc, platform }))
-      .catch((e) => notify(errMsg(e)))
-  }
   const windows = desktop ? (
     <WindowControls fr={accountLanguage === 'fr'} host={desktopWindow} save={save} busy={!!busy} warn={notify} />
   ) : null
-  const workspace = localNamespace()
-  const media = (choose?: (url: string) => void, tab?: 'Saved') => setPick({ choose, tab })
-  const stockCredit = useRef<{ url: string; credit: string } | null>(null)
-  const useImage = async (source: string, credit = '') => {
+  const media = (choose?: (url: string) => void, target?: 'Saved' | 'Layer') =>
+    setPick({ choose, tab: target === 'Saved' ? target : undefined, layer: target === 'Layer' })
+  const pickedPhoto = useRef<{ url: string; credit: string; libraryPack?: Layer['libraryPack'] } | null>(null)
+  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack']) => {
     try {
-      const url = await jpegSource(source)
+      const url = (pick?.layer || !pick?.choose) && validLayerPhoto(source) ? source : await jpegSource(source)
       if (pick?.choose) {
-        stockCredit.current = credit ? { url, credit } : null
+        pickedPhoto.current = credit || libraryPack ? { url, credit, libraryPack } : null
         pick.choose(url)
       } else {
         const page = blankPage(kits.data.brand ?? neutral)
         page.layers = [
-          { kind: 'image', id: 'photograph', w: 1, h: 1, x: 0, y: 0, photo: url, name: 'Photograph' },
+          { kind: 'image', id: 'photograph', w: 1, h: 1, x: 0, y: 0, photo: url, name: 'Photograph', libraryPack },
         ]
         page.en.caption = page.fr.caption = credit
         openPro({
@@ -800,15 +796,15 @@ function EditorStudio({ access, can }: {
         })
         const meta = backup ? await backup.restore(persist) : await persist()
         openPro({ ...copy, ...meta })
-      } else await useImage(await photo(file))
+      } else await useImage(await photo(file, 'layer'))
     } catch (e) {
       notify(errMsg(e))
     }
   }
   const creditedEdit: EditorProps['edit'] = (patch, remember, group) => {
-    const selected = stockCredit.current
+    const selected = pickedPhoto.current
     if (selected && patch.pages) {
-      const { credit, url } = selected
+      const { credit, url, libraryPack } = selected
       patch = {
         ...patch,
         pages: patch.pages.map((page) => {
@@ -818,7 +814,16 @@ function EditorStudio({ access, can }: {
             !page.layers?.some((l) => l.photo === url)
           )
             return page
-          stockCredit.current = null
+          pickedPhoto.current = null
+          // Keep the source on image layers created through legacy URL-only
+          // callbacks. Do not retag an unchanged photo elsewhere in a design.
+          if (libraryPack && page.layers) {
+            const prior = p.pages.find(pg => pg.id === page.id)
+            page = { ...page, layers: page.layers.map(l => l.photo === url &&
+              !prior?.layers?.some(old => old.id === l.id && old.photo === url)
+              ? { ...l, libraryPack } : l) }
+          }
+          if (!credit) return page
           const add = (value: string) =>
             value.includes(credit) ? value : [value, credit].filter(Boolean).join('\n\n')
           return addCredit(page, add)
@@ -873,6 +878,8 @@ function EditorStudio({ access, can }: {
     },
     openTool,
     exportDesign: () => {
+      if (view === 'motion' && features.video && !restricted('mp4')) kind('mp4')
+      else if (mode === 'mp4') kind('png')
       warn('')
       show('export')
     },
@@ -882,7 +889,7 @@ function EditorStudio({ access, can }: {
     windows,
     notify,
     media,
-    onlineImage: (choose) => setPick({ online: true, choose }),
+    onlineImage: (choose, target) => setPick({ online: true, choose, layer: target === 'Layer' }),
     currentPlan: access.current,
     motion: () => go('motion'),
     canvas: () => go('canvas'),
@@ -890,9 +897,10 @@ function EditorStudio({ access, can }: {
   if (!ready) return <div className="boot">Opening Verso…</div>
   return (
     <PolicyContext.Provider value={rights}>
+      <TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
       <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />
       {view === 'landing' ? (
-        <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
+        <Landing account={() => plan()} go={go} windows={windows} />
       ) : view === 'write' ? (
         <Manuscript key={p.id} x={common} plan={()=>plan()} openDoc={openPro} brand={kits.data.brand} />
       ) : view === 'publish' ? (
@@ -917,7 +925,6 @@ function EditorStudio({ access, can }: {
           write={doc => { void switchTo(doc, 'write') }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
-          start={startDesign}
           accountStatus={access.status}
           previewPlan={access.preview}
           stockSearch={(query, source) => setPick({ online: true, query, source })}
@@ -938,16 +945,17 @@ function EditorStudio({ access, can }: {
         <Stock
           initialSource={pick.source}
           initialQuery={pick.query}
-          onOffline={() => media(pick.choose)}
-          onPick={useImage}
+          onOffline={() => media(pick.choose, pick.layer ? 'Layer' : undefined)}
+          onPick={(url, credit) => useImage(url, credit)}
           close={() => setPick(null)}
         />
       ) : pick ? (
         <MediaPicker
           tab={pick.tab}
+          layer={pick.layer}
           workspace={workspace}
-          choose={(url, credit) => {
-            void useImage(url, credit)
+          choose={(url, credit, libraryPack) => {
+            void useImage(url, credit, libraryPack)
             setPick(null)
           }}
           close={() => setPick(null)}
@@ -983,8 +991,8 @@ function EditorStudio({ access, can }: {
       {modal === 'export' && (
         <dialog
           ref={exportPanel}
-          className="dialog export-design"
-          aria-label="Export design"
+          className={'dialog export-design' + (mode === 'mp4' ? ' export-video' : '')}
+          aria-label={exportHeading}
           aria-busy={!!busy}
           onCancel={(e) => {
             e.preventDefault()
@@ -999,18 +1007,18 @@ function EditorStudio({ access, can }: {
           }}
         >
           <div className="section">
-            <h2>Export design</h2>
+            <h2>{exportHeading}</h2>
             <button disabled={!!busy} title="Close export" onClick={() => show('')}>
               <X />
             </button>
           </div>
           <small>
-            {fmt[0]} × {fmt[1]} px · {p.pages.length} {p.pages.length === 1 ? 'page' : 'pages'} ·{' '}
-            {lang.toUpperCase()}
+            {fmt[0]} × {fmt[1]} px · {p.pages.length} {videoDialog ? (lang === 'fr' ? 'scène' : 'scene') : 'page'}{p.pages.length !== 1 && 's'}
+            {videoDialog && ' · ' + runtime(p)} · {lang.toUpperCase()}
           </small>
           <ExportFontWarning project={p} page={i} mode={mode} busy={!!busy} />
           <div className="types" role="group" aria-label="Export format">
-            {types.filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
+            {(view === 'motion' ? movieTypes : types).filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
               <button
                 disabled={!!busy}
                 key={t}
@@ -1027,15 +1035,23 @@ function EditorStudio({ access, can }: {
                   warn('')
                 }}
               >
-                {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable' : title}
+                {t === 'ewstudio' && lang === 'fr' ? 'Sauvegarde portable'
+                  : view === 'motion' && t === 'zip' ? 'PNG + JPEG' : title}
                 <small>
                   {restricted(t) ? rights.matrix ? rights.exportPlans(t,p.pages.length)+' · ' : (t === 'mp4' ? 'Max · ' : 'Mini · ') : ''}
-                  {t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
+                  {videoDialog ? (videoDetails[t] ?? ['Current scene', 'Scène actuelle'])[lang === 'fr' ? 1 : 0]
+                    : t === 'ewstudio' && lang === 'fr' ? 'Visuel, vidéos et audio' : detail}
                 </small>
               </button>
             ))}
             <ExportQueue project={p} page={i} kind={mode} busy={!!busy} reflow={collection?.reflow} />
           </div>
+          {mode === 'mp4' && !restricted('mp4') && (
+            <VideoCheck video={mp4} fr={lang === 'fr'} busy={!!busy} edit={scene => {
+              if (scene) select(scene - 1)
+              go('motion')
+            }} />
+          )}
           {mode !== 'json' && mode !== 'ewstudio' && (
             <Watermarks project={p} page={i} current disabled={!!busy} />
           )}
@@ -1054,7 +1070,7 @@ function EditorStudio({ access, can }: {
               {lang === 'fr' ? 'Annuler l’export vidéo' : 'Cancel video export'}
             </button>
           )}
-          <button className="gold lineBtn" disabled={!!busy} onClick={download}>
+          <button className="gold lineBtn" disabled={!!busy || (mode === 'mp4' && !mp4.ready)} onClick={download}>
             {busy ? <LoaderCircle /> : <FileDown />}
             {busy || (mode === 'ewstudio' ? (lang === 'fr' ? 'Enregistrer la sauvegarde' : 'Save backup') : 'Save ' + mode.toUpperCase())}
           </button>
@@ -1065,6 +1081,7 @@ function EditorStudio({ access, can }: {
           {note}
         </div>
       )}
+      </TemplateColourProvider>
     </PolicyContext.Provider>
   )
 }

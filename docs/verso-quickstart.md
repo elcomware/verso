@@ -17,15 +17,40 @@ Practise in an installed Verso workspace or a private Verso server preview. The 
 
 Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Verso mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
 
+## Begin with a blank canvas
+
+Choose **New content → Posters → Blank poster**. Click **Add a headline** on the canvas and start typing. Choose **Shapes → Rectangle**, then **Circle** in the Inspector. Try **Ctrl + /** and search for “send to back” or “gradient”. The results open the relevant controls for the selected layer. To start with several pages, choose **Carousel → Blank carousel**.
+
+Use the layer search to find a part inside a folded group. Select the part to keep it visible when you close the search. To carry a transparent cutout into a design, place the original PNG or WebP as a layer. Very large transparent files can be reduced to fit a 4 MiB working copy. Keep the private original for future edits.
+
+On desktop the canvas has a single toolbar. The platform is on the left, the selected layer’s controls are in the middle, and the eye button on the right opens **View**. Use it for rulers, the grid, safe area, zoom and focus. When the toolbar is narrow, hover over the platform for its dimensions. For the complete set of properties, open **Inspector**.
+
+Select a layer and choose **Animate → Draw by hand**. For an existing drawing, open **Choose hand** to preview the tools, skin tones, size and left or right hand. You can change the same settings in **Video → Animate**. See [hand controls and animation timing](verso-animation-engine.md).
+
 ## Make a set of designs
 
 Go to **New content → Templates → Design ideas**. Try “vintage education carousel” or “NGO infographic”. The words select a sector, a format and a visual style. Check the suggested controls, then select **More ideas** for another set. Choose an option and **Open a copy**. Sample names, stories and captions are editable. Check them before posting.
 
-Choose **Posters** for a single page. Under **Artwork**, choose **People** for a portrait. You can add a person to a design under **Insert → Elements → Category → People**. Choose a face, hairstyle, outfit and colours, then select **Add portrait**. The parts travel together and you can edit each layer.
+Choose **Posters** for a single page. Under **Artwork**, choose **People** for a portrait. You can add a person to a design under **Elements → Category → People**. Choose a face, hairstyle, outfit and colours, then select **Add portrait**. The parts travel together and you can edit each layer.
+
+## Edit objects and groups
+
+Use **Layouts → Group**, **Row** or **Column** to create a container, then drag layers into it in the left outline. Select a group to adjust its layout. Select a member for its own controls. When a grid is selected, the toolbar above the canvas offers row and column actions.
+
+The Inspector stays on the right on desktop. Search across tabs with the magnifying glass. A count beside a section shows which settings have changed since selecting the layer. Use the reset arrow to restore that section, or the history button to review individual changes.
+
+- **Content** lets you rename a layer, edit text or replace an image or vector. Replacing a vector keeps its position and colours.
+- **Layout** lets you align to the page or parent, change the stacking order, resize a layer and set resize limits. Text padding can link all sides, opposite pairs or none.
+- **Appearance** adapts to the selection. Try an arrow end on a line, a gradient with a subtle texture on a badge, or a portrait crop with its focus near the top. The colour rows expand to reveal the palette and colour picker.
+- **Motion** controls when a layer appears and how it enters a scene. Still exports retain the complete design.
 
 ## From writing to publication
 
 In **Write**, draft the copy, format selected words and review multiple pages in Continuous. Source shows plain text for each block. Use **Build from text** to compose a new design, or switch to **Design** to place and style the same layers. **Video** opens the timeline. Starting a video from an article or book makes a separate editable adaptation of up to eight sections.
+
+Choose **Blank video** to start in Video. The first import fills the unused scene. Use **Animate** to edit the selected layer, or find a layer by name with **Ctrl + /**. Choose **Play from layer** to check its timing. Use **Voiceover** to import a recording. **Captions** opens the timed text.
+
+For a carousel, select **Publish → Carousel → Multiple sizes**. Choose all pages and inspect different slides in the preview. **Keep proportions** centres the source layout on the page colour. It can leave margins on two sides. Leave it off to use the layout for each size. Check the smallest text before preparing the ZIP.
 
 In **Publish**, check the caption and image description before exporting. The visual planner takes the current page as a JPEG. Export a full carousel or video for manual delivery. Scheduled articles appear alongside the other posts. A reminder does not publish to the CMS.
 
@@ -39,7 +64,7 @@ For articles and books, choose **Publish → Social preview**. Draft a separate 
 
 On **Home**, check the release schedule. Choose **All dates**, **Agenda** or **Calendar**. Filter by channel or status. Select a post to review the accompanying text and media. Open **Manage** to change the schedule. If the list is empty, clear the filters or choose **Schedule post**.
 
-Use **My projects** to open saved work and browse folders. For a text draft, choose **New content → Templates → Blank post**. Each format has a blank option that opens in **Write**. A blank carousel starts with three pages where the plan allows. Find ready-to-edit graphics with captions and alt text under **Templates → Editorial layouts**. On a large screen, drag the handle above Write to move the four stages. With the handle focused, the arrow keys move it and Home returns it to the left. On compact screens the stages sit across the top.
+Use **My projects** to open saved work and browse folders. For a text draft, choose **New content → Templates → Blank post**. Blank posters, carousels, infographics and diagrams open in **Design**. Blank videos open in **Video**. Use **Write** at any time to work on the copy. In Design, select an object and press **Ctrl + /** to find its settings. A blank carousel starts with three pages where the plan allows. Find ready-to-edit graphics with captions and alt text under **Templates → Editorial layouts**. On a large screen, drag the handle above Write to move the four stages. With the handle focused, the arrow keys move it and Home returns it to the left. On compact screens the stages sit across the top.
 
 ## Find tools and restore a project
 

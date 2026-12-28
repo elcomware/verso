@@ -36,12 +36,15 @@ import {
   dragTrim, resetCrop, photoPoint, nudgeFeather,
 } from './geometry'
 import { FeatherGuide, PhotoBar } from './PhotoControls'
+import {containerPaths} from '../layers/containers'
 import { inFolder, maxDepth, pathOf, withPath } from '../layers/folderTree'
 import { groupInsert, moveFolder } from '../layers/layerFolders'
 import { fitIntoGroup, layerGroup, scaleGroup, arrangeGroup, type LayerGroup, type GroupLayout } from '../layers/layerGroupGeometry'
+import { pigments, recolour } from '../layers/elements/elementPalette'
+import { fillPaint, replaceGroupPaint, type Swatch } from '../layers/selectionPaint'
 import { useLayerActions } from '../layers/layerActions'
 import { revise, update, stack, mark, inkAt, letterCase, type Layer, type Emphasis } from '../layers/layers'
-import { Inline, type RangePair } from './Inline'
+import { emptyTextPrompt, Inline, type RangePair } from './Inline'
 import { LetterTools } from '../typography/LetterTools'
 import type { LetterCase } from '../typography/richStyle'
 import { guideInset } from '../publishing/placement'
@@ -66,7 +69,7 @@ type Args = {
   platform: Platform
   change: (patch: Partial<Page>, record?: boolean, group?: symbol) => void
   cancelEdit: (group: symbol) => void
-  closePanel: () => void
+  closePanel: (inserted?:boolean) => void
   notify: (message: string) => void
   inactive: boolean
   board?: React.RefObject<HTMLCanvasElement | null>
@@ -82,7 +85,7 @@ type Grab = {
   pointer: number
   dragged: boolean
   scale: number
-  secondTap: boolean
+  editOnRelease: boolean
   fade?: { dx: number; dy: number; endpoint?: string }
 }
 type MarkKey = 'bold' | 'italic' | 'underline'
@@ -106,6 +109,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     vertical.current?.toggleAttribute('hidden', !x)
     horizontal.current?.toggleAttribute('hidden', !y)
   }
+  const [paintTarget, showPaint] = useState<Swatch>()
   const [sheet, setSheet] = useState(false)
   const [fieldRange, setFieldRange] = useState<RangePair>(emptyRange)
   const [crop, setCrop] = useState<symbol>()
@@ -153,6 +157,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const cropping = !!(selected && crop && l?.kind === 'image' && !l.locked && !l.hidden)
   const feathering = cropping && featherMode
   const group = !single && !editing && !cropping ? layerGroup(scene, l, selectedFolder) : undefined
+  const emptyPath=selectedFolder&&!group&&!item?containerPaths(p).get(selectedFolder):undefined
+  const activeFolder=group?.layer.folderId??emptyPath?.at(-1)?.id
   const handles = group ?? item
   const angle = group ? 0 : l?.angle ?? 0
   const fr = lang === 'fr'
@@ -202,6 +208,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       !scene.items.some(it => it.l.id !== value && inFolder(it.l, layer.folderId!))
   }
   const select = (value = '', edit = false, member = false, folder?: string) => {
+    showPaint(undefined)
     targetFolder(folder)
     isolate(member || edit || (!folder && solo(value)))
     setCrop(undefined)
@@ -243,6 +250,31 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     const layers = arrangeGroup(scene, group, layout, gap * w / pixelWidth, padding * w / pixelWidth, columns, align)
     if (layers) change({ layers })
     return !!layers
+  }
+  function changePaint(target:Swatch, hex?:string, step?:symbol) {
+    if (!item || !l || l.locked) return
+    if (group) {
+      if (!hex || group.locked) return
+      const layers=replaceGroupPaint(stack(p),group.items,target,hex)
+      if(layers) change({layers},true,step)
+      return
+    }
+    if (target.targets.length!==1 || target.targets[0].id!==l.id) return
+    const {field,pigment}=target.targets[0]
+    if(field==='elementPalette'){
+      if(pigment&&pigments[l.elementId!]?.includes(pigment))
+        change(update(p,l,{elementPalette:recolour(l.elementPalette,pigment,hex)}),true,step)
+      return
+    }
+    if (field==='ink' && l.kind==='text' && hex) {
+      const next = mark(l,lang,item.raw.length,words?from:0,words?to:0,{ink:hex})
+      if ((next.runs?.[lang]?.length??0)>256)
+        return notify(fr?'Limite de mise en forme atteinte.':'This text has reached its formatting limit.')
+      change(update(p,l,next),true,editing?session:step)
+      return
+    }
+    const patch=field==='ink' && hex ? fillPaint(item,hex) : {[field]:hex}
+    change(update(p,l,patch),true,editing?session:step)
   }
   function patch(value: Partial<Layer>, record = true) {
     if (!l || !item) return
@@ -330,12 +362,17 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       notify(fr ? 'Déverrouillez le groupe avant cet ajout.' : 'Unlock the group before inserting.')
       return false
     }
-    // Explicit member commands already position a leaf in the target. All other
-    // inserts create a new group and retain its child paths under the selection.
+    // A single shape is a direct child. Compositions keep one wrapper and
+    // their nested roles. Explicit containers grow to fit the new children.
     let inserted: Layer[]
     try {
-      inserted = groupInsert(added, label, target)
-      if (parent && !target) {
+      inserted = !target && added.length===1 && !added[0].folderId && !added[0].libraryPack
+        ? added : groupInsert(added, label, target)
+      if (!target && activeFolder && p.containers?.some(c=>c.id===activeFolder)) {
+        const path=containerPaths(p).get(activeFolder)!
+        inserted=inserted.map(l=>withPath(l,[...path,...pathOf(l)]))
+        if(inserted.some(l=>pathOf(l).length>maxDepth))throw Error()
+      } else if (parent && !target) {
         const prefix = pathOf(parent.layer)
         if (inserted.some(l => pathOf(l).length + prefix.length > maxDepth)) throw Error()
         const fitted = fitIntoGroup(compose({ ...p, layers: inserted }, format, lang), parent)
@@ -352,7 +389,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     change({ layers: [...stack(p), ...inserted] })
     const last = inserted.at(-1)!
     if (inserted.length === 1) select(last.id, last.kind === 'text', true)
-    else selectGroup(last.id, pathOf(last)[parent ? pathOf(parent.layer).length : 0].id)
+    else selectGroup(last.id, pathOf(last)[parent ? pathOf(parent.layer).length : emptyPath?.length??0].id)
     return true
   }
   function add(kind: Layer['kind'], src?: string) {
@@ -369,11 +406,11 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       ...(text ? { en: 'Your text here', fr: 'Votre texte ici', size: 52, bold: true } : {}),
       ...(src ? { photo: src } : {}),
     }
-    if (insertLayers([layer], labels[kind])) closePanel()
+    if (insertLayers([layer], labels[kind])) closePanel(true)
   }
   async function insert(file: File) {
     try {
-      add('image', await photo(file))
+      add('image', await photo(file, 'layer'))
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Cannot read image.')
     }
@@ -387,7 +424,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     notify,
     disabled: inactive || editing || cropping,
     single,
-    selectedFolder: group?.layer.folderId,
+    selectedFolder: activeFolder,
     fr,
   })
   const { duplicate, remove, reorder } = layerTools
@@ -427,7 +464,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       pointer: e.pointerId,
       dragged: false,
       scale,
-      secondTap: e.pointerType === 'touch' && selection === it.l.id && !resize && !cropping,
+      editOnRelease: selection === it.l.id && !resize && !cropping &&
+        (e.pointerType === 'touch' || (!startGroup && it.l.kind === 'text' && !it.raw)),
     }
   }
   function move(e: React.PointerEvent) {
@@ -492,7 +530,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       const toX = x < (left + right) / 2 ? right : left
       patch({ feather: { x, y, toX, toY: y, strength: d.start.l.feather?.strength ?? 1 } })
     }
-    if (e.type === 'pointerup' && d?.secondTap && !d.dragged) {
+    if (e.type === 'pointerup' && d?.editOnRelease && !d.dragged) {
       if (d.start.l.kind === 'image') beginCrop()
       else if (d.start.l.kind === 'text') select(d.start.l.id, true)
       else if (d.group) selectMember(d.start.l.id)
@@ -583,6 +621,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
             (!it.raw && obj.kind === 'text' && !active)
           )
             return null
+          const prompt = active && !editing && !group && !obj.locked && obj.kind === 'text' && !it.raw
+            ? emptyTextPrompt(obj.field, fr) : undefined
           const edit = () => {
             if (obj.locked) return
             if (obj.kind === 'image' && active) beginCrop()
@@ -592,6 +632,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
             <div
               key={obj.id}
               data-layer={obj.id}
+              data-text-prompt={prompt && it.h * scale >= 18 && it.w * scale >= 130 ? prompt : undefined}
+              title={prompt}
+              aria-description={prompt}
               tabIndex={obj.locked ? -1 : 0}
               role="group"
               aria-label={obj.name ?? labels[obj.kind]}
@@ -608,7 +651,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                 width: it.w,
                 height: it.h,
                 transform: 'rotate(' + (obj.angle ?? 0) + 'deg)',
-                zIndex: active && (editing || cropping) ? 100 : undefined,
+                zIndex: active && (editing || cropping || prompt) ? 100 : undefined,
+                fontSize: prompt && scale ? 14 / scale : undefined,
               }}
               onPointerDown={(e) => grab(e, it)}
               onDoubleClick={(e) => {
@@ -709,6 +753,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       </div>
       {cropping && item && l && (
         <PhotoBar
+          fr={fr}
           pixelWidth={pixelWidth}
           host={frame.current?.closest('.pe-centre')}
           item={item}
@@ -720,27 +765,32 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       )}
     </>
   )
-  const addPanel = (
+  const localImage=useRef<HTMLInputElement>(null)
+  const shapes = (
     <div className="object-panel">
       <small className="pe-layer-capacity" role="status">
-        {64 - remaining} / 64 {fr ? 'calques' : 'layers'}{group ? ' · ' + group.layer.folderName : ''}
+        <b>{fr?'Formes':'Shapes'}</b>{64 - remaining} / 64 {fr ? 'calques' : 'layers'}
       </small>
       <div className="add-grid">
-        {(['text', 'box', 'ellipse', 'line'] as const).map((k) => {
+        {(['box', 'ellipse', 'line'] as const).map((k) => {
           const Icon = icons[k]
           return (
             <button key={k} disabled={!remaining || group?.locked} title={'Add ' + labels[k].toLowerCase()} onClick={() => add(k)}>
               <Icon />
-              {labels[k]}
+              {fr&&k==='line'?'Ligne':labels[k]}
             </button>
           )
         })}
       </div>
-      <label className="lineBtn">
-        <ImagePlus />
-        Place image
+    </div>
+  )
+  const upload = (
+    <div className="object-panel">
+      <button type="button" className="ss-place-image" disabled={!remaining || group?.locked} onClick={()=>localImage.current?.click()}>
+        <ImagePlus />{fr?'Importer une image':'Upload image'}
+      </button>
         <input
-          hidden
+          ref={localImage} hidden
           disabled={!remaining || group?.locked}
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -750,7 +800,6 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
             e.target.value = ''
           }}
         />
-      </label>
     </div>
   )
   const layerList = (
@@ -991,7 +1040,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                     e.target.value = ''
                     if (!file) return
                     try {
-                      patch({ photo: await photo(file) })
+                      patch({ photo: await photo(file, 'layer') })
                     } catch (e) {
                       notify(e instanceof Error ? e.message : 'Cannot open image')
                     }
@@ -1104,11 +1153,16 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     ) : null
   return {
     preview,
+    paintTarget,
+    showPaint,
+    changePaint,
+    pageBrand:p.brand,
     preparedScene: fontRevision ? scene : undefined,
     restoreFrame,
     selection,
     fr,
     group,
+    activeFolder,
     selectMember,
     selectGroup,
     insertLayers,
@@ -1149,7 +1203,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     editing,
     bar,
     layerList,
-    addPanel,
+    shapes,upload,
     overlay,
     inlineTools,
     inspector,

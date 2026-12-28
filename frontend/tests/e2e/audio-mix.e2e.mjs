@@ -144,11 +144,11 @@ try {
     await permission.waitFor()
     assert.equal(await permission.isChecked(), false)
     await chooseFormat(/MP4 motion/)
-    await click('Save MP4')
     await page
       .getByRole('alert')
       .filter({ hasText: 'Confirm permission in Audio → ' + title })
       .waitFor()
+    assert.ok(await page.locator('.export-design').getByRole('button', { name: 'Save MP4' }).isDisabled())
     await page.getByTitle('Close export').click()
     await click('Mute for preview & export')
     await chooseFormat(/Portable backup/)

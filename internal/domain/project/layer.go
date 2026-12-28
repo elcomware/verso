@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/elcomware/verso/internal/domain/plans"
 )
 
 type Emphasis struct {
@@ -61,8 +63,14 @@ type folderEntry struct {
 	parent string
 }
 
+const maxFolderDepth = 8
+
+func validFolder(id, name string) bool {
+	return ValidID(id) && strings.TrimSpace(name) != "" && len(utf16.Encode([]rune(name))) <= 60
+}
+
 func (l Layer) validPath(index map[string]folderEntry) bool {
-	if l.Ancestors != nil && (len(l.Ancestors) == 0 || len(l.Ancestors) >= 8) {
+	if l.Ancestors != nil && (len(l.Ancestors) == 0 || len(l.Ancestors) >= maxFolderDepth) {
 		return false
 	}
 	if l.FolderID == "" && l.FolderName == "" && l.Ancestors == nil {
@@ -75,7 +83,7 @@ func (l Layer) validPath(index map[string]folderEntry) bool {
 		if i < len(l.Ancestors) {
 			f = l.Ancestors[i]
 		}
-		if !ValidID(f.ID) || strings.TrimSpace(f.Name) == "" || len(utf16.Encode([]rune(f.Name))) > 60 {
+		if !validFolder(f.ID, f.Name) {
 			return false
 		}
 		record := folderEntry{f.Name, parent}
@@ -91,7 +99,11 @@ func (l Layer) validPath(index map[string]folderEntry) bool {
 	return validVisibility
 }
 
+type Palette map[string]string
+
 type Layer struct {
+	LayerProperties
+	Decoration     *string       `json:"decoration,omitempty"`
 	Ancestors      []LayerFolder `json:"ancestors,omitempty"`
 	Window         *LayerWindow  `json:"window,omitempty"`
 	PhotoFit       string        `json:"photoFit,omitempty"`
@@ -110,12 +122,18 @@ type Layer struct {
 	ID             string        `json:"id"`
 	Kind           string        `json:"kind"`
 	Name           string        `json:"name,omitempty"`
+	LibraryPack    *string       `json:"libraryPack,omitempty"`
+	CornerRadius   *float64      `json:"cornerRadius,omitempty"`
+	StrokeWidth    *float64      `json:"strokeWidth,omitempty"`
+	StrokeInk      *string       `json:"strokeInk,omitempty"`
+	OutlineOnly    *bool         `json:"outlineOnly,omitempty"`
 	Field          string        `json:"field,omitempty"`
 	EN             string        `json:"en,omitempty"`
 	FR             string        `json:"fr,omitempty"`
 	Photo          string        `json:"photo,omitempty"`
 	ElementID      int           `json:"elementId,omitempty"`
 	ElementPaper   string        `json:"elementPaper,omitempty"`
+	ElementPalette Palette       `json:"elementPalette,omitempty"`
 	X              *float64      `json:"x,omitempty"`
 	Y              *float64      `json:"y,omitempty"`
 	W              *float64      `json:"w,omitempty"`
@@ -167,13 +185,26 @@ func (p Page) validLayers() bool {
 		return false
 	}
 	folders := map[string]folderEntry{}
+	if !p.registerContainers(folders) {
+		return false
+	}
 	seen := map[string]bool{}
 	fields := map[string]bool{}
 	for _, l := range p.Layers {
-		if !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
+		if !l.validProperties() || !ValidID(l.ID) || seen[l.ID] || len(l.Name) > 240 || len(l.EN) > 16000 || len(l.FR) > 16000 {
 			return false
 		}
 		seen[l.ID] = true
+		if l.LibraryPack != nil && !plans.KnownPack(*l.LibraryPack) {
+			return false
+		}
+		if l.CornerRadius != nil || l.StrokeWidth != nil || l.StrokeInk != nil || l.OutlineOnly != nil {
+			if (l.Kind != "box" && l.Kind != "ellipse") || !bound(l.CornerRadius, 0, 50) || !bound(l.StrokeWidth, 0, 50) ||
+				(l.StrokeInk != nil && !hexInk.MatchString(*l.StrokeInk)) ||
+				(l.OutlineOnly != nil && *l.OutlineOnly && (l.StrokeWidth == nil || *l.StrokeWidth == 0)) {
+				return false
+			}
+		}
 		if w := l.Window; w != nil && (w.Start == nil || w.End == nil || !fraction(*w.Start) || !fraction(*w.End) || *w.Start > *w.End) {
 			return false
 		}
@@ -187,24 +218,55 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		// Toolkit IDs are permanent. Only the bundled catalogue supplies geometry.
-		if l.Kind != "element" && (l.ElementID != 0 || l.ElementPaper != "") {
+		centreTint := false
+		if l.Decoration != nil {
+			if l.Kind != "box" || l.PhotoShade || l.CropX != nil || l.CropY != nil || l.Zoom != nil {
+				return false
+			}
+			switch *l.Decoration {
+			case "capsule", "panel":
+				centreTint = true
+			case "grid", "footer", "halftone", "halftoneFine", "halftoneBand", "halftoneShort",
+				"lowerDiagonal", "diagonalField", "taperedEdge":
+			default:
+				return false
+			}
+		}
+		if l.ElementPaper != "" && ((!centreTint && l.Kind != "element") || !hexInk.MatchString(l.ElementPaper)) {
+			return false
+		}
+		if l.Kind != "element" && (l.ElementID != 0 || l.ElementPalette != nil) {
 			return false
 		}
 		switch l.Kind {
 		case "element":
-			if l.ElementID < 1 || l.ElementID > 230 || !hexInk.MatchString(l.Ink) ||
-				(l.ElementPaper != "" && !hexInk.MatchString(l.ElementPaper)) ||
+			if l.ElementID < 1 || l.ElementID > 244 || !hexInk.MatchString(l.Ink) ||
 				l.CropX != nil || l.CropY != nil || l.Zoom != nil {
 				return false
+			}
+			// The bundle owns geometry and original paints. Store a bounded,
+			// sparse map of changed swatches only on full-colour illustrations.
+			if l.ElementPalette != nil {
+				if l.ElementID < 232 || len(l.ElementPalette) > 24 {
+					return false
+				}
+				for from, to := range l.ElementPalette {
+					if !hexInk.MatchString(from) || strings.ToUpper(from) != from || from == "#142F3A" || !hexInk.MatchString(to) {
+						return false
+					}
+				}
 			}
 		case "text", "box", "ellipse", "line", "image", "brand":
 		default:
 			return false
 		}
-		if l.Photo != "" && (l.Kind != "image" || !strings.HasPrefix(l.Photo, "data:image/jpeg;base64,")) {
-			return false
-		}
-		if l.Kind == "image" && l.Photo == "" {
+		// Existing photos are JPEG. Transparent PNG and WebP uploads are
+		// rasterised to a bounded PNG before they enter a design.
+		if l.Kind == "image" {
+			if !strings.HasPrefix(l.Photo, "data:image/jpeg;base64,") && !validRaster(l.Photo, "png") {
+				return false
+			}
+		} else if l.Photo != "" {
 			return false
 		}
 		if l.Field != "" {

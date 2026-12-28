@@ -18,7 +18,11 @@ const bar=outline.locator('.ss-outline-bar')
 const query=bar.getByRole('searchbox')
 const kind=bar.getByRole('combobox')
 const list=outline.locator('.ss-page-list')
-const toggle=bar.locator('button[aria-expanded]')
+const toggle=bar.locator('button.ss-outline-title')
+const layerBar=page.locator('.ss-layers-bar:visible')
+const layerToggle=layerBar.locator('button.ss-outline-title')
+const layerQuery=layerBar.getByRole('searchbox')
+const layerRows=page.locator('.pe-tree:visible .pe-layer')
 const grip=page.locator('.ss-grip-outline')
 async function settle() {
   await page.evaluate(async()=>{
@@ -26,26 +30,25 @@ async function settle() {
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
   })
 }
-async function check(label) {
-  await bar.waitFor()
+async function check(label, target=bar) {
+  await target.scrollIntoViewIfNeeded()
   await settle()
-  await outline.screenshot({path:out+'/'+label+'.png',animations:'disabled',caret:'hide'})
-  const bad=await bar.evaluate(row=>{
+  if(target===bar) await outline.screenshot({path:out+'/'+label+'.png',animations:'disabled',caret:'hide'})
+  const bad=await target.evaluate(row=>{
     const errors=[]
     const r=row.getBoundingClientRect()
     if(r.height!==(innerWidth>1100?38:42)) errors.push('unexpected height '+r.height)
     if(row.scrollWidth>row.clientWidth+1) errors.push('overflow')
-    // Verify effective styles in both themes. Video and dark mode have
-    // separate placeholder rules which must never overlap the magnifier.
-    const field=row.querySelector('input')
-    const magnifier=row.querySelector('.ss-page-find>svg').getBoundingClientRect()
-    if(magnifier.width && parseFloat(getComputedStyle(field).paddingLeft)<magnifier.width+6 &&
-        (!field.matches(':placeholder-shown') || Number(getComputedStyle(field,'::placeholder').opacity)>0))
-      errors.push('search icon obscures text')
+    // Test the actual hit areas of the buttons, filter and open search box.
+    // A wrapped or clipped tool must fail even if the heading has a fixed height.
+    const controls=[...row.querySelectorAll('button,input,select')].filter(n=>n.getClientRects().length)
+    controls.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
     let end=r.left
-    for(const node of row.querySelectorAll('button,input,select')) {
+    for(const node of controls) {
       const b=node.getBoundingClientRect()
       const hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)
+      if(node.matches('input') && b.width-parseFloat(getComputedStyle(node).paddingLeft)-
+          parseFloat(getComputedStyle(node).paddingRight)<32) errors.push('search text area is too narrow')
       if(b.width<23||b.height<24||b.left<end-1||b.right>r.right+1||b.y<r.y-1||b.bottom>r.bottom+1||
           !node.contains(hit)||!node.getAttribute('aria-label')&&!node.textContent.trim()) {
         errors.push([node.outerHTML.slice(0,85),b.width,b.height,b.x,b.y,hit?.tagName])
@@ -55,6 +58,19 @@ async function check(label) {
     return errors
   })
   assert.deepEqual(bad,[],label)
+}
+async function openSearch(trigger, input) {
+  assert.ok(!await input.isVisible())
+  await trigger.click()
+  assert.ok(await input.evaluate(el=>document.activeElement===el),'Search receives focus')
+  assert.equal(await input.inputValue(),'')
+}
+async function dismissSearch(trigger, input) {
+  await input.press('Escape')
+  await trigger.waitFor()
+  await settle()
+  assert.ok(!await input.isVisible())
+  assert.ok(await trigger.evaluate(el=>document.activeElement===el),'Focus returns to search button')
 }
 try {
   const project=createProject()
@@ -80,20 +96,39 @@ try {
       await settle()
       if(!await page.locator('.sv-stage:visible [data-stage="'+mode+'"][aria-current=step]').count()) await stage(mode)
       await bar.waitFor()
+      const fr=lang==='fr'
+      const searchPages=bar.getByRole('button',{name:fr?/Rechercher dans (Pages|Scènes)/:/^Search (pages|scenes)$/i})
+      const searchLayers=layerBar.getByRole('button',{name:fr?/^Rechercher (dans les calques|un calque)$/:/^Search (scene )?layers$/i})
       assert.equal(await toggle.locator('small').innerText(),'3')
-      assert.match(await query.getAttribute('aria-label'),lang==='fr'?/Rechercher/:/Search/)
+      assert.ok(await searchPages.isVisible())
+      assert.ok(await searchLayers.isVisible())
+      assert.ok(!await query.isVisible()&&!await layerQuery.isVisible())
+      if(!film){
+        const commands=layerBar.getByRole('group',{name:fr?'Actions des calques':'Layer actions'}).getByRole('button')
+        assert.equal(await commands.count(),4)
+        for(const action of await commands.all()){
+          assert.ok(await action.getAttribute('title'))
+          assert.ok(await action.getAttribute('aria-label'))
+          assert.equal(await action.locator('svg').count(),1)
+          assert.equal((await action.innerText()).trim(),'')
+        }
+      }
       for(const [key,expected] of [['Enter',270],['End',400],['Home',232]]) {
         await grip.press(key)
         assert.equal(await grip.getAttribute('aria-valuenow'),String(expected))
         await check(name+'-'+expected)
+        await check(name+'-layers-'+expected,layerBar)
       }
-      if(mode==='design' && lang==='en') {
-        const actions=bar.locator('button:not([aria-expanded])')
-        await actions.last().click()
+      if(!film&&!fr) {
+        await searchPages.hover()
+        await page.getByRole('tooltip').filter({hasText:'Search pages'}).waitFor()
+        await bar.getByRole('button',{name:'Move active page down'}).click()
         assert.match(await list.locator('button').first().innerText(),/Été/)
-        await actions.first().click()
+        await bar.getByRole('button',{name:'Move active page up'}).click()
         assert.match(await list.locator('button').first().innerText(),/Ouverture/)
       }
+      await openSearch(searchPages,query)
+      assert.match(await query.getAttribute('aria-label'),fr?/Rechercher/:/Search/)
       await query.fill('ete')
       assert.equal(await list.getByRole('button').count(),1)
       assert.match(await list.innerText(),/Été/)
@@ -105,21 +140,58 @@ try {
       await toggle.click()
       assert.equal(await query.inputValue(),'ete')
       assert.equal(await kind.inputValue(),'art')
+      await dismissSearch(searchPages,query)
+      assert.equal(await list.getByRole('button').count(),3)
+      const tree=page.locator('.pe-tree:visible')
+      const splitHeight=await tree.evaluate(el=>el.clientHeight)
+      await toggle.click()
+      await settle()
+      assert.ok(await tree.evaluate(el=>el.clientHeight)>splitHeight,'Layers use the space freed by pages')
+      await openSearch(searchPages,query)
+      assert.ok(await list.isVisible(),'Searching a collapsed section opens it')
+      await query.fill('ete')
       await kind.selectOption('video')
       await list.getByRole('button').click()
-      assert.equal(await query.inputValue(),'')
+      if(await query.isVisible()){
+        assert.equal(await query.inputValue(),'')
+        await dismissSearch(searchPages,query)
+      }
       assert.equal(await kind.inputValue(),'')
       assert.equal(await list.getByRole('button').count(),3)
+      const count=await layerRows.count()
+      assert.ok(count>1)
+      const splitPages=await outline.evaluate(el=>el.clientHeight)
+      await layerToggle.click()
+      await settle()
+      assert.ok(await outline.evaluate(el=>el.clientHeight)>splitPages,'Pages use the space freed by layers')
+      assert.equal(await layerRows.count(),0)
+      await openSearch(searchLayers,layerQuery)
+      assert.equal(await layerRows.count(),count)
+      await layerQuery.fill('headline')
+      assert.equal(await layerRows.count(),1)
+      await check(name+'-layers-filtered',layerBar)
+      await dismissSearch(searchLayers,layerQuery)
+      assert.equal(await layerRows.count(),count)
       await page.setViewportSize({width:320,height:730})
       await settle()
       if(!await bar.isVisible()) await page.getByTitle(film?'Browse project media':'Layers',{exact:true}).first().click()
       await check(name+'-phone')
+      await check(name+'-layers-phone',layerBar)
+      assert.equal(await layerToggle.getAttribute('aria-expanded'),String(!film))
+      await openSearch(searchPages,query)
+      await check(name+'-phone-search')
+      assert.ok(await list.isVisible()&&!await tree.isVisible())
+      await dismissSearch(searchPages,query)
+      await openSearch(searchLayers,layerQuery)
+      await check(name+'-layers-phone-search',layerBar)
+      assert.ok(await tree.isVisible()&&!await list.isVisible())
+      await dismissSearch(searchLayers,layerQuery)
       await page.setViewportSize(desktop)
       await settle()
     }
   }
   assert.deepEqual(errors,[])
-  console.log('Design and Video page search, filters, splitters and compact drawers passed in English and French.')
+  console.log('Design and Video headings, page and layer search, filters, splitters and compact drawers passed in English and French.')
 } catch (err) {
   await page.screenshot({path:out+'/failure.png'})
   throw err

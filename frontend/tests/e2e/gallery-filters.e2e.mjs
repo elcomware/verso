@@ -16,17 +16,39 @@ try{
     for(const route of routes){
       await page.goto(base+'/#'+route)
       const root=page.locator('.ss-body.ss-'+route)
-      const select=root.locator('.sv-gallery-bar .sv-gallery-filter select')
-      const cards=root.locator('.sh-tile')
+      const search=root.locator('.cg-library .sv-gallery-bar input[type=search]')
+      const cards=root.locator('.cg-card')
+      await search.waitFor()
+      const expected={create:5,posters:0,quick:2,info:1,diagrams:1,videos:1,articles:0,books:0}[route]
+      assert.equal(await cards.count(),expected)
       if(route==='posters'){
         assert.equal(await root.locator('.new-modes [aria-current]').innerText(),locale==='fr'?'Affiches':'Posters')
         await root.getByRole('button',{name:locale==='fr'?'Affiche vierge':'Blank poster',exact:true}).waitFor()
-        await root.locator('.vi-options>button').first().waitFor()
-        await root.getByRole('button',{name:locale==='fr'?'Visuels':'Visuals',exact:true}).click()
+        await root.getByRole('button',{name:locale==='fr'?'Ouvrir le canevas vierge':'Open blank canvas',exact:true}).waitFor()
       }
-      await select.waitFor()
-      await cards.first().waitFor()
-      const count=await cards.count()
+      if(route==='articles'||route==='books')
+        assert.equal(await root.locator('.cg-empty .sb.dark').count(),0,'No poster shortcut in writing galleries')
+      const names=await cards.locator('b').allInnerTexts()
+      for(const name of names){
+        await search.fill(name)
+        assert.equal(await cards.count(),1)
+        assert.equal(await cards.locator('b').innerText(),name)
+      }
+      await search.fill('Nothing found here')
+      assert.equal(await cards.count(),0)
+      await root.getByRole('button',{name:locale==='fr'?'Effacer la recherche':'Clear search',exact:true}).click()
+      assert.equal(await search.inputValue(),'')
+      assert.equal(await cards.count(),expected)
+      await root.locator('.sv-library-switch button').nth(1).click()
+      await root.locator('.vi-options>button').nth(3).waitFor()
+      const select=root.locator('.vi-controls select').first()
+      const options=await select.locator('option').allTextContents()
+      assert.ok(options.length>1)
+      for(let i=1;i<options.length;i++){
+        await select.selectOption({index:i})
+        assert.equal(await select.evaluate(el=>el.selectedIndex),i)
+        assert.equal(await root.locator('.vi-options>button').count(),4)
+      }
       async function capture(name){
         await page.evaluate(async ()=>{
           await document.fonts.ready
@@ -36,19 +58,11 @@ try{
         await page.waitForTimeout(290)
         await page.screenshot({path:out+'/'+route+'-'+locale+'-'+name+'.png',animations:'disabled'})
       }
-      const options=await select.locator('option').allTextContents()
-      assert.ok(options.length>1,route)
-      assert.match(options[0],locale==='en'?/^All/:/^Tou/)
-      for(let i=1;i<options.length;i++){
-        await select.selectOption({index:i})
-        const remaining=await cards.count()
-        assert.ok(remaining>0&&remaining<=count,[route,locale,options[i],remaining])
-      }
       for(const width of [320,390,768,1024,1366,1920,2560]){
         await page.setViewportSize({width,height:width<481?740:940})
         const clipped=await root.evaluate(async el=>{
           await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-          return [el,...el.querySelectorAll('.sv-gallery-bar,.sh-body,.sh-find,.sv-gallery-filter,.sv-gallery-filter select')]
+          return [el,...el.querySelectorAll('.sv-gallery-bar,.vi-controls,.vi-options,.vi-ideas,.sv-library-switch')]
             .filter(n=>n.clientWidth&&(n.scrollWidth>n.clientWidth+2||n.getBoundingClientRect().right>innerWidth+1))
             .map(n=>[n.className,n.clientWidth,n.scrollWidth])
         })
@@ -56,9 +70,11 @@ try{
         if(width===390||width===1366)await capture('filtered-'+width)
       }
       await select.selectOption({index:0})
-      assert.equal(await cards.count(),count)
+      await root.locator('.sv-library-switch button').first().click()
+      await search.waitFor()
+      assert.equal(await cards.count(),expected)
       await page.setViewportSize({width:1560,height:1020})
-      if(route==='videos')await root.locator('.sh-tile[data-starter=tip] canvas[data-rendered]').first().waitFor()
+      if(route==='videos')await root.locator('.cg-card canvas').first().waitFor()
       await capture('all')
       if(locale==='fr'){
         const navigation=page.locator('.ss-side')
@@ -76,7 +92,7 @@ try{
       }
       assert.equal(await page.getByRole('dialog').count(),0)
       assert.equal(await root.getByRole('button',{name:/^(Filters|Filtres)$/}).count(),0)
-      console.log(locale,route,options.length-1,'inline options and All passed')
+      console.log(locale,route,expected,'shared designs and',options.length,'idea topics passed')
     }
     await page.close()
   }

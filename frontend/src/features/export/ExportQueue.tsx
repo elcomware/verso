@@ -58,31 +58,41 @@ export function WebHint({ project }: { project: Project }) {
 }
 
 export function ExportQueue(props: Props) {
-  const { project, kind, busy } = props
+  const { project, busy } = props
+  const kind = props.kind === 'zip' ? 'png' : props.kind
   const rights = usePolicy()
   const [open, show] = useState(false)
   if (kind !== 'png' && kind !== 'jpg' && kind !== 'webp') return null
   if (!rights.enabled('control.size') || !rights.exportable(kind, 1)) return null
+  const multi = project.pages.length > 1 && rights.exportable('zip', project.pages.length)
+  const fr = project.locale === 'fr'
   return (
     <>
       <button className="eq-trigger" disabled={busy} aria-haspopup="dialog" onClick={() => show(true)}>
         {project.locale === 'fr' ? 'Plusieurs tailles' : 'Multiple sizes'}
         <small>
-          {project.locale === 'fr' ? 'Page actuelle' : 'Current page'} ·{' '}
-          {project.locale === 'fr' ? 'Lot' : 'Batch'}
+          {multi ? fr ? 'Une ou toutes les pages' : 'One or all pages' : fr ? 'Page actuelle · Lot' : 'Current page · Batch'}
+          {' · '}{kind === 'jpg' ? 'JPEG' : kind === 'webp' ? 'WebP' : 'PNG'}
         </small>
       </button>
-      {open && createPortal(<Batch {...props} kind={kind} close={() => show(false)} />, document.body)}
+      {open && createPortal(<Batch {...props} kind={kind} album={multi && props.kind === 'zip'} close={() => show(false)} />, document.body)}
     </>
   )
 }
 
-function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind; close: () => void }) {
+function Batch({ project, page, kind, reflow, close, album }: Props & { kind: ImageKind; close: () => void; album: boolean }) {
   const rights = usePolicy()
   const rightsRef = useRef(rights)
   rightsRef.current = rights
   const fr = project.locale === 'fr'
-  const source = project.pages[page]
+  const [all, selectAll] = useState(album)
+  const count = all ? project.pages.length : 1
+  const multi = project.pages.length > 1 && rights.exportable('zip', project.pages.length)
+  const [keep, keepProportions] = useState(false)
+  const fitFrom = keep ? project.format : undefined
+  const [proof, previewPage] = useState(page)
+  const pageShown = all ? proof : page
+  const source = project.pages[pageShown]
   // Distinct pixel dimensions, even when a custom size matches a built-in.
   const sizes = useMemo(() => {
     const seen = new Set<string>()
@@ -93,21 +103,11 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
       return true
     })
   }, [project.format])
-  const pages = useMemo(
-    () =>
-      new Map(
-        sizes.map((size) => {
-          const next =
-            size === project.format
-              ? source
-              : (reflowEditorial(source, project.format, size) ??
-                reflow?.(source, project.format, size) ??
-                source)
-          return [size, next]
-        }),
-      ),
-    [sizes, source, project.format, reflow],
-  )
+  const layout = useMemo(() => (item: typeof source, size: Format) =>
+    keep || size === project.format ? item :
+      reflowEditorial(item, project.format, size) ?? reflow?.(item, project.format, size) ?? item,
+    [project.format, reflow, keep])
+  const pages = useMemo(() => new Map(sizes.map(size => [size, layout(source, size)])), [sizes, source, layout])
   const [selection, choose] = useState(sizes.slice(0, 3))
   const [jobs, update] = useState<ImageJob[]>([])
   const [error, fail] = useState('')
@@ -138,7 +138,7 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
     if (
       !current.enabled('control.size') ||
       !current.exportable(kind, 1) ||
-      (archive && !current.exportable('zip', 1))
+      ((all || archive) && !current.exportable('zip', count))
     )
       throw Error(fr ? 'Vérifiez votre offre.' : 'Check your plan.')
   }
@@ -146,16 +146,21 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
     if (queue.current || !selection.length) return
     queue.current = createImageQueue(
       selection,
-      async (size) => {
+      async (size, current) => {
         check()
         const doc = {
           ...project,
           format: size,
-          pages: project.pages.map((p, i) => (i === page ? pages.get(size)! : p)),
+          pages: project.pages.map((item, i) => all || i === page ? layout(item, size) : item),
         }
-        const file = await imageFile(doc, page, kind, rightsRef.current.plan)
-        check()
-        return file
+        const files: ImageFile[] = []
+        for (let n = 0; n < count; n++) {
+          // Never save a partial carousel or keep encoding it after cancellation.
+          if (!current()) throw Error('Cancelled')
+          files.push(await imageFile(doc, all ? n : page, kind, rightsRef.current.plan, fitFrom))
+          check()
+        }
+        return files
       },
       update,
     )
@@ -165,14 +170,25 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
     fail('')
     const send = async (files: ImageFile[]) => {
       let { blob, filename } = files[0]
-      if (!size) {
-        const { zipSync } = await import('fflate')
-        const entries: Record<string, Uint8Array> = {}
-        for (const file of files) entries[file.filename] = new Uint8Array(await file.blob.arrayBuffer())
-        blob = new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], { type: 'application/zip' })
-        filename = 'verso-' + project.locale + '-' + (page + 1) + '-' + kind + '-sizes.zip'
+      if (!size || all) {
+        // Pass through encoded images one at a time. Avoid a second complete
+        // in-memory copy of the carousel for each selected size.
+        const { Zip, ZipPassThrough } = await import('fflate')
+        const parts: Blob[] = []
+        const archive = new Zip((error, data) => {
+          if (error) throw error
+          parts.push(new Blob([new Uint8Array(data)]))
+        })
+        for (const file of files) {
+          const entry = new ZipPassThrough(file.filename)
+          archive.add(entry)
+          entry.push(new Uint8Array(await file.blob.arrayBuffer()), true)
+        }
+        archive.end()
+        blob = new Blob(parts, { type: 'application/zip' })
+        filename = ['verso', project.locale, all ? 'carousel' : page + 1, kind, size ?? 'sizes'].join('-') + '.zip'
       }
-      await prepareMarks(project, page)
+      await prepareMarks(project, all ? undefined : page)
       check(!size)
       if (!queue.current) return 'cancelled' as const
       return saveBlob(blob, filename)
@@ -204,7 +220,7 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
       <div className="eq" ref={panel} lang={project.locale}>
         <div className="eq-summary">
           <b>
-            {kind === 'jpg' ? 'JPEG' : kind === 'webp' ? 'WebP' : 'PNG'} · Page {page + 1}
+            {kind === 'jpg' ? 'JPEG' : kind === 'webp' ? 'WebP' : 'PNG'} · {all ? count + ' pages · ZIP' : 'Page ' + (page + 1)}
           </b>
           <span role="status">
             {jobs.length
@@ -216,10 +232,35 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
                 : 'Select sizes'}
           </span>
         </div>
+        {!jobs.length && (
+          <div className="eq-options">
+            {multi && (
+              <label>
+                <input type="checkbox" checked={all} onChange={e => selectAll(e.target.checked)} />
+                {fr ? 'Toutes les pages' : 'All pages'} ({project.pages.length})
+              </label>
+            )}
+            {all && (
+              <select aria-label={fr ? 'Page à prévisualiser' : 'Preview page'} value={proof}
+                onChange={e => previewPage(Number(e.target.value))}>
+                {project.pages.map((item, index) => (
+                  <option key={item.id} value={index}>{fr ? 'Aperçu' : 'Preview'} · {index + 1}</option>
+                ))}
+              </select>
+            )}
+            <label title={fr?'Centrer sur la couleur du fond sans étirer le visuel':'Centre the artwork on the page colour without stretching it'}>
+              <input type="checkbox" checked={keep} onChange={e=>keepProportions(e.target.checked)}/>
+              {fr?'Garder les proportions':'Keep proportions'}
+            </label>
+            <button type="button" onClick={() => choose(selection.length === sizes.length ? [] : sizes)}>
+              {selection.length === sizes.length ? fr ? 'Tout effacer' : 'Clear sizes' : fr ? 'Toutes les tailles' : 'All sizes'}
+            </button>
+          </div>
+        )}
         {kind === 'webp' && <WebHint project={project} />}
         <div className={'eq-list' + (jobs.length ? ' eq-jobs' : '')}>
           {(jobs.length ? jobs.map((j) => j.size) : sizes).map((size) => {
-            const [w, h, label] = formatInfo(size)
+            const [w, h, label, usage] = formatInfo(size)
             const name = fr ? (sizesFr[size] ?? 'Sur mesure') : label
             const job = jobs.find((j) => j.size === size)
             const selected = selection.includes(size)
@@ -228,6 +269,7 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
                 <Preview
                   p={pages.get(size)!}
                   format={size}
+                  fitFrom={fitFrom}
                   lang={project.locale}
                   scale={Math.min(0.22, 150 / Math.max(w, h))}
                 />
@@ -239,6 +281,7 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
                 <small>
                   {w} × {h} px
                 </small>
+                {!job && usage && <small>{fr && size === 'cover' ? 'Profil LinkedIn' : usage}</small>}
               </span>
             )
             if (!job)
@@ -308,16 +351,16 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
         <div className="eq-actions">
           {!jobs.length ? (
             <button className="sb dark" disabled={!selection.length} onClick={run}>
-              {fr ? 'Préparer' : 'Prepare'} ({selection.length})
+              {fr ? 'Préparer' : 'Prepare'} ({selection.length * count}{all ? ' images' : ''})
             </button>
           ) : (
             <>
               <button className="sb" disabled={saving || running} onClick={reset}>
                 {fr ? 'Modifier les tailles' : 'Edit sizes'}
               </button>
-              {ready > 0 && rights.exportable('zip', 1) && (
+              {ready > 0 && rights.exportable('zip', count) && (
                 <button className="sb dark" disabled={saving || running} onClick={() => void save()}>
-                  {fr ? 'Enregistrer le ZIP' : 'Save ZIP'} ({ready})
+                  {fr ? 'Enregistrer le ZIP' : 'Save ZIP'} ({ready * count}{all ? ' images' : ''})
                 </button>
               )}
             </>

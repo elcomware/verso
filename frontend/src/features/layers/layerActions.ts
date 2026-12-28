@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { captureLayers, pasteLayers, removeLayer, removeGroup, lockGroup, toggleGroupVisibility, ungroup, type LayerClip } from './layerFolders'
-import { inFolder, pathOf } from './folderTree'
+import { inFolder, pathOf, withPath } from './folderTree'
 import { stack } from './layers'
-import type { Page } from '../projects/model'
+import {containerPaths,createContainer,editContainer,reorderEmpty,withoutContainer,validContainers,type Flow} from './containers'
+import { id, type Page } from '../projects/model'
 import type { Scene } from '../rendering/scene'
 
 type Options = {
   p: Page
   scene: Scene
   selection: string
-  select: (id?: string) => void
+  select: (id?:string,edit?:boolean,single?:boolean,key?:string) => void
   change: (delta: Partial<Page>) => void
   notify: (message: string) => void
   disabled: boolean
@@ -23,9 +24,7 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   // or persistent copies of users' artwork on a shared device.
   const [clipboard, store] = useState<LayerClip | null>(null)
   const [repeats, increment] = useState(0)
-  const [folderDialog, setFolderDialog] = useState<{ folder?: string; ids: string[] } | null>(null)
   useEffect(() => {
-    setFolderDialog(null)
     increment(0)
   }, [p.id])
   const layers = stack(p)
@@ -41,32 +40,70 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   }
   function deleteGroup(key = folder) {
     if (!key || groupLocked(key)) return
-    change({ layers: removeGroup(p, key) })
-    if (current && inFolder(current, key)) select()
+    change({ layers: removeGroup(p, key),containers:withoutContainer(p,key) })
+    if ((current && inFolder(current, key)) || selectedFolder===key) select()
   }
   function toggleVisibility(key: string) {
     if (!key || groupLocked(key)) return
     const next = toggleGroupVisibility(p, key)
     if (next.some((l, i) => l !== layers[i])) change({ layers: next })
   }
-  function editFolder(layer?: typeof current, extra?: string, wrap = false) {
-    const target = wrap ? undefined : layer ? layer.folderId : folder
-    const selected = layer ?? current
-    setFolderDialog({
-      folder: target,
-      ids: target
-        ? layers.filter((l) => inFolder(l, target)).map((l) => l.id)
-        : selected?.folderId
-          ? layers.filter(l => inFolder(l, pathOf(selected)[0].id)).map(l => l.id)
-          : [selected?.id, extra].filter((v): v is string => !!v),
-    })
+  function nameFor(layout?:Flow) {
+    const base=layout==='row'?(fr?'Rangée':'Row'):layout==='column'?(fr?'Colonne':'Column'):(fr?'Groupe':'Group')
+    const names=new Set([...containerPaths(p).values()].map(path=>path.at(-1)!.name))
+    let count=1
+    while(names.has(base+' '+count))count++
+    return base+' '+count
+  }
+  function limit() {
+    notify(fr?'Vérifiez les verrous et les limites de 8 niveaux et 64 conteneurs.':'Check locks and the limits of 8 levels and 64 containers.')
+    return false
+  }
+  function newGroup(parent?:string,layout?:Flow) {
+    const key=id()
+    const patch=createContainer(p,{id:key,name:nameFor(layout),parent,layout})
+    if(!patch)return limit()
+    change(patch)
+    select('',false,false,key)
+    return true
+  }
+  function updateGroup(key:string,name:string,layout?:Flow) {
+    const patch=editContainer(p,key,name,layout)
+    if(!patch)return limit()
+    change(patch)
+    return true
+  }
+  function groupPair(first:string,second?:string) {
+    const start=layers.find(l=>l.id===first)
+    if(!start)return newGroup()
+    const branch=!second&&whole?whole:undefined
+    const prefix=pathOf(start)
+    if(branch)prefix.splice(prefix.findIndex(f=>f.id===branch))
+    const parent=prefix.at(-1)?.id
+    if(second&&!layers.some(l=>l.id===second&&l.folderId===parent))return false
+    const node={id:id(),name:nameFor()}
+    const patch=createContainer(p,{...node,parent})
+    if(!patch)return limit()
+    const chosen=layers.filter(l=>branch?inFolder(l,branch):l.id===first||l.id===second)
+    if(chosen.some(l=>l.locked||pathOf(l).length>=8))return limit()
+    if(branch)patch.containers=patch.containers!.map(c=>c.id===branch?{...c,parent:node.id}:c)
+    patch.layers=layers.map(l=>chosen.includes(l)?withPath(l,[...prefix,node,...pathOf(l).slice(prefix.length)]):l)
+    if(!validContainers({...p,...patch}))return limit()
+    change(patch)
+    select(first,false,false,node.id)
+    return true
   }
   function dissolve(key = folder) {
     if (!key || groupLocked(key)) return
-    change({ layers: ungroup(p, key) })
-    setFolderDialog(null)
+    change({ layers: ungroup(p, key),containers:withoutContainer(p,key,true) })
+    select(current?.id,false,true)
   }
   function reorder(delta: number) {
+    if(!current&&selectedFolder){
+      const containers=reorderEmpty(p,selectedFolder,delta)
+      if(containers)change({containers})
+      return
+    }
     if (!current || current.locked || lockedFolder) return
     const chosen = (l: typeof current) => whole ? inFolder(l, whole) : l.id === current.id
     const block = layers.filter(chosen)
@@ -85,7 +122,7 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   function insert(clip: LayerClip, repeat: number) {
     try {
       const pasted = pasteLayers(p, clip, repeat)
-      change({ layers: pasted.layers })
+      change({ layers: pasted.layers,...('containers' in pasted ? {containers:pasted.containers} : {}) })
       select(pasted.selection)
       return true
     } catch (err) {
@@ -120,11 +157,11 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
       const k = e.key.toLowerCase()
       if (e.shiftKey && k !== 'g') return
       if (k === 'v' && clipboard) paste()
+      else if(k==='g'&&e.shiftKey&&folder)dissolve()
+      else if(k==='g'&&!e.shiftKey)groupPair(selection)
       else if (!current) return
       else if (k === 'd') duplicate()
       else if (k === 'c' && !window.getSelection()?.toString()) copy()
-      else if (k === 'g' && e.shiftKey && folder) dissolve()
-      else if (k === 'g' && !e.shiftKey) editFolder(undefined, undefined, single && !!folder)
       else return
       e.preventDefault()
     }
@@ -143,9 +180,9 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     toggleLock,
     toggleVisibility,
     deleteGroup,
-    folderDialog,
-    editFolder,
+    newGroup,
+    updateGroup,
+    groupPair,
     dissolve,
-    closeFolder: () => setFolderDialog(null),
   }
 }

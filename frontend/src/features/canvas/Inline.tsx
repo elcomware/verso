@@ -2,10 +2,20 @@ import { useLayoutEffect, useRef } from 'react'
 import { renderFace } from '../typography/localFonts'
 import type { Item } from '../rendering/scene'
 import { richCSS } from '../typography/richStyle'
-import { inkAt } from '../layers/layers'
+import { inkAt, type Field } from '../layers/layers'
 import type { Locale } from '../projects/model'
 
 export type RangePair = [number, number]
+
+export function emptyTextPrompt(field: Field | undefined, fr: boolean) {
+  switch (field) {
+    case 'title': return fr ? 'Ajouter un titre' : 'Add a headline'
+    case 'label': return fr ? 'Ajouter un surtitre' : 'Add a short label'
+    case 'body': return fr ? 'Ajouter un texte' : 'Add supporting text'
+    case 'footer': return fr ? 'Ajouter un pied de page' : 'Add a footer'
+    default: return fr ? 'Ajouter du texte' : 'Add text'
+  }
+}
 
 function offsets(el: HTMLElement): RangePair | undefined {
   const s = getSelection()
@@ -163,6 +173,8 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
       aria-readonly={manuscript?.locked||undefined}
       spellCheck
       style={manuscript ? {textAlign:item.align,fontFamily:l.face?renderFace(l.face):undefined} : {
+        boxSizing:'border-box',
+        padding:l.padding?[l.padding.top,l.padding.right,l.padding.bottom,l.padding.left].map(v=>v*100+'%').join(' '):undefined,
         fontFamily: renderFace(item.face),
         fontSize: item.size + 'px',
         lineHeight: item.leading,

@@ -1,10 +1,12 @@
 import { localFaces, observeFonts } from '../typography/localFonts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { paint, pattern } from './render'
+import { paintSize } from './fitArtwork'
+import { pattern } from './render'
 import { formatInfo, type Page, type Locale, type Format } from '../projects/model'
 export function Preview({
   p,
   format = 'portrait',
+  fitFrom,
   lang = 'en',
   blank = false,
   scale = 0.26,
@@ -14,6 +16,7 @@ export function Preview({
 }: {
   p: Page
   format?: Format
+  fitFrom?: Format
   lang?: Locale
   blank?: boolean
   scale?: number
@@ -66,7 +69,7 @@ export function Preview({
     function refresh() {
       delete canvas.dataset.rendered
       const tmp = document.createElement('canvas')
-      paint(tmp, p, format, lang, factor)
+      paintSize(tmp, p, format, lang, factor, fitFrom)
         .then(() => {
           if (live) {
             canvas.width = tmp.width
@@ -87,7 +90,7 @@ export function Preview({
       clearTimeout(pending)
       live = false
     }
-  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer])
+  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer, fitFrom])
   return <canvas ref={r} role={description ? 'img' : undefined}
     lang={description ? lang : undefined} aria-label={description} />
 }

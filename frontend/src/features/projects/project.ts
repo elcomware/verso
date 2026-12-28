@@ -3,7 +3,7 @@ import { useKits, library } from '../brand/Kits'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readTrash } from './projectTrash'
 import { browserDrafts, localNamespace, studioFetch } from '../../adapters/platform'
-import { createProject, type Project, type Summary } from './model'
+import { blankPage, createProject, type Project, type Summary } from './model'
 export async function request<T>(url: string, opts: RequestInit = {}): Promise<T> {
   const r = await studioFetch('/api/projects' + url, opts)
   if (!r.ok) throw Error((await r.json()).error || 'Cannot open local project')
@@ -15,7 +15,7 @@ export type PreviewLookup = (row: Summary, workspace: string) => Project | undef
 
 export function useProjects() {
   const kits = useKits()
-  const [p, set] = useState<Project>(() => createProject())
+  const [p, set] = useState<Project>(() => ({...createProject(),pages:[blankPage()]}))
   const [status, show] = useState('Opening…'),
     [ready, start] = useState(false)
   const [history, H] = useState<Project[]>([]),
@@ -91,7 +91,7 @@ export function useProjects() {
         const recent = list.find(doc => !trash.includes(doc.id))
         if (recent) replace(await request<Project>('/' + recent.id))
         else if (new URLSearchParams(location.search).get('start') === 'post') {
-          replace(createProject(assets?.brand ?? undefined))
+          replace({...createProject(),pages:[blankPage(assets?.brand ?? undefined)]})
         } else {
           // A gallery visit does not create an empty project or arm the unload guard.
           saved.current = current.current

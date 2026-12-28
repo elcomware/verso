@@ -59,12 +59,12 @@ export default defineConfig(({ command, mode }) => {
           const html = bundle['index.html']
           if (!html || html.type !== 'asset') throw Error('Missing Verso entry point.')
           const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
-          const publicFiles = ['icon.png', 'verso.svg']
+          const publicFiles = ['icon.png', 'verso.svg', 'verso-inverse.svg']
           for (const directory of ['fonts', 'studio']) {
             for (const name of readdirSync(resolve('public', directory)))
               if (/^[\w.-]+\.(?:ttf|jpg)$/.test(name)) publicFiles.push(directory + '/' + name)
           }
-          const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2)$/.test(path))
+          const files = Object.keys(bundle).filter((path) => /^assets\/[\w.-]+\.(?:js|css|woff2|webp)$/.test(path))
           const dictionaries = Object.keys(bundle).filter(path => path.startsWith('spelling/')).sort()
           const assets = [
             ...dictionaries.map(path => '/' + path),

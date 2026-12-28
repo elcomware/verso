@@ -1,143 +1,91 @@
-import { patterns, patternDesign } from '../backgrounds/PatternDesigns'
+import { useEffect, useRef, useState } from 'react'
+import { FilePlus2, LockKeyhole } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
-import { useState } from 'react'
-import { ChevronLeft, FilePlus2, Search } from 'lucide-react'
-import { EditorialLayouts } from './EditorialLayouts'
-import { editorialMatches } from './EditorialData'
-import { Art, gallery } from './Art'
-import { buildDesign } from './catalog'
-import { Preview } from '../rendering/Preview'
-import type { Format, Locale, Page } from '../projects/model'
+import { accessLabel, canReuseLayers, entitled } from '../creative/access'
+import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
+import { pageColours } from '../brand/templatePalette'
+import { useCovers } from '../creative/CarouselPreview'
+import { carouselNames, openCollection } from '../creative/collections'
+import { formatInfo, layoutFormat, type Format } from '../projects/formats'
+import type { Page } from '../projects/model'
+import { validLayers } from '../layers/layers'
 import './pageLayouts.css'
 
-type Props = {
-  format: Format
-  locale: Locale
-  page: number
-  starters: { name: string; page: Page; category: string }[]
-  useLayout: (index: number) => void
-  apply: (page: Page) => void
+const books = [
+  {key:'violet', name:carouselNames.violet, pages:5},
+  {key:'coral', name:carouselNames.coral, pages:4},
+] as const
+
+// Fit the original square into the current page, preserving the physical
+// aspect ratio of badges, photo frames and all editable text.
+function fit(page: Page, format: Format): Page {
+  const [w,h]=formatInfo(format)
+  if (w===h) return page
+  const sx=Math.min(1,h/w), sy=Math.min(1,w/h)
+  const scale=Math.min(1,1.08*h/w)
+  const banner=layoutFormat(format)==='cover'
+  return {...page,layers:page.layers?.map(l=>({
+    ...l,
+    x:(1-sx)/2+(l.x??0)*sx, y:(1-sy)/2+(l.y??0)*sy,
+    w:l.w===undefined?undefined:Math.max(.01,l.w*sx),
+    h:l.h===undefined?undefined:Math.max(.001,l.h*sy),
+    size:l.size===undefined?undefined:Math.max(8,Math.min(400,l.size*sx/(l.field==='title' && banner ? .36 : scale))),
+    tracking:l.tracking===undefined?undefined:l.tracking*sx,
+  }))}
 }
 
-// The same photographic collections as New content. Here a selection replaces
-// just one page of the existing project and keeps its timeline position.
-export function PageLayouts({ format, locale, page, starters, useLayout, apply }: Props) {
-  const rights = usePolicy()
-  const [term, search] = useState('')
-  const [waiting, wait] = useState(false)
-  const [failed, error] = useState(false)
-  const [album, choose] = useState<{ name: string; pages: Page[] }>()
-  const matches = (...labels: string[]) => labels.join(' ').toLowerCase().includes(term.trim().toLowerCase())
-  const designs = patterns.filter(b => matches(b.name,'patterns editable backgrounds motifs sans photo'))
-  const results = gallery.filter(([, name, category]) => matches(name, category))
-  const options = starters.map((item, i) => ({ ...item, i })).filter((s) => matches(s.name, s.category))
-  async function view(id: string, name: string) {
+type Props = { format:Format; blank:()=>void; apply:(page:Page)=>void; plan:()=>void }
+
+export function PageLayouts(props:Props) {
+  const rights=usePolicy(), cover=useCovers()
+  const {enabled,brand}=useTemplateColours()
+  const t=(en:string,fr:string)=>rights.fr?fr:en
+  const active=useRef({rights,props})
+  active.current={rights,props}
+  const [waiting,wait]=useState(false)
+  const [failed,error]=useState(false)
+  const mounted=useRef(false)
+  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
+  const writable=rights.can('projects.write')
+  async function choose(book:typeof books[number],i:number) {
+    if(!entitled(book.name,rights)) return props.plan()
     wait(true)
     error(false)
     try {
-      const { pages } = await buildDesign(id, format, locale)
-      choose({ name, pages })
-    } catch {
-      error(true)
-    } finally {
-      wait(false)
-    }
+      const doc=await openCollection(book.key,rights)
+      if(!mounted.current) return
+      const {rights:now,props:latest}=active.current
+      if(!entitled(book.name,now)) return latest.plan()
+      const page=doc?.pages[i]
+      if(!page || !now.enabled('tool.templates') || !now.can('assets.read') ||
+        !canReuseLayers(page.layers??[],now)) return error(true)
+      const fitted=fit(enabled&&brand?pageColours(page,brand):page,latest.format)
+      if(!validLayers(fitted)) return error(true)
+      latest.apply(fitted)
+    } catch { if(mounted.current) error(true) }
+    finally { if(mounted.current) wait(false) }
   }
-  return (
-    <div className="page-layouts">
-      <p>Replace page {page} only. Undo restores your previous layout.</p>
-      {album ? (
-        <>
-          <button className="lineBtn" onClick={() => choose(undefined)}>
-            <ChevronLeft />
-            All templates
-          </button>
-          <div className="eyebrow">{album.name}</div>
-          <div className="gallery">
-            {album.pages.map((p, i) => (
-              <button
-                key={p.id}
-                className="tile"
-                aria-label={'Use ' + album.name + ' page ' + (i + 1)}
-                onClick={() => apply(p)}
-              >
-                <Preview p={p} lang={locale} format={format} />
-                <span>Page {i + 1}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <label className="layout-search">
-            <Search />
-            <input
-              aria-label="Find a page template"
-              placeholder="Search templates"
-              type="search"
-              value={term}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          {!term && (
-            <button className="lineBtn" onClick={() => useLayout(-1)}>
-              <FilePlus2 />
-              Blank canvas
-            </button>
-          )}
-          {waiting && <p role="status">Preparing pages…</p>}
-          {failed && <p role="alert">These previews could not load. Try again.</p>}
-          {!designs.length && !options.length && !results.length && !editorialMatches(term).length && (
-            <p role="status">No templates found. Try another name or category.</p>
-          )}
-          {designs.length>0 && <details open={!!term} className="pattern-drawer">
-            <summary>{locale==='fr'?'Motifs modifiables':'Editable patterns'} · {designs.length}</summary>
-            <div className="gallery">{designs.map(brief=>{
-              const page=patternDesign(brief,format,locale).pages[0]
-              const key = 'background.' + brief.style
-              const unavailable = !rights.enabled(key)
-              return <button key={brief.id} className="tile" disabled={unavailable} onClick={()=>apply(page)}>
-                <Preview p={page} format={format} lang={locale}/><span>{brief.name}</span>
-                {unavailable && <small>{rights.unlock(key)}</small>}
-              </button>
-            })}</div>
-          </details>}
-          {results.length > 0 && (
-            <div className="eyebrow">
-              Collections <span>{results.length}</span>
-            </div>
-          )}
-          <div className="gallery">
-            {results.map(([id, name, , n]) => (
-              <button
-                key={id}
-                className="tile"
-                aria-label={'View ' + name + ' pages'}
-                disabled={waiting}
-                onClick={() => void view(id, name)}
-              >
-                <Art id={id} />
-                <span>{name}</span>
-                <small>{n === 1 ? '1 page' : n + ' pages'}</small>
-              </button>
-            ))}
-          </div>
-          <EditorialLayouts format={format} locale={locale} term={term} apply={apply} />
-          {options.length > 0 && (
-            <div className="eyebrow">
-              Single layouts <span>{options.length}</span>
-            </div>
-          )}
-          <div className="gallery">
-            {options.map(({ name, page: p, i }) => (
-              <button key={i} className="tile" onClick={() => useLayout(i)}>
-                <Preview p={p} lang={locale} format={format} />
-                <span>{name}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  )
+  return <div className="page-layouts">
+    <BrandChoice compact/>
+    <button type="button" className="lineBtn" disabled={!writable||waiting} onClick={props.blank}>
+      <FilePlus2/>{t('Blank canvas','Page vierge')}
+    </button>
+    {waiting&&<p role="status">{t('Preparing page…','Préparation de la page…')}</p>}
+    {failed&&<p role="alert">{t('This page could not be added.','Impossible d’ajouter cette page.')}</p>}
+    {books.map(book=>{
+      const locked=!entitled(book.name,rights)
+      return <section key={book.key}>
+        <h3 className="eyebrow">{book.name}</h3>
+        {locked&&<p><LockKeyhole size={13}/> {accessLabel(book.name,rights)}</p>}
+        <div className="gallery">{Array.from({length:book.pages},(_,i)=>
+          <button type="button" key={i} className="tile" disabled={waiting||!writable}
+            aria-label={book.name+' · Page '+(i+1)+' · '+accessLabel(book.name,rights)}
+            onClick={()=>void choose(book,i)}>
+            {cover(book.key,i,.18)}
+            <span>Page {i+1}</span>
+          </button>)}
+        </div>
+      </section>
+    })}
+  </div>
 }

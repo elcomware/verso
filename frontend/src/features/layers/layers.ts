@@ -1,4 +1,8 @@
+import { pigments, type ElementPalette } from './elements/elementPalette.ts'
+import {validProperties, type LayerKind, type LayerProperties} from './properties.ts'
+import { validLayerPhoto } from '../media/raster.ts'
 import { inFolder, validPath, type Folder, type FolderIndex } from './folderTree.ts'
+import { packNames, componentPacks } from '../plans/buildAccess.ts'
 import { validFace, type Face } from '../typography/faces.ts'
 import type { Page, Locale } from '../projects/model.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, validRichStyle, type LetterCase, type RichStyle } from '../typography/richStyle.ts'
@@ -8,12 +12,27 @@ export type Span = Emphasis & { from: number; to: number }
 // Fractions of the untrimmed image frame. Cropping never rewrites its pixels.
 export type PhotoTrim = { left: number; top: number; right: number; bottom: number }
 export type PhotoFeather = { x: number; y: number; toX: number; toY: number; strength: number }
-export type Layer = Emphasis & {
+// Provenance for checking reuse. This value never grants access by itself.
+export const libraryPacks = [...packNames, ...Object.keys(componentPacks) as (keyof typeof componentPacks)[]] as const
+// Projects carry these IDs and colours. The drawing commands stay bundled.
+export const decorations = [
+  'grid', 'footer', 'capsule', 'panel', 'halftone', 'halftoneFine', 'halftoneBand', 'halftoneShort',
+  'lowerDiagonal', 'diagonalField', 'taperedEdge',
+] as const
+export type Decoration = typeof decorations[number]
+export type Layer = Emphasis & LayerProperties & {
+  decoration?: Decoration
   // Fractions of a scene. Still images always retain the complete composition.
   window?: { start: number; end: number }
   id: string
-  kind: 'text' | 'box' | 'ellipse' | 'line' | 'image' | 'brand' | 'element'
+  kind: LayerKind
   name?: string
+  libraryPack?: typeof libraryPacks[number]
+  // Shape properties scale with the object, even when the whole group is resized.
+  cornerRadius?: number
+  strokeWidth?: number
+  strokeInk?: string
+  outlineOnly?: boolean
   folderId?: string
   folderName?: string
   ancestors?: Folder[]
@@ -25,6 +44,7 @@ export type Layer = Emphasis & {
   photo?: string
   elementId?: number
   elementPaper?: string
+  elementPalette?: ElementPalette
   photoFit?: 'fit' | 'fill'
   mask?: 'ellipse' | 'round' | 'diamond'
   flipX?: boolean
@@ -156,24 +176,43 @@ export function validLayers(p: Page) {
       typeof l.id !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(l.id) ||
       ids.has(l.id) ||
-      !validRichStyle(l) || l.typeface !== undefined ||
+      !validProperties(l) || !validRichStyle(l) || l.typeface !== undefined ||
       (l.kind !== 'text' && [l.highlight, l.strike, l.script, l.scale].some(v => v !== undefined))
     )
       return false
     ids.add(l.id)
+    if (l.libraryPack !== undefined && !libraryPacks.includes(l.libraryPack)) return false
+    if ([l.cornerRadius, l.strokeWidth, l.strokeInk, l.outlineOnly].some(v => v !== undefined)) {
+      if (l.kind !== 'box' && l.kind !== 'ellipse') return false
+      if (l.strokeInk !== undefined && (typeof l.strokeInk !== 'string' || !okInk(l.strokeInk))) return false
+      if (l.outlineOnly !== undefined && typeof l.outlineOnly !== 'boolean') return false
+      if (l.outlineOnly && !l.strokeWidth) return false
+    }
     if (l.window !== undefined) {
       const w = l.window
       if (!w || Object.keys(w).length !== 2 || !Number.isFinite(w.start) ||
           !Number.isFinite(w.end) || w.start < 0 || w.end > 1 || w.start > w.end) return false
     }
+    if (l.decoration !== undefined && (l.kind !== 'box' || !decorations.includes(l.decoration) ||
+      l.photoShade !== undefined || l.cropX !== undefined || l.cropY !== undefined || l.zoom !== undefined ||
+      'd' in l || 'paths' in l || 'svg' in l || 'gradient' in l)) return false
+    const centreTint = l.decoration === 'capsule' || l.decoration === 'panel'
+    if (l.elementPaper !== undefined && (
+      (l.kind !== 'element' && !centreTint) || typeof l.elementPaper !== 'string' || !okInk(l.elementPaper)
+    )) return false
     if (l.kind === 'element') {
       // The saved ID selects a bundled path set. Never interpret project-supplied geometry.
       const n = l.elementId
       if ('d' in l || 'paths' in l || 'svg' in l || 'gradient' in l) return false
-      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 230 || !l.ink ||
-        (l.elementPaper !== undefined && (typeof l.elementPaper !== 'string' || !okInk(l.elementPaper))) ||
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 244 || !l.ink ||
         l.cropX !== undefined || l.cropY !== undefined || l.zoom !== undefined) return false
-    } else if (l.elementId !== undefined || l.elementPaper !== undefined) return false
+      if (l.elementPalette !== undefined) {
+        const map=l.elementPalette
+        if(!map || typeof map!=='object' || Array.isArray(map) || !pigments[n] ||
+          Object.keys(map).length>24 || Object.entries(map).some(([key,value]) =>
+            !/^#[0-9A-F]{6}$/.test(key) || key==='#142F3A' || typeof value!=='string' || !okInk(value)))return false
+      }
+    } else if (l.elementId !== undefined || l.elementPalette!==undefined) return false
     if (l.photoShade !== undefined && (l.kind !== 'box' || typeof l.photoShade !== 'boolean')) return false
     if (
       l.textBackground !== undefined &&
@@ -185,12 +224,7 @@ export function validLayers(p: Page) {
       return false
     if (l.field && (!fields.includes(l.field) || seen.has(l.field) || l.kind !== 'text')) return false
     if (l.field) seen.add(l.field)
-    if (
-      l.kind === 'image'
-        ? typeof l.photo !== 'string' || !l.photo.startsWith('data:image/jpeg;base64,')
-        : l.photo !== undefined
-    )
-      return false
+    if (l.kind === 'image' ? !validLayerPhoto(l.photo) : l.photo !== undefined) return false
     if (
       (l.kind !== 'image' && [l.photoFit, l.mask, l.flipX, l.flipY].some((v) => v !== undefined)) ||
       (l.photoFit !== undefined && !['fit', 'fill'].includes(l.photoFit)) ||
@@ -226,6 +260,8 @@ export function validLayers(p: Page) {
       ['tracking', -24, 24],
       ['leading', 0.8, 2.5],
       ['opacity', 0, 1],
+      ['cornerRadius', 0, 50],
+      ['strokeWidth', 0, 50],
       ['cropX', 0, 1],
       ['cropY', 0, 1],
       ['zoom', 1, 4],

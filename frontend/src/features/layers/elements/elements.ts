@@ -20,6 +20,10 @@ export interface ElementAsset {
   fr: string
   width: number
   height: number
+  drawReady?: boolean
+  person?: boolean
+  keywords?: string
+  fills?: ElementPath[]
   paths: ElementPath[]
 }
 
@@ -27,6 +31,8 @@ export interface ElementAsset {
 // are in the asset viewBox, including gradient endpoints.
 export type ElementPath = {
   d: string
+  linePaint?: string
+  fillPaint?: string
   stroke?: number
   dash?: number[]
   opacity?: number
@@ -38,14 +44,18 @@ export function elementTone(ink: string, tone = 0) {
   return tone ? mix(ink, tone < 0 ? '#000000' : '#ffffff', Math.abs(tone)) : ink
 }
 
+export function searchWords(item:ElementAsset){
+  return [item.keywords, item.drawReady?'doodle hand drawing draw by hand sketch whiteboard explainer dessin à la main tableau animation':'',
+    item.person?'people person character personnages personne':''].join(' ')
+}
 const normal = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function filterElements(items: ElementAsset[], group: string, query: string) {
   const terms = normal(query).trim().split(/\s+/)
   return items.filter(item => {
-    if (group && item.category !== group) return false
+    if(group==='People' ? !item.person : group==='Drawable' ? !item.drawReady : group && item.category!==group)return false
     const [en, fr] = categories[item.category]
-    const text = normal([item.en, item.fr, en, fr].join(' '))
+    const text = normal([item.en, item.fr, en, fr, searchWords(item)].join(' '))
     return terms.every(word => text.includes(word))
   })
 }

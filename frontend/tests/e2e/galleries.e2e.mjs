@@ -75,25 +75,26 @@ try {
     await page.locator('.new-modes button').nth(index).click()
     await page.waitForURL('**/#'+route)
     if(route==='info'){
+      await page.getByRole('button',{name:'Build from text',exact:true}).click()
       await page.getByRole('button',{name:'Data',exact:true}).click()
-      await page.locator('.sh-details button.sb.dark').click()
       await page.locator('.g-types button[aria-pressed=true]').waitFor()
       assert.equal(await page.locator('.g-types button[aria-pressed=true]').innerText(),'Data')
       await findTool('Infographic templates')
-      await page.locator('.sv-info .sv-gallery-bar').waitFor()
+      await page.locator('.ss-info .sv-gallery-bar').waitFor()
       assert.equal(await page.locator('.ss-info .guided').count(),0)
     }
     if(route==='videos'||route==='books'){
       const query=page.locator('.sv-search input').first()
       await query.fill('No title matches this')
-      const cards=page.locator('.starter-gallery .sh-tile')
+      const cards=page.locator('.cg-card')
       assert.equal(await cards.count(),0)
-      await page.locator('.sv-gallery-empty').getByRole('button',{name:'Clear search'}).click()
+      await page.locator('.cg-empty').getByRole('button',{name:'Clear search'}).click()
       assert.equal(await query.inputValue(),'')
-      assert.ok(await cards.count()>0)
+      if(route==='books')await page.locator('.new-title .sb.dark').waitFor()
+      else assert.ok(await cards.count()>0)
     }
   }
-  // A single blank action per gallery starts in Write. Switching to Design
+  // Start on the stage that matches the requested format. Switching to Design
   // preserves the expected shape and leaves every starting page editable.
   const blanks=['Blank post','Blank poster','Blank carousel','Blank infographic','Blank diagram','Blank video','New article','New book']
   for(const [index,route] of modeNames.entries()){
@@ -104,8 +105,12 @@ try {
     await entry.waitFor()
     assert.equal(await header.getByRole('button').count(),2)
     await entry.click()
-    await page.locator('.sv-modes [data-stage=write][aria-current=step]').waitFor()
+    const stage=route==='videos'?'video':['articles','books','create'].includes(route)?'write':'design'
+    const active=page.locator('.sv-modes [data-stage='+stage+'][aria-current=step]')
+    await active.waitFor()
+    assert.equal(await active.evaluate(n=>getComputedStyle(n).boxShadow),'none')
     if(!['articles','books'].includes(route)){
+      if(stage!=='write')await page.locator('.sv-modes [data-stage=write]').click()
       assert.equal(await page.getByRole('textbox',{name:'Headline',exact:true}).innerText(),'')
       if(route==='quick'){
         await page.locator('.sv-ribbon').getByRole('button',{name:'Continuous',exact:true}).click()
@@ -117,7 +122,7 @@ try {
       await page.locator('.pe-board canvas[width="'+size[0]+'"][height="'+size[1]+'"]').first().waitFor()
     }
   }
-  console.log('All eight blank actions open in Write.')
+  console.log('All eight blank actions open on their intended stage.')
   await page.goto('about:blank')
   await page.goto(base+'/#home')
   await page.locator('.ss-home').waitFor()

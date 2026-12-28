@@ -95,7 +95,7 @@
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row .wr-branch-action:hover {background:var(--wr-edge)}
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row:hover {background:var(--sv-hover)}
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row:has([aria-pressed=true]) {
-  color:var(--sv-accent);background:var(--sv-soft);box-shadow:inset 2px 0 currentColor
+  color:var(--sv-accent);background:var(--sv-soft);font-weight:600
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row [aria-pressed=true] {
   box-shadow:none;font-weight:600

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build } from 'esbuild'
 
-// Render the same editor panel in isolation so all 230 draws can be verified
+// Render the same editor panel in isolation so all 244 draws can be verified
 // without creating or saving hundreds of slides.
 const bundle = await build({
   stdin: {
@@ -10,14 +10,17 @@ const bundle = await build({
     contents: [
       "import { createRoot } from 'react-dom/client'",
       "import Elements from './src/features/layers/elements/ElementPicker'",
+      "import { PortraitProperties } from './src/features/layers/PortraitProperties'",
       "export * from './src/features/layers/elements/catalog'",
       "export { peoplePaths } from './src/features/layers/elements/people'",
       "export { portrait } from './src/features/composition/people'",
       "export { drawElement } from './src/features/layers/elements/draw'",
+      "export { traceInk } from './src/features/animation/strokePaths'",
       "export * from './src/features/rendering/scene'",
       "export * from './src/features/layers/layers'",
       "const root = createRoot(document.body)",
-      "export function mount(fr) {root.render(<Elements page={{light:true}} format='portrait' fr={fr} insert={layers => window.added = layers}/>)}",
+      "export function edit(layers) {window.added=layers; root.render(<PortraitProperties fr={true} format='portrait' group={{layer: layers[0], locked: false}} page={{layers}} change={patch=>edit(patch.layers)}/>)}",
+      "export function mount(fr,drawable=false) {root.render(<Elements key={String(drawable)} drawable={drawable} page={{light:true}} format='portrait' fr={fr} insert={layers => window.added = layers}/>)}",
     ].join(';\n'),
     resolveDir: process.cwd(),
   },
@@ -41,11 +44,11 @@ try {
   await page.getByRole('button', {name: 'Elbow', exact:true}).click()
   assert.ok(await page.evaluate(() => toolkit.validLayers({layers: window.added})))
   assert.equal(await page.evaluate(() => window.added[0].elementPaper), undefined)
-  await page.getByLabel('Transparent background').uncheck()
+  assert.equal(await page.locator('input[type=color], input[type=checkbox]').count(),0)
   await page.evaluate(() => toolkit.mount(true))
   await page.getByRole('button', {name: 'Coude', exact:true}).click()
   assert.equal(await page.evaluate(() => window.added[0].name), 'Coude')
-  assert.equal(await page.evaluate(() => window.added[0].elementPaper), '#ffffff')
+  assert.equal(await page.evaluate(() => window.added[0].elementPaper), undefined)
   await page.getByLabel('Catégorie').selectOption('Illustrations')
   await page.getByRole('searchbox').fill('feuille gravee')
   const leaf = page.getByRole('button', {name:'Feuille gravée', exact:true})
@@ -55,20 +58,104 @@ try {
   assert.equal(added.elementId,191)
   assert.equal(added.paths,undefined)
   await page.getByLabel('Catégorie').selectOption('People')
+  assert.equal(await page.locator('.ve-person button').count(),8)
+  assert.equal(await page.locator('.ve-person select,.ve-person input').count(),0)
+  const person=page.getByRole('button',{name:'Personnage 1',exact:true})
+  await person.click()
+  const first=await page.evaluate(()=>window.added)
+  assert.equal(first.length,10)
+  await person.click()
+  const more=await page.evaluate(()=>window.added)
+  assert.equal(new Set([...first,...more].map(l=>l.id)).size,20)
+  await page.evaluate(()=>{
+    window.added[0].ink='#184652'
+    window.added[2].x=.15
+    toolkit.edit([...window.added].reverse())
+  })
   await page.getByRole('combobox',{name:'Visage',exact:true}).selectOption('2')
   await page.getByRole('combobox',{name:'Tenue',exact:true}).selectOption('1')
   await page.getByRole('combobox',{name:'Coiffure',exact:true}).selectOption('3')
-  const person=page.getByRole('button',{name:'Ajouter le personnage'})
-  await person.click()
-  const parts=await page.evaluate(()=>window.added)
-  assert.equal(parts.length,10)
+  await page.getByRole('button',{name:'Teint #e2a375'}).click()
+  await page.getByLabel('Tissu',{exact:true}).fill('#123456')
+  await page.getByLabel('Détail',{exact:true}).fill('#abcdef')
+  const parts=await page.evaluate(()=>[...window.added].reverse())
+  assert.deepEqual(parts.map(l=>l.id),more.map(l=>l.id))
   assert.equal(parts[1].elementId,153)
   assert.equal(parts[0].elementId,170)
   assert.equal(parts[7].elementId,180)
+  assert.equal(parts[0].ink,'#184652')
+  assert.equal(parts[1].ink,'#e2a375')
+  assert.equal(parts[2].x,.15)
+  assert.equal(parts[7].ink,'#123456')
+  assert.equal(parts[8].ink,'#abcdef')
+  await page.getByRole('button',{name:'Autre combinaison'}).click()
+  const shuffled=await page.evaluate(()=>[...window.added].reverse())
+  assert.ok(shuffled.every((l,i)=>l.id===parts[i].id && l.elementId!==parts[i].elementId))
   assert.ok(await page.evaluate(()=>toolkit.validLayers({layers:window.added})))
-  await person.click()
-  const more=await page.evaluate(()=>window.added)
-  assert.equal(new Set([...parts,...more].map(l=>l.id)).size,20)
+  await page.evaluate(()=>toolkit.edit(window.added.slice(1)))
+  await page.locator('.ve-person-properties').waitFor({state:'detached'})
+  await page.evaluate(()=>toolkit.mount(false,true))
+  assert.equal(await page.getByLabel('Category').inputValue(),'Drawable')
+  await page.getByLabel('Search elements').fill('doodle moon')
+  await page.getByRole('button',{name:'Crater moon',exact:true}).click()
+  const moon=await page.evaluate(()=>window.added)
+  assert.equal(moon.length,1)
+  assert.equal(moon[0].elementId,232)
+  assert.ok(await page.evaluate(()=>toolkit.validLayers({layers:window.added})))
+  await page.getByLabel('Category').selectOption('People')
+  await page.getByLabel('Search elements').fill('teacher')
+  await page.getByRole('button',{name:'Teacher with pencil',exact:true}).click()
+  assert.equal(await page.evaluate(()=>window.added[0].elementId),233)
+  assert.equal(await page.locator('.ve-person button').count(),0)
+  await page.getByLabel('Search elements').fill('portrait 6')
+  assert.equal(await page.locator('.ve-person button').count(),1)
+  await page.getByLabel('Search elements').fill('crater moon')
+  await page.getByRole('button',{name:'Search all categories'}).click()
+  assert.equal(await page.getByLabel('Category').inputValue(),'')
+  await page.getByRole('button',{name:'Crater moon',exact:true}).click()
+  await page.getByLabel('Search elements').fill('unmatched search')
+  await page.getByRole('button',{name:'Show hand-drawn artwork'}).click()
+  assert.equal(await page.getByLabel('Category').inputValue(),'Drawable')
+  const stats=await page.evaluate(async ([moon])=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=500
+    canvas.height=440
+    const c=canvas.getContext('2d',{willReadFrequently:true})
+    const l={...moon,elementPalette:{'#FFBE49':'#F600B0'}}
+    const item={l,x:0,y:0,w:500,h:440,ink:moon.ink}
+    const painted=()=>{
+      const pixels=c.getImageData(0,0,500,440).data
+      let count=0
+      for(let i=0;i<pixels.length;i+=4)if(pixels[i]===246&&pixels[i+1]===0&&pixels[i+2]===176&&pixels[i+3]===255)count++
+      return count
+    }
+    const trace=(item,t,settings={})=>{
+      c.clearRect(0,0,500,440)
+      const tip=toolkit.traceInk(c,item,settings,t)
+      if(!Number.isFinite(tip?.x)||!Number.isFinite(tip?.y))throw Error('Missing pen position for '+item.l.elementId)
+      return tip
+    }
+    for(let id=232;id<=244;id++)for(const t of [0,.11,.49,.95,1])trace({...item,l:{...l,elementId:id}},t)
+    const tip=trace(item,.72),partial=painted(),first=canvas.toDataURL()
+    trace(item,.72,{fillMode:'none'})
+    const outlines=painted()
+    trace(item,.17)
+    trace(item,.72)
+    const repeat=canvas.toDataURL()
+    c.clearRect(0,0,500,440)
+    await toolkit.drawScene(c,{items:[item]}, {}, null,()=>{throw Error('unexpected image')},'')
+    const complete=painted()
+    const timed={...item,l:{...l,window:{start:0,end:1}}}
+    const title={timing:{effect:'Line reveal',phase:'In',seconds:1},duration:3,time:.72}
+    c.clearRect(0,0,500,440)
+    await toolkit.drawScene(c,{items:[timed]}, {}, null,()=>{throw Error('unexpected image')},'',title)
+    return {tip,partial,outlines,complete,deterministic:first===repeat,matchingPreset:first===canvas.toDataURL()}
+  },moon)
+  assert.ok(stats.partial>1000)
+  assert.ok(stats.complete>1000)
+  assert.equal(stats.outlines,0)
+  assert.ok(stats.deterministic)
+  assert.ok(stats.matchingPreset)
   // All 64 combinations must draw distinct portraits with identical
   // geometry in both languages. Names can change, part IDs cannot.
   const portraits = await page.evaluate(() => {
@@ -131,9 +218,9 @@ try {
       throw Error('Tinted gradient must preserve opacity')
     return assets.length
   })
-  assert.equal(count, 230)
+  assert.equal(count, 244)
   assert.deepEqual(errors, [])
-  console.log('Elements — English and French insertion, 230 native vectors and 64 bilingual portrait combinations verified')
+  console.log('Elements — English and French insertion, 244 native vectors and 64 bilingual portrait combinations verified')
 } finally {
   await browser.close()
 }

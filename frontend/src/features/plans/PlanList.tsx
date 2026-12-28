@@ -4,6 +4,7 @@ import { policy, usePolicy } from '../../app/Policy'
 import { Check, FileImage, GalleryHorizontalEnd, Clapperboard, CalendarClock } from 'lucide-react'
 import { features as modules } from '../../app/release'
 import { plans, type Plan } from './plans'
+import { componentPacks } from './buildAccess'
 import './plans.css'
 
 const symbols = {
@@ -34,6 +35,9 @@ export function PlanList({ current, preview, compact = false }: Props) {
           rights.pages + (fr ? ' pages par création' : ' pages per design'),
           enabled('packs') && packs.filter(pack => canUse(pack,name,rights.matrix)).length +
             (fr ? ' packs sectoriels' : ' industry packs'),
+          enabled('packs') && enabled('tool.graphics') && Object.entries(componentPacks)
+            .filter(([pack, minimum]) => enabled('pack.' + pack, minimum))
+            .map(([pack]) => pack).join(', '),
           formats,
           enabled('agent') && 'Verso Agent',
           [enabled('articles') && 'Articles', enabled('books') && (fr ? 'Livres' : 'Books'),

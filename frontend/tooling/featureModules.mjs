@@ -13,12 +13,14 @@ const adapters = {
   },
   google: { GoogleAccount: none('GoogleAccount') },
   video: {
-    encode: "export function video() { throw Error('Video export is unavailable.') }",
+    encode: "export function video() { throw Error('Video export is unavailable.') } export const videoPreflight = video",
+    VideoCheck: none('VideoCheck') + '; export const useVideoCheck = () => ({ready:false})',
     FilmStarters: none('FilmStarters'), MotionView: none('MotionView'), RenderedVideo: none('RenderedVideo'),
   },
   ai: { Generate: none('Generate') },
   packs: {
     PackMotifs: none('PackMotifs'),
+    photography:'export function photograph(){throw Error("Packs disabled")}', sections:'export const sections={},alternateAlt={}', 'motifs/library':'export const motifs=[]',
     IndustryLibrary: 'export default () => null',
     PackStore: none('PackStore') + '; export const usePackShelf = () => ({installed:[], saved:[]})',
     PackRecovery: none('PackRecovery'), PackOffers: none('AnnualButton'),
@@ -39,7 +41,7 @@ const adapters = {
 // These files are shared contracts, data readers, or shell/account controls.
 // Removing one editor must not make saved work unreadable by another.
 const shared = {
-  video: ['audioMix','clipPreview','motion','motionAudio','useMotionAudio'],
+  video: ['moon','soundLibrary','timelineSafety','audioMix','clipPreview','motion','motionAudio','useMotionAudio'],
   planner: ['socialSchedule'],
   teams: ['organisationSwitch'],
   plans: ['Billing','billing','plans','buildAccess'],

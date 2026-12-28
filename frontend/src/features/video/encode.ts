@@ -1,3 +1,5 @@
+import { alternatives, avcMetadata, probeH264 } from './h264.ts'
+import type { Mix, Slot } from './audioMix'
 import type { PaintMark } from '../export/watermark'
 import { frameClock, layersAt } from '../animation/timing'
 import { captionProblem, drawCaptions } from '../animation/captions'
@@ -9,24 +11,47 @@ const messages = {
   en: {
     unavailable: 'This device cannot encode this video. Keep your project and export it on a device with H.264 support.',
     captions: ' Check Text → Timed captions.',
+    incomplete: 'Video encoding was incomplete. The file was not saved. Close other apps and retry, or choose a smaller canvas.',
     audio: 'Encoding audio',
-    rendering: 'Rendering page',
+    rendering: 'Rendering scene',
     of: 'of',
-    adjust: 'Adjust the text on page',
+    adjust: 'Adjust the text in scene',
     desktopAudio: 'Could not export the video with sound. Check your local FFmpeg installation for H.264 and AAC support and the available disk space.',
   },
   fr: {
     unavailable: 'Cet appareil ne peut pas encoder cette vidéo. Conservez le projet et exportez-le sur un appareil compatible H.264.',
     captions: ' Vérifiez Texte → Sous-titres synchronisés.',
+    incomplete: 'Encodage vidéo incomplet. Le fichier n’a pas été enregistré. Fermez les autres applications et réessayez ou choisissez un format plus petit.',
     audio: 'Encodage du son',
-    rendering: 'Rendu de la page',
+    rendering: 'Rendu de la scène',
     of: 'sur',
-    adjust: 'Ajustez le texte de la page',
+    adjust: 'Ajustez le texte de la scène',
     desktopAudio: 'Impossible d’exporter la vidéo avec le son. Vérifiez que FFmpeg prend en charge H.264 et AAC et que l’espace disque est suffisant.',
   },
 }
 
-export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal) {
+type TrackInfo = Pick<Mix, 'gain' | 'muted' | 'start' | 'trimStart' | 'trimEnd'> & { duration: number; name: string }
+export type VideoPreflight = {
+  width: number; height: number; rate: number; constant: boolean; duration: number; frames: number
+  encoder: 'browser' | 'desktop'; audio: 'AAC' | 'Opus' | null; bitrate?: number
+  tracks: Partial<Record<Slot, TrackInfo>>
+}
+
+async function unsupported(p: Project, width: number, height: number, rate: number, signal?: AbortSignal) {
+  const fr = p.locale === 'fr'
+  const size = (w: number, h: number, r: number) => w + ' × ' + h + ' · ' + r + (fr ? ' i/s' : ' fps')
+  for (const [w, h, fps] of alternatives(width, height, rate)) {
+    if (await probeH264(w, h, fps, signal)) {
+      return Error(fr
+        ? 'H.264 indisponible pour ' + size(width, height, rate) + '. Cet appareil a encodé une image à ' + size(w, h, fps) + '. Modifiez le format ou la cadence de vos scènes.'
+        : 'H.264 unavailable at ' + size(width, height, rate) + '. This device encoded a test frame at ' + size(w, h, fps) + '. Change the canvas size or scene frame rate and retry.')
+    }
+  }
+  return Error(messages[p.locale].unavailable)
+}
+
+async function videoPlan(p: Project, signal?: AbortSignal) {
+  signal?.throwIfAborted()
   const text = messages[p.locale]
   const [width, height] = formatInfo(p.format)
   const clock = frameClock(p.pages)
@@ -40,13 +65,36 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     const error = captionProblem(captions.cues, seconds, width, height)
     if (error) throw Error(error + text.captions)
   }
-  const config = { codec: 'avc1.42002a', width, height, bitrate: 5_000_000, framerate: rate }
-  const supported = typeof VideoEncoder !== 'undefined' &&
-    await VideoEncoder.isConfigSupported(config).then(r => r.supported === true, () => false)
-  const nativeVideo = desktop && constant
-  if (!supported && !nativeVideo) throw Error(text.unavailable)
+  const config = await probeH264(width, height, rate, signal)
+  const nativeVideo = desktop && constant && width % 2 === 0 && height % 2 === 0
+  if (!config && !nativeVideo) throw await unsupported(p, width, height, rate, signal)
   const { prepareTrack, encodeTrack } = await import('./motionAudio')
-  const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: supported, desktop: nativeVideo })
+  const tracks: VideoPreflight['tracks'] = {}
+  const audio = await prepareTrack(p.id, p.pages, p.locale === 'fr', { web: !!config, desktop: nativeVideo },
+    (slot, { start, trimStart, trimEnd, muted, gain, buffer, file }) => {
+      tracks[slot] = { start, trimStart, trimEnd, muted, gain, duration: buffer.duration, name: file.name }
+    },
+  )
+  signal?.throwIfAborted()
+  const useWeb = !!config && audio?.kind !== 'desktop'
+  const summary: VideoPreflight = {
+    width, height, rate, constant, duration: clock.duration, frames: clock.frames, tracks,
+    encoder: useWeb ? 'browser' : 'desktop',
+    audio: !audio ? null : audio.kind === 'web' && audio.audio.codec === 'opus' ? 'Opus' : 'AAC',
+    bitrate: useWeb ? config?.bitrate : undefined,
+  }
+  return { clock, config, captions, audio, summary, encodeTrack }
+}
+
+// Do not retain decoded audio or the PCM generator in the export dialog.
+export async function videoPreflight(p: Project, signal?: AbortSignal): Promise<VideoPreflight> {
+  return (await videoPlan(p, signal)).summary
+}
+
+export async function video(p: Project, progress: (t: string) => void, filename: string, mark: PaintMark, signal?: AbortSignal) {
+  const { clock, config, captions, audio, summary, encodeTrack } = await videoPlan(p, signal)
+  const { width, height, rate, constant } = summary
+  const text = messages[p.locale]
   async function render(send: (canvas: HTMLCanvasElement, index: number, timestamp: number, keyFrame: boolean) => Promise<void>) {
     const { renderer, retrieve } = await import('./motion')
     const motion = renderer()
@@ -62,7 +110,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
           if (
             settings
               ? await motion.draw(canvas, p, page, j / fps, settings)
-              : await paint(canvas, layersAt(page, j / fps), p.format, p.locale, 1, j / (fps * page.duration))
+              : await paint(canvas, layersAt(page, j / fps, p), p.format, p.locale, 1, j / (fps * page.duration))
           )
             throw Error(text.adjust + ' ' + (i + 1))
           const at = clock.timeAt(first + j)
@@ -76,7 +124,7 @@ export async function video(p: Project, progress: (t: string) => void, filename:
       motion.dispose()
     }
   }
-  if (!supported || audio?.kind === 'desktop') {
+  if (!config || audio?.kind === 'desktop') {
     const mix = audio?.kind === 'desktop' ? audio : undefined
     if (mix) progress(text.audio + ' · AAC')
     try {
@@ -96,23 +144,37 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     video: { codec: 'avc', width, height, ...(constant ? { frameRate: rate } : {}) },
     fastStart: 'in-memory',
   })
-  let err: Error | undefined
+  // Verify every frame reached the muxer before reporting a successful save.
+  let received = 0, failed = false
   const encoder = new VideoEncoder({
-    output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
-    error: (e) => (err = e),
+    output(chunk, meta) {
+      if (failed || signal?.aborted) return
+      try {
+        if (!chunk.byteLength || chunk.timestamp !== Math.round(clock.timeAt(received) * 1e6)) {
+          failed = true
+          return
+        }
+        mux.addVideoChunk(chunk, avcMetadata(meta, config))
+        received++
+      } catch {
+        failed = true
+      }
+    },
+    error() { failed = true },
   })
   try {
     if (audio) {
-      progress(text.audio + ' · ' + audio.audio.codec.toUpperCase())
+      progress(text.audio + ' · ' + summary.audio)
       await encodeTrack(
         audio,
         clock.duration,
         mux,
       )
     }
+    signal?.throwIfAborted()
     encoder.configure(config)
     await render(async (canvas, index, timestamp, keyFrame) => {
-      if (err) throw err
+      if (failed) throw Error(text.incomplete)
       const vf = new VideoFrame(canvas, {
         timestamp,
         duration: Math.round(clock.timeAt(index + 1) * 1e6) - timestamp,
@@ -125,9 +187,14 @@ export async function video(p: Project, progress: (t: string) => void, filename:
       if (encoder.encodeQueueSize >= 3) await encoder.flush()
     })
     await encoder.flush()
-    if (err) throw err
+    signal?.throwIfAborted()
+    if (failed || received !== clock.frames) throw Error(text.incomplete)
     mux.finalize()
     return new Blob([target.buffer], { type: 'video/mp4' })
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (failed) throw Error(text.incomplete)
+    throw error
   } finally {
     if (encoder.state !== 'closed') encoder.close()
   }

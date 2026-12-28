@@ -13,6 +13,8 @@ The private account host owns the Free, Mini, Max and Ultimate columns. The [bui
 
 Every built-in pack has its own switch. Older snapshots load Sunday fellowship from Summit series and Business briefing from Product pulse. New revisions require both independent entries. Existing annual licences stay attached to their original product and signed revision.
 
+Fresh policies include Violet Grid on Mini, Max and Ultimate, Coral Noir on Max and Ultimate, and Process Studio on Ultimate. These three component packs have independent switches under **Plan settings → Packs**. When a host opens an older saved policy, those switches start off for all plans. The owner can review and publish the desired tiers. No previous industry purchase unlocks a component pack. The separate **Annual offers** screen lists each pack for optional mapping. A mapping alone does not enable checkout.
+
 ## Online media
 
 The editor checks `assets.online` at every search entry, including the template picker, canvas and media library. When the current plan excludes search, the notice names eligible plans from the active policy or explains that search is unavailable. The user can return to the template or explicitly open device storage. The server independently checks access. The account test covers a disabled policy, zero provider requests, a rejected direct request and access after restoring the previous revision.

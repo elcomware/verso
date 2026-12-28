@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compileAccess, editorMatrix, packLicences, permitted, packNames } from '../../src/features/plans/buildAccess.ts'
-import { plans } from '../../src/features/plans/plans.ts'
+import { compileAccess, editorMatrix, packLicences, permitted, packNames, componentPacks } from '../../src/features/plans/buildAccess.ts'
+import { plans, includesPlan } from '../../src/features/plans/plans.ts'
 
 const tracked=JSON.parse(readFileSync(new URL('../../../features.json',import.meta.url))).planAccess
 const rules=compileAccess({...tracked,agent:['ultimate','max'], 'pack.Sunday fellowship':['free','ultimate'],
@@ -56,4 +56,29 @@ test('missing switches, invalid names, unrecognised products and duplicate tiers
   const swapped={...tracked,unknown:[]}
   delete swapped.agent
   assert.throws(()=>compileAccess(swapped))
+})
+
+test('component packs have separate switches and never inherit older industry purchases',()=>{
+  const tiers = {
+    'Violet Grid': [false,true,true,true],
+    'Coral Noir': [false,false,true,true],
+    'Process Studio': [false,false,false,true],
+  }
+  assert.deepEqual(Object.keys(componentPacks),Object.keys(tiers))
+  const old = editorMatrix({free:{'pack.Studio collection':1}, ultimate:{'pack.The ritual':1}})
+  const licences = packLicences('Free',old,{'pack.The ritual':'2030-01-01'})
+  for(const [name,minimum] of Object.entries(componentPacks)){
+    const key='pack.'+name
+    assert.equal(tracked[key],'policy')
+    assert.deepEqual(plans.map(plan=>permitted(plan,key,includesPlan(plan,minimum))),tiers[name])
+    assert.equal(permitted('Ultimate',key,true,old),false)
+    assert.equal(licences[key],undefined)
+    const restricted=compileAccess({...tracked,[key]:['mini','ultimate']})
+    assert.equal(permitted('Max',key,true,{max:{[key]:1}},restricted),false)
+    assert.equal(permitted('Mini',key,false,{mini:{[key]:1}},restricted),true)
+    assert.equal(permitted('Ultimate',key,true,{ultimate:{[key]:0}},restricted),false)
+    const missing={...tracked}
+    delete missing[key]
+    assert.throws(()=>compileAccess(missing))
+  }
 })

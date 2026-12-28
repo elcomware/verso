@@ -119,6 +119,27 @@ test('changing a free text layer on a duplicated page leaves the source and temp
   assert.deepEqual(source.fr, edited.fr)
 })
 
+test('transparent working copies round trip only on image layers', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII='
+  const doc = createProject()
+  const layer = { id: 'cutout', kind:'image', photo:png }
+  doc.pages[0].layers = [layer]
+  assert.equal(portable(doc).pages[0].layers[0].photo, png)
+  const oversized = Buffer.from(png.split(',')[1], 'base64')
+  oversized.writeUInt32BE(8193, 16)
+  for (const bad of ['data:image/png;base64,PHN2Zy8+', png.replace('png','webp'),
+    png.slice(0,-1)+'!', 'data:image/png;base64,'+oversized.toString('base64')]) {
+    layer.photo = bad
+    assert.throws(() => portable(doc))
+  }
+  layer.photo = png
+  layer.kind = 'box'
+  assert.throws(() => portable(doc))
+  layer.kind = 'image'
+  doc.pages[0].picture = png
+  assert.throws(() => portable(doc))
+})
+
 test('portable import rejects invalid layers before the editor attempts to draw them', () => {
   const l = { id: 'note', kind: 'text', en: 'abc', fr: 'Lomé' }
   const bad = [

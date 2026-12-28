@@ -1,3 +1,4 @@
+import {containerPaths} from './containers.ts'
 import { inFolder, maxDepth, pathOf, withPath } from './folderTree.ts'
 import { content, stack, type Layer } from './layers.ts'
 import { id, type Page } from '../projects/model.ts'
@@ -105,7 +106,7 @@ export function removeLayer(page: Page, target: Layer): Layer[] {
     return l.field || l.id === 'brand' ? [{ ...detach(l), hidden: true }] : []
   })
   if (!layers.length) return [{ id: 'brand', kind: 'brand', hidden: true, name: 'Logo' }]
-  if (!target.folderId || layers.filter(l => inFolder(l, target.folderId!)).length > 1) return layers
+  if (!target.folderId || page.containers?.some(c => c.id === target.folderId) || layers.filter(l => inFolder(l, target.folderId!)).length > 1) return layers
   return ungroup({ ...page, layers }, target.folderId)
 }
 
@@ -217,6 +218,7 @@ export function distributeLayers(page: Page, scene: Scene, ids: Set<string>, axi
 }
 
 export type LayerClip = {
+  containers?:Page['containers']
   page: string
   layers: Layer[]
   focus: number
@@ -258,7 +260,11 @@ export function captureLayers(page: Page, scene: Scene, target: Layer, onlyMembe
     if (!key || onlyMember) copy.hidden = false
     return copy
   })
+  const paths = key&&!onlyMember&&page.containers?.length ? containerPaths(page) : undefined
+  const containers = paths && page.containers!.filter(c=>paths.get(c.id)?.some(f=>f.id===key))
+    .map(c=>c.id===key?{...c,parent:undefined}:c)
   return {
+    ...(containers?.length?{containers}:{}),
     page: page.id,
     layers,
     focus: items.findIndex((it) => it.l.id === target.id),
@@ -311,5 +317,15 @@ export function pasteLayers(page: Page, clip: LayerClip, repeat = 0) {
       y: clamp((l.y ?? 0) + dy),
     }, path)
   })
-  return { layers: [...stack(page), ...copies], selection: copies[clip.focus].id }
+  const result={layers:[...stack(page),...copies],selection:copies[clip.focus].id}
+  if(!clip.containers?.length)return result
+  // Empty children have no layer to carry their ID. Allocate those before
+  // reconnecting the copied branch, even for child-first registration order.
+  for(const c of clip.containers)if(!folders.has(c.id))folders.set(c.id,id())
+  const containers=[...(page.containers??[]),...clip.containers.map(c=>({
+    ...c,id:folders.get(c.id)!,parent:c.parent?folders.get(c.parent):undefined,
+    name:c.id===root?.id?folderName!:c.name,
+  }))]
+  if(containers.length>64)throw Error('A page can contain up to 64 containers.')
+  return {...result,containers}
 }

@@ -23,8 +23,8 @@ type DraftIDs struct {
 }
 
 func (d DraftIDs) Valid(key string) bool {
-	_, pack := industry[strings.TrimPrefix(key, "pack.")]
-	known := slices.Contains([]string{"mini", "max", "ultimate"}, key) || strings.HasPrefix(key, "pack.") && pack
+	name, pack := strings.CutPrefix(key, "pack.")
+	known := slices.Contains([]string{"mini", "max", "ultimate"}, key) || pack && KnownPack(name)
 	return known && validNumber(d.Product) && validNumber(d.Plan)
 }
 func validNumber(n int64) bool { return n > 0 && n <= 9007199254740991 }
@@ -42,13 +42,28 @@ type Policy struct {
 }
 
 var tiers = []Tier{Free, Mini, Max, Ultimate}
-var industry = map[string]Tier{
+
+const (
+	violetGrid    = "Violet Grid"
+	coralNoir     = "Coral Noir"
+	processStudio = "Process Studio"
+)
+
+var packDefaults = map[string]Tier{
+	violetGrid: Mini, coralNoir: Max, processStudio: Ultimate,
 	"Hotel essentials": Mini, "Studio collection": Free, "Campus life": Max,
 	"Field to table": Free, "The ritual": Max, "Inside the studio": Mini, "Field report": Free,
 	"Learning together": Mini, "Open house": Ultimate, "Summit series": Free,
 	"Trail journal": Mini, "Design practice": Max, "Product pulse": Mini,
 	"Sunday fellowship": Free, "Business briefing": Mini,
 }
+
+// KnownPack validates an unprefixed pack name. It does not grant access.
+func KnownPack(name string) bool {
+	_, ok := packDefaults[name]
+	return ok
+}
+
 var limits = map[string]int{"pages": 20, "projects": 100000, "queue": 10000, "export.pages": 20}
 var currency = regexp.MustCompile("^[A-Z]{3}$")
 
@@ -71,7 +86,7 @@ func Default() Policy {
 			r["publish.now"] = 1
 			r["publish.automatic"] = 1
 		}
-		for name, min := range industry {
+		for name, min := range packDefaults {
 			r["pack."+name] = 0
 			if i >= slices.Index(tiers, min) {
 				r["pack."+name] = 1

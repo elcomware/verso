@@ -1,0 +1,175 @@
+# Verso shared creative library
+
+## What belongs in the gallery
+
+New content lists only projects authored for the shared system. A new profile
+starts with no saved projects. Blank starts, the content wizard, design ideas,
+private work and imported files remain separate from the built-in catalogue.
+Previous starter artwork can supply an individually reusable asset. Do not
+register a previous starter project as a new template.
+
+## Adding an asset or template
+
+1. Look for an existing key in `frontend/src/features/creative/catalogue.ts`.
+   A different colour, number, size or radius belongs on the instance. Use
+   a new key only for a different component. Keep both English and French names.
+2. Add component recipes to `parts.ts` or register a reusable vector, a motif
+   or a photo with the appropriate source catalogue. Keep one original per
+   photo and a light preview. A saved project can embed a copy to remain
+   portable. Keep licences and source records with each original.
+3. Set the pack rule on the entry and its native layers. Free elements can
+   omit it. A pack is a grouping of references. Scope names in `buildAccess.ts`,
+   `features.json`, the Go policy and the plan editor must agree. Read the
+   active account policy at use time, including after an asynchronous load.
+   Never grant use on the basis of a pin, a bookmark or a previous preview.
+4. Use `instantiate` when adding catalogue entries. Preserve group structure
+   and assign new IDs. Reuse already-placed work through the page's Used in
+   this design list or the workspace's local My elements store. The latter
+   uses IndexedDB and is scoped to the browser profile and active workspace.
+5. For a carousel, register the page recipe and previews in `collections.ts`,
+   `CreativeGallery.tsx` and `PageLayouts.tsx`. The first two use native page
+   JSON with references to media. Use native editable shapes for grid lines,
+   halftones, curved edges, gradients and other decoration. Only the replaceable
+   photos and portrait placeholder use image slots. Exclude screenshot marks.
+6. Supply a list of labelled steps to `flow.ts` for a process. Each step has
+   two localised strings, a note in both languages and a vector ID. Two to
+   five steps fit the present layout. The video version adds entrance times,
+   connectors, temporary focus rings and a line reveal. Narration can be
+   added separately. Automatic synchronisation is future work.
+
+## How colours work
+
+In New content, open Templates and choose Set brand colours. Saving sets the
+workspace kit. The checkbox above the gallery controls the palette for future
+copies and design ideas. The browser remembers that preference per workspace.
+Switching the preference does not rewrite saved work. A locked carousel uses
+its original public cover until the user has permission to open its artwork.
+
+Use the same palette mapping for the gallery, the page picker and copies.
+Give each new template a mapping in `brand/templatePalette.ts`. Test dark and
+light accents, the original colours and a second application. Keep gradients,
+line colours and fills available to the inspector. Avoid changing photo or
+logo data when applying only colours. Keep the typefaces of the template.
+
+Select an item and open Colours in the right inspector. Select a swatch to
+edit it. A group lists distinct colours. Editing one replaces all its uses
+inside that selected group. Locked groups are read-only. For a whole page
+or design, open Brand and use Apply colours. Individual page themes can be
+preserved when applying to every page.
+
+## Preview and delivery
+
+See [plan policy](plan-policy.md) for tier defaults and the older hosted-policy
+case. The internal build deliberately embeds the artwork. Hiding a button
+cannot protect an original distributed with the application. For public sale,
+serve controlled originals only after the host confirms access, configure
+the corresponding offers, and test renewals, expiry and offline use before
+making a paid listing available. This build publishes no listings.
+
+## Checks
+
+Run `npm test` and `npm run build` from frontend, and `go test -tags server ./...`
+from the root. Start the server with a temporary empty data directory and the
+local Ultimate preview. Run `node tests/e2e/creative-library.e2e.mjs` from
+frontend, with STUDIO_PORT and STUDIO_BROWSER if necessary. The browser test
+creates seven independent designs in that temporary profile. Keep it away
+from a working profile. Update the tested gallery inventory when admitting a
+new design. Check colour changes, portrait and landscape shapes, duplicate
+groups, font availability, plan locks, both languages, mobile layout and
+media before approving a new collection. Run
+`bash packaging/checks/acceptance.sh creative-library template-colours kits brand-selection`
+against the newly compiled server for the gallery, brand and colour paths.
+
+## Layer properties
+
+Template recipes, pasted objects and library assets resolve to the same seven
+layer kinds. The capability table in `frontend/src/features/layers/properties.ts`
+controls which properties apply. A dot is an ellipse with equal axes. A square
+is a box with equal sides. Rectangles and ellipses can change corner radius
+without changing identity. Containers organise layers through paths and store
+their own layout data. A group background is an editable child layer.
+
+When adding a property, keep the validator, the Inspector setting index, the
+renderer and the Go storage model in sync. Optional fields preserve the
+unmodified appearance when omitted. The Go and TypeScript tests both read
+`internal/domain/project/testdata/layer-properties.json`. Include a round trip
+and a rejected example for new fields. Colour channels also belong in the
+selection and template palettes.
+
+Resize limits are fractions of page width or height. They constrain the size
+handles and numeric resize actions, including proportional group transforms.
+A content edit or an explicit shape preset can change the starting bounds.
+Padding scales with text frame width. Frame border and corner values are
+percentages of the shorter edge. Shadow offsets and blur use the 1080-unit
+reference canvas. Entrance delay and duration use milliseconds within the
+layer's scene window. Frame progress is transient and never saved.
+
+## Video starters and reusable recordings
+
+Open **New content → Video**. **Blank video** starts with an empty scene.
+**Doodles → Doodle animation** opens a nine-second lesson with one drawing
+and handwriting. **Explainers → The Moon That Almost Missed Class** opens
+twelve editable 15-second scenes at 60 fps. The gallery previews one silent
+scene at a time. Opening a copy creates a new project with independent
+controls. The full template requires room for twelve scenes. The gallery
+identifies when a plan cannot use audio.
+
+The board text has English and French variants. The recording and 50
+editable timed caption cues are English. Caption burning is off by default.
+The native template adapts the original film for the editor. It retains
+scene timings, art and sound while simplifying some scripted marks and
+hand movements. The original film remains the visual reference.
+
+| Material | Where to find it | What is stored |
+| --- | --- | --- |
+| Thirteen drawings | Design → Elements, or Video → Draw an illustration. Search for Room Four. | Shared vector IDs 232–244, editable palette and motion on each layer |
+| Finished English voiceover | Audio → Voice → Voiceovers | Recording reference `moon.voice.1`, independent volume, offset, fades and trims |
+| Instrumental score | Audio → Soundtrack → Background music | Recording reference `moon.score.1`, reusable without the voiceover |
+| User recording | Import audio → Save to My audio | Device and workspace scoped recording, retained until unpinned and no longer referenced by a track |
+| Portable project | Export → Portable backup | Editable document, original recordings and mix controls in one `.ewstudio` archive |
+| Editable JSON | Export → Editable project | Document and artwork references only. Transfer audio using the portable backup. |
+
+The private preview bundles the two original, edited recordings from the
+Moon production. The instrumental already dips during spoken passages.
+The build checks the exact MP3 digests in `frontend/tooling/audioAssets.mjs`.
+An imported file with the same name receives no automatic approval.
+Neither recording is a voice model. No user recordings or generated voice
+models ship with the catalogue. Review distribution rights for release
+separately from in-app plan access.
+
+The media store holds the built-in references and project-specific controls
+in IndexedDB. Personal imports use content hashes within the local workspace
+when Web Crypto is available. Without it they receive random per-import keys.
+Removing a bookmark leaves linked projects intact. Older local recordings
+remain readable. Portable restores treat the supplied audio as local media
+and can show a generic track name. The receiving app needs the matching
+vector catalogue and supporting layer schema.
+
+## First-use verification before Carousel 3
+
+1. Create a blank video. Select **Draw an illustration**, search for
+   **teacher**, and select the teacher with a pencil. Check the completed
+   drawing appears. Play it, then try the short and standard sleeves.
+2. Shorten the scene to one second. Preview must flag unfinished work.
+   Fit the animation, extend the scene or explicitly keep the cut. For
+   grouped portraits, select the group and choose **Draw whole group**.
+3. Import a six-second recording as a voiceover on a five-second timeline.
+   Check the one-second loss. Extend the video, then add and trim music.
+   Confirm both track names survive switching to Design and returning.
+4. Export an MP4. Inspect scene count, duration, dimensions, frame rate,
+   actual encoder route and audio format. Confirm that missing permissions
+   stop export and every intentional cut requires a decision.
+5. Open the Moon template. Scrub all twelve scenes. Reuse each track on a
+   new doodle and confirm the original mix stays unchanged. Restore a
+   portable backup in a fresh profile and compare the scenes and media.
+
+Browser coverage lives in the `video-first-use`, `moon-film`, `group-drawing`,
+`video-object-motion`, `video-editor`, `motion-audio`, `mp4-preflight` and
+`h264-export` acceptance suites. These tests establish functionality.
+Observe first-time users finding the tools without hints to assess ease of use.
+
+For Carousel 3, first map the reference into reusable pieces. Search the
+existing catalogue before drawing anything new. Register only missing
+geometry. Put per-slide typography, colour, dimensions and grouping in the
+recipe. Check reusability in a second design and test the same parts as
+animation targets, with no screenshot text, preview marks or baked-in audio.

@@ -108,10 +108,12 @@ try {
 
   await tool('Select Cover photo').click()
   await tool('Unlock').click()
+  await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).click()
   await tool('Replace image').click()
   await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
   await $('.ml-full img[alt="facade"]').waitFor()
   await click('Choose image')
+  await page.locator('.pe-inspect .ss-tabs').getByText('Appearance', {exact:true}).click()
   for (const [name, value] of [
     ['Vertical', '30'],
     ['Zoom', '101'],

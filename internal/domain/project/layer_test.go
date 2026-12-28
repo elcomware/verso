@@ -323,7 +323,7 @@ func TestHiddenFolderReferences(t *testing.T) {
 func TestBundledElements(t *testing.T) {
 	doc := designFixture(t)
 	valid := Layer{ID: "diagram", Kind: "element", ElementID: 1, Emphasis: Emphasis{Ink: "#137967"}}
-	for id := 1; id <= 230; id++ {
+	for id := 1; id <= 244; id++ {
 		test := valid
 		test.ElementID = id
 		if !(Page{Layers: []Layer{test}}).validLayers() {
@@ -331,7 +331,7 @@ func TestBundledElements(t *testing.T) {
 		}
 	}
 	last := valid
-	last.ID, last.ElementID, last.ElementPaper = "footer", 230, "#FBFAF7"
+	last.ID, last.ElementID, last.ElementPaper = "footer", 244, "#FBFAF7"
 	doc.Pages[0].Layers = append(doc.Pages[0].Layers, valid, last)
 	if err := doc.Validate(); err != nil {
 		t.Fatal(err)
@@ -346,7 +346,7 @@ func TestBundledElements(t *testing.T) {
 	}
 	for name, mutate := range map[string]func(*Layer){
 		"missing ID":     func(l *Layer) { l.ElementID = 0 },
-		"unknown ID":     func(l *Layer) { l.ElementID = 231 },
+		"unknown ID":     func(l *Layer) { l.ElementID = 245 },
 		"negative ID":    func(l *Layer) { l.ElementID = -1 },
 		"missing ink":    func(l *Layer) { l.Ink = "" },
 		"not a colour":   func(l *Layer) { l.ElementPaper = "<svg/>" },
@@ -358,5 +358,34 @@ func TestBundledElements(t *testing.T) {
 		if (Page{Layers: []Layer{l}}).validLayers() {
 			t.Errorf("accepted %s", name)
 		}
+	}
+}
+
+func TestIllustrationPalette(t *testing.T) {
+	doc := designFixture(t)
+	moon := Layer{ID: "moon", Kind: "element", ElementID: 232, Emphasis: Emphasis{Ink: "#142F3A"},
+		ElementPalette: Palette{"#FFBE49": "#7733ee"}}
+	doc.Pages[0].Layers = []Layer{moon}
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if json.Unmarshal(data, &restored) != nil || restored.Validate() != nil || !reflect.DeepEqual(doc, restored) {
+		t.Fatal("lost a changed illustration colour on save")
+	}
+	for _, invalid := range []Palette{{"#ffbe49": "#888888"}, {"#142F3A": "#112233"}, {"#FFBE49": "red"}} {
+		l := moon
+		l.ElementPalette = invalid
+		if (Page{Layers: []Layer{l}}).validLayers() {
+			t.Errorf("accepted invalid palette %v", invalid)
+		}
+	}
+	moon.ElementID = 231
+	if (Page{Layers: []Layer{moon}}).validLayers() {
+		t.Fatal("accepted a palette on a monochrome vector")
 	}
 }

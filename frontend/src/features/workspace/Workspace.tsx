@@ -1,3 +1,4 @@
+import { BrandChoice } from '../brand/TemplateColours'
 import { Board } from '../articles/Articles'
 import { categoryNames, useDocuments, type LibraryItem, type LibraryCategory } from './projectLibrary'
 import type { ArticleKind } from '../articles/articlePlan'
@@ -19,7 +20,6 @@ import type { Status } from '../plans/Billing'
 import { SharedReviews } from '../teams/SharedReviews'
 import {usePolicy} from '../../app/Policy'
 import '../creation/creation.css'
-import { FilmStarters } from '../video/FilmStarters'
 import { PlanList } from '../plans/PlanList'
 import { type Plan } from '../plans/plans'
 import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react'
@@ -64,9 +64,6 @@ import {
 import {
   type Project,
   type Summary,
-  type Platform,
-  type Format,
-  type Locale,
   formats,
   id,
 } from '../projects/model'
@@ -74,26 +71,25 @@ import type { KitData } from '../brand/Kits'
 import { request, type PreviewLookup } from '../projects/project'
 import { photo, releaseEditorImages } from '../rendering/render'
 import { native, desktop, browserDrafts } from '../../adapters/platform'
-import { Art, gallery } from '../catalog/Art'
 import { Mark, Dialog } from '../../ui/UI'
 import { Preview } from '../rendering/Preview'
 import { Agenda } from '../planner/Agenda'
 import { useSaved } from '../creation/savedTemplates'
 import { GalleryContext, SourceSwitch } from '../creation/GalleryControls'
-import { Home, Templates } from './Home'
+import { Home } from './Home'
 import { copyDoc } from '../catalog/personalTemplate'
-import { Guided, InfoGallery } from '../creation/Guided'
+import { Guided } from '../creation/Guided'
 import { BrandView } from '../brand/BrandView'
 import { Watermarks } from '../export/Watermarks'
 import { WorkspaceTrash, useTrash } from './WorkspaceTrash'
 import { useWorkspaceLook, WorkspaceAppearance } from './WorkspaceAppearance'
-import { Create } from '../creation/Create'
 import FindTool from '../editor/FindTool'
 import { Media } from '../media/Media'
 import type { View, Nav, EditorProps } from '../../app/types'
 import './workspace.css'
 import './homeResponsive.css'
 import '../publishing/releaseDesk.css'
+const CreativeGallery = lazy(() => import('../creative/CreativeGallery'))
 const GeneratedOptions=features.packs ? lazy(()=>import('../composition/Ideas')) : null
 const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
 const WritingSettings=lazy(()=>import('../spelling/WritingSettings'))
@@ -109,7 +105,6 @@ export type WorkProps = {
   workspace: string
   previewOf?: PreviewLookup
   open: (p: Project) => void
-  start: (id: string, f?: Format, l?: Locale, platform?: Platform) => void
   windows: ReactNode
   currentPlan: Plan
   previewPlan?: (name: Plan) => void
@@ -166,7 +161,7 @@ function useStored<T>(key: string, def: T) {
 }
 export function Workspace(x: WorkProps) {
   const rights=usePolicy()
-  const { kits, go, workspace, open, windows, notify, start, currentPlan } = x
+  const { kits, go, workspace, open, windows, notify, currentPlan } = x
   const plans = features.plans && !x.accountStatus.googleOnly
   const canPlan = features.planner && rights.can('jobs.read')
   const canSwitch = features.teams && !!(x.accountStatus.signedIn || x.accountStatus.localWorkspaces)
@@ -191,7 +186,6 @@ export function Workspace(x: WorkProps) {
     [collapsed, C] = useState(false),
     [dialog, S] = useState(''),
     [settingsTab, settings] = useState({ name: 'Workspace', key: 0 }),
-    [starter, setStarter] = useState<{ id: number } | null>(null),
     [list, L] = useState<Summary[]>([])
   // Keep frequent switches between the editor and its project list warm.
   // Once the user settles on a schedule, full-size canvas decodes are idle.
@@ -216,7 +210,7 @@ export function Workspace(x: WorkProps) {
     sort: 'Last edited',
     zone: org?.zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     language: org?.locale === 'fr' ? 'fr-FR' : 'en-GB',
-    samples: true,
+    samples: false,
     confirm: true,
   }
   // A client can change its language and zone after creation. Only keep
@@ -305,7 +299,6 @@ export function Workspace(x: WorkProps) {
     D(false)
     S('')
     showWizard(false)
-    if (view !== 'diagrams') setStarter(null)
     build(current=>current?.mode===view?current:undefined)
     document.querySelector('.ss-body')?.scrollTo(0, 0)
   }, [view])
@@ -329,12 +322,12 @@ export function Workspace(x: WorkProps) {
   const creating = !!selectedMode
   const writingMode = section === 'articles' || section === 'books'
   const composing = builder?.mode === section
-  const galleryOpen = section === 'create' || section === 'posters' || (section==='quick' && !composing)
+  const galleryOpen = creating && !composing
   const [sourceMode,setSourceMode] = useState('')
   const [brief,describe] = useState('')
-  const generatorKind = section==='info'?'infographic':section==='diagrams'?'diagram':
+  const generatorKind = section==='quick'?'carousel':section==='posters'?'poster':section==='info'?'infographic':section==='diagrams'?'diagram':
     section==='videos'?'video':section==='books'?'book':section==='articles'?'article':undefined
-  const showSources = generatorKind && !composing && GeneratedOptions && rights.enabled('packs')
+  const showSources = galleryOpen && GeneratedOptions && rights.enabled('packs')
     && rights.enabled('tool.templates') && rights.enabled('tool.graphics')
   const generating = !!showSources && sourceMode===section
   const switchSource = (source:string) => {
@@ -367,16 +360,14 @@ export function Workspace(x: WorkProps) {
   }
   function startBlank(kind: BlankFormat) {
     const locale = org?.locale ?? (rights.fr ? 'fr' : 'en')
-    x.write(blankContent(kind, locale, rights.pages, kits.data.brand ?? undefined))
+    const doc = blankContent(kind, locale, rights.pages, kits.data.brand ?? undefined)
+    if (kind === 'create') return x.write(doc)
+    if (kind === 'videos') return x.newVideo(doc)
+    x.open(doc)
   }
   const newBlank = () => startBlank('diagrams')
   function openGenerated(doc: Project) {
     open(org ? { ...doc, locale: org.locale } : doc)
-  }
-  function launchDiagram(n: number) {
-    if (n === 0) return newBlank()
-    setStarter({ id: n })
-    visit('diagrams')
   }
   function show(id: string) {
     if(id.startsWith('document:')){
@@ -387,11 +378,9 @@ export function Workspace(x: WorkProps) {
       }
       return
     }
-    if (gallery.some((g) => g[0] === id)) start(id)
-    else
-      request<Project>('/' + id)
-        .then(open)
-        .catch((e) => notify(e.message))
+    request<Project>('/' + encodeURIComponent(id))
+      .then(open)
+      .catch((e) => notify(e.message))
   }
   const navItem = ([v, n, I]: (typeof navs)[number]) => visible(v) && (
     <button
@@ -530,7 +519,7 @@ export function Workspace(x: WorkProps) {
     importFile: () => file.current?.click(),
   }
   const scheduleView = (home: boolean) => canPlan && (
-    <Agenda articleRows={documents.read} lang={x.p.locale} home={home} showSamples={prefs.samples}
+    <Agenda articleRows={documents.read} lang={x.p.locale} home={home} showSamples={false}
       allowAutomatic={rights.can('jobs.publish') && rights.enabled('publish.automatic','Ultimate') && rights.enabled('publish.schedule')}
       schedule={x.schedule} open={show} projects={projects} workspace={teamName} />
   )
@@ -544,7 +533,9 @@ export function Workspace(x: WorkProps) {
             <ListTree/><span>{rights.fr?'Assistant de contenu':'Content wizard'}</span>
           </button>}
           {blank && <button type="button" className="sb dark" onClick={blank.open}
-            title={rights.fr?'Commencer avec une page vierge en mode Écrire':'Start with a blank page in Write'}>
+            title={section==='videos' ? (rights.fr?'Ouvrir dans Vidéo':'Open in Video')
+              : blankKind==='create' ? (rights.fr?'Ouvrir dans Écrire':'Open in Write')
+              : (rights.fr?'Ouvrir le canevas vierge':'Open a blank canvas in Design')}>
             <FilePenLine/>{blank.label}
           </button>}
         </div>
@@ -554,6 +545,7 @@ export function Workspace(x: WorkProps) {
   )
   const blankKind = section === 'posters' || section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
     ? section : 'create'
+  const openBuilder = section === 'quick' || section === 'info' ? () => startBuilder(section) : undefined
   const blankVisual = {
     label: blankFormats[blankKind][rights.fr ? 1 : 0],
     open: () => startBlank(blankKind),
@@ -585,14 +577,14 @@ export function Workspace(x: WorkProps) {
           <GalleryContext.Provider value={{workspace,section,notify,ideas:!!showSources,switchSource}}>
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
-            hideGallery={generating} header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
+            hideGallery header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
             zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
           {generating&&GeneratedOptions&&<section className="sh-templates">
             <GalleryBar title={rights.fr?'Idées de création':'Design ideas'} search={{
-              term:brief,set:describe,label:rights.fr?'Secteur ou style':'Industry or style'}}/>
+              term:brief,set:describe,label:rights.fr?'Sujet, format ou style':'Topic, format or style'}}/>
             <div className="sh-results">
             <div className="sh-find" data-compact="true">
-              <SourceSwitch value="ideas" ideas change={switchSource}/>
+              <div className="tc-row" style={{width:'100%'}}><SourceSwitch value="ideas" ideas change={switchSource}/><BrandChoice/></div>
             </div>
             <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
               <GeneratedOptions key={section} fixed={generatorKind} query={brief} reset={()=>describe('')}
@@ -600,14 +592,15 @@ export function Workspace(x: WorkProps) {
             </Suspense>
             </div>
           </section>}
-          {galleryOpen && (rights.enabled('tool.templates')?
-            <Templates key={section} {...common} posterOnly={view==='posters'} carouselOnly={view==='quick'}
-              builder={view==='quick'?()=>startBuilder('quick'):undefined}/>:
-            view==='quick'?<button className="sb" onClick={()=>startBuilder('quick')}>Build from text</button>:
-            <p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
-          {!generating && view==='info' && !composing && <InfoGallery open={openGenerated} plan={plans ? x.account : () => visit('settings','Account')} choose={kind=>startBuilder('info',kind)} />}
-          {!generating && view === 'videos' && <FilmStarters open={x.newVideo} openDraft={x.openDraft} defaultLocale={org?.locale} />}
-          {!generating && view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
+          {galleryOpen && !generating && (rights.enabled('tool.templates') ?
+            <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
+              <CreativeGallery blank={writingMode?undefined:blankVisual.open} key={section} kind={generatorKind ?? 'all'} open={x.open}
+                openDraft={x.openDraft} video={x.newVideo} plan={x.account} builder={openBuilder}/>
+            </Suspense> : openBuilder ?
+            <button type="button" className="sb" onClick={openBuilder}>
+              {rights.fr?'À partir du texte':'Build from text'}
+            </button> : <p>{plans ? (rights.fr?'Modèles · ':'Template gallery · ') + rights.unlock('tool.templates')
+              : rights.fr?'Modèles indisponibles':'Template gallery unavailable'}</p>)}
           </GalleryContext.Provider>
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
@@ -703,7 +696,7 @@ export function Workspace(x: WorkProps) {
           account={() => visit('settings', 'Account')}
           image={online}
           loadFile={() => file.current?.click()}
-          diagram={launchDiagram}
+          diagram={newBlank}
           show={show}
           projects={[...projects,...documents.items]}
           stars={stars}
@@ -723,18 +716,6 @@ type Preferences = {
   confirm: boolean
 }
 type Folder = { id: string; name: string; items: string[] }
-const samples = [
-  ['coast', 'Coastal Forms', 'Maison Ora'],
-  ['sound', 'Sound in focus', 'Aural Studio'],
-  ['field', 'Field Notes', 'Field Notes'],
-  ['neroli', 'Botanical care', 'Maison Ora'],
-  ['forma', 'The sling chair', 'Atelier Forma'],
-]
-const initialFolders = ['Maison Ora', 'Atelier Forma', 'Field Notes', 'Aural Studio'].map((name, i) => ({
-  name,
-  id: 'example' + i,
-  items: samples.filter((s) => s[2] === name).map((s) => s[0]),
-}))
 const sorts = ['Last edited', 'Oldest first', 'Name A–Z', 'Name Z–A']
 function Tabs({
   labels,
@@ -764,7 +745,6 @@ function Projects({
   workspace,
   go,
   open,
-  start,
   importFile,
   stars,
   toggle,
@@ -773,7 +753,7 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus'> & {
+}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'notify' | 'accountStatus'> & {
   projects: Summary[]
   documents: ReturnType<typeof useDocuments>
   importFile: () => void
@@ -807,7 +787,7 @@ function Projects({
     ...documents.items,
   ]
   const { saved, toggle: bookmark } = useSaved(workspace, notify)
-  const [folders, save] = useStored<Folder[]>(workspace + '.folders', initialFolders)
+  const [folders, save] = useStored<Folder[]>(workspace + '.folders', [])
   const [tab, T] = useState('All projects'),
     [folder, F] = useState(''),
     [query, Q] = useState(''),
@@ -823,23 +803,17 @@ function Projects({
   const [docs, D] = useState<Record<string, Thumbnail>>({})
   const root = folders.find((f) => f.id === folder),
     edit = folders.find((f) => f.id === target)
-  const demo = tab === 'All projects' && prefs.samples
   const match = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
-  const visible = folders.filter(f=>match(f.name)&&
-    (demo||!f.id.startsWith('example')||library.some(p=>f.items.includes(p.id))))
+  // Hide obsolete example folders unless they contain a user's saved work.
+  const personalFolders = folders.filter(f=>!/^example[0-3]$/.test(f.id) || library.some(p=>f.items.includes(p.id)))
+  const visible = personalFolders.filter(f=>match(f.name))
   const key = (p: LibraryItem) => p.id + '-' + p.revision
   const rows = library.filter(v=>match(v.name) &&
     (!root || root.items.includes(v.id)) &&
     (tab!=='Favourites'||stars.includes(v.id)) &&
+    (tab!=='My templates'||(!v.document && saved.includes(v.id))) &&
     (category==='all'||v.contentType===category) &&
     (format==='All formats'||(format==='custom'?v.format?.startsWith('custom-'):v.format===format)))
-  if (demo && (format==='All formats'||format==='portrait')) {
-    for(const [id,name] of samples) {
-      const contentType=(gallery.find(g=>g[0]===id)?.[3]??1)>1?'carousel':'poster'
-      if(match(name)&&(!root||root.items.includes(id))&&(category==='all'||category===contentType))
-        rows.push({id,name,revision:0,updated:'',contentType,format:'portrait'})
-    }
-  }
   rows.sort((a,b)=>{
     if(sort===sorts[2]||sort===sorts[3])return a.name.localeCompare(b.name,fr?'fr':'en')*(sort===sorts[2]?1:-1)
     if(!a.updated||!b.updated)return Number(!!b.updated)-Number(!!a.updated)
@@ -869,15 +843,13 @@ function Projects({
       write({kind:v.document.kind,row:v.document.id})
       return
     }
-    if (!v.updated) start(v.id)
-    else
-      request<Project>('/' + encodeURIComponent(v.id))
-        .then(doc => open(duplicate ? copyDoc(doc) : doc))
-        .catch((e) => notify(e.message))
+    request<Project>('/' + encodeURIComponent(v.id))
+      .then(doc => open(duplicate ? copyDoc(doc) : doc))
+      .catch((e) => notify(e.message))
   }
   // Category and dimensions come from the summary. Only the current page
   // needs thumbnails. Never download all projects to apply a list filter.
-  const thumbnails=current.filter(v=>v.updated&&!v.document&&tab!=='Shared with me')
+  const thumbnails=current.filter(v=>!v.document&&tab!=='Shared with me')
   useEffect(() => {
     const controller = new AbortController()
     const {signal}=controller
@@ -948,9 +920,9 @@ function Projects({
         </button>
       </div>
       <Tabs
-        tabs={['All projects', 'My content', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
+        tabs={['All projects', 'My content', 'My templates', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
         value={tab}
-        labels={fr?{'All projects':'Tous les projets','My content':'Mon contenu','Shared with me':'Partagés avec moi',Favourites:'Favoris'}:undefined}
+        labels={fr?{'All projects':'Tous les projets','My content':'Mon contenu','My templates':'Mes modèles','Shared with me':'Partagés avec moi',Favourites:'Favoris'}:undefined}
         select={(t) => reset(t)}
       />
       {features.teams && tab === 'Shared with me' && can('reviews.read') && accountStatus.signedIn && accountStatus.projectSync && accountStatus.email &&
@@ -1044,8 +1016,7 @@ function Projects({
               </div>
               <div className="ws-folders">
                 {visible.map((f) => {
-                  const total = library.filter((v) => f.items.includes(v.id)).length,
-                    examples = demo ? samples.filter((s) => f.items.includes(s[0])).length : 0
+                  const total = library.filter((v) => f.items.includes(v.id)).length
                   return (
                     <div key={f.id} className="sx">
                       <button className="sx" onClick={() => reset('All projects', f.id)}>
@@ -1055,9 +1026,7 @@ function Projects({
                         <span>
                           <strong>{f.name}</strong>
                           <small>
-                            {total || !examples
-                              ? total + ' project' + (total === 1 ? '' : 's')
-                              : examples + ' example' + (examples === 1 ? '' : 's')}
+                            {total + t(' project',' projet') + (total === 1 ? '' : 's')}
                           </small>
                         </span>
                       </button>
@@ -1086,7 +1055,8 @@ function Projects({
               </button>
             )}
             <h2>{root?.name || (category!=='all'?categoryNames[category as LibraryCategory][fr?1:0]:
-              tab==='All projects'?t('Recent projects','Projets récents'):tab==='My content'?t(tab,'Mon contenu'):t(tab,'Favoris'))}</h2>
+              tab==='All projects'?t('Recent projects','Projets récents'):tab==='My content'?t(tab,'Mon contenu'):
+                tab==='My templates'?t(tab,'Mes modèles'):t(tab,'Favoris'))}</h2>
             <span className="spacer" />
             <button type="button" className="sx ws-view-trash" onClick={() => go('trash')}
               aria-label={fr ? 'Voir la corbeille' : 'View Trash'}>
@@ -1100,10 +1070,12 @@ function Projects({
           <div className={'ws-designs ws-' + layout}>
             {current.map((v) => {
               const d = docs[key(v)],
-                n = d?.count || gallery.find((g) => g[0] === v.id)?.[3] || 1
+                n = d?.count || 1,
+                asTemplate = tab === 'My templates' && can('projects.write')
               return (
                 <div key={v.id} data-kind={v.contentType}>
-                  <button className="ws-open" onClick={() => openDoc(v)}>
+                  <button className="ws-open" onClick={() => openDoc(v, asTemplate)}
+                    title={asTemplate ? t('Open a copy','Ouvrir une copie') : undefined}>
                     <div className="ws-thumbnail">
                       {v.document ? (
                         <div className="ws-document" aria-hidden="true">
@@ -1111,8 +1083,6 @@ function Projects({
                           <span>{v.name}</span>
                           <em>{v.document.excerpt}</em>
                         </div>
-                      ) : !v.updated ? (
-                        <Art id={v.id} />
                       ) : d ? (
                         <Preview p={d.page} format={d.format} lang={d.locale} />
                       ) : (
@@ -1123,8 +1093,8 @@ function Projects({
                     <span>
                       <strong>{v.name}</strong>
                       <small>
-                        {!v.updated ? t('Example','Exemple')+' · '+(n>1?t('Carousel','Carrousel'):t('Post','Publication')) :
-                          (v.document?.locale ? v.document.locale.toUpperCase()+' · ':'')+date(v.updated)}
+                        {asTemplate ? t('Open a copy','Ouvrir une copie') :
+                          (v.document?.locale ? v.document.locale.toUpperCase()+' · ':'') + (v.updated ? date(v.updated) : '')}
                       </small>
                     </span>
                   </button>
@@ -1151,13 +1121,15 @@ function Projects({
                     ? t('No matching projects.','Aucun projet correspondant.')
                     : root
                       ? t('Choose a project’s options to move it into this folder.', 'Utilisez les options d’un projet pour le déplacer dans ce dossier.')
+                      : tab === 'My templates'
+                        ? t('Choose Save as template in a project’s options.', 'Sélectionnez Enregistrer comme modèle dans les options du projet.')
                       : tab === 'Favourites'
                         ? t('Choose a project’s options and select Add to favourites.', 'Dans les options du projet, sélectionnez Ajouter aux favoris.')
                         : t('Open a template or import a project.', 'Ouvrez un modèle ou importez un projet.')}
               </p>
               {documents.state!=='loading' && (query || category!=='all' || format !== 'All formats' ?
                 <button className="sb" onClick={()=>reset(tab,folder)}>{fr?'Effacer les filtres':'Clear filters'}</button> :
-                root || tab==='Favourites' ?
+                root || tab==='Favourites' || tab==='My templates' ?
                 <button className="sb" onClick={()=>reset('All projects')}>{fr?'Tous les projets':'Browse projects'}</button> :
                 null)}
             </div>
@@ -1235,7 +1207,7 @@ function Projects({
           ) : targetProject ? (
             <div className="ws-modal">
               <button className="sb dark" onClick={() => openDoc(targetProject)}>
-                {targetProject.updated ? 'Open project' : 'Use this example'}
+                {t('Open project','Ouvrir le projet')}
               </button>
               {!targetProject.document && targetProject.updated && can('projects.write') && (
                 <button className="sb" onClick={() => openDoc(targetProject, true)}>
@@ -1244,7 +1216,7 @@ function Projects({
               )}
               {!targetProject.document&&<button className="sb" onClick={() => {bookmark(target); close()}}>
                 <Bookmark size={16} fill={saved.includes(target) ? 'currentColor' : 'none'} />
-                {saved.includes(target) ? 'Remove from saved' : 'Save as template'}
+                {saved.includes(target) ? t('Remove from saved','Retirer des modèles') : t('Save as template','Enregistrer comme modèle')}
               </button>}
               {targetProject.updated && (
                 <button
@@ -1258,7 +1230,7 @@ function Projects({
                   {stars.includes(target) ? 'Remove from favourites' : 'Add to favourites'}
                 </button>
               )}
-              {folders.length > 0 && (
+              {personalFolders.length > 0 && (
                 <>
                   <label>Move to folder</label>
                   <select
@@ -1267,13 +1239,7 @@ function Projects({
                     onChange={(e) => move(e.target.value)}
                   >
                     <option value="">No folder</option>
-                    {folders
-                      .filter(
-                        (f) =>
-                          prefs.samples ||
-                          !f.id.startsWith('example') ||
-                          library.some((p) => f.items.includes(p.id)),
-                      )
+                    {personalFolders
                       .map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.name}
@@ -1623,15 +1589,6 @@ function Settings({
                 <option key={s}>{s}</option>
               ))}
             </select>,
-          )}
-          {row(
-            'Show example projects and planner posts',
-            <input
-              aria-label="Show examples"
-              type="checkbox"
-              checked={prefs.samples}
-              onChange={(e) => update({ samples: e.target.checked })}
-            />,
           )}
           {row(
             'Ask before moving a project to trash',

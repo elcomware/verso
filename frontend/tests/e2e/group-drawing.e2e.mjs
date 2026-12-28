@@ -1,0 +1,71 @@
+// Blank page to completed drawing. Use the isolated acceptance profile.
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {saveLocal} from '../helpers/save-local.mjs'
+import {motionIssues} from '../../src/features/animation/fitMotion.ts'
+
+const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const p=await browser.newPage({viewport:{width:1366,height:768},locale:'en-GB'})
+p.setDefaultTimeout(12000)
+const errors=[]
+p.on('pageerror',e=>errors.push(e.message))
+const panel=p.locator('.vf-inspect')
+const group=p.locator('.pe-group-inspector')
+const click=(name,root=panel)=>root.getByRole('button',{name,exact:true}).click()
+const field=(name,root=panel)=>root.getByLabel(name,{exact:true})
+const value=async(name,n,root)=>{
+  const input=field(name,root)
+  await input.fill(String(n))
+  await input.press('Enter')
+}
+try{
+  await p.goto(url+'/#create')
+  await click('Blank post',p)
+  await p.locator('.sv-modes [data-stage="design"]').click()
+  await p.locator('.pe-board canvas').first().waitFor()
+  const gallery=p.locator('.sv-gallery')
+  await click('Elements',p.locator('.sv-band'))
+  await gallery.getByLabel('Search elements').fill('idea presenter')
+  await gallery.locator('.ve-grid button').first().click()
+  await click('Motion',panel.locator('.ss-tabs'))
+  await value('Duration',1)
+  await click('Draw by hand')
+  assert.ok(Number(await field('Animation duration').inputValue())<=.8)
+  await click('Short')
+  await value('Animation duration',1.2)
+  await click('Fit animation')
+  assert.equal(await panel.locator('.om-fix').count(),0)
+  await value('Animation duration',1.2)
+  await click('Extend scene · 2 s')
+  assert.equal(await field('Duration').inputValue(),'2')
+  await click('Animate object')
+  await click('Elements',p.locator('.sv-band'))
+  await gallery.getByLabel('Category',{exact:true}).selectOption('People')
+  await gallery.locator('.ve-person button').first().click()
+  await click('Motion',group)
+  await click('Draw whole group',group)
+  await value('Group drawing duration',1.5,group)
+  await click('Choose hand',group)
+  await click('Left hand',group)
+  await click('Short',group)
+  await click('Preview animation',group)
+  const frame=async n=>{
+    await p.getByLabel('Animation playhead',{exact:true}).fill(String(n))
+    return p.locator('.va-preview canvas[data-frame="'+n+'"]').evaluate(c=>c.toDataURL())
+  }
+  const first=await frame(4),last=await frame(59)
+  assert.notEqual(last,first)
+  assert.equal(await frame(4),first)
+  await click('Close preview',p)
+  await saveLocal(p)
+  const [summary]=await (await p.request.get(url+'/api/projects')).json()
+  const doc=await (await p.request.get(url+'/api/projects/'+summary.id)).json()
+  const layers=doc.pages[0].layers.filter(l=>l.motion)
+  assert.equal(layers.length,10)
+  assert.ok(layers.every(l=>l.motion.shortCuff&&l.motion.handSide==='left'))
+  assert.equal(layers.at(-1).motion.startTime+layers.at(-1).motion.drawDuration,1500)
+  assert.deepEqual(motionIssues(doc),[])
+  assert.deepEqual(errors,[])
+  console.log('Finished one-second preset, fit, extend, group drawing, short left wrist, seeking and save passed.')
+}finally{await browser.close()}

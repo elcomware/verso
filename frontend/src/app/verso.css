@@ -385,7 +385,7 @@
 .ss dialog.verso-dialog>.sdhead .iconbtn:hover {color:var(--sv-accent);background:var(--sv-soft)}
 .ss dialog.verso-dialog .sb {border-radius:5px}
 .ss .g-keyhint {color:var(--sv-muted);font:400 12px/1.5 Inter;margin:3px 0 8px}
-.ss .guided .g-line:focus-within {background:var(--sv-field);box-shadow:inset 2px 0 var(--sv-accent)}
+.ss .guided .g-line:focus-within {background:var(--sv-field);outline:1px solid var(--sv-accent);outline-offset:-1px}
 .ss .guided .g-line:focus-within .iconbtn:first-child {color:var(--sv-accent)}
 :root[data-theme] .ss .smenu {
   border-radius:7px;border:1px solid var(--sv-line);background:var(--sv-panel);

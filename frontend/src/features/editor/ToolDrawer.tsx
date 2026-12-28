@@ -1,3 +1,4 @@
+import { usePolicy } from '../../app/Policy'
 import { useModalFocus } from '../../ui/useModalFocus'
 import { useEffect, type ReactNode } from 'react'
 import type { Tool } from '../../app/types'
@@ -30,7 +31,8 @@ export function ToolDrawer({
   message: string
 }) {
   const ref = useModalFocus()
-  const title = titles[tool] || tool
+  const { fr } = usePolicy()
+  const title = tool === 'Templates' && fr ? 'Modèles de page' : titles[tool] || tool
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = 0
   }, [tool])
@@ -65,7 +67,8 @@ export function ToolDrawer({
       </header>
       <div className="tool-body">
         {tool === 'Templates' && (
-          <small>Choose a layout to replace page {page}. You can undo this change.</small>
+          <small>{fr ? `Remplacez uniquement la page ${page}. Vous pouvez annuler ce changement.`
+            : `Replace page ${page} only. You can undo this change.`}</small>
         )}
         {children}
       </div>

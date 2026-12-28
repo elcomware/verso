@@ -1,4 +1,4 @@
-import { contrast, mix } from '../brand/brand'
+import { contrast, mix, type Brand } from '../brand/brand'
 import { readableLayout } from './quality'
 import { compose } from '../rendering/scene'
 import type { Project } from '../projects/model'
@@ -73,19 +73,37 @@ export function recipe(req:Request,edition:number,slot:number,attempt=0):Recipe 
     pattern:roll(8),ornament:roll(8),rhythm:roll(6)}
 }
 
+// Personalise before layout and contrast checks, keeping editable pigments
+// identical in the result, selector and preview.
+export function brandRecipe(r:Recipe,brand?:Brand|null):Recipe {
+  if(!brand)return r
+  const {ink,paper,accent}=brand
+  const lightAccent=legible(accent,paper,ink)
+  const darkAccent=legible(accent,ink,paper)
+  if(r.kind==='carousel'){
+    const pop=contrast(accent,ink)>4.5?accent:lightAccent
+    if(r.layout===0)return {...r,paper:mix(paper,pop,.68),ink,accent:pop,secondary:paper,tint:mix(paper,ink,.08)}
+    if(r.layout===1)return {...r,paper:ink,ink:paper,accent:pop,secondary:mix(paper,pop,.34),tint:mix(ink,paper,.08)}
+    return {...r,paper,ink,accent:pop,secondary:mix(paper,accent,.39),tint:mix(paper,ink,.08)}
+  }
+  return {...r,paper,ink,accent:darkAccent,secondary:mix(darkAccent,ink,.5),tint:mix(paper,accent,.14)}
+}
+
 // Keep the editor and all previews on the same materialised project.
 // Check both languages before accepting a variant. Bound retries so a
 // missing font or a future oversized brief cannot hang the gallery.
-export function propose(req:Request,edition:number,slot:number,people=false,photo?:{src:string; alternate:boolean},variation=0) {
+export function propose(req:Request,edition:number,slot:number,people=false,photo?:{src:string; alternate:boolean},variation=0,brand?:Brand|null) {
   const build = req.kind==='carousel'?ribbons:req.kind==='poster'?(people?portraitPoster:posters):maps
   for(let attempt=0;attempt<5;attempt++) {
     const base=recipe(req,edition,slot,attempt+variation)
-    const r=req.kind==='carousel'?ribbonPalette(base):req.kind==='poster'?
-      (people||photo?base:{...base,...posterPalette(base)}):mapPalette(base)
+    const r=brandRecipe(req.kind==='carousel'?ribbonPalette(base):req.kind==='poster'?
+      (people||photo?base:{...base,...posterPalette(base)}):mapPalette(base),brand)
     const project:Project=photo&&r.kind==='poster'?
       editorialPost(r.item,'portrait',r.locale,contrast(r.paper,'#ffffff')>contrast(r.paper,'#000000'),
         photo.src,photo.alternate,{...r,frame:(['plate','column','round','inset'] as const)[r.layout],face:r.heading})
       :build(r)
+    if(brand)for(const page of project.pages)page.brand={...page.brand??{font:'Inter',logo:''},name:brand.name,
+      ink:brand.ink,accent:brand.accent,paper:brand.paper}
     if(r.kind==='poster')project.contentType='poster'
     if(project.pages.every(page=>page.layers && page.layers.length<=64 &&
       readableLayout(compose(page,project.format,'en')) && readableLayout(compose(page,project.format,'fr')))) {

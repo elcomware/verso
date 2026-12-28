@@ -91,7 +91,7 @@ try {
   await tool('Finish editing').click()
   await page.setViewportSize({ width: 1410, height: 870 })
 
-  await rail.getByRole('button', { name: 'Insert', exact: true }).click()
+  await rail.getByRole('button', { name: 'Shapes', exact: true }).click()
   await tool('Add rectangle').click()
   const shape = $('.hit.picked[aria-label="Rectangle"]')
   await shape.waitFor()

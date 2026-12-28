@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   HardDrive,
@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { library, PackPanel } from '../brand/Kits'
 import { blankPage, createProject, id, type Page } from '../projects/model'
-import { stack } from '../layers/layers'
+import { stack, type Layer } from '../layers/layers'
 import { acceptedImages, imageIssue, prepareImage, matchesSearch, sameImage } from './mediaFiles'
 import { Dialog } from '../../ui/UI'
 import { RecordingSearch } from './RecordingSearch'
@@ -34,6 +34,8 @@ import { usePolicy } from '../../app/Policy'
 import { OnlineMediaNotice, Stock } from './Stock'
 import type { WorkProps } from '../workspace/Workspace'
 import { jpegSource } from '../catalog/catalog'
+import { validLayerPhoto } from './raster'
+import { photo } from '../rendering/render'
 import {
   recordChoice,
   included,
@@ -47,14 +49,16 @@ import {
 } from './mediaStore'
 import './media.css'
 
+const PhotoLibrary = lazy(() => import('../creative/PhotoLibrary'))
 type PickerProps = {
   tab?: 'Saved'
-  choose: (url: string, credit?: string) => void
+  layer?: boolean
+  choose: (url: string, credit?: string, libraryPack?: Layer['libraryPack']) => void
   close: () => void
   workspace: string
 }
 type Panel = 'details' | 'new' | 'filter' | 'zoom' | 'collection' | 'delete' | 'packs' | null
-type Tab = 'On device' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
+type Tab = 'On device' | 'Photos' | 'My uploads' | 'Backgrounds' | 'Collections' | 'Saved'
 const tabs: Tab[] = ['My uploads', 'Backgrounds', 'Collections', 'Saved']
 const gap = <span className="spacer" />
 const photoName = (name: string) =>
@@ -106,7 +110,7 @@ function Browser({
   const missing = (a: Asset) =>
     localSource(a) &&
     (!a.src || broken.includes(a.id) || (a.format && a.source === 'My uploads' && !a.original))
-  const fr = x?.p.locale === 'fr'
+  const fr = x ? x.p.locale === 'fr' : rights.fr
   const message = (e: unknown) => imageIssue(e, fr)
   const [tab, visit] = useState<Tab>(picker?.tab ?? 'On device')
   const [local, save] = useState<Asset[]>([]),
@@ -393,16 +397,27 @@ function Browser({
   function generateFrom(text:string) {
     seedPrompt(text);setOnline(false);view('generate');report('');announce('')
   }
-  async function use(a: Asset, layer = false,format?:import('../projects/model').Format) {
+  function useLibraryPhoto(src: string, name: string, libraryPack?: Layer['libraryPack']) {
+    // This is a project copy. Do not reclassify pack originals as personal uploads.
+    return use({ id: id(), name, src, kind: 'Photo', tags: '', category: 'Photo',
+      source: libraryPack ? 'Installed pack' : 'Included on device', collection: libraryPack || 'Verso',
+    }, true, undefined, libraryPack)
+  }
+  async function use(a: Asset, layer = false, format?:import('../projects/model').Format, libraryPack?: Layer['libraryPack']) {
     if (busy) return
     working(true)
     report('')
     try {
-      const url = await jpegSource(a.src)
-      if (!url.startsWith('data:image/jpeg;base64,')) throw Error('Choose a valid JPEG image.')
+      // Only image layers support transparency. Recover it from the private
+      // original, including uploads made before transparent layers existed.
+      const original = a.original
+      const asLayer = picker ? picker.layer : layer
+      const url = asLayer && original && (original.type === 'image/png' || original.type === 'image/webp')
+        ? await photo(original, 'layer', 1920) : await jpegSource(a.src)
+      if (!validLayerPhoto(url)) throw Error('Choose a valid image.')
       if (picker) {
         recordChoice(workspace, url, a.credit)
-        picker.choose(url, a.credit)
+        picker.choose(url, a.credit, libraryPack)
         picker.close()
         return
       }
@@ -422,6 +437,7 @@ function Browser({
             kind: 'image',
             name: name.slice(0, 60),
             photo: url,
+            libraryPack,
             x: 0.08,
             y: 0.14,
             w: 0.84,
@@ -758,6 +774,10 @@ function Browser({
         >
           <HardDrive size={16} /> On device
         </button>
+        <button aria-current={!online && !mode && tab === 'Photos' ? 'page' : undefined}
+          onClick={() => reset('Photos')}>
+          <ImageIcon size={16}/> Photos
+        </button>
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
@@ -806,6 +826,10 @@ function Browser({
           onOffline={() => reset('On device')}
         />}
       </>
+      ) : tab === 'Photos' ? (
+        <Suspense fallback={<p>{fr ? 'Chargement…' : 'Loading…'}</p>}>
+          <PhotoLibrary choose={useLibraryPhoto}/>
+        </Suspense>
       ) : (
         <div className="ml-grid">
           <div className="ml-library">
@@ -998,9 +1022,11 @@ function Browser({
                 </small>
                 {choice.format && choice.format !== 'JPEG' && (
                   <small>
-                    {fr
-                      ? 'Le projet utilise une copie JPEG sur fond blanc.'
-                      : 'Designs use a JPEG copy on a white background.'}
+                    {choice.original && (choice.format === 'PNG' || choice.format === 'WebP')
+                      ? (fr ? 'La transparence est conservée dans les calques. Les fonds utilisent une copie JPEG.'
+                        : 'Image layers keep transparency. Backgrounds use a JPEG copy.')
+                      : (fr ? 'Le projet utilise une copie JPEG sur fond blanc.'
+                        : 'Designs use a JPEG copy on a white background.')}
                   </small>
                 )}
                 <button className="sb dark" type="submit" disabled={busy}>

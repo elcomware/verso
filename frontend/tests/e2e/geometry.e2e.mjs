@@ -35,8 +35,7 @@ const pixel = () =>
 try {
   await page.goto(url + '/#canvas')
   await board.waitFor()
-  await tool('Insert').click()
-  await tool('Add text').click()
+  await tool('Text').click()
   await page.keyboard.press('Control+a')
   await page.keyboard.insertText('Lomé')
   await tool('Finish editing').click()
@@ -58,7 +57,7 @@ try {
   assert.ok(Math.abs(centred[0] + centred[2] / 2 - 540) < 1)
   await tool('Fixed width').click()
   assert.deepEqual(await frame(), centred)
-  if (!(await page.locator('.object-panel').isVisible())) await tool('Insert').click()
+  if (!(await page.locator('.object-panel').isVisible())) await tool('Media').click()
   await page
     .locator('.object-panel input[type=file]')
     .setInputFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg', import.meta.url)))

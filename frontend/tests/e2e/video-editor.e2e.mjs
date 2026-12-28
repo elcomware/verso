@@ -92,6 +92,7 @@ try {
   await el('.pm-screen canvas').waitFor()
   await checkMotionPalette()
   await tap('Duplicate clip')
+  await tap('Search scenes')
   await el('.pm-bin input[type=search]').fill('no matching clip')
   await tap('No matches · Clear search')
   assert.equal(await el('.pm-assets button').count(), 2)
@@ -148,7 +149,8 @@ try {
     await page.setViewportSize({ width, height })
     await settle()
     for (const selector of ['.pm-title', '.pm-clip', '.pm-screen canvas']) {
-      await el(selector).first().tap()
+      // The centre of a blank frame now holds the new-scene shortcuts.
+      await el(selector).first().tap(selector==='.pm-screen canvas'?{position:{x:5,y:5}}:{})
       assert.ok(await el('.pm-root').isVisible())
       assert.equal(await page.getByRole('dialog').count(), 0)
       assert.equal(await el('.pm-sheet-open').count(), 0)

@@ -20,8 +20,8 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
       t('Start with a template or a blank page. Available formats include ','Choisissez un modèle ou une page vierge. Formats disponibles ')+modes.map(m=>m[fr?3:1]).join(', ')+'.',
       t('Browse templates','Parcourir les modèles'),()=>go('create')],
     [FolderClosed,t('Work on the canvas','Travailler sur le canevas'),
-      t('Select a layer on the left and adjust its properties on the right. Double-click text to edit it. Use Insert for charts and diagrams. Templates replaces the current page only. Drag the grip above Write to move the tools. Press Home on the grip to dock them.',
-        'Sélectionnez un calque à gauche et réglez ses propriétés à droite. Double-cliquez sur le texte pour le modifier. Faites glisser la poignée de la barre pour la déplacer. La touche Début sur la poignée rétablit sa position.'),
+      t('Select a layer on the left and adjust its properties on the right. Double-click text to edit it. Use Graphics for charts and diagrams. Press Ctrl + / to find a tool or a setting for the selected layer. Drag the grip above Write to move the tools. Press Home on the grip to dock them.',
+        'Sélectionnez un calque à gauche et réglez ses propriétés à droite. Double-cliquez sur le texte pour le modifier. Utilisez Graphiques pour les diagrammes. Ctrl + / recherche les outils et les réglages du calque. Faites glisser la poignée de la barre pour la déplacer. La touche Début sur la poignée rétablit sa position.'),
       t('Open my projects','Ouvrir mes projets'),()=>go('projects')],
     [Images,t('Find and use photos','Trouver des photos'),
       t('Open Media library and choose Find media. Review the licence and credit before publishing. For local photos, open Media library and choose On device. To soften photo edges, select Feather and drag across the image.',
@@ -37,8 +37,8 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
       t('Open settings','Ouvrir les paramètres'),()=>go('settings')],
   ]
   if(usePolicy().enabled('video')) guides.splice(3,0,[Film,t('Edit a video','Monter une vidéo'),
-    t('Start a blank video in Write, switch to Video and import footage or choose Samples. Add a clip, trim it in Cut and choose Text for timed captions. Use Export to save the movie.',
-      'Créez une vidéo vierge, passez à Vidéo et importez un fichier ou choisissez un exemple. Coupez le plan et ajoutez des sous-titres depuis Texte. Exportez le film.'),
+    t('Choose Blank video to open Video. Import footage or animate layers from Design. Add a clip, trim it in Cut and choose Text for timed captions. Use Export to save the movie.',
+      'Choisissez Vidéo vierge. Importez un fichier ou animez des calques de votre création. Coupez le plan et ajoutez des sous-titres depuis Texte. Exportez le film.'),
     t('Browse videos','Voir les vidéos'),()=>go('videos')])
   if(schedule) guides.splice(4,0,[CalendarDays,t('Preview and schedule a release','Préparer une publication'),
     t('In Publish, choose a destination and write the accompanying caption. Check the post preview before queuing it. Review releases on Home. For a local reminder, keep Verso open and publish the file yourself.',

@@ -26,7 +26,6 @@ import {
   GitBranch,
   GripVertical,
   ImagePlus,
-  Lightbulb,
   ListOrdered,
   Maximize2,
   Pencil,
@@ -96,6 +95,16 @@ type Draft = {
   channels?: Channel[]
 }
 const catalog = [editorial, ...packs]
+function blankDraft(k: Doc, collection: Collection = editorial): Draft {
+  return {
+    title: '',
+    rows: Array.from({ length: fixed(k) ? limit(k) : 3 }, () => ({ label: '', detail: '' })),
+    collection: collection.name,
+    custom: '',
+    style: 'neutral',
+    format: 'portrait',
+  }
+}
 function example(k: Doc, collection: Collection = editorial, fr=false): Draft {
   const post = k === 'Post',
     step = k === 'Steps'
@@ -113,6 +122,16 @@ function example(k: Doc, collection: Collection = editorial, fr=false): Draft {
     format: 'portrait',
   }
 }
+// Previous builds persisted the built-in example immediately, even without edits.
+// Only ignore a full match, including language, style, format, and media.
+function readDraft(k: Doc, key?: string): Draft {
+  const draft = safeRead<Draft>(key && key + k, blankDraft(k), v => validDraft(k, v))
+  if (draft.style !== 'sample') return draft
+  const collection = catalog.find(c => c.name === draft.collection)
+  const raw = JSON.stringify(draft)
+  return [false, true].some(fr => JSON.stringify(example(k,collection,fr)) === raw)
+    ? blankDraft(k) : draft
+}
 // Imported writer copy is a temporary alternative to the saved guided drafts.
 // Preserve heading/body pairs and leave the original project untouched.
 function fromWriter(raw?: string): Partial<Record<Doc,Draft>> {
@@ -127,8 +146,8 @@ function fromWriter(raw?: string): Partial<Record<Doc,Draft>> {
   const coverDetail=pages.length ? body.join(' ') : ''
   const steps=coverDetail ? [{label:coverDetail,detail:''},...rows] : rows
   return {
-    Post:{...example('Post'),title,coverDetail,rows},
-    Steps:{...example('Steps'),title,rows:steps},
+    Post:{...blankDraft('Post'),title,coverDetail,rows},
+    Steps:{...blankDraft('Steps'),title,rows:steps},
   }
 }
 function safeRead<T>(key: string | undefined, fallback: T, check: (v: T) => boolean) {
@@ -208,7 +227,7 @@ function Picker({
     </label>
   )
 }
-type Modal = 'paste' | 'drafts' | 'image' | 'export' | 'preview' | 'channels' | 'sample' | 'import' | null
+type Modal = 'paste' | 'drafts' | 'image' | 'export' | 'preview' | 'channels' | 'reset' | 'import' | null
 export function Guided(props: Props) {
   return <Workspace key={props.workspace} {...props} />
 }
@@ -220,7 +239,6 @@ function Workspace({
   open,
   media,
   currentPlan,
-  previewPlan,
   plan,
   templates,
   initialKind,
@@ -237,7 +255,7 @@ function Workspace({
       Object.fromEntries(
         (['Post', 'Steps', 'Workflow', 'Data', 'Compare'] as const).map((k) => [
           k,
-          safeRead<Draft>(key && key + k, example(k,editorial,rights.fr), (v) => validDraft(k, v)),
+          readDraft(k, key),
         ]),
       ) as Record<Doc, Draft>,
   )
@@ -254,10 +272,9 @@ function Workspace({
   const [fontReady, setFontReady] = useState(false)
   const drag = useRef<number | null>(null)
   const dialogError = (e: unknown) => message(e instanceof Error ? e.message : 'Please try again.')
-  // A gallery selection starts from the displayed example. Never overwrite
-  // the user's local Build from text draft with that example.
+  // A new builder selection or imported text stays separate from saved drafts.
   const [imported, changeImported] = useState<Partial<Record<Doc,Draft>>>(() =>
-    initialKind ? { [initialKind]:example(initialKind,editorial,rights.fr) } : fromWriter(startingDraft))
+    initialKind ? { [initialKind]:blankDraft(initialKind) } : fromWriter(startingDraft))
   const [useSaved, selectSaved] = useState(false)
   const temporary = !useSaved && !!imported[doc]
   const draft = temporary ? imported[doc]! : drafts[doc],
@@ -316,14 +333,14 @@ function Workspace({
     fonts.then(() => setFontReady(true)).catch(() => {})
   }, [])
   useEffect(() => {
-    if (!key || temporary) return
+    if (!key || temporary || mode === 'packs') return
     try {
       localStorage.setItem(key + doc, JSON.stringify(draft))
       setRemember(true)
     } catch {
       setRemember(false)
     }
-  }, [key, doc, draft, temporary])
+  }, [key, doc, draft, temporary, mode])
   useEffect(() => {
     edit(-1)
     select(0)
@@ -509,33 +526,7 @@ function Workspace({
       working(false)
     }
   }
-  if (mode === 'packs')
-    return (
-      <PackStore
-        currentPlan={currentPlan}
-        previewPlan={previewPlan}
-        plan={plan}
-        shelf={shelf}
-        open={open}
-        editedDraft={(m) => {
-          const target = m === 'quick' ? 'Post' : 'Steps'
-          const draft = drafts[target]
-          const original = example(
-            target,
-            catalog.find((p) => p.name === draft.collection),rights.fr,
-          )
-          return JSON.stringify(draft) === JSON.stringify(original)
-            ? undefined
-            : draft.title.trim() || 'Untitled'
-        }}
-        guided={(item, m) => {
-          const target = m === 'quick' ? 'Post' : 'Steps'
-          replace(target, example(target, item,rights.fr))
-          type('Steps')
-          onMode(m)
-        }}
-      />
-    )
+  if (mode === 'packs') return <PackStore plan={plan} shelf={shelf} open={open} />
   const preview = (
     <div className="g-paper">
       <div
@@ -624,8 +615,8 @@ function Workspace({
   )
   const notice = msg || issue
   const reset = (
-    <button className="g-link" onClick={() => launch('sample')}>
-      <Lightbulb /> Use example
+    <button className="g-link" onClick={() => launch('reset')}>
+      <RotateCcw /> {rights.fr ? 'Effacer' : 'Clear draft'}
     </button>
   )
   const pasteButton = (
@@ -988,7 +979,7 @@ function Workspace({
               drafts: 'My drafts',
               preview: 'Design preview',
               channels: 'Prepare for channels',
-              sample: 'Use example content?',
+              reset: rights.fr ? 'Effacer le brouillon ?' : 'Clear this draft?',
               import: 'Import content',
             }[modal]
           }
@@ -1087,18 +1078,18 @@ function Workspace({
                 </button>
               </>
             )}
-            {modal === 'sample' && (
+            {modal === 'reset' && (
               <>
-                <p>Replace the current draft with a new example? Other drafts will stay as they are.</p>
+                <p>{rights.fr ? 'Le texte et la photo de ce brouillon seront retirés.' : 'This removes the text and photo from this draft.'}</p>
                 <button
                   className="sb dark"
                   onClick={() => {
-                    replace(doc, example(doc, pack,rights.fr))
+                    replace(doc, blankDraft(doc,pack))
                     close()
                     select(0)
                   }}
                 >
-                  Use example
+                  {rights.fr ? 'Effacer' : 'Clear draft'}
                 </button>
               </>
             )}

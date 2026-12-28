@@ -1,3 +1,5 @@
+import { useTemplateColours } from './TemplateColours'
+import { pageColours } from './templatePalette'
 import { brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
 import { FontPicker, ReattachFont, useLocalFaces } from '../typography/FontPicker'
 import { validFace, type Face } from '../typography/faces'
@@ -22,17 +24,19 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react'
-import { neutral, withBrand, brandLocked, contrast, validBrand, type Brand } from './brand'
+import { neutral, withBrand, brandLocked, contrast, mix, validBrand, type Brand } from './brand'
 import { type Layer, stack } from '../layers/layers'
-import { id, type Project, type Page } from '../projects/model'
+import { blankPage, createProject, id, type Project, type Page } from '../projects/model'
+import { approach } from '../creative/flow'
+import { badgeShape, numberLabel } from '../creative/parts'
 import type { KitData } from './Kits'
 import { saveBlob } from '../../adapters/platform'
 import { photo } from '../rendering/render'
 import { compose } from '../rendering/scene'
 import { Preview } from '../rendering/Preview'
 import { Dialog } from '../../ui/UI'
-import { Art, covers } from '../catalog/Art'
-import { buildDesign, maison } from '../catalog/catalog'
+import { covers } from '../catalog/Art'
+import { maison } from '../catalog/catalog'
 import './brandview.css'
 
 type Props = {
@@ -99,10 +103,10 @@ function fromBrand(b?: Brand | null): Kit {
         name: 'Display title',
         face: sample ? 'CormorantGaramond' : (brand.heading ?? brand.font),
         bold: false,
-        example: 'Coastal Forms',
+        example: 'Discover',
       },
-      { name: 'Body', face: sample ? 'DM' : brand.font, bold: false, example: 'The new collection' },
-      { name: 'Label', face: sample ? 'DM' : brand.font, bold: true, example: 'RESORT 27' },
+      { name: 'Body', face: sample ? 'DM' : brand.font, bold: false, example: 'Ask the team' },
+      { name: 'Label', face: sample ? 'DM' : brand.font, bold: true, example: 'OUR APPROACH' },
     ],
     rules: sample
       ? 'Use the primary wordmark on dark backgrounds and the reversed version on light surfaces. Leave a clear margin around the logo.'
@@ -166,10 +170,51 @@ function retrieve(key: string, b: Brand | null): Kit {
     } catch {}
   return fromBrand(b)
 }
+// Use the free process artwork for both the live proof and its editable copy.
+function brandProof(kit: Kit, fr: boolean): Project {
+  const { brand, wordmark, styles } = kit
+  const pages = approach.map(({label, note, symbol}, index) => {
+    const page = blankPage(brand)
+    page.light = index % 2 === 0
+    page.fill = page.light ? brand.paper : brand.ink
+    const ink = page.light ? brand.ink : brand.paper
+    const number = numberLabel(index + 1)
+    for (const j of [0, 1] as const) {
+      const copy = page[j ? 'fr' : 'en']
+      copy.label = j ? 'NOTRE MÉTHODE' : 'OUR APPROACH'
+      copy.title = label[j]
+      copy.body = note[j]
+      copy.caption = [label[j],note[j]].join('\n\n')
+      copy.alt = [wordmark, number, label[j],note[j]].join(' · ')
+    }
+    page.layers = [
+      brand.logo ? { id:'wordmark', name:'Logo', kind:'brand', x:.08, y:.055, w:.26 }
+        : { id:'wordmark', name:'Wordmark', kind:'text', en:wordmark, fr:wordmark, ink,
+            x:.08, y:.068, w:.68, size:Math.min(44, Math.max(15, 770 / wordmark.length)),
+            face:styles[2].face, bold:styles[2].bold },
+      { id:id(), name:'Page', kind:'text', en:number, fr:number, ink, face:styles[2].face,
+        x:.78, y:.068, w:.14, size:38, bold:styles[2].bold, align:'right' },
+      badgeShape(id(), {x:.08, y:.164, w:.84, h:.003}, brand.accent, 0),
+      badgeShape(id(), {x:.08, y:.232, w:.298, h:.2384}, mix(page.fill,brand.accent,.2), 50),
+      { id:id(), name:'Icon', kind:'element', elementId:symbol, x:.139, y:.2792, w:.18, h:.144, ink },
+      { id:id(), kind:'text', field:'label', x:.08, y:.557, w:.84, size:27, tracking:3 },
+      { id:id(), kind:'text', field:'title', x:.075, y:.621, w:.86, size:112, leading:1.05 },
+      { id:id(), kind:'text', field:'body', x:.08, y:.775, w:.84, size:45, leading:1.25 },
+      badgeShape(id(), {x:.08, y:.95, w:.84*(index+1)/approach.length, h:.009},brand.accent,50),
+    ]
+    return page
+  })
+  return { ...createProject(brand), pages, locale:fr?'fr':'en', contentType:'carousel',
+    name:fr?'Notre méthode':'How we work' }
+}
 function proof(page: Page, kit: Kit) {
   if (brandLocked(page)) return page
   const { brand: b, styles, wordmark } = kit
-  const base = withBrand(page, b)
+  const palette=pageColours(page,b)
+  const base = withBrand(palette, b)
+  // These templates have dark and light areas on the same page. A single
+  // foreground applied to every text field would hide text on the panels.
+  if(page.layers?.some(l=>l.decoration||l.id==='process-mark'))return base
   const sample = covers.includes(page.edition ?? '') || page.brand?.name === maison.name
   const fill = page.light ? b.ink : b.paper
   const plain = sample && page.edition === 'final'
@@ -309,17 +354,18 @@ export function BrandView(props: Props) {
   return <BrandWorkspace key={props.workspace} {...props} />
 }
 function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
-  const {fr} = usePolicy()
+  const rights = usePolicy()
+  const defaults=useTemplateColours()
+  const {fr} = rights
   const key = workspace ? 'studio-brand-palette-v1-' + workspace : ''
   const [kit, set] = useState(() => retrieve(key, kits.data.brand)),
     [sample, markSample] = useState(!kits.data.brand),
     [dirty, markDirty] = useState(false)
   const [panel, tab] = useState<Panel>('Brand assets'),
-    [index, select] = useState(1),
+    [index, select] = useState(0),
     [modal, show] = useState<Modal>(null)
   const [pageSource, setPageSource] = useState<Project | null>(null)
-  const [campaign, load] = useState<Project | null>(null),
-    [problem, report] = useState(''),
+  const [problem, report] = useState(''),
     [busy, wait] = useState(false),
     [preserve, toggle] = useState(true)
   const [editing, edit] = useState(0),
@@ -332,28 +378,16 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   const missingFonts = [...new Set([b.font, b.heading ?? b.font, ...kit.styles.map(s => s.face)])]
     .filter(face => !fontAvailable(face))
   useEffect(() => {
-    let live = true
-    buildDesign('coast')
-      .then((proj) => {
-        if (live) load(proj)
-      })
-      .catch(() => {
-        if (live) notify('Unable to load the sample campaign.')
-      })
-    return () => {
-      live = false
-    }
-  }, [])
-  useEffect(() => {
     if (!dirty) {
       set(retrieve(key, kits.data.brand))
       markSample(!kits.data.brand)
     }
   }, [kits.data.brand, key])
-  const preview = useMemo(() => (campaign ? apply(kit, campaign, false) : null), [campaign, kit])
-  const conflicts = preview
-    ? preview.pages.filter((pg) => compose(pg, preview.format, 'en').overflow).length
-    : 0
+  const campaign = useMemo(() => brandProof(kit,fr),[kit,fr])
+  const preview = useMemo(() => apply(kit, campaign, false), [campaign,kit])
+  const canUseProof = rights.can('projects.write') && rights.can('assets.read') &&
+    rights.enabled('tool.templates') && rights.enabled('tool.graphics') && campaign.pages.length <= rights.pages
+  const conflicts = preview.pages.filter(pg => compose(pg, preview.format, preview.locale).overflow).length
   function problemOf(e: unknown) {
     report(e instanceof Error ? e.message : 'Unable to update this kit.')
   }
@@ -375,6 +409,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     wait(true)
     try {
       await kits.save({ brand: b })
+      defaults.setEnabled(true)
       markDirty(false)
       markSample(false)
       close()
@@ -395,6 +430,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     wait(true)
     try {
       await kits.save({ brand: null })
+      defaults.setEnabled(false)
       if (key) localStorage.removeItem(key)
       set(fromBrand())
       markSample(true)
@@ -553,11 +589,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         </button>
       </div>
       <div className="sx bv-actions">
-        {dirty && (
-          <button className="sb" onClick={() => launch('theme')}>
-            Save kit
-          </button>
-        )}
+        {rights.can('assets.write')&&<button className="sb" onClick={() => launch('theme')}>
+          {dirty ? (fr?'Enregistrer le kit':'Save kit') : (fr?'Définir par défaut':'Make default')}
+        </button>}
         <button className="sb bv-show" onClick={() => launch('zoom')} aria-label="Preview the kit">
           <Eye />
         </button>
@@ -638,6 +672,10 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             <Plus />
           </button>
         </div>
+        {kits.data.brand&&!dirty&&<label className="kit-check">
+          <input type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
+          {fr?'Utiliser les couleurs de marque par défaut':'Use brand colours by default'}
+        </label>}
         <div className="bv-swatches">
           {kit.colors.map((color, j) => (
             <button key={j} onClick={() => editColour(j)} aria-label={'Edit ' + color.name}>
@@ -735,23 +773,23 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   )
   const proofView = (
     <div className="bv-visual">
-      {sample || !preview ? <Art id={covers[index]} /> : <Preview p={preview.pages[index]} scale={0.74} />}
+      <Preview p={preview.pages[index]} format={preview.format} lang={preview.locale} scale={0.74} />
     </div>
   )
   const thumbs = (
     <div className="sx bv-thumbs">
-      {covers.map((name, j) => (
+      {preview.pages.map((page, j) => (
         <button
-          key={name}
+          key={page.id}
           aria-label={'Page ' + (j + 1)}
           aria-current={j === index ? 'page' : undefined}
           onClick={() => select(j)}
         >
-          {sample || !preview ? <Art id={name} /> : <Preview p={preview.pages[j]} scale={0.1} />}
+          <Preview p={page} format={preview.format} lang={preview.locale} scale={0.1} />
         </button>
       ))}
       {spacer}
-      <code>{index + 1} / 5</code>
+      <code>{index + 1} / {preview.pages.length}</code>
       <button
         className="iconbtn"
         aria-label="Previous page"
@@ -763,7 +801,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       <button
         className="iconbtn"
         aria-label="Next page"
-        disabled={index === 4}
+        disabled={index === preview.pages.length-1}
         onClick={() => select(index + 1)}
       >
         <ChevronRight />
@@ -784,11 +822,9 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       <div className="sx bv-match">
         <ShieldCheck />
         <span>
-          {!preview
-            ? 'Loading proof…'
-            : conflicts
+          {conflicts
               ? conflicts + (conflicts === 1 ? ' page needs review' : ' pages need review')
-              : 'All 5 pages fit this kit'}
+              : 'All '+preview.pages.length+' pages fit this kit'}
         </span>
         {spacer}
         <button className="bv-link" onClick={() => launch('review')}>
@@ -922,7 +958,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   </label>
                 )}
                 {target(p, 'Current · ' + p.name)}
-                {campaign && target(campaign, 'Sample · Coastal Forms')}
+                {canUseProof && target(campaign, campaign.name)}
               </>
             )}
             {modal === 'pages' && pageSource && (
@@ -1125,8 +1161,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             {modal === 'review' && (
               <>
                 <p>
-                  Text bounds are checked on each sample page. Check legibility against photographs in the
-                  expanded preview.
+                  Check text size and colour contrast in the expanded preview.
                 </p>
                 <b>Ink and paper contrast · {contrast(b.ink, b.paper).toFixed(1)} to 1</b>
                 {preview?.pages.map((pg, j) => (
@@ -1140,7 +1175,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   >
                     Page {j + 1}
                     {spacer}
-                    {compose(pg, preview.format, 'en').overflow
+                    {compose(pg, preview.format, preview.locale).overflow
                       ? 'Check text overflow'
                       : 'Within bounds'}{' '}
                     <ChevronRight />

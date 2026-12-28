@@ -757,7 +757,7 @@ h2 {
   font-size: 10.5px;
 }
 .studio > nav .current {
-  box-shadow: inset 2px 0 0 #deb261;
+  color: #efce8c;
   background: #243044;
 }
 .studio > nav svg {

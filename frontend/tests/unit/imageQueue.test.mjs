@@ -91,3 +91,33 @@ test('closing a batch releases pending work and ignores late results', async () 
   assert.equal(events.length, 1)
   await q.save(() => assert.fail('saved after closing'))
 })
+test('a multi-page cancellation discards the entire size and retries save slides in order', async () => {
+  let release
+  const rendered = []
+  const q = createImageQueue(
+    ['square', 'story'],
+    async (size, current) => {
+      const images = []
+      for (let page = 1; page <= 2; page++) {
+        if (!current()) break
+        rendered.push(size+page)
+        if (rendered.length === 1) await new Promise(resolve => (release = resolve))
+        images.push(file(size+page))
+      }
+      return images
+    },
+    () => {},
+  )
+  const run = q.run()
+  q.cancel('square')
+  release()
+  await run
+  assert.deepEqual(rendered, ['square1','story1','story2'])
+  await q.retry('square')
+  await q.save(async images => {
+    assert.deepEqual(images.map(image => image.filename), [
+      'square1.webp', 'square2.webp', 'story1.webp', 'story2.webp',
+    ])
+    return 'saved'
+  })
+})

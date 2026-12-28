@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {measure,url,waitFrames} from '../helpers/bench-profile.mjs'
 import {saveLocal} from '../helpers/save-local.mjs'
+import {blankPage,createProject} from '../../src/features/projects/model.ts'
 const out=process.env.STUDIO_RESULTS||'test-results/social-post'
 await mkdir(out,{recursive:true})
 await measure(async page=>{
@@ -29,6 +30,18 @@ await measure(async page=>{
   }
   const names='instagram facebook linkedin tiktok youtube x pinterest threads whatsapp bluesky mastodon snapchat'.split(' ')
   const sample='An afternoon on the coast. Join our field trip this Saturday in Lomé.\n\n#CoastalForms #Design'
+  // A new installation has no example projects. Build this regression fixture
+  // explicitly instead of depending on an old template or a user's project.
+  assert.deepEqual(await api('projects'), [], 'Use a disposable host')
+  const project=createProject()
+  project.name='Coastal field notes'
+  project.pages=Array.from({length:5},(_,index)=>{
+    const slide=blankPage()
+    slide.en.title=['A day by the sea','Meet the guides','What to bring','Where to meet','Join us'][index]
+    slide.layers=[{id:'title',kind:'text',field:'title',x:.1,y:.15,w:.8,size:56}]
+    return slide
+  })
+  assert.ok((await page.request.put(url+'/api/projects/'+project.id,{data:project})).ok())
   await page.goto(url+'/#projects')
   await page.locator('.ws-project .ws-open').first().click()
   await at('.pe-board canvas').first().waitFor()

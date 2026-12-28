@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Film, Funnel, Image, Search, Shapes } from 'lucide-react'
+import { OutlineBar, type useOutlineSections } from './OutlineBar'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, Film, Funnel, Image, Shapes } from 'lucide-react'
 import type { EditorProps } from '../../app/types'
 import type { useCanvas } from '../canvas/Canvas'
 import { content, stack } from '../layers/layers'
@@ -42,14 +43,17 @@ export function reorder(pages:Page[], active:number, from:number, to:number) {
   return { pages:next, index:next.indexOf(pages[active]) }
 }
 
-export function PageOutline({x, select, move}: {
+export function PageOutline({x, select, move, sections, end}: {
+  sections?: ReturnType<typeof useOutlineSections>; end?:ReactNode
   x:EditorProps; select:(index:number)=>void; move:(from:number,to:number)=>void
 }) {
   const {p,i,inVideo:video} = x
   const fr=p.locale==='fr'
   const [term, search] = useState('')
   const [filter, setFilter] = useState('')
-  const [expanded, setExpanded] = useState(true)
+  const [opened, setOpened] = useState(true)
+  const {expanded,onExpand}=sections?.pages??{expanded:opened,onExpand:setOpened}
+  const fill=!!sections&&!sections.layers.expanded
   const rows = useRef<HTMLDivElement>(null)
   const label = video ? (fr?'Scènes':'Scenes') : 'Pages'
   const unit = video ? (fr?'Scène':'Scene') : 'Page'
@@ -93,33 +97,30 @@ export function PageOutline({x, select, move}: {
       const top = active.getBoundingClientRect().top-root.getBoundingClientRect().top
       if (top<0 || top+active.offsetHeight>root.clientHeight) root.scrollTop+=top
     }
-  },[i,p.pages.length,filter,term,expanded])
-  return <section className="ss-pages" aria-label={label}>
-    <div className="ss-outline-bar">
-      <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
-        {expanded?<ChevronDown/>:<ChevronRight/>}{label} <small>{p.pages.length}</small>
-      </button>
-      {expanded ? <div className="ss-search ss-page-find">
-        <input type="search" aria-label={hint} title={hint} autoComplete="off"
-          placeholder={fr?'Filtrer':'Search'} value={term} onChange={e=>search(e.target.value)} />
-        <Search aria-hidden="true"/>
-        <div className="ss-page-kind" data-filtered={!!filter}>
-          <kind.icon aria-hidden="true"/>
-          <select aria-label={typeLabel} title={typeLabel+' · '+kind.name} value={filter}
-            onChange={e=>setFilter(e.target.value)}>
-            {kinds.map(k=><option key={k.id} value={k.id}>{k.name}</option>)}
-          </select>
-        </div>
-      </div> : <span/>}
+  },[i,p.pages.length,filter,term,expanded,fill])
+  return <section className="ss-pages" aria-label={label} data-fill={fill}>
+    <OutlineBar label={label} count={expanded?p.pages.length:(i+1)+'/'+p.pages.length} expanded={expanded} onExpand={onExpand}
+      fr={fr} term={term} search={search} hint={hint}
+      searchLabel={fr?hint:video?'Search scenes':'Search pages'}>
+      <div className="ss-page-kind" data-filtered={!!filter}>
+        <kind.icon aria-hidden="true"/>
+        <select aria-label={typeLabel} title={typeLabel+' · '+kind.name} value={filter}
+          onChange={e=>{setFilter(e.target.value);onExpand(true)}}>
+          {kinds.map(k=><option key={k.id} value={k.id}>{k.name}</option>)}
+        </select>
+      </div>
       {[-1,1].map(d=>{
-        const name=d<0 ? (fr?'Monter la page active':'Move active page up') : (fr?'Descendre la page active':'Move active page down')
+        const name=video
+          ? d<0 ? (fr?'Monter la scène active':'Move active scene up') : (fr?'Descendre la scène active':'Move active scene down')
+          : d<0 ? (fr?'Monter la page active':'Move active page up') : (fr?'Descendre la page active':'Move active page down')
         return <button key={d} type="button" disabled={i+d<0||i+d>=p.pages.length}
           title={name} aria-label={name} onClick={()=>move(i,i+d)}>{d<0?<ArrowUp/>:<ArrowDown/>}</button>
       })}
-    </div>
+      {end}
+    </OutlineBar>
     {expanded && <>
       <div ref={rows} className={'ss-page-list'+(video?' pm-assets':'')}>
-        {list.map(({page,n,title})=><button key={page.id} aria-pressed={n===i} type="button"
+        {list.map(({page,n,title})=><button key={page.id} title={title} aria-pressed={n===i} type="button"
           aria-label={unit+' '+(n+1)+' · '+title.slice(0,80)} onClick={()=>select(n)}
           onKeyDown={e=>{
             if (!e.altKey || !['ArrowUp','ArrowDown'].includes(e.key)) return
@@ -133,7 +134,7 @@ export function PageOutline({x, select, move}: {
         {!list.length && <button type="button" onClick={()=>{search('');setFilter('')}}>
           {fr?'Aucun résultat · Effacer':'No matches · Clear search'}</button>}
       </div>
-      <Grip side="pages" fr={fr}/>
+      {!fill&&<Grip side="pages" fr={fr}/>}
     </>}
   </section>
 }
@@ -143,7 +144,7 @@ export function PageOutline({x, select, move}: {
 export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) {
   const vertical=side!=='pages', inspector=side==='inspector'
   const min=inspector?282:vertical?232:46
-  const standard=inspector?310:vertical?270:92
+  const standard=inspector?310:vertical?270:150
   const key='ss-panel-'+side
   const [value,set]=useState(()=>{
     try { return Math.max(min, Math.min(600, Number(localStorage.getItem(key)) || standard)) }

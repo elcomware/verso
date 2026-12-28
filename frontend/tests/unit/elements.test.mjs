@@ -7,10 +7,10 @@ import { contrast } from '../../src/features/brand/brand.ts'
 import { pasteLayers } from '../../src/features/layers/layerFolders.ts'
 import { validLayers } from '../../src/features/layers/layers.ts'
 
-test('Toolkit has 190 named, drawing-only elements with bilingual filters', () => {
-  const ids = [...Array.from({length:150}, (_,i) => i+1), ...Array.from({length:40}, (_,i) => i+191)]
+test('Toolkit has 204 named, drawing-only elements with bilingual filters', () => {
+  const ids = [...Array.from({length:150}, (_,i) => i+1), ...Array.from({length:54}, (_,i) => i+191)]
   assert.deepEqual(elements.map(item => item.id).sort((a,b) => a-b), ids)
-  assert.equal(filterElements(elements,'Illustrations','').length,40)
+  assert.equal(filterElements(elements,'Illustrations','').length,54)
   assert.equal(filterElements(elements,'Illustrations','feuille gravee')[0].id,191)
   assert.equal(new Set(elements.map(item => item.en)).size, elements.length)
   for (const item of elements) {
@@ -67,7 +67,7 @@ test('the element contract preserves immutable references on paste and excludes 
   assert.ok(validLayers(copy))
   assert.notEqual(copy.layers[1].id, original.id)
   for (const key of ['ink', 'elementPaper', 'elementId']) assert.equal(copy.layers[1][key], original[key])
-  for (const patch of [{elementId:0}, {elementId:-1}, {elementId:1.4}, {elementId:'<svg/>'}, {elementId:231},
+  for (const patch of [{elementId:0}, {elementId:-1}, {elementId:1.4}, {elementId:'<svg/>'}, {elementId:245},
     {paths:[{d:'M0 0L10 10'}]}, {svg:'<svg/>'}, {gradient:[]},
     {kind:'box'}, {ink:undefined}, {ink:'red'}, {elementPaper:'<svg/>'}, {photo:'data:image/jpeg;base64,/9j/'}]) {
     assert.equal(validLayers({layers:[{...original,...patch}]}),false)

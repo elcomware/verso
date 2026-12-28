@@ -17,15 +17,29 @@ Dans **Paramètres → Préférences → Apparence de l’application**, le choi
 
 Choisissez **Modifier les filigranes** pour définir le logo, le nom et la position de la marque pour cet espace sur cet appareil. Dans **Export → Ce projet**, décochez **Utiliser la marque de l’espace** pour personnaliser une création. Vérifiez l’aperçu et enregistrez. Par défaut, la formule gratuite conserve le filigrane Verso. Les formules Mini, Max et Ultimate permettent de le désactiver dans les préférences.
 
+## Partir de zéro
+
+Choisissez **Nouveau contenu → Affiches → Affiche vierge**. Cliquez au centre du canevas pour saisir le titre. Ajoutez un rectangle avec **Formes**, puis ajustez les coins dans les propriétés. Sélectionnez le calque et tapez **Ctrl + /** pour chercher un réglage comme « dégradé ». Dans **Calques**, la recherche retrouve aussi les éléments des groupes repliés.
+
+Pour garder la transparence d’une image, ajoutez le PNG ou WebP original comme calque. Verso peut réduire la résolution pour limiter la copie de travail à 4 Mio. Gardez l’original.
+
+Sur ordinateur, la barre du canevas regroupe la plateforme à gauche, les outils du calque au centre et le bouton **Vue** à droite. Cliquez sur l’œil pour accéder aux règles, à la grille, à la zone de sécurité, au zoom et au plein écran. Survolez la plateforme pour voir les dimensions. Les autres réglages se trouvent dans **Propriétés**.
+
+Sélectionnez un calque et cliquez sur **Animer → Dessiner à la main**. Pour un tracé déjà animé, ouvrez **Choisir la main** pour modifier l’outil, la carnation, la taille et le côté de la main. Ces réglages sont aussi disponibles dans **Vidéo**.
+
 ## Créer une série de visuels
 
 Ouvrez **Nouveau contenu → Modèles → Idées de création**. Essayez « carrousel rétro pour une école » ou « infographie pour une ONG ». Vérifiez le secteur, le format et le style proposés. Choisissez **Autres idées** pour renouveler les propositions, puis sélectionnez une composition et **Ouvrir une copie**. Relisez les exemples et les légendes avant de publier.
 
-Choisissez **Affiches** pour une seule page, puis **Illustration → Personnages** pour une affiche illustrée. Pour ajouter un personnage, ouvrez **Insérer → Éléments → Catégorie → Personnages**. Choisissez le visage, la coiffure, la tenue et les couleurs. Cliquez sur **Ajouter le personnage**. Vous pouvez déplacer le groupe ou modifier ses calques séparément.
+Choisissez **Affiches** pour une seule page, puis **Illustration → Personnages** pour une affiche illustrée. Pour ajouter un personnage, ouvrez **Éléments → Catégorie → Personnages**. Choisissez le visage, la coiffure, la tenue et les couleurs. Cliquez sur **Ajouter le personnage**. Vous pouvez déplacer le groupe ou modifier ses calques séparément.
 
 ## De la rédaction à la publication
 
 **Écrire** permet de préparer le texte, de mettre en forme une sélection et de lire les pages en continu. Le mode Source affiche le texte brut par bloc. Créez une composition à partir de ce texte ou passez à **Création** pour ajuster les calques. **Vidéo** permet de monter les séquences. Depuis un article ou un livre, cette action crée une adaptation distincte des huit premières sections au maximum.
+
+Choisissez **Vidéo vierge** pour commencer le montage. Le premier fichier importé remplit la scène vide. Utilisez **Animer** ou recherchez un calque avec **Ctrl + /**. Vérifiez le minutage depuis ce calque. **Voix off** permet d’importer un enregistrement et **Sous-titres** ouvre le texte minuté.
+
+Pour un carrousel, choisissez **Publier → Carrousel → Plusieurs tailles**. Sélectionnez toutes les pages et vérifiez les aperçus. **Garder les proportions** centre la composition sur la couleur du fond. Des marges peuvent apparaître sur deux côtés. Décochez cette option pour utiliser la mise en page de chaque format.
 
 Dans **Publier**, relisez la légende et la description avant l’export. Pour un visuel, le planning utilise la page actuelle en JPEG. Exportez une vidéo ou le carrousel complet pour une diffusion manuelle. Les articles programmés apparaissent avec les autres publications. Le rappel ne publie rien dans le CMS.
 
@@ -39,7 +53,7 @@ Pour les articles et les livres, ouvrez **Publier → Aperçu social**. Prépare
 
 La page d’accueil regroupe les publications programmées. Parcourez toutes les dates ou passez à l’agenda ou au calendrier. Filtrez les publications par canal ou par statut. Sélectionnez une publication pour vérifier la légende et le visuel, puis modifiez sa programmation si nécessaire.
 
-Dans **Mes projets**, ouvrez un projet enregistré ou parcourez les dossiers. Pour commencer par le texte, choisissez **Nouveau contenu → Modèles → Publication vierge**. Chaque format propose une option vierge qui ouvre le mode **Écrire**. Un carrousel vierge commence par trois pages si la formule le permet. **Modèles → Modèles éditoriaux** propose des visuels avec une légende et un texte alternatif modifiables. Sur grand écran, faites glisser la poignée au-dessus des quatre étapes. Au clavier, sélectionnez la poignée et utilisez les flèches. La touche Début ramène la barre à gauche. Sur petit écran, les étapes se placent en haut.
+Dans **Mes projets**, ouvrez un projet enregistré ou parcourez les dossiers. Pour commencer par le texte, choisissez **Nouveau contenu → Modèles → Publication vierge**. Les affiches, carrousels, infographies et diagrammes vierges s’ouvrent sur le canevas. Une vidéo vierge s’ouvre en mode **Vidéo**. Pour rédiger le texte, choisissez **Écrire**. Sur le canevas, sélectionnez un objet et tapez **Ctrl + /** pour en trouver les réglages. Un carrousel vierge commence par trois pages si la formule le permet. **Modèles → Modèles éditoriaux** propose des visuels avec une légende et un texte alternatif modifiables. Sur grand écran, faites glisser la poignée au-dessus des quatre étapes. Au clavier, sélectionnez la poignée et utilisez les flèches. La touche Début ramène la barre à gauche. Sur petit écran, les étapes se placent en haut.
 
 ## Trouver un outil et restaurer une création
 

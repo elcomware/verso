@@ -132,7 +132,7 @@
   gap: 10px;
   min-width: 0;
 }
-.pe-root :is(.pe-heading, .pe-tools, .pe-row, .pe-cover, .pe-kit button) > span:empty,
+.pe-root :is(.pe-heading, .pe-tools, .pe-row, .pe-cover) > span:empty,
 .pe-root .pe-rail > span,
 .pe-root .pe-drag {
   flex: 1;
@@ -157,8 +157,7 @@
   font-size: 15px;
 }
 .pe-root .pe-title b,
-.pe-root .pe-layer span,
-.pe-root .pe-kit button {
+.pe-root .pe-layer span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -183,7 +182,7 @@
   min-height: 0;
   position: relative;
 }
-.pe-root :is(.pe-rail, .pe-layers, .pe-centre, .pe-inspect, .pe-kit, .pe-section) {
+.pe-root :is(.pe-rail, .pe-layers, .pe-centre, .pe-inspect, .pe-section) {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -278,56 +277,6 @@
   height: 22px;
   object-fit: cover;
   border-radius: 3px;
-}
-.pe-root .pe-kit {
-  border-top: 1px solid var(--el);
-  padding: 20px;
-  gap: 15px;
-  flex: none;
-  margin-top: auto;
-}
-.pe-root.pe-root .pe-kit button {
-  padding: 0;
-  justify-content: flex-start;
-  font-weight: 700;
-}
-.pe-root.pe-root .pe-kit > small {
-  font: 700 11px DM;
-  letter-spacing: 0.115em;
-  color: var(--em);
-}
-.pe-root .pe-kit > button:nth-child(2) > span:first-child {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  color: white;
-  font: 14px Display;
-  border-radius: 5px;
-}
-.pe-root .pe-kit img {
-  width: 32px;
-  max-height: 34px;
-  object-fit: contain;
-}
-.pe-root .pe-kit .pe-row {
-  gap: 7px;
-}
-.pe-root.pe-root .pe-kit .pe-row button {
-  height: 29px;
-  width: 29px;
-  border: 1px solid #0001;
-}
-.pe-root .pe-lang {
-  height: 59px;
-  padding: 0 20px;
-  border-top: 1px solid var(--el);
-  flex: none;
-}
-.pe-root.pe-root .pe-lang select {
-  font-weight: 700;
-  border: 0;
-  flex: auto;
 }
 .pe-root .pe-centre {
   flex: 1;
@@ -610,10 +559,6 @@
   .pe-root .pe-section {
     padding: 14px;
     gap: 10px;
-  }
-  .pe-root .pe-kit {
-    padding: 14px;
-    gap: 11px;
   }
 }
 @media (max-width: 1260px) {
@@ -921,7 +866,6 @@
 .pe-root.pe-root .pe-title,
 .pe-root .pe-popup > div > button,
 .pe-root.pe-root .pe-inspect .pe-section > .pe-btn,
-.pe-root .pe-kit button,
 .pe-root.pe-root .pe-layers .pe-commands + button,
 .tool-sheet .tool-body .lineBtn {
   justify-content: flex-start;

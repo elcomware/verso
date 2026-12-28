@@ -1,0 +1,26 @@
+.pe-root dialog.va-preview[open] {
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:0;margin:auto;
+  width:min(1100px,93vw);height:min(800px,89dvh);max-height:95dvh;overflow:hidden;
+  background:var(--sv-panel);color:var(--sv-ink);border:1px solid var(--sv-line);
+  border-radius:10px;font:500 13px/1.5 Inter;box-shadow:0 24px 80px #0004
+}
+.pe-root .va-preview::backdrop {background:#09182299}
+.pe-root .va-preview :is(header,footer){display:flex;align-items:center;padding:10px 14px;gap:8px}
+.pe-root .va-preview header span {margin-left:auto;font-size:12px}
+.pe-root .va-preview footer input[type=range] {flex:1;min-width:30px;width:auto;accent-color:var(--sv-accent)}
+.pe-root .va-preview output {font-size:12px;font-variant-numeric:tabular-nums}
+.pe-root.sv-workspace .pe-work .va-preview button {display:flex;align-items:center;justify-content:center;min-width:30px;min-height:30px;border:0;background:transparent;color:inherit;border-radius:5px}
+.pe-root .va-preview svg {width:17px;height:17px}
+.pe-root.sv-workspace .pe-work .va-preview button:is(:hover,[aria-current=true]) {background:var(--sv-soft);color:var(--sv-accent)}
+.pe-root .va-stage {display:grid;grid-template-columns:minmax(0,1fr) 242px;grid-template-rows:minmax(0,1fr);border-block:1px solid var(--sv-line)}
+.pe-root .va-stage>div {display:grid;position:relative;place-items:center;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);background:var(--sv-soft);padding:14px}
+.pe-root .va-stage canvas{object-fit:contain;width:auto;max-height:100%;max-width:100%;height:auto;box-shadow:0 4px 18px #0002}
+.pe-root .va-stage [role=alert]{position:absolute;padding:12px;background:var(--sv-panel)}
+.pe-root .va-stage aside{width:auto;max-width:100%;padding:16px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto;border-left:1px solid var(--sv-line)}
+.pe-root.sv-workspace .pe-work .va-preview aside button{flex-direction:column;text-align:left;align-items:stretch;padding:9px 10px;gap:4px;min-height:75px;flex:none;font:500 12px Inter}
+.pe-root .va-preview aside b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pe-root .va-preview aside small{font:500 11px/1.6 Inter;opacity:.83}
+.pe-root .va-preview aside>small{margin-top:auto;display:block}
+.pe-root .va-preview aside span{height:5px;background:var(--sv-line);border-radius:3px;overflow:hidden}
+.pe-root .va-preview aside i{display:block;height:100%;min-width:2px;background:var(--sv-accent)}
+@media(max-width:730px){.pe-root .va-stage {grid-template-columns:1fr}.pe-root .va-stage aside{display:none}.pe-root .va-preview header span{display:none}.pe-root .va-preview header button{margin-left:auto}.pe-root .va-preview footer{flex-wrap:wrap}}

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { chromium } from 'playwright'
+import { createProject, makePage } from '../../src/features/projects/model.ts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const origin = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
@@ -157,6 +158,15 @@ async function cancelled(save) {
   assert.equal(active, undefined)
 }
 try {
+  // New installations have no sample projects. Seed a private five-page
+  // fixture with a photo large enough to exercise multiple bridge chunks.
+  const fixture = { ...createProject(), name: 'Phone transfer', pages: Array.from({length: 5}, (_, i) => makePage(i)) }
+  const photo = await readFile(new URL('../../public/studio/hero.jpg', import.meta.url))
+  fixture.pages[0].picture = 'data:image/jpeg;base64,' + photo.toString('base64')
+  const seeded = await fetch(origin + '/api/projects/' + fixture.id, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fixture),
+  })
+  assert.ok(seeded.ok, await seeded.text())
   await page.goto('https://wails.localhost/')
   assert.ok(assets.has('/index.html'))
   assert.ok([...assets].some((path) => path.endsWith('.js')))
@@ -177,7 +187,7 @@ try {
   await tap('Save project')
   await page.getByText('Saved locally', { exact: true }).waitFor()
   await page.reload()
-  await page.locator('.pe-title').getByText('Coastal Forms').waitFor()
+  await page.locator('.pe-title').getByText(fixture.name).waitFor()
 
   // EW-084. A local reminder, the OS handoff and a publication receipt
   // are independent. No account is connected to any social provider.
@@ -248,12 +258,12 @@ try {
   await page.locator('.sh-home').waitFor()
   await page.getByRole('button',{name:'My projects',exact:true}).first().click()
   await page.locator('.ws-project .ws-open').first().click()
-  await page.locator('.pe-title').getByText('Coastal Forms').waitFor()
+  await page.locator('.pe-title').getByText(fixture.name).waitFor()
   // EW-086. Use the actual local export as the saved-video fixture on
   // WebCodecs-capable browsers, then disable the encoder for the offline path.
   // Create a short derivative via the local Go API. This leaves the five
   // saved pages and their queue entry unchanged during the encoder test.
-  const row = (await api('projects')).find(item => item.name === 'Coastal Forms')
+  const row = (await api('projects')).find(item => item.name === fixture.name)
   const original = await api('projects/' + row.id)
   const clip = {
     ...original, name: 'Phone clip', id: crypto.randomUUID(), revision: 0,
@@ -295,11 +305,11 @@ try {
   assert.ok(await page.evaluate(() => !navigator.onLine && typeof VideoEncoder === 'undefined'))
   await tap('Export')
   await panel.getByRole('button', { name: /^MP4/ }).tap()
-  await tap('Save MP4', panel)
   await panel
     .getByRole('alert')
     .filter({ hasText: /This device cannot encode this video\..*H\.264/ })
     .waitFor()
+  assert.ok(await button('Save MP4', panel).isDisabled())
   await panel.getByText('Share a saved MP4', { exact: true }).tap()
   const picker = panel.getByLabel('Saved MP4', { exact: true })
   const consent = panel.getByRole('checkbox', { name: 'I have permission to share this file' })

@@ -15,6 +15,7 @@ function apply() {
   root.dataset.theme = theme
   root.dataset.displayMode = mode
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#202f32' : '#f4f4ee')
+  document.querySelector('link[rel="icon"]')?.setAttribute('href',theme==='dark'?'/verso-inverse.svg':'/verso.svg')
   window.dispatchEvent(new Event(changed))
 }
 
@@ -40,7 +41,7 @@ function subscribe(notify: () => void) {
   return () => window.removeEventListener(changed, notify)
 }
 
-export function DisplayMode({ fr }: { fr: boolean }) {
+export function useDisplayMode(fr:boolean) {
   const selected = useSyncExternalStore(subscribe, () => mode)
   const [temporary, warn] = useState(false)
   const title = fr ? 'Apparence de l’application' : 'App appearance'
@@ -50,28 +51,37 @@ export function DisplayMode({ fr }: { fr: boolean }) {
     try {
       localStorage.setItem(storageKey, next)
       warn(false)
+      return true
     } catch {
       warn(true)
+      return false
     }
   }
+  const options=[
+    ['system', Monitor, fr ? 'Système' : 'System'],
+    ['light', Sun, fr ? 'Clair' : 'Light'],
+    ['dark', Moon, fr ? 'Sombre' : 'Dark'],
+  ] as const
+  const warning=temporary
+    ? fr ? 'Enregistrement impossible. Ce réglage vaut pour cette session.' : 'Unable to save. This choice applies to this session only.'
+    : ''
+  return {title,options,selected,choose,warning}
+}
+
+export function DisplayMode({ fr }: { fr: boolean }) {
+  const {title,options,selected,choose,warning}=useDisplayMode(fr)
   return (
     <section className="studio-mode">
       <h2>{title}</h2>
       <div role="group" aria-label={title}>
-        {([
-          ['system', Monitor, fr ? 'Système' : 'System'],
-          ['light', Sun, fr ? 'Clair' : 'Light'],
-          ['dark', Moon, fr ? 'Sombre' : 'Dark'],
-        ] as const).map(([value, Icon, label]) => (
+        {options.map(([value, Icon, label]) => (
           <button type="button" key={value} aria-pressed={selected === value} onClick={() => choose(value)}>
             <Icon aria-hidden size={17} /> {label}
           </button>
         ))}
       </div>
       <small role="status">
-        {temporary
-          ? fr ? 'Enregistrement impossible. Ce réglage vaut pour cette session.' : 'Unable to save. This choice applies to this session only.'
-          : fr ? 'Sur cet appareil uniquement. Le mode Système suit son apparence.' : 'This device only. System follows your device’s appearance.'}
+        {warning || (fr ? 'Sur cet appareil uniquement. Le mode Système suit son apparence.' : 'This device only. System follows your device’s appearance.')}
       </small>
     </section>
   )

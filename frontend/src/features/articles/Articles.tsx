@@ -1,3 +1,4 @@
+import { EditorTheme } from '../workspace/EditorTheme'
 import { wizardDocument } from './wizardDocument.ts'
 import type { WizardDocument } from '../wizard/outputs.ts'
 import { writingDraft } from './writingStarters.ts'
@@ -659,6 +660,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               {book?t('New book','Nouveau livre'):t('New article', 'Nouvel article')}
             </button>
           )}
+          <EditorTheme fr={fr}/>
           {a && draft && write && (
             <button className="ar-save" disabled={busy || (!changed && !!a.revision)} onClick={() => save()}>
               <Save size={16} />

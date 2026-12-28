@@ -1,6 +1,8 @@
+import {entering} from './entrance.ts'
 import { isPreset, type Preset } from './brandMotion.ts'
 import type { Layer } from '../layers/layers.ts'
-import type { Page } from '../projects/model.ts'
+import {objectFrame, sample, timeline} from './engine.ts'
+import type { Page, Project } from '../projects/model.ts'
 
 export const frameRates = [24, 25, 30, 50, 60] as const
 export interface Timing {
@@ -190,6 +192,20 @@ export function frameCount(duration: number, fps: number) {
   return Math.ceil(duration * fps - 1e-8)
 }
 
+// Window ends are exclusive. A drawing that finishes exactly at 1 s in a
+// one-second scene will never be seen complete, even at 60 fps.
+export function motionWindow(page: Page, layer: Layer) {
+  const span = page.duration * 1000
+  const overlay = page.timing?.overlay
+  const from = Math.max((layer.window?.start ?? 0) * span, (overlay?.start ?? 0) * 1000)
+  const until = Math.min((layer.window?.end ?? 1) * span, (overlay?.end ?? page.duration) * 1000)
+  const fps = page.timing?.fps ?? 30
+  return {
+    from: Math.ceil(from - 1e-7),
+    last: Math.floor((frameCount(until / 1000, fps) - 1) * 1000 / fps + 1e-7),
+  }
+}
+
 export function frameClock(pages: Pick<Page, 'timing' | 'duration'>[]) {
   let duration = 0,
     frames = 0
@@ -226,22 +242,28 @@ export function frameClock(pages: Pick<Page, 'timing' | 'duration'>[]) {
 
 // Keep hidden objects in the layout so the bounding boxes of other layers
 // stay fixed. This is a frame-local view, never an edit to the source page.
-export function layersAt(page: Page, time: number): Page {
-  if (!page.layers?.some((l) => l.window)) return page
+export function layersAt(page: Page, time: number, project?: Project): Page {
+  if (!page.layers?.some((l) => l.window || l.entrance || l.motion)) return page
   const part = time / page.duration
+  const clips = timeline(page,project)
   return {
     ...page,
-    layers: page.layers.map((l) =>
-      l.window && (part + 1e-9 < l.window.start || part + 1e-9 >= l.window.end)
-        ? { ...l, hidden: true }
-        : l,
-    ),
+    layers: page.layers.map((l) => {
+      const hidden = l.window && (part + 1e-9 < l.window.start || part + 1e-9 >= l.window.end)
+      const clip=clips.get(l.id)
+      if (clip&&l.motion) {
+        const phase=sample(clip,l.motion,time*1000)
+        return {...l,hidden:!!hidden||!phase.visible,[objectFrame]:phase}
+      }
+      return hidden ? { ...l, hidden: true } : entering(l,time,page.duration)
+    }),
   }
 }
 
-export function cutLayers(layers: Layer[] | undefined, start: number, end: number): Layer[] | undefined {
+export function cutLayers(layers: Layer[] | undefined, start: number, end: number, offsetMs=0): Layer[] | undefined {
   const rebase = (n: number) => Math.min(1, Math.max(0, (n - start) / (end - start)))
-  return layers?.map((l) =>
-    l.window ? { ...l, window: { start: rebase(l.window.start), end: rebase(l.window.end) } } : l,
-  )
+  return layers?.map((l) => {
+    const cut = l.window ? { ...l, window: { start: rebase(l.window.start), end: rebase(l.window.end) } } : l
+    return l.motion && offsetMs ? {...cut,motion:{...l.motion,clipOffset:(l.motion.clipOffset??0)+offsetMs}} : cut
+  })
 }

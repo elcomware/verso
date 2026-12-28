@@ -17,7 +17,6 @@
 .sv-workspace .sv-aids button.pe-btn svg {width:15px;height:15px}
 .pe-root.sv-workspace.sv-visual>.sv-tools.pe-rail {display:block;flex:none;height:auto;width:100%;min-width:0;order:0;margin:0;padding:0;border:0;background:var(--ep);overflow:visible;z-index:auto;position:static}
 .pe-root.sv-workspace.sv-visual>.sv-tools .sv-group-actions>button.pe-btn[title] {display:flex;color:var(--ei)}
-.pe-root.sv-workspace.sv-visual>.sv-tools .sv-group>span {display:block}
 .pe-root.sv-workspace.sv-visual>.sv-tools .sv-end .pe-btn {display:flex;flex-direction:row;gap:6px;width:auto;height:30px;padding:0 6px;color:var(--em);border-radius:5px}
 .pe-root.sv-workspace.sv-visual>.sv-tools .sv-end .pe-btn:after {content:none}
 .pe-root.sv-workspace.sv-visual>.sv-tools .sv-end .pe-btn svg {width:16px;height:16px}
@@ -171,7 +170,7 @@
 @media (max-width:680px){
  .pe-root.sv-visual>.sv-tools .sv-ribbon .sv-band .sv-group-actions .pe-btn .sv-long-name {display:none}
  .pe-root.sv-visual>.sv-tools .sv-ribbon .sv-band .sv-group-actions .pe-btn .sv-mini-name {display:block}
- .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools .sv-group-actions>button.pe-btn:is([title='Templates'],[title='Brand']) {display:none}
+ .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools .sv-group-actions>button.pe-btn:is([title='Templates'],[title='Brand'],[title='Creative library']) {display:none}
  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools .sv-band {display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools .sv-band[hidden] {display:none}
  .pe-root.sv-visual:not(.pm-root) .sv-band :is(.sv-group,.sv-group-actions) {display:contents}

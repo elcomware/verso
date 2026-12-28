@@ -125,7 +125,7 @@ function Movie({ p, plan = 'Free' }: Props) {
             engine ??= renderer()
             await engine.draw(buffer, doc, page, elapsed, motion, scale)
           } else {
-            await paint(buffer, layersAt(page, elapsed), doc.format, doc.locale, scale, elapsed / page.duration)
+            await paint(buffer, layersAt(page, elapsed, doc), doc.format, doc.locale, scale, elapsed / page.duration)
             drawCaptions(buffer, fr ? doc.captionsFr : doc.captions, seconds)
           }
           if (dead) return

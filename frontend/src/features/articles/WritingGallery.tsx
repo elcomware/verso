@@ -54,9 +54,9 @@ export function WritingGallery({kind,defaultLocale,header,hideGallery,...props}:
     ? [['guides','Guides'], ['policies',t('Policies','Règlements')], ['editions',t('Collections','Recueils')]]
     : [['stories',t('Stories','Récits')], ['guides','Guides'], ['updates',t('Updates','Actualités')]]
   // Scope browsing to the bundled templates. Saved documents belong to My projects.
-  const starters=useMemo(()=>writingStarters[kind].map((item,n)=>({
+  const starters=useMemo(()=>hideGallery?[]:writingStarters[kind].map((item,n)=>({
     name:item.name[fr?1:0],group:item.category,n:n+1,draft:writingDraft(kind,'UTC',locale,n+1),
-  })),[kind,fr,locale])
+  })),[hideGallery,kind,fr,locale])
   const query=term.trim().toLocaleLowerCase()
   const visible=starters.filter(({name,group,draft})=>(category==='all'||group===category)&&
     (name+' '+draft.title).toLocaleLowerCase().includes(query))

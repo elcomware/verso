@@ -389,9 +389,12 @@
   padding: 6px 10px;
   background: #403858;
   color: #f4f1ff;
-  border-left: 3px solid #bda9ff;
+  border-left: 0;
   font-size: 12px;
   font-weight: 700;
+}
+.pm-root.pm-root .pm-line .pm-title + .pm-title {
+  border-left: 1px solid #bda9ff;
 }
 .pm-root.pm-root .pm-line .pm-clip {
   background-color: #383f4b;
@@ -732,7 +735,7 @@
   .pm-root .pm-controls .pe-row {
     gap: 1px;
   }
-  .pm-root .pm-controls .pe-row button[title='Add clip'] {
+  .pm-root .pm-controls .pe-row button.pm-new-scene {
     order: -1;
   }
 }

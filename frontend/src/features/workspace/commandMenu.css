@@ -1,0 +1,22 @@
+.sv-workspace .sv-command-menu.sv-command-menu[open] {
+  position:fixed;inset:auto;display:block;overflow:auto;box-sizing:border-box;
+  width:min(238px,100vw - 12px);max-height:calc(100dvh - 12px);margin:0;
+  border:1px solid var(--sv-line);padding:0;border-radius:10px;
+  color:var(--sv-ink);background:var(--sv-panel);box-shadow:0 5px 26px #04181124,0 1px 3px #061e1312;
+  font:550 13px/1.4 Inter,sans-serif;letter-spacing:normal;--wails-draggable:no-drag
+}
+.sv-workspace .sv-command-menu::backdrop {background:transparent}
+.sv-workspace .sv-command-menu>div {display:grid;gap:2px;padding:6px}
+.sv-workspace .sv-command-menu strong {font:650 12px/1.4 Inter,sans-serif;padding:6px 10px;color:var(--sv-muted)}
+.sv-workspace .sv-command-menu.sv-command-menu button {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:start;gap:10px;width:100%;
+  min-height:40px;height:auto;text-align:start;padding:9px 10px;
+  border-radius:6px;border:0;color:var(--sv-ink);background:transparent;
+  font:inherit;box-shadow:none;cursor:pointer
+}
+.sv-workspace .sv-command-menu.sv-command-menu button svg {width:17px;height:17px;flex:none}
+.sv-workspace .sv-command-menu.sv-command-menu button span {flex:1;display:grid;gap:1px}
+.sv-workspace .sv-command-menu small {font:450 11.5px/1.4 Inter,sans-serif;color:var(--sv-muted)}
+.sv-workspace .sv-command-menu.sv-command-menu button[aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent)}
+.sv-workspace .sv-command-menu.sv-command-menu button:hover {background:var(--sv-hover)}
+.sv-workspace .sv-command-menu.sv-command-menu button:focus-visible {outline:2px solid var(--sv-accent);outline-offset:-2px}

@@ -18,41 +18,45 @@ import {
   Pause,
 } from 'lucide-react'
 import { Dialog, Mark, Network } from '../../ui/UI'
-import { Art, stock, gallery } from '../catalog/Art'
+import { carouselNames, slideCover } from '../creative/collections'
 import type { Nav, View } from '../../app/types'
 import './landing.css'
+const slides = [
+  ['violet', 0], ['coral', 1], ['violet', 1], ['coral', 2],
+  ['coral', 0], ['violet', 4], ['coral', 3],
+] as const
 const studioTour = [
   [
-    'coast',
+    '0',
     'Choose a starting point',
     'Open a finished design or paste an outline into Quick create. Your headings become editable pages.',
   ],
   [
-    'casa',
+    '1',
     'Change the look',
     'Choose a brand kit or keep the colours and type in the template. Your own photographs stay on this device.',
   ],
   [
-    'detail',
+    '2',
     'Edit the words',
     'Double-click any title to change the text. Select a word to style it. Move the whole layer with the handles.',
   ],
   [
-    'film',
+    '3',
     'Switch to motion',
     'Set the length of each scene, review the sequence and check the safe area before exporting.',
   ],
   [
-    'offer',
+    '4',
     'Review every page',
     'Check page order and captions. You can save an editable copy as well as the images.',
   ],
   [
-    'final',
+    '5',
     'Plan the release',
     'Choose a destination and time. Use a reminder, or review and confirm an automatic post for a connected channel.',
   ],
-].filter(([id]) => (features.video || id !== 'film') && (features.planner || id !== 'final'))
+].filter(([id]) => (features.video || id !== '3') && (features.planner || id !== '5'))
 function Tour({ close }: { close: () => void }) {
   const [tick, set] = useState(0),
     [playing, play] = useState(true)
@@ -62,10 +66,11 @@ function Tour({ close }: { close: () => void }) {
     return () => clearInterval(timer)
   }, [playing])
   const [id, title, desc] = studioTour[Math.min(studioTour.length - 1, Math.floor(tick * studioTour.length / 92))]
+  const [album,index]=slides[Number(id)]
   return (
     <Dialog title="Verso tour" close={close}>
-      <div style={{ maxHeight: '44vh', height: 365, aspectRatio: '4/5', margin: 'auto' }}>
-        <Art id={id} />
+      <div style={{ maxHeight: '44vh', height: 365, maxWidth:'100%', aspectRatio: '1', margin: 'auto' }}>
+        <img alt="" src={slideCover(album,index)} style={{width:"100%",height:"100%",objectFit:"contain"}}/>
       </div>
       <h3 style={{ marginTop: 18 }}>{title}</h3>
       <p>{desc}</p>
@@ -114,12 +119,10 @@ const links: Record<string, [string, View][]> = {
 }
 export function Landing({
   go,
-  start,
   account,
   windows,
 }: {
   go: Nav
-  start: (id: string) => void
   account: () => void
   windows?: React.ReactNode
 }) {
@@ -210,23 +213,22 @@ export function Landing({
                 <Smartphone size={16} /> Mobile
               </div>
             </div>
-            <div className="launch-scene" aria-label="Coastal Forms design preview">
+            <div className="launch-scene" aria-label="Coral Noir design preview">
               <div className="rear">
-                <img src={stock.veil} alt="" />
+                <img src={slideCover('coral',3)} alt="" />
                 <span>
                   <Play size={15} fill="white" /> 0:15
                 </span>
               </div>
               <div className="front">
-                <Art id="coast">
-                  <div className="text-select">
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <span key={i} />
-                    ))}
-                  </div>
-                </Art>
+                <img alt="" src={slideCover('coral',1)}/>
+                <div className="text-select">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <span key={i} />
+                  ))}
+                </div>
                 <div className="context-sample">
-                  Cormorant <ChevronDown size={14} />
+                  Montserrat <ChevronDown size={14} />
                   <span />B <i>I</i> <u>U</u>
                   <span />
                   <AlignLeft size={16} />
@@ -238,9 +240,8 @@ export function Landing({
                 </div>
               </div>
               <div className="frontside">
-                <Art id="casa">
-                  <Copy size={13} style={{ position: 'absolute', right: 10, top: 12 }} />
-                </Art>
+                <img alt="" src={slideCover('violet',1)}/>
+                <Copy size={13} style={{ position: 'absolute', right: 10, top: 12 }} />
               </div>
               {features.planner && <div className="scheduled">
                 <CircleCheck color="#19845c" size={16} /> Scheduled <span />
@@ -261,13 +262,11 @@ export function Landing({
           </button>
         </div>
         <div className="launch-samples">
-          {['jazz', 'forma', 'field', 'bloom', 'running', 'neroli', 'brick'].filter((id) => features.video || id !== 'running').map((id) => (
-            <button
-              key={id}
-              aria-label={'Edit ' + gallery.find((x) => x[0] === id)?.[1]}
-              onClick={() => start(id)}
-            >
-              <Art id={id} />
+          {slides.map(([album,index]) => (
+            <button key={album+index}
+              aria-label={'Browse '+carouselNames[album]+' · Page '+(index+1)}
+              onClick={() => go('quick')}>
+              <img alt="" loading="lazy" src={slideCover(album,index)}/>
             </button>
           ))}
         </div>

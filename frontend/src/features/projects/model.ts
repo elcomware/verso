@@ -1,3 +1,4 @@
+import { validContainers, type Container } from "../layers/containers.ts"
 import { validComments, type ReviewComment } from '../review/reviewComments.ts'
 import { validApprovedCopy, validChannelCaptions, type ApprovedTerm, type ChannelCaptions } from '../publishing/copy.ts'
 import { validCopyOverrides, type CopyOverrides } from './copyVariants.ts'
@@ -27,6 +28,7 @@ export type Page = {
   artwork?: Artwork
   fill?: string
   layers?: Layer[]
+  containers?: Container[]
   id: string
   style: number
   light: boolean
@@ -268,7 +270,7 @@ export function importProject(text: string): Project {
       (typeof pg.edition !== 'string' || !/^[a-z-]{1,50}$/.test(pg.edition))
     )
       throw Error('Invalid starter name.')
-    if (!validLayers(pg)) throw Error('Invalid text formatting or layer geometry.')
+    if (!validLayers(pg) || !validContainers(pg)) throw Error('Invalid text formatting or layer geometry.')
     if (
       typeof pg.light !== 'boolean' ||
       !['left', 'center'].includes(pg.align) ||

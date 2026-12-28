@@ -8,9 +8,9 @@ export type ImageJob = {
   size: Format
   state: JobState
   error?: string
-  file?: ImageFile
+  file?: ImageFile | ImageFile[]
 }
-type Render = (size: Format) => Promise<ImageFile>
+type Render = (size: Format, current: () => boolean) => Promise<ImageFile | ImageFile[]>
 type Save = (files: ImageFile[]) => Promise<'saved' | 'shared' | 'cancelled'>
 
 // One worker per open batch. A cancellation invalidates the exact in-flight
@@ -35,8 +35,9 @@ export function createImageQueue(sizes: Format[], render: Render, changed: (jobs
         const attempt: ImageJob = { size, state: 'rendering' }
         put(attempt)
         try {
-          const file = await render(size)
-          if (live && jobs.includes(attempt)) put({ size, state: 'ready', file })
+          const current = () => live && jobs.includes(attempt)
+          const file = await render(size, current)
+          if (current()) put({ size, state: 'ready', file })
         } catch (error) {
           if (live && jobs.includes(attempt))
             put({ size, state: 'failed', error: error instanceof Error ? error.message : '' })
@@ -66,7 +67,7 @@ export function createImageQueue(sizes: Format[], render: Render, changed: (jobs
       saving = true
       for (const j of ready) put({ ...j, state: 'saving' })
       try {
-        const state = await save(ready.map((j) => j.file!))
+        const state = await save(ready.flatMap((j) => j.file!))
         if (live) for (const j of ready) put(state === 'cancelled' ? j : { size: j.size, state })
       } catch (e) {
         if (live) for (const j of ready) put(j)

@@ -21,7 +21,7 @@ export function useMotionAudio(
   const [tracks, setTracks] = useState<Partial<Record<Slot, Soundtrack>>>({})
   const [slot, selectSlot] = useState<Slot>('soundtrack')
   const sound = tracks[slot]
-  const [busy, wait] = useState(false)
+  const [busy, wait] = useState(true)
   const [problems, problem] = useState<Partial<Record<Slot, string>>>({})
   const context = useRef<AudioContext | null>(null)
   const gains = useRef(new Map<Slot, GainNode>())
@@ -75,16 +75,19 @@ export function useMotionAudio(
     setTracks({})
     problem({})
     wait(true)
+    const present=new Set<Slot>()
     void Promise.all(
       slots.map(async (target) => {
         try {
           const value = await loadTrack(project, target)
+          if(value)present.add(target)
           if (version === revision.current) setTracks((prev) => ({ ...prev, [target]: value }))
         } catch (e) {
           if (version === revision.current) warn(e, target)
         }
       }),
     ).finally(() => {
+      if (version===revision.current && present.has('voice')&&!present.has('soundtrack'))selectSlot('voice')
       if (version === revision.current) wait(false)
     })
     return () => {

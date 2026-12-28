@@ -5,13 +5,14 @@ import { copyForSize } from '../projects/copyVariants'
 import { ruleFor, targetOf } from '../publishing/placement'
 import { features } from '../../app/release'
 import { prepareMarks } from '../brand/legacyMarks'
-import type { Project } from '../projects/model'
-import { paint, renderBlob } from '../rendering/render'
+import { paintSize } from '../rendering/fitArtwork'
+import type { Project, Format } from '../projects/model'
+import { renderBlob } from '../rendering/render'
 import { saveBlob } from '../../adapters/platform'
 
-async function frame(project: Project, i: number, mark: PaintMark) {
+async function frame(project: Project, i: number, mark: PaintMark, fitFrom?: Format) {
   const canvas = document.createElement('canvas')
-  if (await paint(canvas, project.pages[i], project.format, project.locale))
+  if (await paintSize(canvas, project.pages[i], project.format, project.locale, 1, fitFrom))
     throw Error('Adjust text size or position on page ' + (i + 1) + ' before exporting.')
   mark(canvas)
   return canvas
@@ -24,9 +25,9 @@ function fileStem(p: Project) {
   return [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
 }
 
-export async function imageFile(p: Project, selected: number, kind: string, plan: Plan = 'Free') {
+export async function imageFile(p: Project, selected: number, kind: string, plan: Plan = 'Free', fitFrom?: Format) {
   if (!['png', 'jpg', 'webp'].includes(kind)) throw Error('Unsupported image format.')
-  const cv = await frame(await prepareMarks(p, selected), selected, await prepareWatermark(plan, p.id))
+  const cv = await frame(await prepareMarks(p, selected), selected, await prepareWatermark(plan, p.id), fitFrom)
   const blob = await renderBlob(cv, 'image/' + (kind === 'jpg' ? 'jpeg' : kind))
   const filename = fileStem(p) + '-' + String(selected + 1).padStart(2, '0') + '.' + kind
   return { blob, filename }

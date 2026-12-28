@@ -1,3 +1,4 @@
+import { badgeShape, numberLabel as number } from '../creative/parts.ts'
 import { blankPage, createProject, formatInfo, type Format, type Page, type Platform, type Project } from '../projects/model.ts'
 import { contrast, mix, neutral, readable, validBrand, type Brand } from '../brand/brand.ts'
 import { channelFor, writeChannel, type PostCaptions } from '../publishing/copy.ts'
@@ -63,7 +64,7 @@ export function documentDraft(copy: Copy, kind: 'book' | 'article', brief: Brief
   } }
 }
 
-const number = (n: number) => String(n).padStart(2, '0')
+
 const defaultKit: Brand = {
   ...neutral, paper: '#FAF8F1', ink: '#123F3D', accent: '#C98248',
   font: 'DM', heading: 'Manrope',
@@ -247,8 +248,8 @@ function overview(config: Layout, copy: Copy, diagram: boolean) {
     const label = 'Section ' + number(n)
     if (diagram) {
       // Separate activatable shapes and lines keep the diagram editable.
-      layers.push({ id: 'node-' + n, kind: 'ellipse', x: gutter - diameter / 2, y: center - diameter * w / h / 2,
-        w: diameter, h: diameter * w / h, ink: kit.ink })
+      layers.push(badgeShape('node-'+n,{x:gutter-diameter/2,y:center-diameter*w/h/2,
+        w:diameter,h:diameter*w/h},kit.ink,50))
       box('edge-' + n, gutter + diameter / 2, center - .001, .095 - diameter / 2, .002, accent)
       box('panel-' + n, gutter + .095, center - step * .46, width - .15, step * .92, mix(kit.paper, kit.ink, .065))
     } else if (i) {

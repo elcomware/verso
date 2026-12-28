@@ -1,16 +1,24 @@
 import type { Matrix, Plan } from './plans.ts'
 
 export const scoped = ['agent','video','articles','books','ai','packs'] as const
+// Component packs use the same policy and annual licences as industry packs.
+// They supply reusable parts, so they do not require industry campaigns.
+export const componentPacks = {
+  'Violet Grid': 'Mini',
+  'Coral Noir': 'Max',
+  'Process Studio': 'Ultimate',
+} as const satisfies Record<string, Plan>
+
 export const packNames = [
   'Hotel essentials','Studio collection','Campus life','Field to table','The ritual',
   'Inside the studio','Field report','Learning together','Open house','Summit series',
   'Trail journal','Design practice','Product pulse','Sunday fellowship','Business briefing',
-]
+] as const
 const keys = [
   ...scoped, 'tool.graphics','tool.templates','assets.online','collection.editorial',
   'control.background','control.size','video.captions','video.audio',
   'export.jpg','export.webp','export.zip','export.pdf','export.mp4',
-  ...packNames.map(name=>'pack.'+name),
+  ...[...packNames,...Object.keys(componentPacks)].map(name=>'pack.'+name),
 ]
 const tiers = ['free','mini','max','ultimate']
 export type BuildAccess = Readonly<Record<string, readonly string[]>>

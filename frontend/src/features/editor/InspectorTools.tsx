@@ -1,57 +1,91 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import { RotateCcw, Search, History } from 'lucide-react'
+import {fields,labels,categories,sectionTerms,normalise,type Tab,type PropertyJump,type Key} from './settingIndex'
+import { useHints } from './OutlineBar'
+import { createContext, useContext, useRef, useState, useLayoutEffect, type ReactNode } from 'react'
+import { RotateCcw, Search, History, X } from 'lucide-react'
 import type { Layer } from '../layers/layers'
 import { usePolicy } from '../../app/Policy'
-import { plain } from './SidePanels'
 
-type Tab = 'Content'|'Layout'|'Appearance'|'Motion'
 const tabs: Record<Tab,string> = {Content:'Contenu',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
-const fields = {
-  Position: ['x','y','w','h','angle','opacity'],
-  Typography: ['size','face','tracking','leading','align','bold','italic','underline'],
-  Fill: ['ink','textBackground','elementPaper','hidden'],
-  Crop: ['zoom','cropX','cropY','photoFit','mask','feather','flipX','flipY','trim'],
-  Animation: ['window'],
-} as const
-type Key = typeof fields[keyof typeof fields][number]
-const labels:Record<Key,[string,string]>={
-  x:['X','X'],y:['Y','Y'],w:['Width','Largeur'],h:['Height','Hauteur'],angle:['Rotation','Rotation'],
-  opacity:['Opacity','Opacité'],size:['Font size','Corps'],face:['Typeface','Police'],tracking:['Tracking','Approche'],
-  leading:['Line height','Interligne'],align:['Alignment','Alignement'],bold:['Bold','Gras'],italic:['Italic','Italique'],
-  underline:['Underline','Souligné'],ink:['Layer colour','Couleur du calque'],textBackground:['Text background','Fond du texte'],
-  elementPaper:['Element background','Fond de l’élément'],
-  hidden:['Hidden','Masqué'],zoom:['Zoom','Zoom'],cropX:['Horizontal','Horizontal'],cropY:['Vertical','Vertical'],
-  photoFit:['Fit image','Ajuster'],mask:['Mask','Masque'],feather:['Feather','Fondu'],flipX:['Flip horizontally','Miroir horizontal'],
-  flipY:['Flip vertically','Miroir vertical'],trim:['Trim','Recadrage'],window:['Visibility window','Durée de visibilité'],
-}
-const categories:Record<string,Tab> = {Content:'Content',Contenu:'Content',Position:'Layout','Stack order':'Layout',
-  Typography:'Appearance',Fill:'Appearance',Crop:'Appearance',Animation:'Motion'}
-const settings=createContext<{tab:Tab|null; query:string; changed:boolean}>({tab:null,query:'',changed:false})
+const settings=createContext<{kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
 export function useSection(title:string) {
-  const {tab,query,changed}=useContext(settings)
-  const names=fields[title as keyof typeof fields]??[]
-  const terms=plain([title,...names.flatMap(key=>labels[key]),title==='Animation'?'duration durée timing':'',
-    title==='Typography'?'font letter highlight script couleur surlignage':title==='Content'||title==='Contenu'?'text texte':''].join(' '))
-  const matches=query?plain(query).split(/\s+/).every(s=>terms.includes(s)):tab===null||tab===categories[title]
-  return {visible:!changed && matches, expand:!!query}
+  const {kind,fr,tab,query,changed,different,restore,jump}=useContext(settings)
+  const base=fields[title as keyof typeof fields]??[]
+  const isLine=kind==='line'&&title==='Shape'
+  const names:readonly Key[]=isLine?[...base,'strokeStyle','h']:base
+  const terms=normalise(sectionTerms(title,kind))
+  const matches=query?normalise(query).split(/\s+/).every(s=>terms.includes(s)):tab===null||tab===categories[title]||
+    (title==='Shape'&&tab==='Appearance')
+  const keys=names.filter(key=>different.includes(key))
+  // Thickness and markers resize the line about its axis. Restore the two
+  // frame values together without treating a move alone as a style change.
+  const resetKeys:Key[]=isLine&&keys.includes('h')?[...keys,'y']:keys
+  return {fr,visible:!changed&&matches,expand:!!query,count:keys.length,restore:()=>restore?.(resetKeys),jump}
 }
 
-export function InspectorTools({layer,fr,reset,children}:{
+export function InspectorTools({layer,fr,reset,jump,heading,group,actions,colours,children}:{
+  jump?:PropertyJump; heading:ReactNode; group:ReactNode; actions:ReactNode; colours:ReactNode
   layer:Layer; fr:boolean; reset:(value:Partial<Layer>)=>void; children:ReactNode
 }) {
   const video = usePolicy().enabled('video')
-  const initialTab:Tab=layer.kind==='text'?'Content':(layer.kind==='image'||layer.kind==='element')?'Appearance':'Layout'
+  const initialTab:Tab=layer.kind==='text'?'Content':layer.kind==='image'?'Appearance':'Layout'
   const [tab,choose]=useState<Tab>(initialTab)
   const [query,find]=useState('')
+  const [searching,setSearching]=useState(false)
+  const searchButton=useRef<HTMLButtonElement>(null)
+  const hints=useHints()
+  function endSearch(restore=false) {
+    find('')
+    setSearching(false)
+    if(restore)requestAnimationFrame(()=>searchButton.current?.focus({preventScroll:true}))
+  }
   const [changed,only]=useState(false)
   const initial=useRef(layer).current
-  const choices=(Object.keys(tabs) as Tab[]).filter(t=>(t!=='Content'||layer.kind==='text')&&
-    (t!=='Motion'||video)&&(t!=='Appearance'||layer.kind!=='brand'))
-  const different=Object.values(fields).flat().filter(key=>JSON.stringify(initial[key])!==JSON.stringify(layer[key]))
+  const choices=(Object.keys(tabs) as Tab[]).filter(t=>t!=='Motion'||video)
+  const jumpTo=jump?.layer===layer.id?jump:undefined
+  const [focus,focusSection]=useState<PropertyJump>()
+  useLayoutEffect(()=>{
+    if(!jumpTo)return
+    choose(jumpTo.tab)
+    endSearch()
+    only(false)
+    focusSection(jumpTo)
+  },[jumpTo])
+  function restore(keys:Key[]) {
+    if(layer.locked)return
+    // Palette overrides target the source illustration. Reset them with
+    // that source, and never apply its paints to a different replacement.
+    const next:Partial<Layer>=Object.fromEntries(keys.map(key=>[key,initial[key]]))
+    if(keys.includes('elementId'))next.elementPalette=initial.elementPalette
+    else if(keys.includes('elementPalette')&&initial.elementId!==layer.elementId)next.elementPalette=undefined
+    reset(next)
+  }
+  const different=Object.values(fields).flat().filter(key=>initial[key]!==layer[key] && (typeof layer[key]!=='object'||JSON.stringify(initial[key])!==JSON.stringify(layer[key])))
   const search=fr?'Chercher un réglage':'Find a setting'
   const clear=()=>{choose(initialTab);find('');only(false)}
+  const dismiss=fr?'Fermer la recherche':'Close search'
   const changedLabel=fr?'Modifications depuis la sélection':'Changes since selection'
-  return <settings.Provider value={{tab,query:query.trim(),changed}}>
+  return <settings.Provider value={{kind:layer.kind,fr,tab,query:query.trim(),changed,different,restore,jump:focus}}>
+    <div className="pe-heading sv-layer-heading" {...hints.events}>
+      {hints.tooltip}
+      {searching?<div className="ss-search">
+        <Search aria-hidden/>
+        <input autoFocus aria-label={search} placeholder={search} type="search" value={query}
+          onChange={e=>find(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endSearch(true)}}}/>
+        <button type="button" title={dismiss} aria-label={dismiss} onClick={()=>endSearch(true)}><X/></button>
+      </div>:<>
+        <div className="sv-layer-meta">{heading}</div>
+        {group}
+        <button ref={searchButton} type="button" className="pe-btn" title={search} aria-label={search}
+          onClick={()=>{only(false);setSearching(true)}}><Search/></button>
+      </>}
+      <button type="button" className="pe-btn sv-layer-history" title={changedLabel} aria-label={changedLabel}
+        aria-pressed={changed} onClick={()=>{only(!changed);endSearch()}}>
+        <History aria-hidden/>{different.length>0&&<small>{different.length}</small>}
+      </button>
+      {actions}
+    </div>
+    {colours}
     <div className="ss-settings">
       <div role="group" aria-label={fr?'Réglages du calque':'Layer settings'} className="ss-tabs"
         onKeyDown={e=>{
@@ -64,12 +98,7 @@ export function InspectorTools({layer,fr,reset,children}:{
           target.focus();target.click()
         }}>
         {choices.map(t=><button type="button" key={t} aria-pressed={!query&&!changed&&tab===t}
-          onClick={()=>{choose(t);find('');only(false)}}>{fr?tabs[t]:t}</button>)}
-      </div>
-      <div className="ss-search"><Search/>
-        <input aria-label={search} placeholder={search} type="search" value={query} onChange={e=>{find(e.target.value);only(false)}}/>
-        <button type="button" title={changedLabel} aria-label={changedLabel} aria-pressed={changed}
-          onClick={()=>{only(!changed);find('')}}><History aria-hidden="true"/>{different.length}</button>
+          onClick={()=>{focusSection(undefined);choose(t);endSearch();only(false)}}>{fr?tabs[t]:t}</button>)}
       </div>
       {changed && <div className="ss-overrides">
         <small>{changedLabel}</small>
@@ -77,9 +106,9 @@ export function InspectorTools({layer,fr,reset,children}:{
           const label=labels[key][fr?1:0]
           const value=layer[key]
           return <div key={key}>{label}
-            <output>{typeof value==='number'?+value.toFixed(4):typeof value==='object'?JSON.stringify(value):String(value??'—')}</output>
+            <output>{typeof value==='number'?+value.toFixed(4):typeof value==='object'||key==='photo'?(fr?'Modifié':'Changed'):String(value??'—')}</output>
             <button type="button" aria-label={(fr?'Réinitialiser ':'Reset ')+label} disabled={layer.locked}
-              onClick={()=>reset({[key]:initial[key]})}><RotateCcw/></button>
+              onClick={()=>restore([key])}><RotateCcw/></button>
           </div>
         })}
         {!different.length&&<p role="status">{fr?'Aucun réglage de calque modifié.':'No layer settings changed.'}</p>}

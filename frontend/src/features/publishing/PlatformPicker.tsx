@@ -45,6 +45,7 @@ export function FormatPicker({ p, choose }: { p: Project; choose: () => void }) 
         type="button"
         onClick={choose}
         title="Change platform and size"
+        data-hint={[name,platform!=='Other'&&kind,w+' × '+h+' px'].filter(Boolean).join(' · ')}
         aria-haspopup="dialog"
         aria-label={'Change platform and size · ' + name + ' · ' + w + ' × ' + h}
       >

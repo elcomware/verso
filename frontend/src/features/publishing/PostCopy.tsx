@@ -18,6 +18,7 @@ import { CopyScope } from './CopyScope'
 import './postCopy.css'
 
 type Props = {
+  slide?: { page: Page; number: number; change: (patch: Partial<Page>) => void }
   styles?: Piece[]
   onStyles?: (value?:Piece[]) => void
   version?: string
@@ -40,7 +41,7 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   )
 }
 
-export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles }: Props) {
+export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles, slide }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
   const [local, setLocal] = useState('')
@@ -50,6 +51,9 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
   const input = useRef<HTMLTextAreaElement>(null)
   const channel = channelFor(selected)
   const copy = copyForSize(page, format, lang)
+  const altPage = slide?.page ?? page
+  const altCopy = copyForSize(altPage, format, lang)
+  const changeAlt = slide?.change ?? change
   const variants = page.channelCaptions?.[lang]
   const custom = channel && variants?.[channel.id]
   const text = custom ?? copy.caption
@@ -61,7 +65,8 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
     else setLocalStyles(last=>({...last,[scope]:next}))
   }
   function write(field: 'caption' | 'alt', value: string) {
-    if (field === 'caption' && channel) change(writeChannel(page, lang, channel.id, value))
+    if (field === 'alt') changeAlt(sharedPatch(altPage, format, { [lang]: { ...altCopy, alt: value } }))
+    else if (channel) change(writeChannel(page, lang, channel.id, value))
     else change(sharedPatch(page, format, { [lang]: { ...copy, [field]: value } }))
   }
   function insert(value: string) {
@@ -128,16 +133,16 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
         save={(items) => edit({ approvedCopy: items.length ? items : undefined })}
       />
       <label className="field">
-        {fr ? 'Texte alternatif de la page' : 'Alternative text'}
+        {fr ? 'Texte alternatif' : 'Alternative text'}{slide && (fr ? ' · Diapositive ' : ' · Slide ') + slide.number}
         <textarea
           aria-label="Alternative text"
           rows={3}
-          value={copy.alt}
+          value={altCopy.alt}
           maxLength={600}
           onChange={(e) => write('alt', e.target.value)}
         />
       </label>
-      <CopyScope page={page} format={format} lang={lang} field="alt" change={change} />
+      <CopyScope page={altPage} format={format} lang={lang} field="alt" change={changeAlt} />
       <button
         type="button"
         className="lineBtn"

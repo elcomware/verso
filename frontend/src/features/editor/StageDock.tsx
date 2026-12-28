@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type PointerEvent } from 'react'
-import { GripHorizontal, ChevronsRight, ChevronsLeft, MoveHorizontal, MoveVertical } from 'lucide-react'
+import { GripHorizontal, GripVertical, ChevronsRight, ChevronsLeft, MoveHorizontal, MoveVertical } from 'lucide-react'
+import { useHints } from './OutlineBar'
 
 type Point = {x:number; y:number}
 type Drag = {id:number; start:Point; origin:Point; target?:Point}
@@ -17,7 +18,15 @@ function restore():Point|null {
 // Only the handle moves the palette. Authoring gestures, the document and its
 // undo history never receive move events or contain the workspace preference.
 export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
+  const {events,tooltip}=useHints()
   const [position,setPosition]=useState(restore)
+  const [icons,setIcons]=useState(()=>{
+    try {return localStorage.getItem(preference+'-labels')==='hidden'} catch {return false}
+  })
+  function toggleLabels(){
+    setIcons(!icons)
+    try {localStorage.setItem(preference+'-labels',icons?'visible':'hidden')} catch { /* in-memory preference */ }
+  }
   const [horizontal,setHorizontal]=useState(()=>{
     try {return localStorage.getItem(preference+'-axis')==='row'} catch {return false}
   })
@@ -111,8 +120,9 @@ export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
   const tip=fr?'Glisser ou déplacer avec les flèches. Origine pour ancrer.':
     'Drag or use arrow keys to move. Press Home to dock on the left.'
   const axis=horizontal?(fr?'Passer à la verticale':'Arrange vertically'):(fr?'Passer à l’horizontale':'Arrange horizontally')
-  return <div data-axis={horizontal?'row':'column'} ref={palette} className="sv-stage" data-dock={position?'float':'left'}>
-    <button type="button" className="sv-grab" aria-label={action} aria-description={tip} title={action+' · '+tip}
+  const labels=icons?(fr?'Afficher les libellés':'Show tool labels'):(fr?'Masquer les libellés':'Hide tool labels')
+  return <div {...events} data-icons={icons} data-axis={horizontal?'row':'column'} ref={palette} className="sv-stage" data-dock={position?'float':'left'}>
+    <button type="button" className="sv-grab" aria-label={action} aria-description={tip} title={action}
       onKeyDown={keys}
       onPointerDown={e=>{
         if(e.button!==0||!e.isPrimary||drag.current)return
@@ -129,12 +139,15 @@ export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
         if(e.detail&&suppress.current)return
         save(position?null:{x:28,y:bounds.current.top+84})
       }}>
-      <GripHorizontal aria-hidden/>
-      {position?<ChevronsLeft aria-hidden/>:<ChevronsRight aria-hidden/>}
+      {position&&horizontal?<GripVertical aria-hidden/>:<GripHorizontal aria-hidden/>}
     </button>
     {children}
     {position&&<button className="sv-turn" type="button" title={axis} aria-label={axis} onClick={turn}>
       {horizontal?<MoveVertical size={16} aria-hidden/>:<MoveHorizontal size={16} aria-hidden/>}
     </button>}
+    <button type="button" className="sv-labels" aria-label={labels} title={labels} onClick={toggleLabels}>
+      {icons?<ChevronsRight size={16} aria-hidden/>:<ChevronsLeft size={16} aria-hidden/>}
+    </button>
+    {tooltip}
   </div>
 }

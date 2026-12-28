@@ -97,6 +97,7 @@ function MarkDialog({ project, page, current, close }: {
   }
   function save() {
     try {
+      if(current&&rules.optional&&hidden!==prefs.hidden)saveMark(markPreferences().own,hidden)
       saveMark(mark, hidden, id, inherit)
       close()
     } catch {
@@ -121,10 +122,10 @@ function MarkDialog({ project, page, current, close }: {
         </figure>
         <div className="wm-fields">
           {!rules.off && <div className="wm-section">
-            <label className="wm-check"><input type="checkbox" checked={visible} disabled={current || !rules.optional}
+            <label className="wm-check"><input type="checkbox" checked={visible} disabled={!rules.optional}
               onChange={e => hide(!e.target.checked)}/>{t('Show Verso', 'Afficher Verso')}</label>
             <small>{!rules.optional ? t('Required on your plan.', 'Obligatoire avec votre offre.') :
-              current ? t('Change in Settings → Preferences.', 'Modifiez dans Paramètres → Préférences.') :
+              current ? t('Workspace preference · affects all projects on this device.', 'Préférence de l’espace · tous les projets sur cet appareil.') :
               t('Applies to every project here.', 'Pour tous les projets de cet espace.')}</small>
           </div>}
           {current && <label className="wm-check"><input type="checkbox" checked={inherit}

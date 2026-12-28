@@ -17,7 +17,7 @@ function bounds(it: Item): Frame {
   return { x: it.x + (it.w - w) / 2, y: it.y + (it.h - h) / 2, w, h }
 }
 
-function union(items: Item[]) {
+export function layerBounds(items: Item[]) {
   const frames = items.map(bounds)
   const x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y))
   const w = Math.max(...frames.map(f => f.x + f.w)) - x
@@ -30,7 +30,7 @@ export function layerGroup(scene: Scene, layer?: Layer, key?: string): LayerGrou
   const selected = folderAt(layer, key)
   const items = scene.items.filter(i => inFolder(i.l, selected.folderId!))
   if (!items.length) return
-  return { ...union(items), items, layer: selected, locked: items.some(i => i.l.locked) }
+  return { ...layerBounds(items), items, layer: selected, locked: items.some(i => i.l.locked) }
 }
 
 function minimum(it: Item, scene: Scene) {
@@ -82,6 +82,11 @@ export function scaleGroup(scene: Scene, group: LayerGroup, grip: Grip, dx: numb
   for (const it of group.items) {
     constrain(it)
     lo = Math.max(lo, minimum(it, scene))
+    const r=it.l.limits
+    if(r?.minW)lo=Math.max(lo,r.minW*scene.w/it.w)
+    if(r?.minH)lo=Math.max(lo,r.minH*scene.h/it.h)
+    if(r?.maxW)hi=Math.min(hi,r.maxW*scene.w/it.w)
+    if(r?.maxH)hi=Math.min(hi,r.maxH*scene.h/it.h)
     if (it.l.kind === 'text') hi = Math.min(hi, 400 / it.nominal)
   }
   const k = clamp(factor, Math.min(1, lo), Math.max(1, hi))
@@ -102,20 +107,24 @@ export function groupContents(group: LayerGroup) {
   return backdrop ? group.items.slice(1) : group.items
 }
 
-export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout, gap: number, padding: number, columns = 2, align = 0.5) {
-  if (!Number.isInteger(columns) || columns < 2 || columns > 6 || ![0,0.5,1].includes(align)) return
-  if (group.locked || ![gap, padding].every(v => Number.isFinite(v) && v >= 0)) return
+function groupBlocks(group: LayerGroup, contents: Item[]) {
   // A nested group occupies a single cell. Lay out its contents in the same
   // relative positions, without breaking up an illustration or column.
   const blocks = new Map<string, Item[]>()
   const depth = pathOf(group.layer).length
-  for (const it of groupContents(group)) {
+  for (const it of contents) {
     const child = pathOf(it.l)[depth]
     const key = child ? 'group:' + child.id : 'layer:' + it.l.id
     if (!blocks.has(key)) blocks.set(key, [])
     blocks.get(key)!.push(it)
   }
-  const items = [...blocks.values()]
+  return [...blocks.values()]
+}
+
+export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout, gap: number, padding: number, columns = 2, align = 0.5) {
+  if (!Number.isInteger(columns) || columns < 2 || columns > 6 || ![0,0.5,1].includes(align)) return
+  if (group.locked || ![gap, padding].every(v => Number.isFinite(v) && v >= 0)) return
+  const items = groupBlocks(group, groupContents(group))
   if (!items.length) return
   const cols = mode === 'row' ? items.length : mode === 'grid' ? Math.min(items.length, columns) : 1
   const rows = Math.ceil(items.length / cols)
@@ -124,7 +133,7 @@ export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout,
   if (cw < scene.w * 0.01 || ch < scene.h * 0.001) return
   const changes = new Map<string, Layer>()
   for (const [i, block] of items.entries()) {
-    const frame = union(block)
+    const frame = layerBounds(block)
     const k = Math.min(1, cw / frame.w, ch / frame.h)
     const left = group.x + padding + i % cols * (cw + gap) + (cw - frame.w * k) * align
     const top = group.y + padding + Math.floor(i / cols) * (ch + gap) + (ch - frame.h * k) * align
@@ -142,11 +151,79 @@ export function arrangeGroup(scene: Scene, group: LayerGroup, mode: GroupLayout,
 // Centre one new block in its selected parent without changing existing siblings.
 export function fitIntoGroup(scene: Scene, parent: LayerGroup): Layer[] | undefined {
   if (parent.locked || !scene.items.length) return
-  const frame = union(scene.items)
+  const frame = layerBounds(scene.items)
   const factor = Math.min(1, parent.w / frame.w, parent.h / frame.h)
   if (!Number.isFinite(factor) || scene.items.some(i => factor < minimum(i, scene) - 1e-9)) return
   const x = parent.x + (parent.w - frame.w * factor) / 2
   const y = parent.y + (parent.h - frame.h * factor) / 2
   return scene.items.map(it => transform(it, scene,
     x + (it.x - frame.x) * factor, y + (it.y - frame.y) * factor, factor, parent))
+}
+
+// Automatic rows and columns have no fixed background or frame. Start at
+// natural size and use the page as the limit, never the previous group size.
+export function flowGroup(scene: Scene, group: LayerGroup, mode: 'row' | 'column', previous?: Frame) {
+  if (group.locked) return
+  const row = mode === 'row'
+  const along = row ? scene.w : scene.h, across = row ? scene.h : scene.w
+  const blocks = groupBlocks(group, group.items).map(items => {
+    // Keep both the stored frames and visibly rotated artwork on the page.
+    const rotated = layerBounds(items)
+    const x = Math.min(rotated.x, ...items.map(i => i.x))
+    const y = Math.min(rotated.y, ...items.map(i => i.y))
+    const w = Math.max(rotated.x + rotated.w, ...items.map(i => i.x + i.w)) - x
+    const h = Math.max(rotated.y + rotated.h, ...items.map(i => i.y + i.h)) - y
+    const length = row ? w : h, cross = row ? h : w
+    const min = Math.max(...items.map(it => minimum(it, scene)))
+    const max = Math.min(1, across / cross)
+    return { items, x, y, length, cross, min, max }
+  })
+  if (blocks.some(b => b.min > b.max + 1e-9)) return
+  // Limit the largest blocks first. Appending equal items then produces
+  // equal widths, rather than shrinking the oldest item on every addition.
+  const occupied = (cap: number) => blocks.reduce((n, b) =>
+    n + clamp(cap, b.length * b.min, b.length * b.max), 0)
+  const minimumLength = occupied(0)
+  if (minimumLength > along + 1e-8) return
+  const spaces = blocks.length - 1
+  const gap = spaces ? Math.max(0, Math.min(16, along / (3 * spaces), (along - minimumLength) / spaces)) : 0
+  const available = along - gap * spaces
+  let cap = along
+  if (occupied(cap) > available + 1e-8) {
+    let lo = 0, hi = available
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2
+      if (occupied(mid) > available) hi = mid
+      else lo = mid
+    }
+    cap = lo
+  }
+  const anchor = previous ?? group
+  const centerX = anchor.x + anchor.w / 2, centerY = anchor.y + anchor.h / 2
+  const factor = (b: typeof blocks[number]) => clamp(cap / b.length, b.min, b.max)
+  const length = occupied(cap) + gap * spaces
+  const breadth = Math.max(...blocks.map(b => b.cross * factor(b)))
+  let cursor = clamp((row ? centerX : centerY) - length / 2, 0, along - length)
+  const center = clamp(row ? centerY : centerX, breadth / 2, across - breadth / 2)
+  const changes = new Map<string, Layer>()
+  for (const b of blocks) {
+    const k = factor(b)
+    const side = center - b.cross * k / 2
+    for (const it of b.items) {
+      const x = (row ? cursor : side) + (it.x - b.x) * k
+      const y = (row ? side : cursor) + (it.y - b.y) * k
+      if (Math.abs(k - 1) < 1e-9) {
+        if (Math.abs(x - it.x) < 1e-8 && Math.abs(y - it.y) < 1e-8) continue
+        // Unconstrained text stores an alignment anchor rather than its left edge.
+        const hug = it.l.kind === 'text' && it.l.x !== undefined && it.l.w === undefined
+        const offset = hug ? it.w * (it.align === 'center' ? .5 : it.align === 'right' ? 1 : 0) : 0
+        changes.set(it.l.id, { ...it.l, x: clamp((x + offset) / scene.w), y: clamp(y / scene.h),
+          ...(it.l.w === undefined && !hug ? { w: clamp(it.w / scene.w, .01) } : {}) })
+      } else {
+        changes.set(it.l.id, transform(it, scene, x, y, k, { x: 0, y: 0, w: scene.w, h: scene.h }))
+      }
+    }
+    cursor += b.length * k + gap
+  }
+  if (changes.size) return scene.items.map(it => changes.get(it.l.id) ?? it.l)
 }

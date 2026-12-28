@@ -1,4 +1,5 @@
 import type { Asset } from './mediaStore'
+import { rasterFormat } from './raster.ts'
 
 export function sameImage(a: Asset, b: Asset) {
   // Distinct credit obligations must never collapse into a single record.
@@ -31,8 +32,9 @@ export function matchesSearch(a: Asset, query: string) {
     .every((term) => text.includes(term))
 }
 
-// The asset library keeps a private original. Only the bounded JPEG working
-// copy can be embedded into a project. Both are scoped to the same profile.
+// The private original stays in this profile. Keep a bounded JPEG preview
+// for background and document tools. Design layers can recover alpha from
+// the original PNG/WebP without embedding its private metadata.
 const ns = 'http://www.w3.org/2000/svg'
 const shapes = new Set(['g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon'])
 const attributes = new Set([
@@ -192,12 +194,8 @@ export async function prepareImage(file: File) {
   const bytes = await file.arrayBuffer()
   const prefix = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength)))
   let original: Blob
-  let format: string
-  if (prefix.startsWith('\xff\xd8\xff')) format = 'JPEG'
-  else if (prefix.startsWith('\x89PNG\r\n\x1a\n')) format = 'PNG'
-  else if (prefix.startsWith('RIFF') && prefix.slice(8) === 'WEBP') format = 'WebP'
-  else if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) format = 'SVG'
-  else throw new ImageProblem('format')
+  const format = rasterFormat(prefix) ?? (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name) ? 'SVG' : undefined)
+  if (!format) throw new ImageProblem('format')
   if (format === 'SVG') {
     if (file.size > 1024 * 1024) throw new ImageProblem('vectorSize')
     original = staticSVG(new TextDecoder().decode(bytes))

@@ -129,10 +129,9 @@ try {
   await page.goto('https://wails.localhost/?host=desktop#motion')
   const button=name=>page.getByRole('button',{name,exact:true}).first()
   const field=name=>page.getByLabel(name,{exact:true})
-  const save=async()=>{
+  const openVideo=async()=>{
     await page.getByTitle('Export',{exact:true}).first().click()
-    await dialog.getByRole('button',{name:/^MP4/}).click()
-    await click('Save MP4')
+    assert.equal(await dialog.getByRole('button',{name:/^MP4/}).getAttribute('aria-pressed'),'true')
   }
   await button('Audio settings').click()
   for (const [i,title] of ['Soundtrack','Voice'].entries()) {
@@ -143,8 +142,9 @@ try {
     await field('Import audio file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer})
     const rights=page.getByRole('checkbox',{name:/I own this recording/})
     await rights.waitFor()
-    await save()
+    await openVideo()
     await alert.filter({hasText:'Confirm permission in Audio → '+title}).waitFor()
+    assert.ok(await dialog.getByRole('button',{name:'Save MP4'}).isDisabled())
     await page.getByTitle('Close export').click()
     assert.equal(pcm.length,0)
     await rights.check()
@@ -156,7 +156,8 @@ try {
     if (i) await field('Start at').fill('0.2')
   }
   mode='mix'
-  await save()
+  await openVideo()
+  await click('Save MP4')
   await dialog.waitFor({state:'hidden'})
   assert.equal(finishes,2)
   // Identical seeded recordings, panned apart and separated by 200 ms.

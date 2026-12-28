@@ -254,8 +254,7 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
 }
 .studio-articles.ss #wr-tree .wr-page-list [aria-pressed=true],
 .studio-articles.ss #wr-tree .wr-node-row:has([aria-pressed=true]) {
-  background:var(--sv-soft);color:var(--sv-accent);font-weight:600;
-  box-shadow:inset 2px 0 var(--sv-accent)
+  background:var(--sv-soft);color:var(--sv-accent);font-weight:600
 }
 .studio-articles.ss #wr-tree .wr-index>.wr-layout-head {
   padding:0 7px 0 var(--wr-gutter);margin:0;flex:none

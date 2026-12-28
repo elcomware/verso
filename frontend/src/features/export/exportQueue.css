@@ -39,6 +39,28 @@ dialog.export-design .types button {
   overflow-wrap: anywhere;
   padding: 10px;
 }
+/* Inherit the workspace palette for the selected format and its details. */
+dialog.export-design > small,
+dialog.export-design > .types button small {
+  color: var(--sv-muted);
+}
+dialog.export-design > .types button:not(.eq-trigger) {
+  color: var(--sv-ink);
+  border-color: var(--sv-line);
+}
+dialog.export-design > .types .eq-trigger,
+dialog.export-design > .types button:not(:disabled):hover {
+  color: var(--sv-ink);
+  border-color: var(--sv-line);
+  background: var(--sv-hover);
+}
+dialog.export-design > .types button.chosen,
+dialog.export-design > .types button.chosen:not(:disabled):hover {
+  color: var(--sv-accent);
+  background: var(--sv-soft);
+  border-color: var(--sv-accent);
+  box-shadow: inset 0 0 0 0.5px var(--sv-accent);
+}
 dialog.export-design > .lineBtn {
   white-space: normal;
   min-height: 44px;
@@ -230,3 +252,35 @@ dialog.export-design button:focus-visible {
     overflow: visible;
   }
 }
+
+.eq-options {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  font: 500 13px/1.3 Inter, sans-serif;
+}
+.eq-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 36px;
+}
+.eq-options label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #176248;
+}
+.ss .eq .eq-options :is(select,button) {
+  padding: 5px 10px;
+  border: 1px solid #d9dfdc;
+  background: #fff;
+  color: #254438;
+  min-height: 36px;
+  width: auto;
+  border-radius: 6px;
+  font: inherit;
+}
+.ss .eq .eq-options button { margin-inline-start: auto; }
+.ss .eq .eq-options button:hover { background: #edf4f0; }

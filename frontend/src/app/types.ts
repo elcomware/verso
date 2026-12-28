@@ -37,8 +37,8 @@ export type EditorProps = {
   scheduleFor?: (network:string, styles?:import('../features/planner/socialSchedule').Piece[], previewProfile?:string) => void
   windows: React.ReactNode
   notify: (msg: string) => void
-  onlineImage: (fn: (url: string) => void) => void
-  media: (fn: (url: string) => void, tab?: 'Saved') => void
+  onlineImage: (fn: (url: string) => void, target?: 'Layer') => void
+  media: (fn: (url: string) => void, target?: 'Saved' | 'Layer') => void
   currentPlan: import('../features/plans/plans').Plan
 }
 export type View =

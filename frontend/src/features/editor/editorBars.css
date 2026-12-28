@@ -1,0 +1,76 @@
+/* A single project line above a single command line. Leave a continuous
+   draggable region for the desktop window between editing and output. */
+.pe-root.sv-workspace .pe-head .sv-breadcrumb-arrow {
+  flex:none;width:13px;height:13px;color:var(--em)
+}
+.pe-root.sv-workspace .pe-head button.pe-btn.pe-projects {color:var(--em)}
+.pe-root.sv-workspace .pe-head .pe-projects b {font-weight:550}
+.pe-root.sv-workspace .pe-head button.pe-btn:hover:enabled:not(.black) {background:var(--sv-hover);color:var(--ei)}
+.pe-root.sv-workspace .pe-head .pe-options {color:var(--em)}
+.pe-root.sv-workspace .pe-head .pe-title b {letter-spacing:-.02em}
+@media(min-width:811px) {
+  .pe-root.sv-workspace .pe-head button.pe-product {margin:0 7px 0 0}
+  :root .pe-root.sv-workspace .pe-head button.pe-product img {width:28px;height:28px}
+  .pe-root.sv-workspace .pe-head button.pe-btn:not(.black,.outline) {min-width:30px;padding-inline:6px}
+  .pe-root.sv-workspace .pe-head button.pe-btn:is(.black,.outline) {padding-inline:13px;gap:7px}
+  .pe-root.sv-workspace .pe-head .pe-sep {margin-inline:5px}
+  .pe-root.sv-workspace .pe-head .pe-notes-launch {margin-right:6px}
+  .pe-root.sv-workspace .pe-head .pe-title {padding-left:4px;gap:1px}
+  .pe-root.sv-workspace .pe-head .pe-options {width:24px}
+  .pe-root.sv-workspace>.pe-head {gap:5px}
+}
+@media(max-width:940px) {
+  .pe-root.sv-workspace .pe-head .sv-breadcrumb-arrow {display:none}
+  .pe-root.sv-workspace .pe-head button.pe-btn:is(.black,.outline) {padding:0;width:34px}
+  .pe-root.sv-workspace .pe-head button.pe-btn b {display:none}
+  .pe-root.sv-workspace .pe-head button.pe-notes-launch {display:none}
+}
+@media(max-width:400px) {
+  .pe-root.sv-workspace .pe-head button.pe-btn,.pe-root.sv-workspace .pe-head button.pe-btn:is(.outline,.black) {
+    width:32px;min-width:32px
+  }
+  .pe-root.sv-workspace .pe-head {padding-inline:4px;gap:0}
+}
+
+/* Keep the groups and their accessible names. Horizontal captions replace
+   the old stacked icon, caption and group label on roomy screens. */
+@media(min-width:811px) and (min-height:531px), (min-width:1101px) {
+  .sv-workspace .sv-ribbon.sv-ribbon:not([data-folded=true]) {height:44px;gap:3px;padding-inline:6px}
+  .sv-workspace .sv-ribbon .sv-group,.sv-workspace .sv-ribbon .sv-shortcuts .sv-group {
+    padding:0 clamp(6px,.6vw,10px);justify-content:center
+  }
+  .sv-workspace .sv-ribbon .sv-group:first-child {padding-left:3px}
+  .sv-workspace .sv-ribbon .sv-shortcuts .sv-group:first-child {padding-left:10px}
+  .sv-workspace .sv-ribbon .sv-group:not(:last-child):after {inset-block:10px}
+  .sv-workspace .sv-ribbon .sv-group>span,.pe-root.sv-workspace.sv-visual>.sv-tools .sv-group>span {display:none}
+  .sv-workspace .sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn[title]) {
+    height:32px;min-width:32px;flex-direction:row;gap:7px;
+    padding:0 clamp(6px,.56vw,10px);font:500 12px/1.25 Inter,sans-serif;letter-spacing:-.012em;
+  }
+  .sv-workspace .sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn[title]) svg {
+    flex:none;width:17px;height:17px;stroke-width:1.8
+  }
+  .sv-workspace .sv-ribbon.sv-ribbon .sv-band .sv-group-actions button[aria-pressed=true] {
+    background:var(--sv-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sv-accent) 18%,transparent)
+  }
+  .pe-root.sv-workspace.sv-visual>.sv-tools .sv-end .ss-command-find {padding-inline:9px;gap:8px}
+  .sv-workspace .sv-ribbon .sv-end {gap:5px}
+  .sv-workspace .sv-ribbon.sv-ribbon button.sv-step {width:28px}
+}
+@media(min-width:811px) and (max-width:1435px) and (min-height:531px) {
+  .sv-workspace .sv-ribbon.sv-ribbon .sv-band .sv-group-actions :is(button.sv-command,button.pe-btn[title]) {
+    font-size:11.5px;gap:5px;padding-inline:6px
+  }
+  .sv-workspace .sv-ribbon.sv-ribbon .sv-group {padding-inline:5px}
+  .pe-root.sv-workspace.sv-visual>.sv-tools .sv-end :is(.ss-command-find kbd,.ss-command-find span) {display:none}
+}
+@media(min-width:811px) and (max-width:1000px) and (min-height:531px) {
+  .pe-root.sv-workspace.sv-visual>.sv-tools .sv-group-actions .pe-btn .sv-long-name {display:none}
+  .pe-root.sv-workspace.sv-visual>.sv-tools .sv-group-actions .pe-btn .sv-mini-name {display:block}
+}
+
+@media(min-width:811px) and (max-width:870px) and (min-height:531px) {
+  .pe-root.sv-workspace.sv-visual .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {
+    padding-inline:4px;gap:4px;font-size:11px
+  }
+}

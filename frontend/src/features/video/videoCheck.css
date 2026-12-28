@@ -1,0 +1,85 @@
+/* The timing review can grow to include several scenes or a mobile handoff.
+   Keep all actions reachable with one scroll, even on short displays. */
+dialog.export-design.export-video[open] {
+  overflow-y: auto;
+  gap: 8px;
+}
+dialog.export-design.export-video > .types {
+  flex: none;
+  overflow: visible;
+}
+dialog.export-design.export-video .types button {
+  padding: 7px 10px;
+}
+.video-check {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  color: var(--sv-ink);
+  background: var(--sv-bg);
+  border: 1px solid var(--sv-line);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.video-check > strong {
+  color: var(--sv-accent);
+}
+.video-review {
+  padding-top: 6px;
+  border-top: 1px solid var(--sv-line);
+}
+.video-review summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+.video-track, .video-decision {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.video-track span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.video-track span:last-child {
+  flex: none;
+}
+.video-decision {
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.video-check button, .video-decision label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  cursor: pointer;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+.video-check button {
+  justify-self: start;
+  border-radius: 7px;
+  padding: 4px 10px;
+  background: var(--sv-field);
+  border: 1px solid var(--sv-line);
+}
+.video-check button:hover {
+  background: var(--sv-hover);
+}
+.video-decision label input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--sv-accent);
+}
+@media (max-width: 480px) {
+  .video-track { display: grid; gap: 0; }
+  .video-track span:first-child { white-space: normal; }
+}

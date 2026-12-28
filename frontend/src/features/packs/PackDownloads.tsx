@@ -26,7 +26,7 @@ export function PackNavigation({ mode, chooseMode, disabled }: Nav) {
   const { fr } = usePolicy()
   if (browserDrafts) return null
   const tabs = [
-    ['bundled', LayoutGrid, 'Built-in styles', 'Styles intégrés'],
+    ['bundled', LayoutGrid, 'Built-in packs', 'Packs intégrés'],
     ['media', Images, 'Media packs', 'Packs multimédias'],
     ['purchases', ShoppingBag, features.plans ? 'My purchases' : 'Installations', features.plans ? 'Mes achats' : 'Installations'],
     ['storage', HardDrive, 'Storage', 'Stockage'],

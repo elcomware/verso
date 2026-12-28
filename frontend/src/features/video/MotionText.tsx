@@ -2,7 +2,7 @@ import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { GlyphHelp } from '../typography/TypeWarning'
 import { initials, rangeKey } from '../canvas/rangeKeys'
 import { CopyScope } from '../publishing/CopyScope'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type RefObject } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline } from 'lucide-react'
 import { content, inkAt, letterCase, mark, revise, stack, update, type Emphasis, type Layer } from '../layers/layers'
 import { id, type Locale, type Page, type Format } from '../projects/model'
@@ -31,7 +31,7 @@ export function sceneTitle(page: Page, locale: Locale) {
 // Edit the same text layers as Canvas so existing styles, translations and
 // undo history survive a round trip between the two views.
 export function MotionText({
-  selected, select, insert,
+  selected, select, insert, text,
   master,
   format,
   page,
@@ -39,6 +39,7 @@ export function MotionText({
   apply,
 }: {
   selected: string
+  text: RefObject<HTMLTextAreaElement | null>
   select: (id:string)=>void
   insert: (next:Layer)=>boolean
   master: Page
@@ -54,7 +55,6 @@ export function MotionText({
   const value = layer ? content(page, layer, locale) : ''
   const [range, remember] = useState<{ id: string; from: number; to: number }>()
   const [warning, warn] = useState('')
-  const text = useRef<HTMLTextAreaElement>(null)
   const faces = useLocalFaces()
   const item = useMemo(() => compose(page, format, locale).items.find(it => it.l.id === layer?.id),
     [page, format, locale, layer?.id, faces])
@@ -100,6 +100,7 @@ export function MotionText({
     remember(undefined)
     warn('')
     select(next.id)
+    requestAnimationFrame(() => text.current?.select())
   }
   return (
     <div className="pe-section pm-text">

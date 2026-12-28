@@ -22,19 +22,20 @@ const press=key=>page.keyboard.press(key)
 const labels={
   write:['Build from text','New page','Paragraph','Bold','Italic','Underline','Strike','Highlight',
     'Uppercase','Lowercase','Page','Continuous','Source','Duplicate','Delete'],
-  design:['Templates','Insert','Text','Find free images','Media library','Backgrounds','Brand','Layers',
+  design:['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
+    'Media','Backgrounds','Brand','Layers',
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
   video:['Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
-    'Import footage','Browse sample clips','Edit captions','Find a tool','Help & shortcuts'],
-  publish:['Image','Carousel','PDF','MP4','Backup','Caption','Schedule post'],
+    'Import footage','Browse sample clips','Animate layers','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
+  publish:['Image','Carousel','PDF','MP4','Backup','Platform & size','Caption','Schedule post'],
 }
 // Captions can be shorter than tooltips. Lock down both, including the
-// intentional icon-only Help control and the full keyboard hint.
+// icon-only Text styles and Help controls and the full keyboard hint.
 const captions={
-  'Find free images':'Free images','Media library':'Media','Copy this page':'Duplicate',
+  'Text styles':'','Creative library':'Library','Find free images':'Free images','Media library':'Media','Copy this page':'Duplicate',
   'See all pages':'Overview','Find a tool':'Find tool Ctrl /','Help & shortcuts':'',
   'Browse project media':'Clips','Import footage':'Import clip','Browse sample clips':'Samples',
-  'Edit captions':'Captions',
+  'Animate layers':'Animate','Edit captions':'Captions',
 }
 const report={}
 let mode
@@ -98,14 +99,28 @@ async function inventory(stage) {
   if(stage==='design'||stage==='video') {
     const menu=dialog(stage==='design'?'More tools':'Clip tools')
     const visible=await bar.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')))
+    if(stage==='design'){
+      assert.deepEqual(await strip.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),
+        ['Text','Shapes','Elements','Layouts','Media','Layers','Open inspector','More'])
+      await command('Shapes').click()
+      await gallery('shapes').waitFor()
+      await button('Rectangle',gallery('shapes')).waitFor()
+      await dismiss(gallery('shapes'))
+    }
     await command('More').click()
     await menu.waitFor()
     const actions=await menu.locator(':scope > div > button:visible').allInnerTexts()
-    assert.deepEqual(actions,stage==='design'?['Templates','Brand','Rulers','Grid','Help & shortcuts']:
-      ['Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
+    assert.deepEqual(actions,stage==='design'?
+      ['Text styles','Graphics','Reuse','Backgrounds','Templates','Creative library','Brand','Rulers','Grid','Help & shortcuts']:
+      ['New scene','Animate layers','Voiceover','Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
     assert.deepEqual(actions.filter(name=>visible.includes(name)),[],'No duplicated compact command')
     report[stage].overflow=actions
-    await dismiss(menu)
+    if(stage==='design'){
+      assert.ok(!await command('Creative library').isVisible())
+      await button('Creative library',menu).click()
+      await dialog('Creative library').waitFor()
+      await dismiss(dialog('Creative library'))
+    }else await dismiss(menu)
   }
   await page.setViewportSize(desktop)
   await settle()
@@ -135,9 +150,78 @@ async function find(name) {
   await finder.waitFor({state:'hidden'})
   report[mode].palette.push(name)
 }
+const gallery=kind=>loc('.sv-gallery[role=dialog][data-kind='+kind+']')
+async function galleries(){
+  const layers=loc('.pe-tree .pe-layer')
+  await layers.first().waitFor()
+  const initial=await layers.count()
+  assert.ok(await command('Text styles').evaluate(b=>b.matches('.sv-text-styles')))
+  for(const [name,kind,item] of [['Text styles','text','Headline'],['Shapes','shapes','Rectangle'],
+      ['Elements','elements'],['Layouts','layouts','Two columns'],['Graphics','graphics','Process steps'],['Reuse','reuse']]){
+    const trigger=command(name)
+    assert.equal(await trigger.getAttribute('aria-haspopup'),'dialog')
+    assert.equal(await trigger.getAttribute('aria-expanded'),'false')
+    await click(name)
+    const menu=gallery(kind)
+    await menu.waitFor()
+    assert.equal(await trigger.getAttribute('aria-expanded'),'true')
+    assert.equal(await menu.getAttribute('aria-label'),name)
+    assert.equal(await loc('.sv-gallery:visible').count(),1)
+    assert.notEqual(await menu.getAttribute('aria-modal'),'true')
+    assert.ok(await menu.evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1
+    }),name+' gallery fits the viewport')
+    if(kind==='elements'){
+      await menu.getByRole('searchbox',{name:'Search elements'}).waitFor()
+      assert.ok(await menu.locator('.ve-grid button').count()>0)
+    }else if(kind==='reuse'){
+      await menu.locator('.ve-used-card').first().waitFor()
+      const saved=button('My elements',menu)
+      const used=button('Used in this design',menu)
+      assert.equal(await used.getAttribute('aria-pressed'),'true')
+      await saved.click()
+      assert.equal(await saved.getAttribute('aria-pressed'),'true')
+      await menu.getByRole('status').filter({hasText:'bookmark'}).waitFor()
+      await used.click()
+      await menu.locator('.ve-used-card').first().waitFor()
+    }else await button(item,menu).waitFor()
+    if(kind==='shapes'){
+      await button(item,menu).click()
+      await menu.waitFor({state:'hidden'})
+      assert.equal(await layers.count(),initial+1)
+      await button('Undo').click()
+    }else {
+      await dismiss(menu)
+      assert.ok(await trigger.evaluate(b=>b===document.activeElement))
+    }
+    assert.equal(await trigger.getAttribute('aria-expanded'),'false')
+    assert.equal(await layers.count(),initial,name+' preview should not modify the design')
+  }
+  // Another ribbon command replaces the open gallery without a detour.
+  await command('Layouts').click()
+  await gallery('layouts').waitFor()
+  await command('Media').click()
+  await gallery('media').waitFor()
+  await gallery('layouts').waitFor({state:'hidden'})
+  await dismiss(gallery('media'))
+}
 async function tools() {
-  for(const [name,title] of [['Find free images','Find free images'],['Media library','Choose an image'],
-    ['Brand','Brand settings'],['Help & shortcuts','Help & shortcuts']])await opens(name,title)
+  for(const [name,title] of [['Find free images','Find free images'],['Media library','Choose an image']]){
+    if(mode==='video')await opens(name,title)
+    else {
+      await click('Media')
+      const media=gallery('media')
+      await media.waitFor()
+      await button('Upload image',media).waitFor()
+      await button(name,media).click()
+      await media.waitFor({state:'hidden'})
+      await dialog(title).waitFor()
+      await dismiss(dialog(title))
+    }
+  }
+  await opens('Brand','Brand settings')
+  await opens('Help & shortcuts','Help & shortcuts')
   await click('Find a tool')
   const finder=dialog('Find a tool')
   const search=finder.getByRole('searchbox')
@@ -145,17 +229,19 @@ async function tools() {
   const entries=await finder.locator('.ss-commands button').allInnerTexts()
   assert.equal(new Set(entries).size,entries.length,'Duplicate command in tool search')
   report[mode].finderInventory=entries
-  const paletteOnly=mode==='video'?['Import video','Safe area','Change platform and size']:
-    ['Change platform and size','Safe area','Fit canvas','Focus canvas','Inspector']
-  assert.deepEqual(entries,[...labels[mode].slice(0,8),...paletteOnly,'Help & shortcuts'])
+  const paletteOnly=mode==='video'?['New scene','Animate layers','Voiceover','Captions','Import video','Safe area','Change platform and size']:
+    ['New page','Copy this page','See all pages','Find free images','Media library','Used in this design','My elements',
+      'Change platform and size','Safe area','Rulers','Grid','Fit canvas','Focus canvas','Inspector']
+  const firstShortcut=labels[mode].indexOf(mode==='design'?'New page':'Import footage')
+  assert.deepEqual(entries,[...labels[mode].slice(0,firstShortcut),...paletteOnly,'Help & shortcuts'])
   await search.fill('unknown operation')
   assert.equal(await finder.getByRole('status').innerText(),'No matching tools')
   await search.fill('safe area')
-  const safe=button('Safe area',loc('.pe-tools'))
-  const before=await safe.getAttribute('aria-pressed')
+  const safe=loc(mode==='video'?'.pm-screen > div > canvas + div':'.pe-board .safe-guide')
+  const before=await safe.isVisible()
   await search.press('Enter')
   await finder.waitFor({state:'hidden'})
-  assert.notEqual(await safe.getAttribute('aria-pressed'),before)
+  await safe.waitFor({state:before?'hidden':'visible'})
   report[mode].palette.push('Safe area')
   await find('Change platform and size')
   await dialog('Platform and size').waitFor()
@@ -169,26 +255,55 @@ async function tools() {
     await picker.setFiles([])
     await settle()
     assert.equal(await loc('.pm-clip').count(),count)
+    await find('Captions')
+    await dialog('Timed captions').waitFor()
+    await dismiss(dialog('Timed captions'))
+    await find('New scene')
+    await loc('.pm-clip').nth(count).waitFor()
+    await button('Write a title').waitFor()
+    await press('Control+z')
+    await loc('.pm-clip').nth(count).waitFor({state:'detached'})
+    assert.equal(await loc('.pm-clip').count(),count)
     return
   }
-  const zoom=page.getByLabel('Canvas zoom',{exact:true})
-  await button('Zoom out').click()
+  for(const [name,title] of [['Find free images','Find free images'],['Media library','Choose an image']]){
+    await find(name)
+    await dialog(title).waitFor()
+    await dismiss(dialog(title))
+  }
+  for(const name of ['Used in this design','My elements']){
+    await find(name)
+    const menu=gallery('reuse')
+    await menu.waitFor()
+    assert.equal(await button(name,menu).getAttribute('aria-pressed'),'true')
+    await dismiss(menu)
+  }
+  const view=button('Canvas view')
+  const menu=loc('.ss-view-menu')
+  const zoom=loc('select[aria-label="Canvas zoom"]:visible')
+  await view.click()
+  await menu.getByTitle('Zoom out',{exact:true}).click()
+  await dismiss(menu)
   assert.equal(await zoom.inputValue(),'custom')
   await find('Fit canvas')
   assert.equal(await zoom.inputValue(),'fit')
   await find('Focus canvas')
   await loc('.pe-focus').waitFor()
-  await button('Focus canvas',loc('.pe-tools')).click()
+  await view.click()
+  await menu.getByTitle('Focus canvas',{exact:true}).click()
+  if (await menu.isVisible()) await dismiss(menu)
   await bar.waitFor()
   await button('Toggle inspector').click()
   await loc('.pe-inspect').waitFor({state:'hidden'})
   await find('Inspector')
   await loc('.pe-inspect').waitFor()
   for(const [name,target] of [['Rulers','.sv-rulers'],['Grid','.sv-grid']]){
-    await button(name).click()
+    await find(name)
     await loc(target).waitFor()
-    await button(name).click()
+    await view.click()
+    await menu.getByTitle(name,{exact:true}).click()
     await loc(target).waitFor({state:'hidden'})
+    await dismiss(menu)
   }
 }
 const edit=async stage=>{
@@ -251,14 +366,23 @@ try {
   // A fresh multi-page template exercises the layer clipboard and all four
   // workspace types without requiring network media or a publishing account.
   await page.goto(base+'/#create')
-  await button('Use template').first().click()
+  await loc('.cg-card').filter({hasText:'Violet Grid'}).click()
+  assert.equal(await loc('.cg-slides button').count(),5)
+  await button('Open a copy',loc('.cg-selected')).click()
   await inventory('design')
   await tools()
   await opens('Templates','Page templates')
+  await click('Creative library')
+  const library=dialog('Creative library')
+  await library.waitFor()
+  assert.deepEqual(await library.getByRole('group',{name:'Library sections'}).getByRole('button').allInnerTexts(),
+    ['Components','Elements','Patterns','Photos'])
+  await dismiss(library)
   await opens('Backgrounds','Backgrounds')
   assert.equal(await command('More').count(),0)
-  await click('Insert')
-  await loc('.pe-insert-scroll').waitFor()
+  await galleries()
+  await click('Layers')
+  await loc('.pe-tree').waitFor({state:'hidden'})
   await click('Layers')
   await loc('.pe-tree').waitFor()
   const layers=loc('.pe-tree .pe-layer')
@@ -291,6 +415,10 @@ try {
   await edit('video')
   await tools()
   assert.equal(await command('More').count(),0)
+  await click('Animate layers')
+  await button('Layer animation').waitFor()
+  await click('Voiceover')
+  await button('Import audio for voiceover').waitFor()
   await opens('Edit captions','Timed captions')
   await click('Browse project media')
   await loc('.pm-library-open').waitFor()
@@ -322,7 +450,13 @@ try {
   await click('Split')
   assert.equal(await clips.count(),n+2)
 
-  await edit('publish')
+  await loc('.sv-modes [data-stage="publish"]').click()
+  const format=page.getByLabel('Post format',{exact:true})
+  assert.equal(await format.inputValue(),'movie')
+  // Planner works with a still image. The video is a manual handoff.
+  await format.selectOption('page')
+  await inventory('publish')
+  await opens('Platform & size','Platform and size')
   for(const [name,expected] of [['Image','PNG'],['Carousel','PNG + JPEG carousel'],['PDF','PDF document'],
     ['MP4','MP4 motion'],['Backup','Portable backup']]) {
     await click(name)

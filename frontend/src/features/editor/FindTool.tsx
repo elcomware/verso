@@ -1,5 +1,4 @@
 import { workspaceLabel } from '../workspace/workspaceLabels'
-import { frenchKinds } from '../catalog/diagrams'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -37,7 +36,7 @@ import type { Summary } from '../projects/model'
 import type { LibraryItem } from '../workspace/projectLibrary'
 import { browserDrafts } from '../../adapters/platform'
 import type { View } from '../../app/types'
-import { gallery, cardPreview } from '../catalog/Art'
+import { componentPacks } from '../plans/buildAccess'
 import { Dialog } from '../../ui/UI'
 import './findTool.css'
 
@@ -50,7 +49,7 @@ type Props = {
   wizard: () => void
   build: () => void
   write?: () => void
-  diagram: (n: number) => void
+  diagram: () => void
   show: (id: string) => void
   projects: (Summary|LibraryItem)[]
   stars: string[]
@@ -64,22 +63,9 @@ type Item = {
   aliases: string
   run: () => void
   id?: string
-  thumb?: string
   detail?: string
 }
 
-const diagramNames = [
-  ['Blank diagram', 'start from scratch empty diagram landscape'],
-  ['Genogram', 'family clinical care'],
-  ['Flowchart', 'decisions paths workflow diagram'],
-  ['Org Chart', 'organization organisation people team hierarchy'],
-  ['Mind Map', 'ideas branches mindmap'],
-  ['Brainstorming', 'sticky notes ideas'],
-  ['Kanban', 'board swimlanes tasks'],
-  ['Gantt Chart', 'timeline dependencies tasks'],
-  ['Monthly Timeline', 'calendar month planning'],
-  ['SWOT Analysis', 'strategy quadrants strengths weaknesses opportunities threats'],
-]
 const sources = [
   ['Openverse', 'openverse', 'open source creative commons cc0'],
   ['Wikimedia Commons', 'wikimedia', 'wiki wikipedia commons'],
@@ -147,7 +133,7 @@ export default function FindTool({
     'On device',
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
-  tool('New content', Plus, 'create', 'create new design templates starters post graphic')
+  tool('New content', Plus, 'create', 'create new design templates starters post graphic ' + Object.keys(componentPacks).join(' '))
   if(enabled('agent')) tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
     'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')
   if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
@@ -155,7 +141,8 @@ export default function FindTool({
   if (enabled('tool.templates')) tool('Poster templates', FileImage, 'posters', 'poster posters prints flyers affiches gallery')
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
-  tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
+  tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning logigramme workflow organisation hierarchy')
+  tool(fr?'Diagramme vierge':'Blank diagram', Network, diagram, 'start from scratch empty diagram landscape')
   if (!browserDrafts && features.articles && can('projects.read')) {
     if(enabled('articles')) tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
     if(enabled('books')) tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
@@ -184,18 +171,6 @@ export default function FindTool({
       run: () => show(project.id),
     })
   }
-  for (const [id, title, topic, , key] of gallery.filter(([, , category]) => enabled('tool.templates') && (enabled('video') || category !== 'Video')))
-    entries.push({
-      group: 'Templates',
-      title,
-      icon: LayoutTemplate,
-      thumb: cardPreview(key),
-      aliases: topic + ' ' + (id === 'film' ? 'motion video editor' : ''),
-      run: () => show(id),
-    })
-  diagramNames.forEach(([title, aliases], n) =>
-    entries.push({ group: 'Diagrams', title:fr?frenchKinds[n]:title, icon: Network, aliases:fr?title+' '+aliases:aliases, run: () => diagram(n) }),
-  )
   for (const [title, source, synonyms] of sources) {
     const subject = query
       .trim()
@@ -322,7 +297,7 @@ export default function FindTool({
                   onFocus={() => move(i)}
                   onClick={() => run(entry)}
                 >
-                  {entry.thumb ? <img alt="" src={entry.thumb} /> : <Icon size={18} />}
+                  <Icon size={18} />
                   <span>
                     <b>{entry.title}</b>
                     <small>

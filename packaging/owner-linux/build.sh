@@ -14,6 +14,7 @@ case "$tree" in
   "$r4_tree") source_commit=9b6f4df8333f8e25733ea37e2d7d83376153ca63; revision="-R4" ;;
   bde909b73bc01e53ad8e1c22a6b9b27ce7f0958a) source_commit=2aed1c89faab28f58eb906c6918da24e2fdadaea; revision="-R5" ;;
   f5556ed742ef83547269a827cb7dee8a84214870) source_commit=3f4317b38ec732acbd97959e779dedd2afee45c5; revision="-R6" ;;
+  37906024440eb5adfcf63de6192955aefcfdb3d5) source_commit=95c4b5d3cf8a3e1baf2d820b61473e87746f0850; revision="-R7" ;;
   *) echo "Choose a verified alpha.12 source tree. Other trees need their own review." >&2; exit 1 ;;
 esac
 work=${2:?Supply a new, absolute output folder outside the repository}
@@ -23,13 +24,17 @@ printf '%s\n' "$tree" > "$work/tree.sha"
 # Use the verified remote revision even for a tree reconstructed from a local mirror.
 printf '%s\n' "$source_commit" > "$work/commit.sha"
 mkdir "$work/build"
-git archive "$rev" -- . ':!docs/elcomware_brand_assets.zip' | tar -xf - -C "$work/build"
-if [[ $revision != -R5 && $revision != -R6 ]]; then
+if [[ $revision == -R7 ]]; then
+  git archive "$rev" -- . ':!docs/elcomware_brand_assets.zip' ':!packaging/assets/mark.png' | tar -xf - -C "$work/build"
+else
+  git archive "$rev" -- . ':!docs/elcomware_brand_assets.zip' | tar -xf - -C "$work/build"
+fi
+if [[ $revision != -R5 && $revision != -R6 && $revision != -R7 ]]; then
   # The R4 tree contains the exact launcher and instructions used for R1–R4.
   # Extract just those files so every revision uses today's package checks.
   mkdir "$work/r4-tools"
   git archive "$r4_tree:packaging/owner-linux" start-test START-HERE.txt | tar -xf - -C "$work/r4-tools"
-else
+elif [[ $revision != -R7 ]]; then
   # Pin the approved guides too. Later edits and renames must not change R5/R6.
   guides_tree=a6bc9a14c6dac5bd6b0cb5a59a80ec5f126d4e73
   mkdir "$work/guides"
@@ -47,10 +52,17 @@ review=frontend/tooling/assetReview.mjs
 if [[ ! -f $review ]]; then review=frontend/assetReview.mjs; fi
 node "$review" --check
 # Run the original build tools from the pinned tree.
-legacy=packaging
-test -z "$(node "$legacy/release.mjs")"
 go mod verify
-bash "$legacy/native.sh" linux
-bash "$legacy/build-server.sh"
-bash "$legacy/acceptance.sh" legacy-marks
+if [[ $revision == -R7 ]]; then
+  test -z "$(node packaging/build/release.mjs)"
+  bash packaging/build/native.sh linux
+  bash packaging/build/server.sh
+  bash packaging/checks/acceptance.sh legacy-marks
+else
+  legacy=packaging
+  test -z "$(node "$legacy/release.mjs")"
+  bash "$legacy/native.sh" linux
+  bash "$legacy/build-server.sh"
+  bash "$legacy/acceptance.sh" legacy-marks
+fi
 python3 "$tools/pack.py" "$work" "$revision"

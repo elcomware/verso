@@ -11,6 +11,8 @@ const bundle = await build({
       "import { createRoot } from 'react-dom/client'",
       "import Elements from './src/features/layers/elements/ElementPicker'",
       "export * from './src/features/layers/elements/catalog'",
+      "export { portrait } from './src/features/composition/people'",
+      "export { drawElement } from './src/features/layers/elements/draw'",
       "export * from './src/features/rendering/scene'",
       "export * from './src/features/layers/layers'",
       "const root = createRoot(document.body)",
@@ -58,6 +60,34 @@ try {
   await person.click()
   const more=await page.evaluate(()=>window.added)
   assert.equal(new Set([...parts,...more].map(l=>l.id)).size,20)
+  // All 64 combinations must draw distinct portraits with identical
+  // geometry in both languages. Names can change, part IDs cannot.
+  const portraits = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 128
+    const ctx = canvas.getContext('2d', {willReadFrequently:true})
+    const results = new Set()
+    for (const head of [0,1,2,3]) for (const hair of [0,1,2,3]) for (const body of [0,1,2,3]) {
+      const options = {head,hair,body,skin:'#c58354',cloth:'#1d5768',detail:'#f5bf74'}
+      const render = locale => {
+        const layers = toolkit.portrait({...options,locale}, {x:0,y:0,w:1,h:1})
+        if (!toolkit.validLayers({layers}) || new Set(layers.map(l=>l.id)).size!==10)
+          throw Error('Invalid portrait layers')
+        ctx.clearRect(0,0,128,128)
+        for (const l of layers) {
+          ctx.save()
+          toolkit.drawElement(ctx,l.elementId,128,128,l.ink)
+          ctx.restore()
+        }
+        return {pixels:canvas.toDataURL(),ids:layers.map(l=>l.elementId).join(',')}
+      }
+      const a=render('en'), b=render('fr')
+      if (a.ids!==b.ids || a.pixels!==b.pixels) throw Error('Portrait changed on translation')
+      results.add(a.pixels)
+    }
+    return results.size
+  })
+  assert.equal(portraits,64)
   const count = await page.evaluate(async () => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 96
@@ -79,7 +109,7 @@ try {
   })
   assert.equal(count, 150)
   assert.deepEqual(errors, [])
-  console.log('Elements — English and French insertion, 150 native vector renders verified')
+  console.log('Elements — English and French insertion, 150 native vectors and 64 bilingual portrait combinations verified')
 } finally {
   await browser.close()
 }

@@ -6,24 +6,25 @@ Verify the tip of `ss4/editor-continuation` in the private `elcomware/verso` rep
 
 ## Product decisions
 
-- Use the folded V and the Verso name. Home shows the release schedule. My projects contains the library. Templates, Carousel, Infographic, Diagrams, Video, Articles and Books share New content.
+- Use the folded V and the Verso name. Home shows the release schedule. My projects contains the library. Templates, Posters, Carousel, Infographic, Diagrams, Video, Articles and Books share New content.
 - Write, Design, Video and Publish share one editor. Keep the stages docked on the left or floating on large screens, the outline on the left, and independent inspector tabs on the right. Use both light and dark themes, English and French, and keyboard and touch controls.
 - Manage a book in Pages. Only main text has parts, chapters and sections. Front matter uses lowercase Roman folios. Back matter continues the Arabic sequence without chapter nesting. Layout shows the current page’s elements. Cover controls share the top toolbar.
+- [Design ideas](design-generator.md) combines editable patterns locally. Posters are single cards. Templates spans all seven formats.
 - Keep [Verso Agent](verso-agent.md) independently testable. Default to offline rules. Use the [writing reference](writing-reference.md) for language resources, attribution and benchmarks. Keep private terminology within its workspace.
 - Compare [browser measurements](performance.md) on repeat visits. Slow drags, retained memory, broader language checks and physical-device testing remain open. Follow [native verification](native.md) and [upgrade controls](linux-upgrade.md). The alpha.11 APK has a different signing identity from alpha.10. Preserve existing data. Use an isolated device for a first install and require matching certificates for updates.
 
 ## Linux owner control
 
-Keep the unsigned R6 x86-64 package as a comparison point. The working branch can be newer than this package.
+Use the unsigned R7 x86-64 archive for private testing. Preserve R6 as a rollback copy and back up its profile before launching R7. Older editors may reject a page containing the new portrait elements.
 
 | Item | Verified value |
 | --- | --- |
-| Filename | Verso-1.0.0-alpha.12-Linux-x64-R6.zip |
-| Bytes | 32,829,124 |
-| SHA-256 | `c09dd1461da415ff8016cfe3a8b61baf8d74104413d454bc5e024f27b32a843f` |
-| Application | `3f4317b38ec732acbd97959e779dedd2afee45c5` |
-| Source tree | `f5556ed742ef83547269a827cb7dee8a84214870` |
-| Packaging | `fc2ce00bf37bfba1bb0ec40f03a136ee6ef14903` |
+| Filename | Verso-1.0.0-alpha.12-Linux-x64-R7.zip |
+| Bytes | 42,600,715 |
+| SHA-256 | `83eb1db2e27412c984b70cede151c1a850aa7907a5042d0b762352b4d88186cb` |
+| Application | `95c4b5d3cf8a3e1baf2d820b61473e87746f0850` |
+| Source tree | `37906024440eb5adfcf63de6192955aefcfdb3d5` |
+| Packaging | `packaging/owner-linux/pack.py` at the application commit |
 | Toolchain | Go 1.26.3, Node 24.24.0 |
 
 ### First run

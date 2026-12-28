@@ -42,7 +42,7 @@ test('every E2E suite is in the acceptance runner or has an explicit opt-in purp
     'feature-gates', // Uses a separate all-disabled build.
     'social-proofs', // Produces review sheets on demand.
     // Performance comparisons need separate profiles and an idle host.
-    'performance', 'performance-home', 'performance-reopen', 'performance-video', 'wizard-performance',
+    'performance', 'performance-home', 'performance-reopen', 'performance-video', 'wizard-performance', 'portrait-performance',
   ]
   const expected = [...defaults[1].trim().split(/\s+/), ...optional].map(name => name + '.e2e.mjs')
   expected.push('r5-compat.mjs') // Runs independently with two server executable arguments.

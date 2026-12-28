@@ -6,7 +6,8 @@ import { chromium } from 'playwright'
 const out=process.env.STUDIO_RESULTS||'test-results/document-structure'
 await mkdir(out,{recursive:true})
 const origin='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
-const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+// Playwright hides scrollbars in headless Chromium unless this flag is removed.
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined,ignoreDefaultArgs:['--hide-scrollbars']})
 const page=await browser.newPage({viewport:{width:1480,height:980}})
 page.setDefaultTimeout(6500)
 const issues=[]
@@ -22,6 +23,57 @@ const layers=editor.locator('.wr-index nav')
 const tab=name=>editor.getByRole('tab',{name,exact:true})
 const settle=()=>page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
 const shot=async name=>{await settle();await page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})}
+const split=editor.getByRole('separator',{name:'Resize pages and layout'})
+async function checkPageTools(){
+  const header=editor.locator('.wr-pages header')
+  const layout=editor.locator('.wr-layout-head')
+  const grip=editor.getByRole('separator',{name:'Resize the page outline'})
+  for(const tool of ['Add page','Add chapter','Add section','Collapse all'])await btn(tool,header).waitFor()
+  await btn('Group layers',layout).waitFor()
+  assert.match(await layout.innerText(),/^Layout/)
+  // Force a classic scrollbar even on tall displays. Check actual pointer hits
+  // before Playwright can helpfully scroll a clipped button into view.
+  const style=await page.addStyleTag({content:'.wr-index .wr-page-list{scrollbar-width:auto!important;overflow-y:scroll!important}'})
+  for(const [width,height] of [[3440,1440],[1440,900],[1101,650],[820,900],[390,840],[320,600],[568,320]]){
+    await page.setViewportSize({width,height})
+    if(width===820)await click('Pages')
+    if(width>1100)await grip.press(width===1101?'Home':width>2000?'End':'Enter')
+    for(const key of ['Home','End']){
+      await split.press(key)
+      await settle()
+      const where=width+'×'+height+' '+key
+      const fit=await editor.locator('.wr-index').evaluate(el=>{
+        const bar=el.querySelector('.wr-layout-head')
+        const title=bar.querySelector('strong').getBoundingClientRect()
+        const search=bar.querySelector('input').getBoundingClientRect()
+        const tools=bar.querySelector('button').getBoundingClientRect()
+        const list=el.querySelector('.wr-page-list')
+        const active=list.querySelector('[aria-pressed=true]+button')
+        const r=active.getBoundingClientRect(),view=list.getBoundingClientRect()
+        const y=r.top+r.height/2
+        return {
+          inline:search.width>=72&&title.right<=search.left&&search.right<=tools.left&&
+            search.top<title.bottom&&search.bottom>title.top&&search.top<tools.bottom&&search.bottom>tools.top,
+          fits:[el,bar,list,el.querySelector('.wr-pages header')].every(n=>n.scrollWidth<=n.clientWidth+1),
+          noOuterScroll:el.parentElement.scrollHeight<=el.parentElement.clientHeight+1,
+          classic:list.offsetWidth>list.clientWidth,
+          clear:view.left+list.clientWidth-r.right>=14,
+          visible:r.top>=view.top-1&&r.bottom<=view.bottom+1,
+          target:[r.left+2,r.right-2].every(x=>active.contains(document.elementFromPoint(x,y))),
+        }
+      })
+      for(const [name,pass] of Object.entries(fit))assert.ok(pass,where+' '+name)
+      await click('Page options 1')
+      assert.equal(await modal.getAttribute('aria-label'),'Page 1',where)
+      await click('Close',modal)
+    }
+  }
+  await style.evaluate(el=>el.remove())
+  await page.setViewportSize({width:1480,height:980})
+  await grip.press('Enter')
+  await split.dblclick()
+  await settle()
+}
 async function group(name,first,last) {
   await click('Group layers')
   await field('Group name').fill(name)
@@ -99,6 +151,12 @@ try {
   await click('Page 1 · Spacing and scale')
   await group('Signature system',0,3)
   await group('Spacing',1,2)
+  await click('Collapse groups')
+  await click('Collapse all')
+  await click('Expand all')
+  assert.equal(await btn('Edit group Spacing').count(),0)
+  await click('Expand groups')
+  await checkPageTools()
   await click('Collapse Signature system')
   assert.equal(await btn('Edit group Spacing').count(),0)
   await click('Expand Signature system')
@@ -107,7 +165,6 @@ try {
   assert.deepEqual(await layers.locator('.wr-node-link').first().innerText().then(s=>s.includes('Clear space')),true)
   await click('Undo body edit')
   await click('Page 1 · Spacing and scale')
-  const split=editor.getByRole('separator',{name:'Resize pages and structure'})
   const before=await nav.evaluate(el=>el.clientHeight)
   const rect=await split.boundingBox()
   await page.mouse.move(rect.x+40,rect.y+4)
@@ -181,13 +238,13 @@ try {
   await click('Remove section',modal)
   assert.equal(await sheets.nth(2).locator('.ab-block').first().getAttribute('data-kind'),'paragraph')
   await page.setViewportSize({width:390,height:844})
-  await click('Chapters')
+  await click('Pages')
   await click('Page options 1')
   await shot('page-phone')
   for(const [width,height] of [[320,600],[766,360],[820,830],[1101,680],[1440,900]]) {
     await page.setViewportSize({width,height})
     await settle()
-    const bad=await editor.locator('.wr-actions,.wr-index,.wr-structure-head,.wr-page-list,.wr-actions form').evaluateAll(
+    const bad=await editor.locator('.wr-actions,.wr-index,.wr-layout-head,.wr-page-list,.wr-actions form').evaluateAll(
       nodes=>nodes.filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+1).map(el=>el.className))
     assert.deepEqual(bad,[],width+'px')
   }

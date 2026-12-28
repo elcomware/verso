@@ -141,8 +141,9 @@ try {
   assert.equal(await tree.locator('.wr-node-link').count(),3)
   for(const [width,height] of [[1101,650],[850,600],[390,830],[320,640],[568,320]]) {
     await page.setViewportSize({width,height})
-    if(width===850)await button('Chapters').click()
-    const bad=await dialog.locator('.ar-scroll,.wr-outline,.wr-index,.wr-page-list,.wr-index nav,.ar-story,.wr-sheet').evaluateAll(
+    if(width===1101)await dialog.getByRole('separator',{name:'Resize the page outline'}).press('Home')
+    if(width===850)await button('Pages').click()
+    const bad=await dialog.locator('.ar-scroll,.wr-outline,.wr-index,.wr-pages header,.wr-pages-title,.wr-page-list,.wr-index nav,.ar-story,.wr-sheet').evaluateAll(
       nodes=>nodes.filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+1).map(el=>el.className))
     assert.deepEqual(bad,[],width+' px')
     if(width===390) {
@@ -156,6 +157,10 @@ try {
         },await list.elementHandle(),{timeout:2000})
       }
       await shot('phone')
+      await dialog.getByRole('separator',{name:'Resize pages and layout'}).press('Home')
+      await button('Page options 75').tap()
+      assert.equal(await options.getAttribute('aria-label'),'Page 75')
+      await button('Close',options).tap()
     }
   }
   assert.deepEqual(errors,[])

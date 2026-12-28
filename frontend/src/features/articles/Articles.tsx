@@ -713,7 +713,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
             </Group>}
             {writing&&<Group label={t('Workspace','Espace de travail')}>
-              {!coverMode&&<Command label={t('Structure','Structure')} icon={(matchMedia('(max-width:1100px)').matches?panel==='outline':showTree)?ChevronsLeft:ChevronsRight} active={showTree} onClick={()=>{
+              {!coverMode&&<Command label={t('Pages & layout','Pages et disposition')} icon={(matchMedia('(max-width:1100px)').matches?panel==='outline':showTree)?ChevronsLeft:ChevronsRight} active={showTree} onClick={()=>{
                 if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='outline'?'':'outline')
                 else showOutline(!showTree)
               }}/>}
@@ -781,7 +781,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
           </button>
           {!coverMode&&<button type="button" data-control="outline" aria-controls="wr-tree" aria-expanded={panel==='outline'}
             onClick={()=>switchPanel(panel==='outline' ? '' : 'outline')}>
-            <ListTree size={16}/>{book?t('Chapters','Chapitres'):t('Outline','Plan')}
+            <ListTree size={16}/>{book?'Pages':t('Outline','Plan')}
           </button>}
           {panel && <button type="button" onClick={()=>switchPanel('',true)}>{t('Done','OK')}</button>}
         </div>}

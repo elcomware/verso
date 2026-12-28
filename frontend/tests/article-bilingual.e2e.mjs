@@ -109,7 +109,7 @@ async function checkBooks() {
   await click('Properties')
   await inspector.waitFor()
   assert.equal(await outline.isVisible(),false)
-  await click('Chapters')
+  await click('Pages')
   await outline.waitFor()
   assert.equal(await inspector.isVisible(),false)
   await button('Page 2 · '+headings[1]).click()

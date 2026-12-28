@@ -1,13 +1,40 @@
 /* Two independent scroll areas with a keyboard- and touch-resizable divider. */
+.studio-articles.ss.sv-workspace #wr-tree .wr-index {
+  --wr-tool:28px;--wr-row:30px;
+  --wr-min-list:calc(var(--sv-outline-height) + var(--wr-row) + 6px);
+  container:wr-document / inline-size
+}
+/* Leave at least one full row at either end of the splitter travel.
+   Layout also needs room for the divider and the move controls. */
 .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=true]>.wr-pages {
-  min-height:76px;height:clamp(76px,var(--wr-pages-height),calc(100% - 162px));
+  min-height:var(--wr-min-list);
+  height:clamp(var(--wr-min-list),var(--wr-pages-height),calc(100% - var(--wr-min-list) - 53px));
   padding:0;border-bottom:0
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=false]>.wr-pages {
+  padding:0;border-bottom:0
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-page-list,nav) {
+  overflow-x:hidden;scrollbar-gutter:stable
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages .wr-page-list {
   flex:1;min-height:0;max-height:none;margin:0;padding-bottom:3px
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-pages header {
-  border-bottom:1px solid var(--wr-edge);padding:4px 6px
+  border-bottom:1px solid var(--wr-edge);padding:2px 6px;gap:0
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-pages header .wr-pages-title {
+  flex:1 1 auto;padding:0;gap:4px
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-pages header .wr-add-pages {
+  display:flex;align-items:center;border-inline-start:1px solid var(--wr-edge);padding-inline-start:2px;margin-inline-start:2px
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-pages header button:not(.wr-pages-title),
+.studio-articles.ss.sv-workspace #wr-tree .wr-layout-head button {
+  color:var(--wr-text);flex:none;min-width:var(--wr-tool);min-height:var(--wr-tool);padding:0;gap:0
+}
+.studio-articles.ss.sv-workspace #wr-tree .wr-pages header .wr-add-pages button:last-child svg+svg {
+  margin:-10px 0 0 -2px;width:10px;height:10px
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-split {
   height:10px;flex:none;position:relative;cursor:row-resize;touch-action:none;
@@ -18,23 +45,36 @@
   background:var(--sv-muted);opacity:.55;border-radius:4px
 }
 .studio-articles.ss #wr-tree .wr-split:is(:hover,:focus-visible)::after {background:var(--sv-accent);opacity:1}
-.studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-structure-head {
-  gap:0;padding-right:5px
+.studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-layout-head {
+  gap:0;padding-inline:10px 6px;border-bottom:1px solid var(--wr-edge)
 }
-.studio-articles.ss #wr-tree .wr-structure-head strong,.studio-articles.ss #wr-tree .wr-pages-title {
-  margin-inline-end:auto;white-space:nowrap
+.studio-articles.ss #wr-tree .wr-layout-head strong {white-space:nowrap}
+.studio-articles.ss #wr-tree .wr-layout-head strong small {color:var(--sv-muted);font-weight:500}
+.studio-articles.ss #wr-tree .wr-layout-head .wr-search {flex:1;min-width:0;margin-inline:9px 4px}
+.studio-articles.ss.sv-workspace #wr-tree .wr-search input {
+  box-sizing:border-box;min-width:0;min-height:var(--wr-tool);height:var(--wr-tool);font-size:12px;
+  padding:2px 4px 2px 24px
 }
-.studio-articles.ss #wr-tree .wr-structure-head strong small {color:var(--sv-muted);font-weight:500}
-.studio-articles.ss.sv-workspace #wr-tree .wr-structure-head button {
-  color:var(--wr-text);min-width:25px;min-height:27px;padding:3px;gap:0
+.studio-articles.ss.sv-workspace #wr-tree .wr-search svg {pointer-events:none;left:7px}
+@container wr-document (max-width:269px) {
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-pages,.wr-layout-head) {--wr-tool:24px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages header {padding-inline:4px 6px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages header button.wr-pages-title {gap:2px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages-title svg {width:12px;height:12px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-pages header button.wr-pages-title small {font-size:10px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-add-pages {padding-inline-start:1px;margin-inline-start:1px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-layout-head strong small,
+  .studio-articles.ss.sv-workspace #wr-tree .wr-search svg {display:none}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-search input {padding-inline-start:6px}
 }
-.studio-articles.ss #wr-tree .wr-structure-head button+button {margin-left:1px}
+/* Classic bars own the reserved gutter. Overlay bars and the resize grip
+   sit over the list edge, so keep the entire action target inset too. */
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row {
-  display:flex;align-items:center;padding-inline-end:5px;min-width:0
+  display:flex;align-items:center;padding-inline-end:16px;min-width:0;box-sizing:border-box
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row button {
   display:flex;align-items:center;justify-content:flex-start;border:0;flex:1;
-  gap:5px;min-height:30px;height:auto;padding:0 4px;min-width:0;overflow:hidden;
+  gap:5px;min-height:var(--wr-row);width:auto;height:auto;padding:0 4px;min-width:0;overflow:hidden;
   font:500 12px/1.35 Inter,sans-serif;white-space:nowrap;color:inherit;background:none
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row svg {flex:none;min-width:0;color:var(--sv-muted)}
@@ -50,7 +90,7 @@
   min-width:19px;width:auto;flex:none;text-align:center;font-size:11px;font-variant-numeric:tabular-nums
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row .wr-branch-action {
-  flex:0 0 25px;justify-content:center;min-height:25px;border-radius:4px
+  flex:0 0 var(--wr-row);justify-content:center;border-radius:4px
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row .wr-branch-action:hover {background:var(--wr-edge)}
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row:hover {background:var(--sv-hover)}
@@ -95,20 +135,39 @@
 .studio-articles.ss #wr-tree .wr-actions p {overflow-wrap:anywhere}
 .studio-articles.ss #wr-tree .wr-actions .wr-text-action {justify-self:start;color:var(--sv-accent);padding:0}
 @media(max-width:1100px) {
-  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row button {min-height:34px}
-  .studio-articles.ss.sv-workspace #wr-tree .wr-index {min-height:267px}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index {
+    --wr-tool:34px;--wr-row:36px;min-height:calc(2 * var(--wr-min-list) + 53px)
+  }
+}
+/* On short landscape screens, put the move tools beside search so the
+   two lists don't need a third scrollbar around the entire panel. */
+@media(min-width:460px) and (max-width:1100px) and (max-height:460px) {
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index {
+    --wr-row:32px;--wr-tool:32px;--sv-outline-height:36px;--wr-min-list:71px;
+    display:grid;min-height:152px;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:clamp(var(--wr-min-list),var(--wr-pages-height),calc(100% - var(--wr-min-list) - 10px)) auto auto minmax(0,1fr)
+  }
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open=false] {grid-template-rows:auto 0 auto minmax(0,1fr)}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index[data-open]>.wr-pages {height:auto;grid-area:1/1/2/-1}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-pages header {padding-block:0}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-split {grid-area:2/1/3/-1}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-layout-head {grid-area:3/1}
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-shift {
+    grid-area:3/2;border:0;border-bottom:1px solid var(--wr-edge);padding:0 6px 0 0
+  }
+  .studio-articles.ss.sv-workspace #wr-tree .wr-index nav {grid-area:4/1/5/-1;padding-block:0}
 }
 .studio-articles.ss #wr-tree .wr-actions .wr-page-position {display:grid;gap:5px}
 .studio-articles.ss #wr-tree .wr-actions .wr-scope {display:flex;align-items:center;gap:7px}
 .studio-articles.ss #wr-tree .wr-actions .wr-scope input {width:15px;height:15px;min-height:15px;accent-color:var(--sv-accent)}
 
-.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-pages>header,.wr-structure-head) {
+.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-pages>header,.wr-layout-head) {
   min-height:var(--sv-outline-height);box-sizing:border-box
 }
-.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-structure-head strong,.wr-pages header .wr-pages-title) {
-  font:var(--sv-outline-title);gap:6px
+.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-layout-head strong,.wr-pages header .wr-pages-title) {
+  font:var(--sv-outline-title);gap:4px
 }
-.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-structure-head strong,.wr-pages-title) small {
+.studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-layout-head strong,.wr-pages-title) small {
   font:500 11px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums
 }
 

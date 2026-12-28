@@ -157,7 +157,7 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
         </footer>
       </form>
       {book&&part==='body'&&(page.heading||page.subheading)&&<div className="wr-boundaries">
-        <strong>{t('Book structure','Structure du livre')}</strong>
+        <strong>{t('Chapters and sections','Chapitres et sections')}</strong>
         {(['h2','h3'] as const).map(kind=><Boundaries key={kind} page={page} kind={kind} active={active}
           fr={fr} remove={id=>update({kind:'demote',id})}/>)}
         {(page.heading||page.subheading)&&<small>{t('Removing a heading keeps its text as a paragraph.','Le titre retiré devient un paragraphe.')}</small>}

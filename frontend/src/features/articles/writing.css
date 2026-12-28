@@ -26,9 +26,9 @@
 dialog.ss.studio-articles[open]:has(.ar-columns) {width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0}
 .studio-articles .ar-columns {--el:#dfe4df;--ei:#1b2920;--em:#596960;--ep:white}
 .studio-articles .wr-outline {border-radius:10px;background:white;border:1px solid var(--el);padding:14px;overflow:auto}
-.wr-outline .wr-structure-head,.wr-outline .wr-shift,.wr-outline button {display:flex;gap:5px;align-items:center}
+.wr-outline .wr-layout-head,.wr-outline .wr-shift,.wr-outline button {display:flex;gap:5px;align-items:center}
 .studio-articles.ss .wr-outline button {padding:7px 5px;min-height:32px;border:none;border-radius:6px;cursor:pointer;color:inherit;font-size:12px;background:transparent}
-.wr-outline .wr-structure-head {justify-content:space-between;margin-bottom:8px}
+.wr-outline .wr-layout-head {justify-content:space-between;margin-bottom:8px}
 .wr-outline nav {margin:8px 0}
 .studio-articles.ss .wr-outline nav button {width:100%;text-align:left;justify-content:flex-start}
 .wr-outline nav button[data-kind=h2] {font-weight:700}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDown, ArrowUp, BookOpen, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
-  ChevronsUpDown, Files, Folder, Group, Heading2, Heading3, ListTree, MoreHorizontal, Plus, Search, Text, X,
+  ArrowDown, ArrowUp, BookPlus, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
+  ChevronsUpDown, FilePlus2, Folder, Group, Heading2, Heading3, ListTree, MoreHorizontal, Plus, Search, Text, X,
 } from 'lucide-react'
 import { plain } from '../../editor/SidePanels'
 import { labels } from './ArticleElements'
@@ -97,7 +97,6 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     resize(value)
     try{localStorage.setItem('verso.document.split',String(value))}catch{}
   }
-  const keys=[...index.keys,...layers.keys]
   function toggle(key:string) {
     fold(previous=>{
       const next=new Set(previous)
@@ -176,20 +175,42 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     </div>
   })
   const [pageTarget,setPageTarget]=useState(0)
-  const anyOpen=keys.some(id=>!folded.has(id))
   const accessible=(label:string)=>({'aria-label':label,title:label})
+  function foldControl(keys:string[],collapse:string,expand:string) {
+    if(!keys.length)return null
+    const anyOpen=keys.some(id=>!folded.has(id))
+    return <button type="button" {...accessible(anyOpen?collapse:expand)} onClick={()=>fold(previous=>{
+      const next=new Set(previous)
+      for(const key of keys){
+        if(anyOpen)next.add(key)
+        else next.delete(key)
+      }
+      return next
+    })}>
+      {anyOpen?<ChevronsDownUp size={15}/>:<ChevronsUpDown size={15}/>}
+    </button>
+  }
   return <div className="wr-index" data-open={pagesOpen} style={{'--wr-pages-height':split+'%'} as React.CSSProperties}>
     <section className="wr-pages">
       <header>
         <button type="button" aria-expanded={pagesOpen} className="wr-pages-title" onClick={()=>showPages(!pagesOpen)}>
-          <Files size={15}/>Pages <small>{book?sheets.length:folio+' / '+sheets.length}</small>
+          {pagesOpen?<ChevronDown size={15}/>:<ChevronRight size={15}/>}Pages <small>{book?sheets.length:folio+' / '+sheets.length}</small>
         </button>
         <button type="button" {...accessible(t('Previous page','Page précédente'))} disabled={current===0}
           onClick={()=>gotoPage(current-1)}><ChevronUp size={15}/></button>
         <button type="button" {...accessible(t('Next page','Page suivante'))} disabled={current+1>=sheets.length}
           onClick={()=>gotoPage(current+1)}><ChevronDown size={15}/></button>
-        <button type="button" {...accessible(t('Add page','Ajouter une page'))} disabled={blocks.length>limit-2}
-          onClick={()=>add()}><Plus size={15}/></button>
+        {pagesOpen&&foldControl(index.keys,t('Collapse all','Tout réduire'),t('Expand all','Tout développer'))}
+        <div className="wr-add-pages">
+          <button type="button" {...accessible(t('Add page','Ajouter une page'))} disabled={blocks.length>limit-2}
+            onClick={()=>add()}><FilePlus2 size={16}/></button>
+          {book&&part==='body'&&<>
+            <button type="button" {...accessible(t('Add chapter','Ajouter un chapitre'))} disabled={blocks.length>limit-3}
+              onClick={()=>add('h2')}><BookPlus size={16}/></button>
+            <button type="button" {...accessible(t('Add section','Ajouter une section'))} disabled={blocks.length>limit-3}
+              onClick={()=>add('h3')}><Heading3 size={16}/><Plus size={9}/></button>
+          </>}
+        </div>
       </header>
       {pagesOpen&&<div className="wr-page-list" ref={pages}>
         {contents&&<button type="button" className="wr-toc" onClick={contents}>
@@ -198,7 +219,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       </div>}
     </section>
     {pagesOpen&&<div className="wr-split" role="separator" tabIndex={0} aria-orientation="horizontal"
-      aria-label={t('Resize pages and structure','Redimensionner les pages et la structure')}
+      aria-label={t('Resize pages and layout','Redimensionner les pages et la disposition')}
       aria-valuemin={15} aria-valuemax={80} aria-valuenow={split}
       onPointerDown={e=>{
         const r=e.currentTarget.parentElement!.getBoundingClientRect()
@@ -220,24 +241,15 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
         const next=e.key==='ArrowUp'?split-5:e.key==='ArrowDown'?split+5:e.key==='Home'?15:e.key==='End'?80:null
         if(next!==null){e.preventDefault();ratio(next)}
       }}/>}
-    <div className="wr-structure-head">
-      <strong><ListTree size={15}/>Structure <small>· {folio}</small></strong>
-      {book&&part==='body'&&<>
-        <button type="button" {...accessible(t('Add chapter','Ajouter un chapitre'))} disabled={blocks.length>limit-3}
-          onClick={()=>add('h2')}><BookOpen size={15}/><Plus size={10}/></button>
-        <button type="button" {...accessible(t('Add section','Ajouter une section'))} disabled={blocks.length>limit-3}
-          onClick={()=>add('h3')}><Heading3 size={15}/><Plus size={10}/></button>
-      </>}
+    <div className="wr-layout-head">
+      <strong>{t('Layout','Disposition')} <small>· {folio}</small></strong>
+      <div className="wr-search">
+        <Search size={13}/><input type="search" {...accessible(t('Search blocks','Rechercher un bloc'))}
+          placeholder={t('Search','Rechercher')} value={search} onChange={e=>find(e.target.value)}/>
+      </div>
+      {foldControl(layers.keys,t('Collapse groups','Réduire les groupes'),t('Expand groups','Développer les groupes'))}
       <button type="button" {...accessible(t('Group layers','Grouper les éléments'))} disabled={!sheet.some(v=>v.index===active)}
         onClick={()=>open({kind:'group',index:active})}><Group size={15}/></button>
-    </div>
-    <div className="wr-index-search">
-      <div className="wr-search"><Search size={14}/><input type="search" aria-label={t('Search blocks','Rechercher un bloc')}
-        placeholder={t('Search blocks','Rechercher un bloc')} value={search} onChange={e=>find(e.target.value)}/></div>
-      {!term&&keys.length>0&&<button type="button" {...accessible(anyOpen?t('Collapse all','Tout réduire'):t('Expand all','Tout développer'))}
-        onClick={()=>fold(new Set(anyOpen?keys:[]))}>
-        {anyOpen?<ChevronsDownUp size={15}/>:<ChevronsUpDown size={15}/>}
-      </button>}
     </div>
     <nav ref={tree} aria-label={t('Document outline','Plan du document')}>
       {!layers.roots.length&&<div className="wr-empty" role="status">

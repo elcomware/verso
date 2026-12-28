@@ -12,11 +12,12 @@ type Ctx = CanvasRenderingContext2D
 // their references independently of the separately managed video renderer.
 const images = imageCache(undefined, 24 * 1024 * 1024, 16, 15_000)
 export const { load } = images
+export function releaseEditorImages() {
+  images.clear()
+  releasePhotoScratch()
+}
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    images.clear()
-    releasePhotoScratch()
-  }
+  if (document.hidden) releaseEditorImages()
 })
 
 // The library can show starter cards without loading the entire artwork

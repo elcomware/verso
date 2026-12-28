@@ -30,15 +30,20 @@ function bounds(scene: Scene, canvas: HTMLCanvasElement): Damage {
 export function dragPreview(
   surface: HTMLDivElement, canvas: HTMLCanvasElement, page: Page, format: Format,
   lang: Locale, initial: Scene, selected: string, folder: string | undefined,
-  scale: number, onError: () => void,
+  scale: number, onError: () => void, resizing = false,
 ) {
   const [w,h] = formatInfo(format)
   const ratio = Math.min(1, initial.w * scale * (window.devicePixelRatio || 1) / w, Math.sqrt(1_600_000 / (w*h)))
   const buffer = document.createElement('canvas')
   // A topmost shape or photo has no influence on copy protection or text flow.
   // Nested groups, text and lower layers still need the full compositor.
-  const top = initial.items.at(-1)?.l
+  const last = initial.items.at(-1)
+  const top = last?.l
   const isolated = !folder && top?.id===selected && !top.field && ['box','line','ellipse','image'].includes(top.kind)
+  // Move the hit target and frame together without laying out all the
+  // handles on each pointer event. Individual translate precedes rotation,
+  // keeping displacement in page axes even on rotated shapes.
+  const origin = isolated && !resizing && 'translate' in surface.style ? last : undefined
   // A single oversized photo may exceed the shared cache limit. Pin only
   // this layer's decode while moving it, including through mask resizes.
   let photo: Promise<HTMLImageElement> | undefined
@@ -50,10 +55,15 @@ export function dragPreview(
   const handles = surface.querySelector<HTMLElement>('.grip-frame')
   const anchors = Array.from(surface.querySelectorAll<HTMLElement>('.resize-anchor'))
   const original = new Map<HTMLElement,string>()
+  let gripWidth = -1, gripHeight = -1
   let latest = stack(page), scheduled = 0, drawing = false, closed = false, failed = false
 
   function position(node:HTMLElement, rect:{x:number;y:number;w:number;h:number}) {
     if (!original.has(node)) original.set(node, node.style.cssText)
+    if (origin) {
+      node.style.translate = (rect.x-origin.x)+'px '+(rect.y-origin.y)+'px'
+      return
+    }
     Object.assign(node.style, {left:rect.x+'px',top:rect.y+'px',width:rect.w+'px',height:rect.h+'px'})
   }
 
@@ -68,6 +78,11 @@ export function dragPreview(
     if (!active || !handles) return
     const rect = (folder && layerGroup(scene,active.l,folder)) || active
     position(handles,rect)
+    // Anchors are relative to the frame. Translation never changes their
+    // offsets, so update eight pairs of inline styles only on a size change.
+    if (origin || (gripWidth === rect.w && gripHeight === rect.h)) return
+    gripWidth = rect.w
+    gripHeight = rect.h
     for (const node of anchors) {
       const grip = grips.find(g=>g[0]===node.dataset.grip)
       if (!grip) continue

@@ -16,8 +16,22 @@ await measure(async (page) => {
   assert.deepEqual(await (await page.request.get(projects)).json(), [])
   await page.goto(url + '/#home')
   await button('My projects').click()
+  await page.evaluate(() => {
+    const encode = HTMLCanvasElement.prototype.toDataURL, converted = []
+    HTMLCanvasElement.prototype.toDataURL = function(...args) {
+      if (args[0] === 'image/jpeg' && !this.isConnected) converted.push(this)
+      return encode.apply(this, args)
+    }
+    window.checkSources = () => {
+      HTMLCanvasElement.prototype.toDataURL = encode
+      return { conversions:converted.length, retained:converted.filter(canvas => canvas.width > 0).length }
+    }
+  })
   await page.locator('.ws-open').first().click()
   await board.waitFor()
+  const sources = await page.evaluate(() => window.checkSources())
+  assert.ok(sources.conversions <= 3, 'Five starter pages share three source photos')
+  assert.equal(sources.retained, 0, 'Temporary image conversions retained full-size bitmaps')
   await saveLocal(page, false)
   const [row] = await (await page.request.get(projects)).json()
   const endpoint = projects + '/' + row.id
@@ -27,6 +41,14 @@ await measure(async (page) => {
   })
   await showProjects()
   assert.equal(reads, 0, 'Projects reuses the saved cover')
+  await page.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode
+    window.coverDecodes = 0
+    HTMLImageElement.prototype.decode = function () {
+      if (this.src.startsWith('data:image/jpeg;')) window.coverDecodes++
+      return decode.call(this)
+    }
+  })
   await button('Home').click()
   await home.locator('.agenda').waitFor()
   assert.equal(await home.locator('canvas').count(),0)
@@ -34,6 +56,15 @@ await measure(async (page) => {
   await page.locator('.ws-thumbnail canvas[data-rendered]').first().waitFor()
   await waitFrames(page)
   assert.equal(reads, 0, 'Visiting the schedule keeps the cover cached')
+
+  assert.equal(await page.evaluate(() => window.coverDecodes), 0, 'Short switches keep the active decode')
+  await button('Home').click()
+  await home.locator('.agenda').waitFor()
+  await page.waitForTimeout(3000)
+  await button('My projects').click()
+  await page.locator('.ws-thumbnail canvas[data-rendered]').first().waitFor()
+  assert.equal(await page.evaluate(() => window.coverDecodes), 1, 'Rebuild the cover after dropping idle images')
+  assert.equal(reads, 0, 'Rebuilding a bitmap should not fetch the full project')
 
   // Simulate a second editor saving between preview and open.
   const change = async name => {

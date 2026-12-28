@@ -42,9 +42,22 @@ try {
     await page.mouse.move(x+dx,y,{steps:9})
     await frames()
     assert.ok((await canvas.evaluate(el=>el.width))<1080)
-    assert.ok(Math.abs((await layer.boundingBox()).x-original.x-dx)<1.5)
+    const moved = await layer.boundingBox()
+    const grips = await page.locator('.pe-board .grip-frame').boundingBox()
+    assert.ok(Math.abs(moved.x-original.x-dx)<1.5)
+    for (const axis of ['x','y','width','height'])
+      assert.ok(Math.abs(moved[axis]-grips[axis])<1, 'Rotated grips drifted from the moving layer')
     assert.equal(await painted(.22),false)
     assert.equal(await painted(.54),true)
+    if (action==='pointercancel') {
+      const box = await canvas.boundingBox()
+      await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2 - 3)
+      await frames()
+      assert.equal(await page.locator('.layer-surface .snap:visible').count(), 2)
+      const centered = await layer.boundingBox()
+      assert.ok(Math.abs(centered.x + centered.width / 2 - box.x - box.width / 2) < 1)
+      assert.ok(Math.abs(centered.y + centered.height / 2 - box.y - box.height / 2) < 1)
+    }
     if (action==='Escape') {
       await canvas.evaluate(el=>{
         const baseline = el.toDataURL()
@@ -81,6 +94,8 @@ try {
     else if (action!=='commit') await layer.dispatchEvent(action,{pointerId:1,isPrimary:true})
     await page.mouse.up()
     await full()
+    assert.equal(await page.locator('.layer-surface .snap:visible').count(), 0, action)
+    assert.equal(await layer.evaluate(el => el.style.translate || ''), '', 'Preview offset survived ' + action)
     assert.equal(await painted(.22),action!=='commit',action)
     assert.equal(await painted(.54),action==='commit',action)
   }

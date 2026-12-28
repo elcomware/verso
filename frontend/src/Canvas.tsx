@@ -84,6 +84,8 @@ type Grab = {
   fade?: { dx: number; dy: number; endpoint?: string }
 }
 type MarkKey = 'bold' | 'italic' | 'underline'
+// Re-grabbing a selected layer should not replace two already-empty ranges.
+const emptyRange: RangePair = [0, 0]
 
 export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart }: Args) {
   const [fontRevision, refresh] = useState(0)
@@ -92,12 +94,18 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     [selectedFolder, targetFolder] = useState<string>(),
     [single, isolate] = useState(false),
     [typing, type] = useState(false),
-    [range, setRange] = useState<RangePair>([0, 0])
+    [range, setRange] = useState<RangePair>(emptyRange)
   const [scale, fit] = useState(0.5),
-    [guides, toggle] = useState(false),
-    [snap, guide] = useState([false, false])
+    [guides, toggle] = useState(false)
+  // Like the grip frame, snap marks are transient pointer feedback. Crossing
+  // either axis must not render the entire inspector, outline and page strip.
+  const vertical = useRef<HTMLDivElement>(null), horizontal = useRef<HTMLDivElement>(null)
+  function guide(x = false, y = false) {
+    vertical.current?.toggleAttribute('hidden', !x)
+    horizontal.current?.toggleAttribute('hidden', !y)
+  }
   const [sheet, setSheet] = useState(false)
-  const [fieldRange, setFieldRange] = useState<RangePair>([0, 0])
+  const [fieldRange, setFieldRange] = useState<RangePair>(emptyRange)
   const [crop, setCrop] = useState<symbol>()
   const [featherMode, feather] = useState(false)
   const original = useRef<HTMLImageElement | null>(null)
@@ -112,7 +120,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     if (commit && layers) change({ layers })
     else restore(n=>n+1)
     drag.current = null
-    guide([false,false])
+    guide()
   }
   useLayoutEffect(() => {
     const cancel = () => finishPreview(false)
@@ -123,6 +131,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         preview.current.close()
         preview.current = null
         drag.current = null
+        guide()
       }
     }
   },[p,format,lang,inactive])
@@ -196,8 +205,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
     setCrop(undefined)
     pick(value)
     type(edit)
-    setRange([0, 0])
-    setFieldRange([0, 0])
+    setRange(emptyRange)
+    setFieldRange(emptyRange)
     setSheet(false)
   }
   const selectGroup = (value: string, key: string) => select(value, false, false, key)
@@ -383,7 +392,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   function position(it: Pick<Item, 'w' | 'h'>, x: number, y: number, sticky = false) {
     const sx = sticky && Math.abs(x + it.w / 2 - w / 2) < 8 / scale,
       sy = sticky && Math.abs(y + it.h / 2 - h / 2) < 8 / scale
-    if (sx !== snap[0] || sy !== snap[1]) guide([sx, sy])
+    guide(sx, sy)
     return {
       x: clamp(sx ? 0.5 - it.w / (2 * w) : x / w, 0, 1 - it.w / w),
       y: clamp(sy ? 0.5 - it.h / (2 * h) : y / h, 0, 1 - it.h / h),
@@ -461,7 +470,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         if (!preview.current) onPreviewStart?.()
         preview.current ??= dragPreview(e.currentTarget as HTMLDivElement,board.current,p,format,lang,
           d.initial,it.l.id,d.group?.layer.folderId,d.scale,
-          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'))
+          ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'), !!d.resize)
         preview.current.update(layers)
       } else change({layers}, !d.dragged)
     }
@@ -487,7 +496,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       else if (d.group) selectMember(d.start.l.id)
     }
     drag.current = null
-    guide([false, false])
+    guide()
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -693,8 +702,8 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
           </div>
         )}
         {guides && <div className="safe-guide" style={{inset:guideInset(platform,format)}} />}
-        {snap[0] && <div className="snap vertical" />}
-        {snap[1] && <div className="snap horizontal" />}
+        <div ref={vertical} hidden className="snap vertical" />
+        <div ref={horizontal} hidden className="snap horizontal" />
       </div>
       {cropping && item && l && (
         <PhotoBar
@@ -901,7 +910,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                     title={editing ? 'Finish editing' : 'Edit on canvas'}
                     onClick={() => {
                       type(!editing)
-                      setRange([0, 0])
+                      setRange(emptyRange)
                     }}
                   >
                     {editing ? <Check /> : <Pencil />}
@@ -1016,7 +1025,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                 value={item.raw}
                 onFocus={() => {
                   type(false)
-                  setRange([0, 0])
+                  setRange(emptyRange)
                 }}
                 maxLength={4000}
                 onSelect={(e) => setFieldRange([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])}

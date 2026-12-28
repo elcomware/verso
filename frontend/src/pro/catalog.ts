@@ -6,10 +6,18 @@ import {covers,gallery,headlines,stock} from './Art'
 export const maison={...neutral,name:'Maison Ora',accent:'#CA4225',ink:'#211E1B',paper:'#F6F1E9'}
 export async function jpegSource(url:string){
  if(url.startsWith('data:image/jpeg;base64,'))return url
- const img=new Image();img.src=url;await img.decode()
- const c=document.createElement('canvas'); c.width=img.naturalWidth;c.height=img.naturalHeight
- c.getContext('2d')!.drawImage(img,0,0)
- return c.toDataURL('image/jpeg',.93)
+ const img=new Image(), c=document.createElement('canvas')
+ try {
+   img.src=url
+   await img.decode()
+   c.width=img.naturalWidth
+   c.height=img.naturalHeight
+   c.getContext('2d')!.drawImage(img,0,0)
+   return c.toDataURL('image/jpeg',.93)
+ } finally {
+   c.width=0
+   img.removeAttribute('src')
+ }
 }
 const subtitles:Record<string,string>={coast:'THE NEW COLLECTION',casa:'STORIES FROM THE COAST',detail:'ORGANIC SILK   /   LOOK 03',offer:'AVAILABLE NOW',final:'EXPLORE THE COLLECTION',field:'VOL. 03 / BEGINNINGS',jazz:'LIVE / 20 JAN',forma:'THE SLING CHAIR',bloom:'FLOWER STUDIES',sound:'ACTIVE NOISE CONTROL',running:'05 KM / SUNDAYS',villa:'A WEEKEND BY THE SEA',brick:'ARCHITECTURE / N° 24',neroli:'BOTANICAL SKIN CARE',film:'RESORT 27 / ORA'}
 const french:Record<string,string>={coast:'Lignes|côtières',casa:'Un autre|rythme.',detail:'Jeux de|lumière.',offer:'Soie au soleil',film:'Lignes|côtières',jazz:'JAZZ|DE NUIT',bloom:'En fleurs',field:'Sur le|terrain',running:'COURIR|ICI.',villa:'Un peu|plus longtemps.',clay:'Fait|à la main',menu:'À table',forum:'Voix du|design.'}
@@ -139,7 +147,7 @@ const spreads: Record<string, Spread[]> = {
     ],
   ],
 }
-async function spread(page: Page, entry: Spread, index: number, total: number, format: Format) {
+async function spread(page: Page, entry: Spread, index: number, total: number, format: Format, photograph: (id:string) => Promise<string>) {
   const [photo, title, frTitle, copy, frCopy] = entry
   const number = String(index + 1).padStart(2, '0') + '   /   ' + String(total).padStart(2, '0')
   page.en = { ...page.en, label: number, title, body: copy, caption: copy }
@@ -156,7 +164,7 @@ async function spread(page: Page, entry: Spread, index: number, total: number, f
       id: 'photograph',
       kind: 'image',
       name: 'Detail',
-      photo: await jpegSource(stock[photo]),
+      photo: await photograph(photo),
       x: 0,
       y: 0,
       w: wide ? 0.42 : 1,
@@ -218,11 +226,17 @@ export async function buildDesign(id:string,format:Format=id==='film'||id==='run
  if(brief)return patternDesign(brief,format,locale)
  const item=gallery.find(v=>v[0]===id)??gallery[0],film=id==='film'
  const parts=id==='coast'?covers:film?['hero','veil','arch']:Array.from({length:item[3]},()=>id)
+ // Repeated subjects share the same conversion only within this design.
+ const sources = new Map<string,Promise<string>>()
+ const photograph = (key:string) => {
+   if (!sources.has(key)) sources.set(key,jpegSource(stock[key]))
+   return sources.get(key)!
+ }
  const pages=await Promise.all(parts.map(async(k,index)=>{
  const code=film?'film':k,ora=covers.includes(code)||film,light=['offer','forma','brick','bloom'].includes(k),plain=k==='final'
  const page:Page={...blankPage(ora?maison:neutral),edition:code,light,duration:film?[5,6,4][index]:5}
  const entry=spreads[id]?.[index-1]
- if(entry)return spread(page,entry,index,parts.length,format)
+ if(entry)return spread(page,entry,index,parts.length,format,photograph)
  const img=film?k:({casa:'arch',offer:'veil',detail:'veil'} as Record<string,string>)[k]||item[4]
  const upper=['forma','brick','bloom','neroli'].includes(k),bold=['jazz','running','sound','brick','forma','forum'].includes(k)
  const title=(film?index===0?'Resort|27':index===2?'ORA':headlines.film:headlines[code]??item[1]).replaceAll('|','\n')
@@ -233,7 +247,7 @@ export async function buildDesign(id:string,format:Format=id==='film'||id==='run
  const ls:Layer[]=[]
 
  if(plain)ls.push({id:'paper',kind:'box',w:1,h:1,x:0,y:0,ink:maison.accent})
- else ls.push({id:'photograph',name:'Cover photo',kind:'image',photo:await jpegSource(stock[img]),x:k==='offer'?.06:0,y:k==='offer'?.18:['forma','brick'].includes(k)?.21:0,w:k==='offer'?.88:1,h:k==='offer'?.58:k==='brick'?.79:k==='forma'?.66:1,cropY:.5,locked:true})
+ else ls.push({id:'photograph',name:'Cover photo',kind:'image',photo:await photograph(img),x:k==='offer'?.06:0,y:k==='offer'?.18:['forma','brick'].includes(k)?.21:0,w:k==='offer'?.88:1,h:k==='offer'?.58:k==='brick'?.79:k==='forma'?.66:1,cropY:.5,locked:true})
  if(!plain&&!light)ls.push({id:'wash',kind:'box',name:'Gradient',x:0,y:0,w:1,h:1,opacity:.56,ink:'#2a150e'})
  const ink=light?'#221F1A':'#FFFFFF'
  const txt=(id:string,field:Layer['field'],x:number,y:number,w:number,size:number,face:Layer['face']='DM',extra:Partial<Layer>={}):Layer=>({id,kind:'text',field,x,y,w,h:.08,ink,face,size,align:'left',bold:true,tracking:Math.round(size*.14),...extra})

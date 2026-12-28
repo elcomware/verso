@@ -67,7 +67,7 @@ import {
 } from '../model'
 import type { KitData } from '../Kits'
 import { request, type PreviewLookup } from '../project'
-import { photo } from '../render'
+import { photo, releaseEditorImages } from '../render'
 import { native, desktop } from '../platform'
 import { Art, gallery } from './Art'
 import { Mark, Dialog } from './UI'
@@ -184,6 +184,13 @@ export function Workspace(x: WorkProps) {
     [settingsTab, settings] = useState({ name: 'Workspace', key: 0 }),
     [starter, setStarter] = useState<{ id: number } | null>(null),
     [list, L] = useState<Summary[]>([])
+  // Keep frequent switches between the editor and its project list warm.
+  // Once the user settles on a schedule, full-size canvas decodes are idle.
+  useEffect(() => {
+    if ((view !== 'home' && view !== 'planner') || wizard || dialog) return
+    const timer = setTimeout(releaseEditorImages, 2500)
+    return () => clearTimeout(timer)
+  }, [view, wizard, dialog])
   // A local profile names the person using this installation. Only this
   // display name and portrait follow them across their own client stores.
   // Signed-in, linked Google and guest identities stay separate.

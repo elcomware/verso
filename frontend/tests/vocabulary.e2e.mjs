@@ -107,6 +107,21 @@ try {
   await page.keyboard.press('F7')
   await click('Vallora', panel)
   assert.equal(await topic.inputValue(), 'Vallora')
+  // A correction and the author's next selection can share a frame. A delayed
+  // restore would collapse Select All and append the next paste to the old text.
+  for (const name of ['Topic or idea','Audience']) {
+    const input = page.locator('.cw-inner').getByLabel(name,{exact:true})
+    await input.fill('Vallorra')
+    await input.press('F7')
+    const selection = await button('Vallora',panel).evaluate(async el => {
+      el.click()
+      const field = document.activeElement
+      field.select()
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      return [field.value,field.selectionStart,field.selectionEnd]
+    })
+    assert.deepEqual(selection,['Vallora',0,7],name)
+  }
   assert.equal(await page.locator('.cw-tools summary').count(),0)
   assert.equal(await page.getByLabel('Key point 1').inputValue(),line)
   await click('Close wizard')

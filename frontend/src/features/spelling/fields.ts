@@ -79,8 +79,10 @@ export function correct(el: HTMLElement, saved: Snapshot, word: Word, replacemen
   const move = (n: number) => n <= from ? n : n >= to ? n + replacement.length - (to - from)
     : Math.min(from + replacement.length, n)
   const selection = { from: move(saved.from), to: move(saved.to), backward: saved.backward }
-  // The rich editor paints its controlled text nodes after the input event.
-  requestAnimationFrame(() => {
+  // Native controls are ready now. Waiting a frame can overwrite the author's
+  // next selection. Only a rich editor needs to repaint controlled text nodes.
+  if (input(el)) restore(el, selection)
+  else requestAnimationFrame(() => {
     if (el === document.activeElement && read(el) === after) restore(el, selection)
   })
   return true

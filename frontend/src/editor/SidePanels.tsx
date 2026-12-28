@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Film, Funnel, Image, Search, Shapes } from 'lucide-react'
 import type { EditorProps } from '../pro/types'
 import type { useCanvas } from '../Canvas'
@@ -63,14 +63,30 @@ export function PageOutline({x, select, move}: {
   const typeLabel = video ? (fr?'Type de scène':'Scene type') : (fr?'Type de page':'Page type')
   const hint = fr?'Rechercher dans '+label:'Search '+label
   const needle = plain(term.trim())
-  const list = p.pages.map((g,n) => {
-    const page=pageForSize(g,p.format)
-    const layers=stack(page).filter(l=>!l.hidden)
-    const words=layers.filter(l=>l.kind==='text').map(l=>content(page,l,p.locale).trim()).filter(Boolean)
-    const title=page[p.locale].title.trim() || words[0] || (unit+' '+(n+1))
-    const type = page.timing?.source ? 'video' : page.picture || layers.some(l=>l.kind==='image') ? 'photo' : 'art'
-    return {page,n,title, type, haystack:plain([unit,n+1,title,...words].join(' '))}
-  }).filter(r=>(!filter || r.type===filter) && r.haystack.includes(needle))
+  // Keep the list cheap while typing in a title. Only walk other pages’
+  // layers when search, media filtering or a missing title requires it.
+  const list = useMemo(() => {
+    if (!expanded) return []
+    const found: {page:Page; n:number; title:string}[] = []
+    p.pages.forEach((source,n) => {
+      const page=pageForSize(source,p.format)
+      let title=page[p.locale].title.trim()
+      if (!title || needle || filter) {
+        const layers=stack(page).filter(l=>!l.hidden)
+        if (filter) {
+          const type=page.timing?.source ? 'video' : page.picture || layers.some(l=>l.kind==='image') ? 'photo' : 'art'
+          if (filter!==type) return
+        }
+        if (!title || needle) {
+          const words=layers.filter(l=>l.kind==='text').map(l=>content(page,l,p.locale).trim()).filter(Boolean)
+          title=title || words[0] || (unit+' '+(n+1))
+          if (needle && !plain([unit,n+1,title,...words].join(' ')).includes(needle)) return
+        }
+      }
+      found.push({page,n,title})
+    })
+    return found
+  }, [p.pages,p.format,p.locale,unit,needle,filter,expanded])
   useLayoutEffect(()=>{
     const root=rows.current, active=root?.querySelector<HTMLElement>('[aria-pressed=true]')
     if(root && active) {
@@ -84,9 +100,9 @@ export function PageOutline({x, select, move}: {
         {expanded?<ChevronDown/>:<ChevronRight/>}{label} <small>{p.pages.length}</small>
       </button>
       {expanded ? <div className="ss-search ss-page-find">
-        <Search aria-hidden="true"/>
         <input type="search" aria-label={hint} title={hint} autoComplete="off"
           placeholder={fr?'Filtrer':'Search'} value={term} onChange={e=>search(e.target.value)} />
+        <Search aria-hidden="true"/>
         <div className="ss-page-kind" data-filtered={!!filter}>
           <kind.icon aria-hidden="true"/>
           <select aria-label={typeLabel} title={typeLabel+' · '+kind.name} value={filter}

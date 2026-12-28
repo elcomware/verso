@@ -1,5 +1,6 @@
 import { agendaMessages, type AgendaKey, type AgendaText } from './agendaMessages'
 import { queueRequest as read } from './queueRequest'
+import { queueThumbnail } from './queueThumbnail'
 import { queueMessage } from './queueMessages'
 import { features } from '../release'
 import { SocialPost } from '../../editor/SocialPost'
@@ -278,7 +279,7 @@ function Badge({ row, t }: { row: Job; t: AgendaText }) {
     </span>
   )
 }
-function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number }) {
+function JobImage({ row, t, page = 0, thumbnail = false }: { row: Job; t: AgendaText; page?: number; thumbnail?: boolean }) {
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -300,20 +301,21 @@ function JobImage({ row, t, page = 0 }: { row: Job; t: AgendaText; page?: number
   }, [row.id, row.example])
   useEffect(() => {
     if (!ready || row.article || row.example || row.status === 'held') return
-    let active = true
-    read<{ image: string }>(endpoint(row) + '/media')
-      .then((v) => {
-        if (!active) return
-        if (!/^data:image\/(jpeg|png);base64,/.test(v.image)) setFailed(true)
-        else setUrl(v.image)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [row.id, row.example, ready, row.status])
+    const controller = new AbortController()
+    const { signal } = controller
+    const path = endpoint(row) + '/media'
+    const task = thumbnail
+      ? queueThumbnail(path, signal)
+      : read<{ image: string }>(path, { signal }).then(v => v.image)
+    task.then(image => {
+      if (signal.aborted) return
+      if (!/^data:image\/(jpeg|png);base64,/.test(image)) setFailed(true)
+      else setUrl(image)
+    }).catch(() => {
+      if (!signal.aborted) setFailed(true)
+    })
+    return () => controller.abort()
+  }, [row.id, row.example, ready, row.status, thumbnail])
   if (row.article) return <Newspaper size={20} aria-label="Article" />
   if (row.status === 'held') return <span aria-label={t('held')}><Clock3 size={16} /></span>
   if (row.example) return <Art id={row.example === 'coast' ? covers[page] || 'coast' : row.example} />
@@ -762,7 +764,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                   {clock(r, zone)}
                 </time>
                 <span className="ag-thumb">
-                  <JobImage t={t} row={r} />
+                  <JobImage t={t} row={r} thumbnail />
                 </span>
                 <span className="ag-name">
                   <strong>{r.project}</strong>
@@ -984,7 +986,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
               ))}
             {Array.from({ length: calendar ? 42 : 7 }, (_, i) => day(add(week, i)))}
           </div>}
-          {results.length>6&&<nav className="ag-pages" aria-label={fr?'Pages du calendrier':'Release pages'}>
+          {results.length>6&&<nav className="ag-pages" data-jump={pageCount>5} aria-label={fr?'Pages du calendrier':'Release pages'}>
             <span aria-live="polite">{offset+1}–{offset+visible.length} {fr?'sur':'of'} {results.length}</span>
             <label><select aria-label={fr?'Publications par page':'Releases per page'} value={perPage}
               onChange={e=>{setPerPage(+e.target.value);setPage(0);setSelected('')}}>

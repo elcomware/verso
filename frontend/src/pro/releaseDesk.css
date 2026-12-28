@@ -249,12 +249,12 @@
   .ss .agenda .ag-pages{justify-content:space-between;gap:5px}
   .ss .agenda .ag-pages .ag-turn{flex:0 1 auto;order:3;gap:1px}
   .ss .agenda .ag-pages>span{margin:0}
-  .ss .agenda .ag-pages:has(input) .ag-turn button[aria-label^="Page "]{display:none}
-  .ss .agenda .ag-pages:has(input)>span{width:100%;font-size:12px}
+  .ss .agenda .ag-pages[data-jump=true] .ag-turn button[aria-label^="Page "]{display:none}
+  .ss .agenda .ag-pages[data-jump=true]>span{width:100%;font-size:12px}
   .ss .agenda .ag-pages label{gap:4px}
   .ss .agenda .ag-pages label :is(select,input){height:34px}
   .ss .agenda .ag-pages input{width:44px}
-  .ss .agenda .ag-pages:not(:has(input)) .ag-turn{flex-basis:100%}
+  .ss .agenda .ag-pages[data-jump=false] .ag-turn{flex-basis:100%}
   .ss .agenda .ag-browse{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
   .ss .agenda .ag-browse :is(.ag-find,.ag-order){padding-inline:6px 3px;gap:4px}
   .ss .agenda .ag-browse .ag-order svg{display:none}

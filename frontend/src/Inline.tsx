@@ -54,21 +54,34 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
     first = useRef(true),
     composing = useRef(false)
   const { l, raw } = item
+  const plain = useRef<{ span: HTMLSpanElement; style: string } | null>(null)
   const remember = () => {
     const r = offsets(el.current!)
-    if (r) setRange(r)
+    if (r && (r[0] !== range[0] || r[1] !== range[1])) setRange(r)
   }
   // Paint only local strings into text nodes. Never insert pasted HTML. Keep
   // selection offsets across React updates and browser IME composition.
   useLayoutEffect(() => {
     const root = el.current!
     if (composing.current) return
+    // An ordinary insertion already changed the native text node and caret.
+    // Replacing it would reset the selection and force another layout. Reuse
+    // only our own, unchanged single-style span. Paste, new lines, rich runs
+    // and external changes still take the full reconciliation path.
+    const runs = l.runs?.[lang]
+    const simple = raw.length > 0 && !runs?.length && !raw.includes('\n')
+    const style = simple ? JSON.stringify([inkAt(l, lang, 0), item.ink, item.bold, !!manuscript]) : ''
+    const last = plain.current
+    if (simple && last && last.style === style && root === document.activeElement &&
+        root.childNodes.length === 1 && root.firstChild === last.span &&
+        !last.span.childElementCount && last.span.textContent === raw) return
+    plain.current = null
     const cursor = first.current
       ? ([0, raw.length] as RangePair)
       : document.activeElement === root && root.textContent === raw
         ? (offsets(root) ?? range)
         : range
-    const stops = [0, ...(l.runs?.[lang] ?? []).flatMap((r) => [r.from, r.to]), raw.length]
+    const stops = [0, ...(runs ?? []).flatMap((r) => [r.from, r.to]), raw.length]
     const fragment = document.createDocumentFragment()
     for (let i = 1; i < stops.length; i++) {
       const from = stops[i - 1],
@@ -85,6 +98,7 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
         ...richCSS(a),
         ...(manuscript && {color: a.highlight ? (a.ink || '#172627') : 'inherit'}),
       })
+      if (simple) plain.current = { span, style }
       fragment.appendChild(span)
     }
     // Chromium needs a final empty line box for a caret after a trailing LF.
@@ -110,13 +124,11 @@ export function Inline({ manuscript, item, lang, range, setRange, write, cancel,
   }, [l, raw, lang, item.ink, item.bold])
   function commit() {
     const root = el.current!
-    const value = (
-      root.querySelector('br[data-caret]')
-        ? (root.textContent ?? '')
-        : root.innerText === '\n'
-          ? ''
-          : root.innerText
-    )
+    // Reading innerText forces layout. Only browser-inserted line boxes
+    // need it. Our trailing caret break intentionally contributes no text.
+    const nativeLines = root.querySelector('br:not([data-caret]),div,p') && !root.querySelector('br[data-caret]')
+    const text = nativeLines ? root.innerText : root.textContent ?? ''
+    const value = (nativeLines && text === '\n' ? '' : text)
       .replaceAll('\u00a0', ' ')
       .slice(0, 4000)
     remember()

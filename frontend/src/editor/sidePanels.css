@@ -146,7 +146,7 @@
 .pe-root .pe-work .ss-page-kind:focus-within {box-shadow:inset 0 0 0 1px var(--sv-accent)}
 @container page-find (max-width:103px) {
   .pe-root .pe-work .ss-outline-bar .ss-page-find input::placeholder {opacity:0}
-  .pe-root .pe-work .ss-page-find:has(input:is(:focus,:not(:placeholder-shown)))>svg {display:none}
+  .pe-root .pe-work .ss-page-find>input:is(:focus,:not(:placeholder-shown))+svg {display:none}
   .pe-root .pe-work .ss-outline-bar .ss-page-find input {padding-left:5px}
 }
 @media(max-width:1100px) {

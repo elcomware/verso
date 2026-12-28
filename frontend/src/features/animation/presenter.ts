@@ -2,34 +2,40 @@ import type { ObjectMotion } from './objectMotion'
 import type { InkTip } from './strokePaths'
 import { smooth, type Sample } from './engine'
 import { armAngle, handOffset, handTransitMs } from './handMotion'
-import { drawIllustratedHand, illustratedAngle } from './illustratedHand'
+import { fitTool, type WritingTool } from './writingTools'
 type Pose='write'|'touch'|'erase'
 type Ctx=CanvasRenderingContext2D
 export type Presenter = {tip:InkTip; frame:Sample; settings:ObjectMotion; erase?:boolean; activeUntil:number; group?:string}
 
-// Share decoded sprites between preview, playback and export. If a bitmap
-// is unavailable the vector rig still draws from the same contact point.
+// Preview, the hand picker and export all use the same two local photos.
 const sheets={
   marker:()=>new URL('./marker.webp',import.meta.url).href,
   point:()=>new URL('./point.webp',import.meta.url).href,
 }
 type Sheet=keyof typeof sheets
-const images:Partial<Record<Sheet,HTMLCanvasElement>>={}
-const cuffs:Partial<Record<Sheet,HTMLCanvasElement>>={}
+type Variant=WritingTool|'point'
+const photos:Partial<Record<Sheet,HTMLImageElement>>={}
 const pending:Partial<Record<Sheet,Promise<void>>>={}
+const images:Partial<Record<Variant,HTMLCanvasElement>>={}
+const cuffs:Partial<Record<Variant,HTMLCanvasElement>>={}
 function loadHand(key:Sheet) {
   return pending[key]??=(async()=>{
     const image=new Image()
     image.src=sheets[key]()
-    try { await image.decode();images[key]=prepareSheet(image);cuffs[key]=prepareSheet(image,true) } catch { /* use the offline vector rig */ }
+    try {
+      await image.decode()
+      photos[key]=image
+    } catch {
+      // Leave the stroke visible without a hand and allow a subsequent retry.
+      delete pending[key]
+    }
   })()
 }
 export async function preloadHands() {
   await Promise.all([loadHand('marker'),loadHand('point')])
 }
-function sheetFor(s:ObjectMotion,pose:Pose) {
-  if(pose!=='write'||s.handAssetId==='hand')return 'point'
-  if(!s.handAssetId||s.handAssetId==='marker')return 'marker'
+function sheetFor(s:ObjectMotion,pose:Pose):Sheet {
+  return pose==='write'&&s.handAssetId!=='hand'?'marker':'point'
 }
 function presenterPose(a:Presenter):Pose {
   if(a.erase)return 'erase'
@@ -37,7 +43,7 @@ function presenterPose(a:Presenter):Pose {
 }
 export function preparePresenter(a:Presenter) {
   const key=sheetFor(a.settings,presenterPose(a))
-  if(key&&!images[key])return loadHand(key)
+  if(!photos[key])return loadHand(key)
 }
 
 // Source coordinates measured at the nib / fingertip. Rows differ slightly
@@ -46,15 +52,24 @@ const atlas={
   marker:{top:[6,422,838], x:11,y:328,h:390,angle:.47,k:.303},
   point:{top:[56,449,842], x:34,y:204,h:365,angle:.49,k:.33},
 }
-// Keep the original proportions of the entire cutout. Soften only the
-// short sleeve, once at decode time. The hand and nib retain their size.
-function prepareSheet(image:HTMLImageElement,short=false) {
+// Make only the requested tool and sleeve combinations, once per session.
+function prepareSheet(image:HTMLImageElement,variant:Variant,short=false) {
   const sheet=document.createElement('canvas')
-  sheet.width=image.naturalWidth
+  const end=short?.57:.72
+  sheet.width=Math.ceil(image.naturalWidth*end)
   sheet.height=image.naturalHeight
   const ctx=sheet.getContext('2d')!
   ctx.drawImage(image,0,0)
-  const fade=ctx.createLinearGradient(sheet.width*(short?.43:.50),0,sheet.width*(short?.57:.72),0)
+  if(variant!=='marker'&&variant!=='point'){
+    const {top,x,y}=atlas.marker
+    for(const row of top){
+      ctx.save()
+      ctx.translate(x,row+y)
+      fitTool(ctx,variant)
+      ctx.restore()
+    }
+  }
+  const fade=ctx.createLinearGradient(image.naturalWidth*(short?.43:.50),0,sheet.width,0)
   fade.addColorStop(0,'#000')
   fade.addColorStop(1,'#0000')
   ctx.globalCompositeOperation='destination-in'
@@ -94,15 +109,14 @@ function drawRig(c:Ctx,s:ObjectMotion,pose:Pose,scale:number,lift:number,angle?:
   c.shadowOffsetY=unit*(4+lift*6)
   c.shadowColor='#0b192535'
   const key=sheetFor(s,pose)
-  const image=key&&(s.shortCuff?cuffs:images)[key]
-  if(angle!==undefined){
-    // Account for the resting angle of each sprite before tilting the
-    // entire pose. All rotation is local to the pen, finger or eraser.
-    const rest=key&&image ? atlas[key].angle : illustratedAngle[pose]
-    c.rotate(angle-rest)
-  }
-  if(key&&image)drawPhoto(c,s,pose,key,image)
-  else drawIllustratedHand(c,s,pose)
+  const photo=photos[key]
+  if(!photo)return
+  const tool=s.handAssetId??'marker'
+  const variant=key==='point'||tool==='hand'?'point':tool
+  const cache=s.shortCuff?cuffs:images
+  const image=cache[variant]??=prepareSheet(photo,variant,s.shortCuff)
+  if(angle!==undefined)c.rotate(angle-atlas[key].angle)
+  drawPhoto(c,s,pose,key,image)
 }
 
 export function drawHandSample(c:Ctx,s:ObjectMotion,pose:Pose='write') {
@@ -110,7 +124,9 @@ export function drawHandSample(c:Ctx,s:ObjectMotion,pose:Pose='write') {
   const point=pose==='touch'||s.handAssetId==='hand',erase=pose==='erase'
   const edge=erase ? .25 : .085
   c.save()
-  c.translate(w*(s.handSide==='left'?1-edge:edge),h*(point||erase ? .27 : .47))
+  // Keep the wrist inside the picker even at the largest hand size.
+  const baseline=point||erase ? .27 : .47-Math.max(0,(s.handSize??100)-100)*.0025
+  c.translate(w*(s.handSide==='left'?1-edge:edge),h*baseline)
   drawRig(c,s,pose,Math.min(w/260,h/211),0)
   c.restore()
 }

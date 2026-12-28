@@ -33,6 +33,23 @@ test('Both language variants are editable and all 13 drawings resolve through th
     assert.notEqual(other.pages[0].id,p.pages[0].id)
   }
 })
+test('Doodle and Moon use one right-handed presenter for drawing and writing in both languages',()=>{
+  for(const language of ['en','fr']){
+    for(const film of [doodleStarter(language),moonFilm(language,subtitle)]){
+      const cues=fromCopy(film).pages.flatMap(page=>page.layers.map(l=>l.motion)).filter(m=>m?.presenterEnabled)
+      assert.ok(cues.some(m=>m.writeMode)&&cues.some(m=>!m.writeMode))
+      for(const m of cues){
+        const placing=['hand_slide_in','hand_place'].includes(m.interactionType)
+        assert.equal(m.handAssetId,placing?'hand':'marker')
+        assert.equal(m.handSide,'right')
+        assert.equal(m.skinTone,'medium')
+        assert.equal(m.handSize,82)
+        assert.equal(m.shortCuff,true)
+      }
+    }
+  }
+})
+
 test('Audio checks cover offset, trims, out of range, silent and simultaneous recordings',()=>{
   const voice={start:0,duration:6,gain:.9,muted:false,trimStart:0,trimEnd:0}
   const soundtrack={...voice,duration:9,start:2,trimStart:1,trimEnd:.5}

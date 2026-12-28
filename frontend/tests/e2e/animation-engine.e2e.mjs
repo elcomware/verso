@@ -44,6 +44,16 @@ try{
     return previews.length===5&&previews.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(n=>n))
   })
   assert.equal(new Set(await picker.locator('.om-hand-tools canvas').evaluateAll(cs=>cs.map(c=>c.toDataURL()))).size,5)
+  // All four tools must keep the same photographic wrist. Check the
+  // opaque pixels below the shaft, excluding the contact shadow.
+  const wrists=await picker.locator('.om-hand-tools canvas').evaluateAll(cs=>cs.slice(0,4).map(c=>{
+    const pixels=c.getContext('2d').getImageData(0,Math.floor(c.height*.62),c.width,Math.floor(c.height*.35)).data
+    const wrist=[]
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>245)wrist.push(i,pixels[i],pixels[i+1],pixels[i+2])
+    return wrist
+  }))
+  assert.ok(wrists[0].length>1000)
+  for(const wrist of wrists.slice(1))assert.deepEqual(wrist,wrists[0],'Changing tool changed the hand')
   await click('Pen',picker)
   await click('Dark',picker)
   await click('Left hand',picker)

@@ -26,6 +26,7 @@ export function Heading({title,sub}:{title:string;sub:string}){
 export function BriefPanel({s,change,t}:Panel){
   const b=s.brief, notes=b.facts.length?b.facts:['']
   const stats=analyse(b), has=b.topic.trim().length>1
+  const match=versoAgent.explain(b)
   const library=s.prefs.facts.filter(f=>f.lang===b.lang)
   const modify=(part:Partial<Brief>)=>change({brief:{...b,...part}})
   const add=(text:string)=>modify({facts:[...b.facts.filter(n=>n.trim()),text]})
@@ -37,12 +38,25 @@ export function BriefPanel({s,change,t}:Panel){
     <label className="cw-field"><span>{t('Topic or idea','Sujet ou idée')}</span>
       <textarea aria-label={t('Topic or idea','Sujet ou idée')} value={b.topic} rows={3} maxLength={500}
         placeholder={b.lang==='fr'?'Ex. inscriptions scolaires et documents demandés plusieurs fois':'e.g. School admissions, parents, duplicate document requests'}
-        onChange={e=>modify({topic:e.target.value, literal:undefined})}/>
+        onChange={e=>modify({topic:e.target.value, literal:undefined, focus:undefined})}/>
     </label>
     {!has?<div className="cw-examples"><span>{t('Try an example','Exemples')}</span>
       {[[t('School admissions','Inscriptions scolaires'),'School admissions, parents, duplicate document requests','Inscriptions scolaires et pièces demandées plusieurs fois aux parents'],
         [t('Website design','Création de sites'),'Website design for schools','Conception de sites web pour les écoles']].map(([label,en,fr])=>
         <button type="button" key={label} onClick={()=>modify({topic:b.lang==='fr'?fr:en})}>{label}<ArrowRight/></button>)}</div>:
+      match.alternatives.length>1?<div className="cw-focus">
+        <label className="cw-field"><span>{t('Subject to develop','Sujet à développer')}</span>
+          <select value={match.domain??''} onChange={e=>modify({focus:e.target.value})}>
+            <option disabled value="">{t('Choose a subject','Choisissez un sujet')}</option>
+            {match.alternatives.map(a=><option key={a.domain} value={a.domain}>{a.subject}</option>)}
+          </select>
+        </label>
+        <div className="cw-suggest" role="status">
+          {match.cues.length?<span>{t('Based on ','D’après ')}{match.cues.join(' · ')}</span>:
+            <span>{t('Several subjects fit. Select one or add your own key points.','Plusieurs sujets conviennent. Choisissez-en un ou ajoutez vos points essentiels.')}</span>}
+          <button className="cw-link" onClick={()=>modify({literal:true})}>{t('Use my own topic','Utiliser mon sujet')}</button>
+        </div>
+      </div>:
       <div className="cw-suggest" role="status">{stats.recognised?
         <>{t('Suggested subject','Sujet proposé')}<b>{stats.subject}</b>
           <button className="cw-link" onClick={()=>modify({literal:true})}>{t('Use my own topic','Utiliser mon sujet')}</button></>:
@@ -87,7 +101,7 @@ export function BriefPanel({s,change,t}:Panel){
           onClick={()=>add('')}><Plus/>{t('Add point','Ajouter un point')}</button>
         {!!library.length&&<details><summary>{t('Saved points','Points enregistrés')} ({library.length})<ChevronDown/></summary>
           {library.map(f=><div className="cw-row" key={f.text}>
-            <button className="cw-text" disabled={b.facts.includes(f.text)||b.facts.filter(v=>v.trim()).length>=8} onClick={()=>add(f.text)}>{f.text}</button>
+            <button className="cw-text" aria-label={f.text} disabled={b.facts.some(n=>n.trim()===f.text)||b.facts.filter(v=>v.trim()).length>=8} onClick={()=>add(f.text)}><span>{f.text}{f.source&&<small className="cw-source">{f.source}</small>}</span></button>
             <button aria-label={t('Remove from library','Retirer de la bibliothèque')+' '+f.text} onClick={()=>forget(f.text)}><Trash2/></button>
           </div>)}</details>}
       </div>
@@ -159,7 +173,7 @@ export function FormatsPanel({s,change,t,available}:{available:Kind[]}&Panel){
     </div>
     <label className="cw-field"><span>{t('Call to action','Appel à l’action')}</span>
       <input maxLength={220} placeholder={t('Leave blank for a suggestion','Laissez vide pour une suggestion')} value={b.action} onChange={e=>modify({action:e.target.value})}/></label>
-    <Actions key={JSON.stringify([b.goal,b.lang,b.tone,b.topic,b.audience,b.literal])} brief={b} choose={action=>modify({action})} t={t}/>
+    <Actions key={JSON.stringify([b.goal,b.lang,b.tone,b.topic,b.audience,b.literal,b.focus])} brief={b} choose={action=>modify({action})} t={t}/>
   </>
 }
 export function TitlePanel({s,change,t}:Panel){
@@ -170,6 +184,9 @@ export function TitlePanel({s,change,t}:Panel){
     [s.brief,s.seed,keep,prefs,exclude,revision])
   const options=useMemo(()=>picks.slice(0,6),[picks])
   const [batch,remember]=useState<string[]>([])
+  const report=versoAgent.explain(s.brief,prefs.learn?prefs.weights:{})
+  const purpose={guide:t('a guide','un guide'),explain:t('an explanation','une explication'),invite:t('an invitation','une invitation')}
+  const style={warm:t('warm','chaleureux'),direct:t('direct','direct'),formal:t('formal','formel')}
   function another(){
     const previous=[...new Set([...exclude,...options.map(p=>p.title),s.title])].filter(Boolean).slice(-36)
     reject(previous)
@@ -208,6 +225,17 @@ export function TitlePanel({s,change,t}:Panel){
       {!options.length&&<div className="cw-suggest">{t('No more matches. Edit the required words or write a headline.','Modifiez les mots à conserver ou rédigez un titre.')}
         {!!batch.length&&<button onClick={()=>{reject([]);remember([])}}>{t('Show previous ideas','Revoir les idées')}</button>}</div>}
     </div>
+    {!!options.length&&<details className="cw-why">
+      <summary>{t('Why these headlines?','Pourquoi ces titres ?')}<ChevronDown/></summary>
+      <p>{t('The first available angle is ','Le premier angle disponible est ')}<b>{angleName(t)[options[0].angle]}</b>.
+        {' '}{t('Your brief calls for ','Votre demande concerne ')}{purpose[s.brief.goal]}{t(' in a ',' sur un ton ')}
+        {style[s.brief.tone]}{t(' tone.','.')}</p>
+      {report.cues.length>0&&<p>{t('Topic clues','Indices du sujet')} · {report.cues.join(' · ')}</p>}
+      <p>{prefs.learn&&Object.values(prefs.weights).some(Boolean)?
+        t('Your saved choices also affect the order. Adjust them below.','Vos préférences influencent aussi le classement. Modifiez-les ci-dessous.'):
+        t('No personal ranking is applied.','Aucun classement personnalisé ne s’applique.')}</p>
+      {!!exclude.length&&<p>{t('Previously shown titles excluded','Titres déjà proposés et écartés')} · {exclude.length}</p>}
+    </details>}
     <details className="cw-prefs"><summary>{t('Suggestion preferences','Préférences de suggestion')}<ChevronDown/></summary>
       <label><input type="checkbox" checked={prefs.learn} onChange={()=>change({prefs:{...prefs,learn:!prefs.learn}})}/>
         {t('Rank future ideas by the styles I choose in this workspace.','Classer les idées selon mes choix dans cet espace.')}</label>

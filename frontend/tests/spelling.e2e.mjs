@@ -66,21 +66,28 @@ try {
       for (const w of ['personnalisées','l’école','développement','aujourd’hui']) assert.ok(bank.has(w), w)
     } else for (const w of ['organisation','organization','colour','color','infographics']) assert.ok(bank.has(w),w)
     assert.ok(bank.has('LinkedIn'))
-    for (const audience of ['parents','staff']) {
-      const brief = {...versoAgent.start(lang).brief, topic:'School admissions', audience}
-      assert.equal(versoAgent.sentences(brief,bank).length,3)
-    }
-    for (const topic of ['School admissions','Website design','workflow','brand','teacher','workshop','orchard diary']) {
-      for (const goal of ['guide','invite','explain']) {
-        const brief={ ...versoAgent.start(lang).brief, topic, goal }
-        for (const seed of [0,1]) {
-          const ideas=versoAgent.sentences(brief, bank, seed)
-          assert.equal(ideas.length,3, lang + ' ' + topic)
+    let checked=0
+    const unique=new Set()
+    const topics=['School admissions','Website design','workflow','brand','teacher','workshop',
+      'grant proposal','passation de projet','customer support','orchard diary']
+    for(const topic of topics)for(const audience of ['','parents','staff','clients','parents and staff']){
+      for(const tone of ['direct','warm','formal'])for(const goal of ['guide','invite','explain']){
+        const brief={...versoAgent.start(lang).brief,topic,audience,tone,goal}
+        const plan=versoAgent.context(brief,'post','closing')
+        for(const seed of [0,1]){
+          const ideas=versoAgent.sentences(brief,bank,seed)
+          assert.equal(ideas.length,3,[lang,topic,audience,tone,goal,seed].join(' '))
           assert.equal(ideas[0].role,goal)
+          for(const {text} of ideas){
+            unique.add(text)
+            assert.deepEqual(versoAgent.reviewSentence(text,plan),[],text)
+          }
+          checked++
         }
       }
     }
-    console.log(lang, rows.length, 'forms and 42 short sentence sets verified')
+    assert.ok(unique.size>=170)
+    console.log(lang,rows.length,'forms,',checked,'sentence sets and',unique.size,'distinct lines verified')
   }
 
   await page.goto(origin + '/#create')

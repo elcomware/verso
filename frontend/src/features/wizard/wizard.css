@@ -215,3 +215,10 @@ dialog.cw-shell[open] {
 .cw-shell .cw-constraints .cw-proof-toggle input{flex:none}
 .cw-shell .cw-agreement{background:color-mix(in srgb,var(--sv-soft) 55%,var(--sv-field));color:var(--sv-ink)}
 .cw-shell .cw-agreement>button:last-child{color:var(--sv-muted)}
+
+.cw-focus{display:grid;gap:12px}
+.cw-focus .cw-suggest{justify-content:space-between;overflow-wrap:anywhere}
+.cw-source{display:block;overflow-wrap:anywhere;font-weight:400;margin-top:3px}
+.cw-why{border-top:var(--cw-border);padding-top:7px}
+.cw-why p{margin:5px 0 0 10px}
+.cw-why b{color:var(--sv-ink)}

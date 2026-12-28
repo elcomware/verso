@@ -1,11 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { elements } from '../../src/features/layers/elements/catalog.ts'
-import { categories, elementTone, elementColors, elementFrame, filterElements } from '../../src/features/layers/elements/elements.ts'
+import { categories, elementTone, elementColors, elementFrame, filterElements, previewPaper } from '../../src/features/layers/elements/elements.ts'
 import { formats, formatInfo } from '../../src/features/projects/formats.ts'
 import { contrast } from '../../src/features/brand/brand.ts'
 import { pasteLayers } from '../../src/features/layers/layerFolders.ts'
 import { validLayers } from '../../src/features/layers/layers.ts'
+
+test('Preview paper keeps contrasting colours and protects both dark and light strokes', () => {
+  assert.equal(previewPaper('#142F3A', '#FFF1B1'), '#FFF1B1')
+  assert.equal(previewPaper('#FFFFFF', '#203B45'), '#203B45')
+  for (const ink of ['#142F3A', '#FFFFFF', '#000000', '#777777', '#757575', '#E40067', '#FFBE49']) {
+    for (const paper of [ink, undefined, 'transparent', '#203B45', '#F2F6F5']) {
+      assert.ok(contrast(ink, previewPaper(ink, paper)) >= 4.5, ink + ' on ' + paper)
+    }
+  }
+})
 
 test('Toolkit has 204 named, drawing-only elements with bilingual filters', () => {
   const ids = [...Array.from({length:150}, (_,i) => i+1), ...Array.from({length:54}, (_,i) => i+191)]

@@ -14,6 +14,9 @@
 .pe-root .vf-inspect .pe-edit-foot {flex:none;margin-top:auto;border-top:1px solid var(--sv-line);padding:5px 9px;min-height:0}
 .pe-root .pe-inspect .vf-summary {display:flex;align-items:center;gap:4px;min-width:0}
 .pe-root .pe-inspect .vf-summary .pe-summary {display:flex;flex:1;justify-content:flex-start;gap:7px}
+.pe-root .pe-inspect .vf-summary .pe-summary small {
+  max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sv-muted);font:500 11px/1.35 Inter
+}
 .pe-root .pe-work .pe-inspect .vf-summary button.vf-reset {
   min-height:0;width:auto;height:21px;padding:2px 5px;display:flex;gap:4px;align-items:center;
   background:var(--sv-soft);color:var(--sv-accent);font:650 10px Inter;border-radius:4px
@@ -27,7 +30,7 @@
 .pe-root .vf-inspect .pe-row input[type=range] {flex:1;min-width:0;width:0;accent-color:var(--sv-accent)}
 .pe-root .vf-inspect :is(.pe-pair,.vf-value,.pe-row) small {font:500 11px/1.4 Inter;color:var(--sv-muted)}
 .pe-root .vf-value {display:grid;grid-template-columns:minmax(60px,31%) minmax(0,1fr);gap:8px;align-items:center}
-.pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-value input,.vf-value select,.vf-source input,.vf-padding input){
+.pe-root.sv-workspace .pe-work .vf-inspect :is(.vf-value input,.vf-value select,.vf-padding input){
   box-sizing:border-box;min-width:0;max-width:100%;width:100%;min-height:30px;line-height:1.4;height:auto;
   font:500 12px Inter;color:var(--sv-ink);background:var(--prop-field);border:1px solid var(--sv-line);padding:6px;border-radius:4px
 }
@@ -66,14 +69,6 @@
 .pe-root .vf-padding .vf-top {grid-area:1/2}
 .pe-root .vf-padding .vf-bottom {grid-area:3/2}
 .pe-root .vf-padding span {grid-area:2/2;background:var(--sv-panel);width:100%;text-align:center;line-height:32px;font-weight:600;color:var(--sv-accent);border:1px solid var(--prop-edge)}
-.pe-root .vf-source>div {display:flex;gap:9px;align-items:center}
-.pe-root .vf-source>div>svg {width:72px;height:60px;border:1px solid var(--sv-line);border-radius:5px;padding:7px;background-color:var(--prop-field)}
-.pe-root .vf-source>div>div {display:grid;gap:3px;font-size:12px}
-.pe-root .vf-source summary {color:var(--sv-accent);cursor:pointer;font:600 12px Inter;padding:9px 0}
-.pe-root .vf-swaps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding-block:6px}
-.pe-root .vf-swaps button {flex-direction:column}
-.pe-root .vf-swaps svg {width:100%;height:47px;min-width:0}
-.pe-root .vf-swaps span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .pe-root .ss-context {container:selection / inline-size}
 .pe-root .vf-extra-text {display:none;align-items:center}
 @container selection (min-width:760px) {

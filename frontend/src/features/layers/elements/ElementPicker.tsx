@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { id, type Format, type Page } from '../../projects/model'
 import type { Layer } from '../layers'
 import { contour, pigment, pigments, type ElementPalette } from './elementPalette'
-import { categories, elementColors, elementFrame, elementTone, filterElements, type ElementAsset } from './elements'
+import { elementGroups, previewPaper, elementColors, elementFrame, elementTone, filterElements, type ElementAsset } from './elements'
 import { elements } from './catalog'
 import PortraitPicker from './PortraitPicker'
 import './elements.css'
@@ -19,12 +19,13 @@ type Props = {
 
 const size = 8
 
-export function Preview({ item, ink, paper, palette }: { item: ElementAsset; ink: string; paper: string; palette?:ElementPalette }) {
+export function Preview({ item, ink, paper, palette }: { item: ElementAsset; ink: string; paper?: string; palette?:ElementPalette }) {
   const prefix = useId()
+  const paths = item.fills ? [...item.fills,...item.paths] : item.paths
   return <svg aria-hidden="true" viewBox={`0 0 ${item.width} ${item.height}`}
-    style={{ background: paper }} strokeLinecap="round" strokeLinejoin="round">
+    style={{ background: previewPaper(ink,paper) }} strokeLinecap="round" strokeLinejoin="round">
     <defs>
-      {item.paths.map(({ gradient }, i) => {
+      {paths.map(({ gradient }, i) => {
         if (!gradient) return null
         const [x1, y1, x2, y2, from, to] = gradient
         return <linearGradient key={i} id={`${prefix}-${i}`} gradientUnits="userSpaceOnUse"
@@ -34,7 +35,7 @@ export function Preview({ item, ink, paper, palette }: { item: ElementAsset; ink
         </linearGradient>
       })}
     </defs>
-    {(item.fills?[...item.fills,...item.paths]:item.paths).map(({ d, stroke, dash, opacity, tone, gradient, fillPaint, linePaint }, i) => {
+    {paths.map(({ d, stroke, dash, opacity, tone, gradient, fillPaint, linePaint }, i) => {
       const paint = gradient ? `url(#${prefix}-${i})` : elementTone(ink, tone)
       return <path key={i} d={d} fill={fillPaint ? pigment(fillPaint,ink,palette) : stroke ? 'none' : paint} opacity={opacity}
         stroke={linePaint ? pigment(linePaint,ink,palette) : stroke ? paint : 'none'} strokeWidth={stroke} strokeDasharray={dash?.join(' ')}/>
@@ -67,9 +68,7 @@ export default function Elements({ page, format, fr, disabled, insert, drawable 
       <select aria-label={t('Category', 'Catégorie')} value={group}
         onChange={e => { filter(e.target.value); search(''); move(0) }}>
         <option value="">{t('All elements', 'Tous les éléments')}</option>
-        <option value="Drawable">{t('Hand-drawn artwork','Dessins à la main')}</option>
-        <option value="People">{t('People','Personnages')}</option>
-        {Object.entries(categories).map(([key, [en, french]]) =>
+        {Object.entries(elementGroups).map(([key, [en, french]]) =>
           <option key={key} value={key}>{t(en, french)}</option>)}
       </select>
     </div>

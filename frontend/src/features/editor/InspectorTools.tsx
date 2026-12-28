@@ -27,7 +27,7 @@ export function InspectorTools({layer,fr,reset,jump,heading,group,actions,colour
   layer:Layer; fr:boolean; reset:(value:Partial<Layer>)=>void; children:ReactNode
 }) {
   const video = usePolicy().enabled('video')
-  const initialTab:Tab=layer.kind==='text'?'Content':layer.kind==='image'?'Photo':'Layout'
+  const initialTab:Tab=layer.kind==='text'||layer.kind==='element'?'Content':layer.kind==='image'?'Photo':'Layout'
   const [tab,choose]=useState<Tab>(initialTab)
   const [query,find]=useState('')
   const [searching,setSearching]=useState(false)

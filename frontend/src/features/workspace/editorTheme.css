@@ -1,17 +1,22 @@
-.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button {
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;
-  font:550 12px/1.2 Inter,sans-serif;height:30px;min-height:0;min-width:0;width:auto;
-  border:0;padding:0 8px;background:transparent;color:var(--sv-ink);border-radius:5px;
-  box-shadow:none;cursor:pointer;white-space:nowrap;--wails-draggable:no-drag
+.sv-workspace .pe-head button.sv-theme-button,
+.studio-articles.ss.sv-workspace .ar-top button.sv-theme-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;
+  box-sizing:border-box;width:40px;height:30px;min-height:0;min-width:0;
+  border:0;padding:0;background:transparent;color:var(--sv-ink);border-radius:5px;
+  box-shadow:none;cursor:pointer;--wails-draggable:no-drag
 }
-.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button:is(:hover,[aria-expanded=true]) {background:var(--sv-hover)}
-.sv-workspace button.sv-theme-button :is(span,svg:last-child) {color:var(--sv-muted)}
-.sv-workspace button.sv-theme-button b {font-weight:600}
-.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button svg {width:16px;height:16px}
-.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button svg:last-child {width:13px;height:13px}
+.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button:is(:hover,[aria-expanded=true]) {
+  background:var(--sv-hover)
+}
+.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button:focus-visible {
+  outline:2px solid var(--sv-accent);outline-offset:-2px
+}
+.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button svg {flex:none;width:16px;height:16px}
+.sv-workspace :is(.pe-head,.ar-top) button.sv-theme-button svg:last-child {
+  color:var(--sv-muted);width:13px;height:13px
+}
+.sv-workspace button.sv-theme-button[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
 @media (max-width:1100px) {
-  .sv-workspace .pe-head button.sv-theme-button :is(span,b,svg:last-child) {display:none}
-  .sv-workspace .pe-head button.sv-theme-button {width:32px;padding:0;height:34px}
+  .sv-workspace .pe-head button.sv-theme-button,
+  .studio-articles.ss.sv-workspace .ar-top button.sv-theme-button {width:34px;height:34px}
 }
-.sv-workspace .ar-top button.sv-theme-button :is(span,b,svg:last-child) {display:none}
-.sv-workspace .ar-top button.sv-theme-button {width:32px;padding:0}

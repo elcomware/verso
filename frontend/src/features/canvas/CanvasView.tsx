@@ -504,13 +504,27 @@ const sectionIcons: Record<string,LucideIcon> = {
   Dimensions:Frame, Limits:Scan, Spacing:Box, Shadow:SunDim, Visibility:Blend,
   'Stack order': Layers3, Animation: Film, Shape: Shapes,
 }
+// The replacement catalogue has its own independent group headings.
+// It stays available when the layer's name and parent fields are folded.
+function ElementBrowser({a}: {a:Engine}) {
+  const {visible}=useSection('Content')
+  if(!visible)return null
+  return <Suspense fallback={<small>…</small>}>
+    <VectorSource l={a.item!.l} change={a.patch} fr={a.fr}/>
+  </Suspense>
+}
+
 function Section({
   title,
   caption,
+  toggleLabel,
+  summary,
   children,
 }: {
   title: string
   caption?: string
+  toggleLabel?: string
+  summary?: string
   children: ReactNode
 }) {
   const [manual, toggle] = useState(false)
@@ -529,8 +543,9 @@ function Section({
   return (
     <div className="pe-section" data-setting={title} ref={el}>
       <div className="vf-summary">
-      <button type="button" className="pe-summary" aria-label={title==="Content"?(fr?"Afficher le contenu":"Toggle Content"):undefined} aria-expanded={show} onClick={() => toggle(!show)}>
+      <button type="button" className="pe-summary" aria-label={toggleLabel} aria-expanded={show} onClick={() => toggle(!show)}>
         <Icon aria-hidden="true"/><b>{caption ?? title}</b>
+        {summary&&!show&&<small title={summary}>{summary}</small>}
         {show ? <ChevronDown /> : <ChevronRight />}
       </button>
       {!!count && <button className="vf-reset" type="button" disabled={locked} title={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)} aria-label={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)}
@@ -862,14 +877,15 @@ export function Inspector({
           <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>
         </>}
         colours={<SelectionColours a={a}/>}>
-        <Section title="Content" caption={t('Content','Contenu')}>
+        <Section title="Content" caption={l.kind==='element'?t('Layer details','Détails du calque'):t('Content','Contenu')}
+          toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
+          summary={l.kind==='element'?l.name:undefined}>
           <ValuePair label={t('Name','Nom')}>
             <input aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
               value={l.name??''} onChange={e=>a.patch({name:e.target.value||undefined})}/>
           </ValuePair>
           {l.kind==='image'&&<PhotoSource a={a} replace={()=>x.media(photo=>a.patch({photo}),'Layer')}
             online={()=>x.onlineImage(photo=>a.patch({photo}),'Layer')}/>}
-          {l.kind==='element'&&<Suspense fallback={<small>…</small>}><VectorSource l={l} change={a.patch} fr={a.fr}/></Suspense>}
           {l.kind==='brand'&&<button className="pe-btn outline" onClick={()=>x.openTool('Brand')}><SwatchBook/>{t('Brand settings','Réglages de marque')}</button>}
           {l.kind==='text'&&<>
             <GlyphHelp item={it} change={a.patch} />
@@ -883,6 +899,7 @@ export function Inspector({
           {l.folderId&&<button type="button" className="vf-adjust" onClick={()=>a.selectGroup(l.id,l.folderId!)}>
             <Group/>{t('Parent','Parent')} · {l.folderName}</button>}
         </Section>
+        {l.kind==='element'&&<ElementBrowser a={a}/>}
         {l.kind === 'text' && <>
           <Section title="Typography" caption={t('Typography','Typographie')}>
             <div className="pe-row">

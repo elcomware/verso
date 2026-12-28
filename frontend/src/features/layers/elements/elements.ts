@@ -13,6 +13,24 @@ export const categories = {
   Illustrations: ['Illustrations', 'Illustrations', .58],
 } as const
 
+// The picker and layer inspector expose the same catalogue. People and
+// hand-drawn artwork are filters and can overlap an asset's main category.
+export const elementGroups = {
+  Drawable: ['Hand-drawn artwork', 'Dessins à la main'],
+  People: ['People', 'Personnages'],
+  ...categories,
+} as const
+
+// Only the preview surface changes. Neither the inserted ink nor the layer's
+// paper should depend on the editor theme.
+export function previewPaper(ink:string, paper?:string) {
+  if(paper && contrast(ink,paper)>=4.5)return paper
+  for(const background of ['#F2F6F5','#192F38','#FFFFFF']){
+    if(contrast(ink,background)>=4.5)return background
+  }
+  return '#000000'
+}
+
 export interface ElementAsset {
   id: number
   category: keyof typeof categories

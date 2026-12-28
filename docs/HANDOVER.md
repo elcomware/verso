@@ -1,14 +1,20 @@
 # Verso · Private continuation guide
 
-Use the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository. Check the current tip before editing. Read the [R5 Linux verification](verso-r5-verification.md), [performance report](performance.md), [outstanding acceptance criteria](sivora-remaining.md) and [Scrum board](backlog.json). The Linux application source and packaging revision are pinned separately.
+Use the verified tip of `ss4/editor-continuation` in the private elcomware/social-studio repository. Check the current tip before editing. Read the [R6 Linux verification](verso-r6-verification.md), [performance report](performance.md), [outstanding acceptance criteria](sivora-remaining.md) and [Scrum board](backlog.json). The Linux application source and packaging revision are pinned separately.
 
-The private owner test is **Verso-1.0.0-alpha.12-Linux-x64-R5.zip**. Provide screen reviews as one bookmarked PDF of actual screenshots. Keep images out of chat. The R5 review starts with writing, the 200-page outline, covers, rulers and channel previews.
+The private owner test is **Verso-1.0.0-alpha.12-Linux-x64-R6.zip**. Provide screen reviews as one bookmarked PDF of actual screenshots. Keep images out of chat. The R5 review starts with writing, the 200-page outline, covers, rulers and channel previews.
 
 Preserve the Verso folded V, seven New content formats, four stages, left outline and right inspector. Home is the release schedule. My projects owns the library. Write, Design, Video and Publish dock on the left or float on large screens. Keep both themes independent from artwork and retain keyboard navigation. Articles and books start in New content. Scheduling is shared. Keep project captions, network variants, manual copies and CMS excerpts distinct. Preserve both Linux launch paths, reversible Trash and old storage and file identities.
 
 The original recovery branch is `handoff/alpha12-canvas-video-20261227`. Retain the [earlier Linux evidence](alpha12-linux-verification.md), [SS4 record](alpha12-verification.md) and [reference adaptations](FROM-STUDIORA.md). Keep the owner kit separate. Use small private commits with `[skip ci]`. Leave external services, invitations, commercial tests, release workflows, distribution and merging on hold pending specific approval.
 
-## Second review after R5
+## R6 · 28 December 2026
+
+Use the [R6 owner test](verso-r6-verification.md) and the [wizard board](wizard-sprint.md). Both launchers and R5 data continuity passed. Keep the known desktop typing regression, idle memory and emulated phone minimum frame rate open. Repeat on physical hardware. The application and packaging pins differ from this documentation head.
+
+Only main text uses parts, chapters and sections. Front matter uses lowercase Roman numerals. Back matter continues Arabic numbering directly under its own heading. The cover toolbar and page search now use one row on desktop.
+
+## Earlier review after R5
 
 Use [the agent guide](verso-agent.md) and [the updated wizard track](wizard-sprint.md) for the current proofing contract and evidence. R5 stays unchanged. Home and Planner use the same searchable, sortable release queue. My projects is the library. Every blank format starts in Write. Media library owns free media search. The stage dock can float vertically or horizontally.
 

@@ -1,6 +1,6 @@
 # Grammar and writing context for Verso Agent
 
-27 December 2026 · Private development notes
+28 December 2026 · Private development notes
 
 ## Try the current rules
 
@@ -38,7 +38,26 @@ The plan records language, format, text role, reader, register, purpose and opti
 4. [Sentence construction](../frontend/src/verso-agent/sentences.ts) picks a verb and object for the reader, purpose and topic. It validates the finished words against the local dictionary. A formal family guide can start with “Veuillez vérifier votre dossier”. Declining the topic match disables topic-specific wording.
 5. The editor displays non-overlapping UTF-16 offsets, source text, category, suggestion and explanation. It rechecks changed text and replaces only the accepted span. Rich text uses the editor’s history. Captions have their own undo control.
 
-## Local measurements
+## R6 editorial rules
+
+The English table now covers 172 noun pairs and the French table covers 211. The [additional test corpus](../frontend/tests/wizard-auxiliaries.test.mjs) exercises auxiliaries, participles, elision, article choice, questions and subject agreement. For example, “They have went home.” becomes “They have gone home.” The editor proposes changes one at a time. A quotation, a proper name and a word with more than one possible grammatical role need different treatment. Cases outside the supported patterns can pass without comment.
+
+Each language has 900 closing-line tests using the actual packaged dictionary, combining nine topics and an unknown control with five audience inputs, three purposes, three registers and two seeds. They produce 170 distinct lines in each language. The checks require all three alternatives and reject any output that the same grammar engine flags. This tests consistency. Measuring accuracy on unfamiliar prose still needs an independent corpus.
+
+## R6 engine measurements
+
+Linux x64 and Node 24.24.0. Import took 117.2 ms. The first check took 7.03 ms. The process peaked at 111,316 KiB RSS. Heap change after collection was 5,708 KiB including the harness.
+
+| Language | Characters | Calls | Median | 95th percentile |
+| --- | ---: | ---: | ---: | ---: |
+| English | 84 | 3,000 | 0.013 ms | 0.083 ms |
+| French | 98 | 3,000 | 0.013 ms | 0.037 ms |
+| English | 14,952 | 250 | 2.320 ms | 5.246 ms |
+| French | 14,994 | 250 | 1.805 ms | 3.901 ms |
+
+Run `node --expose-gc frontend/experiments/grammar.mjs` to repeat this isolated measurement. See [the performance record](performance.md) for the interactive measurements.
+
+## Previous measurements
 
 Run `node --expose-gc frontend/experiments/grammar.mjs` on Node 24. The following run used Linux x64 and Node 24.24.0. The timer covers the rule engine in isolation. Plain TypeScript import took 107 ms and the first check took 10.7 ms.
 

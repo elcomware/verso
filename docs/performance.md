@@ -1,5 +1,32 @@
 # EW-041 · Browser measurements
 
+## Verso R6 · 28 December 2026
+
+Measurements used the [extracted R6 editor](verso-r6-verification.md), Chromium 158.0.8127.0 with GPU acceleration disabled, Linux x64 and disposable profiles. The phone column is touch emulation at 2× pixel density. Run each of `performance-home`, `performance`, `performance-reopen` and `wizard-performance` via the acceptance script with `STUDIO_BENCH_LAYOUT=laptop` and then `phone`. Repeat the editor test three times. The two Home control windows were staggered and their idle windows overlapped. The last phone timing overlapped other verification. This is a shared host.
+
+| Measurement | 1440 × 950 | 360 × 806 |
+| --- | ---: | ---: |
+| Home ready p95 over 20 starts | 467.1 ms | 396.2 ms |
+| Empty browser RSS after 60 s | 308.7 MB | 304.4 MB |
+| Home browser RSS after 60 s | 398.7 MB | 388.8 MB |
+| Home private memory after 60 s | 81.7 MB | 74.4 MB |
+| Edit p95 for 100 inputs, three runs (ms) | 49.2 / 50.7 / 45.0 | 24.6 / 24.5 / 31.2 |
+| Median fps in each ten-drag run | 60 / 60 / 60 | 53.1 / 53.1 / 53.1 |
+| Minimum fps in each run | 57.5 / 51.1 / 51.1 | 51.1 / 41.8 / 29.4 |
+| Drags under 50 fps | 0 of 30 | 3 of 30 |
+| Home RSS 10 s after 10 reopens | 525.7 MB | 511.0 MB |
+| Canvases left on each return | 0 | 0 |
+| First wizard open | 327.5 ms | 327.7 ms |
+| Wizard typing p95, EN / FR | 31.7 / 31.8 ms | 31.9 / 31.5 ms |
+| Headline reroll p95 | 31.0 ms | 31.0 ms |
+| Review reopen p95 | 51.2 ms | 34.2 ms |
+
+The large-image regression test uses a synthetic 4096 × 4096 photo. The prior implementation decoded it 22 times over the interaction, and the revised path decoded it once. The largest repeat copy covered 3.3% of the surface and no scratch pixels remained at release. Escape, lost capture, pointer cancellation, blur, a single undo step, redo, autosave and saved coordinates all passed. All three runs verified matching PNG bytes and ten nonempty PDF pages.
+
+The wizard test released 13 preview bitmaps per layout. With natural collection and two seconds idle, heap usage rose from 12.9 to 20.7 MB on desktop and from 13.0 to 18.1 MB in phone emulation across twelve cycles. Listener and node readings rose before collection. The separate eighteen-cycle lifecycle test after collection held at 1,032 nodes, 592 listeners and two documents. Heap rose by 375,928 bytes. Longer runs are needed. Idle browser RSS still exceeds 250 MB. Whole-process RSS includes shared pages.
+
+Two contemporaneous R5 desktop runs measured 29.1 and 29.3 ms edit p95, with minimum drag speed 44.5 fps in each. The R6 desktop typing regression is reproducible. Turning proofing off yielded 51.0 ms in a diagnostic run. Closing the outline measured 35.6 ms and closing the inspector measured 44.1 ms in separate single runs. These changes affect layout and canvas size. Profile the desktop view before attributing the difference to one component. Keep EW-041 open for the edit regression, idle memory, variable phone drag rate and physical hardware tests.
+
 ## Verso R5 · 27 December 2026
 
 The extracted [R5 editor](verso-r5-verification.md) ran in Chromium 158 on Linux x64 with GPU acceleration disabled. The phone profile is a touch emulation at twice the pixel density. The two Home benchmarks ran concurrently with separate browser instances and 20 cold navigations each. The drag and repeated opening tests ran one profile at a time.

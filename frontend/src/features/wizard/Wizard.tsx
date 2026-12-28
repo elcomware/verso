@@ -24,7 +24,7 @@ export default function Wizard(props:Props){
     createPortal(<WorkspaceWizard {...props} edit={edit}/>,document.body)
 }
 
-function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kind:'article'|'book'})=>void}){
+function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'article'|'book'})=>void}){
   const {workspace}=x
   const {fr,pages,can}=usePolicy()
   const t:Text=(en,f)=>fr?f:en
@@ -53,11 +53,11 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
   const {stage,active}=s
   const send=useCallback((target:Handoff)=>{
     if('doc' in target){edit(target);return}
-    if(x.openWizard){
+    if(x.openDraft){
       openingNow(true)
-      void x.openWizard(target.project).catch(e=>say((e as Error).message)).finally(()=>openingNow(false))
+      void x.openDraft(target.project).catch(e=>say((e as Error).message)).finally(()=>openingNow(false))
     }else x.open(target.project)
-  },[x.openWizard,x.open,edit])
+  },[x.openDraft,x.open,edit])
 
   // A second tab may have revoked a point. Stop using the old library even
   // before the next autosave, and never merge an unsaved draft into a new one.

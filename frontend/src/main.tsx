@@ -1,3 +1,4 @@
+import { Recovery, watchErrors } from "./diagnostics/Recovery"
 import { features } from './features/release'
 import { useDriveBackups } from './features/drive/DriveBackups'
 import { BrowserDrafts } from './offline/BrowserDrafts'
@@ -947,7 +948,7 @@ function EditorStudio({ access, can }: {
           go={go}
           importFile={importFile}
           open={openPro}
-          openWizard={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
+          openDraft={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
           write={doc => { void switchTo(doc, 'write') }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
@@ -1102,4 +1103,5 @@ function EditorStudio({ access, can }: {
     </PolicyContext.Provider>
   )
 }
-createRoot(document.querySelector('#root')!).render(<Verso />)
+watchErrors()
+createRoot(document.querySelector('#root')!).render(<Recovery><Verso /></Recovery>)

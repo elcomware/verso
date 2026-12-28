@@ -1,0 +1,17 @@
+.sv-recover {
+  max-width:32rem; margin:10vh auto; padding:24px; font:15px/1.55 Inter, sans-serif;
+  color:var(--sv-ink); background:var(--sv-panel); border-radius:8px
+}
+.sv-recover h1 {font-size:24px;line-height:1.25}
+.sv-recover button {background:var(--sv-accent);color:var(--sv-on-accent);border:0;padding:11px 16px;border-radius:6px;cursor:pointer}
+.ss .sv-log {border-top:1px solid var(--sv-line);margin-top:18px;padding-block:16px}
+.ss .sv-log summary {font-weight:600;cursor:pointer;padding-block:6px}
+.ss .sv-log p {line-height:1.5;color:var(--sv-muted);margin:10px 0;overflow-wrap:anywhere}
+.ss .sv-log .sv-log-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ss .sv-log ol {list-style:none;max-height:200px;overflow:auto;padding:0;margin:12px 0;font-size:12px}
+.ss .sv-log li {display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;border-bottom:1px solid var(--sv-line);padding-block:8px}
+.ss .sv-log time {font-variant-numeric:tabular-nums;color:var(--sv-muted)}
+.ss .sv-log label {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:12px;line-height:1.5}
+.ss .sv-log label input {flex:none;align-self:flex-start;width:16px;height:16px;margin:3px 0;accent-color:var(--sv-accent)}
+.ss .sv-log label span {flex:1;min-width:0;overflow-wrap:anywhere}
+.ss .sv-log label b {display:block;unicode-bidi:isolate;direction:ltr}

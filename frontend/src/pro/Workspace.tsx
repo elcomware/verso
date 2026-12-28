@@ -2,7 +2,8 @@ import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accountMessages'
 import { features } from '../features/release'
 import { WritingGallery } from '../features/articles/WritingGallery'
-import { creationModes, ModeLinks, type Modes } from './CreationModes'
+import { creationModes, ModeLinks } from './CreationModes'
+import { blankContent, blankFormats, type BlankFormat } from './blankContent'
 import type { Procedure } from './guidedProjects'
 import { DisplayMode } from './DisplayMode'
 import { PreferenceSync } from '../features/teams/PreferenceSync'
@@ -63,8 +64,6 @@ import {
   type Locale,
   formats,
   id,
-  blankPage,
-  createProject,
 } from '../model'
 import type { KitData } from '../Kits'
 import { request, type PreviewLookup } from '../project'
@@ -91,7 +90,7 @@ import './releaseDesk.css'
 const ContentWizard=lazy(()=>import('../features/wizard/Wizard'))
 export type WorkProps = {
   openWizard?: (p:Project)=>Promise<void>
-  write?: () => void
+  write: (p: Project) => void
   newVideo: (p: Project) => void
   view: View
   go: Nav
@@ -120,7 +119,6 @@ const navs = [
   ['planner', 'Planner', CalendarDays],
   ['create', 'New content', Plus],
   ['media', 'Media library', Images],
-  ['stock', 'Free images', Globe],
   ['brand', 'Brand kits', SwatchBook],
   ['packs', 'Pack store', ShoppingBag],
   ['trash', 'Trash', Trash2],
@@ -331,9 +329,11 @@ export function Workspace(x: WorkProps) {
     S('')
     x.stockSearch(q, source)
   }
-  function newBlank() {
-    open({ ...createProject(), locale: org?.locale ?? 'en', pages: [blankPage(kits.data.brand ?? undefined)] })
+  function startBlank(kind: BlankFormat) {
+    const locale = org?.locale ?? (rights.fr ? 'fr' : 'en')
+    x.write(blankContent(kind, locale, rights.pages, kits.data.brand ?? undefined))
   }
+  const newBlank = () => startBlank('diagrams')
   function openGenerated(doc: Project) {
     open(org ? { ...doc, locale: org.locale } : doc)
   }
@@ -354,7 +354,7 @@ export function Workspace(x: WorkProps) {
       key={v}
       aria-current={v === activeView ? 'page' : undefined}
       className={'snav ' + (v === activeView ? 'on' : '')}
-      onClick={() => (v === 'stock' ? online() : visit(v))}
+      onClick={() => visit(v)}
     >
       <I size={18} />
       {navLabel(v,n)}
@@ -390,7 +390,7 @@ export function Workspace(x: WorkProps) {
         {navs.slice(0, 3).map(navItem)}
         {navs.slice(3, 4).map(navItem)}
         <div className="slabel">Resources</div>
-        {navs.slice(4, 8).map(navItem)}
+        {navs.slice(4, 7).map(navItem)}
         {canPlan && <button className="snav" onClick={() => {D(false); S('connections')}}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
@@ -406,7 +406,7 @@ export function Workspace(x: WorkProps) {
           </>
         )}
         <span className="spacer" />
-        <div className="studio-utilities">{navs.slice(8).map(navItem)}</div>
+        <div className="studio-utilities">{navs.slice(7).map(navItem)}</div>
       </div>
       <button
         className="sprofile"
@@ -482,7 +482,6 @@ export function Workspace(x: WorkProps) {
   const common = {
     ...x,
     defaultLocale: org?.locale,
-    modes,
     projects,
     workspaceName: teamName,
     switchWorkspace: canSwitch ? manage : undefined,
@@ -505,23 +504,21 @@ export function Workspace(x: WorkProps) {
             aria-label={rights.fr?'Assistant de contenu':'Content wizard'} onClick={()=>showWizard(true)}>
             <ListTree/><span>{rights.fr?'Assistant de contenu':'Content wizard'}</span>
           </button>
-          {!writingMode && x.write && <button type="button" className="sb sv-write" title={rights.fr?'Rédiger':'Write'} onClick={x.write}>
-            <FilePenLine/> {rights.fr?'Rédiger':'Write'}
-          </button>}
-          {blank && <button type="button" className="sb dark" onClick={blank.open}>
-            <Plus/>{blank.label}
+          {blank && <button type="button" className="sb dark" onClick={blank.open}
+            title={rights.fr?'Commencer avec une page vierge en mode Écrire':'Start with a blank page in Write'}>
+            <FilePenLine/>{blank.label}
           </button>}
         </div>
       </div>
       <ModeLinks modes={modes} go={key=>{build(undefined);visit(key)}} section={section} fr={rights.fr}/>
     </header>
   )
-  const blankVisual = view === 'videos' ? {
-    label:rights.fr?'Vidéo vierge':'Blank video', open:() => x.newVideo({
-      ...createProject(), locale: org?.locale ?? 'en', name: 'Untitled video', format: 'story', platform: 'Other',
-      pages: [blankPage(kits.data.brand ?? undefined)],
-    }),
-  } : {label:rights.fr?'Canevas vierge':'Blank canvas', open:newBlank}
+  const blankKind = section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
+    ? section : 'create'
+  const blankVisual = {
+    label: blankFormats[blankKind][rights.fr ? 1 : 0],
+    open: () => startBlank(blankKind),
+  }
   return (
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
@@ -642,7 +639,7 @@ export function Workspace(x: WorkProps) {
         <FindTool
           close={() => S('')}
           go={visit}
-          write={x.write}
+          write={() => startBlank('create')}
           build={() => startBuilder('quick')}
           account={() => visit('settings', 'Account')}
           image={online}
@@ -703,8 +700,6 @@ function Tabs({
 }
 function Projects({
   accountStatus,
-  modes,
-  stockSearch,
   previewOf,
   projects,
   workspace,
@@ -719,8 +714,7 @@ function Projects({
   settings,
   trash,
   notify,
-}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus' | 'stockSearch'> & {
-  modes: Modes
+}: Pick<WorkProps, 'workspace' | 'previewOf' | 'go' | 'open' | 'start' | 'notify' | 'accountStatus'> & {
   projects: Summary[]
   importFile: () => void
   stars: string[]
@@ -892,7 +886,6 @@ function Projects({
           {fr?'Nouveau contenu':'New content'}
         </button>
       </div>
-      <ModeLinks modes={modes} fr={fr} go={go} stock={()=>stockSearch()} />
       <Tabs
         tabs={['All projects', 'My content', ...(features.teams ? ['Shared with me'] : []), 'Favourites']}
         value={tab}

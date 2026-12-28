@@ -924,7 +924,7 @@ function EditorStudio({ access, can }: {
   if (!ready) return <div className="boot">Opening Verso…</div>
   return (
     <PolicyContext.Provider value={rights}>
-      <Spellcheck key={workspace} workspace={workspace} locale={lang} fr={rights.fr} />
+      <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />
       {view === 'landing' ? (
         <Landing account={() => plan()} go={go} windows={windows} start={startDesign} />
       ) : view === 'write' ? (
@@ -948,12 +948,7 @@ function EditorStudio({ access, can }: {
           importFile={importFile}
           open={openPro}
           openWizard={doc=>switchTo(doc,doc.videoProject?'motion':'canvas',true)}
-          write={() => {
-            const locale = accountLanguage === 'fr' ? 'fr' : 'en'
-            const fresh = createProject(kits.data.brand ?? neutral)
-            void switchTo({...fresh,locale,name:locale==='fr'?'Publication sans titre':'Untitled post',
-              pages:[blankPage(kits.data.brand ?? neutral)]},'write')
-          }}
+          write={doc => { void switchTo(doc, 'write') }}
           newVideo={doc => { void switchTo({ ...doc, videoProject: true }, 'motion') }}
           view={view}
           start={startDesign}

@@ -32,22 +32,10 @@
 .ss .new-modes button[aria-current]::after {
   content:''; position:absolute; inset:auto 0 -1px; height:2px; background:var(--ink);
 }
-.ss .ss-creating .sh-find {gap:8px;align-items:stretch;flex-wrap:wrap}
-.ss .ss-creating .sh-find label {flex:1 1 180px}
-.ss .ss-creating .sh-find select {min-width:0;padding:0 9px;font:500 13px DM,sans-serif}
-.ss .ss-creating .sh-find .sb {padding:0 11px}
-.ss .ss-creating .sh-bookmarks[aria-pressed=true] {color:var(--ink);background:#eaecea}
-.ss .ss-creating .sh-find svg {flex-shrink:0}
+.ss .ss-creating .sh-bookmarks[aria-pressed=true] {color:var(--sv-accent);background:var(--sv-soft)}
 .ss .ss-creating .guided .g-title {margin-bottom:16px}
 .ss .ss-creating .guided .g-title h2 {font:650 20px DM;letter-spacing:-.035em}
 .ss .ss-creating .guided .g-title .sb {min-height:36px}
-.ss .ss-diagrams .s-tabs {flex-wrap:wrap;gap:5px 12px;border:0;margin:12px auto 24px}
-.ss .ss-diagrams .s-tabs button {
-  height:34px; padding:0 11px; font:500 13px DM;
-  border:1px solid var(--line); border-radius:6px; box-shadow:none;
-}
-.ss .ss-diagrams .s-tabs button.sel {background:var(--ink);color:var(--paper,#fff)}
-.ss .ss-diagrams .s-tabs button::after {display:none}
 .ss .ss-diagrams .s-cards {grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px}
 .ss .ss-diagrams .s-cards > button {background:#fff;text-align:left;border:1px solid var(--line)}
 .ss .ss-diagrams .s-cards > button:hover {border-color:#a1a6a7}
@@ -60,14 +48,9 @@
 }
 @media(max-width:1100px){
   .ss .ss-creating .new-modes {margin:8px 0 18px}
-  .ss .ss-creating .sh-find label {flex:1 1 100%}
-  .ss .ss-creating .sh-find select {flex:1;height:42px}
-  .ss .ss-creating .sh-find button.sb {min-height:42px}
   .ss .ss-diagrams .s-tabs,.ss .ss-diagrams .diagram-title {display:none}
   .ss .ss-diagrams .diagram-search :is(.spacer,span) {display:none}
   .ss .ss-diagrams .diagram-search input {width:100%;height:42px}
-  .ss .ss-diagrams .create-category {display:flex;gap:12px;align-items:center;margin:10px 0 18px;font:600 14px DM}
-  .ss .ss-diagrams .create-category select {flex:1;min-width:0}
   .ss .ss-diagrams .s-cards {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
   .ss .ss-creating .g-title {display:flex;justify-content:flex-end}
   .ss .ss-creating .g-title h2 {display:none}
@@ -75,18 +58,11 @@
 @media(max-width:720px) {
   .ss .ss-creating .new-title h1 {font:700 23px DM;letter-spacing:-.04em}
   .ss .ss-creating .new-title button.sb {font-size:13px;gap:5px;padding-inline:10px}
-  .ss .ss-creating .sh-find {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 40px 40px;gap:6px}
-  .ss .ss-creating .sh-find label {grid-column:1/-1}
-  .ss .ss-creating .sh-find select {width:100%;font-size:12px;padding-inline:3px}
-  .ss .ss-creating .sh-find button.sb {font-size:0;padding:0;gap:0;justify-content:center}
-  .ss .ss-creating.ss-videos .sh-find label {grid-column:1/3}
   .ss .ss-diagrams .s-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .ss .ss-diagrams .s-cards > button > div {height:112px!important}
   .ss .ss-diagrams .s-cards > button b {font-size:14px}
 }
 .ss .sh-body.sh-full {grid-template-columns:minmax(0,1fr)}
-.ss .editorial-target {display:flex;align-items:center;gap:8px;margin:12px 0}
-.ss .editorial-target .sh-target {width:min(100%,400px)}
 .ss .sh-grid:empty {display:none}
 @media (max-width:1190px) {
   .ss .ss-creating .new-modes {gap:6px;justify-content:space-between}

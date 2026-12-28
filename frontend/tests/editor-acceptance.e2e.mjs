@@ -132,6 +132,7 @@ try {
   }
   await change(page.getByLabel('Font size', { exact: true }), 62)
   await range()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
   await change(field('Line height'), 120)
   await change(field('Tracking'), 1)
   await page.getByLabel('Text alignment', { exact: true }).selectOption('center')

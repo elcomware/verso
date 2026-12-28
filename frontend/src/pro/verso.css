@@ -93,56 +93,7 @@
 .ss .sh-next {background:var(--sv-field)}
 .ss .sh-home .ws-client-bar {padding-block:8px;border-color:var(--sv-line);margin-block:8px 0}
 .ss .sh-home .ws-client-bar button.ws-current-client>svg:first-child {background:var(--sv-soft);color:var(--sv-accent)}
-.ss .sh-home .sv-shortcuts {
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  margin-block:16px 0;
-  border-radius:10px;
-  background:var(--sv-field);
-  border:1px solid var(--sv-line);
-}
-.ss .sv-shortcuts button {
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  padding:10px 4px;
-  white-space:normal;
-  font:600 13.5px/1.2 DM,sans-serif;
-  min-width:0;
-  position:relative;
-  color:var(--sv-ink);
-}
-.ss .sv-shortcuts button+button::before {
-  content:"";position:absolute;left:0;width:1px;height:24px;top:50%;transform:translateY(-50%);background:var(--sv-line);
-}
-.ss .sv-shortcuts button:hover {background:var(--sv-hover);color:var(--sv-accent)}
-.ss .sv-shortcuts button span {
-  height:32px;width:32px;border-radius:8px;
-  flex:none;display:grid;place-items:center;
-  background:color-mix(in srgb,var(--mode-color),transparent 89%);
-  color:var(--mode-color)
-}
-.ss .sv-shortcuts button svg {height:19px;width:19px;stroke-width:1.9}
-.ss :is(.sv-shortcuts,.new-modes) button {--mode-color:var(--sv-accent)}
-.ss [data-mode=quick] span,.ss [data-mode=videos] span {--mode-color:#b64f32}
-.ss [data-mode=articles] span,.ss [data-mode=images] span {--mode-color:#3866a0}
-.ss [data-mode=diagrams] span {--mode-color:#8b5f18}
-.ss [data-mode=books] span {--mode-color:#835493}
-[data-theme=dark] .ss [data-mode=quick] span,[data-theme=dark] .ss [data-mode=videos] span {--mode-color:#ffab8b}
-[data-theme=dark] .ss [data-mode=articles] span,[data-theme=dark] .ss [data-mode=images] span {--mode-color:#9ec5fa}
-[data-theme=dark] .ss [data-mode=diagrams] span {--mode-color:#f8ca79}
-[data-theme=dark] .ss [data-mode=books] span {--mode-color:#d1b0e8}
-.ss .sh-home .sh-pair {margin-top:20px}
-.ss .sh-home .sh-recent {margin-top:22px}
-.ss.ws-compact .sh-home :is(.sv-shortcuts,.sh-pair,.sh-recent,.ws-client-bar) {margin-block:0}
-@container (max-width:1150px) {
-  .ss .sv-shortcuts button {flex-direction:column;gap:5px;font-size:12px;padding-block:9px}
-}
-@container (max-width:735px) {
-  .ss .sh-home .sv-shortcuts {grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row;padding:4px;gap:3px}
-  .ss .sh-home .sv-shortcuts button {flex-direction:row;gap:5px;font-size:12px;padding:6px 0}
-  .ss .sv-shortcuts button+button::before {display:none}
-}
 @container (max-width:530px) {
-  .ss .sh-home .sv-shortcuts button {flex-direction:column;font-size:clamp(10px,3.3cqw,12px);padding:6px 0;letter-spacing:-.03em}
-  .ss .sh-home .sv-shortcuts button span {width:29px;height:29px}
   .ss .sh-home .sh-top {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
   .ss .sh-home .sh-top button.sb:not(.dark) {font-size:0;width:42px;padding:0;gap:0}
   .ss .sh-home .sh-top .sb svg {width:19px;height:19px}
@@ -158,50 +109,108 @@
 }
 .ss .ss-creating .new-head .new-modes {
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
-  gap:4px;padding:4px;margin:14px 0 18px;
-  background:var(--sv-bg);
-  border:1px solid var(--sv-line);border-radius:10px
+  gap:4px;padding:0 0 7px;margin:16px 0 18px;
+  border:0;border-bottom:1px solid var(--sv-line)
 }
 .ss .ss-creating .new-head .new-modes button {
   display:flex;align-items:center;justify-content:center;gap:7px;
   min-width:0;
   padding:0 5px;
   height:40px;
-  font:600 13px DM,sans-serif;
-  letter-spacing:-.02em;
+  font:550 13px DM,sans-serif;
+  letter-spacing:-.01em;
   border-radius:6px;
   color:var(--sv-muted)
 }
-.ss .ss-creating .new-modes button span {display:flex;color:var(--mode-color)}
+.ss .ss-creating .new-modes button span {display:flex;color:inherit}
+.ss .ss-creating .new-modes button span svg {width:16px;height:16px;stroke-width:1.7}
 .ss .ss-creating .new-modes button:hover {background:var(--sv-hover)}
 .ss .ss-creating .new-head .new-modes button[aria-current] {
-  background:var(--sv-field);color:var(--sv-accent);
-  box-shadow:inset 0 0 0 1px var(--sv-line),0 1px 2px #1225240d;
+  background:var(--sv-soft);color:var(--sv-accent);font-weight:650;
 }
 .ss .ss-creating .new-modes button[aria-current]::after {display:none}
 .ss .ss-creating :is(.sv-gallery-bar,.fs-heading) {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ss .ss-creating .fs-heading {margin:0}
 .ss .ss-creating .sv-gallery-bar {width:100%;margin-block:0 16px;min-height:36px}
 .ss .ss-creating .sv-gallery-bar h2 {margin:0 auto 0 0;font:700 19px/1.2 DM,sans-serif;letter-spacing:-.035em;color:var(--sv-ink)}
-.ss .ss-creating .sv-gallery-bar :is(.sv-search,.sv-language),.ss .ss-creating .sh-find>label {
+.ss .ss-creating :is(.sv-gallery-bar,.sh-find) :is(.sv-search,.sv-language) {
   display:flex;gap:7px;align-items:center;
   color:var(--sv-muted);min-width:0;padding:0 10px;height:38px;
   background:var(--sv-field);border:1px solid var(--sv-line);border-radius:7px;
 }
-.ss .ss-creating .sv-gallery-bar .sv-search {max-width:260px;flex:0 1 240px}
-.ss.s-shell .ss-creating .sv-gallery-bar :is(.sv-search input,.sv-language select) {
+.ss .ss-creating .sv-gallery-bar .sv-search {max-width:340px;flex:1 1 250px;border-color:color-mix(in srgb,var(--sv-muted) 50%,var(--sv-field))}
+.ss.s-shell .ss-creating :is(.sv-gallery-bar,.sh-find) :is(.sv-search input,.sv-language select) {
   font:500 13px DM,sans-serif;
   width:100%;min-width:0;color:var(--sv-ink);background:transparent;
   min-height:34px;height:34px;border:0;padding:0;
 }
 .ss .ss-creating .sv-gallery-bar .sv-language select {flex:1}
 .ss .ss-creating .sv-gallery-bar .sv-language {min-width:113px}
-.ss .ss-creating :is(.sv-search,.sv-language):focus-within {outline:2px solid var(--sv-accent);outline-offset:2px}
-.ss .ss-creating .sv-gallery-bar :is(input,select):focus-visible {outline:0}
+.ss .ss-creating :is(.sv-search,.sv-language,.sh-find .sh-target label):focus-within {
+  outline:1px solid var(--sv-accent);outline-offset:-1px;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--sv-accent) 13%,transparent)
+}
+:root .ss.s-shell .ss-creating :is(.sv-search,.sv-language,.sh-find .sh-target label) :is(input,select):focus {
+  outline:none;box-shadow:none
+}
+.ss .ss-creating .sh-find {
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+}
+.ss .ss-creating .sh-find>.sb,.ss .ss-creating .sh-find>select {
+  min-height:38px;height:38px;padding:0 10px;font:550 13px DM,sans-serif;border-radius:7px;
+}
+.ss .ss-creating .sh-find>.sv-language {flex:0 1 135px}
+.ss .ss-creating .sh-find .sh-target {min-width:0;width:min(100%,350px);margin:0}
+.ss .ss-creating .sh-find .sh-target label {min-width:0;padding:0 8px;height:38px;flex:1}
+.ss .ss-creating .sh-find .sh-target select {width:100%;padding:0;height:34px;min-height:34px;flex:1}
+.ss .ss-creating .sh-results {container:collection / inline-size}
+.ss .ss-creating .sv-library-switch,
+.ss .ss-creating .editorial-set header div {
+  display:flex;align-items:center;gap:3px;padding:3px;border-radius:7px;background:var(--sv-bg);margin-right:auto;
+}
+.ss .ss-creating .sv-library-switch button,
+.ss .ss-creating .editorial-set header button {
+  background:transparent;padding:0 12px;font:550 13px DM,sans-serif;color:var(--sv-muted);
+  min-height:32px;border-radius:5px;white-space:nowrap;
+}
+.ss .ss-creating :is(.sv-library-switch,.editorial-set header) button[aria-pressed=true] {
+  background:var(--sv-field);color:var(--sv-ink);box-shadow:0 1px 3px #15262318;
+}
+.ss .ss-creating .editorial-set {color:var(--sv-ink);margin-top:12px}
+.ss .ss-creating .editorial-set header {gap:10px;margin-bottom:18px}
+.ss .ss-creating .editorial-set header p {
+  margin:0 auto 0 0;flex:1 1 300px;color:var(--sv-muted);font:450 13px/1.45 DM,sans-serif;
+}
+.ss .ss-creating .editorial-set header select {font:500 13px DM,sans-serif;min-height:38px}
+.ss .ss-creating .editorial-set header div {margin-right:0}
+.ss .ss-creating .editorial-set :is(.editorial-card small,details) {color:var(--sv-muted)}
+.ss .ss-creating .editorial-set .editorial-card b {font:650 14px DM,sans-serif;color:var(--sv-ink)}
+.ss .ss-creating .editorial-set .editorial-card span {color:var(--sv-muted)}
+.ss .ss-creating .editorial-set .editorial-card canvas {border-color:var(--sv-line)}
+.ss .ss-creating .editorial-set button.editorial-series {color:var(--sv-accent);background:var(--sv-soft);border-color:var(--sv-line)}
+.ss .ss-creating .editorial-set button.editorial-series:hover {background:var(--sv-hover)}
+.ss .ss-creating .editorial-set summary {color:var(--sv-accent)}
+@container collection (max-width:680px) {
+  .ss .ss-creating .sh-find .sv-library-switch {width:100%;margin:0}
+  .ss .ss-creating .sh-find .sv-library-switch button {flex:1;min-height:36px}
+  .ss .ss-creating .sh-find .sh-target {flex:1 1 240px}
+  .ss .ss-creating .sh-find>select {flex:1;height:40px}
+  .ss .ss-creating .sh-find>.sb {min-height:40px}
+}
+@container collection (max-width:480px) {
+  .ss .ss-creating .sh-find {gap:6px}
+  .ss .ss-creating .sh-find>select {padding-inline:2px;font-size:12px}
+  .ss .ss-creating .sh-find>select:first-of-type {flex:1.16}
+  .ss .ss-creating .sh-find:not([data-compact=true])>.sb {font-size:0;padding:0;width:38px;justify-content:center;gap:0}
+  .ss .ss-creating .sh-find .sv-language,.ss .ss-creating .editorial-set header select {flex:1 1 100%}
+  .ss .ss-creating .sh-find .sv-language select {flex:1}
+  .ss .ss-creating .sh-find .sv-library-switch button {padding-inline:8px}
+}
+
 .ss .ss-creating .sh-body {gap:22px}
 .ss .ss-creating .sh-details {background:var(--sv-bg);border:1px solid var(--sv-line);border-radius:11px}
 .ss .ss-creating .sh-grid {margin-top:16px;gap:22px 16px}
-.ss .ss-creating .sh-tile .sh-open[aria-pressed=true] .sh-cover {outline-color:var(--sv-accent)}
+.ss .ss-creating .sh-tile .sh-open[aria-pressed=true] .sh-cover {outline:1px solid var(--sv-accent);outline-offset:2px}
 .ss .ss-creating .sh-tile .sh-cover>span {background:var(--sv-accent);color:var(--sv-on-accent)}
 .ss .ss-creating .sh-bookmarks[aria-pressed=true] {background:var(--sv-soft);color:var(--sv-accent)}
 .ss .ss-creating .sv-layouts,
@@ -274,32 +283,31 @@
   .ss .ss-creating .new-head .new-modes button {font-size:11px}
   .ss .ss-creating .sv-gallery-bar .sv-search {flex:1 1 140px}
   .ss .ss-creating .sv-gallery-bar h2 {font-size:17px}
-  .ss .ss-creating .sh-find[data-compact=true] label {flex:1}
 }
 @media(max-width:720px) {
-  .ss .ss-creating .sh-find[data-compact=true] {grid-template-columns:minmax(0,1fr) 40px 40px}
-  .ss .ss-creating .sh-find[data-compact=true] label {grid-column:1}
   .ss .ss-creating :is(.sv-layouts,.wr-templates,.fs-grid,.s-cards) {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
 @media(max-width:689px) {
-  .ss .ss-creating .new-head .new-modes {display:flex;flex-wrap:wrap;gap:2px;padding:3px;margin-block:12px 15px}
+  .ss .ss-creating .new-head .new-modes {display:flex;flex-wrap:wrap;gap:2px;padding:0 0 6px;margin-block:12px 15px}
   .ss .ss-creating .new-head .new-modes button {flex:0 0 calc(25% - 2px);font-size:clamp(10px,2.85vw,12px);height:46px}
   .ss .ss-creating .sv-gallery-bar {gap:8px;margin-bottom:12px}
   .ss .ss-creating .sv-gallery-bar:has(.sv-search) h2 {flex-basis:100%}
   .ss .ss-creating .sv-gallery-bar .sv-search {max-width:none;flex:1 1 90px}
   .ss .ss-creating .sv-gallery-bar :is(.sv-search,.sv-language,button.sb) {font-size:12px;min-height:41px;padding-inline:8px}
   .ss .ss-creating .sv-gallery-bar .sv-language {min-width:105px}
-  .ss .ss-creating .fs-caption {padding:9px}
-  .ss .ss-creating .fs-caption button.sb {width:100%}
+  .ss .ss-creating .sv-gallery-bar .sv-language.create-category {flex:0 1 175px;margin:0}
+  .ss .ss-creating .sv-gallery-bar .sv-language.create-category select {max-width:100%}
+  .ss .ss-creating .fs-caption {padding:9px;flex:1;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px}
+  .ss .ss-creating .fs-caption button.sb {width:100%;margin-top:auto}
   .ss .ss-creating .sv-layouts button small {display:none}
   .ss .ss-creating :is(.sv-layouts,.wr-templates)>button>strong {padding:9px;font-size:13px}
   .ss .ss-creating .guided button.sv-back {padding-inline:7px}
 }
 @media(max-width:480px) {
+  .ss .ss-diagrams.ss-creating .sv-gallery-bar :is(.sv-search,.sv-language.create-category) {flex:1 1 100%}
   :root .ss.s-shell .ss-body.ss-creating .new-head h1 {font-size:clamp(17px,5.4vw,21px);line-height:1.18}
   .ss .ss-creating .sv-create-actions {gap:5px}
   .ss .ss-creating .new-title {gap:6px}
-  .ss .ss-creating .sv-create-actions .sb.sv-write {font-size:0;gap:0;width:41px;padding:0}
   .ss .ss-creating .sv-create-actions .sb.dark {font-size:12px;padding-inline:8px;gap:4px}
   .ss .ss-creating .sv-gallery-bar h2 {font-size:16px}
   .ss .ss-creating .sv-gallery-bar .sv-build {padding-inline:7px;gap:5px}

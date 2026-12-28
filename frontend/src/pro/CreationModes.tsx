@@ -1,5 +1,5 @@
-import { BookOpen, ChartNoAxesCombined, Film, GalleryHorizontalEnd, Globe2, LayoutTemplate,
-  Network, Newspaper, Search, type LucideIcon } from 'lucide-react'
+import { BookOpen, ChartNoAxesCombined, Film, GalleryHorizontalEnd, LayoutTemplate,
+  Network, Newspaper, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Nav, View } from './types'
 
@@ -14,20 +14,16 @@ export const creationModes = [
 ] as const
 export type Modes = ReadonlyArray<(typeof creationModes)[number]>
 
-// The same feature and permission filtering drives the shortcuts and the gallery.
-export function ModeLinks({ modes, go, section, fr, stock }: {
-  modes: Modes; go: Nav; section?: View; fr: boolean; stock?: () => void
+export function ModeLinks({ modes, go, section, fr }: {
+  modes: Modes; go: Nav; section: View; fr: boolean
 }) {
-  const link = (id:string, label:string, Icon:LucideIcon, action:()=>void) => (
-    <button type="button" key={id} aria-current={section===id?'page':undefined} data-mode={id}
-      onClick={action} aria-label={id==='images' ? fr?'Trouver des images gratuites':'Find free images' : undefined}>
-      <span aria-hidden="true"><Icon/></span>{label}
-    </button>
-  )
-  return <nav className={stock?'sv-shortcuts':'new-modes'} aria-label={stock?
-    (fr?'Raccourcis de création':'Start creating'):(fr?'Commencer par':'Start with')}>
-    {modes.map(([id,label,Icon,french])=>link(id,fr?french:label,Icon,()=>go(id)))}
-    {stock && link('images',fr?'Images gratuites':'Free images',Globe2,stock)}
+  return <nav className="new-modes" aria-label={fr?'Commencer par':'Start with'}>
+    {modes.map(([id,label,Icon,french])=>(
+      <button type="button" key={id} aria-current={section===id?'page':undefined} data-mode={id}
+        onClick={()=>go(id)}>
+        <span aria-hidden="true"><Icon/></span>{fr?french:label}
+      </button>
+    ))}
   </nav>
 }
 

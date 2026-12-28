@@ -13,8 +13,8 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
   const t=(en:string,french:string)=>fr?french:en
   const guides:Guide[]=[
     [FilePenLine,t('Start with text','Commencer par un texte'),
-      t('In New content, choose Write to draft a post. Paste one idea per line in Build from text to turn a draft into an editable carousel.',
-        'Dans Nouveau contenu, choisissez Rédiger. Collez une idée par ligne dans À partir du texte pour créer un carrousel modifiable.'),
+      t('In New content, choose Blank post to start in Write. Paste one idea per line in Build from text to turn a draft into an editable carousel.',
+        'Dans Nouveau contenu, choisissez Publication vierge pour rédiger. Collez une idée par ligne dans À partir du texte pour créer un carrousel modifiable.'),
       t('Create a carousel','Créer un carrousel'),build],
     [LayoutTemplate,t('Choose a format','Choisir un format'),
       t('Start with a template or a blank page. Available formats include ','Choisissez un modèle ou une page vierge. Formats disponibles ')+modes.map(m=>m[fr?3:1]).join(', ')+'.',
@@ -24,8 +24,8 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
         'Sélectionnez un calque à gauche et réglez ses propriétés à droite. Double-cliquez sur le texte pour le modifier. Faites glisser la poignée de la barre pour la déplacer. La touche Début sur la poignée rétablit sa position.'),
       t('Open my projects','Ouvrir mes projets'),()=>go('projects')],
     [Images,t('Find and use photos','Trouver des photos'),
-      t('Choose your sources in Free images. Review the licence and credit before publishing. For local photos, open Media library and choose On device. To soften photo edges, select Feather and drag across the image.',
-        'Choisissez les sources dans Images gratuites. Vérifiez les droits et les crédits avant de publier. Les fichiers locaux sont dans la médiathèque.'),
+      t('Open Media library and choose Find media. Review the licence and credit before publishing. For local photos, open Media library and choose On device. To soften photo edges, select Feather and drag across the image.',
+        'Dans la médiathèque, choisissez Rechercher des médias. Vérifiez les droits et les crédits avant de publier. Les fichiers locaux sont dans la médiathèque.'),
       t('Find free images','Trouver des images gratuites'),images],
     [Trash2,t('Recover a project','Restaurer un projet'),
       t('In My projects, open the menu next to a saved project and choose Move to Trash. Restore returns the saved work on this device. Scheduled releases stay in the queue.',
@@ -37,8 +37,8 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
       t('Open settings','Ouvrir les paramètres'),()=>go('settings')],
   ]
   if(features.video) guides.splice(3,0,[Film,t('Edit a video','Monter une vidéo'),
-    t('Start a blank video, then import footage or choose Samples. Add a clip, trim it in Cut and choose Text for timed captions. Use Export to save the movie.',
-      'Créez une vidéo vierge, importez un fichier ou choisissez un exemple. Coupez le plan et ajoutez des sous-titres depuis Texte. Exportez le film.'),
+    t('Start a blank video in Write, switch to Video and import footage or choose Samples. Add a clip, trim it in Cut and choose Text for timed captions. Use Export to save the movie.',
+      'Créez une vidéo vierge, passez à Vidéo et importez un fichier ou choisissez un exemple. Coupez le plan et ajoutez des sous-titres depuis Texte. Exportez le film.'),
     t('Browse videos','Voir les vidéos'),()=>go('videos')])
   if(schedule) guides.splice(4,0,[CalendarDays,t('Preview and schedule a release','Préparer une publication'),
     t('In Publish, choose a destination and write the accompanying caption. Check the post preview before queuing it. Review releases on Home. For a local reminder, keep Verso open and publish the file yourself.',

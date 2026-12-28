@@ -63,7 +63,7 @@ type Item = {
 }
 
 const diagramNames = [
-  ['Blank', 'start from scratch empty canvas post'],
+  ['Blank diagram', 'start from scratch empty diagram landscape'],
   ['Genogram', 'family clinical care'],
   ['Flowchart', 'decisions paths workflow diagram'],
   ['Org Chart', 'organization organisation people team hierarchy'],
@@ -139,7 +139,7 @@ export default function FindTool({
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
   tool('New content', Plus, 'create', 'create new design templates starters post graphic')
-  if (write) tool('Write', PencilLine, write, 'draft text blank post raw content outline')
+  if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
   tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')

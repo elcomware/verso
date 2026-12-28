@@ -1,4 +1,4 @@
-import { GalleryBar } from './CreationModes'
+import { GalleryBar, GalleryReset } from './CreationModes'
 import { usePolicy } from '../Policy'
 import { useState, useEffect } from 'react'
 import { Plus, ListOrdered, GalleryHorizontalEnd } from 'lucide-react'
@@ -337,38 +337,20 @@ export function Create({
   return (
     <>
       <GalleryBar title={fr?'Modèles de diagrammes':'Diagram templates'}
-        search={{label:fr?'Rechercher un diagramme':'Search diagram types',term:q,set:Q}}/>
-      <label className="create-category">
-        Category
-        <select value={cat} onChange={(e) => C(Number(e.target.value))}>
-          {cats.map((name, i) => <option value={i} key={name}>{name}</option>)}
-        </select>
-      </label>
-      <div className="s-tabs">
-        {cats.map((s, i) => (
-          <button className={cat === i ? 'sel' : ''} key={s} onClick={() => C(i)}>
-            {s}
-          </button>
-        ))}
-      </div>
+        search={{label:fr?'Rechercher un diagramme':'Search diagram types',term:q,set:Q}}>
+        <label className="sv-language create-category">
+          <select aria-label={fr?'Catégorie':'Category'} value={cat} onChange={e => C(Number(e.target.value))}>
+            {cats.map((name,i)=><option value={i} key={name}>{fr ?
+              ['Toutes les catégories','Opérations et processus','Organisation','Informatique','Risques et conformité','Santé','Stratégie et planification','Projets'][i] :
+              i===0?'All categories':name}</option>)}
+          </select>
+        </label>
+      </GalleryBar>
       {!kinds.some(
         (s, i) =>
           i > 0 && i < 10 && (!cat || groups[i].includes(String(cat))) &&
           (s + descriptions[i]).toLowerCase().includes(q.toLowerCase()),
-      ) && (
-        <p>
-          No matching layouts.{' '}
-          <button
-            className="sb"
-            onClick={() => {
-              C(0)
-              Q('')
-            }}
-          >
-            Show all
-          </button>
-        </p>
-      )}
+      ) && <GalleryReset fr={fr} clear={()=>{C(0);Q('')}}/>}
       <div className="s-cards">
         {kinds.map((s, i) => {
           return i > 0 && i < 10 && (!cat || groups[i].includes(String(cat))) &&

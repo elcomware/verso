@@ -44,7 +44,10 @@ export function EditorialLayouts({
   return (
     <section className="editorial-set" aria-label={fr ? 'Campagnes' : 'Editorial layouts'}>
       <header>
-        <strong>{fr ? 'Campagnes' : 'Editorial layouts'}</strong>
+        {createSeries ? <p>{rights.fr
+          ? 'Chaque modèle comprend un visuel, une légende et un texte alternatif modifiables. Choisissez une page ou un carrousel complet.'
+          : 'Each layout includes an editable graphic, caption and alt text. Choose one page or use a full carousel.'}</p> :
+          <strong>{fr ? 'Campagnes' : 'Editorial layouts'}</strong>}
         <select
           aria-label={fr ? 'Type de campagne' : 'Editorial category'}
           value={current}

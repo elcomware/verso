@@ -1,4 +1,4 @@
-// Audit the same format choices from My projects and New content with a disposable desktop profile.
+// Keep the library separate from creation. Audit every gallery with a disposable desktop profile.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -16,11 +16,11 @@ const widths=[320,360,390,690,768,951,1101,1280,1440]
 const check=async(route,theme)=>{
   const info=await page.evaluate(()=>{
     const report=[]
-    for(const el of document.querySelectorAll('.sv-gallery-bar,.sv-shortcuts,.new-title,.new-modes,.ss-body,.g-title,.sv-layouts,.wr-templates,.fs-grid,.sh-top,.sv-language,.sv-search')){
+    for(const el of document.querySelectorAll('.sv-gallery-bar,.sh-find,.sv-library-switch,.new-title,.new-modes,.ss-body,.g-title,.sv-layouts,.wr-templates,.fs-grid,.sh-top,.sv-language,.sv-search')){
       if(!el.clientWidth)continue
       if(el.scrollWidth>el.clientWidth+1) report.push([el.className,'overflow',el.scrollWidth-el.clientWidth])
     }
-    for(const el of document.querySelectorAll('.sv-gallery-bar button,.sv-shortcuts button,.new-title button,.new-modes button,.sh-top button,.sv-language select,.sv-search input')) {
+    for(const el of document.querySelectorAll('.sv-gallery-bar button,.sh-find button,.new-title button,.new-modes button,.sh-top button,.sv-language select,.sv-search input')) {
       const box=el.getBoundingClientRect()
       if(!box.width||!box.height)continue
       if(box.width<32||box.height<32)report.push([el.innerText||el.className,'small',box.width,box.height])
@@ -45,7 +45,8 @@ try {
         assert.equal(await page.locator('.sh-home .sv-shortcuts,.sh-home .sv-write,.sh-home canvas').count(),0)
         await page.locator('.sh-home .agenda').waitFor()
       } else if(route==='projects'){
-        assert.deepEqual(await page.locator('.sv-shortcuts button').allInnerTexts(),[...all,'Free images'])
+        assert.equal(await page.locator('.sv-shortcuts,.new-modes').count(),0)
+        assert.equal(await page.locator('.ss-side').getByRole('button',{name:'Free images'}).count(),0)
       } else {
         assert.deepEqual(await modeBar.locator('button').allInnerTexts(),all)
         assert.equal(await modeBar.locator('[aria-current=page]').innerText(),all[modeNames.indexOf(route)])
@@ -57,11 +58,12 @@ try {
         await check(route,colorScheme)
       }
     }
-    console.log(colorScheme,widths.length*9,'gallery and shortcut layouts')
+    console.log(colorScheme,widths.length*9,'gallery and library layouts')
   }
   for(const [index,route] of modeNames.entries()){
     await page.goto(base+'/#projects')
-    await page.locator('.sv-shortcuts button').nth(index).click()
+    await page.locator('.ws-project').getByRole('button',{name:'New content',exact:true}).click()
+    await page.locator('.new-modes button').nth(index).click()
     await page.waitForURL('**/#'+route)
     if(route==='info'){
       await page.getByRole('button',{name:'Data',exact:true}).click()
@@ -78,6 +80,32 @@ try {
       assert.ok(await cards.count()>0)
     }
   }
+  // A single blank action per gallery starts in Write. Switching to Design
+  // preserves the expected shape and leaves every starting page editable.
+  const blanks=['Blank post','Blank carousel','Blank infographic','Blank diagram','Blank video','New article','New book']
+  for(const [index,route] of modeNames.entries()){
+    await page.goto('about:blank')
+    await page.goto(base+'/#'+route)
+    const header=page.locator('.new-title')
+    const entry=header.getByRole('button',{name:blanks[index],exact:true})
+    await entry.waitFor()
+    assert.equal(await header.getByRole('button').count(),2)
+    await entry.click()
+    await page.locator('.sv-modes [data-stage=write][aria-current=step]').waitFor()
+    if(index<5){
+      assert.equal(await page.getByRole('textbox',{name:'Headline',exact:true}).innerText(),'')
+      if(route==='quick'){
+        await page.locator('.sv-ribbon').getByRole('button',{name:'Continuous',exact:true}).click()
+        assert.equal(await page.locator('.sv-paper').count(),3)
+        await page.screenshot({path:out+'/blank-carousel.png'})
+      }
+      await page.locator('.sv-modes [data-stage=design]').click()
+      const size=route==='diagrams'?[1920,1080]:route==='videos'?[1080,1920]:[1080,1350]
+      await page.locator('.pe-board canvas[width="'+size[0]+'"][height="'+size[1]+'"]').first().waitFor()
+    }
+  }
+  console.log('All seven blank actions open in Write.')
+  await page.goto('about:blank')
   await page.goto(base+'/#home')
   await page.getByRole('button',{name:'Search Verso Ctrl K'}).click()
   const search=page.locator('dialog input').first()
@@ -89,7 +117,7 @@ try {
   // Build from text is also available in the main Write ribbon, without
   // losing the preceding project or exporting a temporary screenshot.
   await page.goto(base+'/#create')
-  await page.locator('.new-title').getByRole('button',{name:'Write',exact:true}).click()
+  await page.locator('.new-title').getByRole('button',{name:'Blank post',exact:true}).click()
   const textField=name=>page.getByRole('textbox',{name,exact:true})
   await textField('Headline').fill('Working notes')
   await textField('Supporting text').fill('Opening image')

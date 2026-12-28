@@ -1,3 +1,4 @@
+import { useNarrowTools } from '../../editor/useNarrowTools'
 import { Group as RibbonGroup } from '../../editor/Workflow'
 import { Captions as CaptionIcon } from 'lucide-react'
 import { features } from '../release'
@@ -662,6 +663,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     if (online) x.onlineImage(newImageScene)
     else x.media(newImageScene)
   }
+  const narrow = useNarrowTools(true)
+  useEffect(()=>{
+    if(narrow==='full' && dialog==='Clip tools') show('')
+  },[narrow,dialog])
   const actions: RailAction[] = [
     ['Media', Images, () => browseImages(false), 'Media library'],
     ['Free images', Globe2, () => browseImages(true), 'Find free images'],
@@ -688,14 +693,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         x.openTool('Brand')
       },
     ],
-    [
-      'More',
-      Ellipsis,
-      () => {
-        play(false)
-        show('Clip tools')
-      },
-    ],
+    ...(narrow==='full' ? [] : [['More', Ellipsis, () => {
+      play(false)
+      show('Clip tools')
+    }] as RailAction]),
   ]
   const rows = useRef<HTMLDivElement>(null)
   const [rowWidth, measure] = useState(0)
@@ -988,7 +989,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             </button>
             {artwork.item && <Tool title={fr?'Inspecter le calque':'Inspect layer'} icon={MousePointer2}
               active={tab==='Object'} run={()=>open('Object')}/>}
-            <Tool title="Clip tools" icon={Clapperboard} run={() => show('Clip tools')} />
           </div>
           <div className="pm-tabs">
             {['Video', 'Text', 'Motion', 'Colour', 'Audio'].map((n) => (
@@ -1735,71 +1735,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 <button type="button" onClick={showSamples}>
                   <Clapperboard /> {fr ? 'Exemples vidéo' : 'Sample clips'}
                 </button>
-                <button
-                  className="pm-open-library"
-                  onClick={() => {
-                    play(false)
-                    expand(false)
-                    showOptions(false)
-                    show('Project media')
-                  }}
-                >
-                  <Film /> Project media
-                </button>
-                <button
-                  className="pe-mobile-action"
-                  onClick={() => {
-                    show('')
-                    play(false)
-                    x.openTool('Brand')
-                  }}
-                >
-                  Brand
-                </button>
-                <button
-                  className="pe-mobile-action"
-                  onClick={() => {
-                    show('')
-                    split()
-                  }}
-                >
-                  Split at playhead
-                </button>
-                <button className="pe-mobile-action" onClick={() => show('Help & shortcuts')}>
-                  Help &amp; shortcuts
-                </button>
-                <button
-                  onClick={() => {
-                    show('')
-                    fileInput.current?.click()
-                  }}
-                >
-                  Import media
-                </button>
-                <button
-                  onClick={() => {
-                    show('')
-                    open('Colour')
-                  }}
-                >
-                  Adjust colour
-                </button>
-                <button
-                  onClick={() => {
-                    show('')
-                    x.canvas?.()
-                  }}
-                >
-                  Edit on canvas
-                </button>
-                {features.planner && rights.can('jobs.write') && <button
-                  onClick={() => {
-                    show('')
-                    play(false)
-                    x.schedule()
-                  }}
-                >
-                  Schedule post
+                <button onClick={()=>{show('');open('Colour')}}>{fr?'Ajuster la couleur':'Adjust colour'}</button>
+                {rights.enabled('video.captions') && <button onClick={()=>show('Timed captions')}>
+                  {fr?'Modifier les sous-titres':'Edit captions'}
+                </button>}
+                {narrow!=='landscape' && <button onClick={()=>show('Help & shortcuts')}>
+                  {fr?'Aide et raccourcis':'Help & shortcuts'}
                 </button>}
               </>
             )}

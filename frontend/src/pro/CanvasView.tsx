@@ -1,3 +1,4 @@
+import { useNarrowTools } from '../editor/useNarrowTools'
 import { Grid3x3, Ruler } from 'lucide-react'
 import { BoardRulers } from '../editor/Workflow'
 import { Workflow, Ribbon, Group as RibbonGroup } from '../editor/Workflow'
@@ -717,10 +718,10 @@ export function Inspector({
       )}
       <InspectorTools key={JSON.stringify([pg.id,l.id,x.p.locale,x.p.format])} layer={l} fr={a.fr} reset={patch=>change(update(pg,l,patch))}>
       <fieldset disabled={l.locked}>
-        <GlyphHelp item={it} change={a.patch} />
-        {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
         {l.kind === 'text' && (
           <Section title={a.fr ? 'Contenu' : 'Content'}>
+            <GlyphHelp item={it} change={a.patch} />
+            {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
             <TextRange key={pg.id+l.id+x.p.locale} a={a} text={it.raw}
               edit={value => change(revise(pg, l, x.p.locale,value))}/>
           </Section>
@@ -898,7 +899,7 @@ export function Inspector({
             </Tool>
           </div>
         </Section>
-        {features.video && <Section title="Animation" open={false}>
+        {features.video && <Section title="Animation">
           {pg.timing?.source ? (
             <div className="pe-num">
               Clip duration <b>{pg.duration.toFixed(1)} s</b>
@@ -1055,6 +1056,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     details()
   }
   const active = panel
+  const narrow = useNarrowTools()
+  useEffect(()=>{
+    if(narrow==='full' && modal==='More tools') show('')
+  },[narrow,modal])
   const rail: RailAction[] = [
     ['Templates', LayoutTemplate, () => openTool('Templates')],
     ['Insert', Shapes, () => menu('Insert')],
@@ -1072,7 +1077,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     ['Brand', SwatchBook, () => openTool('Brand')],
     ['Layers', Layers3, () => menu('Layers')],
     ...(docked ? [['Inspector', Settings2, details, 'Open inspector'] as RailAction] : []),
-    ['More', Ellipsis, () => show('More tools')],
+    ...(narrow==='full' ? [] : [['More', Ellipsis, () => show('More tools')] as RailAction]),
   ]
   const split = !!(docked && !focus && (panel || inspect))
   // Temporarily fit the artwork while a panel is open. Restore the chosen zoom on close.
@@ -1495,53 +1500,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           {modal === 'Text settings' && a.inspector}
           {modal === 'More tools' && (
             <>
-              <button
-                className="pe-mobile-action"
-                onClick={() => {
-                  close()
-                  openTool('Templates')
-                }}
-              >
-                Templates
-              </button>
-              <button
-                className="pe-mobile-action"
-                onClick={() => {
-                  close()
-                  openTool('Brand')
-                }}
-              >
-                Brand
-              </button>
-              <button className="pe-mobile-action" onClick={() => show('Help & shortcuts')}>
-                Help &amp; shortcuts
-              </button>
-              {(
-                [
-                  ['Resize', 'Platform and size'],
-                  ['Photo', 'Photo backgrounds'],
-                  ['Packs', 'Background packs'],
-                  ['Backgrounds', 'Background styles'],
-                ] as const
-              ).filter(([n]) => features.packs || n !== 'Packs').map(([n, label]) => (
-                <button
-                  key={n}
-                  onClick={() => {
-                    close()
-                    openTool(n)
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              {features.planner && rights.can('jobs.write') && <button
-                onClick={() => {
-                  close()
-                  x.schedule()
-                }}
-              >
-                Schedule post
-              </button>}
+              {narrow==='phone' && <>
+                <button onClick={()=>{close();openTool('Templates')}}>{a.fr?'Modèles':'Templates'}</button>
+                <button onClick={()=>{close();openTool('Brand')}}>{a.fr?'Marque':'Brand'}</button>
+              </>}
+              <button aria-pressed={rulers} onClick={()=>{close();showRulers(!rulers)}}>{a.fr?'Règles':'Rulers'}</button>
+              <button aria-pressed={gridLines} onClick={()=>{close();showGrid(!gridLines)}}>{a.fr?'Grille':'Grid'}</button>
+              <button onClick={()=>show('Help & shortcuts')}>{a.fr?'Aide et raccourcis':'Help & shortcuts'}</button>
             </>
           )}
         </Popup>

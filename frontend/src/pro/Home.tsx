@@ -20,7 +20,6 @@ import {
   Languages,
   Maximize2,
   Plus,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react'
 import type { Nav } from './types'
@@ -35,7 +34,7 @@ import { EditorialLayouts } from './EditorialLayouts'
 import { editorialMatches, reflowEditorial } from './EditorialData'
 import { Badge, suggestedFormat, targetOf } from './PlatformPicker'
 import { Stock } from './Stock'
-import { GalleryBar } from './CreationModes'
+import { GalleryBar, GalleryReset } from './CreationModes'
 import './home.css'
 
 type Props = {
@@ -187,7 +186,10 @@ library.splice(1,0,patterned[0])
 library.splice(4,0,patterned[1])
 library.push(...patterned.slice(2))
 const available = [...new Set(library.map((c) => c.category))]
-const tabs = ['All templates', 'My templates', 'Brand templates', 'Editorial', 'Patterns']
+const collections = [
+  ['All templates','Tous les modèles'], ['My templates','Mes modèles'],
+  ['Brand templates','Modèles de marque'], ['Patterns','Motifs'],
+]
 export function Templates({ projects = [], previewOf, open, start, workspace, notify, defaultLocale = 'en', carouselOnly, builder }: Props & {carouselOnly?:boolean; builder?:()=>void}) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
@@ -213,10 +215,14 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
     custom: true,
   }))
   const includesBrand = (card: Card) => ['coast', 'film', 'forma', 'sound', 'neroli'].includes(card.id)
-  const editorialOnly = tab === 3 && !only
+  const rights = usePolicy()
+  const fr = rights.fr
+  const [editorial, switchCollection] = useState(false)
+  const canBrowseEditorial = !carouselOnly && rights.enabled('collection.editorial')
+  const editorialOnly = canBrowseEditorial && editorial
   const source = editorialOnly ? [] : only
     ? [...library, ...master].filter((c) => saved.includes(c.id))
-    : tab === 4 ? patterned : tab === 1
+    : tab === 3 ? patterned : tab === 1
       ? master
       : tab === 2
         ? library.filter(includesBrand)
@@ -244,7 +250,6 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
     index = Math.min(number, total - 1),
     shown = all.slice(index * 8, index * 8 + 8)
   const current = shown.find((c) => c.id === selected) || shown[0]
-  const rights = usePolicy()
   const brief = current?.category === 'Patterns' && patterns.find(b => b.id === current.id)
   const blocked = brief && !rights.enabled('background.' + brief.style)
     ? (rights.fr ? 'Fond réservé · ' : 'Background · ') + rights.unlock('background.' + brief.style)
@@ -325,15 +330,14 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
       }
   }
   const [w, h] = formatInfo(format)
-  const includeEditorial = !carouselOnly && !only && (tab === 0 || editorialOnly) && !category &&
-    (genre === 'All formats' || genre === 'Image') && editorialMatches(term).length > 0
+  const editorialResults = editorialOnly && editorialMatches(term).length > 0
   const createEditorial = (pages: Project['pages']) =>
     open({
       ...createProject(),
       pages,
       name: pages[0][locale].title.replaceAll('\n', ' ').slice(0, 78),
-      platform: editorialOnly ? platform : 'Instagram',
-      format: editorialOnly ? format : 'portrait',
+      platform,
+      format,
       locale,
     })
   const targetPicker = (
@@ -399,64 +403,61 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
   )
   return (
     <div className="sh-templates">
-      <GalleryBar title={carouselOnly?(rights.fr?'Modèles de carrousel':'Carousel templates'):(rights.fr?'Bibliothèque de modèles':'Template library')}>
+      <GalleryBar title={carouselOnly ? (fr?'Modèles de carrousel':'Carousel templates') : (fr?'Bibliothèque de modèles':'Template library')}
+        search={{label:fr?'Rechercher un modèle':'Search templates',term,set:value=>{search(value);browse(0)}}}>
         {builder && <button type="button" className="sb sv-build" onClick={builder}>
-          <ClipboardPaste size={17}/> {rights.fr?'À partir du texte':'Build from text'}
+          <ClipboardPaste size={17}/> {fr?'À partir du texte':'Build from text'}
         </button>}
       </GalleryBar>
       <div className={current ? "sh-body" : "sh-body sh-full"}>
         <div className="sh-results">
-          <div className="sx sh-find" data-compact={carouselOnly}>
-            <label className="sx">
-              <Search />
-              <input
-                type="search"
-                aria-label="Search templates"
-                placeholder="Style, industry or occasion"
-                value={term}
-                onChange={(e) => {
-                  search(e.target.value)
-                  browse(0)
-                }}
-              />
-            </label>
-              {!carouselOnly && <select aria-label="Template collection" value={tab}
-                onChange={e => { clear(); star(false); select(+e.target.value) }}>
-                {tabs.map((name,n) => <option key={name} value={n}>{name}</option>)}
-              </select>}
-            {!carouselOnly && (editorialOnly ? (
-              <select aria-label="Layout language" value={locale} onChange={e=>language(e.target.value as Locale)}>
-                <option value="en">English</option><option value="fr">Français</option>
-              </select>
-            ) : <select
-              aria-label="Filter by format"
-              value={genre}
-              onChange={(e) => {
-                filter(e.target.value)
-                browse(0)
-              }}
-            >
-              {[
-                'All formats',
-                ...(tab === 1 && !only
-                  ? ['Project']
-                  : ['Image', 'Carousel', ...(features.video ? ['Video'] : []), ...(only ? ['Project'] : [])]),
-              ].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>)}
-            <button className="sb sh-bookmarks" title="Saved templates" aria-label="Saved" aria-pressed={only}
-              onClick={() => { clear(); star(!only) }}>
-              <Bookmark fill={only ? 'currentColor' : 'none'} />
-            </button>
-            {editorialOnly ? <button className="sb" aria-label="Show all collections" title="Show all collections"
-              onClick={() => {clear(); select(0)}}><ChevronLeft/>All</button> :
-            <button className="sb" aria-label="Filters" onClick={() => D('Filters')}>
-              <SlidersHorizontal />
-              Filters{category ? ' · 1' : ''}
-            </button>}
+          <div className="sh-find" data-compact={carouselOnly}>
+            {canBrowseEditorial && <div className="sv-library-switch" role="group" aria-label={fr?'Type de modèle':'Template type'}>
+              {[false,true].map(value=><button key={String(value)} type="button" aria-pressed={editorialOnly===value}
+                onClick={()=>{
+                  if(value===editorialOnly)return
+                  switchCollection(value)
+                  clear()
+                  select(0)
+                  star(false)
+                }}>
+                {value ? fr?'Modèles éditoriaux':'Editorial layouts' : fr?'Visuels':'Visuals'}
+              </button>)}
+            </div>}
+            {editorialOnly ? <>
+              <label className="sv-language">
+                <Languages size={16}/>
+                <select aria-label={fr?'Langue du modèle':'Layout language'} value={locale} onChange={e=>language(e.target.value as Locale)}>
+                  <option value="en">English</option><option value="fr">Français</option>
+                </select>
+              </label>
+              {targetPicker}
+            </> : <>
+              {!carouselOnly && <>
+                <select aria-label={fr?'Collection de modèles':'Template collection'} value={tab}
+                  onChange={e=>{clear();star(false);select(+e.target.value)}}>
+                  {collections.map(([name,french],n)=><option key={name} value={n}>{fr?french:name}</option>)}
+                </select>
+                <select aria-label={fr?'Filtrer par format':'Filter by format'} value={genre}
+                  onChange={e=>{filter(e.target.value);browse(0)}}>
+                  {['All formats', ...(tab===1 && !only ? ['Project'] :
+                    ['Image','Carousel',...(features.video ? ['Video'] : []),...(only ? ['Project'] : [])])]
+                    .map(k=><option key={k} value={k}>{fr?({'All formats':'Formats',Carousel:'Carrousel',Project:'Projet',Video:'Vidéo'} as Record<string,string>)[k]??k:k}</option>)}
+                </select>
+              </>}
+              <button className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
+                aria-label={fr?'Enregistrés':'Saved'} aria-pressed={only} onClick={()=>{clear();star(!only)}}>
+                <Bookmark fill={only?'currentColor':'none'}/>
+              </button>
+              <button className="sb" aria-label={fr?'Filtres':'Filters'} onClick={()=>D('Filters')}>
+                <SlidersHorizontal />{fr?'Filtres':'Filters'}{category?' · 1':''}
+              </button>
+            </>}
           </div>
-          {editorialOnly && <div className="editorial-target">{targetPicker}</div>}
+          {editorialOnly ? editorialResults ? (
+            <EditorialLayouts term={term} format={format} locale={locale}
+              apply={page=>createEditorial([page])} createSeries={createEditorial}/>
+          ) : <GalleryReset fr={fr} clear={()=>search('')}/> : <>
           <div className="sh-grid">
             {shown.map((c) => (
               <div key={c.id} className="sh-tile">
@@ -501,7 +502,7 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
               </div>
             ))}
           </div>
-          {!shown.length && includeEditorial ? null : !shown.length ? (
+          {!shown.length ? (
             <div className="sh-empty">
               <h2>
                 {only && !saved.length
@@ -566,15 +567,7 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
               </button>
             </div>
           )}
-          {includeEditorial && index === 0 && (
-            <EditorialLayouts
-              term={term}
-              format={editorialOnly ? format : 'portrait'}
-              locale={locale}
-              apply={(page) => createEditorial([page])}
-              createSeries={createEditorial}
-            />
-          )}
+          </>}
         </div>
         {current && (
           <div className="sh-details">

@@ -204,7 +204,8 @@
   }
   .ss .fs-caption {
     margin-top: 8px;
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
   .ss .fs-caption h3 {
     font-size: 15px;
@@ -224,12 +225,6 @@
   }
   .ss .fs-heading h2 {
     font-size: 18px;
-  }
-  .ss .fs-heading label {
-    padding-left: 2px;
-  }
-  .ss .fs-heading label svg {
-    display: none;
   }
   .ss .fs-heading small {
     font-size: 12px;

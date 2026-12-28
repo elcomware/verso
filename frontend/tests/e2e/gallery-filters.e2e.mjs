@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
-const selectors={create:'.sh-tile',quick:'.sh-tile',info:'.sv-layouts>button',diagrams:'.s-cards>button',
+const selectors={create:'.sh-tile',posters:'.sh-tile',quick:'.sh-tile',info:'.sv-layouts>button',diagrams:'.s-cards>button',
   videos:'.fs-card',articles:'.wr-templates>button',books:'.wr-templates>button'}
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const errors=[]
@@ -19,6 +19,12 @@ try{
       const root=page.locator('.ss-body.ss-'+route)
       const select=root.locator('.sv-gallery-bar .sv-gallery-filter select')
       const cards=root.locator(selector)
+      if(route==='posters'){
+        assert.equal(await root.locator('.new-modes [aria-current]').innerText(),locale==='fr'?'Affiches':'Posters')
+        await root.getByRole('button',{name:locale==='fr'?'Affiche vierge':'Blank poster',exact:true}).waitFor()
+        await root.locator('.vi-options>button').first().waitFor()
+        await root.getByRole('button',{name:locale==='fr'?'Visuels':'Visuals',exact:true}).click()
+      }
       await select.waitFor()
       await cards.first().waitFor()
       const count=await cards.count()

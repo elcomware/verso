@@ -5,6 +5,7 @@ import type { Brand } from '../brand/brand.ts'
 // needs independent pages, even when every page starts with the same brand.
 export const blankFormats = {
   create: ['Blank post', 'Publication vierge', 'Untitled post', 'Publication sans titre'],
+  posters: ['Blank poster', 'Affiche vierge', 'Untitled poster', 'Affiche sans titre'],
   quick: ['Blank carousel', 'Carrousel vierge', 'Untitled carousel', 'Carrousel sans titre'],
   info: ['Blank infographic', 'Infographie vierge', 'Untitled infographic', 'Infographie sans titre'],
   diagrams: ['Blank diagram', 'Diagramme vierge', 'Untitled diagram', 'Diagramme sans titre'],

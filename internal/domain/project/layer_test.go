@@ -324,7 +324,7 @@ func TestBundledElements(t *testing.T) {
 	doc := designFixture(t)
 	valid := Layer{ID: "diagram", Kind: "element", ElementID: 1, Emphasis: Emphasis{Ink: "#137967"}}
 	last := valid
-	last.ID, last.ElementID, last.ElementPaper = "footer", 150, "#FBFAF7"
+	last.ID, last.ElementID, last.ElementPaper = "footer", 190, "#FBFAF7"
 	doc.Pages[0].Layers = append(doc.Pages[0].Layers, valid, last)
 	if err := doc.Validate(); err != nil {
 		t.Fatal(err)
@@ -339,7 +339,7 @@ func TestBundledElements(t *testing.T) {
 	}
 	for name, mutate := range map[string]func(*Layer){
 		"missing ID":     func(l *Layer) { l.ElementID = 0 },
-		"unknown ID":     func(l *Layer) { l.ElementID = 151 },
+		"unknown ID":     func(l *Layer) { l.ElementID = 191 },
 		"negative ID":    func(l *Layer) { l.ElementID = -1 },
 		"missing ink":    func(l *Layer) { l.Ink = "" },
 		"not a colour":   func(l *Layer) { l.ElementPaper = "<svg/>" },

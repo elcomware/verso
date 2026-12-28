@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { copyPixels, frameBuffer } from '../../src/features/canvas/frameBuffer.ts'
+import { copyPixels, frameBuffer, interactionScale } from '../../src/features/canvas/frameBuffer.ts'
 
 function canvas() {
   const calls = []
@@ -83,4 +83,12 @@ test('starting a preview drops queued renders and retires an in-flight editor bu
   assert.equal(scratch.width, 0)
   assert.equal(queued, false)
   assert.deepEqual(board.calls, [], 'A stale editor render replaced a live preview')
+})
+
+test('interactive backing stores respect zoom, density and the pixel ceiling', () => {
+  assert.equal(interactionScale(1080, 1350, 270, 2), 0.5)
+  assert.equal(interactionScale(512, 512, 640, 3), 1)
+  assert.equal(interactionScale(4096, 64, 0, 1), 1 / 64)
+  const scale = interactionScale(4096, 4096, 1400, 2)
+  assert.ok(Math.abs((scale * 4096) ** 2 - 1600000) < 1)
 })

@@ -64,7 +64,7 @@
   .ss .ss-creating .new-modes {gap:6px;justify-content:space-between}
   .ss .ss-creating .new-modes button {font-size:12px;gap:4px}
 }
-/* Fit all seven formats on tablet. On phones, centre a shorter second row
+/* Fit all formats on tablet. On phones, centre a shorter second row
    even if only a subset of the design tools is enabled. */
 @media (max-width:820px) {
   .ss .ss-creating .new-modes {justify-content:center;gap:4px;margin:12px 0 16px}
@@ -102,5 +102,5 @@
 }
 @media(max-width:480px) {
   .ss.s-shell .ss-creating .sv-gallery-bar:has(.sv-gallery-filter)>.sv-search {flex:1 1 100%}
-  .ss.s-shell .ss-quick .sv-gallery-bar>.sv-gallery-filter {flex-basis:110px}
+  .ss.s-shell :is(.ss-quick,.ss-posters) .sv-gallery-bar>.sv-gallery-filter {flex-basis:110px}
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   ArrowDown, ArrowUp, BookPlus, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
   ChevronsUpDown, FilePlus2, Folder, Group, Heading2, Heading3, ListTree, MoreHorizontal, Plus, Search, Text, X,
@@ -12,7 +12,8 @@ import { GroupActions, PageActions } from './DocumentActions'
 import './documentOutline.css'
 
 type Structure = ReturnType<typeof bookStructure>
-type Branch = {key:string; title:string; i:number; children:Branch[]; type?:string; depth?:number}
+type Leaf = {folio?:string;kind?:Block['kind'];label?:string}
+type Branch = Leaf & {key:string; title:string; i:number; children:Branch[]; type?:string; depth?:number}
 type Props = {
   blocks:Block[]; structure:Structure; sheets:Sheet[]; active:number
   fr:boolean; book?:boolean; limit:number; contents?:()=>void
@@ -21,7 +22,7 @@ type Props = {
 function branches() {
   const roots:Branch[]=[],path:Branch[]=[],keys:string[]=[],parents:Record<number,string[]>={}
   let last:string[]=[]
-  function insert(parts:{id:string;title:string;type:string}[],i:number,title:string,key:string){
+  function insert(parts:{id:string;title:string;type:string}[],i:number,title:string,key:string,leaf:Leaf){
     let depth=0
     while(depth<parts.length&&last[depth]===parts[depth].id)depth++
     path.length=depth
@@ -32,12 +33,70 @@ function branches() {
       path.push(branch)
       keys.push(branch.key)
     }
-    ;(path.at(-1)?.children||roots).push({key,i,title,children:[]})
+    ;(path.at(-1)?.children||roots).push({key,i,title,children:[],...leaf})
     parents[i]=path.map(v=>v.key)
     last=parts.map(v=>v.id)
   }
   return {roots,keys,parents,insert}
 }
+
+type OutlineCommands={
+  toggle:(key:string)=>void; jump:(i:number)=>void; gotoPage:(i:number)=>void
+  group:(i:number,depth?:number)=>void; page:(i:number)=>void
+}
+type TreeProps={
+  model:ReturnType<typeof branches>; fr:boolean; page:boolean; selected:number
+  folded:Set<string>; actions:RefObject<OutlineCommands>
+}
+
+// Compare only visible metadata. Editing a paragraph in a large book usually
+// changes one layer title and none of the page labels or their ancestry.
+function sameTree(a:Branch[],b:Branch[]):boolean {
+  return a.length===b.length && a.every((v,i)=>{
+    const w=b[i]
+    return v.key===w.key && v.i===w.i && v.title===w.title && v.type===w.type &&
+      v.depth===w.depth && v.folio===w.folio && v.kind===w.kind && v.label===w.label &&
+      sameTree(v.children,w.children)
+  })
+}
+
+const OutlineTree=memo(function OutlineTree({model,fr,page,selected,folded,actions}:TreeProps){
+  const t=(en:string,f:string)=>fr?f:en
+  const parents=model.parents[selected]||[]
+  const rows=(nodes:Branch[],page:boolean,indent=0):ReactNode=>nodes.map(({i,key,title,children,type,depth,folio,kind,label:marker})=>{
+    const expanded=!folded.has(key)
+    const Caret=expanded?ChevronDown:ChevronRight
+    const label=type==='chapter'?t('Chapter','Chapitre'):type==='section'?'Section':''
+    const name=label?label+' · '+title:title
+    const layer=type==='group'
+    const parent=!expanded&&parents.includes(key)
+    return <div className="wr-node" key={key}>
+      <div className="wr-node-row" data-type={type} data-parent={parent} style={{paddingInlineStart:indent*10+5}}>
+        {type?<><button type="button" className="wr-part-toggle" aria-expanded={expanded} title={name}
+          aria-label={(expanded?t('Collapse ','Réduire '):t('Expand ','Développer '))+name}
+          onClick={()=>actions.current.toggle(key)}><Caret size={13}/>{layer&&<Folder size={13}/>}
+          <span>{name}</span>
+        </button>{layer&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
+          onClick={()=>actions.current.group(i,depth)}><MoreHorizontal size={14}/></button>}</>:
+        page?<><button className="wr-page-link" type="button" aria-pressed={selected===i} title={title}
+          aria-label={'Page '+folio+' · '+title} onClick={()=>actions.current.gotoPage(i)}>
+          <small>{folio}</small><span>{title}</span>
+        </button><button className="wr-branch-action" title={t('Page options','Options de page')}
+          aria-label={t('Page options ','Options de page ')+folio} type="button"
+          onClick={()=>actions.current.page(i)}><MoreHorizontal size={15}/></button></>:
+        <button type="button" className="wr-node-link" aria-pressed={selected===i} data-kind={kind}
+          onClick={()=>actions.current.jump(i)} title={name}>
+          {kind==='h2'?<Heading2 size={14}/>:kind==='h3'?<Heading3 size={14}/>:<Text size={13}/>}
+          {marker&&<small>{marker}</small>}
+          <span>{name}</span>
+        </button>}
+      </div>
+      {expanded&&children.length>0&&rows(children,page,indent+1)}
+    </div>
+  })
+  return rows(model.roots,page)
+},(a,b)=>a.fr===b.fr&&a.page===b.page&&a.selected===b.selected&&a.folded===b.folded&&
+  a.actions===b.actions&&sameTree(a.model.roots,b.model.roots))
 
 function reveal(container:HTMLElement|null) {
   if(!container)return
@@ -62,14 +121,14 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
   const term=plain(search.trim())
   const index=useMemo(()=>{
     const list=branches()
-    model.forEach(({key,part,title,heading,subheading,division},i)=>{
+    model.forEach(({key,part,title,heading,subheading,division,folio},i)=>{
       const path:{id:string;type:string;title:string}[]=book?[{id:part,type:'matter',title:partNames[part][fr?1:0]}]:[]
       if(book&&part==='body'){
         if(division)path.push({id:division,type:'division',title:t('Part','Partie')+' · '+division})
         if(heading)path.push({id:heading.block.id,type:'chapter',title:nameOf(heading.block)})
         if(subheading)path.push({id:subheading.block.id,type:'section',title:nameOf(subheading.block)})
       }
-      list.insert(path,i,title||t('Untitled page','Page sans titre'),key)
+      list.insert(path,i,title||t('Untitled page','Page sans titre'),key,{folio})
     })
     return list
   },[model,fr,book])
@@ -78,11 +137,11 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     if(term)blocks.forEach((b,i)=>{
       const title=nameOf(b)
       if(plain([b.text,title,b.alt,b.print?.bookmark,structure[i]?.label,labels[b.kind][fr?1:0]].join(' ')).includes(term))
-        list.insert([],i,title,b.id)
+        list.insert([],i,title,b.id,{kind:b.kind,label:structure[i]?.label})
     })
     else sheet.forEach(({block:b,index:i})=>{
       const groups=(b.groups||[]).map(v=>({type:'group',id:v.id,title:v.name}))
-      list.insert(groups,i,nameOf(b),b.id)
+      list.insert(groups,i,nameOf(b),b.id,{kind:b.kind,label:structure[i]?.label})
     })
     return list
   },[sheet,term,blocks,structure,fr])
@@ -143,38 +202,14 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     if(result){open(undefined);find('');update(result)}
   }
   const add=(heading?:'h2'|'h3')=>apply(arrange(model,current,{kind:'add',heading},!!book))
-  const rows=(nodes:Branch[],page:boolean,indent=0):ReactNode=>nodes.map(({i,key,title,children,type,depth})=>{
-    const expanded=!folded.has(key)
-    const Caret=expanded?ChevronDown:ChevronRight
-    const label=type==='chapter'?t('Chapter','Chapitre'):type==='section'?'Section':''
-    const name=label?label+' · '+title:title
-    const b=blocks[i],layer=type==='group'
-    const parent=!expanded&&(page?index.parents[current]:layers.parents[active])?.includes(key)
-    return <div className="wr-node" key={key}>
-      <div className="wr-node-row" data-type={type} data-parent={parent} style={{paddingInlineStart:indent*10+5}}>
-        {type?<><button type="button" className="wr-part-toggle" aria-expanded={expanded} title={name}
-          aria-label={(expanded?t('Collapse ','Réduire '):t('Expand ','Développer '))+name}
-          onClick={()=>toggle(key)}><Caret size={13}/>{layer&&<Folder size={13}/>}
-          <span>{name}</span>
-        </button>{layer&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
-          onClick={()=>open({kind:'group',index:i,depth})}><MoreHorizontal size={14}/></button>}</>:
-        page?<><button className="wr-page-link" type="button" aria-pressed={current===i} title={title}
-          aria-label={'Page '+model[i].folio+' · '+title} onClick={()=>gotoPage(i)}>
-          <small>{model[i].folio}</small><span>{title}</span>
-        </button><button className="wr-branch-action" title={t('Page options','Options de page')}
-          aria-label={t('Page options ','Options de page ')+model[i].folio} type="button"
-          onClick={()=>{open({kind:'page'});setPageTarget(i)}}><MoreHorizontal size={15}/></button></>:
-        <button type="button" className="wr-node-link" aria-pressed={active===i} data-kind={b.kind}
-          onClick={()=>jump(i)} title={name}>
-          {b.kind==='h2'?<Heading2 size={14}/>:b.kind==='h3'?<Heading3 size={14}/>:<Text size={13}/>}
-          {structure[i]?.label&&<small>{structure[i].label}</small>}
-          <span>{name}</span>
-        </button>}
-      </div>
-      {expanded&&children.length>0&&rows(children,page,indent+1)}
-    </div>
-  })
   const [pageTarget,setPageTarget]=useState(0)
+  const commands:OutlineCommands={
+    toggle,jump,gotoPage,
+    group:(index,depth)=>open({kind:'group',index,depth}),
+    page:i=>{open({kind:'page'});setPageTarget(i)},
+  }
+  const actions=useRef(commands)
+  useLayoutEffect(()=>{actions.current=commands})
   const accessible=(label:string)=>({'aria-label':label,title:label})
   function foldControl(keys:string[],collapse:string,expand:string) {
     if(!keys.length)return null
@@ -215,7 +250,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       {pagesOpen&&<div className="wr-page-list" ref={pages}>
         {contents&&<button type="button" className="wr-toc" onClick={contents}>
           <ListTree size={14}/>{t('Table of contents','Sommaire')}</button>}
-        {rows(index.roots,true)}
+        <OutlineTree model={index} fr={fr} page selected={current} folded={folded} actions={actions}/>
       </div>}
     </section>
     {pagesOpen&&<div className="wr-split" role="separator" tabIndex={0} aria-orientation="horizontal"
@@ -256,7 +291,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
         {term?t('No matching blocks.','Aucun bloc trouvé.'):t('This page is empty.','La page est vide.')}
         {term&&<button type="button" onClick={()=>find('')}><X size={14}/>{t('Clear search','Effacer la recherche')}</button>}
       </div>}
-      {rows(layers.roots,false)}
+      <OutlineTree model={layers} fr={fr} page={false} selected={active} folded={folded} actions={actions}/>
     </nav>
     {blocks.length>0&&<div className="wr-shift">
       <button type="button" {...accessible(t('Move selection up','Monter la sélection'))}

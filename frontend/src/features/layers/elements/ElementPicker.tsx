@@ -5,6 +5,7 @@ import { contrast } from '../../brand/brand'
 import type { Layer } from '../layers'
 import { categories, elementColors, elementFrame, filterElements, type ElementAsset } from './elements'
 import { elements } from './catalog'
+import PortraitPicker from './PortraitPicker'
 import './elements.css'
 
 type Props = {
@@ -35,11 +36,13 @@ export default function Elements({ page, format, fr, disabled, insert }: Props) 
   return <div className="ve-elements">
     <label>{t('Category', 'Catégorie')}
       <select value={group} onChange={e => { filter(e.target.value); move(0) }}>
+        <option value="People">{t('People','Personnages')}</option>
         <option value="">{t('All elements', 'Tous les éléments')}</option>
         {Object.entries(categories).map(([key, [en, french]]) =>
           <option key={key} value={key}>{t(en, french)}</option>)}
       </select>
     </label>
+    {group==='People'?<PortraitPicker fr={fr} disabled={disabled} format={format} insert={insert}/>:<>
     <input type="search" aria-label={t('Search elements', 'Rechercher un élément')}
       placeholder={t('Search elements', 'Rechercher un élément')} value={query}
       onChange={e => { search(e.target.value); move(0) }}/>
@@ -73,5 +76,6 @@ export default function Elements({ page, format, fr, disabled, insert }: Props) 
     </div>
     <small>{t('Add a vector, then adjust its colours in Appearance.',
       'Ajoutez un élément vectoriel, puis modifiez ses couleurs dans Aspect.')}</small>
+    </>}
   </div>
 }

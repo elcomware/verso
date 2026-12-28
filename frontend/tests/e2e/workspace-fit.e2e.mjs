@@ -14,7 +14,7 @@ const failures = []
 page.on('pageerror', e => failures.push(e.message))
 
 const modes = {
-  create: 'Templates', quick: 'Carousel', info: 'Infographic', diagrams: 'Diagrams',
+  create: 'Templates', posters: 'Posters', quick: 'Carousel', info: 'Infographic', diagrams: 'Diagrams',
   videos: 'Video', articles: 'Articles', books: 'Books',
 }
 const screens = ['landing', 'home', ...Object.keys(modes), 'projects', 'media', 'brand', 'packs',
@@ -104,7 +104,7 @@ try {
     for (const title of details[route] || []) {
       if (route === 'create') {
         const editorial=title==='Editorial'
-        await page.locator('.sv-library-switch button').nth(editorial?1:0).click()
+        await page.locator('.sv-library-switch').getByRole('button',{name:editorial?'Editorial layouts':'Visuals',exact:true}).click()
         if(!editorial)await page.getByLabel('Template collection').selectOption({label:title})
       }
       else await page.locator('.ss-body').getByRole('button', { name: title, exact: true }).first().click()

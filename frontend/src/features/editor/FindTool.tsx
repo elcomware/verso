@@ -150,6 +150,7 @@ export default function FindTool({
     'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')
   if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
   tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
+  if (enabled('tool.templates')) tool('Poster templates', FileImage, 'posters', 'poster posters prints flyers affiches gallery')
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')

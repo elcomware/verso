@@ -199,10 +199,21 @@ class Verso:
         self.size(1600, 1000)
         self.shot("laptop")
 
+    def compact(self, name):
+        # WebKit can present the old desktop layout or just the selection
+        # handles for a frame after GTK reports the new window dimensions.
+        def visible():
+            image = self.shot(name)
+            gray = image.convert("L")
+            if (gray.getpixel((30, 39)) > 235 and gray.getpixel((305, 135)) > 200
+                    and gray.getpixel((192, 210)) < 100 and gray.getpixel((433, 209)) < 100):
+                return image
+        return until("Compact page not painted", visible, 20)
+
     def edit(self, locale, text):
         self.size(820, 530)
         x("windowactivate", "--sync", self.win)
-        self.shot(locale + "-before")
+        self.compact(locale + "-before")
         x("mousemove", "--window", self.win, 250, 295, "click", "--repeat", 2, 1)
         sleep(1.0)
         key("ctrl+a")
@@ -227,14 +238,20 @@ class Verso:
         self.shot("french")
 
     def preview(self, locale):
+        self.compact(locale + "-ready")
         self.click(606, 21)
-        sleep(1.5)
-        screen = self.shot(locale + "-preview")
-        if screen.convert("L").getpixel((30, 39)) > 235:
-            raise ValueError("Preview did not open")
+
+        def visible():
+            image = self.shot(locale + "-preview")
+            gray = image.convert("L")
+            # The canvas stays dark behind the modal. Check the dimmed
+            # toolbar, the white dialog margin and the portrait itself.
+            if (gray.getpixel((30, 39)) <= 235 and gray.getpixel((246, 135)) > 235
+                    and gray.getpixel((305, 135)) < 100 and gray.getpixel((192, 210)) < 100):
+                return image
+        screen = until("Preview did not open", visible, 20)
         key("Escape")
-        sleep(.7)
-        return self.shot(locale + "-returned"), screen
+        return self.compact(locale + "-returned"), screen
 
     def picker(self, keyboard=False):
         if keyboard:

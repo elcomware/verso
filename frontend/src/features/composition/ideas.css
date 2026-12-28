@@ -1,0 +1,55 @@
+.ss .vi-ideas {padding:12px 0 24px;color:var(--sv-ink);font-size:14px}
+.ss .vi-controls,.ss .vi-step,.ss .vi-actions {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ss .vi-controls {align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:16px}
+.ss .vi-controls label {display:grid;gap:6px;flex:1 1 130px;min-width:0;color:var(--sv-muted);font-size:12px;font-weight:550}
+.ss .vi-controls label:first-child {flex-basis:210px}
+.ss .vi-controls select {
+  display:block;min-width:0;width:100%;font:500 14px DM,sans-serif;color:var(--sv-ink);
+  border:1px solid var(--line);border-radius:6px;background-color:var(--sv-field);height:36px;padding:0 8px
+}
+.ss .vi-controls .sb,.ss .vi-actions .sb {height:36px;flex-shrink:0}
+.ss .vi-step {gap:8px;font-variant-numeric:tabular-nums;font-size:13px;flex-wrap:nowrap}
+.ss .vi-step .sb {padding:0;width:34px;justify-content:center;min-height:34px}
+.ss .vi-actions {margin-block:14px;justify-content:space-between}
+.ss .vi-actions b {margin-right:auto;font-size:16px;font-weight:600}
+.ss .vi-options {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.ss .vi-options button,.ss .vi-strip button {
+  min-width:0;overflow:hidden;padding:0;display:block;color:inherit;background:var(--sv-field);
+  font:500 14px DM,sans-serif;cursor:pointer;border:0;border-radius:0
+}
+.ss .vi-options button {border-radius:7px;border:1px solid var(--line);text-align:left}
+.ss .vi-options button:hover {border-color:var(--sv-muted)}
+.ss .vi-options button[aria-pressed=true] {outline:2px solid var(--ei,currentColor);outline-offset:2px}
+.ss .vi-options button span {display:flex;gap:3px;align-items:center;padding:10px 12px}
+.ss .vi-options b {margin-right:auto;font-weight:600;overflow-wrap:anywhere}
+.ss .vi-options i {width:12px;height:12px;box-shadow:inset 0 0 0 1px #8883}
+.ss .vi-ideas canvas {width:100%;height:auto;aspect-ratio:4/5;display:block}
+.ss .vi-strip {margin:25px auto 0;max-width:1140px;display:flex}
+.ss .vi-strip button {flex:1;position:relative}
+.ss .vi-strip button:focus-visible {outline-offset:-4px}
+@container collection (max-width:860px){
+  .ss .vi-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ss .vi-controls label,.ss .vi-controls label:first-child {flex:1 1 calc(50% - 8px)}
+  .ss .vi-controls .sb {margin-left:auto}
+  .ss .vi-actions b {flex:1 0 100%}
+}
+@container collection (max-width:550px) {
+  .ss .vi-options button span {padding:9px;font-size:13px}
+  .ss .vi-options i {display:none}
+  .ss .vi-actions {gap:6px}
+  .ss .vi-controls select {font-size:13px}
+}
+.ss .vi-movie {width:min(100%,350px);margin:16px auto}
+.ss .vi-movie .pk-playback {display:flex;gap:8px;align-items:center}
+.ss .vi-movie .pk-playback input {min-width:0;flex:1}
+.ss .vi-options .vi-jacket {width:100%;aspect-ratio:4/5;object-fit:contain;display:block;background:var(--sv-bg)}
+.ss .vi-options .vi-sheet {aspect-ratio:4/5;container-type:inline-size;text-align:left;overflow:hidden}
+.ss .vi-sheet :is(p,strong,small) {display:block;margin:6% 8%}
+.ss .vi-sheet small {font-size:4cqw;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.ss .vi-sheet strong {font-size:7.2cqw;line-height:1.1}
+.ss .vi-sheet p {font:400 4.6cqw/1.38 Georgia,serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.ss .vi-sheet img {width:84%;height:32%;object-fit:cover;margin:0 8%;display:block}
+@container collection (max-width:420px) {
+  .ss .vi-controls label:first-child {flex-basis:100%}
+  .ss .vi-controls .sb {flex:1 0 44%;justify-content:center}
+}

@@ -57,9 +57,19 @@ test('the element contract preserves immutable references on paste and excludes 
   assert.ok(validLayers(copy))
   assert.notEqual(copy.layers[1].id, original.id)
   for (const key of ['ink', 'elementPaper', 'elementId']) assert.equal(copy.layers[1][key], original[key])
-  for (const patch of [{elementId:0}, {elementId:-1}, {elementId:1.4}, {elementId:'<svg/>'}, {elementId:151},
+  for (const patch of [{elementId:0}, {elementId:-1}, {elementId:1.4}, {elementId:'<svg/>'}, {elementId:191},
     {kind:'box'}, {ink:undefined}, {ink:'red'}, {elementPaper:'<svg/>'}, {photo:'data:image/jpeg;base64,/9j/'}]) {
     assert.equal(validLayers({layers:[{...original,...patch}]}),false)
   }
   assert.ok(validLayers({layers:[{id:'old', kind:'image', photo:'data:image/jpeg;base64,/9j/'}]}))
+})
+
+test('portrait parts extend the permanent vector catalogue in ten independent families', async () => {
+  const { peoplePaths } = await import('../../src/features/layers/elements/people.ts')
+  assert.deepEqual(peoplePaths.map(asset=>asset.id),Array.from({length:40},(_,i)=>i+151))
+  for(const asset of peoplePaths){
+    assert.equal(asset.height,asset.width)
+    assert.ok(asset.paths.length)
+    for(const path of asset.paths)assert.match(path.d,/^[MmHhVvLlSsCcTtAaQqZz0-9., \-]+$/)
+  }
 })

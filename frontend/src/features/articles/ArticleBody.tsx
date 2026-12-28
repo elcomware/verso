@@ -9,14 +9,15 @@ import { splitText, joinText, pasteText, type FlowEdit } from './writingFlow.ts'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, BookOpen, CaseSensitive, LetterText, Rows3,
-  ListTree, Search, Type, X, CodeXml, Copy, Eraser, GripVertical, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
+  ListTree, Search, Type, X, CodeXml, Copy, Eraser, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered,
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
-import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, mediaKinds, textKinds, type Block } from './articleText.ts'
+import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, textKinds, type Block } from './articleText.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../typography/richStyle.ts'
-import { labels, EquationEdit, MediaEdit, Reader, TableEdit } from './ArticleElements'
-import { cursor, RichField, selectText, type SelectionRange } from './RichField'
+import { ArticleBlock, type BlockActions } from './ArticleBlock'
+import { labels, Reader } from './ArticleElements'
+import { cursor, selectText, type SelectionRange } from './RichField'
 import { StudioHelp } from '../workspace/StudioHelp'
 import './articleBody.css'
 
@@ -34,7 +35,10 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   const t=(en:string,f:string)=>fr?f:en
   const [kind,choose]=useState<Block['kind']>('paragraph')
   const [id,setId]=useState(blocks[0]?.id)
-  const [range,select]=useState<SelectionRange>({from:0,to:0})
+  const [range,setRange]=useState<SelectionRange>({from:0,to:0})
+  function select(r:SelectionRange) {
+    setRange(prev=>prev.from===r.from&&prev.to===r.to?prev:r)
+  }
   const [notice,say]=useState('')
   // Only the drop indicator changes while crossing blocks. Keep it out of
   // React state so long books aren't redrawn on each dragover event.
@@ -115,6 +119,20 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
     if (updated.runs && updated.runs.length>1000) {say(t('Split this block before adding more styles.','Scindez ce bloc avant de poursuivre.'));return}
     change(blocks.map(b=>b.id===block.id?updated:values.featured && b.featured?{...b,featured:false}:b),typing?block.id:'')
   }
+  // Refresh commands before moving focus. A row that did not re-render must
+  // still edit the current draft, including after undo, insert and reorder.
+  const currentActions:BlockActions={
+    act,patch,menu:openMenu,select,toggle,boundary,paste,convert,highlight,
+    split:(i,r,page)=>commit(splitText(blocks,i,r,page)),
+    drop:i=>{
+      const from=blocks.findIndex(b=>b.id===drag.current)
+      if(from!==i)move(from,i)
+      highlight(null)
+      drag.current=''
+    },
+  }
+  const actions=useRef(currentActions)
+  useLayoutEffect(()=>{actions.current=currentActions})
   const pending=useRef<{index:number;r?:SelectionRange}|null>(null)
   // Place the next caret as soon as React commits. Waiting a frame can
   // send the next keystroke into the former paragraph on a fast keyboard.
@@ -249,7 +267,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
       const el=field()
       if (!el || el!==document.activeElement) return
       const r=cursor(el)
-      if(r) select(prev=>prev.from===r.from&&prev.to===r.to?prev:r)
+      if(r) select(r)
     }
     document.addEventListener('selectionchange',capture)
     return ()=>document.removeEventListener('selectionchange',capture)
@@ -266,7 +284,8 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
   return <div className="ab-editor" data-long={sheets.length>12} data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
-    if(e.key==='Enter'&&!e.nativeEvent.isComposing&&!e.shiftKey&&(e.target as HTMLElement).closest('.ar-headline,.ar-excerpt')) {
+    if(e.nativeEvent.isComposing)return
+    if(e.key==='Enter'&&!e.shiftKey&&(e.target as HTMLElement).closest('.ar-headline,.ar-excerpt')) {
       e.preventDefault()
       if((e.target as HTMLElement).closest('.ar-headline'))root.current?.querySelector<HTMLTextAreaElement>('.ar-excerpt textarea')?.focus()
       else jump(0)
@@ -394,39 +413,13 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
     {sheet.map(({block:b,index:i})=>{
       const info=structure[i]
       const n=i+1
-      const update=(p:Partial<Block>)=>patch(b,p)
-      return <div key={b.id} data-kind={b.kind} data-tone={b.kind==='callout'?b.tone||'info':undefined} className="ab-block" data-block-index={i} tabIndex={-1} data-book-role={b.print?.role} data-book-rule={b.print?.rule} data-columns={book?b.print?.columns||layout?.columns:undefined}
-        style={info?{'--book-accent':info.accent} as React.CSSProperties:undefined} data-active={active===i}
-        onFocus={()=>act(b)} onClick={()=>act(b)}
-        onDragOver={e=>{if(drag.current){e.preventDefault();highlight(e.currentTarget)}}}
-        onDrop={e=>{if(drag.current){e.preventDefault();if(b.id!==drag.current)move(blocks.findIndex(x=>x.id===drag.current),i);highlight(null);drag.current=''}}}>
-        {active===i&&!source&&<button className="wr-insert" type="button"
-          aria-label={t('Insert at block ','Insérer au bloc ')+n} title={t('Insert a block','Insérer un bloc')}
-          disabled={max} onMouseDown={e=>e.preventDefault()} onClick={()=>openMenu(i)}><Plus size={15}/></button>}
-        <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable={b.kind!=='pagebreak'} onDragStart={e=>{
-          e.dataTransfer.setData('text/plain',b.id);drag.current=b.id;e.dataTransfer.effectAllowed='move'
-        }} onDragEnd={()=>{drag.current='';highlight(null)}}><GripVertical size={16}/></span>
-        {(info?.starts||info?.division)&&<div className="bk-part">
-          {[info.starts&&partNames[info.part][locale==='fr'?1:0],info.division].filter(Boolean).join(' · ')}
-        </div>}
-        {info?.label&&<span className="bk-number">{info.label}</span>}
-        {info?.marker&&<span className="bk-mark">{info.marker}</span>}
-        {textKinds.includes(b.kind)?<>
-          {b.kind==='callout' && <select aria-label={t('Callout tone','Type d’encadré')} value={b.tone||'info'} onChange={e=>patch(b,{tone:e.target.value as Block['tone']})}>
-            {['info','success','warning','note'].map((v,i)=><option key={v} value={v}>{(fr?['Info','Réussite','Attention','Note']:['Info','Success','Warning','Note'])[i]}</option>)}
-          </select>}
-          {source?<textarea className="wr-source" aria-label={blockName(b.kind)+' '+n} value={b.text} maxLength={16000}
-            placeholder={blockName(b.kind)+'…'} onChange={e=>{
-              const text=e.currentTarget.value
-              patch(b,{text,runs:reviseRichText(b.runs||[],b.text,text)},true)
-            }}/>:<RichField locale={locale} block={b} label={blockName(b.kind)+' '+n} placeholder={b.kind==='paragraph'?t('Start writing…','Commencez à écrire…'):blockName(b.kind)+'…'}
-            edit={p=>patch(b,p,true)} select={select} hotkey={toggle} split={(r,page)=>commit(splitText(blocks,i,r,page))}
-            boundary={(direction,merge)=>boundary(i,direction,merge)} menu={()=>openMenu(i)}
-            paste={(r,value)=>paste(i,r,value)} shortcut={convert}/>}
-        </>:b.kind==='table'?<TableEdit b={b} patch={update} fr={fr} n={n}/>:
-          b.kind==='equation'?<EquationEdit b={b} patch={update} fr={fr} n={n}/>:
-          mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit b={b} patch={update} fr={fr} n={n}/>:
-          b.kind==='divider'?<hr/>:<div className="ab-break">{blockName('pagebreak')}</div>}
+      const division=info&&(info.starts||info.division)?
+        [info.starts&&partNames[info.part][locale==='fr'?1:0],info.division].filter(Boolean).join(' · '):undefined
+      return <ArticleBlock key={b.id} block={b} index={i} active={active===i} full={max}
+        locale={locale} fr={fr} source={source} drag={drag} actions={actions}
+        columns={book?b.print?.columns||layout?.columns:undefined} accent={info?.accent}
+        division={division} marker={info?.marker} label={info?.label}>
+        {(active===i||removal===b.id)&&<>
         {active===i&&<div className="ab-actions ab-controls">
           {button(t('Move block '+n+' up','Monter le bloc '+n),ArrowUp,()=>move(i,i-1),!i||b.kind==='pagebreak')}
           {button(t('Move block '+n+' down','Descendre le bloc '+n),ArrowDown,()=>move(i,i+1),i+1===blocks.length||b.kind==='pagebreak')}
@@ -444,7 +437,8 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
             change(next)
           }}>{t('Remove','Supprimer')}</button>
         </div>}
-      </div>
+        </>}
+      </ArticleBlock>
     })}
     {page===sheets.length-1&&<div className="ab-add ab-controls">
       <select aria-label={t('New block type','Type du nouveau bloc')} value={kind}

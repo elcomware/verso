@@ -1,5 +1,5 @@
 import { localFaces, observeFonts } from '../typography/localFonts'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { paint, pattern } from './render'
 import { formatInfo, type Page, type Locale, type Format } from '../projects/model'
 export function Preview({
@@ -9,6 +9,8 @@ export function Preview({
   blank = false,
   scale = 0.26,
   description,
+  lazy = false,
+  defer = false,
 }: {
   p: Page
   format?: Format
@@ -16,6 +18,8 @@ export function Preview({
   blank?: boolean
   scale?: number
   description?: string
+  lazy?: boolean
+  defer?: boolean
 }) {
   const faces = useSyncExternalStore(observeFonts, localFaces)
   const r = useRef<HTMLCanvasElement>(null)
@@ -26,11 +30,28 @@ export function Preview({
       if (mounted) mounted.width = 0
     }
   }, [])
+  // Offscreen pages keep the same fixed CSS tile and accessible button,
+  // without retaining a bitmap or loading photos for the entire document.
+  const [nearby, setNearby] = useState(false)
+  useEffect(() => {
+    if (!lazy) return
+    if (typeof IntersectionObserver === 'undefined') { setNearby(true); return }
+    const observer = new IntersectionObserver(([entry]) => setNearby(entry.isIntersecting),
+      { rootMargin: '180px' })
+    observer.observe(r.current!)
+    return () => observer.disconnect()
+  }, [lazy])
   useEffect(() => {
     const canvas = r.current!
+    if (lazy && !nearby) {
+      delete canvas.dataset.rendered
+      canvas.width = 0
+      return
+    }
     let live = true
-    delete canvas.dataset.rendered
+    const delay = defer && !!canvas.dataset.rendered
     if (blank) {
+      delete canvas.dataset.rendered
       canvas.width = 280
       canvas.height = 172
       const ctx = canvas.getContext('2d')!
@@ -42,25 +63,31 @@ export function Preview({
     // portrait. Keep full-size previews and export dimensions untouched.
     const [width, height] = formatInfo(format)
     const factor = scale < 1 ? scale * Math.min(1, 1350 / Math.max(width, height)) : scale
-    const tmp = document.createElement('canvas')
-    paint(tmp, p, format, lang, factor)
-      .then(() => {
-        if (live) {
-          canvas.width = tmp.width
-          canvas.height = tmp.height
-          canvas.getContext('2d')!.drawImage(tmp, 0, 0)
-          canvas.dataset.rendered = p.id + ':' + lang
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        // Release the backing surface promptly, including superseded paints.
-        tmp.width = 0
-      })
+    function refresh() {
+      delete canvas.dataset.rendered
+      const tmp = document.createElement('canvas')
+      paint(tmp, p, format, lang, factor)
+        .then(() => {
+          if (live) {
+            canvas.width = tmp.width
+            canvas.height = tmp.height
+            canvas.getContext('2d')!.drawImage(tmp, 0, 0)
+            canvas.dataset.rendered = p.id + ':' + lang
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          // Release the backing surface promptly, including superseded paints.
+          tmp.width = 0
+        })
+    }
+    const pending = delay ? setTimeout(refresh, 180) : undefined
+    if (!delay) refresh()
     return () => {
+      clearTimeout(pending)
       live = false
     }
-  }, [p, lang, format, blank, scale, faces])
+  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer])
   return <canvas ref={r} role={description ? 'img' : undefined}
     lang={description ? lang : undefined} aria-label={description} />
 }

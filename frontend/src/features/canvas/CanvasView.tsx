@@ -99,7 +99,7 @@ import { useCanvas } from './Canvas'
 import { type Layer, update, revise } from '../layers/layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../projects/model'
 import { paint } from '../rendering/render'
-import { frameBuffer } from './frameBuffer'
+import { frameBuffer, interactionScale } from './frameBuffer'
 import { Preview } from '../rendering/Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../../adapters/platform'
 import '../editor/editors.css'
@@ -1012,11 +1012,12 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       if (mounted) mounted.width = 0
     }
   }, [frames])
+  const liveScale = a.editing ? interactionScale(pw, ph, scene.w * a.scale, window.devicePixelRatio) : 1
   useEffect(() => frames.submit(
-    c => paint(c, pg, p.format, p.locale, 1, 0, a.editing ? a.selection : '', false, undefined, a.preparedScene),
+    c => paint(c, pg, p.format, p.locale, liveScale, 0, a.editing ? a.selection : '', false, undefined, a.preparedScene),
     () => a.preview.current ? null : cv.current,
     () => notify('Could not render this page.'),
-  ), [frames, pg, p.format, p.locale, a.preparedScene, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
+  ), [frames, docked, liveScale, pg, p.format, p.locale, a.preparedScene, a.editing, a.editing ? a.selection : '', faces, a.restoreFrame])
   useLayoutEffect(() => {
     const ob = new ResizeObserver(([r]) =>
       resize(
@@ -1151,7 +1152,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           if (large) close()
         }}
       >
-        <Preview p={g} format={p.format} lang={p.locale} />
+        <Preview p={g} format={p.format} lang={p.locale} scale={large ? 0.26 : docked ? 0.1 : 0.12}
+          lazy={p.pages.length > 12} defer={n === i && a.editing && !large} />
         <small>{n + 1}</small>
       </button>
     ))

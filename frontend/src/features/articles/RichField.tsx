@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { richCSS, reviseRichText } from '../typography/richStyle.ts'
 import { richParts, type Block } from './articleText.ts'
 import { blockStyle } from './ArticleElements'
@@ -9,6 +9,8 @@ export function cursor(el:HTMLElement): SelectionRange | undefined {
   if (!sel?.rangeCount) return
   const r=sel.getRangeAt(0)
   if (!el.contains(r.commonAncestorContainer)) return
+  if (r.startContainer===el.firstChild && r.startContainer===r.endContainer &&
+      r.startContainer.nodeType===Node.TEXT_NODE) return {from:r.startOffset,to:r.endOffset}
   const pre=document.createRange()
   pre.selectNodeContents(el)
   pre.setEnd(r.startContainer,r.startOffset)
@@ -61,8 +63,22 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
     const prev=previous.current
     if (prev?.text===b.text && prev.runs===b.runs && !next.current) return
     previous.current=b
-    const r=next.current || cursor(el)
+    const r=next.current
     next.current=undefined
+    // The browser has already inserted or deleted plain text, including
+    // composed input. Preserve its live text node and caret when it matches.
+    if (!b.runs?.length && !b.text.endsWith('\n') && el.childNodes.length===1 &&
+        el.firstChild?.nodeType===Node.TEXT_NODE && el.firstChild.nodeValue===b.text) {
+      // Manual paste may replace a selection with exactly the same characters.
+      if(r&&el===document.activeElement){
+        const current=cursor(el)
+        if(r.from!==current?.from||r.to!==current?.to)selectText(el,r)
+      }
+      return
+    }
+    paint(el,r||cursor(el))
+  })
+  function paint(el:HTMLDivElement,r?:SelectionRange) {
     const fields=richParts(b).map(({mark,value})=>{
       if (!mark) return document.createTextNode(value)
       const span=document.createElement('span')
@@ -77,15 +93,15 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
     if (b.text.endsWith('\n')) fields.push(document.createElement('br'))
     el.replaceChildren(...fields)
     if (r && el===document.activeElement) selectText(el,r)
-  })
+  }
   function update(text:string,pos:SelectionRange) {
-    next.current=pos
     if (text.length>16000 && Array.from(text).length>16000) {
-      box.current!.textContent=b.text
-      previous.current=null
-      select(pos)
+      const at=Math.min(pos.from,b.text.length)
+      paint(box.current!,{from:at,to:at})
+      select({from:at,to:at})
       return
     }
+    next.current=pos
     edit({text,runs:reviseRichText(b.runs||[],b.text,text)})
     select(pos)
   }
@@ -102,6 +118,7 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
   function input() {
     if (composing.current) return
     const el=box.current!, text=el.textContent||''
+    if(!b.runs?.length && text===b.text && el.firstChild?.nodeType===Node.TEXT_NODE && el.childNodes.length===1)return
     update(text,cursor(el) || {from:text.length,to:text.length})
   }
   function enter(r:SelectionRange,line:boolean,page=false) {
@@ -120,6 +137,7 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
   }
   function key(e:KeyboardEvent) {
     if(e.nativeEvent.isComposing || composing.current) return
+    if(!e.ctrlKey&&!e.metaKey&&e.key.length===1&&e.key!==' '&&e.key!=='/')return
     const r=cursor(box.current!)||{from:b.text.length,to:b.text.length}
     if(e.key==='Enter') {
       e.preventDefault()
@@ -139,22 +157,24 @@ export function RichField({block:b,locale,label,placeholder,edit,select,split,ho
       if(kind) {e.preventDefault();hotkey(kind)}
     }
   }
+  // Some mobile keyboards send beforeinput without a corresponding keydown.
+  // Register once, dispatching to the latest committed block and selection.
+  const before=useEffectEvent((e:InputEvent)=>{
+    if(e.isComposing||composing.current||!e.cancelable)return
+    const enterKey=e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'
+    if(!enterKey&&e.inputType!=='deleteContentBackward'&&e.inputType!=='deleteContentForward')return
+    const r=cursor(box.current!)
+    if(!r)return
+    if(enterKey) {
+      e.preventDefault()
+      enter(r,e.inputType==='insertLineBreak')
+    } else if(onBoundary(e.inputType==='deleteContentBackward'?'Backspace':'Delete',r))e.preventDefault()
+  })
   useLayoutEffect(()=>{
     const el=box.current!
-    // Some mobile keyboards send beforeinput without a corresponding keydown.
-    function before(e:InputEvent) {
-      if(e.isComposing||composing.current||!e.cancelable)return
-      const r=cursor(el)
-      if(!r)return
-      if(e.inputType==='insertParagraph'||e.inputType==='insertLineBreak') {
-        e.preventDefault()
-        enter(r,e.inputType==='insertLineBreak')
-      } else if((e.inputType==='deleteContentBackward'&&onBoundary('Backspace',r))||
-                (e.inputType==='deleteContentForward'&&onBoundary('Delete',r)))e.preventDefault()
-    }
     el.addEventListener('beforeinput',before)
     return ()=>el.removeEventListener('beforeinput',before)
-  })
+  },[])
   const numbers=useRef<HTMLDivElement>(null)
   const list=b.kind==='list'||b.kind==='ordered'
   // Keep bullets outside the editable text. Measure each line's first glyph

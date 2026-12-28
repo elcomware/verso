@@ -102,7 +102,7 @@ try {
   await shot('settings')
   await visit('create', '.new-modes')
   await absent('New content', [...nav, 'Video', 'Blank video'])
-  for (const name of ['Templates', 'Carousel', 'Infographic', 'Diagrams']) {
+  for (const name of ['Templates', 'Posters', 'Carousel', 'Infographic', 'Diagrams']) {
     await button(name, page.locator('.new-modes')).waitFor()
   }
   await button('Blank post').click()

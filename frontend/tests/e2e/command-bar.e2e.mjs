@@ -45,7 +45,7 @@ try {
   await page.goto(base+'/#create')
   const tabs = loc('.new-modes button')
   await tabs.first().waitFor()
-  const names=['Templates','Carousel','Infographic','Diagrams','Video','Articles','Books']
+  const names=['Templates','Posters','Carousel','Infographic','Diagrams','Video','Articles','Books']
   assert.deepEqual(await tabs.allInnerTexts(),names)
   for(const width of [320,360,768,1024,1366,1440]) {
     await size(width,900)
@@ -118,7 +118,7 @@ try {
   await find.waitFor({state:'detached'})
   assert.equal(await button('Effects',rail).getAttribute('aria-pressed'),'true')
   assert.deepEqual(errors,[])
-  console.log('Seven creation tabs, panel placement and resizing, hit targets, keyboard search, command dispatch and focus restoration passed.')
+  console.log('Eight creation tabs, panel placement and resizing, hit targets, keyboard search, command dispatch and focus restoration passed.')
 } catch (error) {
   await shot('failure')
   throw error

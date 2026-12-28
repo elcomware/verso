@@ -17,6 +17,12 @@ Dans **Paramètres → Préférences → Apparence de l’application**, le choi
 
 Choisissez **Modifier les filigranes** pour définir le logo, le nom et la position de la marque pour cet espace sur cet appareil. Dans **Export → Ce projet**, décochez **Utiliser la marque de l’espace** pour personnaliser une création. Vérifiez l’aperçu et enregistrez. Par défaut, la formule gratuite conserve le filigrane Verso. Les formules Mini, Max et Ultimate permettent de le désactiver dans les préférences.
 
+## Créer une série de visuels
+
+Ouvrez **Nouveau contenu → Modèles → Idées de création**. Essayez « carrousel rétro pour une école » ou « infographie pour une ONG ». Vérifiez le secteur, le format et le style proposés. Choisissez **Autres idées** pour renouveler les propositions, puis sélectionnez une composition et **Ouvrir une copie**. Relisez les exemples et les légendes avant de publier.
+
+Choisissez **Affiches** pour une seule page, puis **Illustration → Personnages** pour une affiche illustrée. Pour ajouter un personnage, ouvrez **Insérer → Éléments → Catégorie → Personnages**. Choisissez le visage, la coiffure, la tenue et les couleurs. Cliquez sur **Ajouter le personnage**. Vous pouvez déplacer le groupe ou modifier ses calques séparément.
+
 ## De la rédaction à la publication
 
 **Écrire** permet de préparer le texte, de mettre en forme une sélection et de lire les pages en continu. Le mode Source affiche le texte brut par bloc. Créez une composition à partir de ce texte ou passez à **Création** pour ajuster les calques. **Vidéo** permet de monter les séquences. Depuis un article ou un livre, cette action crée une adaptation distincte des huit premières sections au maximum.
@@ -37,7 +43,7 @@ Dans **Mes projets**, ouvrez un projet enregistré ou parcourez les dossiers. Po
 
 ## Trouver un outil et restaurer une création
 
-Dans **Nouveau contenu**, choisissez Modèles, Carrousel, Infographie, Diagrammes, Vidéo, Articles ou Livres. Sur ordinateur, les commandes du canevas et de la vidéo se trouvent en haut. Utilisez **Ctrl + /** ou **⌘ + /** pour rechercher un outil. Vérifiez la destination, les dimensions et le zoom au-dessus du visuel. Sélectionnez un calque dans le plan à gauche pour voir ses propriétés à droite. Faites glisser un séparateur ou placez-y le curseur et utilisez les flèches. Un double-clic ou la touche Entrée rétablit la taille initiale. Sur téléphone, ouvrez un panneau à la fois.
+Dans **Nouveau contenu**, choisissez Modèles, Affiches, Carrousel, Infographie, Diagrammes, Vidéo, Articles ou Livres. Sur ordinateur, les commandes du canevas et de la vidéo se trouvent en haut. Utilisez **Ctrl + /** ou **⌘ + /** pour rechercher un outil. Vérifiez la destination, les dimensions et le zoom au-dessus du visuel. Sélectionnez un calque dans le plan à gauche pour voir ses propriétés à droite. Faites glisser un séparateur ou placez-y le curseur et utilisez les flèches. Un double-clic ou la touche Entrée rétablit la taille initiale. Sur téléphone, ouvrez un panneau à la fois.
 
 Dans **Mes projets**, ouvrez les options d’une création enregistrée et choisissez **Placer dans la corbeille**. Le projet disparaît de la bibliothèque de cet espace sur cet appareil. Choisissez **Corbeille → Restaurer** pour retrouver vos modifications. Les publications programmées restent en place. Gérez-les séparément sur la page d’accueil ou dans le calendrier. Les articles et les livres ont leurs propres listes.
 

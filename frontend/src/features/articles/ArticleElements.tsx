@@ -118,11 +118,11 @@ export function EquationEdit({b,fr,patch,n}:Props) {
 // original out of the draft. No public site is contacted to create a preview.
 export async function localPhoto(file:File) {
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>16*1024**2) throw Error()
+  const cv=document.createElement('canvas')
   const pic=new Image(), url=URL.createObjectURL(file)
   try {
     pic.src=url
     await pic.decode()
-    const cv=document.createElement('canvas')
     for (const limit of [1600,1280,980,720]) {
       const scale=Math.min(1,limit/Math.max(pic.naturalWidth,pic.naturalHeight))
       cv.width=Math.max(1,Math.round(pic.naturalWidth*scale))
@@ -135,7 +135,12 @@ export async function localPhoto(file:File) {
       if (src.length<=614400) return src
     }
     throw Error()
-  } finally { URL.revokeObjectURL(url) }
+  } finally {
+    // Return large upload buffers promptly on successful and failed imports.
+    cv.width=0;cv.height=0
+    pic.removeAttribute('src')
+    URL.revokeObjectURL(url)
+  }
 }
 export function MediaEdit({b,fr,n,patch}:Props) {
   const t=(en:string,f:string)=>fr?f:en

@@ -51,6 +51,7 @@ export type View =
   | 'home'
   | 'projects'
   | 'templates'
+  | 'posters'
   | 'brand'
   | 'media'
   | 'planner'

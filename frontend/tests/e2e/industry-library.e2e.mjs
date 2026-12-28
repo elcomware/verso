@@ -1,3 +1,4 @@
+import { editorialProofs } from '../helpers/editorial-proofs.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -63,7 +64,7 @@ try{
     else await at('.pk-edition canvas[data-rendered]').waitFor()
     await shot(key)
   }
-  for(const key of ['steps','sequence','diagram','campaign','pattern','artwork','article','book'])await sample(key)
+  for(const key of ['type','steps','sequence','diagram','campaign','pattern','artwork','article','book'])await sample(key)
   await choose('Cover','spread')
   await shot('spread')
   await choose('Cover','back')
@@ -88,8 +89,9 @@ try{
       nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>[n.className,n.scrollWidth,n.clientWidth]))
     assert.deepEqual(overflow,[],String(width)+' '+JSON.stringify(overflow))
   }
+  await editorialProofs(page,out)
   assert.deepEqual(errors,[])
-  console.log('15 industries, plan filters, bilingual search, 10 resources, video copy and 5 viewports passed.')
+  console.log('15 industries, plan filters, bilingual search, 11 resources, video copy and 5 viewports passed.')
 }catch(error){
   await page.screenshot({path:out+'/failure.png'})
   throw error

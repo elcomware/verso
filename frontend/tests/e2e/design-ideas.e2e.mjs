@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
+const out=process.env.STUDIO_RESULTS||'test-results/design-ideas'
+await mkdir(out,{recursive:true})
+const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
+const page=await browser.newPage({viewport:{width:1460,height:960}})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+const at=s=>page.locator(s)
+const click=name=>page.getByRole('button',{name,exact:true}).first().click()
+const pick=(name,value)=>page.getByRole('combobox',{name,exact:true}).selectOption(value)
+const snapshot=name=>page.screenshot({path:out+'/'+name+'.png'})
+const wait=async (selector='.vi-options canvas[data-rendered]')=>{
+  await at(selector).nth(3).waitFor()
+  await page.waitForFunction(()=>[...document.querySelectorAll('.vi-ideas img')].every(img=>img.complete&&img.naturalWidth))
+}
+const previous=()=>at('.vi-options button').first().elementHandle()
+const replaced=async (old,selector)=>{
+  await page.waitForFunction(el=>!el.isConnected,old)
+  await old.dispose()
+  await wait(selector)
+}
+page.setDefaultTimeout(15000)
+try{
+  await page.goto(url+'/#create')
+  await click('Design ideas')
+  await wait()
+  await at('.vi-strip canvas[data-rendered]').nth(4).waitFor()
+  const search=at('.sv-gallery-bar input[type=search]')
+  const initial=await previous()
+  await search.fill('Carrousel vintage pour une école')
+  await replaced(initial)
+  assert.equal(await at('.vi-controls select').nth(0).inputValue(),'Campus life')
+  assert.equal(await at('.vi-controls select').nth(2).inputValue(),'vintage')
+  await snapshot('school')
+  await click('View slide 4')
+  await at('.vi-options button').nth(3).click()
+  assert.equal(await at('.vi-options button').nth(3).getAttribute('aria-pressed'),'true')
+  await click('More ideas')
+  await wait()
+  await pick('Industry','Field report')
+  await wait()
+  for (const kind of ['poster','infographic','diagram','article','book','video','carousel']){
+    await pick('Format',kind)
+    await wait(kind==='book'?'.vi-jacket':kind==='article'?'.vi-sheet':undefined)
+    await snapshot(kind)
+    if(kind==='video'){
+      await click('Play preview')
+      await page.waitForFunction(()=>Number(document.querySelector('.vi-movie input')?.value)>.2)
+      await click('Pause preview')
+    }
+    console.log('Four proposals',kind)
+  }
+  await pick('Language','fr')
+  await wait()
+  for(const width of [320,390,768,1280,1920]){
+    await page.setViewportSize({width,height:870})
+    const overflow=await at('.vi-controls,.vi-actions,.vi-options,.vi-ideas,.sv-library-switch,.new-modes').evaluateAll(els=>
+      els.filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>e.className))
+    assert.deepEqual(overflow,[],width+' '+overflow)
+    if(width===390)await snapshot('phone')
+  }
+  await click('Open a copy')
+  await at('.pe-board canvas[width="1080"]').first().waitFor()
+  assert.equal(await at('.pe-tile canvas').count(),5)
+  assert.ok(await at('.artboard [data-layer]').count()>4)
+  await page.goto(url+'/#posters')
+  await wait()
+  assert.equal(await at('.vi-strip').count(),0)
+  const before=await previous()
+  await pick('Illustration','people')
+  await replaced(before)
+  await snapshot('portraits')
+  const id=await at('.vi-options canvas').first().getAttribute('data-rendered')
+  const pageId=id.split(':')[0]
+  // Wait for the portrait PUT itself, not an earlier carousel save or a draft frame.
+  const saved=page.waitForResponse(response=>response.request().method()==='PUT' &&
+    response.url().includes('/api/projects/') && response.request().postDataJSON()?.pages?.[0].id===pageId)
+  await click('Ouvrir une copie')
+  await at('.pe-board canvas[width="1080"]').first().waitFor()
+  const receipt=await saved
+  assert.ok(receipt.ok(),await receipt.text())
+  const persisted=await (await page.request.get(receipt.url())).json()
+  assert.equal(persisted.pages[0].layers.filter(l=>l.kind==='element'&&l.elementId>=151).length,10)
+  await page.reload()
+  await at('.pe-board canvas[width="1080"]').first().waitFor()
+  assert.equal(await at('.pe-board [data-layer^="portrait-"]').count(),10)
+  for(const hash of ['info','diagrams','videos','articles','books']){
+    await page.goto(url+'/#'+hash)
+    await click(/^(Design ideas|Idées de création)$/)
+    await wait(hash==='articles'?'.vi-sheet':hash==='books'?'.vi-jacket':undefined)
+    await click(/^(Library|Bibliothèque)$/)
+    assert.equal(await at('.vi-ideas').count(),0)
+  }
+  assert.deepEqual(errors,[])
+  console.log('Bilingual brief, seven formats, live playback, five viewport widths and editable handoff passed.')
+}catch(e){await snapshot('failure');throw e}
+finally{await browser.close()}

@@ -85,7 +85,7 @@ wails3 task ios:deploy-device
 - The Wails bridge sends same-device project and publishing requests to the Go handlers in process. Mutation bodies are limited to 16 MiB. Existing API-specific limits also apply. The browser uses the same routes directly.
 - Desktop export asks for a destination. The bridge streams chunks to a temporary file alongside the chosen destination and replaces it only after every byte arrives. Mobile prepares a private file and opens the share sheet. A share result records the handoff attempt only. It cannot confirm delivery or distinguish cancellation inside the receiving app. The next launch or export cleans private handoff folders older than 24 hours.
 - Test a new design, photo import, a second page, changing languages, editing offline, closing and reopening, exporting, cancelling the file picker and reimporting a project. Verify dimensions and page order on each supported OS. Keep the app open when testing a scheduled delivery. Mobile background execution is outside this alpha.
-- MP4 generation requires WebCodecs and H.264 support in the device's WebView. Test a short clip on each device. A missing encoder is a device limitation and should produce an error in the editor.
+- The WebView encoder needs WebCodecs with H.264. On Linux, the [desktop encoder](desktop-encoder.md) can also export silent MP4 through a compatible local FFmpeg installation. Test a short clip on each device. A missing encoder is a device limitation and should produce an error in the editor.
 
 On Linux the workflow starts the packaged app with a temporary data directory under Xvfb and checks SQLite for an actual first autosave. Run `python3 packaging/checks/smoke.py bin/verso` directly on a Linux desktop to repeat this check.
 

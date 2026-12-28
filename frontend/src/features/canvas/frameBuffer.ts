@@ -1,5 +1,3 @@
-// The display and the scratch surface are both at output resolution during
-// editing. A moving layer uses a separate, display-sized scratch surface.
 export type Damage = { x: number; y: number; w: number; h: number }
 
 export function copyPixels(canvas: HTMLCanvasElement, source: HTMLCanvasElement, rect?: Damage) {
@@ -53,7 +51,7 @@ export function frameBuffer() {
     active = false
     // Typing and nudging can reuse one buffer. Release its extra copy
     // promptly on an idle editor, especially for 4096 px projects.
-    if (buffer) idle = setTimeout(release, 1200)
+    if (buffer) idle = setTimeout(release, buffer.width * buffer.height > 4_000_000 ? 160 : 1200)
   }
   function submit(paint: (c: HTMLCanvasElement) => Promise<unknown>,
                   target: () => HTMLCanvasElement | null, fail: () => void) {
@@ -86,4 +84,11 @@ export function frameBuffer() {
     release()
   }
   return { submit, clear }
+}
+
+// Only transient gestures and live typing may use display resolution.
+// Keep a valid pixel on the shortest side at very small zoom levels.
+export function interactionScale(width: number, height: number, displayWidth: number, dpr: number) {
+  return Math.max(1 / Math.min(width, height),
+    Math.min(1, displayWidth * (dpr || 1) / width, Math.sqrt(1_600_000 / (width * height))))
 }

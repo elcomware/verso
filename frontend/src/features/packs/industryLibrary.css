@@ -12,8 +12,8 @@
   white-space:normal;cursor:pointer;font:inherit
 }
 .ss .il-grid .il-card:is(:hover,:focus-visible) {border-color:var(--sub);box-shadow:0 3px 9px #142a2810}
-.ss .il-photo {display:block;aspect-ratio:1.64}
-.ss .il-photo img {display:block;width:100%;height:100%;object-fit:cover}
+.ss .il-photo {display:grid;place-items:center;width:100%;aspect-ratio:4/5;color:#fff}
+.ss .il-photo img {display:block;width:100%;height:100%;object-fit:contain}
 .ss .il-info {display:grid;grid-template-columns:1fr auto;padding:13px 14px;gap:6px 8px;align-items:center}
 .ss .il-info b {font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
 .ss .il-info svg {color:var(--sub);justify-self:end}

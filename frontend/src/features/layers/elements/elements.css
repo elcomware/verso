@@ -46,3 +46,12 @@
 .pe-root .ve-elements .ve-transparent { display: flex; align-items: center; gap: 6px; cursor: pointer }
 .pe-root .ve-elements input[type="checkbox"] { width: 15px; height: 15px; margin: 0 }
 .pe-root .ve-elements input[type="color"]:disabled { cursor: default; opacity: .5 }
+.ve-person {display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.ve-person canvas {width:min(100%,155px);height:auto;justify-self:center;border-radius:5px;background:#f2efe7}
+.ve-person > label {display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center}
+.ve-person .ve-samples,.ve-person .ve-skins {display:flex;gap:4px;justify-content:space-between;flex-wrap:wrap}
+.ve-person .ve-samples label {display:grid;gap:3px;text-align:center;justify-items:center}
+.pe-root .ve-elements .ve-person button {flex-direction:row}
+.pe-root .ve-person .ve-skins button {min-width:14px;flex:1;min-height:23px;border-radius:3px}
+.pe-root .ve-person .ve-skins button[aria-pressed=true] {outline:1px solid currentColor;outline-offset:2px}
+.pe-root .ve-elements .ve-person > button:last-child {background:var(--ei);color:var(--ef);font-weight:600}

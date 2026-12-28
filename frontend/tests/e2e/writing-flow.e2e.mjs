@@ -127,6 +127,63 @@ try {
   await page.keyboard.press('End')
   await page.keyboard.insertText(' at sunset')
   assert.equal(await field('Subheading 798').textContent(),'Walk 200 at sunset')
+  // An imported 200-page book should not rebuild the focused plain text
+  // node or detach its caret on each key. Exercise the real keyboard path.
+  const last=field('Paragraph 799')
+  await last.press('End')
+  const raw=await last.textContent()
+  await last.evaluate(el=>{
+    const first=el.firstChild
+    const samples=[]
+    let done
+    const start=()=>{
+      const t=performance.now()
+      done=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        samples.push(performance.now()-t)
+        resolve()
+      })))
+    }
+    el.addEventListener('beforeinput',start)
+    window.nextFrame=()=>done
+    window.finishTyping=()=>{
+      el.removeEventListener('beforeinput',start)
+      delete window.nextFrame
+      delete window.finishTyping
+      return {retained:first===el.firstChild,caret:getSelection().anchorOffset,samples}
+    }
+  })
+  const addition=' A gentle walk along the quay, past the fishing nets and vendors, ends at the old wooden footbridge.'
+  for(const char of addition){
+    await page.keyboard.insertText(char)
+    await page.evaluate(()=>window.nextFrame())
+  }
+  const result=await page.evaluate(()=>window.finishTyping())
+  assert.equal(result.samples.length,100)
+  assert.equal(result.retained,true)
+  assert.equal(result.caret,raw.length+addition.length)
+  assert.equal(await last.textContent(),raw+addition)
+  console.log('Book typing p95, 100 inputs, 200 pages, two frames',result.samples.sort((a,b)=>a-b)[94].toFixed(1),'ms')
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Input.imeSetComposition',{text:'e',selectionStart:1,selectionEnd:1})
+  await cdp.send('Input.insertText',{text:'é'})
+  assert.equal(await last.textContent(),raw+addition+'é')
+  // An untouched memoised row must dispatch to the latest document after a
+  // change elsewhere. Check undo, redo and server persistence on that row.
+  await field('Heading 797').press('End')
+  await page.keyboard.insertText(' revisited')
+  await page.keyboard.press('Control+z')
+  assert.equal(await field('Heading 797').textContent(),'Place 200')
+  assert.equal(await last.textContent(),raw+addition+'é')
+  await page.keyboard.press('Control+y')
+  assert.equal(await field('Heading 797').textContent(),'Place 200 revisited')
+  await button('Page 199 · Place 200 revisited').waitFor()
+  const saved=page.waitForResponse(r=>r.url().includes('/api/articles/')&&r.request().method()==='PUT')
+  await button('Save draft').click()
+  const stored=await (await saved).json()
+  assert.equal(stored.blocks[798].text,raw+addition+'é')
+  assert.equal(stored.blocks[797].text,'Walk 200 at sunset')
+  assert.equal(stored.blocks[796].text,'Place 200 revisited')
+  await dialog.getByText(/Draft saved/).waitFor()
   await shot('long-book')
   await field('Search blocks').fill('Walk 76')
   await tree.getByText('Walk 76',{exact:true}).click()

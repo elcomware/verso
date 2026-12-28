@@ -92,8 +92,25 @@ try {
   await field('Block font size').selectOption('20')
   await field('Line spacing').selectOption('150')
   await click('Insert Image')
+  // Record the JPEG conversion surface, then check that the draft keeps
+  // only the encoded data once the photo has been added.
+  await page.evaluate(()=>{
+    const encode=HTMLCanvasElement.prototype.toDataURL
+    HTMLCanvasElement.prototype.toDataURL=function(...args){
+      if(args[0]==='image/jpeg')window.photoSurface=this
+      return encode.apply(this,args)
+    }
+    window.releaseProbe=()=>{
+      HTMLCanvasElement.prototype.toDataURL=encode
+      const {width,height}=window.photoSurface
+      delete window.photoSurface
+      delete window.releaseProbe
+      return [width,height]
+    }
+  })
   await field('Local photo 2').setInputFiles(photo)
   await button('Replace photo').waitFor()
+  assert.deepEqual(await page.evaluate(()=>window.releaseProbe()),[0,0])
   await field('Image 2 · Alt').fill(alt)
   await field('Caption 2').fill('A vessel takes shape in the morning light.')
   await field('Image layout 2').selectOption('left')

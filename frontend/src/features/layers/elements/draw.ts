@@ -1,6 +1,7 @@
+import { peoplePaths } from './people.ts'
 import { elements } from './catalog.ts'
 
-const assets = new Map(elements.map(item => [item.id, item]))
+const assets = new Map([...elements,...peoplePaths].map(item => [item.id, item]))
 const cache = new Map<number, Path2D[]>()
 
 // The caller has already isolated the layer's opacity, transform and clip.

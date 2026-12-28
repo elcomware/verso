@@ -319,6 +319,7 @@ export async function paint(
   backgroundProof = false,
   title?: TitleMotion,
   prepared?: ReturnType<typeof compose>,
+  split?: { index: number; foreground: HTMLCanvasElement },
 ) {
   const [width, height] = formatInfo(format)
   const [logo, pic] = await Promise.all([
@@ -356,7 +357,17 @@ export async function paint(
   if (pic || (p.style >= 6 && p.style !== 12)) protectCopy(c, scene, p, options.mask)
   // Sample without the foreground glyphs, retaining the measured copy mask.
   if (backgroundProof) scene.items = scene.items.filter((it) => it.l.kind !== 'text')
-  await drawScene(c, scene, p, logo, load, omit, title)
+  if (split) {
+    // Keep the full scene for the copy mask. Cache everything above the
+    // moving item once, including logos, clipped photos and typeset text.
+    const { index, foreground } = split
+    foreground.width = pw
+    foreground.height = ph
+    const upper = foreground.getContext('2d')!
+    upper.scale(pw / w, ph / h)
+    await drawScene(c, { ...scene, items: scene.items.slice(0, index) }, p, logo, load, omit, title)
+    await drawScene(upper, { ...scene, items: scene.items.slice(index + 1) }, p, logo, load, omit, title)
+  } else await drawScene(c, scene, p, logo, load, omit, title)
   return scene.overflow
 }
 export function renderBlob(cv: HTMLCanvasElement, type = 'image/png', quality = 0.93): Promise<Blob> {

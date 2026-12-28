@@ -4,7 +4,7 @@ import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accounts/accountMessages'
 import { features } from '../../app/release'
 import { WritingGallery } from '../articles/WritingGallery'
-import { creationModes, ModeLinks } from '../creation/CreationModes'
+import { creationModes, ModeLinks, GalleryBar } from '../creation/CreationModes'
 import { blankContent, blankFormats, type BlankFormat } from '../creation/blankContent'
 import type { Procedure } from '../catalog/guidedProjects'
 import { DisplayMode } from './DisplayMode'
@@ -88,6 +88,7 @@ import type { View, Nav, EditorProps } from '../../app/types'
 import './workspace.css'
 import './homeResponsive.css'
 import '../publishing/releaseDesk.css'
+const GeneratedOptions=features.packs ? lazy(()=>import('../composition/Ideas')) : null
 const DiagnosticSettings=lazy(()=>import('../diagnostics/DiagnosticSettings'))
 const WritingSettings=lazy(()=>import('../spelling/WritingSettings'))
 const ContentWizard=lazy(()=>import('../wizard/Wizard'))
@@ -316,7 +317,14 @@ export function Workspace(x: WorkProps) {
   const creating = !!selectedMode
   const writingMode = section === 'articles' || section === 'books'
   const composing = builder?.mode === section
-  const galleryOpen = section === 'create' || (section==='quick' && !composing)
+  const galleryOpen = section === 'create' || section === 'posters' || (section==='quick' && !composing)
+  const [sourceMode,setSourceMode] = useState('')
+  const [brief,describe] = useState('')
+  const generatorKind = section==='info'?'infographic':section==='diagrams'?'diagram':
+    section==='videos'?'video':section==='books'?'book':section==='articles'?'article':undefined
+  const showSources = generatorKind && !composing && GeneratedOptions && rights.enabled('packs')
+    && rights.enabled('tool.templates') && rights.enabled('tool.graphics')
+  const generating = !!showSources && sourceMode===section
   const startBuilder = (mode:'quick'|'info',kind?:Procedure) => {
     build({mode,kind})
     if (view!==mode) go(mode)
@@ -330,6 +338,8 @@ export function Workspace(x: WorkProps) {
     S('')
     // The gallery and its builder share a route, so a search result can
     // reopen the gallery even when there is no hash change.
+    setSourceMode('')
+    describe('')
     if (v === 'quick' || v === 'info') build(undefined)
     if (v === 'settings') settings((prev) => ({ name: tab, key: prev.key + 1 }))
     go(v)
@@ -516,9 +526,13 @@ export function Workspace(x: WorkProps) {
         </div>
       </div>
       <ModeLinks modes={modes} go={visit} section={section} fr={rights.fr}/>
+      {showSources&&<div className="sv-library-switch vi-switch" role="group" aria-label={rights.fr?'Source des modèles':'Template source'}>
+        <button type="button" aria-pressed={!generating} onClick={()=>setSourceMode('')}>{rights.fr?'Bibliothèque':'Library'}</button>
+        <button type="button" aria-pressed={generating} onClick={()=>setSourceMode(section)}>{rights.fr?'Idées de création':'Design ideas'}</button>
+      </div>}
     </header>
   )
-  const blankKind = section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
+  const blankKind = section === 'posters' || section === 'quick' || section === 'info' || section === 'diagrams' || section === 'videos'
     ? section : 'create'
   const blankVisual = {
     label: blankFormats[blankKind][rights.fr ? 1 : 0],
@@ -550,15 +564,24 @@ export function Workspace(x: WorkProps) {
           {view === 'home' && <Home {...common}>{scheduleView(true)}</Home>}
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
-            header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
+            hideGallery={generating} header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
             zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
+          {generating&&GeneratedOptions&&<section className="sh-results vi-results">
+            <GalleryBar title={rights.fr?'Idées de création':'Design ideas'} search={{
+              term:brief,set:describe,label:rights.fr?'Secteur ou style':'Industry or style'}}/>
+            <Suspense fallback={<span role="status">{rights.fr?'Chargement…':'Loading…'}</span>}>
+              <GeneratedOptions key={section} fixed={generatorKind} query={brief} reset={()=>describe('')}
+                locale={org?.locale??(rights.fr?'fr':'en')} plan={x.account} open={section==='videos'?x.newVideo:x.open}/>
+            </Suspense>
+          </section>}
           {galleryOpen && (rights.enabled('tool.templates')?
-            <Templates key={section} {...common} carouselOnly={view==='quick'} builder={view==='quick'?()=>startBuilder('quick'):undefined}/>:
+            <Templates key={section} {...common} posterOnly={view==='posters'} carouselOnly={view==='quick'}
+              builder={view==='quick'?()=>startBuilder('quick'):undefined}/>:
             view==='quick'?<button className="sb" onClick={()=>startBuilder('quick')}>Build from text</button>:
             <p>{plans ? 'Template gallery · ' + rights.unlock('tool.templates') : 'Template gallery unavailable'}</p>)}
-          {view==='info' && !composing && <InfoGallery choose={kind=>startBuilder('info',kind)} />}
-          {view === 'videos' && <FilmStarters open={x.newVideo} openDraft={x.openDraft} defaultLocale={org?.locale} />}
-          {view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
+          {!generating && view==='info' && !composing && <InfoGallery choose={kind=>startBuilder('info',kind)} />}
+          {!generating && view === 'videos' && <FilmStarters open={x.newVideo} openDraft={x.openDraft} defaultLocale={org?.locale} />}
+          {!generating && view === 'diagrams' && <Create newBlank={newBlank} go={go} open={openGenerated} starter={starter} />}
           {view === 'planner' && scheduleView(false)}
           {view === 'brand' && <BrandView {...x} openTool={() => x.openTool('Brand')} />}
           {view === 'media' && <Media {...x} />}

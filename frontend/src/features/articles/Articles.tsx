@@ -173,7 +173,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const trailer=useMemo(()=>stage==='video'&&a&&canFilm ? motionFromArticle(a) : undefined,[a,stage,canFilm])
   const workflow=stage==='cover'?'design':stage==='preview'||stage==='social'?'publish':stage
   const coverMode = writing && book && stage==='cover'
-  const list = rows
+  const showList = !a
+  const list = useMemo(() => !showList ? [] : rows
     .filter((r) =>
       (r.title + ' ' + r.site + ' ' + r.excerpt)
         .toLocaleLowerCase()
@@ -186,7 +187,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         (x.status === 'queued' && y.status === 'queued'
           ? Date.parse(x.scheduledAt) - Date.parse(y.scheduledAt)
           : 0),
-    )
+    ), [showList, rows, filter, now])
   const status = (r: ArticleRow) =>
     isDue(r, now)
       ? t('Due now', 'À publier')
@@ -378,8 +379,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     setRows((old) => [row, ...old.filter((r) => r.id !== row.id)])
     window.dispatchEvent(new Event(invalidate))
   }
-  const target = a && wall ? resolveTime(wall, a.zone, fold) : null
-  const ambiguous = !!a && !!wall && resolveTime(wall, a.zone, '').error === 'fold'
+  const activeZone = a?.zone
+  const target = useMemo(()=>activeZone && wall ? resolveTime(wall, activeZone, fold) : null,[activeZone,wall,fold])
+  const ambiguous = useMemo(()=>!!activeZone && !!wall && resolveTime(wall, activeZone, '').error==='fold',[activeZone,wall])
   function toSave(d: Article) {
     if (!changed && d.revision) return d
     if (target?.error === 'fold')
@@ -575,7 +577,20 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const due = a && isDue(a, now)
   const progress = !!a && a.status === 'queued'
   const confirmAction = discard === 'delete' || discard === 'cancel' || discard === 'reopen'
-  const words=useMemo(()=>a?.blocks.reduce((count,b)=>count+(b.text.match(/\S+/gu)?.length||0),0)||0,[a?.blocks])
+  // Blocks are immutable. Recount changed paragraphs only, without retaining
+  // previous drafts or their images when they leave the undo history.
+  const countWords=useMemo(()=>{
+    const cache=new WeakMap<Block,number>()
+    return (b:Block)=>{
+      let count=cache.get(b)
+      if(count===undefined){
+        count=b.text.match(/\S+/gu)?.length||0
+        cache.set(b,count)
+      }
+      return count
+    }
+  },[])
+  const words=useMemo(()=>a?.blocks.reduce((count,b)=>count+countWords(b),0)||0,[a?.blocks,countWords])
   const cover=useMemo(()=>a?.blocks.find(b=>b.kind==='image' && b.featured),[a?.blocks])
   const zoneNames=useMemo(()=>zones(a?.zone || zone),[a?.zone,zone])
   const summary = a && displayTime(a, fr)
@@ -621,6 +636,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       }}
       onKeyDown={(e) => {
         e.stopPropagation()
+        if (e.nativeEvent.isComposing) return
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
           e.preventDefault()
           if (!busy && !discard && draft && write && changed) save()

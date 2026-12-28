@@ -5,11 +5,12 @@ import { importProject } from '../../src/features/projects/model.ts'
 import { neutral } from '../../src/features/brand/brand.ts'
 
 test('Each visual gallery starts an editable project without sample copy', () => {
-  const format = {create:'portrait',quick:'portrait',info:'portrait',diagrams:'landscape',videos:'story'}
+  const format = {create:'portrait',posters:'portrait',quick:'portrait',info:'portrait',diagrams:'landscape',videos:'story'}
   for (const locale of ['en','fr']) {
     for (const kind of Object.keys(blankFormats)) {
       const fresh=blankContent(kind,locale,30)
       assert.equal(fresh.locale,locale)
+      if (kind==='posters') assert.equal(fresh.name,locale==='fr'?'Affiche sans titre':'Untitled poster')
       assert.equal(fresh.format,format[kind])
       assert.equal(!!fresh.videoProject,kind==='videos')
       assert.equal(fresh.pages.length,kind==='quick'?3:1)

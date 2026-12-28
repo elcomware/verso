@@ -1,4 +1,4 @@
-import { sections } from './sector'
+import { sections } from './sections'
 
 const plates: Record<string, () => Promise<{default:string}>> = {
   'school':()=>import('./plates/school.jpg?inline'),

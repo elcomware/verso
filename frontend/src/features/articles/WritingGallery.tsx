@@ -9,8 +9,8 @@ import { newArticle, type ArticleRow } from './articlePlan'
 import { Board, type Props, type Pick, type Kind } from './Articles'
 
 const endpoint = '/api/articles'
-export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
-  kind:Kind;defaultLocale?:'en'|'fr';header:(blank?:{label:string;open:()=>void})=>ReactNode
+export function WritingGallery({kind,defaultLocale,header,hideGallery,...props}:Props & {
+  hideGallery?:boolean;kind:Kind;defaultLocale?:'en'|'fr';header:(blank?:{label:string;open:()=>void})=>ReactNode
 }) {
   const {fr}=props
   const {can}=usePolicy()
@@ -60,6 +60,7 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
     (category==='all' || group===category) &&
     name.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
   const filtered=rows.filter(r=>r.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  if(hideGallery)return <>{header(writable ? {label:title,open:()=>open({template:0})}:undefined)}{pick&&<Board {...props} kind={kind} initial={pick} locale={locale} close={()=>open(undefined)}/>}</>
   return <section className="ss-writing">
     {header(writable ? {label:title,open:()=>open({template:0})}:undefined)}
     {writable&&<>

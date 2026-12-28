@@ -1,10 +1,11 @@
-import { BookOpen, ChartNoAxesCombined, Film, GalleryHorizontalEnd, LayoutTemplate,
+import { BookOpen, ChartNoAxesCombined, FileImage, Film, GalleryHorizontalEnd, LayoutTemplate,
   Network, Newspaper, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Nav, View } from '../../app/types'
 
 export const creationModes = [
   ['create', 'Templates', LayoutTemplate, 'Modèles'],
+  ['posters', 'Posters', FileImage, 'Affiches'],
   ['quick', 'Carousel', GalleryHorizontalEnd, 'Carrousel'],
   ['info', 'Infographic', ChartNoAxesCombined, 'Infographie'],
   ['diagrams', 'Diagrams', Network, 'Diagrammes'],

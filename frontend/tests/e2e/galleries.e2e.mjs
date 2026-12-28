@@ -10,8 +10,8 @@ const page=await browser.newPage({viewport:{width:1440,height:900},colorScheme:'
 page.setDefaultTimeout(8000)
 const failures=[]
 page.on('pageerror',e=>failures.push(e.message))
-const all=['Templates','Carousel','Infographic','Diagrams','Video','Articles','Books']
-const modeNames=['create','quick','info','diagrams','videos','articles','books']
+const all=['Templates','Posters','Carousel','Infographic','Diagrams','Video','Articles','Books']
+const modeNames=['create','posters','quick','info','diagrams','videos','articles','books']
 const widths=[320,360,390,690,768,951,1101,1280,1440]
 async function findTool(query,expected=query){
   await page.keyboard.press('Control+k')
@@ -67,7 +67,7 @@ try {
         await check(route,colorScheme)
       }
     }
-    console.log(colorScheme,widths.length*9,'gallery and library layouts')
+    console.log(colorScheme,widths.length*(modeNames.length+2),'gallery and library layouts')
   }
   for(const [index,route] of modeNames.entries()){
     await page.goto(base+'/#projects')
@@ -94,7 +94,7 @@ try {
   }
   // A single blank action per gallery starts in Write. Switching to Design
   // preserves the expected shape and leaves every starting page editable.
-  const blanks=['Blank post','Blank carousel','Blank infographic','Blank diagram','Blank video','New article','New book']
+  const blanks=['Blank post','Blank poster','Blank carousel','Blank infographic','Blank diagram','Blank video','New article','New book']
   for(const [index,route] of modeNames.entries()){
     await page.goto('about:blank')
     await page.goto(base+'/#'+route)
@@ -104,7 +104,7 @@ try {
     assert.equal(await header.getByRole('button').count(),2)
     await entry.click()
     await page.locator('.sv-modes [data-stage=write][aria-current=step]').waitFor()
-    if(index<5){
+    if(!['articles','books'].includes(route)){
       assert.equal(await page.getByRole('textbox',{name:'Headline',exact:true}).innerText(),'')
       if(route==='quick'){
         await page.locator('.sv-ribbon').getByRole('button',{name:'Continuous',exact:true}).click()
@@ -116,7 +116,7 @@ try {
       await page.locator('.pe-board canvas[width="'+size[0]+'"][height="'+size[1]+'"]').first().waitFor()
     }
   }
-  console.log('All seven blank actions open in Write.')
+  console.log('All eight blank actions open in Write.')
   await page.goto('about:blank')
   await page.goto(base+'/#home')
   await page.locator('.ss-home').waitFor()
@@ -133,6 +133,9 @@ try {
   await findTool('Assistant de contenu','Content wizard')
   assert.equal(await topic.inputValue(),'An offline outline')
   await wizard.getByRole('button',{name:'Close wizard'}).click()
+  await findTool('Poster templates')
+  await page.locator('.ss-posters .sv-gallery-bar').waitFor()
+  assert.equal(new URL(page.url()).hash,'#posters')
   await page.getByRole('button',{name:'Search Verso Ctrl K'}).click()
   const search=page.locator('dialog input').first()
   await search.fill('Build from text')
@@ -192,7 +195,7 @@ try {
   const originalDraft=await page.evaluate(()=>Object.entries(localStorage).find(([k])=>k.startsWith('social-studio-guided-v1-')&&k.endsWith('Post'))?.[1])
   assert.equal(JSON.parse(originalDraft).title,saved)
   assert.deepEqual(failures,[])
-  console.log('All seven gallery links, gallery filters and Build from text to Design and Write passed.')
+  console.log('All eight gallery links, gallery filters and Build from text to Design and Write passed.')
 } finally {
   await browser.close()
 }

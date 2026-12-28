@@ -61,6 +61,13 @@
 :root .ss.s-shell .ss-side .slabel {min-height:24px;margin-top:18px;color:var(--sv-muted)}
 :root .ss.s-shell .ss-header button.ssearch {background:var(--sv-bg);border-color:var(--sv-line);color:var(--sv-muted)}
 :root .ss.s-shell .ss-header .ssearch small {background:var(--sv-panel);border-color:var(--sv-line)}
+/* Use the same theme for the desktop bar and its compact navigation. */
+:root[data-theme=dark] .ss.s-shell .ss-side .slogo {background:var(--sv-panel)}
+:root[data-theme=dark] .ss.s-shell .ws-dock button,
+:root[data-theme=dark] .ss.s-shell .ss-header,
+:root[data-theme=dark] .ss.s-shell .ss-header :is(.iconbtn,.ws-crumb,.ssearch,.ssearch small) {color:var(--sv-muted)}
+:root[data-theme=dark] .ss.s-shell .ss-header .show-plans {color:var(--sv-accent);background:var(--sv-soft);border-color:var(--sv-line)}
+:root[data-theme=dark] .ss.s-shell .ss-header button.ssearch:hover {background:var(--sv-hover)}
 :root .ss.s-shell .ws-dock button[aria-current] {color:var(--sv-accent)}
 :root .ss.s-shell .ws-dock .ws-to-create svg,
 :root .ss.s-shell .ws-dock button[aria-current]::before {background:var(--sv-accent);color:var(--sv-on-accent)}
@@ -95,7 +102,7 @@
   .ss .sh-home .sh-top .sb svg {width:19px;height:19px}
 }
 
-/* One compact gallery frame for all seven starting points. */
+/* One compact gallery frame for all starting points. */
 .ss.s-shell .ss-creating {--desk-limit:1600px}
 .ss .ss-creating > :is(.sv-info,.sv-gallery-bar,.create-category) {max-width:var(--desk-limit);margin-inline:auto}
 .ss .sv-create-actions,.ss .sv-kind {display:flex;align-items:center;gap:8px}
@@ -162,7 +169,7 @@
 .ss .ss-creating .sh-results {container:collection / inline-size}
 .ss .ss-creating .sv-library-switch,
 .ss .ss-creating .editorial-set header div {
-  display:flex;align-items:center;gap:3px;padding:3px;border-radius:7px;background:var(--sv-bg);margin-right:auto;
+  display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:3px;border-radius:7px;background:var(--sv-bg);margin-right:auto;
 }
 .ss .ss-creating .sv-library-switch button,
 .ss .ss-creating .editorial-set header button {
@@ -270,7 +277,7 @@
   .ss .ss-creating .new-head .new-modes button svg {width:16px;height:16px}
   .ss .ss-creating :is(.sv-layouts,.wr-templates,.fs-grid,.s-cards) {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:1120px) {
+@media(max-width:1240px) {
   .ss .ss-creating .new-head .new-modes button {flex-direction:column;height:52px;gap:2px;padding:0}
   .ss .ss-creating .new-head .new-modes button svg {width:18px;height:18px}
   .ss .ss-creating .sv-gallery-bar .sv-search {flex-basis:180px}
@@ -479,3 +486,10 @@
   .ss .ss-creating .new-title .sv-create-actions .sb.cw-entry{margin-inline-end:auto;font-size:12px}
   .ss .ss-creating .new-title .sv-create-actions .sb.cw-entry svg{display:none}
 }
+
+@container collection (max-width:550px) {
+  .ss .ss-creating .sh-find .sv-library-switch {display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .ss .ss-creating .sh-find .sv-library-switch button {padding:0 3px;white-space:normal;line-height:1.2}
+}
+.ss .ss-creating .vi-switch {width:fit-content;max-width:100%;margin-bottom:10px}
+.ss .ss-creating .vi-results {width:100%;min-width:0}

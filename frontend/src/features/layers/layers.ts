@@ -169,7 +169,7 @@ export function validLayers(p: Page) {
     if (l.kind === 'element') {
       // The saved ID selects a bundled path set. Never interpret project-supplied geometry.
       const n = l.elementId
-      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 150 || !l.ink ||
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 190 || !l.ink ||
         (l.elementPaper !== undefined && (typeof l.elementPaper !== 'string' || !okInk(l.elementPaper))) ||
         l.cropX !== undefined || l.cropY !== undefined || l.zoom !== undefined) return false
     } else if (l.elementId !== undefined || l.elementPaper !== undefined) return false

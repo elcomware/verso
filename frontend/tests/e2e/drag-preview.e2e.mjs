@@ -130,6 +130,51 @@ try {
   assert.equal(writes.length,1)
   const reopened=await (await page.request.get(base+'/api/projects/'+items[0].id)).json()
   assert.ok(Math.abs(reopened.pages[0].layers[0].x-.14)<.005)
+  // Move a rotated object beneath a translucent layer. Check an overlap
+  // and an untouched region, then return along the same path.
+  await page.goto(base+'/#projects')
+  const layered = createProject()
+  layered.pages = Array.from({ length: 20 }, () => ({ ...blankPage(), layers: [
+    rect, { id:'overlay', kind:'box', x:.44, y:.13, w:.27, h:.45, ink:'#0055ff', opacity:.55 },
+  ] }))
+  await page.locator('.ss-projects input[accept*=".json"]').setInputFiles({
+    name:'layered.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(layered))
+  })
+  await full()
+  const tiles = page.locator('.pe-tile canvas')
+  const visibleTiles = () => tiles.evaluateAll(all => all.filter(c => c.dataset.rendered).length)
+  await page.locator('.pe-tile canvas[data-rendered]').first().waitFor()
+  assert.ok(await visibleTiles() < 20, 'off-screen pages retained backing stores')
+  await tiles.last().scrollIntoViewIfNeeded()
+  await page.waitForFunction(() => !![...document.querySelectorAll('.pe-tile canvas')].at(-1)?.dataset.rendered)
+  assert.ok(await visibleTiles() < 20)
+  const sample = () => canvas.evaluate(el => {
+    const ctx = el.getContext('2d')
+    return [.54, .67].map(x => [...ctx.getImageData(Math.round(el.width*x), Math.round(el.height*.31), 1, 1).data])
+  })
+  const from = await layer.boundingBox()
+  const left = from.x + from.width / 2, top = from.y + from.height / 2
+  const travel = (await canvas.boundingBox()).width * .32
+  await page.mouse.move(left, top)
+  await page.mouse.down()
+  await page.mouse.move(left + travel * .25, top, {steps:3})
+  await frames()
+  const [plain, stationary] = await sample()
+  for (let step = 0; step < 2; step++) {
+    await page.mouse.move(left + travel, top, {steps:8})
+    await frames()
+    const [overlap, fixed] = await sample()
+    assert.notDeepEqual(overlap, plain)
+    assert.ok(Math.abs(overlap[0] - 156 * .45) < 3 && Math.abs(overlap[2] - 255 * .55 - 45 * .45) < 3)
+    assert.deepEqual(fixed, stationary)
+    await page.mouse.move(left + travel * .25, top, {steps:7})
+    await frames()
+    assert.deepEqual(await sample(), [plain, stationary])
+  }
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await full()
+  assert.equal(await painted(.22),true)
   assert.equal(await painted(.22),true)
   await dragPhoto(page,base)
   assert.deepEqual(errors,[])

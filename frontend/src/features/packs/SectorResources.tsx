@@ -11,6 +11,8 @@ import { Dialog } from '../../ui/UI'
 import { campaignProject, campaignVideo } from '../catalog/Campaigns'
 import { PackMovie } from './PackMovie'
 import { photograph } from './photography'
+import { editorialPost, featuredPost } from './posts/editorialPost'
+import { fonts } from '../rendering/render'
 import { applyMotif } from '../backgrounds/motifLayers'
 import { motifs } from './motifs/library'
 import './packStore.css'
@@ -19,7 +21,7 @@ const PackBoard = features.articles ? lazy(async () => ({ default: (await import
 
 type ResourceProps = {
   item:Collection; locale:Locale; back?:()=>void; open:(p:Project)=>void
-  plan:()=>void; defaultAlternate?:boolean
+  plan:()=>void
 }
 export function ResourceDialog({close, ...props}:ResourceProps & {close:()=>void}){
   const {item,plan,open}=props
@@ -39,20 +41,22 @@ type Props = ResourceProps & {
   write:(article:Article)=>void; allowed:boolean
 }
 type Face = 'front'|'back'|'spread'
-export function SectorResources({item,locale,back,open,write,allowed,plan,defaultAlternate=true}:Props){
+export function SectorResources({item,locale,back,open,write,allowed,plan}:Props){
   const rights=usePolicy()
   const t=(en:string,fr:string)=>rights.fr?fr:en
-  const [kind,change]=useState('post')
+  const initial=featuredPost(item.name)
+  const [kind,change]=useState(!back&&initial.graphicFirst?'type':'post')
   const [lang,setLang]=useState(locale)
   const [format,size]=useState<Format>('portrait')
-  const [dark,tone]=useState(false)
+  const [dark,tone]=useState(initial.dark)
   const [slide,go]=useState(0)
-  const [second,alternate]=useState(defaultAlternate)
+  const [second,alternate]=useState(initial.second)
   const [withImage,illustrate]=useState(true)
   const [face,view]=useState<Face>('front')
   const [ready,show]=useState<{design?:Project;article?:Article;cover?:string;error?:boolean}>({})
   const document=kind==='article'||kind==='book'
-  const graphic=kind==='post'||kind==='steps'
+  const post=kind==='post'||kind==='type'
+  const graphic=post||kind==='steps'
   const permitted=allowed && (document
     ? features.articles && rights.enabled(kind==='book'?'books':'articles')
       && (rights.can('articles.write')||rights.can('jobs.write'))
@@ -72,7 +76,7 @@ export function SectorResources({item,locale,back,open,write,allowed,plan,defaul
         }
         if(active)show({article,cover:kind==='book'?jacketImage(article,face):undefined})
       }else if(kind==='sequence'){
-        const [first,last]=await Promise.all([photograph(item.name,false),photograph(item.name,true)])
+        const [first,last]=await Promise.all([photograph(item.name,false),photograph(item.name,true),fonts])
         if(active)show({design:sectorSequence(item,lang,first,last)})
       }else if(kind==='campaign'||kind==='video'){
         show({design:campaignProject(item.name,kind==='video'?'story':'square',lang,dark)})
@@ -87,10 +91,14 @@ export function SectorResources({item,locale,back,open,write,allowed,plan,defaul
         show({design:{...createProject(kit),format,locale:lang,
           name:item.brand+' · '+(lang==='fr'?'Fond à motifs':'Pattern background'),
           pages:[{...page,...patch}]}})
-      }else{
-        const photo=kind==='post'?await photograph(item.name,second):''
+      }else if(kind==='post'||kind==='type'){
+        await fonts
         if(!active)return
-        const design=kind==='diagram'?sectorDiagram(item,lang):sectorGraphic(item,format,lang,dark,photo,second)
+        const photo=kind==='post'?await photograph(item.name,second):''
+        if(active)show({design:editorialPost(item,format,lang,dark,photo,second)})
+      }else{
+        if(!active)return
+        const design=kind==='diagram'?sectorDiagram(item,lang):sectorGraphic(item,format,lang,dark)
         show({design})
       }
     }
@@ -100,7 +108,8 @@ export function SectorResources({item,locale,back,open,write,allowed,plan,defaul
   const {design,article,cover,error}=ready
   const canOpen = permitted && (!design || (design.pages.length<=rights.pages &&
     design.pages.every(p=>p.style===12||rights.enabled('background.'+p.style))))
-  const choices=[['post','Photo post','Publication photo'],['steps','Step-by-step infographic','Infographie par étapes'],
+  const choices=[['post','Magazine post','Publication magazine'],
+    ['type','Type & illustration','Typographie et illustration'],['steps','Step-by-step infographic','Infographie par étapes'],
     ['sequence','Photo carousel','Carrousel photo'],['campaign','Square campaign','Campagne carrée'],
     ['diagram','Diagram','Diagramme'],['artwork','Artwork','Illustration'],['pattern','Pattern background','Fond à motifs'],
     ...(features.video?[['video','Video storyboard','Scénario vidéo']]:[]),...(features.articles?[['article','Article','Article'],['book','Book and cover','Livre et couverture']]:[])]
@@ -117,7 +126,12 @@ export function SectorResources({item,locale,back,open,write,allowed,plan,defaul
     <div className="pk-details pk-resources">
       {back&&<button className="sb" onClick={back}>{t('Back to pack','Retour au pack')}</button>}
       <strong>{t('Industry resources','Ressources sectorielles')}</strong>
-      <label>{t('Resource','Ressource')}<select value={kind} onChange={e=>{change(e.target.value);tone(false)}}>
+      <label>{t('Resource','Ressource')}<select value={kind} onChange={e=>{
+        const value=e.target.value
+        change(value)
+        if(value==='post'||value==='type'){if(!post)tone(initial.dark)}
+        else tone(false)
+      }}>
         {choices.map(([key,en,fr])=><option key={key} value={key}>{t(en,fr)}</option>)}</select></label>
       <label>{t('Language','Langue')}<select value={lang} onChange={e=>setLang(e.target.value as Locale)}>
         <option value="en">English</option><option value="fr">Français</option></select></label>

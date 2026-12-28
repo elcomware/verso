@@ -1,5 +1,5 @@
 import { beginPreview } from './gestureSave'
-import { copyPixels, type Damage } from './frameBuffer'
+import { copyPixels, interactionScale, type Damage } from './frameBuffer'
 import type { Layer } from '../layers/layers'
 import { stack } from '../layers/layers'
 import type { Format, Locale, Page } from '../projects/model'
@@ -25,7 +25,7 @@ function bounds(scene: Scene, canvas: HTMLCanvasElement): Damage {
   return { x: left, y: top, w: right - left, h: bottom - top }
 }
 
-// A gesture has one display-sized back buffer. Keep the source pixels and
+// Use display-sized buffers for a gesture. Keep the source pixels and
 // document history untouched until release. Never queue up decodes on fast input.
 export function dragPreview(
   surface: HTMLDivElement, canvas: HTMLCanvasElement, page: Page, format: Format,
@@ -33,17 +33,24 @@ export function dragPreview(
   scale: number, onError: () => void, resizing = false,
 ) {
   const [w,h] = formatInfo(format)
-  const ratio = Math.min(1, initial.w * scale * (window.devicePixelRatio || 1) / w, Math.sqrt(1_600_000 / (w*h)))
+  const ratio = interactionScale(w, h, initial.w * scale, window.devicePixelRatio)
   const buffer = document.createElement('canvas')
-  // A topmost shape or photo has no influence on copy protection or text flow.
-  // Nested groups, text and lower layers still need the full compositor.
-  const last = initial.items.at(-1)
-  const top = last?.l
-  const isolated = !folder && top?.id===selected && !top.field && ['box','line','ellipse','image','element'].includes(top.kind)
+  const index = initial.items.findIndex(item => item.l.id === selected)
+  const item = initial.items[index]
+  const layer = item?.l
+  // Only independent shapes and photos can bypass text layout. A topmost
+  // item needs no foreground. Keep reflowing text and groups on the full path.
+  const isolated = !folder && layer && !layer.field && ['box','line','ellipse','image','element'].includes(layer.kind)
+  const split = isolated && index < initial.items.length - 1
+    ? { index, foreground: document.createElement('canvas') } : undefined
+  function releaseBuffers() {
+    buffer.width = 0
+    if (split) split.foreground.width = 0
+  }
   // Move the hit target and frame together without laying out all the
   // handles on each pointer event. Individual translate precedes rotation,
   // keeping displacement in page axes even on rotated shapes.
-  const origin = isolated && !resizing && 'translate' in surface.style ? last : undefined
+  const origin = isolated && !resizing && 'translate' in surface.style ? item : undefined
   // A single oversized photo may exceed the shared cache limit. Pin only
   // this layer's decode while moving it, including through mask resizes.
   let photo: Promise<HTMLImageElement> | undefined
@@ -102,30 +109,51 @@ export function dragPreview(
     let layers = latest
     try {
       if (isolated && !baseReady) {
-        await paint(buffer,page,format,lang,ratio,0,selected,false,undefined,initial)
+        await paint(buffer,page,format,lang,ratio,0,selected,false,undefined,initial,split)
         if (closed) return
         // Resolve the photo before touching visible pixels. Input continues
         // while decoding, so show the newest pose on the very first frame.
-        if (top.photo) await loadMoving(top.photo)
+        if (layer.photo) await loadMoving(layer.photo)
         if (closed) return
         baseReady = true
         layers = latest
       }
       const sample = { ...page, layers }
-      const scene = compose(isolated ? {...sample,layers:layers.slice(-1)} : sample,format,lang)
+      const moving = layers[index]
+      const scene = isolated && !resizing && moving.w != null && moving.x != null && moving.y != null
+        ? { ...initial, items: [{ ...item, l: moving, x: moving.x * initial.w, y: moving.y * initial.h }] }
+        : compose(isolated ? { ...sample, layers: [moving] } : sample, format, lang)
       if (!isolated) {
         await paint(buffer,sample,format,lang,ratio,0,'',false,undefined,scene)
         if (closed) return
       }
       // Swap pixels and hit frames in the same turn. Text reflow, rotated
       // outlines, photo crops and paint order follow the real scene renderer.
-      const ctx = copyPixels(canvas, buffer, previous)
+      const next = isolated ? bounds(scene, buffer) : undefined
+      let damage = previous
+      if (split && previous && next) {
+        // Remove old and new foreground pixels before compositing them
+        // once. Overlapping translucent layers must never darken on drag.
+        const x = Math.min(previous.x, next.x), y = Math.min(previous.y, next.y)
+        damage = { x, y, w: Math.max(previous.x + previous.w, next.x + next.w) - x,
+          h: Math.max(previous.y + previous.h, next.y + next.h) - y }
+      }
+      const ctx = copyPixels(canvas, buffer, damage)
       if (isolated) {
         ctx.save()
         try {
           ctx.scale(canvas.width/scene.w,canvas.height/scene.h)
           await drawScene(ctx,scene,sample,null,loadMoving,'')
-          previous = bounds(scene, canvas)
+          if (split) {
+            ctx.resetTransform()
+            if (damage) {
+              ctx.beginPath()
+              ctx.rect(damage.x, damage.y, damage.w, damage.h)
+              ctx.clip()
+            }
+            ctx.drawImage(split.foreground, 0, 0)
+          }
+          previous = next
         } finally { ctx.restore() }
       }
       if (!closed) overlay(scene)
@@ -134,7 +162,7 @@ export function dragPreview(
       if (!closed) onError()
     } finally {
       drawing = false
-      if (closed) buffer.width = 0
+      if (closed) releaseBuffers()
       else if (layers !== latest) request()
     }
   }
@@ -149,7 +177,7 @@ export function dragPreview(
       photo = undefined
       endPreview()
       cancelAnimationFrame(scheduled)
-      if (!drawing) buffer.width = 0
+      if (!drawing) releaseBuffers()
       for (const [el,css] of original) el.style.cssText = css
       return latest === stack(page) ? undefined : latest
     },

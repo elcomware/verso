@@ -68,7 +68,12 @@ await measure(async page => {
     assert.equal(await page.evaluate(() => getSelection().toString()), 'é')
     await press('Backspace')
     assert.equal(await field.textContent(), value)
-    if (label === 'Design') await press('Control+Enter')
+    if (label === 'Design') {
+      const pixels = await page.locator('.pe-board canvas').first().evaluate(el => [el.width, el.height])
+      assert.ok(pixels[0] > 0 && pixels[0] < 1080 && pixels[1] < 1350)
+      await press('Control+Enter')
+      await page.locator('.pe-board canvas[width="1080"][height="1350"]').first().waitFor()
+    }
   }
 
   await press('Control+End')

@@ -17,6 +17,12 @@ Practise in an installed Verso workspace or a private Verso server preview. The 
 
 Choose **Edit watermarks** in Preferences to set a logo, name and corner for this workspace on this device. Under **Export → This project**, clear **Use workspace brand** to change one design. Check the preview and save. The default policy keeps the Verso mark on Free. Mini, Max and Ultimate can turn it off in Preferences. See [export details](export-watermarks.md).
 
+## Make a set of designs
+
+Go to **New content → Templates → Design ideas**. Try “vintage education carousel” or “NGO infographic”. The words select a sector, a format and a visual style. Check the suggested controls, then select **More ideas** for another set. Choose an option and **Open a copy**. Sample names, stories and captions are editable. Check them before posting.
+
+Choose **Posters** for a single page. Under **Artwork**, choose **People** for a portrait. You can add a person to a design under **Insert → Elements → Category → People**. Choose a face, hairstyle, outfit and colours, then select **Add portrait**. The parts travel together and you can edit each layer.
+
 ## From writing to publication
 
 In **Write**, draft the copy, format selected words and review multiple pages in Continuous. Source shows plain text for each block. Use **Build from text** to compose a new design, or switch to **Design** to place and style the same layers. **Video** opens the timeline. Starting a video from an article or book makes a separate editable adaptation of up to eight sections.
@@ -37,7 +43,7 @@ Use **My projects** to open saved work and browse folders. For a text draft, cho
 
 ## Find tools and restore a project
 
-Open **New content** to choose Templates, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the left outline to see its properties on the right. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
+Open **New content** to choose Templates, Posters, Carousel, Infographic, Diagrams, Video, Articles or Books. Canvas and Video place the main tools along the top on desktop. Press **Ctrl + /** or **⌘ + /** to find a tool. Check the destination, dimensions and zoom above the artwork. Select a layer in the left outline to see its properties on the right. Drag either divider or focus it and use the arrow keys. Double-click or press Enter to reset its size. On a phone, open one set of tools at a time.
 
 In **My projects**, open the options on a saved design and choose **Move to Trash**. The project leaves the library for this workspace on this device. Open **Trash → Restore** to return it with the saved edits. Moving a project leaves scheduled posts in place. Manage those separately on Home or in Planner. Article and book drafts have separate lists.
 

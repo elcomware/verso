@@ -54,3 +54,4 @@
 }
 :root .vs-spelling .vs-spelling-title button{flex:none;width:30px;padding:4px}
 :root .vs-spelling .vs-spelling-foot{flex-wrap:wrap}
+.vs-grammar{border-top:1px solid var(--sv-line);overflow-wrap:anywhere}

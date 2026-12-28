@@ -89,7 +89,8 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
     say('');confirm(false)
     set(value=>({...value,...patch}))
   }
-  const props={s,t,change,pages,fr,notice:say}
+  const [proofing,setProofing]=useState(true)
+  const props={s,t,change,pages,fr,notice:say,workspace,proofing,setProofing}
   const [discard,askDiscard]=useState(false)
   useLayoutEffect(()=>{
     if(reset||discard)root.current?.querySelector<HTMLButtonElement>('.cw-confirm button')?.focus({preventScroll:true})
@@ -146,7 +147,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
           {stage===1&&<FormatsPanel {...props} available={available}/>}
           {stage===2&&<TitlePanel {...props}/>}
           {stage===3&&<Drafts key={active} {...props}/>}
-          {stage===4&&<Review {...props} workspace={workspace} brand={x.kits.data.brand??undefined} send={send} ready={ready}/>}
+          {stage===4&&<Review {...props} brand={x.kits.data.brand??undefined} send={send} ready={ready}/>}
         </div>
       </div>
     </div>

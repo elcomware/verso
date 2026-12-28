@@ -4,6 +4,8 @@ import { BookOpen, SpellCheck, X } from 'lucide-react'
 import { loadSpeller } from './dictionary'
 import { fieldLanguage, correct, restore, snapshot, writingField, type Snapshot } from './fields'
 import { paragraphWords, type Language } from './words'
+import { versoAgent } from '../../verso-agent/index.ts'
+import { remembered } from './remembered'
 import './spelling.css'
 
 type Props = { workspace: string; locale: Language; fr: boolean }
@@ -161,13 +163,6 @@ function Control({field, workspace, locale, fr}: Field) {
   </div>
 }
 
-function remembered(key: string): string[] {
-  try {
-    const words = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(words) ? words.filter(w => typeof w === 'string' && w.length <= 48).slice(0, 500) : []
-  } catch { return [] }
-}
-
 function Review({field, workspace, locale, fr, saved, close, change}: Field & {
   saved: Snapshot; close: () => void; change: (lang: Language) => void
 }) {
@@ -191,6 +186,18 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
     return paragraphWords(saved.value, saved.from, word => known.has(word) || book.has(word))
       .filter(w => !ignored.includes(w.from))
   }, [book, extra, saved, locale, ignored])
+  const [passed,pass]=useState<number[]>([])
+  const grammar=useMemo(()=>{
+    // Only the paragraph containing the caret. Never scan a whole book.
+    if (field instanceof HTMLInputElement || field.matches('[data-field="title"],.ab-heading') ||
+        field.closest('[data-field="title"],h1,h2,h3')) return []
+    const from=saved.from>0?saved.value.lastIndexOf('\n',saved.from-1)+1:0
+    const until=saved.value.indexOf('\n',saved.from)
+    const plan=versoAgent.context(versoAgent.start(locale).brief,'article','paragraph')
+    const part=saved.value.slice(from,until<0?undefined:until)
+    return versoAgent.reviewSentence(part,plan,extra).map(m=>({...m,from:from+m.from,to:from+m.to}))
+  },[field,saved,locale,extra])
+  const issue=grammar.find(m=>!passed.includes(m.from))
   const word = words.find(w => w.to >= saved.from) ?? words[0]
   const choices = useMemo(() => !word || !book ? [] : [...new Set(book.suggest(word.text)
     .filter(Boolean))].slice(0, 5), [word, book])
@@ -241,6 +248,18 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
           </div>
         </>}
     </div>
+    {issue&&<div className="vs-spelling-body vs-grammar" lang={locale}>
+      <small>{issue.category==='inflection'?t('Word form','Flexion'):t('Grammar','Grammaire')}</small>
+      <p>{issue.explanation}</p>
+      <div className="vs-spelling-suggestions">
+        <button type="button" onClick={()=>{
+          if(!correct(field,saved,{...issue,text:issue.original,key:issue.original},issue.suggestion))
+            say(t('Text changed. Check again.', 'Le texte a changé. Vérifiez-le à nouveau.'))
+        }}>{issue.original} → {issue.suggestion}</button>
+        <button type="button" onClick={()=>{root.current?.focus({preventScroll:true});pass([...passed,issue.from])}}>
+          {t('Keep original','Conserver')}</button>
+      </div>
+    </div>}
     {!!extra.length && <details>
       <summary><BookOpen size={13}/>{t('Saved words','Mots retenus')} · {extra.length}</summary>
       <div>{extra.map(w => <button type="button" key={w} aria-label={t('Forget ','Oublier ')+w}

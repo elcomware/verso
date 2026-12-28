@@ -108,7 +108,7 @@ export function Review(props:ReviewProps){
         {s.cover&&!picture&&<p>{pendingAsset?t('Loading photo…','Chargement…'):t('Choose a replacement photo or remove it.','Remplacez ou retirez la photo.')}</p>}
       </div>
       <div className="cw-adjust">
-        <Caption {...props}/>
+        <Caption key={s.active} {...props}/>
         <h3>{t('Campaign image','Image de la campagne')}</h3>
         {s.cover&&<div className="cw-photo">
           <div className="cw-row">{picture&&<img alt={s.cover.alt} src={picture.url}/>}

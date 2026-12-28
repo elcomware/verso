@@ -159,7 +159,7 @@ export function FormatsPanel({s,change,t,available}:{available:Kind[]}&Panel){
     </div>
     <label className="cw-field"><span>{t('Call to action','Appel à l’action')}</span>
       <input maxLength={220} placeholder={t('Leave blank for a suggestion','Laissez vide pour une suggestion')} value={b.action} onChange={e=>modify({action:e.target.value})}/></label>
-    <Actions key={b.goal} brief={b} choose={action=>modify({action})} t={t}/>
+    <Actions key={JSON.stringify([b.goal,b.lang,b.tone,b.topic,b.audience,b.literal])} brief={b} choose={action=>modify({action})} t={t}/>
   </>
 }
 export function TitlePanel({s,change,t}:Panel){

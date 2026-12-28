@@ -3,16 +3,20 @@ import { ArrowDown, ArrowUp, Lock, LockOpen, RotateCcw, Undo2 } from 'lucide-rea
 import { maxCount,check,build,size,source,defaults,type Variant } from '../../verso-agent/index.ts'
 import { Heading,names,type Panel } from './Brief'
 import { versoAgent, type Context, type Section } from '../../verso-agent/index.ts'
+import { remembered } from '../spelling/remembered'
 import { platforms } from '../../model'
 
-export type DraftProps=Panel&{fr:boolean;pages:number;notice:(s:string)=>void}
+export type DraftProps=Panel&{workspace:string;proofing:boolean;setProofing:(on:boolean)=>void;fr:boolean;pages:number;notice:(s:string)=>void}
 export function FormatStrip({s,change,t}:Panel){
   return <nav className="cw-strip" aria-label={t('Content drafts','Brouillons')}>
     {s.chosen.map(k=><button key={k} aria-pressed={s.active===k}
       onClick={()=>change({active:k})}>{names(t)[k]}</button>)}
   </nav>
 }
-export function Caption({s,t,change}:Panel){
+export function Caption({s,t,change,proofing,workspace}:DraftProps){
+  const [before,record]=useState<{text:string;locked:boolean}>()
+  const plan=useMemo(()=>versoAgent.context(s.brief,s.active,'caption',s.platform),[s.brief,s.active,s.platform])
+
   const kind=s.active,v=s.variants[kind]
   if(!v)return null
   const copy=v.copy
@@ -29,24 +33,41 @@ export function Caption({s,t,change}:Panel){
       <div className="cw-row cw-tools"><label htmlFor="cw-caption">{t('Accompanying text','Texte d’accompagnement')}</label>
         <button aria-pressed={v.captionLocked} title={v.captionLocked?t('Unlock caption','Déverrouiller la légende'):t('Lock caption','Verrouiller la légende')}
           onClick={()=>update(copy.caption,!v.captionLocked)}>{v.captionLocked?<Lock/>:<LockOpen/>}</button></div>
-      <textarea id="cw-caption" rows={4} maxLength={4000} value={copy.caption} onChange={e=>update(e.target.value,true)}/>
+      <textarea lang={s.brief.lang} id="cw-caption" rows={4} maxLength={4000} value={copy.caption} onChange={e=>{record(undefined);update(e.target.value,true)}}/>
+      {proofing&&<Agreement key={s.platform} text={copy.caption} plan={plan} max={4000} workspace={workspace} t={t}
+        apply={text=>{record({text:copy.caption,locked:v.captionLocked});update(text,true)}}/>}
+      {before&&<button className="cw-link" onClick={()=>{update(before.text,before.locked);record(undefined)}}>
+        {t('Undo caption correction','Annuler la correction de la légende')}</button>}
       <small>{copy.caption.length} / 4 000 · {t('Review in Publish before scheduling.','Vérifiez dans Publier avant de planifier.')}</small>
     </div>
   </>
 }
 
-function Agreement({text,plan,apply,max,t}:{text:string;plan:Context;apply:(value:string)=>void;max:number;t:Panel['t']}){
-  const [skipped,skip]=useState<{text:string;positions:number[]}>()
-  const positions=skipped?.text===text?skipped.positions:[]
-  const matches=useMemo(()=>versoAgent.reviewSentence(text,plan),[text,plan])
-  const fix=matches.find(item=>!positions.includes(item.from))
+function Agreement({text,plan,apply,max,t,workspace}:{text:string;plan:Context;apply:(value:string)=>void;max:number;t:Panel['t'];workspace:string}){
+  const [session,set]=useState({text,omitted:[] as number[],index:0})
+  const {omitted,index}=session.text===text?session:{omitted:[] as number[],index:0}
+  const matches=useMemo(()=>versoAgent.reviewSentence(text,plan,remembered(workspace+'.spelling.'+plan.language)),[text,plan,workspace])
+  const pending=matches.filter(m=>!omitted.includes(m.from))
+  const n=Math.min(index,pending.length-1)
+  const fix=pending[n]
   if(!fix)return null
   const updated=text.slice(0,fix.from)+fix.suggestion+text.slice(fix.to)
-  return <div className="cw-agreement">
-    <span>{fix.explanation}</span>
-    {updated.length<=max&&<button onClick={()=>apply(updated)}>
+  function accept(){
+    // Keep earlier dismissals attached to unchanged occurrences after a fix.
+    const delta=updated.length-text.length
+    set({text:updated,omitted:omitted.map(pos=>pos>=fix.to?pos+delta:pos),index:n})
+    apply(updated)
+  }
+  const title=fix.category==='style'?t('Style','Style'):fix.category==='inflection'?t('Word form','Flexion'):t('Grammar','Grammaire')
+  return <div className="cw-agreement" data-rule={fix.rule}>
+    <div className="cw-proofhead"><strong>{title}</strong>
+      {pending.length>1&&<><small>{n+1} / {pending.length}</small>
+        <button onClick={()=>set({text,omitted,index:(n+1)%pending.length})}>{t('Next suggestion','Suggestion suivante')}</button></>}
+    </div>
+    <p lang={plan.language}>{fix.explanation}</p>
+    {updated.length<=max&&<button onClick={accept}>
       {t('Replace','Remplacer')} “{fix.original}” {t('with','par')} “{fix.suggestion}”</button>}
-    <button onClick={()=>skip({text,positions:[...positions,fix.from]})}>{t('Keep original','Conserver')}</button>
+    <button onClick={()=>set({text,index:n,omitted:[...omitted,fix.from]})}>{t('Keep original','Conserver')}</button>
   </div>
 }
 
@@ -97,6 +118,8 @@ export function Drafts(p:DraftProps){
         {!v?t('Create draft','Créer le brouillon'):dirty||stale?t('Apply changes','Appliquer'):t('Rewrite','Réécrire')}</button>
       {last&&<button title={t('Undo rewrite or move','Annuler la réécriture ou le déplacement')}
         onClick={()=>{replace(last);remember(undefined);setCount(String(last.count));setBudget(String(last.budget))}}><Undo2/></button>}
+      {v&&<label className="cw-proof-toggle"><input type="checkbox" checked={p.proofing}
+        onChange={e=>p.setProofing(e.target.checked)}/>{t('Writing suggestions','Aide à la rédaction')}</label>}
       {v&&<small>{size(v.copy)} {t('words','mots')}{(kind==='carousel'||kind==='video')?' · '+(v.count+1)+' '+(kind==='video'?t('scenes','scènes'):t('pages','pages')):''}</small>}
     </div>
     {dirty&&<div className="cw-pending">{t('Apply the new limits to refresh this draft.','Appliquez les limites à ce brouillon.')}
@@ -121,7 +144,7 @@ export function Drafts(p:DraftProps){
             <input aria-label={t('Heading','Intertitre')+n} value={item.title} maxLength={300} onChange={e=>edit(i,{title:e.target.value})}/>
             <textarea aria-label={t('Paragraph','Paragraphe')+n} value={item.body} rows={long?4:2} maxLength={long?16000:4000}
               onChange={e=>edit(i,{body:e.target.value})}/>
-            <Agreement text={item.body} plan={plan} max={long?16000:4000} apply={body=>edit(i,{body},true)} t={t}/>
+            {p.proofing&&<Agreement workspace={p.workspace} text={item.body} plan={plan} max={long?16000:4000} apply={body=>edit(i,{body},true)} t={t}/>}
           </section>
         })}
       </div>

@@ -1,3 +1,4 @@
+import { validISBN, validPlacements, isbnSVG, type Piece, type Bounds, type Placements } from './coverLayout.ts'
 import { validPhoto } from './articleText.ts'
 
 // Cover overlays use integer percentages of the selected face. The spine
@@ -45,6 +46,8 @@ export type BookCover = {
   spineMM: number
   scale: number
   elements?: CoverElement[]
+  isbn?: string
+  positions?: Placements
 }
 
 const looks = {
@@ -78,7 +81,8 @@ export function isBookCover(value: unknown): value is BookCover {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const v = value as BookCover
   const within = (n:number, min:number, max:number) => Number.isInteger(n) && n >= min && n <= max
-  return Object.keys(value).every(k=>fields.includes(k)||k==='elements') &&
+  return Object.keys(value).every(k=>fields.includes(k)||['elements','positions','isbn'].includes(k)) &&
+    (v.isbn===undefined||validISBN(v.isbn)) && (v.positions===undefined||validPlacements(v.positions)) &&
     (v.elements===undefined||validElements(v.elements)) && fields.every(k => Object.hasOwn(v, k)) &&
     typeof v.template === 'string' && Object.hasOwn(looks, v.template) &&
     ['serif','sans','mono'].includes(v.font) && ['left','center','right'].includes(v.align) &&
@@ -236,40 +240,58 @@ export function frontGrid(c:BookCover) {
   return {folio,place,width,region,sub,artHeight:folio?.4:.42,artY:artFirst?.055:folio?.455:.445}
 }
 
+// Preserve existing physical coordinates when there are no overrides.
+// Only a moved or resized part adopts the new percentage grid.
+function region(c:BookCover,key:Piece,w:number,h:number,fallback:Bounds) {
+  const r=c.positions?.[key]
+  return r?{x:r.x*w/100,y:r.y*h/100,w:r.w*w/100,h:r.h*h/100}:fallback
+}
+function piece(key:Piece|number,content:string) {
+  return '<g data-piece="'+key+'">'+content+'</g>'
+}
 function frontPanel(c:BookCover, h:number, title:string, author:string) {
   const {template,front,ink,align,font,scale,accent} = c
-  const {folio,place,width,region,sub,artHeight:rh,artY:ry}=frontGrid(c)
-  const artHeight=h*rh, artY=h*ry
+  const {folio,place,width,region:area,sub,artHeight:rh,artY:ry}=frontGrid(c)
   const margin = (600-width)/2
-  const graphic = '<g transform="translate(0 '+artY+') scale(1 '+(artHeight/340)+')">'+motif(c)+'</g>'
+  const areaFor=(key:Piece,y:number,height:number)=>region(c,key,600,h,{x:margin,y:y*h,w:width,h:height*h})
+  const art=region(c,'graphic',600,h,{x:0,y:ry*h,w:600,h:rh*h})
+  const graphic=piece('graphic',`<g transform="translate(${art.x} ${art.y}) scale(${art.w/600} ${art.h/340})">${motif(c)}</g>`)
   const border = folio ? `<rect x="22" y="22" width="556" height="${h-44}" stroke="${accent}" stroke-width="2" fill="none"/>
     <path d="M260 57H340M300 49V65" stroke="${accent}" stroke-width="2"/>` : ''
-  const byline = textBox(author, {x:margin,y:h*.89,w:width,h:h*.065,size:21,ink,align,bold:true})
-  const heading = textBox(title,{x:margin,y:place*h,w:width,h:h*(region-sub),size:(folio?81:76)*scale/100,
+  const byline = piece('byline',textBox(author,{...areaFor('byline',.89,.065),size:21,ink,align,bold:true}))
+  const heading = piece('title',textBox(title,{...areaFor('title',place,area-sub),size:(folio?81:76)*scale/100,
     ink,align,font,bold:font==='sans',italic:template==='bloom'&&font==='serif',
-    leading:1.08,baseline:sub?'bottom':'middle'})
-  const subtitle = textBox(c.subtitle,{x:margin,y:(place+region-sub+.012)*h,w:width,h:sub*h,size:24,
-    ink,align,baseline:'top'})
+    leading:1.08,baseline:sub?'bottom':'middle'}))
+  const subtitle = piece('subtitle',textBox(c.subtitle,{...areaFor('subtitle',place+area-sub+.012,sub),size:24,
+    ink,align,baseline:'top'}))
   return `<rect width="600" height="${h}" fill="${front}"/>${graphic}${border}${heading}${subtitle}${byline}`
 }
 
 function backPanel(c:BookCover,h:number,title:string,author:string) {
-  const {back, backInk:ink, font, accent} = c
-  const align = c.align
-  const heading = textBox(title,{x:60,y:h*.08,w:480,h:h*.165,size:39,ink,font,align,bold:font==='sans'})
-  const description = textBox(c.blurb,{x:60,y:h*.303,w:480,h:h*.445,size:22,ink,font,leading:1.34,baseline:'top'})
-  const imprint = textBox(c.publisher || author,{x:60,y:h*.836,w:480,h:h*.085,size:18,ink,align,bold:true})
-  const rules = `<path stroke="${ink}" opacity=".6" d="M60 ${h*.265}H540M60 ${h*.807}H540"/>`
-  const mark = c.blurb.trim() ? '' : '<g transform="translate(105 '+(h*.53-110)+') scale(.65)">' +
-    motif({...c,front:back,ink,accent})+'</g>'
-  return `<rect width="600" height="${h}" fill="${back}"/>${rules}${heading}${description}${mark}${imprint}`
+  const {back,backInk:ink,font,accent,align}=c
+  const area=(key:Piece,y:number,height:number,w=480)=>region(c,key,600,h,{x:60,y:y*h,w,h:height*h})
+  const heading=piece('backTitle',textBox(title,{...area('backTitle',.08,.165),size:39,ink,font,align,bold:font==='sans'}))
+  const description=textBox(c.blurb,{...area('blurb',.303,.445),size:22,ink,font,leading:1.34,baseline:'top'})
+  const imprint=piece('publisher',textBox(c.publisher||author,{...area('publisher',.836,.085,c.isbn?294:480),size:18,ink,align,bold:true}))
+  const rule=(key:Piece,y:number)=>{
+    const b=area(key,y-.015,.03)
+    return piece(key,`<path stroke="${ink}" opacity=".6" d="M${b.x} ${b.y+b.h/2}h${b.w}"/>`)
+  }
+  const rules=rule('upperRule',.265)+rule('lowerRule',c.isbn?.795:.807)
+  const b=area('blurb',.303,.445)
+  const k=Math.min(b.w/600,b.h/340,.65)
+  const mark=c.blurb.trim()||c.elements?.some(l=>l.panel==='back'&&l.kind==='photo')?''
+    :`<g transform="translate(${b.x+b.w/2-300*k} ${b.y+b.h/2-170*k}) scale(${k})">${motif({...c,front:back,ink,accent})}</g>`
+  return `<rect width="600" height="${h}" fill="${back}"/>${rules}${heading}${piece('blurb',description+mark)}${imprint}`
 }
 
 function spinePanel(c:BookCover,s:number,h:number,title:string,author:string) {
-  const ink = c.spineInk
-  const copy = textBox(c.spineTitle.trim() || title, {x:h*.09,y:0,w:(author ? .54 : .81)*h,h:s,
-    size:Math.min(27,s*.62),ink,font:c.font,bold:true,single:true})
-  const name = textBox(author,{x:h*.67,y:0,w:h*.26,h:s,size:Math.min(18,s*.55),ink,align:'right',single:true})
+  const ink=c.spineInk
+  const copy=piece('spineTitle',textBox(c.spineTitle.trim()||title,{
+    ...region(c,'spineTitle',h,s,{x:h*.09,y:0,w:(author?.54:.81)*h,h:s}),
+    size:Math.min(27,s*.62),ink,font:c.font,bold:true,single:true}))
+  const name=piece('spineAuthor',textBox(author,{
+    ...region(c,'spineAuthor',h,s,{x:h*.67,y:0,w:h*.26,h:s}),size:Math.min(18,s*.55),ink,align:'right',single:true}))
   return `<rect width="${s}" height="${h}" fill="${c.spine}"/>
     <circle cx="${s/2}" cy="${h*.05}" r="${Math.min(9,s*.25)}" fill="${ink}"/>
     <g transform="translate(${s} 0) rotate(90)">${copy}${name}</g>`
@@ -278,7 +300,7 @@ function spinePanel(c:BookCover,s:number,h:number,title:string,author:string) {
 function extras(c:BookCover,panel:CoverPanel,height:number,spine:number) {
   const spineMode=panel==='spine'
   const w=(spineMode?height:600)/100, h=(spineMode?spine:height)/100
-  const svg=(c.elements||[]).filter(e=>e.panel===panel).map(e=>{
+  const draw=(e:CoverElement)=>{
     const x=e.x*w,y=e.y*h,width=e.w*w,high=e.h*h
     const area=`x="${x}" y="${y}" width="${width}" height="${high}"`
     switch(e.kind) {
@@ -288,7 +310,10 @@ function extras(c:BookCover,panel:CoverPanel,height:number,spine:number) {
       case 'rule': return `<path d="M${x} ${y+high/2}h${width}" stroke="${e.ink}" stroke-width="${Math.min(high,e.size/10)}"/>`
       case 'box': return `<rect ${area} fill="${e.ink}"/>`
     }
-  }).join('')
+  }
+  let svg=(c.elements||[]).map((el,i)=>el.panel===panel?piece(i,draw(el)):'').join('')
+  // Protect the white margin even when an imported photo spans the back.
+  if(panel==='back'&&c.isbn)svg+=piece('isbn',isbnSVG(c.isbn,region(c,'isbn',600,height,{x:63*w,y:81*h,w:28*w,h:16*h})))
   return svg&&spineMode?`<g transform="translate(${spine} 0) rotate(90)">${svg}</g>`:svg
 }
 

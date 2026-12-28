@@ -3,7 +3,9 @@ import { validRichStyle, type RichRun } from '../../richStyle.ts'
 import { displayMath } from './articleMath.ts'
 import { id } from '../../model.ts'
 
+export type BlockGroup = { id: string; name: string }
 export type Block = {
+  groups?: BlockGroup[]
   print?: PrintBlock
   id: string
   kind: 'paragraph' | 'h2' | 'h3' | 'list' | 'quote' | 'image' | 'button'
@@ -177,7 +179,14 @@ export function validPhoto(value: unknown): value is string {
     value.startsWith('data:image/jpeg;base64,/9j/') && /^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(23)) &&
     value.slice(23).length % 4 === 0
 }
+export function validGroups(groups: BlockGroup[] | undefined) {
+  return groups === undefined || (Array.isArray(groups) && groups.length <= 4 &&
+    groups.every(g=>g && typeof g.id==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(g.id) &&
+      typeof g.name==='string' && g.name.trim() && Array.from(g.name).length<=60 && !/[\p{Cc}]/u.test(g.name) &&
+      Object.keys(g).every(k=>k==='name'||k==='id')) && new Set(groups.map(g=>g.id)).size===groups.length)
+}
 export function validLayout(b: Block) {
+  if (!validGroups(b.groups)) return false
   const isText = textKinds.includes(b.kind)
   if (!range(b.size,12,96) || !range(b.leading,100,240) ||
       !opt(b.align,['left','right','justify','center']) || !opt(b.font,Object.keys(fonts)) ||

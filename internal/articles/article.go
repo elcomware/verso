@@ -13,25 +13,48 @@ import (
 	"unicode/utf8"
 )
 
+type blockGroup struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func (b block) validGroups() bool {
+	if len(b.Groups) > 4 {
+		return false
+	}
+	for i, g := range b.Groups {
+		if !validID.MatchString(g.ID) || !short(g.Name, 60, false) || strings.TrimSpace(g.Name) == "" {
+			return false
+		}
+		for _, prev := range b.Groups[:i] {
+			if prev.ID == g.ID {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 type block struct {
-	Print     *printBlock `json:"print,omitempty"`
-	ID        string      `json:"id"`
-	Kind      string      `json:"kind"`
-	Text      string      `json:"text"`
-	URL       string      `json:"url,omitempty"`
-	Alt       string      `json:"alt,omitempty"`
-	Caption   string      `json:"caption,omitempty"`
-	Rich      bool        `json:"rich,omitempty"`
-	Runs      []run       `json:"runs,omitempty"`
-	Align     string      `json:"align,omitempty"`
-	Font      string      `json:"font,omitempty"`
-	Size      *int        `json:"size,omitempty"`
-	Leading   *int        `json:"leading,omitempty"`
-	Tone      string      `json:"tone,omitempty"`
-	Cells     [][]string  `json:"cells,omitempty"`
-	Featured  bool        `json:"featured,omitempty"`
-	Placement string      `json:"placement,omitempty"`
-	Src       string      `json:"src,omitempty"`
+	Groups    []blockGroup `json:"groups,omitempty"`
+	Print     *printBlock  `json:"print,omitempty"`
+	ID        string       `json:"id"`
+	Kind      string       `json:"kind"`
+	Text      string       `json:"text"`
+	URL       string       `json:"url,omitempty"`
+	Alt       string       `json:"alt,omitempty"`
+	Caption   string       `json:"caption,omitempty"`
+	Rich      bool         `json:"rich,omitempty"`
+	Runs      []run        `json:"runs,omitempty"`
+	Align     string       `json:"align,omitempty"`
+	Font      string       `json:"font,omitempty"`
+	Size      *int         `json:"size,omitempty"`
+	Leading   *int         `json:"leading,omitempty"`
+	Tone      string       `json:"tone,omitempty"`
+	Cells     [][]string   `json:"cells,omitempty"`
+	Featured  bool         `json:"featured,omitempty"`
+	Placement string       `json:"placement,omitempty"`
+	Src       string       `json:"src,omitempty"`
 }
 
 type summary struct {
@@ -176,7 +199,7 @@ func (a *article) validate(complete bool) error {
 		if b.Print != nil && (a.Kind != "book" || !b.Print.valid()) {
 			return contentError
 		}
-		if !validID.MatchString(b.ID) || seen[b.ID] || (b.Featured && featured) || !b.valid(complete) {
+		if !b.validGroups() || !validID.MatchString(b.ID) || seen[b.ID] || (b.Featured && featured) || !b.valid(complete) {
 			return contentError
 		}
 		featured = featured || b.Featured

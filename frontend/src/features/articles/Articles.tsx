@@ -6,7 +6,8 @@ import type { PostCaptions } from '../../postCopy'
 import { BookCoverEditor } from './BookCover.tsx'
 import { bookCoverSVG } from './bookCover.ts'
 import { defaultLayout } from './bookDesign.ts'
-import { BookPreview, BookProperties } from './BookTools'
+import { BookProperties } from './BookTools'
+import { BookPreview } from './BookPreview'
 import { Workflow, Ribbon, Group, Command } from '../../editor/Workflow'
 import { Preview } from '../../Preview'
 import { motionFromArticle } from './articleMotion'
@@ -35,7 +36,7 @@ import {
 import { usePolicy } from '../../Policy'
 import { id } from '../../model'
 import { organisationZone, studioFetch } from '../../platform'
-import { DocumentInspector, type InspectorLink } from './DocumentInspector'
+import { DocumentInspector, DocumentPanel, type InspectorLink } from './DocumentInspector'
 import { ArticleBody, type BodyCommands } from './ArticleBody.tsx'
 import { Grip } from '../../editor/SidePanels'
 import { articleIssue, articleLimit, bookLimit, makeBlock, type Block } from './articleText.ts'
@@ -87,6 +88,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const [flow,setFlow]=useState(false)
   const [showTree,showOutline]=useState(true)
   const [showTools,showInspector]=useState(true)
+  const [inspectorTab,showTab]=useState('')
   const [outline,setOutline]=useState<HTMLDivElement|null>(null)
   const body = useRef<BodyCommands>(null)
   const [inspector,setInspector]=useState<HTMLDivElement|null>(null)
@@ -171,7 +173,6 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const trailer=useMemo(()=>stage==='video'&&a&&canFilm ? motionFromArticle(a) : undefined,[a,stage,canFilm])
   const workflow=stage==='cover'?'design':stage==='preview'||stage==='social'?'publish':stage
   const coverMode = writing && book && stage==='cover'
-  const designed = book && !!a && (!!a.layout||a.blocks.some(b=>b.print))
   const list = rows
     .filter((r) =>
       (r.title + ' ' + r.site + ' ' + r.excerpt)
@@ -218,6 +219,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
     reset()
     dirty(false)
     setCurrent(next)
+    showTab('')
     mode(next?.status === 'draft' && write ? 'write' : 'publish')
     showInspector(true)
     showOutline(true)
@@ -437,6 +439,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   }
   function go(next:Stage) {
     if(busy||discard)return
+    showTab('')
     mode(next)
     setPanel('')
     if(next==='cover'||next==='publish'||next==='preview'||next==='design'||next==='social')showInspector(true)
@@ -446,13 +449,20 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       dialog.current?.querySelector('#wr-properties')?.scrollTo(0,0)
     })
   }
-  function property(selector:string) {
+  function property(selector:string,keyboard=false) {
+    showTab(selector.split(' ')[0])
     showInspector(true)
     if (matchMedia('(max-width:1100px)').matches && writing)switchPanel('properties')
     requestAnimationFrame(()=>{
+      const inspector=dialog.current?.querySelector<HTMLElement>('#wr-properties')
+      if(inspector)inspector.scrollTop=0
+      if(keyboard){
+        inspector?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({preventScroll:true})
+        return
+      }
       const node=dialog.current?.querySelector<HTMLElement>('#wr-properties '+selector)
       if(!node)return
-      node.scrollIntoView({block:'start',inline:'nearest'})
+      if(selector.includes(' '))node.scrollIntoView({block:'nearest',inline:'nearest'})
       const field=node.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled])')
         ?? node.querySelector<HTMLElement>('button:not([disabled])')
       if (!field) node.tabIndex=-1
@@ -566,10 +576,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
   const zoneNames=useMemo(()=>zones(a?.zone || zone),[a?.zone,zone])
   const summary = a && displayTime(a, fr)
   const sections:InspectorLink[] = []
-  if (a && !trailer) {
-    const preview:InspectorLink=social?['.wr-social-caption',t('Caption','Légende')]:
-      book&&a.layout?.cover?['.bk-cover-card',t('Cover','Couverture')]:
+  const preview:InspectorLink=social?['.wr-social-caption',t('Caption','Légende')]:
+      book&&a?.layout?.cover?['.bk-cover-card',t('Cover','Couverture')]:
       ['.ar-feature',book?t('Cover','Couverture'):t('Sharing','Partage')]
+  if (a && !trailer) {
     if (writing) {
       const block:InspectorLink=['.wr-document',coverMode?t('Cover','Couverture'):t('Content','Contenu')]
       const layout:InspectorLink=['.bk-design',t('Layout','Page')]
@@ -588,6 +598,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       sections.push(['.ar-transfer',t('Files','Fichiers')])
     }
   }
+  const fallback = publishing&&!social ? (book?'.ar-transfer':(!draft&&features.planner?'.wr-schedule':'.wr-site')) : sections[0]?.[0]||''
+  const activeTab=sections.some(([selector])=>selector===inspectorTab)?inspectorTab:fallback
   const at = t('Publication time', 'Heure de publication')
 
   return createPortal(
@@ -875,7 +887,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </section>:
                 coverMode?<BookCoverEditor openTools={()=>property('.wr-document')} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
-                !writing&&designed?<BookPreview a={a} fr={fr}/>:
+                !writing&&book?<BookPreview a={a} fr={fr}/>:
                 <ArticleBody commands={body} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
                   fr={fr}
                   key={a.id}
@@ -921,7 +933,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </ArticleBody>}
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
-                <DocumentInspector key={stage} fr={fr} links={sections} visit={property}
+                <DocumentInspector key={stage} current={activeTab} fr={fr} links={sections} visit={property}
                   close={writing?()=>showInspector(false):undefined}/>
                 {trailer?<section>
                   <h3><Film size={16}/>{t('Video','Vidéo')}</h3>
@@ -933,7 +945,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <Film size={15}/>{t('Open video editor','Ouvrir l’éditeur vidéo')}
                   </button>
                 </section>:<>
-                {writing&&<section className="wr-document">
+                {writing&&<DocumentPanel name=".wr-document" current={activeTab}><section className="wr-document">
                   {coverMode&&<h3><BookOpen size={16}/>{t('Book cover','Couverture')}</h3>}
                   <div ref={setInspector}/>
                   <label className="wr-language"><span><Languages size={14}/>{t('Language','Langue')}</span>
@@ -942,9 +954,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       <option value="en">English</option><option value="fr">Français</option>
                     </select>
                   </label>
-                </section>}
-                {book&&writing&&<BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/>}
-                {coverMode?null:social?<DocumentCaption key={network} network={network} fr={fr}
+                </section></DocumentPanel>}
+                {book&&writing&&<DocumentPanel name=".bk-design" current={activeTab}><BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/></DocumentPanel>}
+                {!coverMode&&<DocumentPanel name={preview[0]} current={activeTab}>{social?<DocumentCaption key={network} network={network} fr={fr}
                   text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable}
                   change={text=>setCaptions(old=>({...old,[network]:text}))}/>:
                 book&&a.layout?.cover?<section className="bk-cover-card">
@@ -975,8 +987,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   </label>}
                   {cover && !book && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
                   {cover && book && <small>{t('Cover preview only. Printed photos stay in their original positions.', 'Aperçu de la couverture. Les photos imprimées conservent leur emplacement dans le texte.')}</small>}
-                </section>}
-                {publishing&&!book && <section className="wr-site">
+                </section>}</DocumentPanel>}
+                {publishing&&!book && <DocumentPanel name=".wr-site" current={activeTab}><section className="wr-site">
                   <h3>
                     <Globe2 size={17} />
                     {'Destination'}
@@ -1042,8 +1054,8 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       'Publication manuelle uniquement. Verso ne contacte pas le site.',
                     )}
                   </p>
-                </section>}
-                {publishing&&!book && features.planner && <section className="wr-schedule">
+                </section></DocumentPanel>}
+                {publishing&&!book && features.planner && <DocumentPanel name=".wr-schedule" current={activeTab}><section className="wr-schedule">
                   <h3>
                     <Clock3 size={17} />
                     {t('Schedule', 'Programmer')}
@@ -1231,16 +1243,16 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   {can('jobs.cancel') && (a.status === 'awaiting' || progress) && (
                     <button onClick={() => ask('cancel')}>{t('Cancel reminder', 'Annuler le rappel')}</button>
                   )}
-                </section>}
+                </section></DocumentPanel>}
                 {!writing && (
-                  <ArticleTransfer
+                  <DocumentPanel name=".ar-transfer" current={activeTab}><ArticleTransfer
                     key={a.id + '-' + a.revision}
                     fr={fr}
                     article={a}
                     changed={changed || !a.revision}
                     now={now}
                     canPublish={features.planner && can('jobs.publish')}
-                  />
+                  /></DocumentPanel>
                 )}
                 {!queueOnly&&a.revision > 0 && (write||can('projects.delete')&&(draft||a.status==='cancelled')) && (
                   <section>

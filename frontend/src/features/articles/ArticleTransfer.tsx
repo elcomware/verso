@@ -4,7 +4,7 @@ import { CalendarPlus, Clipboard, Download, FileCode, Copy, BookOpen, Printer, F
 import { native, saveBlob, studioFetch } from '../../platform'
 import { StudioHelp } from '../../pro/StudioHelp'
 import { articleIssue, htmlBody, markdownBody, textBody } from './articleText.ts'
-import { bookCoverHTML } from './bookCover.ts'
+import { bookCoverHTML, coverSize } from './bookCover.ts'
 import { articleBook, articleBundle } from './articleBook.ts'
 import { articleSite, calendarReminder, type Article } from './articlePlan'
 
@@ -18,6 +18,9 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
   const [payload, setPayload] = useState('')
   const [busy, setBusy] = useState(false)
   const book = a.kind === 'book'
+  const cover=a.layout?.cover
+  const paper=a.layout?.paper||'A4'
+  const dimensions=book&&cover?coverSize(paper,cover.spineMM):undefined
   const error = articleIssue(a.blocks, fr, a.kind==='book')
   const invalidSite = !!a.site && !articleSite(a.site)
   const plain = textBody(a.blocks),
@@ -144,7 +147,15 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
   const body = mode !== 'headline' && mode !== 'excerpt'
   return (
     <section className="ar-transfer">
-      {book ? <h3><BookOpen size={17} />{t('Read and print', 'Lire et imprimer')}</h3> : (
+      {book ? <>
+        <h3><BookOpen size={17} />{t('Book files', 'Fichiers du livre')}</h3>
+        <dl className="bk-edition">
+          <dt>{t('Paper','Papier')}</dt><dd>{paper}</dd>
+          <dt>{t('Language','Langue')}</dt><dd>{a.locale==='fr'?'Français':'English'}</dd>
+          {cover&&<><dt>{t('Spine','Dos')}</dt><dd>{cover.spineMM} mm</dd></>}
+          {cover?.isbn&&<><dt>ISBN-13</dt><dd>{cover.isbn}</dd></>}
+        </dl>
+      </> : (
         <>
           <h3>
             <Clipboard size={17} />
@@ -201,27 +212,41 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           'Importez les photos locales dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les photos.',
         )}</p>
       )}
-      {book&&!native&&<button type="button" onClick={()=>save('print')} disabled={busy||!!error}>
+      {book&&<div className="bk-file-set">
+        <strong>{t('Interior','Intérieur')}</strong>
+        {native?<p>{t('For a PDF, extract book.html from the offline ZIP and print it from your browser.',
+          'Pour un PDF, extrayez book.html du ZIP et imprimez-le depuis votre navigateur.')}</p>:
+        <button type="button" className="ar-primary" onClick={()=>save('print')} disabled={busy||!!error}>
         <Printer size={15}/>{t('Print or save pages as PDF','Imprimer ou enregistrer les pages en PDF')}
       </button>}
-      {book&&a.layout?.cover&&<button type="button" onClick={()=>save('coverPDF')} disabled={busy}>
-        <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
-      </button>}
-      {book&&native&&<p>{t('For a PDF of the pages, extract book.html from the offline ZIP. Open in a browser and choose Print → Save as PDF.',
-        'Pour les pages en PDF, extrayez book.html du ZIP. Ouvrez ce fichier dans un navigateur et choisissez Imprimer → Enregistrer en PDF.')}</p>}
+      </div>}
+      {book&&dimensions&&<div className="bk-file-set">
+        <strong>{t('Cover spread','Couverture dépliée')} · {dimensions.width} × {dimensions.height} mm</strong>
+        <button type="button" onClick={()=>save('coverPDF')} disabled={busy}>
+          <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
+        </button>
+        {!native&&<button onClick={()=>save('cover')} disabled={busy}>
+          <Download size={15}/>{t('Download cover spread','Télécharger la couverture')}
+        </button>}
+        <p>{t('Print at actual size. Confirm the spine width with your printer.','Imprimez à taille réelle. Confirmez la largeur du dos avec votre imprimeur.')}</p>
+      </div>}
+      <div className={book?'bk-file-set':undefined} style={!book?{display:'contents'}:undefined}>
+      <div className="bk-reading-file">
+      {book&&<strong>{t('Reading copy','Exemplaire de lecture')}</strong>}
       <button onClick={() => save('book')} disabled={busy || !!error}>
         <BookOpen size={15} />
         {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}
       </button>
-      {book&&a.layout?.cover&&!native&&<button onClick={()=>save('cover')} disabled={busy}>
-        <Download size={15}/>{t('Download cover spread','Télécharger la couverture')}
-      </button>}
       <StudioHelp fr={fr} icon={BookOpen} tone="blue" title={t('Read or print offline', 'Lire ou imprimer hors ligne')}>
         {t(
           'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print or save as PDF.',
           'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer ou enregistrer en PDF.',
         )}
       </StudioHelp>
+      </div>
+      </div>
+      <div className={book?'bk-file-set':undefined} style={!book?{display:'contents'}:undefined}>
+      {book&&<strong>{t('Editable archive','Archive modifiable')}</strong>}
       {invalidSite && (
         <p>
           {t(
@@ -239,6 +264,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
         <Download size={15} />
         {book ? t('Export book ZIP', 'Exporter le livre ZIP') : t('Export article ZIP', 'Exporter l’article ZIP')}
       </button>
+      </div>
       {!book && features.planner && a.status === 'queued' && Date.parse(a.scheduledAt) > now && (
         <button disabled={busy} onClick={() => save('calendar')}>
           <CalendarPlus size={16} />

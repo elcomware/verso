@@ -74,7 +74,7 @@ export function designedPages(a:Article,fr:boolean) {
   const flush=()=>{if(count)body.push('</div>');count=0}
   for(const [i,b] of a.blocks.entries()) {
     const p=b.print
-    const {accent,anchor,part,starts,marker,label,chapter}=lines[i]
+    const {accent,anchor,part,starts,division,marker,label,chapter}=lines[i]
     const heading=b.kind==='h2'
     const chip=(index:number,caption:string)=>'<li style="--accent:'+accent+'"><span>'+String(index).padStart(2,'0')+'</span><a href="#'+anchor+'">'+caption+'</a></li>'
     if(heading)toc.push(chip(chapter,plain(b)))
@@ -86,9 +86,10 @@ export function designedPages(a:Article,fr:boolean) {
       newPage=false
     }
     const css='style="--accent:'+accent+'"'
-    if(starts){
+    if(starts||division){
       flush()
-      body.push('<div class="part" '+css+'>'+partNames[part][fr?1:0]+'</div>')
+      const heading=[starts&&partNames[part][fr?1:0],division].filter(Boolean).join(' · ')
+      body.push('<div class="part" '+css+'>'+esc(heading)+'</div>')
     }
     const columns=p?.columns||layout.columns
     const rule=p?.rule||'solid'

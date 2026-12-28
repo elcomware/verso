@@ -1,7 +1,7 @@
 import { validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
 import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
 import { id } from '../../model.ts'
-import { articleLimit, bookLimit, makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
+import { validGroups, articleLimit, bookLimit, makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 
 export type ArticleKind = 'article' | 'book'
 export type ArticleLocale = 'en' | 'fr'
@@ -149,7 +149,7 @@ function validDocument(a: ArticleRow) {
 // Only carry the editable material to a different installation. Approval
 // and queue state belong to the originating workspace and never transfer.
 export function articleFile(a: Article) {
-  if (!validDocument(a) || a.blocks.some(b=>b.print!==undefined && (a.kind!=='book'||!validPrint(b.print)))) throw Error('Invalid document')
+  if (!validDocument(a) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print))))) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
     format: 'social-studio.article.v1',
@@ -220,7 +220,7 @@ export function readArticleFile(source: string): Article {
       row.alt = line(block.alt, 1000)
       row.caption = line(block.caption ?? '', 1000)
     }
-    for (const k of ['align','size','font','leading','rich','runs','tone','src','cells','featured','placement'] as const) {
+    for (const k of ['groups','align','size','font','leading','rich','runs','tone','src','cells','featured','placement'] as const) {
       if (Object.hasOwn(block, k)) Object.assign(row, { [k]: block[k] })
     }
     return row

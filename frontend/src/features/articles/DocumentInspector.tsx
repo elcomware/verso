@@ -1,77 +1,42 @@
-import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { PanelRightClose, SlidersHorizontal } from 'lucide-react'
 
 export type InspectorLink = [selector: string, title: string]
+const key=(selector:string)=>selector.slice(1)
 
-// These are links within one scrolling form. Keeping every control mounted
-// preserves open edits when jumping between the page, block and cover.
-export function DocumentInspector({ links, fr, close, visit }: {
-  links: InspectorLink[]
-  fr: boolean
-  close?: () => void
-  visit: (selector:string) => void
+// Hidden panels retain edited field values and portal targets across tabs.
+// Only the active tab belongs to the focus order or accessibility tree.
+export function DocumentPanel({name,current,children}:{
+  name:string;current:string;children:ReactNode
 }) {
-  const head = useRef<HTMLDivElement>(null)
-  const [current, highlight] = useState('')
-  const selectors = links.map(([selector])=>selector).join(',')
-  useEffect(()=>{
-    const title = head.current
-    const container = title?.parentElement
-    if (!title || !container || !selectors) return
-    const names = selectors.split(',')
-    const groups = names.map(name => container.querySelector<HTMLElement>(name))
-    let frame = 0
-    const follow = () => {
-      frame = 0
-      const top = title.getBoundingClientRect().bottom + 4
-      const bottom = container.getBoundingClientRect().bottom
-      // A short final section cannot reach the top of the viewport.
-      // Keep its link selected while it contains the visible focused tool.
-      const focus = document.activeElement
-      if (focus && container.contains(focus)) {
-        const box = focus.getBoundingClientRect()
-        const selected = groups.findIndex(node=>node?.contains(focus))
-        if (selected>=0 && box.bottom>top && box.top<bottom) {
-          highlight(names[selected])
-          return
-        }
-      }
-      const index = groups.reduce((last,group,i) =>
-        group && group.getBoundingClientRect().top <= top ? i : last, 0)
-      highlight(names[index])
-    }
-    const update = () => {
-      if (!frame) frame = requestAnimationFrame(follow)
-    }
-    const focus = (event: FocusEvent) => {
-      const index = groups.findIndex(node=>node?.contains(event.target as Node))
-      if (index >= 0) highlight(names[index])
-    }
-    update()
-    container.addEventListener('scroll',update)
-    container.addEventListener('focusin',focus)
-    const observer = new ResizeObserver(update)
-    observer.observe(container)
-    for (const group of groups) if (group) observer.observe(group)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      container.removeEventListener('scroll',update)
-      container.removeEventListener('focusin',focus)
-    }
-  },[selectors])
-  return <div className="wr-inspector-head" ref={head}>
+  return <div id={'panel-'+key(name)} role="tabpanel" aria-labelledby={'tab-'+key(name)}
+    hidden={current!==name} className="wr-inspector-panel">{children}</div>
+}
+
+export function DocumentInspector({links,fr,close,visit,current}:{
+  links:InspectorLink[]
+  fr:boolean
+  current:string
+  close?:()=>void
+  visit:(selector:string,keyboard?:boolean)=>void
+}) {
+  return <div className="wr-inspector-head">
     <div>
       <SlidersHorizontal size={15}/>
       <strong>{fr?'Inspecteur':'Inspector'}</strong>
-      {close && <button type="button" aria-label={fr?'Masquer l’inspecteur':'Hide inspector'}
+      {close&&<button type="button" aria-label={fr?'Masquer l’inspecteur':'Hide inspector'}
         title={fr?'Masquer l’inspecteur':'Hide inspector'} onClick={close}><PanelRightClose size={15}/></button>}
     </div>
-    {links.length>1 && <nav aria-label={fr?'Sections de l’inspecteur':'Inspector sections'}>
-      {links.map(([selector,title])=><button key={selector} type="button"
-        aria-label={(fr?'Afficher ':'Show ')+title}
-        aria-current={(current||links[0][0])===selector?'location':undefined}
-        onClick={()=>{highlight(selector);visit(selector)}}>{title}</button>)}
+    {links.length>1&&<nav role="tablist" aria-label={fr?'Sections de l’inspecteur':'Inspector sections'}>
+      {links.map(([selector,title],i)=><button key={selector} type="button" role="tab"
+        id={'tab-'+key(selector)} aria-controls={'panel-'+key(selector)}
+        aria-selected={current===selector} tabIndex={current===selector?0:-1}
+        onClick={()=>visit(selector)} onKeyDown={event=>{
+          const n=links.length
+          const target=event.key==='ArrowLeft'?(i+n-1)%n:event.key==='ArrowRight'?(i+1)%n:
+            event.key==='Home'?0:event.key==='End'?n-1:-1
+          if(target>=0){event.preventDefault();visit(links[target][0],true)}
+        }}>{title}</button>)}
     </nav>}
   </div>
 }

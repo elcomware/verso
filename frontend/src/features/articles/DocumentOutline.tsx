@@ -1,74 +1,101 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDown, ArrowUp, Bookmark, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
-  ChevronsUpDown, Files, ListTree, Plus, Search, Text, X,
+  ArrowDown, ArrowUp, BookOpen, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
+  ChevronsUpDown, Files, Folder, Group, Heading2, Heading3, ListTree, MoreHorizontal, Plus, Search, Text, X,
 } from 'lucide-react'
 import { plain } from '../../editor/SidePanels'
 import { labels } from './ArticleElements'
 import { partNames, type bookStructure } from './bookDesign.ts'
 import type { Block } from './articleText.ts'
+import { arrange, pageInfo, type Sheet, type Update } from './documentPages.ts'
+import { GroupActions, PageActions } from './DocumentActions'
+import './documentOutline.css'
 
 type Structure = ReturnType<typeof bookStructure>
-type Sheet = {index:number; block:Block}[]
-type Branch = {key:string; title:string; i:number; children:Branch[]; part?:boolean}
+type Branch = {key:string; title:string; i:number; children:Branch[]; type?:string; depth?:number}
 type Props = {
   blocks:Block[]; structure:Structure; sheets:Sheet[]; active:number
   fr:boolean; book?:boolean; limit:number; contents?:()=>void
-  jump:(index:number,page?:boolean)=>void; move:(to:number)=>void; chapter:()=>void; page:()=>void
+  jump:(index:number,page?:boolean)=>void; move:(to:number)=>void; update:(edit:Update)=>void
+}
+function branches() {
+  const roots:Branch[]=[],path:Branch[]=[],keys:string[]=[],parents:Record<number,string[]>={}
+  let last:string[]=[]
+  function insert(parts:{id:string;title:string;type:string}[],i:number,title:string,key:string){
+    let depth=0
+    while(depth<parts.length&&last[depth]===parts[depth].id)depth++
+    path.length=depth
+    for(let k=depth;k<parts.length;k++){
+      const part=parts[k]
+      const branch={key:part.type+'-'+part.id+'-'+key,title:part.title,type:part.type,i,children:[],depth:k}
+      ;(path.at(-1)?.children||roots).push(branch)
+      path.push(branch)
+      keys.push(branch.key)
+    }
+    ;(path.at(-1)?.children||roots).push({key,i,title,children:[]})
+    parents[i]=path.map(v=>v.key)
+    last=parts.map(v=>v.id)
+  }
+  return {roots,keys,parents,insert}
 }
 
-// Stable IDs, rather than array indices, preserve which chapters are folded
-// after an insertion or a move. Build only one path per block.
-function outline(blocks:Block[],structure:Structure,fr:boolean,book?:boolean) {
-  const roots:Branch[]=[], branches:string[]=[], ancestors:string[][]=[]
-  let part:Branch|undefined, chapter:Branch|undefined, section:Branch|undefined
-  blocks.forEach((b,i)=>{
-    const info=structure[i]
-    if(book&&(!part||info.starts)) {
-      part={key:'part-'+b.id,title:partNames[info.part][fr?1:0],i,part:true,children:[]}
-      roots.push(part)
-      branches.push(part.key)
-      chapter=section=undefined
-    }
-    const title=b.text.trim()||b.alt||labels[b.kind][fr?1:0]
-    const row={key:b.id,title,i,children:[]}
-    if(b.kind==='h2')chapter=section=undefined
-    if(b.kind==='h3')section=undefined
-    ancestors.push([part,chapter,section].flatMap(n=>n?[n.key]:[]))
-    const group=section||chapter||part
-    if(group)group.children.push(row)
-    else roots.push(row)
-    if(b.kind==='h2')chapter=row
-    if(b.kind==='h3')section=row
-    if(b.kind==='h2'||b.kind==='h3')branches.push(b.id)
-  })
-  return {roots,branches,ancestors}
-}
 function reveal(container:HTMLElement|null) {
   if(!container)return
   const selected=container.querySelector<HTMLElement>('[aria-pressed=true]')
   if(!selected)return
-  const view=container.getBoundingClientRect(), row=selected.getBoundingClientRect()
-  if(row.bottom>view.bottom) container.scrollTop+=row.bottom-view.bottom
-  else if(row.top<view.top) container.scrollTop-=view.top-row.top
+  const view=container.getBoundingClientRect(),row=selected.getBoundingClientRect()
+  if(row.bottom>view.bottom)container.scrollTop+=row.bottom-view.bottom
+  else if(row.top<view.top)container.scrollTop-=view.top-row.top
 }
 
-export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,chapter,page}:Props) {
+export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,contents,jump,move,update}:Props) {
   const t=(en:string,f:string)=>fr?f:en
   const [search,find]=useState('')
-  const pages=useRef<HTMLDivElement>(null)
-  const tree=useRef<HTMLElement>(null)
-  const model=useMemo(()=>outline(blocks,structure,fr,book),[blocks,structure,fr,book])
-  const [folded,fold]=useState(()=>new Set(
-    blocks.length<9 ? [] : model.branches.filter(id=>!id.startsWith('part-')&&!model.ancestors[active]?.includes(id))))
+  const pages=useRef<HTMLDivElement>(null),tree=useRef<HTMLElement>(null)
+  const [folded,fold]=useState(new Set<string>())
   const [pagesOpen,showPages]=useState(true)
+  const [action,open]=useState<{kind:'page'}|{kind:'group';index:number;depth?:number}>()
+  const model=useMemo(()=>pageInfo(sheets,structure),[sheets,structure])
   const current=Math.max(0,sheets.findIndex(s=>s.some(v=>v.index===active)))
+  const sheet=model[current].body
+  const nameOf=(b:Block)=>(b.text.trim()||b.alt||labels[b.kind][fr?1:0]).slice(0,120)
   const term=plain(search.trim())
-  const results=term?blocks.flatMap((b,i)=>{
-    const title=b.text.trim()||b.alt||labels[b.kind][fr?1:0]
-    if(!plain([title,b.alt,b.print?.bookmark,structure[i]?.label,labels[b.kind][fr?1:0]].join(' ')).includes(term))return []
-    return [{key:b.id,title,i,children:[]}]
-  }):model.roots
+  const index=useMemo(()=>{
+    const list=branches()
+    model.forEach(({key,part,title,heading,subheading,division},i)=>{
+      const path:{id:string;type:string;title:string}[]=book?[{id:part,type:'matter',title:partNames[part][fr?1:0]}]:[]
+      if(division)path.push({id:division,type:'division',title:t('Part','Partie')+' · '+division})
+      if(heading&&book)path.push({id:heading.block.id,type:'chapter',title:nameOf(heading.block)})
+      if(subheading&&book)path.push({id:subheading.block.id,type:'section',title:nameOf(subheading.block)})
+      list.insert(path,i,title||t('Untitled page','Page sans titre'),key)
+    })
+    return list
+  },[model,fr,book])
+  const layers=useMemo(()=>{
+    const list=branches()
+    if(term)blocks.forEach((b,i)=>{
+      const title=nameOf(b)
+      if(plain([b.text,title,b.alt,b.print?.bookmark,structure[i]?.label,labels[b.kind][fr?1:0]].join(' ')).includes(term))
+        list.insert([],i,title,b.id)
+    })
+    else sheet.forEach(({block:b,index:i})=>{
+      const groups=(b.groups||[]).map(v=>({type:'group',id:v.id,title:v.name}))
+      list.insert(groups,i,nameOf(b),b.id)
+    })
+    return list
+  },[sheet,term,blocks,structure,fr])
+  const [split,resize]=useState(()=>{
+    try {const n=Number(localStorage.getItem('verso.document.split'));if(n>=15&&n<=80)return n}catch{}
+    return 46
+  })
+  const dragging=useRef<{top:number;h:number;value:number}|undefined>(undefined)
+  const clamp=(n:number)=>Math.max(15,Math.min(80,Math.round(n)))
+  function ratio(n:number) {
+    const value=clamp(n)
+    resize(value)
+    try{localStorage.setItem('verso.document.split',String(value))}catch{}
+  }
+  const keys=[...index.keys,...layers.keys]
   function toggle(key:string) {
     fold(previous=>{
       const next=new Set(previous)
@@ -78,24 +105,20 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     })
   }
   const selected=blocks[active]?.id
-  const path=[...(model.ancestors[active]||[]),selected].filter(Boolean).join('/')
+  const path=JSON.stringify([...(index.parents[current]||[]),...(layers.parents[active]||[])])
   useLayoutEffect(()=>{
-    if(path)fold(previous=>{
-      if(!path.split('/').some(id=>previous.has(id)))return previous
+    const ids=JSON.parse(path) as string[]
+    fold(previous=>{
+      if(!ids.some(id=>previous.has(id)))return previous
       const next=new Set(previous)
-      path.split('/').forEach(id=>next.delete(id))
+      ids.forEach(id=>next.delete(id))
       return next
     })
   },[selected,path])
-  useLayoutEffect(()=>{reveal(tree.current)},[active,selected,term,folded])
-  useLayoutEffect(()=>{reveal(pages.current)},[current,pagesOpen])
-  // The two lists can change size independently when an inspector opens,
-  // the page list folds, or the workspace switches to its compact layout.
+  useLayoutEffect(()=>{reveal(tree.current);reveal(pages.current)},[active,selected,term,folded,current,pagesOpen])
   useLayoutEffect(()=>{
-    const resize=new ResizeObserver(entries=>{
+    const observer=new ResizeObserver(entries=>{
       for(const entry of entries)reveal(entry.target as HTMLElement)
-      // In compact layouts the navigator sits above the paper. Keep
-      // the selected passage in the strip of paper below the panel.
       if(!tree.current?.clientHeight||!matchMedia('(max-width:1100px)').matches)return
       const panel=tree.current.closest<HTMLElement>('#wr-tree')
       const surface=panel?.closest<HTMLElement>('.ar-scroll')
@@ -103,102 +126,132 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
       if(panel&&surface&&block){
         const top=block.getBoundingClientRect().top
         const bottom=panel.getBoundingClientRect().bottom
-        if(top<bottom||top>surface.getBoundingClientRect().bottom-32)
-          surface.scrollTop+=top-bottom-36
+        if(top<bottom||top>surface.getBoundingClientRect().bottom-32)surface.scrollTop+=top-bottom-36
       }
     })
-    if(pages.current)resize.observe(pages.current)
-    if(tree.current)resize.observe(tree.current)
-    return ()=>resize.disconnect()
-  },[pagesOpen,book,sheets.length>1])
+    if(pages.current)observer.observe(pages.current)
+    if(tree.current)observer.observe(tree.current)
+    return ()=>observer.disconnect()
+  },[pagesOpen,book])
   const gotoPage=(n:number)=>{
     const first=sheets[n]?.[0]
     if(first)jump(first.index,true)
     else if(n===sheets.length-1)jump(blocks.length)
   }
-  const rows=(nodes:Branch[],depth=0):ReactNode=>nodes.map(({i,key,title,children,part})=>{
+  const apply=(result:Update|undefined)=>{
+    if(result){open(undefined);find('');update(result)}
+  }
+  const add=(heading?:'h2'|'h3')=>apply(arrange(model,current,{kind:'add',heading},!!book))
+  const rows=(nodes:Branch[],page:boolean,indent=0):ReactNode=>nodes.map(({i,key,title,children,type,depth})=>{
     const expanded=!folded.has(key)
-    const b=blocks[i],info=structure[i]
-    const activeParent=!expanded&&model.ancestors[active]?.includes(key)
-    const name=title.slice(0,120)
-    const HeadingIcon=expanded?ChevronDown:ChevronRight
-    const open=t('Expand ','Développer '), close=t('Collapse ','Réduire ')
+    const Caret=expanded?ChevronDown:ChevronRight
+    const label=type==='chapter'?t('Chapter','Chapitre'):type==='section'?'Section':''
+    const name=label?label+' · '+title:title
+    const b=blocks[i],layer=type==='group'
+    const parent=!expanded&&(page?index.parents[current]:layers.parents[active])?.includes(key)
     return <div className="wr-node" key={key}>
-      <div className="wr-node-row" data-part={part} data-heading={b.kind==='h2'||b.kind==='h3'}
-        data-parent={activeParent} style={{paddingInlineStart:depth*13+4}}>
-        {part?<button type="button" className="wr-part-toggle" aria-expanded={expanded} onClick={()=>toggle(key)}>
-          <HeadingIcon size={14}/><span>{name}</span><small>{children.length}</small>
-        </button>:<>
-          {children.length?<button type="button" className="wr-fold" aria-label={(expanded?close:open)+name}
-            aria-expanded={expanded} onClick={()=>toggle(key)}><HeadingIcon size={14}/></button>:
-            <span className="wr-indent" aria-hidden="true">{b.print?.bookmark?<Bookmark size={13}/>:<Text size={11}/>}</span>}
-          <button type="button" className="wr-node-link" aria-pressed={active===i} data-kind={b.kind}
-            onClick={()=>jump(i)} title={name}>
-            {info?.label&&<small>{info.label}</small>}
-            <span>{name}</span>
-          </button>
-        </>}
+      <div className="wr-node-row" data-type={type} data-parent={parent} style={{paddingInlineStart:indent*10+5}}>
+        {type?<><button type="button" className="wr-part-toggle" aria-expanded={expanded} title={name}
+          aria-label={(expanded?t('Collapse ','Réduire '):t('Expand ','Développer '))+name}
+          onClick={()=>toggle(key)}><Caret size={13}/>{layer&&<Folder size={13}/>}
+          <span>{name}</span>
+        </button>{layer&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
+          onClick={()=>open({kind:'group',index:i,depth})}><MoreHorizontal size={14}/></button>}</>:
+        page?<><button className="wr-page-link" type="button" aria-pressed={current===i} title={title}
+          aria-label={'Page '+(i+1)+' · '+title} onClick={()=>gotoPage(i)}>
+          <small>{i+1}</small><span>{title}</span>
+        </button><button className="wr-branch-action" title={t('Page options','Options de page')}
+          aria-label={t('Page options ','Options de page ')+(i+1)} type="button"
+          onClick={()=>{open({kind:'page'});setPageTarget(i)}}><MoreHorizontal size={15}/></button></>:
+        <button type="button" className="wr-node-link" aria-pressed={active===i} data-kind={b.kind}
+          onClick={()=>jump(i)} title={name}>
+          {b.kind==='h2'?<Heading2 size={14}/>:b.kind==='h3'?<Heading3 size={14}/>:<Text size={13}/>}
+          {structure[i]?.label&&<small>{structure[i].label}</small>}
+          <span>{name}</span>
+        </button>}
       </div>
-      {expanded&&children.length>0&&rows(children,depth+1)}
+      {expanded&&children.length>0&&rows(children,page,indent+1)}
     </div>
   })
-  const anyOpen=model.branches.some(id=>!folded.has(id))
-  return <div className="wr-index">
-    {(book||sheets.length>1)&&<section className="wr-pages">
+  const [pageTarget,setPageTarget]=useState(0)
+  const anyOpen=keys.some(id=>!folded.has(id))
+  const accessible=(label:string)=>({'aria-label':label,title:label})
+  return <div className="wr-index" data-open={pagesOpen} style={{'--wr-pages-height':split+'%'} as React.CSSProperties}>
+    <section className="wr-pages">
       <header>
         <button type="button" aria-expanded={pagesOpen} className="wr-pages-title" onClick={()=>showPages(!pagesOpen)}>
           <Files size={15}/>Pages <small>{current+1} / {sheets.length}</small>
         </button>
-        <button type="button" aria-label={t('Previous page','Page précédente')} disabled={current===0}
+        <button type="button" {...accessible(t('Previous page','Page précédente'))} disabled={current===0}
           onClick={()=>gotoPage(current-1)}><ChevronUp size={15}/></button>
-        <button type="button" aria-label={t('Next page','Page suivante')} disabled={current+1>=sheets.length}
+        <button type="button" {...accessible(t('Next page','Page suivante'))} disabled={current+1>=sheets.length}
           onClick={()=>gotoPage(current+1)}><ChevronDown size={15}/></button>
-        <button type="button" aria-label={t('Add page','Ajouter une page')} disabled={blocks.length>limit-2}
-          onClick={page}><Plus size={15}/></button>
+        <button type="button" {...accessible(t('Add page','Ajouter une page'))} disabled={blocks.length>limit-2}
+          onClick={()=>add()}><Plus size={15}/></button>
       </header>
       {pagesOpen&&<div className="wr-page-list" ref={pages}>
-        {sheets.map((sheet,i)=>{
-          const b=sheet.find(v=>v.block.kind==='h2'||v.block.kind==='h3')?.block ||
-            sheet.find(v=>v.block.text||v.block.alt)?.block
-          const title=(b?.text?.trim()||b?.alt||t('Untitled page','Page sans titre')).slice(0,120)
-          return <button key={i} type="button" aria-pressed={current===i} title={title}
-            aria-label={'Page '+(i+1)+' · '+title} onClick={()=>gotoPage(i)}>
-            <small>{i+1}</small><span>{title}</span>
-          </button>
-        })}
+        {contents&&<button type="button" className="wr-toc" onClick={contents}>
+          <ListTree size={14}/>{t('Table of contents','Sommaire')}</button>}
+        {rows(index.roots,true)}
       </div>}
-    </section>}
+    </section>
+    {pagesOpen&&<div className="wr-split" role="separator" tabIndex={0} aria-orientation="horizontal"
+      aria-label={t('Resize pages and structure','Redimensionner les pages et la structure')}
+      aria-valuemin={15} aria-valuemax={80} aria-valuenow={split}
+      onPointerDown={e=>{
+        const r=e.currentTarget.parentElement!.getBoundingClientRect()
+        dragging.current={top:r.top,h:r.height,value:split}
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={e=>{
+        // A drag only changes CSS. Commit once on release, even for a 200-page outline.
+        const d=dragging.current
+        if(!d)return
+        const value=clamp(100*(e.clientY-d.top)/d.h)
+        if(value===d.value)return
+        d.value=value
+        e.currentTarget.parentElement!.style.setProperty('--wr-pages-height',value+'%')
+      }}
+      onLostPointerCapture={()=>{const d=dragging.current;dragging.current=undefined;if(d)ratio(d.value)}}
+      onDoubleClick={()=>ratio(46)}
+      onKeyDown={e=>{
+        const next=e.key==='ArrowUp'?split-5:e.key==='ArrowDown'?split+5:e.key==='Home'?15:e.key==='End'?80:null
+        if(next!==null){e.preventDefault();ratio(next)}
+      }}/>}
     <div className="wr-structure-head">
-      <strong><ListTree size={15}/>{book?t('Structure','Structure'):t('Outline','Plan')}</strong>
-      {book&&<button type="button" disabled={blocks.length>limit-3} onClick={()=>{find('');chapter()}}>
-        <Plus size={14}/>{t('Add chapter','Ajouter un chapitre')}
-      </button>}
+      <strong><ListTree size={15}/>{t('Structure','Structure')} <small>· {current+1}</small></strong>
+      {book&&<>
+        <button type="button" {...accessible(t('Add chapter','Ajouter un chapitre'))} disabled={blocks.length>limit-3}
+          onClick={()=>add('h2')}><BookOpen size={15}/><Plus size={10}/></button>
+        <button type="button" {...accessible(t('Add section','Ajouter une section'))} disabled={blocks.length>limit-3}
+          onClick={()=>add('h3')}><Heading3 size={15}/><Plus size={10}/></button>
+      </>}
+      <button type="button" {...accessible(t('Group layers','Grouper les éléments'))} disabled={!sheet.some(v=>v.index===active)}
+        onClick={()=>open({kind:'group',index:active})}><Group size={15}/></button>
     </div>
     <div className="wr-index-search">
       <div className="wr-search"><Search size={14}/><input type="search" aria-label={t('Search blocks','Rechercher un bloc')}
         placeholder={t('Search blocks','Rechercher un bloc')} value={search} onChange={e=>find(e.target.value)}/></div>
-      {!term&&model.branches.length>0&&<button type="button" aria-label={anyOpen?t('Collapse all','Tout réduire'):t('Expand all','Tout développer')}
-        title={anyOpen?t('Collapse all','Tout réduire'):t('Expand all','Tout développer')}
-        onClick={()=>fold(new Set(anyOpen?model.branches:[]))}>
+      {!term&&keys.length>0&&<button type="button" {...accessible(anyOpen?t('Collapse all','Tout réduire'):t('Expand all','Tout développer'))}
+        onClick={()=>fold(new Set(anyOpen?keys:[]))}>
         {anyOpen?<ChevronsDownUp size={15}/>:<ChevronsUpDown size={15}/>}
       </button>}
     </div>
     <nav ref={tree} aria-label={t('Document outline','Plan du document')}>
-      {term&&!results.length&&<div className="wr-empty" role="status">
-        {t('No matching blocks.','Aucun bloc trouvé.')}
-        <button type="button" onClick={()=>find('')}><X size={14}/>{t('Clear search','Effacer la recherche')}</button>
+      {!layers.roots.length&&<div className="wr-empty" role="status">
+        {term?t('No matching blocks.','Aucun bloc trouvé.'):t('This page is empty.','La page est vide.')}
+        {term&&<button type="button" onClick={()=>find('')}><X size={14}/>{t('Clear search','Effacer la recherche')}</button>}
       </div>}
-      {contents&&!term&&<button type="button" className="wr-toc" onClick={contents}>
-        <ListTree size={14}/>{t('Table of contents','Sommaire')}
-      </button>}
-      {rows(results)}
+      {rows(layers.roots,false)}
     </nav>
     {blocks.length>0&&<div className="wr-shift">
-      <button type="button" aria-label={t('Move selection up','Monter la sélection')}
-        disabled={active===0} onClick={()=>move(active-1)}><ArrowUp size={15}/></button>
-      <button type="button" aria-label={t('Move selection down','Descendre la sélection')}
-        disabled={active+1===blocks.length} onClick={()=>move(active+1)}><ArrowDown size={15}/></button>
-      <small>{t('Block','Bloc')} {active+1} / {blocks.length}</small>
+      <button type="button" {...accessible(t('Move selection up','Monter la sélection'))}
+        disabled={!sheet.some(v=>v.index===active-1)} onClick={()=>move(active-1)}><ArrowUp size={15}/></button>
+      <button type="button" {...accessible(t('Move selection down','Descendre la sélection'))}
+        disabled={!sheet.some(v=>v.index===active+1)} onClick={()=>move(active+1)}><ArrowDown size={15}/></button>
+      <small>{t('Layer','Élément')} {Math.max(0,sheet.findIndex(v=>v.index===active)+1)} / {sheet.length}</small>
     </div>}
+    {action?.kind==='page'&&<PageActions pages={model} current={pageTarget} active={active} book={book} fr={fr} close={()=>open(undefined)} apply={apply}/>}
+    {action?.kind==='group'&&<GroupActions blocks={blocks} index={action.index} depth={action.depth} sheet={sheet} fr={fr} close={()=>open(undefined)} apply={apply}/>}
   </div>
 }

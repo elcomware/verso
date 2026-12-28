@@ -146,3 +146,35 @@
   .ss .book-cover .bc-styles button {padding-block:4px}
   .book-cover .bc-styles img {width:20px}
 }
+
+/* Template samples stay in the Style inspector. The working spread never
+   shrinks as the library grows. */
+.studio-articles.ss #wr-properties .bc-template-picker {display:grid;gap:6px;min-width:0}
+.studio-articles.ss #wr-properties .bc-template-picker strong {font:600 12px Inter,system-ui,sans-serif}
+.studio-articles.ss #wr-properties .bc-template-picker .bc-styles {
+  margin:0;grid-template-columns:repeat(auto-fit,minmax(min(92px,100%),1fr));
+  max-height:230px;overflow:auto;gap:6px;padding:2px;overscroll-behavior:contain
+}
+.studio-articles.ss #wr-properties .bc-template-picker .bc-styles button {
+  width:100%;padding:7px;min-width:0;display:flex;flex-direction:column;align-items:center;
+  border-radius:4px;gap:6px;font:500 12px Inter,system-ui,sans-serif
+}
+.studio-articles.ss #wr-properties .bc-template-picker .bc-styles img {
+  width:44px;max-width:100%;height:auto;border-radius:1px
+}
+.studio-articles.ss #wr-properties .bc-template-picker .bc-styles button[aria-pressed=true] {
+  background:var(--sv-soft);color:var(--sv-accent);border-color:var(--sv-accent)
+}
+.studio-articles.ss #wr-properties .book-cover .bc-parts,
+.studio-articles.ss #wr-properties .book-cover .bc-isbn {display:grid;gap:7px;min-width:0}
+.studio-articles.ss #wr-properties .book-cover .bc-parts {border-top:1px solid var(--wr-edge);padding-top:10px}
+.studio-articles.ss #wr-properties .book-cover .bc-isbn>div {display:flex;gap:6px}
+.studio-articles.ss #wr-properties .book-cover .bc-isbn button+button {flex:0 0 34px;padding:0}
+.studio-articles.ss #wr-properties .book-cover .bc-isbn:has([aria-invalid=true]) small {color:var(--sv-accent)}
+.studio-articles.ss #wr-properties .book-cover .bc-parts input[type=number] {width:100%;min-width:0}
+.studio-articles.ss .ar-story .book-cover .bc-heading {margin-bottom:8px}
+.studio-articles.ss .ar-story .book-cover .bc-board button.bc-hit.bc-part {touch-action:none;cursor:move}
+.studio-articles.ss .ar-story .book-cover .bc-board button[data-part=isbn] {z-index:2}
+.studio-articles.ss .ar-story .book-cover .bc-board .bc-moving {position:absolute;inset:0;pointer-events:none}
+.studio-articles.ss .ar-story .book-cover .bc-board .bc-moving svg {display:block;width:100%;height:100%}
+.studio-articles.ss .ar-story .book-cover .bc-artboard .bc-board>img {max-width:none;max-height:none;width:100%;height:100%}

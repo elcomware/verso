@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { Bookmark, BookOpen, Plus } from 'lucide-react'
-import { articleIssue, makeBlock, type Block } from './articleText.ts'
-import type { Article } from './articlePlan.ts'
-import { articleBook } from './articleBook.ts'
-import { defaultLayout, partNames, roleNames, type BookLayout, type Columns, type PrintBlock } from './bookDesign.ts'
-import { bookCoverSVG } from './bookCover.ts'
+import { makeBlock, type Block } from './articleText.ts'
+import { defaultLayout, roleNames, type BookLayout, type Columns, type PrintBlock } from './bookDesign.ts'
 import './bookTools.css'
 
 export function BookProperties({value=defaultLayout,onChange,fr}:{
@@ -44,7 +41,6 @@ export function BookProperties({value=defaultLayout,onChange,fr}:{
 }
 type PrintProps={block:Block;fr:boolean;accent:string;patch:(next:PrintBlock)=>void;insert:(block:Block)=>void;full:boolean}
 const inserts=[
-  ['front','Front matter','Pages liminaires'],['body','Main text','Corps du livre'],['back','Back matter','Annexes'],
   ['section','Section','Section'],['article','Article','Article'],['law','Law','Loi'],['point','Point','Point'],
   ['inset','Inset','Encart'],['callout','Callout','Encadré'],['divider','Divider','Séparateur'],['pagebreak','Page break','Saut de page']
 ]
@@ -55,10 +51,9 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
   const edit=(values:PrintBlock)=>patch({...p,...values})
   const chapter=block.kind==='h2'
   function add() {
-    const part=Object.hasOwn(partNames,type)?type as PrintBlock['part']:undefined
     const role=Object.hasOwn(roleNames,type)?type as PrintBlock['role']:undefined
-    const kind=part?'h2':role?(role==='point'?'paragraph':role==='inset'?'callout':'h3'):type as Block['kind']
-    const print:PrintBlock={part,role}
+    const kind=role?(role==='point'?'paragraph':role==='inset'?'callout':'h3'):type as Block['kind']
+    const print:PrintBlock={role}
     if(kind==='callout')print.mark='circle'
     if(kind==='divider')print.rule='solid'
     insert({...makeBlock(kind),print})
@@ -71,10 +66,6 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
     </select>
     <button type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div></div>
     {chapter && <div className="bk-pair">
-      <label>{t('Book part','Partie')}<select value={p.part||''} onChange={e=>edit({part:e.target.value as PrintBlock['part']||undefined})}>
-        <option value="">{t('Continue','Suite')}</option>
-        {Object.entries(partNames).map(([v,name])=><option key={v} value={v}>{name[fr?1:0]}</option>)}
-      </select></label>
       <label>{t('Section colour','Couleur de section')}<input type="color" value={p.accent||accent} onChange={e=>edit({accent:e.target.value})}/></label>
     </div>}
     {block.kind==='divider'?<label>{t('Divider style','Trait')}
@@ -103,15 +94,5 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
         <input aria-label={t('Bookmark','Signet')} maxLength={72} value={p.bookmark||''} onChange={e=>edit({bookmark:e.target.value||undefined})}/>
       </label>
     </>}
-  </div>
-}
-
-export function BookPreview({a,fr}:{a:Article;fr:boolean}) {
-  const issue=articleIssue(a.blocks,fr,true)
-  const cover=a.layout?.cover
-  return <div className="bk-preview">
-    {cover && <img alt={fr?'Couverture dépliée':'Cover spread'}
-      src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bookCoverSVG(cover,a.title,a.layout?.author||'',a.layout?.paper))}/>}
-    {issue?<p role="status">{issue}</p>:<iframe title={fr?'Pages du livre':'Book pages'} sandbox="" srcDoc={articleBook(a,fr)}/>}
   </div>
 }

@@ -1,5 +1,5 @@
 /* The navigator and inspector share the frame palette, independent of the
-   authored page theme. Section links move within the same editable form. */
+   authored page theme. Inspector tabs preserve field state in independent panels. */
 .studio-articles.ss #wr-properties,
 .studio-articles.ss.sv-workspace #wr-tree {
   background:var(--wr-ctrl);color:var(--wr-text);--el:var(--wr-edge);
@@ -30,7 +30,7 @@
   flex:1;padding:5px 2px 7px;border-radius:0;min-height:29px;overflow-wrap:anywhere;
   font-size:11.5px
 }
-.studio-articles.ss #wr-properties .wr-inspector-head button[aria-current] {
+.studio-articles.ss #wr-properties .wr-inspector-head button[aria-selected=true] {
   color:var(--sv-accent);box-shadow:inset 0 -2px currentColor;font-weight:650
 }
 .studio-articles.ss #wr-properties section {padding:12px 13px 14px;gap:10px}
@@ -266,3 +266,6 @@
 @container cover (max-width:450px) {
   .studio-articles.ss .ar-story .book-cover .bc-where small {display:none}
 }
+
+.studio-articles.ss #wr-properties .wr-inspector-panel {min-width:0}
+.studio-articles.ss #wr-properties .wr-inspector-panel[hidden] {display:none}

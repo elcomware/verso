@@ -2,6 +2,7 @@ import { Group,Command } from '../../editor/Workflow'
 import { BookBlockTools } from './BookTools'
 import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
 import { createPortal } from 'react-dom'
+import { sheetsOf, pageInfo, moveLayer, withLabels, pageLabels, type Update } from './documentPages.ts'
 import { DocumentOutline } from './DocumentOutline'
 import { InlineInsert } from './InlineInsert'
 import { splitText, joinText, pasteText, type FlowEdit } from './writingFlow.ts'
@@ -12,7 +13,7 @@ import {
   MessageSquareQuote, Minus, Plus, Redo2, Sigma, Strikethrough, Subscript, Superscript,
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
-import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, mediaKinds, moveBlock, textKinds, type Block } from './articleText.ts'
+import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, mediaKinds, textKinds, type Block } from './articleText.ts'
 import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../../richStyle.ts'
 import { labels, EquationEdit, MediaEdit, Reader, TableEdit } from './ArticleElements'
 import { cursor, RichField, selectText, type SelectionRange } from './RichField'
@@ -57,6 +58,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   const max=blocks.length>=limit
   const existing=item?.runs?.find(r=>r.from<=range.from && r.to>range.from)
   const structure=useMemo(()=>book?bookStructure(blocks,locale==='fr',layout):[],[book,blocks,locale,layout])
+  const sheets=useMemo(()=>sheetsOf(blocks,structure),[blocks,structure])
   const blockName=(k:Block['kind'])=>labels[k][fr?1:0]
   const field=()=>root.current?.querySelector<HTMLElement>('.ab-block[data-active=true] .ab-field')
   const act=(block:Block)=>{
@@ -177,13 +179,13 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
     if(transaction)commit(transaction)
     else say(t('This paste exceeds the document limit. Paste a shorter passage.','Limite du document dépassée. Collez un extrait plus court.'))
   }
-  function appendPage() {
-    const last=blocks.at(-1)
-    const insert=last&&last.kind!=='pagebreak'?[makeBlock('pagebreak'),makeBlock('paragraph')]:[makeBlock('paragraph')]
-    commit({start:blocks.length,count:0,insert,index:blocks.length+insert.length-1,offset:0})
+  function update({blocks:next,index}:Update) {
+    if(next.length>limit) {say(t('Up to '+limit+' blocks.',limit+' blocs maximum.'));return}
+    if(next[index]){pending.current={index};act(next[index])}
+    change(next)
   }
   function convert(kind:Block['kind']) {
-    const b={...makeBlock(kind),id:item.id,print:item.print}
+    const b={...makeBlock(kind),id:item.id,print:item.print,groups:item.groups}
     commit({start:active,count:1,insert:[b],index:active,offset:0})
   }
   function insert(kind:Block['kind']) {
@@ -202,21 +204,14 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
     if (max) return
     const block=makeBlock(k)
     const next=[...blocks]
-    next.splice(index,0,copy?{...copy,id:block.id,featured:undefined}:block)
+    next.splice(index,0,copy?(copy.id===item?.id?withLabels({...copy,id:block.id,featured:undefined}):{...copy,id:block.id,featured:undefined}):
+      blocks[index-1]?.groups&&k!=='pagebreak'?{...block,groups:blocks[index-1].groups}:block)
     pending.current={index};act(block);change(next)
-  }
-  function chapter() {
-    if(blocks.length>limit-3)return
-    const heading=makeBlock('h2')
-    if (structure.at(-1)?.part==='front')heading.print={part:'body'}
-    const next=[...blocks,makeBlock('pagebreak'),heading,makeBlock('paragraph')]
-    pending.current={index:next.length-2}
-    change(next)
-    act(heading)
   }
   function move(from:number,to:number) {
     if(!blocks[from]||!blocks[to]) return
-    pending.current={index:to};change(moveBlock(blocks,from,to));act(blocks[from])
+    const result=moveLayer(pageInfo(sheets,structure),from,to,!!book)
+    if(result)update(result)
   }
   const target=()=>{
     const el=field()
@@ -269,12 +264,6 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   const options=(values:Block['kind'][])=>values.map(k=><option key={k} value={k}>{blockName(k)}</option>)
   const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max)
   const defaultSize=item?.kind==='h2'?30:item?.kind==='h3'?23:17
-  const sheets:{block:Block;index:number}[][]=[[]]
-  blocks.forEach((block,index)=>{
-    if(structure[index]?.starts&&sheets.at(-1)?.length)sheets.push([])
-    sheets[sheets.length-1].push({block,index})
-    if(block.kind==='pagebreak')sheets.push([])
-  })
   const style=(k:string,Icon:LucideIcon,label:string)=>button(label,Icon,()=>toggle(k as 'bold'),!text,!!existing?.[k as 'bold'])
   return <div className="ab-editor" data-long={sheets.length>12} data-design={design} data-print={book?layout?.style:undefined} lang={locale} ref={root} onKeyDown={e=>{
     if(e.key==='Enter'&&!e.nativeEvent.isComposing&&!e.shiftKey&&(e.target as HTMLElement).closest('.ar-headline,.ar-excerpt')) {
@@ -289,7 +278,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
   }}>
     {outline&&createPortal(<DocumentOutline blocks={blocks} structure={structure} sheets={sheets}
       active={active} fr={fr} book={book} limit={limit} jump={jump} move={index=>move(active,index)}
-      page={appendPage} chapter={chapter} contents={contents}/>,outline)}
+      update={update} contents={contents}/>,outline)}
     {anchor&&<InlineInsert anchor={anchor} choose={insert} fr={fr} close={restore=>{
       menu(null)
       if(restore)focus(active,range)
@@ -414,10 +403,12 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
         {active===i&&!source&&<button className="wr-insert" type="button"
           aria-label={t('Insert at block ','Insérer au bloc ')+n} title={t('Insert a block','Insérer un bloc')}
           disabled={max} onMouseDown={e=>e.preventDefault()} onClick={()=>openMenu(i)}><Plus size={15}/></button>}
-        <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable onDragStart={e=>{
+        <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable={b.kind!=='pagebreak'} onDragStart={e=>{
           e.dataTransfer.setData('text/plain',b.id);drag.current=b.id;e.dataTransfer.effectAllowed='move'
         }} onDragEnd={()=>{drag.current='';highlight(null)}}><GripVertical size={16}/></span>
-        {info?.starts&&<div className="bk-part">{partNames[info.part][fr?1:0]}</div>}
+        {(info?.starts||info?.division)&&<div className="bk-part">
+          {[info.starts&&partNames[info.part][locale==='fr'?1:0],info.division].filter(Boolean).join(' · ')}
+        </div>}
         {info?.label&&<span className="bk-number">{info.label}</span>}
         {info?.marker&&<span className="bk-mark">{info.marker}</span>}
         {textKinds.includes(b.kind)?<>
@@ -437,8 +428,8 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
           mediaKinds.includes(b.kind)||b.kind==='button'?<MediaEdit b={b} patch={update} fr={fr} n={n}/>:
           b.kind==='divider'?<hr/>:<div className="ab-break">{blockName('pagebreak')}</div>}
         {active===i&&<div className="ab-actions ab-controls">
-          {button(t('Move block '+n+' up','Monter le bloc '+n),ArrowUp,()=>move(i,i-1),!i)}
-          {button(t('Move block '+n+' down','Descendre le bloc '+n),ArrowDown,()=>move(i,i+1),i+1===blocks.length)}
+          {button(t('Move block '+n+' up','Monter le bloc '+n),ArrowUp,()=>move(i,i-1),!i||b.kind==='pagebreak')}
+          {button(t('Move block '+n+' down','Descendre le bloc '+n),ArrowDown,()=>move(i,i+1),i+1===blocks.length||b.kind==='pagebreak')}
           {button(t('Duplicate block ','Dupliquer le bloc ')+n,Copy,()=>add(i+1,b.kind,b),max)}
           {button(t('Remove block ','Supprimer le bloc ')+n,Trash2,()=>ask(b.id))}
         </div>}
@@ -447,6 +438,8 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
           <button type="button" onClick={()=>{
             const index=Math.max(0,i-1)
             const next=blocks.filter(x=>x.id!==b.id)
+            if(book&&sheet[0]?.index===i&&next[i]&&sheet.length>1&&next[i].kind!=='pagebreak')
+              next[i]=withLabels(next[i],pageLabels(b))
             if(next[index]){pending.current={index};act(next[index])}
             change(next)
           }}>{t('Remove','Supprimer')}</button>

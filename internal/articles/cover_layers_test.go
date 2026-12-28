@@ -12,7 +12,9 @@ func TestCoverLayersAcrossRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "covers.db")
 	client := setup(t, path, &now, nil)
 	c := bookCover{
-		Template: "atlas", Font: "serif", Align: "center", Graphic: "mountains", Front: "#112233", Back: "#112233", Spine: "#332211",
+		ISBN:      "9780306406157",
+		Positions: map[string]coverBounds{"title": {X: 12, Y: 32, W: 76, H: 31}, "isbn": {X: 64, Y: 80, W: 28, H: 16}},
+		Template:  "atlas", Font: "serif", Align: "center", Graphic: "mountains", Front: "#112233", Back: "#112233", Spine: "#332211",
 		Ink: "#ffffff", BackInk: "#ffffee", SpineInk: "#ffffff", Accent: "#12A478", SpineMM: 18, Scale: 100,
 		Elements: []coverElement{
 			{Panel: "back", Kind: "text", X: 22, Y: 22, W: 42, H: 12, Ink: "#223344", Size: 33, Text: "An introduction\n2026"},
@@ -34,6 +36,21 @@ func TestCoverLayersAcrossRestart(t *testing.T) {
 	if bytes.Contains(list, []byte("base64")) || !bytes.Contains(list, []byte("An introduction")) {
 		t.Fatal("preview listing leaked the photo or lost text")
 	}
+	for _, code := range []string{"9780306406158", "9790000000001", "123", "97800000000AA"} {
+		got.Layout.Cover.ISBN = code
+		client.call("PUT", "/wrap", got, 400)
+	}
+	got.Layout.Cover.ISBN = c.ISBN
+	for _, invalid := range []map[string]coverBounds{
+		{"isbn": {X: 1, Y: 2, W: 1, H: 1}},
+		{"unknown": {X: 1, Y: 2, W: 20, H: 20}},
+		{"blurb": {X: 90, Y: 1, W: 50, H: 50}},
+		{"title": {X: 10, Y: -1, W: 1, H: 20}},
+	} {
+		got.Layout.Cover.Positions = invalid
+		client.call("PUT", "/wrap", got, 400)
+	}
+	got.Layout.Cover.Positions = c.Positions
 	for _, damage := range []func(*coverElement){
 		func(item *coverElement) { item.Src = "https://invalid.test/image.png" },
 		func(item *coverElement) { item.Kind = "svg" },

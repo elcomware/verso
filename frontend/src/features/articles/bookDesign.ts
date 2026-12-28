@@ -12,6 +12,8 @@ export type BookLayout = {
   cover?: BookCover
 }
 export type PrintBlock = {
+  division?: string
+  pageTitle?: string
   part?: 'front'|'body'|'back'
   role?: 'article'|'law'|'point'|'section'|'inset'
   mark?: 'circle'|'square'|'diamond'|'number'|'check'|'bar'
@@ -31,7 +33,8 @@ export function validBookLayout(v:BookLayout):boolean {
     [undefined,'A4','A5','Letter'].includes(v.paper) && (v.cover===undefined||isBookCover(v.cover))
 }
 export function validPrint(v:PrintBlock):boolean {
-  return fields(v,['part','role','mark','rule','bookmark','columns','accent']) &&
+  return fields(v,['division','pageTitle','part','role','mark','rule','bookmark','columns','accent']) &&
+    (v.division===undefined||short(v.division,100)) && (v.pageTitle===undefined||short(v.pageTitle,100)) &&
     [undefined,'front','body','back'].includes(v.part) &&
     [undefined,'article','law','point','section','inset'].includes(v.role) &&
     [undefined,'circle','square','diamond','number','check','bar'].includes(v.mark) &&
@@ -44,6 +47,7 @@ export const roleNames = { article:['Article','Article'], law:['Law','Loi'], poi
 export const marks = { circle:'●',square:'■',diamond:'◆',number:'1',check:'✓',bar:'▎' }
 export function bookStructure(blocks:Block[],fr:boolean,design=defaultLayout) {
   let part:NonNullable<PrintBlock['part']>='body', chapter=0, note=0, sheet=1, color=design.accent
+  let previousDivision=''
   const count={article:0,law:0,point:0,section:0,inset:0}
   return blocks.map((b,i)=>{
     const p=b.print
@@ -53,11 +57,14 @@ export function bookStructure(blocks:Block[],fr:boolean,design=defaultLayout) {
       chapter++
       color=p?.accent||design.accent
     }
-    if(i>0 && (blocks[i-1].kind==='pagebreak'||starts))sheet++
+    const newPage=i===0||blocks[i-1].kind==='pagebreak'||starts
+    if(i>0&&newPage)sheet++
+    const division=newPage&&p?.division&&(starts||p.division!==previousDivision)?p.division:''
+    if(newPage)previousDivision=p?.division||''
     const role=p?.role
     const label=role&&role!=='inset'?roleNames[role][fr?1:0]+' '+(++count[role]):''
     const marker=p?.mark==='number'?String(++note):p?.mark?marks[p.mark]:''
-    return {part,starts,label,marker,sheet,chapter,accent:p?.accent||color,
+    return {part,starts,division,label,marker,sheet,chapter,accent:p?.accent||color,
       anchor:b.kind==='h2'?'chapter-'+chapter:'block-'+(i+1)}
   })
 }

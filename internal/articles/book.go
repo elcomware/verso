@@ -38,36 +38,40 @@ func (l coverElement) valid() bool {
 }
 
 type bookCover struct {
-	Elements   []coverElement `json:"elements,omitempty"`
-	Template   string         `json:"template"`
-	Font       string         `json:"font"`
-	Align      string         `json:"align"`
-	Graphic    string         `json:"graphic"`
-	Front      string         `json:"front"`
-	Back       string         `json:"back"`
-	Spine      string         `json:"spine"`
-	Ink        string         `json:"ink"`
-	BackInk    string         `json:"backInk"`
-	SpineInk   string         `json:"spineInk"`
-	Accent     string         `json:"accent"`
-	Title      string         `json:"title"`
-	Subtitle   string         `json:"subtitle"`
-	Byline     string         `json:"byline"`
-	SpineTitle string         `json:"spineTitle"`
-	Publisher  string         `json:"publisher"`
-	Blurb      string         `json:"blurb"`
-	SpineMM    int            `json:"spineMM"`
-	Scale      int            `json:"scale"`
+	ISBN       string                 `json:"isbn,omitempty"`
+	Positions  map[string]coverBounds `json:"positions,omitempty"`
+	Elements   []coverElement         `json:"elements,omitempty"`
+	Template   string                 `json:"template"`
+	Font       string                 `json:"font"`
+	Align      string                 `json:"align"`
+	Graphic    string                 `json:"graphic"`
+	Front      string                 `json:"front"`
+	Back       string                 `json:"back"`
+	Spine      string                 `json:"spine"`
+	Ink        string                 `json:"ink"`
+	BackInk    string                 `json:"backInk"`
+	SpineInk   string                 `json:"spineInk"`
+	Accent     string                 `json:"accent"`
+	Title      string                 `json:"title"`
+	Subtitle   string                 `json:"subtitle"`
+	Byline     string                 `json:"byline"`
+	SpineTitle string                 `json:"spineTitle"`
+	Publisher  string                 `json:"publisher"`
+	Blurb      string                 `json:"blurb"`
+	SpineMM    int                    `json:"spineMM"`
+	Scale      int                    `json:"scale"`
 }
 
 type printBlock struct {
-	Part     string `json:"part,omitempty"`
-	Role     string `json:"role,omitempty"`
-	Mark     string `json:"mark,omitempty"`
-	Rule     string `json:"rule,omitempty"`
-	Bookmark string `json:"bookmark,omitempty"`
-	Accent   string `json:"accent,omitempty"`
-	Columns  *int   `json:"columns,omitempty"`
+	Division  string `json:"division,omitempty"`
+	PageTitle string `json:"pageTitle,omitempty"`
+	Part      string `json:"part,omitempty"`
+	Role      string `json:"role,omitempty"`
+	Mark      string `json:"mark,omitempty"`
+	Rule      string `json:"rule,omitempty"`
+	Bookmark  string `json:"bookmark,omitempty"`
+	Accent    string `json:"accent,omitempty"`
+	Columns   *int   `json:"columns,omitempty"`
 }
 
 var paperColor = regexp.MustCompile("^#[0-9a-fA-F]{6}$")
@@ -78,7 +82,7 @@ func (l *bookLayout) valid() bool {
 		option(l.Style, "classic", "journal", "modern") && option(l.Paper, "", "A4", "A5", "Letter") && (l.Cover == nil || l.Cover.valid())
 }
 func (c *bookCover) valid() bool {
-	if len(c.Elements) > 24 {
+	if len(c.Elements) > 24 || !c.validPlacement() {
 		return false
 	}
 	photos := 0
@@ -108,7 +112,7 @@ func (c *bookCover) valid() bool {
 		c.SpineMM >= 4 && c.SpineMM <= 60 && c.Scale >= 60 && c.Scale <= 140
 }
 func (b *printBlock) valid() bool {
-	return option(b.Part, "", "front", "body", "back") && option(b.Role, "", "article", "law", "point", "section", "inset") &&
+	return short(b.PageTitle, 100, false) && short(b.Division, 100, false) && option(b.Part, "", "front", "body", "back") && option(b.Role, "", "article", "law", "point", "section", "inset") &&
 		option(b.Mark, "", "circle", "square", "diamond", "number", "check", "bar") && option(b.Rule, "", "solid", "double", "dotted", "dashed", "ornament") &&
 		short(b.Bookmark, 72, false) && (b.Accent == "" || paperColor.MatchString(b.Accent)) && (b.Columns == nil || (*b.Columns >= 1 && *b.Columns <= 3))
 }

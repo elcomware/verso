@@ -25,11 +25,11 @@ export function AddCoverElement({cover,face,fr,add}:{cover:BookCover;face:CoverP
     const text=kind==='text'
     const spine=face==='spine'
     const tone=face==='front'?cover.ink:face==='back'?cover.backInk:cover.spineInk
-    const w=spine?16:kind==='photo'?62:kind==='box'?38:kind==='ellipse'?18:82
+    const w=spine?(kind==='rule'?1:16):kind==='photo'?62:kind==='box'?38:kind==='ellipse'?18:82
     const h=spine?72:kind==='photo'?34:kind==='rule'?3:kind==='ellipse'?13:10
     const shift=all.filter(l=>l.panel===face).length%5
     const y=spine?14:kind==='photo'?42:face==='front'?(cover.template==='atlas'||cover.template==='folio'?37:46):63
-    current.current({panel:face,kind,x:spine?68:Math.round((100-w)/2),y:y+shift*3,
+    current.current({panel:face,kind,x:spine?(kind==='rule'?64:68):Math.round((100-w)/2),y:y+shift*3,
       w,h,ink:text||cover[face]===cover.accent?tone:cover.accent,size:kind==='rule'?24:26,
       text:text?t('New text','Nouveau texte'):'',...(src?{src}:{})})
   }
@@ -62,7 +62,7 @@ type EditorProps={
   remove:(i:number)=>void; move:(i:number,to:number)=>void
 }
 
-function Percent({n,name,update,min,max}:{n:number;name:string;update:(n:number)=>void;min:number;max:number}){
+export function Percent({n,name,update,min,max}:{n:number;name:string;update:(n:number)=>void;min:number;max:number}){
   const [draft,setDraft]=useState<string>()
   useEffect(()=>setDraft(undefined),[n])
   return <label className="bc-field">

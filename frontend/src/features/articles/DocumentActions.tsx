@@ -1,0 +1,179 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
+import { labels } from './ArticleElements'
+import { partNames } from './bookDesign.ts'
+import type { Block } from './articleText.ts'
+import { arrange, editGroup, groupLayers, groupSpan, matters, pagePositions, partRange, type Matter, type Sheet, type SheetInfo, type Update } from './documentPages.ts'
+
+type Base = {fr:boolean;close:()=>void;apply:(update:Update|undefined)=>void}
+function Actions({title,close,fr,children}:Pick<Base,'close'|'fr'>&{title:string; children:ReactNode}) {
+  const node=useRef<HTMLDialogElement>(null)
+  useLayoutEffect(()=>{
+    const el=node.current!
+    el.showModal()
+    return ()=>el.close()
+  },[])
+  return <dialog ref={node} className="wr-actions" aria-label={title}
+    onKeyDown={e=>e.stopPropagation()}
+    onCancel={e=>{e.preventDefault();e.stopPropagation();close()}}>
+    <header><h3>{title}</h3><button type="button" aria-label={fr?'Fermer':'Close'} onClick={close}><X size={16}/></button></header>
+    {children}
+  </dialog>
+}
+
+function Boundaries({page,kind,active,fr,remove}:{
+  page:SheetInfo;kind:'h2'|'h3';active:number;fr:boolean;remove:(id:string)=>void
+}){
+  const t=(a:string,b:string)=>fr?b:a
+  const chapter=kind==='h2'
+  const inherited=chapter?page.heading:page.subheading
+  const entries=page.body.filter(v=>v.block.kind===kind)
+  if(inherited&&!entries.includes(inherited))entries.unshift(inherited)
+  const nearest=entries.filter(v=>v.index<=active).at(-1)||entries[0]
+  const [id,choose]=useState(nearest?.block.id)
+  if(!entries.length)return null
+  const label=chapter?t('Chapter','Chapitre'):'Section'
+  const title=entries[0].block.text||label
+  return <div>
+    {entries.length>1?<select aria-label={chapter?t('Chapter to remove','Chapitre à retirer'):t('Section to remove','Section à retirer')}
+      value={id} onChange={e=>choose(e.target.value)}>
+      {entries.map(({block:b},i)=><option key={b.id} value={b.id}>{i+1} · {(b.text||label).slice(0,72)}</option>)}
+    </select>:<span title={title}>{title}</span>}
+    <button type="button" onClick={()=>remove(id)}>
+      {chapter?t('Remove chapter','Retirer le chapitre'):t('Remove section','Retirer la section')}</button>
+  </div>
+}
+
+export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
+  pages:SheetInfo[];current:number;active:number;book?:boolean
+}) {
+  const t=(a:string,b:string)=>fr?b:a
+  const page=pages[current]
+  const [part,locate]=useState(page.part)
+  const [title,rename]=useState(page.body[0]?.block.print?.pageTitle||'')
+  const [division,name]=useState(page.division)
+  const [wholePart,setWholePart]=useState(false)
+  const {start,end}=partRange(pages,current)
+  const count=end-start+1
+  const [to,move]=useState(current)
+  const [deleting,remove]=useState(false)
+  const rank=(key:Matter)=>matters.indexOf(key)
+  const {low,high,others}=pagePositions(pages,current,part,division,!!book)
+  const last=pages.length===1
+  const removeTitle=last?t('Clear page','Vider la page'):t('Delete page','Supprimer la page')
+  const position=Math.min(high,Math.max(low,to))
+  function choose(next:Matter) {
+    locate(next)
+    setWholePart(false)
+    move(next===page.part?current:others.filter(p=>rank(p.part)<=rank(next)).length)
+    name(next===page.part?page.division:'')
+  }
+  const existing=[...new Set(others.filter(p=>p.part===part&&p.division).map(p=>p.division))]
+  const update=(action:Parameters<typeof arrange>[2])=>apply(arrange(pages,current,action,!!book))
+  return <Actions title={deleting?removeTitle+' '+(current+1)+'?':t('Page ','Page ')+(current+1)} fr={fr} close={close}>
+    {deleting?<><p>{page.title||t('Untitled page','Page sans titre')}</p>
+      <p>{fr?'Les éléments de cette page seront également supprimés. Vous pourrez annuler cette action.':
+        'This removes all blocks on this page. You can undo this change.'}</p>
+      <footer><button type="button" onClick={()=>remove(false)}>{t('Cancel','Annuler')}</button>
+        <button type="button" className="wr-confirm" onClick={()=>update({kind:last?'clear':'remove'})}>{removeTitle}</button>
+      </footer></>:<>
+      <form onSubmit={e=>{e.preventDefault();update({kind:'position',to:position,part,title,division,wholePart})}}>
+        {book&&<>
+          <label>{t('Page title','Titre de page')}
+            <input placeholder={page.title||t('Use the first heading','Reprendre le premier titre')} maxLength={100} value={title} onChange={e=>rename(e.target.value)}/>
+          </label>
+          <label>{t('Book matter','Emplacement dans le livre')}
+            <select value={part} onChange={e=>choose(e.target.value as Matter)}>
+              {matters.map(v=><option key={v} value={v}>{partNames[v][fr?1:0]}</option>)}
+            </select>
+          </label>
+          <label>{t('Part name','Nom de la partie')}
+            <input list="wr-part-choice" maxLength={100} placeholder={t('Add a part or choose an existing one','Créer ou choisir une partie')}
+              value={division} onChange={e=>name(e.target.value)}/>
+          </label>
+          <datalist id="wr-part-choice">{existing.map(v=><option key={v} value={v}/>)}</datalist>
+          {count>1&&part===page.part&&<label className="wr-scope">
+            <input type="checkbox" checked={wholePart} onChange={e=>setWholePart(e.target.checked)}/>
+            {fr?'Modifier la partie pour les '+count+' pages':'Apply part changes to all '+count+' pages'}
+          </label>}
+          {division&&<button type="button" className="wr-text-action" onClick={()=>name('')}>
+            {wholePart?t('Remove part','Retirer la partie'):t('Remove page from part','Retirer la page de la partie')}</button>}
+        </>}
+        <div className="wr-page-position">
+          <label htmlFor="wr-position">{t('Page position','Position de la page')}</label>
+          <span className="wr-position">
+            <select id="wr-position" value={position} onChange={e=>move(+e.target.value)}>
+              {Array.from({length:high-low+1},(_,n)=>{
+                const i=low+n
+                const neighbor=others[i-1]
+                const after=neighbor?.subheading?.block.text||neighbor?.heading?.block.text||neighbor?.title
+                return <option key={i} value={i}>
+                  {i+1} / {pages.length}{after?(fr?' · Après ':' · After ')+after.slice(0,36):''}
+                </option>
+              })}
+            </select>
+            <button type="button" aria-label={t('Move page up','Monter la page')} onClick={()=>move(position-1)} disabled={position<=low}><ArrowUp size={15}/></button>
+            <button type="button" aria-label={t('Move page down','Descendre la page')} onClick={()=>move(position+1)} disabled={position>=high}><ArrowDown size={15}/></button>
+          </span>
+        </div>
+        <footer>
+          <button type="button" className="ar-danger" onClick={()=>remove(true)}>
+            <Trash2 size={14}/>{removeTitle}</button>
+          <button type="submit" className="ar-primary">{t('Apply','Appliquer')}</button>
+        </footer>
+      </form>
+      {book&&(page.heading||page.subheading)&&<div className="wr-boundaries">
+        <strong>{t('Book structure','Structure du livre')}</strong>
+        {(['h2','h3'] as const).map(kind=><Boundaries key={kind} page={page} kind={kind} active={active}
+          fr={fr} remove={id=>update({kind:'demote',id})}/>)}
+        {(page.heading||page.subheading)&&<small>{t('Removing a heading keeps its text as a paragraph.','Le titre retiré devient un paragraphe.')}</small>}
+      </div>}
+    </>}
+  </Actions>
+}
+
+export function GroupActions({blocks,sheet,index,depth,fr,close,apply}:Base&{
+  blocks:Block[];sheet:Sheet;index:number;depth?:number
+}) {
+  const t=(a:string,b:string)=>fr?b:a
+  const group=depth===undefined?undefined:blocks[index].groups?.[depth]
+  const [name,rename]=useState(group?.name||'')
+  const [start,from]=useState(index)
+  const [end,to]=useState(sheet.find(v=>v.index===index+1)?.index||index)
+  const options=sheet.map(({block:b,index:i},k)=><option key={b.id} value={i}>
+    {k+1} · {(b.text||b.alt||labels[b.kind][fr?1:0]).slice(0,44)}
+  </option>)
+  const span=groupSpan(sheet,start,end)
+  const full=span?.full
+  const edit=(action:'remove'|'rename'|'up'|'down')=>editGroup(blocks,sheet,index,depth!,action,name)
+  return <Actions title={group?t('Edit group','Modifier le groupe'):t('Group layers','Grouper les éléments')} fr={fr} close={close}>
+    <form onSubmit={e=>{
+      e.preventDefault()
+      apply(group?edit('rename'):groupLayers(blocks,sheet,start,end,name))
+    }}>
+      <label>{t('Group name','Nom du groupe')}
+        <input required maxLength={60} value={name} onChange={e=>rename(e.target.value)}/>
+      </label>
+      {group?<div className="wr-position">
+        <button type="button" disabled={!edit('up')} onClick={()=>apply(edit('up'))}><ArrowUp size={14}/>{t('Move up','Monter')}</button>
+        <button type="button" disabled={!edit('down')} onClick={()=>apply(edit('down'))}><ArrowDown size={14}/>{t('Move down','Descendre')}</button>
+      </div>:<>
+        <label>{t('From layer','Du premier élément')}
+          <select value={start} onChange={e=>{from(+e.target.value);to(Math.max(end,+e.target.value))}}>{options}</select>
+        </label>
+        <label>{t('Through layer','Au dernier élément')}
+          <select value={end} onChange={e=>{to(+e.target.value);from(Math.min(start,+e.target.value))}}>{options}</select>
+        </label>
+        {span?.expanded&&<small role="status">{fr?
+          'Groupes entiers inclus, éléments '+(span.lo+1)+' à '+(span.hi+1)+'.':
+          'Includes complete groups, layers '+(span.lo+1)+' to '+(span.hi+1)+'.'}</small>}
+        {full&&<small role="alert">{t('Up to four group levels.','Quatre niveaux de groupes maximum.')}</small>}
+      </>}
+      <footer>
+        {group?<button type="button" onClick={()=>apply(edit('remove'))}>{t('Ungroup','Dissocier')}</button>:
+          <button type="button" onClick={close}>{t('Cancel','Annuler')}</button>}
+        <button type="submit" className="ar-primary" disabled={!name.trim()||(!group&&full)}>{group?t('Apply','Appliquer'):t('Group','Grouper')}</button>
+      </footer>
+    </form>
+  </Actions>
+}

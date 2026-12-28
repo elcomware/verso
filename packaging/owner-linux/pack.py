@@ -8,7 +8,7 @@ dist = src / "frontend/dist"
 version = json.loads((src / "frontend/package.json").read_text())["version"]
 assert version == "1.0.0-alpha.12"
 revision = sys.argv[2] if len(sys.argv) > 2 else ''
-assert revision in ('', '-R2', '-R3', '-R4', '-R5')
+assert revision in ('', '-R2', '-R3', '-R4', '-R5', '-R6')
 outfile = work / f"Verso-{version}-Linux-x64{revision}.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())
@@ -33,6 +33,10 @@ def values(value):
 forbidden = list(values(json.loads((src / 'internal/accounts/organisation.json').read_text())['items']))
 assert len(forbidden)>=6
 files = {k:(base/k).read_bytes() for k in ('start-test','START-HERE.txt')}
+day = 28 if revision == '-R6' else 27
+if revision == '-R6':
+    files['START-HERE.txt'] = (base/'START-R6.txt').read_bytes()
+    assert all((dist/'spelling'/f).is_file() for f in ['en.bin','fr.bin','notices.txt','sources.zip'])
 executables = ['start-test']
 gosources = {}
 for name, tags in [('verso','production,purego'), ('verso-server','server,production')]:
@@ -83,7 +87,7 @@ for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
     files[name] = ('> '+note+'\n\n'+guide).encode()
     assert all(link.startswith(('studio-quickstart','https:','#')) for link in re.findall(r'\]\(([^)]+)\)',guide))
 files['BUILD.txt'] = f"""Verso {version}{revision}   Linux x86-64
-Unsigned private owner test • 27 December 2026
+Unsigned private owner test • {day} December 2026
 Source revision    {marker('commit.sha')}
 Source tree        {marker('tree.sha')}
 Toolchain          {command('go','version')} | Node {command('node','-v')}
@@ -98,7 +102,7 @@ for name, data in files.items():
 files['SHA256SUMS'] = ''.join(f'{digest(buf)}  {key}\n' for key,buf in sorted(files.items())).encode()
 with zipfile.ZipFile(outfile, 'x', compression=zipfile.ZIP_DEFLATED) as out:
     for name, data in sorted(files.items()):
-        info = zipfile.ZipInfo('Verso/'+name, date_time=(2026,12,27,0,0,0))
+        info = zipfile.ZipInfo('Verso/'+name, date_time=(2026,12,day,0,0,0))
         info.external_attr = (0o100755 if name in executables else 0o100644)<<16
         info.create_system = 3
         out.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=7)

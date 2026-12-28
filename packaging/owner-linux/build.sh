@@ -13,6 +13,7 @@ case "$tree" in
   8dae64b64ed000344016df16afa06357e6a9dc7b) source_commit=be090106094dc29f9b5b93ef229d9d2586bd9a48; revision="-R3" ;;
   148e47f29f8aa4614828126d81b9f1c4c36b0cc1) source_commit=9b6f4df8333f8e25733ea37e2d7d83376153ca63; revision="-R4" ;;
   bde909b73bc01e53ad8e1c22a6b9b27ce7f0958a) source_commit=2aed1c89faab28f58eb906c6918da24e2fdadaea; revision="-R5" ;;
+  f5556ed742ef83547269a827cb7dee8a84214870) source_commit=3f4317b38ec732acbd97959e779dedd2afee45c5; revision="-R6" ;;
   *) echo "Choose a verified alpha.12 source tree. Other trees need their own review." >&2; exit 1 ;;
 esac
 work=${2:?Supply a new, absolute output folder outside the repository}
@@ -35,7 +36,7 @@ go mod verify
 bash packaging/native.sh linux
 bash packaging/build-server.sh
 bash packaging/acceptance.sh legacy-marks
-if [[ $revision != -R5 ]]; then
+if [[ $revision != -R5 && $revision != -R6 ]]; then
   # Earlier application trees predate their packaging changes.
   tools="$work/r4-tools"
   mkdir "$tools"

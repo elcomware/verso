@@ -89,7 +89,7 @@ export function Reel(props:Props) {
       onClick={()=>{select(0);play(!playing)}} disabled={busy}>
       <video ref={video} muted playsInline preload="auto" onError={()=>{fail(true);play(false)}}
         onEnded={()=>{if(index===clips.length-1){play(false);select(0)}else select(index+1)}}/>
-      <span>{playing?<Pause size={14}/>:<Play size={14}/>} 0:09</span>
+      <span data-preview={playing?(fr?"Arrêter":"Stop"):(fr?"Lire":"Preview")}>{playing?<Pause size={14}/>:<Play size={14}/>} 0:09</span>
     </button>
     <div className="fs-caption"><div><h3>{name}</h3><small>3 {fr?'séquences':'clips'} · MP4</small></div>
       <button className="sb" disabled={busy} aria-label={(fr?'Utiliser ':'Use ')+name} onClick={edit}>

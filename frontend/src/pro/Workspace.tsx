@@ -1,3 +1,4 @@
+import { workspaceLabel } from './workspaceLabels'
 import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accountMessages'
 import { features } from '../features/release'
@@ -35,7 +36,6 @@ import {
   Pencil,
   Smartphone,
   UserRound,
-  Bell,
   Layers2,
   Bookmark,
   CalendarDays,
@@ -223,7 +223,7 @@ export function Workspace(x: WorkProps) {
     }
     savePreferences(values)
   }
-  const teamName = org?.name || team.trim() || 'My workspace',
+  const teamName = org?.name || team.trim() || (rights.fr?'Mon espace':'My workspace'),
     profile = username.trim() || (x.accountStatus.localWorkspaces && !x.accountStatus.localProfile
       ? (rights.fr ? 'Profil local' : 'Local profile')
       : (rights.fr ? 'Votre profil' : 'Your profile'))
@@ -322,11 +322,8 @@ export function Workspace(x: WorkProps) {
     document.querySelector('.ss-body')?.scrollTo(0,0)
   }
   const activeView = creating ? 'create' : view
-  function navLabel(key: string, english: string) {
-    if (!rights.fr) return english
-    return ({trash:'Corbeille', projects:'Mes projets', create:'Nouveau contenu'} as Record<string,string>)[key] || english
-  }
-  const title = navLabel(activeView,navs.find(([v]) => v === activeView)?.[1] || '')
+  const navLabel = (label:string) => workspaceLabel(label,rights.fr)
+  const title = navLabel(navs.find(([v]) => v === activeView)?.[1] || '')
   const visit = (v: View, tab = 'Workspace') => {
     D(false)
     S('')
@@ -369,18 +366,18 @@ export function Workspace(x: WorkProps) {
       onClick={() => visit(v)}
     >
       <I size={18} />
-      {navLabel(v,n)}
+      {navLabel(n)}
     </button>
   )
 
   const favouriteProjects = projects.filter((v) => stars.includes(v.id))
   const sidebar = (
-    <aside className="ss-side" aria-label="Workspace navigation" id="studio-navigation">
-      <button className="slogo" title="Home" onClick={() => visit('home')}>
+    <aside className="ss-side" aria-label={rights.fr?"Navigation de l’espace":"Workspace navigation"} id="studio-navigation">
+      <button className="slogo" title={navLabel("Home")} onClick={() => visit('home')}>
         <Mark size={desktop ? 23 : 26} />
       </button>
       {drawer && (
-        <button ref={closeMenu} type="button" className="ws-dismiss" aria-label="Close menu" onClick={() => D(false)}>
+        <button ref={closeMenu} type="button" className="ws-dismiss" aria-label={rights.fr?"Fermer le menu":"Close menu"} onClick={() => D(false)}>
           <X />
         </button>
       )}
@@ -401,14 +398,14 @@ export function Workspace(x: WorkProps) {
         </button>
         {navs.slice(0, 3).map(navItem)}
         {navs.slice(3, 4).map(navItem)}
-        <div className="slabel">Resources</div>
+        <div className="slabel">{navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
         {canPlan && <button className="snav" onClick={() => {D(false); S('connections')}}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
           <>
-            <div className="slabel">Favourites</div>
+            <div className="slabel">{navLabel("Favourites")}</div>
             {favouriteProjects.map((entry) => (
               <button key={entry.id} className="snav" onClick={() => show(entry.id)}>
                 <Bookmark size={15} />
@@ -439,7 +436,7 @@ export function Workspace(x: WorkProps) {
       <button
         ref={menuButton}
         className="iconbtn"
-        title="Toggle sidebar"
+        title={rights.fr?"Afficher ou masquer le volet":"Toggle sidebar"}
         aria-label={(overlay ? drawer : !collapsed) ? (rights.fr ? 'Réduire la navigation' : 'Collapse navigation') : (rights.fr ? 'Afficher la navigation' : 'Expand navigation')}
         aria-expanded={overlay ? drawer : !collapsed}
         aria-controls="studio-navigation"
@@ -463,12 +460,12 @@ export function Workspace(x: WorkProps) {
       <span className="spacer ws-drag" />
       <button
         className="ssearch"
-        aria-label="Search Verso Ctrl K"
-        title="Find tools, projects and templates"
+        aria-label={navLabel("Search Verso")+" Ctrl K"}
+        title={rights.fr?"Rechercher des outils, projets et modèles":"Find tools, projects and templates"}
         onClick={() => S('Search Verso')}
       >
         <Search size={16} />
-        <span>{portable ? 'Find tools and projects' : 'Search Verso'}</span>
+        <span>{portable ? (rights.fr?'Rechercher':'Find tools and projects') : navLabel('Search Verso')}</span>
         <small>{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</small>
       </button>
       {!portable && <span className="spacer ws-drag" />}
@@ -482,11 +479,6 @@ export function Workspace(x: WorkProps) {
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
-      {!portable && canPlan && (
-        <button className="iconbtn" aria-label="Open planner" onClick={() => visit('planner')}>
-          <Bell size={19} />
-        </button>
-      )}
       {windows}
     </div>
   )
@@ -634,14 +626,14 @@ export function Workspace(x: WorkProps) {
               key={id}
               className={'ws-to-' + id}
               aria-current={activeView === id ? 'page' : undefined}
-              aria-label={id === 'planner' ? 'Open planner' : navLabel(id,label)}
+              aria-label={id === 'planner' ? (rights.fr?'Ouvrir le planning':'Open planner') : navLabel(label)}
               onClick={() => {
                 if (id === view) document.querySelector('.ss-body')?.scrollTo(0, 0)
                 else visit(id)
               }}
             >
               <Icon aria-hidden="true" />
-              {navLabel(id,label)}
+              {navLabel(label)}
             </button>
           ))}
         </nav>
@@ -1398,7 +1390,7 @@ function Settings({
             {row(
               'Photos and backgrounds',
               <button className="sb" onClick={() => x.go('media')}>
-                <Images /> Media library
+                <Images /> {workspaceLabel("Media library",fr)}
               </button>,
             )}
             {row(

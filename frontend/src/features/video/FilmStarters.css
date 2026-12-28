@@ -97,7 +97,7 @@
 }
 .ss .fs-art:hover span::after,
 .ss .fs-art:focus-visible span::after {
-  content: 'Preview';
+  content: attr(data-preview);
   font-weight: 500;
 }
 .ss .fs-caption {

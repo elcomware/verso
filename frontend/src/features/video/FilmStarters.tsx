@@ -18,6 +18,7 @@ const duration = (p: Project) => p.pages.reduce((sum, g) => sum + g.duration, 0)
 const clock = (seconds: number) => '0:' + String(Math.floor(seconds)).padStart(2, '0')
 
 function FilmPreview({ project, open, close }: { project: Project; close: () => void } & Open) {
+  const {fr}=usePolicy()
   const [playing, play] = useState(false)
   const [time, seek] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -75,7 +76,7 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
       .catch(() => {
         if (current) {
           play(false)
-          status('Unable to preview this frame.')
+          status(fr?'Aperçu indisponible.':'Unable to preview this frame.')
         }
       })
     return () => {
@@ -97,9 +98,9 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
     try {
       await full.draw(canvas, project, active.page, time - active.start, active.page.timing!)
       const result = await saveBlob(await renderBlob(canvas), 'video-cover.png')
-      status(result === 'cancelled' ? 'Cover save cancelled.' : 'Cover exported.')
+      status(result === 'cancelled' ? (fr?'Enregistrement annulé.':'Cover save cancelled.') : (fr?'Couverture exportée.':'Cover exported.'))
     } catch {
-      status('Unable to export the cover. Try again.')
+      status(fr?'Export impossible. Réessayez.':'Unable to export the cover. Try again.')
     } finally {
       canvas.width = 0
       full.dispose()
@@ -110,13 +111,13 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
     <Dialog title={project.name} close={close} width={730}>
       <div className="fs-preview">
         <div className="fs-monitor">
-          <canvas aria-label="Selected video frame" ref={monitor} />
+          <canvas aria-label={fr?"Image sélectionnée":"Selected video frame"} ref={monitor} />
         </div>
         <div className="fs-panel">
           <div className="fs-transport">
             <button
               className="sb dark"
-              aria-label={playing ? 'Pause preview' : 'Play preview'}
+              aria-label={playing ? (fr?'Mettre en pause':'Pause preview') : (fr?'Lire l’aperçu':'Play preview')}
               onClick={() => {
                 if (time >= total) seek(0)
                 play(!playing)
@@ -125,7 +126,7 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
               {playing ? <Pause /> : <Play />}
             </button>
             <input
-              aria-label="Preview time"
+              aria-label={fr?"Position de lecture":"Preview time"}
               type="range"
               min={0}
               max={total * 30}
@@ -137,7 +138,7 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
               {clock(time)} / {clock(total)}
             </small>
           </div>
-          <div className="fs-list" aria-label="Scenes" role="group">
+          <div className="fs-list" aria-label={fr?"Scènes":"Scenes"} role="group">
             {cuts.map(({ page, start }, i) => (
               <button
                 key={page.id}
@@ -151,16 +152,16 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
             ))}
           </div>
           <small>
-            Choose a frame to save as your cover. In Video, select a scene and choose Text to change the
-            wording.
+            {fr?'Choisissez une image de couverture. Dans Vidéo, sélectionnez une scène puis Texte pour la modifier.'
+              :'Choose a frame to save as your cover. In Video, select a scene and choose Text to change the wording.'}
           </small>
           <div className="fs-actions">
             <button className="sb" disabled={busy} onClick={cover}>
               <Download />
-              Save cover
+              {fr?'Enregistrer la couverture':'Save cover'}
             </button>
             <button className="sb dark" disabled={busy} onClick={() => open(project)}>
-              Use template
+              {fr?'Utiliser le modèle':'Use template'}
               <ArrowRight />
             </button>
           </div>
@@ -177,6 +178,7 @@ function FilmCard({
   preview,
   open,
 }: { starter: Starter; locale: Locale; preview: (p: Project) => void } & Open) {
+  const {fr}=usePolicy()
   const [poster, ready] = useState<Awaited<ReturnType<typeof filmPoster>>>()
   const pending = useRef(0)
   const [busy, wait] = useState(false)
@@ -217,19 +219,19 @@ function FilmCard({
     <article className="fs-card">
       {failed ? (
         <button className="fs-retry" onClick={() => retry(revision + 1)}>
-          Reload {name}
+          {fr?'Recharger':'Reload'} {name}
         </button>
       ) : (
         <button
           className="fs-art"
           disabled={!poster || busy || failed}
-          aria-label={'Preview ' + name}
+          aria-label={(fr?'Aperçu de ':'Preview ') + name}
           onClick={() => choose(preview)}
         >
           {poster && (
             <>
               <Preview p={poster.page} format={poster.format} lang={locale} scale={0.32} />
-              <span>
+              <span data-preview={fr?"Aperçu":"Preview"}>
                 <Play size={14} fill="currentColor" /> {clock(poster.seconds)}
               </span>
             </>
@@ -240,16 +242,16 @@ function FilmCard({
         <div>
           <h3>{name}</h3>
           <small>
-            {kind} · {poster?.count || '…'} scenes
+            {kind} · {poster?.count || '…'} {fr?'scènes':'scenes'}
           </small>
         </div>
         <button
           className="sb"
-          aria-label={'Use ' + name}
+          aria-label={(fr?'Utiliser ':'Use ') + name}
           disabled={!poster || busy || failed}
           onClick={() => choose(open)}
         >
-          Use
+          {fr?'Utiliser':'Use'}
           <ArrowRight size={16} />
         </button>
       </div>
@@ -290,7 +292,7 @@ function VideoTemplates({ open, openDraft, defaultLocale = 'en' }: Open) {
           ]}/>
           <label className="sv-language">
             <Languages size={16} />
-            <select aria-label="Template language" value={locale}
+            <select aria-label={fr?"Langue du modèle":"Template language"} value={locale}
               onChange={(e) => language(e.target.value as Locale)}>
               <option value="en">English</option>
               <option value="fr">Français</option>

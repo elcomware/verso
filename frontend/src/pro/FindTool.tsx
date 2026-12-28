@@ -1,3 +1,5 @@
+import { workspaceLabel } from './workspaceLabels'
+import { frenchKinds } from './diagrams'
 import { usePolicy } from '../Policy'
 import { features } from '../features/release'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -108,6 +110,7 @@ export default function FindTool({
   const list = useRef<HTMLDivElement>(null)
   const name = useId()
   const { can, fr } = usePolicy()
+  const label=(text:string)=>workspaceLabel(text,fr)
   const q = clean(query)
   const words = q.split(/\s+/)
   const entries: Item[] = []
@@ -120,9 +123,9 @@ export default function FindTool({
   ) {
     entries.push({
       group: 'Tools',
-      title,
+      title:label(title),
       icon,
-      aliases,
+      aliases:fr?title+' '+aliases:aliases,
       run: typeof to === 'string' ? () => go(to) : to,
       detail,
     })
@@ -186,7 +189,7 @@ export default function FindTool({
       run: () => show(id),
     })
   diagramNames.forEach(([title, aliases], n) =>
-    entries.push({ group: 'Diagrams', title, icon: Network, aliases, run: () => diagram(n) }),
+    entries.push({ group: 'Diagrams', title:fr?frenchKinds[n]:title, icon: Network, aliases:fr?title+' '+aliases:aliases, run: () => diagram(n) }),
   )
   for (const [title, source, synonyms] of sources) {
     const subject = query
@@ -236,7 +239,7 @@ export default function FindTool({
   )
     found.push({
       group: 'Online',
-      title: 'Find photos of “' + query.trim() + '”',
+      title: fr?'Trouver des photos de « '+query.trim()+' »':'Find photos of “' + query.trim() + '”',
       aliases: '',
       icon: Globe2,
       detail: 'Open image search',
@@ -273,23 +276,23 @@ export default function FindTool({
     }
   }
   return (
-    <Dialog title="Search Verso" close={close} width={620}>
+    <Dialog title={label("Search Verso")} close={close} width={620}>
       <div className="ft" onKeyDown={key}>
         <div className="ft-search">
           <Search size={18} />
           <input
             ref={input}
-            aria-label="Search tools, projects and templates"
+            aria-label={fr?"Rechercher des outils, projets et modèles":"Search tools, projects and templates"}
             aria-controls={name}
             autoComplete="off"
-            placeholder="Try free photos, flowchart or a project name"
+            placeholder={fr?"Images libres, logigramme ou nom de projet":"Try free photos, flowchart or a project name"}
             value={query}
             maxLength={100}
             onChange={(e) => search(e.target.value)}
           />
           {query && (
             <button
-              aria-label="Clear search"
+              aria-label={fr?"Effacer la recherche":"Clear search"}
               onClick={() => {
                 search('')
                 input.current?.focus()
@@ -318,8 +321,8 @@ export default function FindTool({
                   <span>
                     <b>{entry.title}</b>
                     <small>
-                      {entry.group}
-                      {entry.detail ? ' · ' + entry.detail : ''}
+                      {label(entry.group)}
+                      {entry.detail ? ' · ' + label(entry.detail) : ''}
                     </small>
                   </span>
                   {!entry.id && <ArrowRight size={15} />}
@@ -327,7 +330,7 @@ export default function FindTool({
                 {entry.id && (
                   <button
                     className="ft-pin"
-                    aria-label={'Favourite ' + entry.title}
+                    aria-label={(fr?'Favori ':'Favourite ') + entry.title}
                     aria-pressed={favourites.has(entry.id)}
                     onClick={() => toggle(entry.id!)}
                   >
@@ -339,7 +342,7 @@ export default function FindTool({
           })}
         </div>
         <span role="status" className="ft-live">
-          {found[at].title}, {found[at].group}, {at + 1} of {found.length}
+          {found[at].title}, {label(found[at].group)}, {at + 1} {fr?'sur':'of'} {found.length}
         </span>
         <div className="ft-hint">↑ ↓ Navigate　 Enter Open　 Esc Close</div>
       </div>

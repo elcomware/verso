@@ -55,6 +55,20 @@ try{
       await page.setViewportSize({width:1560,height:1020})
       if(route==='videos')await root.locator('.fs-card canvas[data-rendered]').nth(7).waitFor()
       await capture('all')
+      if(locale==='fr'){
+        const navigation=page.locator('.ss-side')
+        for(const text of ['Accueil','Médiathèque','Kits de marque','Boutique','Aide et assistance','Paramètres'])
+          assert.equal(await navigation.getByText(text,{exact:true}).count(),1,text)
+        if(route==='create'){
+          await page.getByRole('button',{name:'Rechercher dans Verso Ctrl K'}).click()
+          const dialog=page.getByRole('dialog',{name:'Rechercher dans Verso'})
+          await dialog.locator('input').fill('Assistant de contenu')
+          await dialog.getByRole('button',{name:'Assistant de contenu',exact:true}).click()
+          await page.locator('dialog.cw-shell').waitFor()
+          await page.keyboard.press('Escape')
+          await page.locator('dialog.cw-shell').waitFor({state:'hidden'})
+        }
+      }
       assert.equal(await page.getByRole('dialog').count(),0)
       assert.equal(await root.getByRole('button',{name:/^(Filters|Filtres)$/}).count(),0)
       console.log(locale,route,options.length-1,'inline options and All passed')

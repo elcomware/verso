@@ -1,6 +1,6 @@
 import { id } from '../../model.ts'
 import { makeBlock, type Block, type BlockGroup } from './articleText.ts'
-import type { bookStructure, PrintBlock } from './bookDesign.ts'
+import { folio, type bookStructure, type PrintBlock } from './bookDesign.ts'
 
 export type Matter = NonNullable<PrintBlock['part']>
 export const matters: Matter[] = ['front','body','back']
@@ -8,7 +8,7 @@ export type Sheet = {block:Block; index:number}[]
 type Metadata = Pick<PrintBlock,'division'|'pageTitle'|'part'>
 type Structure = ReturnType<typeof bookStructure>
 export type SheetInfo = {
-  key:string; body:Sheet; end?:Block; part:Matter; division:string; title:string
+  key:string; folio:string; body:Sheet; end?:Block; part:Matter; division:string; title:string
   heading?:Sheet[number]; subheading?:Sheet[number]
 }
 export type PageAction =
@@ -33,26 +33,28 @@ export function sheetsOf(blocks:Block[],structure:Structure):Sheet[] {
 
 export function pageInfo(sheets:Sheet[],structure:Structure):SheetInfo[] {
   let part:Matter='body',division='',heading:Sheet[number]|undefined,subheading:Sheet[number]|undefined
+  const totals={front:0,body:0,back:0}
   return sheets.map((sheet,n)=>{
     const end=sheet.at(-1)?.block.kind==='pagebreak'?sheet.at(-1)!.block:undefined
     const body=end?sheet.slice(0,-1):sheet
     const first=sheet[0]?.block
     const next=structure[sheet[0]?.index]?.part||part
-    const name=first?.print?.division||''
+    const name=next==='body'&&first?.print?.division||''
     if(next!==part||name!==division)heading=subheading=undefined
     part=next
     division=name
     const chapter=body.find(v=>v.block.kind==='h2')
-    if(chapter){heading=chapter;subheading=undefined}
+    if(part==='body'&&chapter){heading=chapter;subheading=undefined}
     const section=body.find(v=>v.block.kind==='h3'&&(!chapter||v.index>chapter.index))
-    if(section)subheading=section
+    if(part==='body'&&section)subheading=section
     const title=first?.print?.pageTitle||chapter?.block.text||section?.block.text||
       body.find(v=>v.block.text||v.block.alt)?.block
-    const page={key:first?.id||'empty-'+n,body,end,part,division,heading,subheading,
+    const number=folio(part,totals[part]++,totals.body)
+    const page={folio:number,key:first?.id||'empty-'+n,body,end,part,division,heading,subheading,
       title:(typeof title==='string'?title:title?.text||title?.alt||'').trim().slice(0,120)}
     // Later headings on a sheet are visible in its layers. The last one
     // is the context for a continuation page without its own heading.
-    for(const entry of body){
+    if(part==='body')for(const entry of body){
       if(entry.block.kind==='h2'){heading=entry;subheading=undefined}
       if(entry.block.kind==='h3')subheading=entry
     }
@@ -73,13 +75,15 @@ export function partRange(pages:SheetInfo[],current:number){
 
 // Assignments must keep matter in reading order. If an existing part is
 // selected, put the page alongside that part instead of duplicating its name.
-export function pagePositions(pages:SheetInfo[],current:number,part:Matter,division:string,book:boolean){
-  const others=pages.filter((_,i)=>i!==current)
+export function pagePositions(pages:SheetInfo[],current:number,part:Matter,division:string,book:boolean,wholePart=false){
+  const {start,end}=book&&wholePart&&part==='body'&&pages[current]?.part==='body'&&pages[current].division
+    ?partRange(pages,current):{start:current,end:current}
+  const others=pages.filter((_,i)=>i<start||i>end)
   if(!book)return {low:0,high:others.length,others}
   const rank=matters.indexOf(part)
   const low=others.filter(p=>matters.indexOf(p.part)<rank).length
   const high=others.filter(p=>matters.indexOf(p.part)<=rank).length
-  if(division.trim()) {
+  if(part==='body'&&division.trim()) {
     const match=others.findIndex((p,i)=>i>=low&&i<high&&p.part===part&&p.division===division.trim())
     if(match>=0) {
       const range=partRange(others,match)
@@ -129,19 +133,26 @@ export function arrange(pages:SheetInfo[],current:number,action:PageAction,book:
       {...b,kind:'paragraph',print:b.print?{...b.print,role:undefined}:undefined}:b)
     target=owner
   } else if(action.kind==='add') {
+    if(book&&action.heading&&row.part!=='body')return
     const content=[makeBlock('paragraph')]
     if(action.heading)content.unshift({...makeBlock(action.heading),text:action.title?.trim()||''})
     target=current+1
     rows.splice(target,0,{part:row.part,division:row.division,title:undefined,content,end:undefined})
   } else {
-    if(book&&action.wholePart&&page.division&&action.part===page.part) {
+    if(book&&action.wholePart&&page.division&&action.part==='body'&&page.part==='body') {
       const {start,end}=partRange(pages,current)
-      for(let i=start;i<=end;i++)rows[i].division=action.division.trim()
+      const {low,high}=pagePositions(pages,current,action.part,action.division,true,true)
+      const group=rows.splice(start,end-start+1)
+      row.title=action.title.trim()||undefined
+      for(const member of group)member.division=action.division.trim()
+      const at=Math.max(low,Math.min(high,action.to))
+      rows.splice(at,0,...group)
+      return assemble(rows,at+current-start,book)
     }
     rows.splice(current,1)
     if(book) {
       row.title=action.title.trim()||undefined
-      row.division=action.division.trim()
+      row.division=action.part==='body'?action.division.trim():''
       row.part=action.part
     }
     const {low,high}=pagePositions(pages,current,action.part,action.division,book)

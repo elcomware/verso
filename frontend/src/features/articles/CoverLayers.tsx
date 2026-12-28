@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Circle, Image as Photo, Minus, RectangleHorizontal, Trash2, Type } from 'lucide-react'
+import { ArrowDown, ArrowUp, Circle, Image as Photo, Minus, RectangleHorizontal, Type } from 'lucide-react'
 import { maxCoverElements, type BookCover, type CoverElement, type CoverPanel } from './bookCover'
 import { localPhoto } from './ArticleElements'
 import { clamp } from './CoverSurface'
@@ -59,7 +59,7 @@ export function AddCoverElement({cover,face,fr,add}:{cover:BookCover;face:CoverP
 type EditorProps={
   all:CoverElement[]; i:number; fr:boolean; select:(i:number)=>void
   update:(i:number,changes:Partial<CoverElement>)=>void
-  remove:(i:number)=>void; move:(i:number,to:number)=>void
+  move:(i:number,to:number)=>void
 }
 
 export function Percent({n,name,update,min,max}:{n:number;name:string;update:(n:number)=>void;min:number;max:number}){
@@ -81,7 +81,7 @@ export function Percent({n,name,update,min,max}:{n:number;name:string;update:(n:
   </label>
 }
 
-export function CoverLayers({all,i,fr,select,update,remove,move}:EditorProps){
+export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
   const t=(en:string,f:string)=>fr?f:en
   const names=kinds(fr)
   const sides={front:t('Front','Avant'),back:t('Back','Arrière'),spine:t('Spine','Dos')}
@@ -126,7 +126,6 @@ export function CoverLayers({all,i,fr,select,update,remove,move}:EditorProps){
       <div className="bc-order">
         <button type="button" disabled={lower===-1} onClick={()=>move(i,lower)}><ArrowDown size={14}/>{t('Lower','Baisser')}</button>
         <button type="button" disabled={higher===-1} onClick={()=>move(i,higher)}><ArrowUp size={14}/>{t('Raise','Monter')}</button>
-        <button type="button" onClick={()=>remove(i)} aria-label={t('Delete element','Supprimer l’élément')} title={t('Delete element','Supprimer l’élément')}><Trash2 size={15}/></button>
       </div>
     </>}
   </div>

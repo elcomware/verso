@@ -9,14 +9,13 @@
   --bc-border: var(--line, #dce0de);
   --bc-soft: #f4f5f4;
 }
-.book-cover .bc-heading, .book-cover .bc-caption, .book-cover .bc-confirm {
+.book-cover .bc-caption, .book-cover .bc-confirm {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
 }
-.book-cover .bc-heading, .book-cover .bc-caption {justify-content: space-between}
-.book-cover .bc-heading strong {font-size: 19px; letter-spacing: -.035em}
+.book-cover .bc-caption {justify-content: space-between}
 .ss .book-cover button {
   display: inline-flex;
   justify-content: center;
@@ -122,7 +121,6 @@
   .book-cover .bc-styles {gap: 5px}
   .ss .book-cover .bc-styles button {flex-direction: column; gap:5px; padding:6px 0}
   .book-cover .bc-styles svg {display:none}
-  .book-cover .bc-heading strong {font-size: 17px}
   .book-cover .bc-colour small {font-size: 11px}
   .book-cover .bc-colour {gap: 5px}
 }
@@ -172,7 +170,6 @@
 .studio-articles.ss #wr-properties .book-cover .bc-isbn button+button {flex:0 0 34px;padding:0}
 .studio-articles.ss #wr-properties .book-cover .bc-isbn:has([aria-invalid=true]) small {color:var(--sv-accent)}
 .studio-articles.ss #wr-properties .book-cover .bc-parts input[type=number] {width:100%;min-width:0}
-.studio-articles.ss .ar-story .book-cover .bc-heading {margin-bottom:8px}
 .studio-articles.ss .ar-story .book-cover .bc-board button.bc-hit.bc-part {touch-action:none;cursor:move}
 .studio-articles.ss .ar-story .book-cover .bc-board button[data-part=isbn] {z-index:2}
 .studio-articles.ss .ar-story .book-cover .bc-board .bc-moving {position:absolute;inset:0;pointer-events:none}

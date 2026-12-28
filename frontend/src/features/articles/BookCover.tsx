@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Trash2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode } from 'lucide-react'
+import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
 import { CoverParts, CoverISBN } from './CoverParts'
 import { faces, type Piece, type Bounds } from './coverLayout'
@@ -151,32 +151,9 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
     </label>
   const colourLabels = [t('Paper','Fond'),t('Text','Texte')]
   return <section className="book-cover" aria-label={t('Cover design','Création de la couverture')}>
-    <div className="bc-heading">
-      <strong>{t('Book cover','Couverture du livre')}</strong>
-      <small className="bc-intro">{t('Drag any part to move it. Click a title to edit.',
-        'Glissez un élément pour le déplacer. Cliquez sur un titre pour le modifier.')}</small>
-      <div className="bc-history">
-        <button type="button" aria-label={t('Undo cover edit','Annuler la modification')} title={t('Undo cover edit','Annuler la modification')} disabled={!past.length} onClick={()=>history()}><Undo2 size={16}/></button>
-        <button type="button" aria-label={t('Redo cover edit','Rétablir la modification')} title={t('Redo cover edit','Rétablir la modification')} disabled={!future.length} onClick={()=>history(true)}><Redo2 size={16}/></button>
-      </div>
-      {!value ? <button type="button" className="bc-primary" onClick={()=>save(c)}>
-        <Plus size={15}/>{t('Add cover','Ajouter la couverture')}
-      </button> : !removing ?
-        <button type="button" onClick={()=>setRemoving(true)}>
-          <Trash2 size={15}/>{t('Remove cover','Retirer la couverture')}
-        </button> : <div className="bc-confirm">
-          <button type="button" onClick={()=>setRemoving(false)}>{t('Cancel','Annuler')}</button>
-          <button type="button" className="bc-primary" onClick={()=>{
-            setRemoving(false)
-            setFocus(false)
-            setPanel('design')
-            select(-1);save(undefined)
-          }}>{t('Confirm removal','Confirmer le retrait')}</button>
-        </div>}
-    </div>
     <div className="bc-work">
       <div className="bc-proof">
-        <div className="bc-strip">
+        <div className="bc-strip" role="group" aria-label={t('Book cover','Couverture du livre')}>
           <div className="bc-where" role="group" aria-label={t('Active panel','Face active')}>
             <small>{t('Add to','Ajouter sur')}</small>
             {(['back','spine','front'] as const).map(part=>
@@ -194,8 +171,30 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
             }}><Barcode size={15}/>ISBN</button>
           <button type="button" className="bc-edit" aria-label={t('Edit cover style','Modifier le style')} onClick={()=>{side('design');openTools()}}>
             <Palette size={15}/>{t('Style','Style')}</button>
-          {active&&<button type="button" className="bc-edit" onClick={openTools}>
+          {active&&<button type="button" className="bc-edit" aria-label={t('Edit element','Modifier l’élément')} title={t('Edit element','Modifier l’élément')} onClick={openTools}>
             <Settings2 size={15}/>{t('Edit element','Modifier l’élément')}</button>}
+          <div className="bc-history">
+            <button type="button" aria-label={t('Undo cover edit','Annuler la modification')} title={t('Undo cover edit','Annuler la modification')} disabled={!past.length} onClick={()=>history()}><Undo2 size={16}/></button>
+            <button type="button" aria-label={t('Redo cover edit','Rétablir la modification')} title={t('Redo cover edit','Rétablir la modification')} disabled={!future.length} onClick={()=>history(true)}><Redo2 size={16}/></button>
+            {active&&<button type="button" onClick={()=>remove(selected)}
+              aria-label={t('Delete element','Supprimer l’élément')} title={t('Delete element','Supprimer l’élément')}>
+              <Trash2 size={15}/></button>}
+          </div>
+          {!value ? <button type="button" className="bc-primary" onClick={()=>save(c)}>
+            <Plus size={15}/>{t('Add cover','Ajouter la couverture')}
+          </button> : !removing ?
+            <button type="button" className="bc-remove" onClick={()=>setRemoving(true)}
+              aria-label={t('Remove cover','Retirer la couverture')} title={t('Remove cover','Retirer la couverture')}>
+              <FileMinus2 size={15}/><span>{t('Remove cover','Retirer la couverture')}</span>
+            </button> : <div className="bc-confirm">
+              <button type="button" onClick={()=>setRemoving(false)}>{t('Cancel','Annuler')}</button>
+              <button type="button" className="bc-primary" onClick={()=>{
+                setRemoving(false)
+                setFocus(false)
+                setPanel('design')
+                select(-1);save(undefined)
+              }}>{t('Confirm removal','Confirmer le retrait')}</button>
+            </div>}
         </div>
         <CoverSurface c={c} paper={paper} face={face} preview={preview} title={title} author={author} fr={fr}
           alt={face==='spread'?t('Back cover, spine and front cover','Quatrième de couverture, dos et première de couverture'):labels[face]}
@@ -220,7 +219,7 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
           {panels.map(key=><button key={key} type="button" aria-pressed={panel===key}
             onClick={()=>{side(key);setFocus(false)}}>{labels[key]}</button>)}
         </div>
-        {all.length>0&&<CoverLayers all={all} i={selected} fr={fr} select={choose} update={change} move={move} remove={remove}/>}
+        {all.length>0&&<CoverLayers all={all} i={selected} fr={fr} select={choose} update={change} move={move}/>}
         {!active&&panel==='design'&&<>
           <div className="bc-template-picker">
             <strong>{t('Cover templates','Modèles de couverture')}</strong>

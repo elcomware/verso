@@ -12,7 +12,6 @@ export function bookStyles(layout:BookLayout) {
   const face=layout.style==='modern'?'system-ui, sans-serif':'Georgia, serif'
   return `
   @page {size:${paper}; margin:${small?'13mm 13mm 16mm':'16mm 18mm 19mm'};
-    @bottom-right {content:counter(page); color:#34433e; font:9pt system-ui}
   }
   :root {--accent:${layout.accent}}
   body {font-family:${face};font-size:17px;line-height:1.55;color:#1a2426}
@@ -54,10 +53,14 @@ export function bookStyles(layout:BookLayout) {
   .dotted {border-top-style:dotted}
   .ornament {display:flex;align-items:center;justify-content:center;gap:1em;border:none}
   .ornament::before,.ornament::after {content:"";height:1px;flex:1;background:var(--accent)}
+  .folio {display:flex;align-items:center;gap:1em;justify-content:flex-end;color:#465956;
+    font:600 .86em/1.25 system-ui;font-variant-numeric:tabular-nums;break-after:avoid;margin-bottom:.6em}
+  .folio::before {content:'';flex:1;border-top:1px solid #c3cecb}
+  .folio span {font-size:.9em;font-weight:500}
   .sheet {clear:both;break-before:page;margin-top:1.8em;border-top:1px dashed #92a5a4;padding-top:1.8em}
   @media screen and (max-width:42rem){.columns {column-count:min(2,var(--cols))}}
   @media screen and (max-width:30rem){.columns {column-count:1} article {margin:0} body {font-size:16px}}
-  @media print {article{padding:0;max-width:none;border:0} .sheet{padding:0;margin:0;border:0} body{font-size:${small?'9.5':'11'}pt}
+  @media print {nav[aria-labelledby=contents]+.folio {break-before:page} article{padding:0;max-width:none;border:0} .sheet{padding:0;margin:0;border:0} body{font-size:${small?'9.5':'11'}pt}
     section{margin-top:0} header{border-top:6px solid var(--accent);padding-top:1em}
     .columns {column-gap:${small?'4':'6'}mm}
   }`
@@ -74,16 +77,27 @@ export function designedPages(a:Article,fr:boolean) {
   const flush=()=>{if(count)body.push('</div>');count=0}
   for(const [i,b] of a.blocks.entries()) {
     const p=b.print
-    const {accent,anchor,part,starts,division,marker,label,chapter}=lines[i]
+    const {accent,anchor,part,starts,division,marker,label,folio,sheet}=lines[i]
     const heading=b.kind==='h2'
-    const chip=(index:number,caption:string)=>'<li style="--accent:'+accent+'"><span>'+String(index).padStart(2,'0')+'</span><a href="#'+anchor+'">'+caption+'</a></li>'
-    if(heading)toc.push(chip(chapter,plain(b)))
+    const chip=(index:string,caption:string)=>'<li style="--accent:'+accent+'"><span>'+index+'</span><a href="#'+anchor+'">'+caption+'</a></li>'
+    const first=i===0||lines[i-1].sheet!==sheet
+    const pageTitle=first&&p?.pageTitle?.trim()?esc(p.pageTitle.trim()):''
+    const include=part==='body'?heading||!!pageTitle:first
+    if(include&&b.kind!=='pagebreak'){
+      const caption=pageTitle||(heading||b.kind==='h3'?plain(b):esc([...b.text.trim()].slice(0,80).join('')))||'Page '+folio
+      toc.push(chip(folio,caption))
+    }
     if(b.kind==='pagebreak'){flush();newPage=!!body.length;continue}
-    if(p?.bookmark?.trim())bookmarks.push(chip(bookmarks.length+1,esc(p.bookmark.trim())))
+    if(p?.bookmark?.trim())bookmarks.push(chip(folio,esc(p.bookmark.trim())))
     if(newPage||(starts&&i>0)) {
       flush()
       body.push('<div class="sheet"></div>')
       newPage=false
+    }
+    if(first){
+      flush()
+      const running=pageTitle&&pageTitle!==plain(b)?'<span>'+pageTitle+'</span>':''
+      body.push('<div class="folio" data-matter="'+part+'">'+running+'<b>'+folio+'</b></div>')
     }
     const css='style="--accent:'+accent+'"'
     if(starts||division){

@@ -307,7 +307,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
           <option value="right">{t('Right','Droite')}</option><option value="justify">{t('Justify','Justifié')}</option>
         </select>
       </label></div>}
-      {book&&<BookBlockTools block={item} fr={fr} full={max} accent={structure[active].accent}
+      {book&&<BookBlockTools part={structure[active].part} block={item} fr={fr} full={max} accent={structure[active].accent}
         patch={print=>patch(item,{print})} insert={next=>add(active+1,next.kind,next)}/>}
     </div>,inspector)}
     {ribbon&&createPortal(<div className="ab-ribbon">
@@ -389,7 +389,7 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
         <button type="button" onClick={saveLink} disabled={!link.label.trim()||!articleURL(link.url)}>{t('Apply link','Appliquer')}</button>
         <button type="button" onClick={()=>prompt(undefined)}>{t('Cancel','Annuler')}</button>
       </div>}
-    {sheets.map((sheet,page)=><section className="wr-sheet" key={page} data-page={page+1}>
+    {sheets.map((sheet,page)=><section className="wr-sheet" key={page} data-page={structure[sheet[0]?.index]?.folio??page+1}>
     {page===0&&children}
     {sheet.map(({block:b,index:i})=>{
       const info=structure[i]

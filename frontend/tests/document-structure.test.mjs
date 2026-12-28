@@ -206,3 +206,35 @@ test('Joining an existing named part moves the assigned page next to its sibling
   assert.equal(model[3].title,'Detail')
   assert.equal(model[4].title,'Other')
 })
+
+test('Editorial folios in the outline and output use Roman front matter and a single Arabic body and back sequence',()=>{
+  const front=Array.from({length:14},(_,n)=>[create('h2','Prelim '+n,{part:'front',division:'Invalid division'}),create('pagebreak')]).flat()
+  const blocks=[...front,...sample().slice(2)]
+  const model=pages(blocks)
+  assert.deepEqual(model.map(p=>p.folio),['i','ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','1','2','3'])
+  for(const m of model.filter(p=>p.part!=='body')){
+    assert.equal(m.heading,undefined)
+    assert.equal(m.subheading,undefined)
+    assert.equal(m.division,'')
+  }
+  assert.equal(arrange(model,0,{kind:'add',heading:'h2',title:'Chapter'},true),undefined)
+  const html=designedPages({...newArticle('UTC','en','book'),blocks},false)
+  assert.doesNotMatch(html,/Invalid division/)
+  assert.match(html,/href="#chapter-1">Characters/)
+  assert.match(html,/<span>iv<\/span><a href="#front-7">Prelim 3/)
+  assert.match(html,/<span>3<\/span><a href="#back-/)
+  assert.equal((html.match(/id="chapter-/g)||[]).length,1)
+  const previous=pages(blocks)[14]
+  const next=arrange(model,14,{kind:'position',part:'back',division:'Invalid',title:'Glossary',to:20},true)
+  assert.equal(pages(next.blocks).at(-1).key,previous.key)
+  assert.equal(pages(next.blocks).at(-1).title,'Glossary')
+  assert.equal(pages(next.blocks).at(-1).division,'')
+})
+test('Repositioning an entire part preserves its order and the selected page',()=>{
+  const before=sample()
+  before.splice(-1,0,create('pagebreak'),create('h2','Ink',{division:'Colour'}))
+  const change=arrange(pages(before),2,{kind:'position',part:'body',to:2,wholePart:true,division:'Type',title:'Continued.'},true)
+  const after=pages(change.blocks)
+  assert.deepEqual(after.map(p=>p.title),['Welcome','Ink','Characters','Continued.','Notes'])
+  assert.equal(change.blocks[change.index].id,before[6].id)
+})

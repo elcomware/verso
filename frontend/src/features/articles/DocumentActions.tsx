@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react'
 import { labels } from './ArticleElements'
-import { partNames } from './bookDesign.ts'
+import { folio, partNames } from './bookDesign.ts'
 import type { Block } from './articleText.ts'
 import { arrange, editGroup, groupLayers, groupSpan, matters, pagePositions, partRange, type Matter, type Sheet, type SheetInfo, type Update } from './documentPages.ts'
 
@@ -44,6 +44,21 @@ function Boundaries({page,kind,active,fr,remove}:{
   </div>
 }
 
+// These are editable page labels. Choosing one never rewrites a heading or
+// replaces blocks on an imported page.
+const titleChoices = {
+  front:[
+    ['Title page','Page de titre'], ['Copyright','Mentions légales'], ['Dedication','Dédicace'],
+    ['Acknowledgements','Remerciements'], ['Foreword','Avant-propos'], ['Preface','Préface'],
+    ['Introduction','Introduction'], ['List of figures','Liste des figures'], ['List of tables','Liste des tableaux'],
+  ],
+  back:[
+    ['Afterword','Postface'], ['Appendix','Annexe'], ['Notes','Notes'], ['Glossary','Glossaire'],
+    ['References','Références'], ['Bibliography','Bibliographie'], ['Index','Index'],
+    ['Acknowledgements','Remerciements'], ['About the author','À propos de l’auteur'], ['Colophon','Colophon'],
+  ],
+}
+
 export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
   pages:SheetInfo[];current:number;active:number;book?:boolean
 }) {
@@ -51,26 +66,30 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
   const page=pages[current]
   const [part,locate]=useState(page.part)
   const [title,rename]=useState(page.body[0]?.block.print?.pageTitle||'')
-  const [division,name]=useState(page.division)
+  const [partName,name]=useState(page.division)
+  const division=part==='body'?partName:''
   const [wholePart,setWholePart]=useState(false)
   const {start,end}=partRange(pages,current)
   const count=end-start+1
   const [to,move]=useState(current)
   const [deleting,remove]=useState(false)
   const rank=(key:Matter)=>matters.indexOf(key)
-  const {low,high,others}=pagePositions(pages,current,part,division,!!book)
+  const {low,high,others}=pagePositions(pages,current,part,division,!!book,wholePart)
+  const before=others.filter(p=>rank(p.part)<rank(part)).length
+  const mainPages=others.filter(p=>p.part==='body').length
   const last=pages.length===1
   const removeTitle=last?t('Clear page','Vider la page'):t('Delete page','Supprimer la page')
   const position=Math.min(high,Math.max(low,to))
   function choose(next:Matter) {
     locate(next)
     setWholePart(false)
-    move(next===page.part?current:others.filter(p=>rank(p.part)<=rank(next)).length)
-    name(next===page.part?page.division:'')
+    // Changing matter always moves a single page, even if the previous
+    // selection was a whole part. Compute the destination after that reset.
+    move(next===page.part?current:pages.filter((p,i)=>i!==current&&rank(p.part)<=rank(next)).length)
   }
   const existing=[...new Set(others.filter(p=>p.part===part&&p.division).map(p=>p.division))]
   const update=(action:Parameters<typeof arrange>[2])=>apply(arrange(pages,current,action,!!book))
-  return <Actions title={deleting?removeTitle+' '+(current+1)+'?':t('Page ','Page ')+(current+1)} fr={fr} close={close}>
+  return <Actions title={deleting?removeTitle+' '+page.folio+(fr?' ?':'?'):'Page '+page.folio} fr={fr} close={close}>
     {deleting?<><p>{page.title||t('Untitled page','Page sans titre')}</p>
       <p>{fr?'Les éléments de cette page seront également supprimés. Vous pourrez annuler cette action.':
         'This removes all blocks on this page. You can undo this change.'}</p>
@@ -79,41 +98,56 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
       </footer></>:<>
       <form onSubmit={e=>{e.preventDefault();update({kind:'position',to:position,part,title,division,wholePart})}}>
         {book&&<>
-          <label>{t('Page title','Titre de page')}
-            <input placeholder={page.title||t('Use the first heading','Reprendre le premier titre')} maxLength={100} value={title} onChange={e=>rename(e.target.value)}/>
-          </label>
           <label>{t('Book matter','Emplacement dans le livre')}
             <select value={part} onChange={e=>choose(e.target.value as Matter)}>
               {matters.map(v=><option key={v} value={v}>{partNames[v][fr?1:0]}</option>)}
             </select>
           </label>
-          <label>{t('Part name','Nom de la partie')}
-            <input list="wr-part-choice" maxLength={100} placeholder={t('Add a part or choose an existing one','Créer ou choisir une partie')}
-              value={division} onChange={e=>name(e.target.value)}/>
-          </label>
-          <datalist id="wr-part-choice">{existing.map(v=><option key={v} value={v}/>)}</datalist>
-          {count>1&&part===page.part&&<label className="wr-scope">
-            <input type="checkbox" checked={wholePart} onChange={e=>setWholePart(e.target.checked)}/>
-            {fr?'Modifier la partie pour les '+count+' pages':'Apply part changes to all '+count+' pages'}
-          </label>}
-          {division&&<button type="button" className="wr-text-action" onClick={()=>name('')}>
-            {wholePart?t('Remove part','Retirer la partie'):t('Remove page from part','Retirer la page de la partie')}</button>}
+          <div className="wr-page-title">
+            <div>
+              <label htmlFor="wr-title">{t('Page title','Titre de page')}</label>
+              {part!=='body'&&<select aria-label={t('Standard page title','Titre de page prédéfini')}
+                value="" onChange={e=>rename(e.target.value)}>
+                <option value="" disabled>{t('Use a standard title','Titre prédéfini')}</option>
+                {titleChoices[part].map(([en,f])=><option key={en} value={t(en,f)}>{t(en,f)}</option>)}
+              </select>}
+            </div>
+            <input id="wr-title" placeholder={page.title||t('Use the first heading','Reprendre le premier titre')}
+              maxLength={100} value={title} onChange={e=>rename(e.target.value)}/>
+          </div>
+          {part==='body'&&<>
+            <label>{t('Part name','Nom de la partie')}
+              <input list="wr-part-choice" maxLength={100} placeholder={t('Add a part or choose an existing one','Créer ou choisir une partie')}
+                value={division} onChange={e=>name(e.target.value)}/>
+            </label>
+            <datalist id="wr-part-choice">{existing.map(v=><option key={v} value={v}/>)}</datalist>
+            {count>1&&part===page.part&&<label className="wr-scope">
+              <input type="checkbox" checked={wholePart} onChange={e=>{
+                setWholePart(e.target.checked)
+                move(e.target.checked?start:current)
+              }}/>
+              {fr?'Modifier la partie pour les '+count+' pages':'Apply part changes to all '+count+' pages'}
+            </label>}
+            {division&&<button type="button" className="wr-text-action" onClick={()=>name('')}>
+              {wholePart?t('Remove part','Retirer la partie'):t('Remove page from part','Retirer la page de la partie')}</button>}
+          </>}
         </>}
         <div className="wr-page-position">
-          <label htmlFor="wr-position">{t('Page position','Position de la page')}</label>
+          <label htmlFor="wr-position">{wholePart?t('Part position','Position de la partie'):t('Page position','Position de la page')}</label>
           <span className="wr-position">
             <select id="wr-position" value={position} onChange={e=>move(+e.target.value)}>
               {Array.from({length:high-low+1},(_,n)=>{
                 const i=low+n
                 const neighbor=others[i-1]
-                const after=neighbor?.subheading?.block.text||neighbor?.heading?.block.text||neighbor?.title
+                const after=neighbor?.part===part && (neighbor.title||neighbor.subheading?.block.text||neighbor.heading?.block.text)
+                const number=book?folio(part,i-before,mainPages):i+1
                 return <option key={i} value={i}>
-                  {i+1} / {pages.length}{after?(fr?' · Après ':' · After ')+after.slice(0,36):''}
+                  Page {number}{after?(fr?' · Après ':' · After ')+after.slice(0,36):''}
                 </option>
               })}
             </select>
-            <button type="button" aria-label={t('Move page up','Monter la page')} onClick={()=>move(position-1)} disabled={position<=low}><ArrowUp size={15}/></button>
-            <button type="button" aria-label={t('Move page down','Descendre la page')} onClick={()=>move(position+1)} disabled={position>=high}><ArrowDown size={15}/></button>
+            <button type="button" aria-label={wholePart?t('Move part up','Monter la partie'):t('Move page up','Monter la page')} onClick={()=>move(position-1)} disabled={position<=low}><ArrowUp size={15}/></button>
+            <button type="button" aria-label={wholePart?t('Move part down','Descendre la partie'):t('Move page down','Descendre la page')} onClick={()=>move(position+1)} disabled={position>=high}><ArrowDown size={15}/></button>
           </span>
         </div>
         <footer>
@@ -122,7 +156,7 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
           <button type="submit" className="ar-primary">{t('Apply','Appliquer')}</button>
         </footer>
       </form>
-      {book&&(page.heading||page.subheading)&&<div className="wr-boundaries">
+      {book&&part==='body'&&(page.heading||page.subheading)&&<div className="wr-boundaries">
         <strong>{t('Book structure','Structure du livre')}</strong>
         {(['h2','h3'] as const).map(kind=><Boundaries key={kind} page={page} kind={kind} active={active}
           fr={fr} remove={id=>update({kind:'demote',id})}/>)}

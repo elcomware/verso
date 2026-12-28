@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PanelRightClose, SlidersHorizontal } from 'lucide-react'
+import { ChevronsRight, SlidersHorizontal } from 'lucide-react'
 
 export type InspectorLink = [selector: string, title: string]
 const key=(selector:string)=>selector.slice(1)
@@ -25,7 +25,7 @@ export function DocumentInspector({links,fr,close,visit,current}:{
       <SlidersHorizontal size={15}/>
       <strong>{fr?'Inspecteur':'Inspector'}</strong>
       {close&&<button type="button" aria-label={fr?'Masquer l’inspecteur':'Hide inspector'}
-        title={fr?'Masquer l’inspecteur':'Hide inspector'} onClick={close}><PanelRightClose size={15}/></button>}
+        title={fr?'Masquer l’inspecteur':'Hide inspector'} onClick={close}><ChevronsRight size={15}/></button>}
     </div>
     {links.length>1&&<nav role="tablist" aria-label={fr?'Sections de l’inspecteur':'Inspector sections'}>
       {links.map(([selector,title],i)=><button key={selector} type="button" role="tab"

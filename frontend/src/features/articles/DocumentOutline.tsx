@@ -57,16 +57,18 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
   const [action,open]=useState<{kind:'page'}|{kind:'group';index:number;depth?:number}>()
   const model=useMemo(()=>pageInfo(sheets,structure),[sheets,structure])
   const current=Math.max(0,sheets.findIndex(s=>s.some(v=>v.index===active)))
-  const sheet=model[current].body
+  const {body:sheet,folio,part}=model[current]
   const nameOf=(b:Block)=>(b.text.trim()||b.alt||labels[b.kind][fr?1:0]).slice(0,120)
   const term=plain(search.trim())
   const index=useMemo(()=>{
     const list=branches()
     model.forEach(({key,part,title,heading,subheading,division},i)=>{
       const path:{id:string;type:string;title:string}[]=book?[{id:part,type:'matter',title:partNames[part][fr?1:0]}]:[]
-      if(division)path.push({id:division,type:'division',title:t('Part','Partie')+' · '+division})
-      if(heading&&book)path.push({id:heading.block.id,type:'chapter',title:nameOf(heading.block)})
-      if(subheading&&book)path.push({id:subheading.block.id,type:'section',title:nameOf(subheading.block)})
+      if(book&&part==='body'){
+        if(division)path.push({id:division,type:'division',title:t('Part','Partie')+' · '+division})
+        if(heading)path.push({id:heading.block.id,type:'chapter',title:nameOf(heading.block)})
+        if(subheading)path.push({id:subheading.block.id,type:'section',title:nameOf(subheading.block)})
+      }
       list.insert(path,i,title||t('Untitled page','Page sans titre'),key)
     })
     return list
@@ -158,10 +160,10 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
         </button>{layer&&<button type="button" className="wr-branch-action" aria-label={t('Edit group ','Modifier le groupe ')+name}
           onClick={()=>open({kind:'group',index:i,depth})}><MoreHorizontal size={14}/></button>}</>:
         page?<><button className="wr-page-link" type="button" aria-pressed={current===i} title={title}
-          aria-label={'Page '+(i+1)+' · '+title} onClick={()=>gotoPage(i)}>
-          <small>{i+1}</small><span>{title}</span>
+          aria-label={'Page '+model[i].folio+' · '+title} onClick={()=>gotoPage(i)}>
+          <small>{model[i].folio}</small><span>{title}</span>
         </button><button className="wr-branch-action" title={t('Page options','Options de page')}
-          aria-label={t('Page options ','Options de page ')+(i+1)} type="button"
+          aria-label={t('Page options ','Options de page ')+model[i].folio} type="button"
           onClick={()=>{open({kind:'page'});setPageTarget(i)}}><MoreHorizontal size={15}/></button></>:
         <button type="button" className="wr-node-link" aria-pressed={active===i} data-kind={b.kind}
           onClick={()=>jump(i)} title={name}>
@@ -180,7 +182,7 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
     <section className="wr-pages">
       <header>
         <button type="button" aria-expanded={pagesOpen} className="wr-pages-title" onClick={()=>showPages(!pagesOpen)}>
-          <Files size={15}/>Pages <small>{current+1} / {sheets.length}</small>
+          <Files size={15}/>Pages <small>{book?sheets.length:folio+' / '+sheets.length}</small>
         </button>
         <button type="button" {...accessible(t('Previous page','Page précédente'))} disabled={current===0}
           onClick={()=>gotoPage(current-1)}><ChevronUp size={15}/></button>
@@ -219,8 +221,8 @@ export function DocumentOutline({blocks,structure,sheets,active,fr,book,limit,co
         if(next!==null){e.preventDefault();ratio(next)}
       }}/>}
     <div className="wr-structure-head">
-      <strong><ListTree size={15}/>{t('Structure','Structure')} <small>· {current+1}</small></strong>
-      {book&&<>
+      <strong><ListTree size={15}/>Structure <small>· {folio}</small></strong>
+      {book&&part==='body'&&<>
         <button type="button" {...accessible(t('Add chapter','Ajouter un chapitre'))} disabled={blocks.length>limit-3}
           onClick={()=>add('h2')}><BookOpen size={15}/><Plus size={10}/></button>
         <button type="button" {...accessible(t('Add section','Ajouter une section'))} disabled={blocks.length>limit-3}

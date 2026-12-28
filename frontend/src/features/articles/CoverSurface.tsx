@@ -171,7 +171,7 @@ export function CoverSurface({c,paper,face,preview,alt,onPanel,onEdit,onChange,o
     </div>
   }
   return <div className="bc-artboard" data-face={face}>
-    <div className="bc-board" style={{aspectRatio:ratio,width:'min(100%, max('+Math.round(240*ratio)+'px, calc((100dvh - 317px) * '+ratio+')))'}}>
+    <div className="bc-board" style={{aspectRatio:ratio,width:'min(100%, max('+Math.round(240*ratio)+'px, calc((100dvh - 253px) * '+ratio+')))'}}>
       <img src={preview} alt={alt} draggable={false}/>
       <div className="bc-moving" aria-hidden="true" ref={stage}/>
       {pane('back',0,trim,t('Select back cover','Choisir la face arrière'))}

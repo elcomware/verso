@@ -313,3 +313,29 @@ dialog.ss.studio-articles.sv-workspace:has(.ar-list) .ar-window {
   .studio-articles.ss #wr-tree .wr-index {min-height:258px}
   .studio-articles.ss #wr-tree .wr-index .wr-pages .wr-page-list {max-height:37px}
 }
+
+/* Attach cover tools to the work area. Only the artwork needs a gutter. */
+.studio-articles.ss.sv-workspace .ar-columns[data-cover=true]>.ar-story {padding:0;scroll-padding-top:48px}
+.studio-articles.ss .ar-story>.book-cover {padding:0 0 8px}
+.studio-articles.ss .ar-story .bc-proof {min-width:0}
+.studio-articles.ss .ar-story .bc-proof .bc-strip {position:sticky;top:0;z-index:5}
+.studio-articles.ss .ar-story .book-cover .bc-proof .bc-artboard {padding:10px 12px 0}
+.studio-articles.ss .ar-story .bc-proof>.bc-caption {padding-inline:12px}
+.studio-articles.ss .ar-story .bc-proof>small {padding-inline:12px}
+.studio-articles.ss .ar-story .bc-strip .bc-remove {color:var(--sv-muted)}
+.studio-articles.ss .ar-story .bc-strip .bc-remove:hover {color:var(--sv-ink)}
+@container cover (max-width:1110px) {
+  .studio-articles.ss .ar-story .bc-strip .bc-remove span {display:none}
+}
+@container cover (max-width:940px) {
+  .studio-articles.ss .ar-story .bc-strip button.bc-edit {gap:0;font-size:0;width:30px}
+  .studio-articles.ss .ar-story .bc-strip .bc-where small {display:none}
+}
+@container cover (max-width:700px) {
+  .studio-articles.ss .ar-story .bc-strip .bc-history {margin-inline-start:auto}
+  .studio-articles.ss .ar-story .bc-strip .bc-where {gap:0}
+  .studio-articles.ss .ar-story .bc-strip {padding-inline:4px;gap:2px}
+}
+@container cover (max-width:450px) {
+  .studio-articles.ss .ar-story .bc-proof .bc-strip {position:static}
+}

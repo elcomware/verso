@@ -43,7 +43,9 @@ export function BookPreview({a,fr}:{a:Article;fr:boolean}) {
     const doc=frame.current?.contentDocument
     if(!doc)return
     const nodes=Array.from(doc.querySelectorAll<HTMLElement>('#contents,section[id],#bookmarks'))
-    const links=nodes.map(node=>({id:node.id,title:node.querySelector('h2')?.textContent||node.textContent||''}))
+    const titles=new Map(Array.from(doc.querySelectorAll<HTMLAnchorElement>('nav[aria-labelledby="contents"] a'),
+      a=>[a.hash.slice(1),[a.previousElementSibling?.textContent,a.textContent].filter(Boolean).join(' · ')]))
+    const links=nodes.map(node=>({id:node.id,title:titles.get(node.id)||node.querySelector('h2')?.textContent||node.textContent||''}))
     setStops([{id:'',title:t('Title page','Page de titre')},...links])
     setIndex(0)
     // One bounded lookup per frame even in a long book. Script execution in

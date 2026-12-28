@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft, Share2, Languages, ImagePlus, FilePenLine,
-  Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, PanelLeft, PanelRight,
+  Film, FileText, FileDown, PanelsTopLeft, LayoutList, Rows3, BookMarked, Type, ChevronsLeft, ChevronsRight,
   BookOpen,
   ImageIcon,
   ClipboardList,
@@ -713,11 +713,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
               {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
             </Group>}
             {writing&&<Group label={t('Workspace','Espace de travail')}>
-              {!coverMode&&<Command label={t('Structure','Structure')} icon={PanelLeft} active={showTree} onClick={()=>{
+              {!coverMode&&<Command label={t('Structure','Structure')} icon={(matchMedia('(max-width:1100px)').matches?panel==='outline':showTree)?ChevronsLeft:ChevronsRight} active={showTree} onClick={()=>{
                 if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='outline'?'':'outline')
                 else showOutline(!showTree)
               }}/>}
-              <Command label={t('Inspector','Inspecteur')} icon={PanelRight} active={showTools} onClick={()=>{
+              <Command label={t('Inspector','Inspecteur')} icon={(matchMedia('(max-width:1100px)').matches?panel==='properties':showTools)?ChevronsRight:ChevronsLeft} active={showTools} onClick={()=>{
                 if(matchMedia('(max-width:1100px)').matches)switchPanel(panel==='properties'?'':'properties')
                 else showInspector(!showTools)
               }}/>

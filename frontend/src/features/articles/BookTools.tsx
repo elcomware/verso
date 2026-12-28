@@ -39,13 +39,17 @@ export function BookProperties({value=defaultLayout,onChange,fr}:{
       {t('Table of contents','Sommaire')}</label>
   </section>
 }
-type PrintProps={block:Block;fr:boolean;accent:string;patch:(next:PrintBlock)=>void;insert:(block:Block)=>void;full:boolean}
+type PrintProps={block:Block;part:NonNullable<PrintBlock['part']>;fr:boolean;accent:string;patch:(next:PrintBlock)=>void;insert:(block:Block)=>void;full:boolean}
 const inserts=[
   ['section','Section','Section'],['article','Article','Article'],['law','Law','Loi'],['point','Point','Point'],
   ['inset','Inset','Encart'],['callout','Callout','Encadré'],['divider','Divider','Séparateur'],['pagebreak','Page break','Saut de page']
 ]
-export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
-  const [type,choose]=useState('article')
+const unnumbered=inserts.filter(([value])=>['inset','callout','divider','pagebreak'].includes(value))
+export function BookBlockTools({block,part,fr,accent,patch,insert,full}:PrintProps) {
+  const [selection,choose]=useState('article')
+  const main=part==='body'
+  const choices=main?inserts:unnumbered
+  const type=choices.some(([v])=>v===selection)?selection:'callout'
   const t=(en:string,f:string)=>fr?f:en
   const p=block.print||{}
   const edit=(values:PrintBlock)=>patch({...p,...values})
@@ -62,11 +66,11 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
     <div className="bk-add-line"><span>{t('Insert after selection','Insérer après la sélection')}</span>
     <div className="bk-insert"><select aria-label={t('Insert after selection','Insérer après la sélection')} value={type}
       onChange={e=>choose(e.target.value)}>
-      {inserts.map(([value,en,f])=><option value={value} key={value}>{t(en,f)}</option>)}
+      {choices.map(([value,en,f])=><option value={value} key={value}>{t(en,f)}</option>)}
     </select>
     <button type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div></div>
     {chapter && <div className="bk-pair">
-      <label>{t('Section colour','Couleur de section')}<input type="color" value={p.accent||accent} onChange={e=>edit({accent:e.target.value})}/></label>
+      <label>{main?t('Section colour','Couleur de section'):t('Heading colour','Couleur du titre')}<input type="color" value={p.accent||accent} onChange={e=>edit({accent:e.target.value})}/></label>
     </div>}
     {block.kind==='divider'?<label>{t('Divider style','Trait')}
       <select value={p.rule||'solid'} onChange={e=>edit({rule:e.target.value as PrintBlock['rule']})}>
@@ -74,10 +78,10 @@ export function BookBlockTools({block,fr,accent,patch,insert,full}:PrintProps) {
           ['Simple','Double','Pointillé','Tirets','Ornement']:['Solid','Double','Dotted','Dashed','Ornament'])[i]}</option>)}
       </select>
     </label>:block.kind!=='pagebreak'&&<div className="bk-pair">
-      <label>{t('Numbering','Numérotation')}<select value={p.role||''} onChange={e=>edit({role:e.target.value as PrintBlock['role']||undefined})}>
+      {main&&<label>{t('Numbering','Numérotation')}<select value={p.role||''} onChange={e=>edit({role:e.target.value as PrintBlock['role']||undefined})}>
         <option value="">{t('None','Aucune')}</option>
         {Object.entries(roleNames).map(([v,name])=><option key={v} value={v}>{name[fr?1:0]}</option>)}
-      </select></label>
+      </select></label>}
       <label>{t('Marker','Repère')}<select value={p.mark||''} onChange={e=>edit({mark:e.target.value as PrintBlock['mark']||undefined})}>
         <option value="">{t('None','Aucun')}</option>
         {['circle','square','diamond','check','number','bar'].map((v,i)=><option key={v} value={v}>

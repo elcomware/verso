@@ -47,7 +47,7 @@
   font:650 12px/1.35 Inter,sans-serif
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-page-link small {
-  min-width:19px;width:auto;text-align:center;font-size:11px;font-variant-numeric:tabular-nums
+  min-width:19px;width:auto;flex:none;text-align:center;font-size:11px;font-variant-numeric:tabular-nums
 }
 .studio-articles.ss.sv-workspace #wr-tree .wr-index .wr-node-row .wr-branch-action {
   flex:0 0 25px;justify-content:center;min-height:25px;border-radius:4px
@@ -111,3 +111,14 @@
 .studio-articles.ss.sv-workspace #wr-tree .wr-index :is(.wr-structure-head strong,.wr-pages-title) small {
   font:500 11px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums
 }
+
+.studio-articles.ss #wr-tree .wr-actions .wr-page-title {display:grid;gap:5px;min-width:0}
+.studio-articles.ss #wr-tree .wr-actions .wr-page-title>div {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.studio-articles.ss #wr-tree .wr-actions .wr-page-title select {
+  color:var(--sv-accent);background-color:var(--wr-ctrl);width:auto;max-width:100%;
+  font:550 12px Inter,system-ui,sans-serif;border:0;min-height:28px;height:28px;padding:2px 4px
+}
+.studio-articles.ss #wr-tree .wr-actions .wr-page-title select:hover {background-color:var(--sv-hover)}
+.studio-articles.ss .bk-pair>label:only-child {grid-column:1/-1}

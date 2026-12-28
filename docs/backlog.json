@@ -2724,13 +2724,13 @@
           {
             "id": "CW-02",
             "title": "Build an approved library",
-            "status": "Active",
+            "status": "Done",
             "dependsOn": [
               "CW-01"
             ],
             "acceptance": "Store products, services, audience problems, preferred terms, previous publications and facts with source and approval state. Reuse only selected, approved material. Revoking a fact removes it from future suggestions.",
-            "evidence": "The approved points library supports author approval, an optional private source, editing, revocation and explicit selection. Removing a source point preserves previously authored text. Separate material categories and approval workflows remain open.",
-            "verification": "Run the vocabulary suite and the workspace storage tests."
+            "evidence": "The local library stores facts, products, services, audience problems, terms and past publications. Entries move between pending, approved and revoked states. The author selects approved wording explicitly. The private source stays in the library. Withdrawing approval blocks further reuse while retaining existing authored text.",
+            "verification": "Run the wizard-library unit and browser tests for both languages, including a concurrent withdrawal, resuming a draft and an R6 record."
           },
           {
             "id": "CW-03",
@@ -2839,13 +2839,14 @@
           {
             "id": "CW-11",
             "title": "Revise only what changed",
-            "status": "Review",
+            "status": "Done",
             "dependsOn": [
               "CW-05",
               "CW-08"
             ],
             "acceptance": "Edit or regenerate a chosen section. Keep approved headings and neighbouring copy intact. Show the resulting word count, allow another revision and restore a previous version.",
-            "evidence": "Rewriting one paragraph kept neighbouring edits, a fixed closing action, the caption and other formats. Verify the undo control after rewriting and moving sections."
+            "evidence": "Draft changes have a bounded history of 12 steps. The author can undo or redo a rewrite, a move or a run of typing. Undo restores the word count. Locked headings and adjacent paragraphs keep their wording.",
+            "verification": "Run the wizard browser test. Check three successive undos, redo and a divergent rewrite that clears redo."
           },
           {
             "id": "CW-12",
@@ -3096,7 +3097,7 @@
               "CW-17"
             ],
             "acceptance": "Measure startup, typing, rerolls, repeated use, idle memory and drag timing against the R5 control. Record OS and device, hold EW-041 targets unchanged, test cancellation and verify that closing the wizard releases previews.",
-            "evidence": "The [R6 measurements](performance.md) include entry, typing, repeats, dictionary loading, cancellation and memory, with comparative R5 editor checks. Every wizard preview released its bitmap. Desktop edit latency and mobile minimum drag rate require follow-up. Physical device coverage remains open.",
+            "evidence": "The [measurements](performance.md) compare the post-R6 changes against R6 and earlier editor runs. Browser tests measure edits, drags, idle memory and repeated opens. Physical-device budgets remain open.",
             "verification": "Run the manual wizard-performance, performance, performance-home and performance-reopen suites per profile. Use wizard-lifecycle for the separate collection check."
           },
           {
@@ -3200,8 +3201,8 @@
               "CW-37"
             ],
             "acceptance": "Let Verso Agent draw on approved English and French vocabulary for sentence patterns. Check context, language and editorial role before choosing a word. Test deterministic alternatives, unchanged locked wording, preserved facts and a safe fallback for an unknown term.",
-            "evidence": "Verso Agent produced three closing lines per set across 84 combinations of language, topic, purpose and seed using the packaged word lists. Tests covered an unfamiliar topic, rejected missing forms and preserved facts. Requesting alternatives left the existing closing line intact until the author selected a replacement.",
-            "verification": "Run `node --test frontend/tests/wizard-spelling.test.mjs` and the `spelling` browser check."
+            "evidence": "The local sentence engine varies its closing lines by topic, reader, tone and goal. In each language 1,800 test sets produced 396 distinct lines. Every word was checked against the corresponding bundled dictionary.",
+            "verification": "Run spelling with the production dictionary assets for English and French. Keep the checks for duplicates, fallback topics and unsupported combinations."
           },
           {
             "id": "CW-42",
@@ -3213,8 +3214,8 @@
               "CW-41"
             ],
             "acceptance": "Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences.",
-            "evidence": "The bilingual test set checks 53 corrections, their corrected versions and 40 controls. It distinguishes inflection, grammar, style and dictionary findings. The wizard, captions and F7 tests exercise approval, dismissal and undo, including bold text in articles and books. The rules cover a bounded vocabulary.",
-            "verification": "Run `node --test frontend/tests/wizard-grammar.test.mjs` and the `grammar-context`, `spelling` and `spelling-rich` browser suites."
+            "evidence": "The grammar module checks agreement, questions, modifiers and negation. The expanded clause fixtures include expected corrections, already-correct versions, protected text and dialogue.",
+            "verification": "Run the wizard-grammar, wizard-auxiliaries and wizard-clauses unit tests and the grammar-context browser test."
           },
           {
             "id": "CW-43",
@@ -3249,7 +3250,7 @@
               "CW-44"
             ],
             "acceptance": "Evaluate broader local proofreading against curated English and French text. Measure cold start, peak memory, per-edit latency and false positives across supported devices. Invalidate stale results and exercise opt-out, corrections and undo on each writing surface. Verify component redistribution terms before bundling.",
-            "evidence": "The [writing reference](writing-reference.md) records a larger bilingual grammar corpus and host timings. On Linux x64 a 15,000-character English sample took 5.25 ms at p95 and the French one took 3.90 ms. The interactive editor was checked separately. Broader device and independent error-rate evaluation remain open.",
+            "evidence": "The [writing reference](writing-reference.md) records the expanded bilingual clause tests, protected spans and local engine timings. Suggestions, rejection, undo, opt-out and F7 passed in the browser. Physical device and full-corpus evaluation remain open.",
             "verification": "Run node --expose-gc frontend/experiments/grammar.mjs, wizard-auxiliaries.test.mjs, grammar-context and wizard-performance."
           }
         ]
@@ -3259,10 +3260,10 @@
       "stories": 45,
       "byStatus": {
         "Backlog": 3,
-        "Active": 6,
-        "Review": 18,
+        "Active": 5,
+        "Review": 17,
         "Blocked": 0,
-        "Done": 18
+        "Done": 20
       }
     }
   }

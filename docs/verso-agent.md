@@ -87,6 +87,12 @@ Focus a writing field and press **F7** or use the spelling button. Choose one re
 
 **Settings → Writing** manages up to 500 private word entries per language in a workspace. It supports add, edit, search, forget, confirmed reset and the default checking switch. A saved word can supply a spelling correction. It cannot silently enter a draft. The separate approved points list holds up to 30 entries in total, each with an optional source. Picking a point copies its wording into the brief. Its private source stays in the library. Revoking approval removes it from future choices and preserves existing authored text.
 
+### Reviewing and withdrawing a source
+
+The [point library](../frontend/src/verso-agent/points.ts) distinguishes facts, products, services, problems, preferred terms and previous publications. Use Settings → Writing to save for review or approve. A pending or revoked entry cannot become a suggestion. Selecting an approved entry adds just its language and wording to the brief. When another tab withdraws approval, the wizard checks the saved state again. Existing authored paragraphs remain intact. A legacy R6 record is accepted only in its original unlabelled shape.
+
+The [browser exercise](../frontend/tests/wizard-library.e2e.mjs) checks explicit selection, source isolation, withdrawal, concurrent changes and resuming in both languages. The [draft exercise](../frontend/tests/wizard.e2e.mjs) rewrites one section, moves it, types into its neighbour and then reverses those operations. A new edit after undo clears redo. History is bounded to 12 steps.
+
 ## What remains separate
 
 One local brief per workspace holds independent variants. A new brief replaces previous wizard drafts after confirmation. Save projects you wish to keep in their editors. Editing a project does not synchronise its source. Video opens a timed storyboard. Add real clips in Video. Media search is an explicit online action. Selecting a network is a preview decision, never consent to post.

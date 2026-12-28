@@ -8,6 +8,12 @@ Preserve the Verso folded V, seven New content formats, four stages, left outlin
 
 The original recovery branch is `handoff/alpha12-canvas-video-20261227`. Retain the [earlier Linux evidence](alpha12-linux-verification.md), [SS4 record](alpha12-verification.md) and [reference adaptations](FROM-STUDIORA.md). Keep the owner kit separate. Use small private commits with `[skip ci]`. Leave external services, invitations, commercial tests, release workflows, distribution and merging on hold pending specific approval.
 
+## Post-R6 screen review · 28 December 2026
+
+Read [Review 03](verso-review-03.md) before resuming. R6 remains the owner’s Linux test. The new screens, code and benchmarks are private. The wizard board closes CW-02 and CW-11, bringing the count to 20 of 45. Keep EW-041 and CW-45 open. Repeated laptop typing is faster than R6, but slow drags and memory after several opens still need work. The book panel is now called Layout. It contains only the current page’s elements. Manage the document in Pages.
+
+The offline diagnostics journal is on-device. Reporting is disabled without an approved operator destination and explicit local consent. Do not set a destination, enable reporting or use a live client workspace for a test.
+
 ## R6 · 28 December 2026
 
 Use the [R6 owner test](verso-r6-verification.md) and the [wizard board](wizard-sprint.md). Both launchers and R5 data continuity passed. Keep the known desktop typing regression, idle memory and emulated phone minimum frame rate open. Repeat on physical hardware. The application and packaging pins differ from this documentation head.

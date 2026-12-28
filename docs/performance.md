@@ -1,5 +1,26 @@
 # EW-041 · Browser measurements
 
+## Screen review 03 · 28 December 2026
+
+Linux x64, Chromium 158.0.8127.0, GPU disabled, fresh local profiles. The first pass used the intermediate editor after the typing and drag changes. The second used the integrated preview before final navigation copy changes. The same 100-input and ten-drag workloads ran on both. The phone is a touch emulation at 2×. These figures do not measure GTK or a physical phone.
+
+| Workload | 1440 × 950 | 360 × 806 |
+| --- | ---: | ---: |
+| Edit p95, first / second | 28.0 / 29.3 ms | 28.7 / 29.8 ms |
+| Median drag rate, first / second | 60.0 / 60.0 fps | 53.1 / 47.1 fps |
+| Minimum drag rate, first / second | 33.7 / 34.5 fps | 35.4 / 28.8 fps |
+| Drags below 50 fps, out of 20 | 4 | 9 |
+| Whole browser RSS 10 s after 10 reopens | 551.4 / 551.3 MB | 517.0 / 506.9 MB |
+| Remaining canvas elements at rest | 0 / 0 | 0 / 0 |
+| Home p95 across 20 starts, first pass | 511.2 ms | 484.7 ms |
+| Empty browser / Home after 60 seconds, first pass | 309.8 / 410.0 MB | 306.1 / 383.4 MB |
+
+Desktop edit p95 returned to the range of the R5 controls. The R6 rerun before changes was 52.9 ms. Relational selectors around the finder and pagination controls caused style work for unrelated input. Narrowing those selectors and retaining the existing inline text node reduced that work. The typing-flow test covers the DOM node, selection, accented composition, line breaks and cancelling an edit across Write and Design.
+
+The drag path now moves the grip without laying out the entire preview. It isolates guides and defers autosaves during active movement. The minimums remain below target. Process RSS includes a large browser baseline. No canvas elements remained after returning home, but desktop RSS rose relative to R6. Do not infer that the entire editor uses less memory from the poster, thumbnail and buffer changes. Capture a native trace on representative hardware before closing EW-041.
+
+Repeat with the production frontend and loopback server. Use fresh profiles for performance, performance-reopen, performance-home and wizard-performance with STUDIO_BENCH_LAYOUT set to laptop and phone, one layout at a time. Keep other test runners idle for timing.
+
 ## Verso R6 · 28 December 2026
 
 Measurements used the [extracted R6 editor](verso-r6-verification.md), Chromium 158.0.8127.0 with GPU acceleration disabled, Linux x64 and disposable profiles. The phone column is touch emulation at 2× pixel density. Run each of `performance-home`, `performance`, `performance-reopen` and `wizard-performance` via the acceptance script with `STUDIO_BENCH_LAYOUT=laptop` and then `phone`. Repeat the editor test three times. The two Home control windows were staggered and their idle windows overlapped. The last phone timing overlapped other verification. This is a shared host.

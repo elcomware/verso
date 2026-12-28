@@ -38,6 +38,14 @@ The plan records language, format, text role, reader, register, purpose and opti
 4. [Sentence construction](../frontend/src/verso-agent/sentences.ts) picks a verb and object for the reader, purpose and topic. It validates the finished words against the local dictionary. A formal family guide can start with “Veuillez vérifier votre dossier”. Declining the topic match disables topic-specific wording.
 5. The editor displays non-overlapping UTF-16 offsets, source text, category, suggestion and explanation. It rechecks changed text and replaces only the accepted span. Rich text uses the editor’s history. Captions have their own undo control.
 
+## Screen review 03 · language and context
+
+The [new clause fixtures](../frontend/tests/wizard-clauses.test.mjs) exercise questions, modifiers, negative statements, grammatical agreement, dialogue and protected text. For example, the English question “Why do the editor keeps this version?” needs two changes, to “Why does the editor keep this version?” An accented name or a quoted exception should not shift the replacement range. Check ranges against the original UTF-16 string.
+
+The offline sentence bank now uses alternative actions tied to reader roles. The browser checked 1,800 sets per language against the shipped 124,339 English and 450,038 French forms. Each language produced 396 distinct lines. This is coverage of a controlled word bank. It is not an accuracy estimate for free-form prose.
+
+On Linux x64, Node 24.24.0, the integration run imported the module in 101.36 ms. The first call took 7.63 ms. Peak process RSS was 110,836 KiB and the retained heap delta after collection was 6,138 KiB. The 3,000 short inputs per language had p95 values of 0.031 ms in English and 0.023 ms in French. The 250 longer inputs per language measured 2.358 ms p95 for 14,952 English characters and 14.354 ms for 14,994 French characters. Three subsequent long-input runs gave English p95 values of 2.260, 2.238 and 1.970 ms and French p95 values of 2.132, 2.157 and 9.848 ms. The long French tail varied across runs. These are isolated engine calls. Continue testing longer French passages and real device latency before CW-45 is complete.
+
 ## R6 editorial rules
 
 The English table now covers 172 noun pairs and the French table covers 211. The [additional test corpus](../frontend/tests/wizard-auxiliaries.test.mjs) exercises auxiliaries, participles, elision, article choice, questions and subject agreement. For example, “They have went home.” becomes “They have gone home.” The editor proposes changes one at a time. A quotation, a proper name and a word with more than one possible grammatical role need different treatment. Cases outside the supported patterns can pass without comment.

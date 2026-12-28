@@ -6,7 +6,7 @@ The first release covers No AI. Local AI and Connected AI are optional follow-up
 
 | Stories | Backlog | Active | Review | Blocked | Done |
 | --- | --- | --- | --- | --- | --- |
-| 45 | 3 | 6 | 18 | 0 | 18 |
+| 45 | 3 | 5 | 17 | 0 | 20 |
 
 ## Intended operating modes
 
@@ -25,12 +25,12 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | Story | Deliverable | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- |
 | CW-01 | Understand a few keywords | Done | — | Suggest a subject and audience from an English or French topic. Let the author correct the interpretation, choose a goal, language and tone, and add facts and a closing action. Keep an unfamiliar topic editable. |
-| CW-02 | Build an approved library | Active | CW-01 | Store products, services, audience problems, preferred terms, previous publications and facts with source and approval state. Reuse only selected, approved material. Revoking a fact removes it from future suggestions. |
+| CW-02 | Build an approved library | Done | CW-01 | Store products, services, audience problems, preferred terms, previous publications and facts with source and approval state. Reuse only selected, approved material. Revoking a fact removes it from future suggestions. |
 | CW-03 | Separate client work | Review | CW-01 | Switch client, organisation and account, then sign out. Drafts, brand terms, assets and preference history from one context must never appear in another. Keep private company assets out of sample projects. |
 
 **CW-01** English and French examples matched school admissions, school websites and brand identity. An unfamiliar topic required a fact. Audience changes affected the draft. Verified with the engine and campaign unit tests and the wizard browser test.
 
-**CW-02** The approved points library supports author approval, an optional private source, editing, revocation and explicit selection. Removing a source point preserves previously authored text. Separate material categories and approval workflows remain open. Run the vocabulary suite and the workspace storage tests.
+**CW-02** The local library stores facts, products, services, audience problems, terms and past publications. Entries move between pending, approved and revoked states. The author selects approved wording explicitly. The private source stays in the library. Withdrawing approval blocks further reuse while retaining existing authored text. Run the wizard-library unit and browser tests for both languages, including a concurrent withdrawal, resuming a draft and an R6 record.
 
 **CW-03** Actual workspace changes, organisation changes and sign-out were exercised for private dictionaries. Preference sync excluded the private terms. Extend the same matrix to draft assets and all ranking history. Run vocabulary, organisations, preferences and wizard-ranking in new profiles.
 
@@ -67,12 +67,12 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | Story | Deliverable | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- |
 | CW-10 | Start from New content | Review | CW-01 | Open Content Wizard alongside existing creation paths. Move forward and back without losing values. Keep progress, the current decision and one clear next action visible. Leave Home and the release calendar intact. |
-| CW-11 | Revise only what changed | Review | CW-05, CW-08 | Edit or regenerate a chosen section. Keep approved headings and neighbouring copy intact. Show the resulting word count, allow another revision and restore a previous version. |
+| CW-11 | Revise only what changed | Done | CW-05, CW-08 | Edit or regenerate a chosen section. Keep approved headings and neighbouring copy intact. Show the resulting word count, allow another revision and restore a previous version. |
 | CW-12 | Recover unfinished work | Done | CW-03, CW-10 | Close, reopen and resume a local draft with its choices and locks. Distinguish resume, discard and start again. Test unavailable storage, malformed data and quota exhaustion without corrupting saved projects. |
 
 **CW-10** The New content path completed five stages and recovered a previous draft. A full keyboard, back-navigation and responsive pass remains open.
 
-**CW-11** Rewriting one paragraph kept neighbouring edits, a fixed closing action, the caption and other formats. Verify the undo control after rewriting and moving sections.
+**CW-11** Draft changes have a bounded history of 12 steps. The author can undo or redo a rewrite, a move or a run of typing. Undo restores the word count. Locked headings and adjacent paragraphs keep their wording. Run the wizard browser test. Check three successive undos, redo and a divergent rewrite that clears redo.
 
 **CW-12** A caption survived closing and reloading. A new brief cleared draft text and retained bookmarked points. Isolated tests covered a stale writer, denied storage, invalid data and exhausted quota. Verified with the campaign unit tests and the wizard browser test.
 
@@ -161,7 +161,7 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-31** The wizard-fit browser test passed 180 combinations across five steps, English and French, light and dark themes. Article and book previews passed selected widths from 320 to 1,366 pixels. Physical-device and accessibility checks remain open.
 
-**CW-32** The [R6 measurements](performance.md) include entry, typing, repeats, dictionary loading, cancellation and memory, with comparative R5 editor checks. Every wizard preview released its bitmap. Desktop edit latency and mobile minimum drag rate require follow-up. Physical device coverage remains open. Run the manual wizard-performance, performance, performance-home and performance-reopen suites per profile. Use wizard-lifecycle for the separate collection check.
+**CW-32** The [measurements](performance.md) compare the post-R6 changes against R6 and earlier editor runs. Browser tests measure edits, drags, idle memory and repeated opens. Physical-device budgets remain open. Run the manual wizard-performance, performance, performance-home and performance-reopen suites per profile. Use wizard-lifecycle for the separate collection check.
 
 **CW-33** A real R5 loopback binary wrote a project, an article draft and a scheduled manual post. The extracted R6 editor added a wizard carousel. A restart reopened both projects, with unchanged original database rows and image bytes. Both editions excluded account services and private company material. Run frontend/tests/r5-compat.mjs with the R5 and R6 server executables and verify both shipped file manifests.
 
@@ -194,15 +194,15 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-40** Settings → Writing supports adding, searching, correcting, forgetting and clearing terms per language. Checking can be switched off. Tests verified reset, workspace separation, sign-out, storage failures and exclusion from synced preferences. Saved words are outside the document and provider payloads. Run vocabulary.test.mjs and the vocabulary, spelling, spelling-rich, grammar-context, preferences and organisations browser suites.
 
-**CW-41** Verso Agent produced three closing lines per set across 84 combinations of language, topic, purpose and seed using the packaged word lists. Tests covered an unfamiliar topic, rejected missing forms and preserved facts. Requesting alternatives left the existing closing line intact until the author selected a replacement. Run `node --test frontend/tests/wizard-spelling.test.mjs` and the `spelling` browser check.
+**CW-41** The local sentence engine varies its closing lines by topic, reader, tone and goal. In each language 1,800 test sets produced 396 distinct lines. Every word was checked against the corresponding bundled dictionary. Run spelling with the production dictionary assets for English and French. Keep the checks for duplicates, fallback topics and unsupported combinations.
 
-**CW-42** The bilingual test set checks 53 corrections, their corrected versions and 40 controls. It distinguishes inflection, grammar, style and dictionary findings. The wizard, captions and F7 tests exercise approval, dismissal and undo, including bold text in articles and books. The rules cover a bounded vocabulary. Run `node --test frontend/tests/wizard-grammar.test.mjs` and the `grammar-context`, `spelling` and `spelling-rich` browser suites.
+**CW-42** The grammar module checks agreement, questions, modifiers and negation. The expanded clause fixtures include expected corrections, already-correct versions, protected text and dialogue. Run the wizard-grammar, wizard-auxiliaries and wizard-clauses unit tests and the grammar-context browser test.
 
 **CW-43** A context key combines language, reader, purpose, register, format, text role and optional destination. Tests cover a mixed audience, protected words, formal phrasing, spoken copy, excluded fragments and a LinkedIn carousel direction that disappears on Instagram. Changing the tone clears outdated suggestions. Run `node --test frontend/tests/wizard-{grammar,reference}.test.mjs` and the `grammar-context` browser suite.
 
 **CW-44** The [writing reference](writing-reference.md) covers six projects and the isolated jsRealB 5.6.0 experiment. The 16 synthetic cases ran locally. The external package is excluded from the product. Run the documented optional benchmark with the independently obtained 5.6.0 file.
 
-**CW-45** The [writing reference](writing-reference.md) records a larger bilingual grammar corpus and host timings. On Linux x64 a 15,000-character English sample took 5.25 ms at p95 and the French one took 3.90 ms. The interactive editor was checked separately. Broader device and independent error-rate evaluation remain open. Run node --expose-gc frontend/experiments/grammar.mjs, wizard-auxiliaries.test.mjs, grammar-context and wizard-performance.
+**CW-45** The [writing reference](writing-reference.md) records the expanded bilingual clause tests, protected spans and local engine timings. Suggestions, rejection, undo, opt-out and F7 passed in the browser. Physical device and full-corpus evaluation remain open. Run node --expose-gc frontend/experiments/grammar.mjs, wizard-auxiliaries.test.mjs, grammar-context and wizard-performance.
 
 ## Repeating the checks
 

@@ -1,5 +1,6 @@
 // Disposable local database. Exercise native input through the real editors.
 import { documentProjects } from '../helpers/writing-gallery.mjs'
+import { createProject, clonePage } from '../../src/features/projects/model.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
@@ -99,6 +100,12 @@ async function documentCheck(kind) {
 try {
   await documentCheck('article')
   await documentCheck('book')
+  // A new workspace has no example carousel to proofread.
+  const carousel=createProject()
+  carousel.contentType='carousel'
+  carousel.pages.push(clonePage(carousel.pages[0]))
+  assert.ok((await page.request.put(base+'/api/projects/'+carousel.id,{data:carousel})).ok())
+  await page.reload()
   await (await documentProjects(page, 'carousel')).first().click()
   await page.locator('.pe-board canvas').first().waitFor()
   await page.locator('.sv-modes button[data-stage=write]').click()
@@ -109,6 +116,7 @@ try {
   assert.equal(await headline.textContent(), revised)
   assert.equal(await page.evaluate(() => getSelection().toString()), 'writing')
   await page.locator('.sv-modes button[data-stage=publish]').click()
+  await page.locator('.sv-inspector summary[aria-label="Caption"]').click()
   const caption = page.getByLabel('Post caption', { exact: true })
   await caption.fill('Keep thiss line.\n' + original)
   await caption.evaluate(el => {

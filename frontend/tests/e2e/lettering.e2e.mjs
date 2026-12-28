@@ -1,3 +1,5 @@
+import {designFolds} from '../helpers/design-folds.mjs'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 // Shared selection styles on the real canvas, motion inspector and exported art.
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -57,7 +59,8 @@ try {
   await press('End')
   for (let i = 0; i < 5; i++) await press('Shift+ArrowLeft')
   assert.equal(await page.evaluate(() => getSelection().toString()), 'guide')
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page,'Letter styling')
   await button('Title case', inspect).click()
   await inspect.getByText('Custom text and highlight colours').click()
   await label('Word highlight hex', inspect).fill('#aabbcc')
@@ -82,7 +85,8 @@ try {
   assert.equal(saved.runs.fr, undefined)
   await page.reload()
   await title.click()
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page,'Letter styling')
   await inspect.scrollIntoViewIfNeeded()
   await shot('canvas')
   const yellow = await proof(await download('PNG', 0))
@@ -106,6 +110,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 910 })
   await button('Video editor').click()
   await button('Text settings').click()
+  await openVideoGroups(page, 'Text content', 'Typography', 'Letter styling')
   const field = label('Scene text')
   await field.fill('The chemistry of H2O')
   await press('End')

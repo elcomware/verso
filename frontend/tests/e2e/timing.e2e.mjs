@@ -1,3 +1,4 @@
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -33,12 +34,12 @@ const clip = page.locator('.pm-clip')
 const set = async (name, val) => label(name).fill(String(val))
 try {
   await page.goto(url + '/#motion')
-  await label('Import clip').setInputFiles(video)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(video)
+  await openVideoGroups(page, 'Clip timing')
   await label('Trim start').waitFor()
-  await clip.first().click()
-  await tool('Delete clip').click()
   assert.equal(await clip.count(), 1)
   await tool('Video settings').click()
+  await openVideoGroups(page, 'Clip timing')
   await set('Trim start', 1)
   await set('Clip length', 4)
   await set('Speed', 1.5)

@@ -49,7 +49,7 @@
 .studio-articles.ss #wr-properties .bk-edition dt {color:var(--sv-muted)}
 .studio-articles.ss #wr-properties .bk-edition dd {margin:0;text-align:right;overflow-wrap:anywhere}
 .studio-articles.ss #wr-properties .bk-file-set {
-  display:grid;gap:7px;padding-top:11px;border-top:1px solid var(--wr-edge)
+  display:grid;gap:7px
 }
 .studio-articles.ss #wr-properties .bk-file-set strong {font:600 12px/1.4 Inter,system-ui,sans-serif}
 .studio-articles.ss #wr-properties .bk-file-set button:not(.studio-help-trigger) {

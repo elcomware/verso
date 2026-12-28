@@ -1,4 +1,5 @@
 // Isolated local test using synthetic video and non-musical noise.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -51,12 +52,14 @@ try {
   // from the ruler and static inspection after pausing.
   await tap('Video settings')
   const ruler = page.getByRole('slider', { name: 'Timeline playhead' })
+  await openVideoGroups(page, 'Clip timing')
   await set('Clip length', 4)
   for (const seconds of [2, 3, 4, 5]) {
     await tap('Duplicate clip')
     await set('Clip length', seconds)
   }
   assert.equal(await ruler.getAttribute('aria-valuemax'), '540')
+  await openVideoGroups(page, 'Clip actions')
   await tap('Move clip earlier')
   await ruler.press('Home')
   await ruler.press('ArrowRight')
@@ -77,16 +80,18 @@ try {
   await ruler.press('End')
   assert.equal(await label('Clip length').inputValue(), '4')
   for (let i = 0; i < 5; i++) await tap('Delete clip')
-  await label('Import clip').setInputFiles(clip)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
+  await openVideoGroups(page, 'Clip timing')
   await label('Trim start').waitFor()
-  await clips.first().tap()
-  await tap('Delete clip')
+  assert.equal(await clips.count(), 1, 'First import fills the empty scene')
   await tap('Video settings')
+  await openVideoGroups(page, 'Clip timing')
   await set('Trim start', 0.5)
   await set('Clip length', 3)
   await set('Speed', 1.5)
   assert.equal(await label('Clip length').inputValue(), '2')
   await tap('Crop video')
+  await openVideoGroups(page, 'Framing')
   await set('Zoom', 160)
   await set('Horizontal', 24)
   await set('Vertical', 61)
@@ -94,17 +99,21 @@ try {
   await tap('Set cover')
   await page.getByText('Cover saved for this clip.').waitFor()
   await tap('Video layers')
+  await openVideoGroups(page, 'Visibility window')
   await set('Show at', 0.5)
   await set('Hide at', 1.5)
   await tap('Cut video')
+  await openVideoGroups(page, 'Clip audio')
   await tap('Include clip sound')
   await set('Clip volume', 80)
   await clips.first().click()
   await tap('Split clip')
   assert.equal(await clips.count(), 2)
+  await openVideoGroups(page, 'Clip actions')
   await tap('Move clip earlier')
   await tap('Mute clip sound')
   await clips.last().click()
+  await openVideoGroups(page, 'Clip timing')
   await set('Dissolve', 0.3)
   await saveLocal(page, false)
   const [project] = await (await page.request.get(url + '/api/projects')).json()
@@ -123,6 +132,7 @@ try {
   await page.locator('.pm-monitor canvas').waitFor()
   await clips.last().tap()
   await tap('Video settings')
+  await openVideoGroups(page, 'Clip audio')
   await label('Clip volume').waitFor()
   // The last cut lasts one second. Loop until the user pauses so a slow
   // browser cannot finish the movie between the two real touch events.
@@ -145,6 +155,7 @@ try {
     await page.setViewportSize({ width, height })
     await tap('Video settings')
     await tap('Crop video')
+    await openVideoGroups(page, 'Framing')
     await set('Zoom', 160)
     await page.waitForTimeout(180)
     const canvas = await page.locator('.pm-screen canvas').boundingBox()

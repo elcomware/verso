@@ -1,3 +1,4 @@
+import { designFolds } from '../helpers/design-folds.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { fileURLToPath } from 'node:url'
@@ -49,7 +50,8 @@ try {
   assert.ok(Number(await field('Font size').inputValue()) > font)
   await tool('Undo').click()
   assert.deepEqual(await frame(), before)
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page, 'Letter styling')
   await tool('Auto width').click()
   assert.ok((await frame())[2] < before[2] / 2)
   await field('Text alignment').selectOption('center')
@@ -81,6 +83,7 @@ try {
     return [...c.getContext('2d').getImageData(493, 540, 10, 10).data].join(',') !== prev
   }, pixels)
   await tool('Cancel crop').click()
+  await designFolds(page, 'Framing')
   assert.equal(await field('Zoom').inputValue(), '100')
   await page.setViewportSize({ width: 360, height: 800 })
   await layer.tap()

@@ -1,4 +1,5 @@
 // Two separate browser profiles. Only the local test host is reachable.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -65,9 +66,11 @@ try {
   await page.goto(url + '/#motion')
   await click(page, 'Video settings')
   await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(source)
+  await openVideoGroups(page, 'Clip timing')
   await page.getByLabel('Trim start', { exact: true }).waitFor()
   await click(page, 'Duplicate clip')
   await click(page, 'Audio')
+  await openVideoGroups(page, 'Audio source')
   await click(page, 'Shoreline ambience')
   await page.getByText('Shoreline.wav', { exact: true }).first().waitFor()
   await saveLocal(page, false)

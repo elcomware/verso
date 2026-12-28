@@ -5,10 +5,10 @@ import { RotateCcw, Search, History, X } from 'lucide-react'
 import type { Layer } from '../layers/layers'
 import { usePolicy } from '../../app/Policy'
 
-const tabs: Record<Tab,string> = {Content:'Contenu',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
-const settings=createContext<{kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
+const tabs: Record<Tab,string> = {Content:'Contenu',Type:'Police',Photo:'Photo',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
+const settings=createContext<{locked?:boolean;kind?:Layer['kind'];fr?:boolean;tab:Tab|null; query:string; changed:boolean;different:Key[];jump?:PropertyJump;restore?:(keys:Key[])=>void}>({tab:null,query:'',changed:false,different:[]})
 export function useSection(title:string) {
-  const {kind,fr,tab,query,changed,different,restore,jump}=useContext(settings)
+  const {locked,kind,fr,tab,query,changed,different,restore,jump}=useContext(settings)
   const base=fields[title as keyof typeof fields]??[]
   const isLine=kind==='line'&&title==='Shape'
   const names:readonly Key[]=isLine?[...base,'strokeStyle','h']:base
@@ -19,7 +19,7 @@ export function useSection(title:string) {
   // Thickness and markers resize the line about its axis. Restore the two
   // frame values together without treating a move alone as a style change.
   const resetKeys:Key[]=isLine&&keys.includes('h')?[...keys,'y']:keys
-  return {fr,visible:!changed&&matches,expand:!!query,count:keys.length,restore:()=>restore?.(resetKeys),jump}
+  return {fr,locked,query,visible:!changed&&matches,expand:!!query,count:keys.length,restore:()=>restore?.(resetKeys),jump}
 }
 
 export function InspectorTools({layer,fr,reset,jump,heading,group,actions,colours,children}:{
@@ -27,7 +27,7 @@ export function InspectorTools({layer,fr,reset,jump,heading,group,actions,colour
   layer:Layer; fr:boolean; reset:(value:Partial<Layer>)=>void; children:ReactNode
 }) {
   const video = usePolicy().enabled('video')
-  const initialTab:Tab=layer.kind==='text'?'Content':layer.kind==='image'?'Appearance':'Layout'
+  const initialTab:Tab=layer.kind==='text'?'Content':layer.kind==='image'?'Photo':'Layout'
   const [tab,choose]=useState<Tab>(initialTab)
   const [query,find]=useState('')
   const [searching,setSearching]=useState(false)
@@ -40,7 +40,7 @@ export function InspectorTools({layer,fr,reset,jump,heading,group,actions,colour
   }
   const [changed,only]=useState(false)
   const initial=useRef(layer).current
-  const choices=(Object.keys(tabs) as Tab[]).filter(t=>t!=='Motion'||video)
+  const choices=(Object.keys(tabs) as Tab[]).filter(t=>(t!=='Motion'||video)&&(t!=='Type'||layer.kind==='text')&&(t!=='Photo'||layer.kind==='image'))
   const jumpTo=jump?.layer===layer.id?jump:undefined
   const [focus,focusSection]=useState<PropertyJump>()
   useLayoutEffect(()=>{
@@ -64,7 +64,7 @@ export function InspectorTools({layer,fr,reset,jump,heading,group,actions,colour
   const clear=()=>{choose(initialTab);find('');only(false)}
   const dismiss=fr?'Fermer la recherche':'Close search'
   const changedLabel=fr?'Modifications depuis la sélection':'Changes since selection'
-  return <settings.Provider value={{kind:layer.kind,fr,tab,query:query.trim(),changed,different,restore,jump:focus}}>
+  return <settings.Provider value={{locked:layer.locked,kind:layer.kind,fr,tab,query:query.trim(),changed,different,restore,jump:focus}}>
     <div className="pe-heading sv-layer-heading" {...hints.events}>
       {hints.tooltip}
       {searching?<div className="ss-search">

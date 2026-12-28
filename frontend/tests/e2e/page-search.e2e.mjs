@@ -86,6 +86,7 @@ try {
   for(const lang of ['en','fr']) {
     if(lang==='fr') {
       await stage('write')
+      await page.locator('.sv-writing-meta summary').click()
       await page.locator('.sv-writing-meta select').selectOption('fr')
       await page.emulateMedia({colorScheme:'dark'})
     }

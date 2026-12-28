@@ -1,3 +1,4 @@
+import { InspectorFold } from '../editor/InspectorFold'
 import { Group,Command } from '../editor/Workflow'
 import { BookBlockTools } from './BookTools'
 import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
@@ -316,16 +317,18 @@ export function ArticleBody({commands,contents,ribbon,design,blocks,onChange,fr,
         {button(t('Locate block','Localiser le bloc'),Search,()=>focus(active))}
         {button(t('Duplicate selection','Dupliquer la sélection'),Copy,()=>add(active+1,item.kind,item),max)}
       </div>
-      {text && <div className="bk-pair"><label>{t('Block type','Type de bloc')}
-        <select value={item.kind} onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
-          {options(articleKinds.filter(k=>textKinds.includes(k)))}</select>
-      </label>
-      <label>{t('Alignment','Alignement')}
-        <select value={item.align||'left'} onChange={e=>patch(item,{align:e.target.value as Block['align']})}>
-          <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Centre','Centre')}</option>
-          <option value="right">{t('Right','Droite')}</option><option value="justify">{t('Justify','Justifié')}</option>
-        </select>
-      </label></div>}
+      {text && <InspectorFold icon={AlignLeft} title={t('Block formatting','Format du bloc')} summary={blockName(item.kind)}>
+        <div className="bk-pair"><label>{t('Block type','Type de bloc')}
+          <select value={item.kind} onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
+            {options(articleKinds.filter(k=>textKinds.includes(k)))}</select>
+        </label>
+        <label>{t('Alignment','Alignement')}
+          <select value={item.align||'left'} onChange={e=>patch(item,{align:e.target.value as Block['align']})}>
+            <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Centre','Centre')}</option>
+            <option value="right">{t('Right','Droite')}</option><option value="justify">{t('Justify','Justifié')}</option>
+          </select>
+        </label></div>
+      </InspectorFold>}
       {book&&<BookBlockTools part={structure[active].part} block={item} fr={fr} full={max} accent={structure[active].accent}
         patch={print=>patch(item,{print})} insert={next=>add(active+1,next.kind,next)}/>}
     </div>,inspector)}

@@ -1,5 +1,6 @@
+import { InspectorFold } from '../editor/InspectorFold'
 import { useState } from 'react'
-import { Bookmark, BookOpen, Plus } from 'lucide-react'
+import { Bookmark, BookOpen, LayoutPanelTop, Plus, Printer } from 'lucide-react'
 import { makeBlock, type Block } from './articleText.ts'
 import { defaultLayout, roleNames, type BookLayout, type Columns, type PrintBlock } from './bookDesign.ts'
 import './bookTools.css'
@@ -10,33 +11,36 @@ export function BookProperties({value=defaultLayout,onChange,fr}:{
   const t=(en:string,f:string)=>fr?f:en
   const patch=(p:Partial<BookLayout>)=>onChange({...value,...p})
   return <section className="bk-design">
-    <h3><BookOpen size={16}/>{t('Page layout','Mise en page')}</h3>
-    <label>{t('Author or organisation','Auteur ou organisme')}
-      <input value={value.author} maxLength={160} onChange={e=>patch({author:e.target.value})}/>
-    </label>
-    <div className="bk-pair">
-      <label>{t('Paper','Format')}
-        <select value={value.paper||'A4'} onChange={e=>patch({paper:e.target.value as BookLayout['paper']})}>
-          <option>A4</option><option>A5</option><option>Letter</option>
-        </select>
+    <InspectorFold icon={LayoutPanelTop} title={t('Page layout','Mise en page')} summary={value.paper||'A4'}>
+      <div className="bk-pair">
+        <label>{t('Paper','Format')}
+          <select value={value.paper||'A4'} onChange={e=>patch({paper:e.target.value as BookLayout['paper']})}>
+            <option>A4</option><option>A5</option><option>Letter</option>
+          </select>
+        </label>
+        <label>{t('Columns','Colonnes')}
+          <select value={value.columns} onChange={e=>patch({columns:+e.target.value as Columns})}>
+            {[1,2,3].map(n=><option key={n}>{n}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="bk-pair">
+        <label>{t('Page style','Style de page')}
+          <select value={value.style} onChange={e=>patch({style:e.target.value as BookLayout['style']})}>
+            <option value="classic">{t('Classic','Classique')}</option><option value="modern">{t('Modern','Moderne')}</option>
+            <option value="journal">{t('Journal','Revue')}</option>
+          </select>
+        </label>
+        <label>{t('Accent','Accent')}<input type="color" value={value.accent} onChange={e=>patch({accent:e.target.value})}/></label>
+      </div>
+    </InspectorFold>
+    <InspectorFold icon={BookOpen} title={t('Book details','Détails du livre')} summary={value.author}>
+      <label>{t('Author or organisation','Auteur ou organisme')}
+        <input value={value.author} maxLength={160} onChange={e=>patch({author:e.target.value})}/>
       </label>
-      <label>{t('Columns','Colonnes')}
-        <select value={value.columns} onChange={e=>patch({columns:+e.target.value as Columns})}>
-          {[1,2,3].map(n=><option key={n}>{n}</option>)}
-        </select>
-      </label>
-    </div>
-    <div className="bk-pair">
-      <label>{t('Page style','Style de page')}
-        <select value={value.style} onChange={e=>patch({style:e.target.value as BookLayout['style']})}>
-          <option value="classic">{t('Classic','Classique')}</option><option value="modern">{t('Modern','Moderne')}</option>
-          <option value="journal">{t('Journal','Revue')}</option>
-        </select>
-      </label>
-      <label>{t('Accent','Accent')}<input type="color" value={value.accent} onChange={e=>patch({accent:e.target.value})}/></label>
-    </div>
-    <label className="bk-toggle"><input type="checkbox" checked={value.toc} onChange={e=>patch({toc:e.target.checked})}/>
-      {t('Table of contents','Sommaire')}</label>
+      <label className="bk-toggle"><input type="checkbox" checked={value.toc} onChange={e=>patch({toc:e.target.checked})}/>
+        {t('Table of contents','Sommaire')}</label>
+    </InspectorFold>
   </section>
 }
 type PrintProps={block:Block;part:NonNullable<PrintBlock['part']>;fr:boolean;accent:string;patch:(next:PrintBlock)=>void;insert:(block:Block)=>void;full:boolean}
@@ -63,32 +67,34 @@ export function BookBlockTools({block,part,fr,accent,patch,insert,full}:PrintPro
     insert({...makeBlock(kind),print})
   }
   return <div className="bk-block">
-    <div className="bk-add-line"><span>{t('Insert after selection','Insérer après la sélection')}</span>
-    <div className="bk-insert"><select aria-label={t('Insert after selection','Insérer après la sélection')} value={type}
-      onChange={e=>choose(e.target.value)}>
-      {choices.map(([value,en,f])=><option value={value} key={value}>{t(en,f)}</option>)}
-    </select>
-    <button type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div></div>
-    {chapter && <div className="bk-pair">
-      <label>{main?t('Section colour','Couleur de section'):t('Heading colour','Couleur du titre')}<input type="color" value={p.accent||accent} onChange={e=>edit({accent:e.target.value})}/></label>
-    </div>}
-    {block.kind==='divider'?<label>{t('Divider style','Trait')}
-      <select value={p.rule||'solid'} onChange={e=>edit({rule:e.target.value as PrintBlock['rule']})}>
-        {['solid','double','dotted','dashed','ornament'].map((v,i)=><option key={v} value={v}>{(fr?
-          ['Simple','Double','Pointillé','Tirets','Ornement']:['Solid','Double','Dotted','Dashed','Ornament'])[i]}</option>)}
+    <InspectorFold icon={Plus} title={t('Insert a block','Insérer un bloc')}>
+      <div className="bk-add-line"><span>{t('Insert after selection','Insérer après la sélection')}</span>
+      <div className="bk-insert"><select aria-label={t('Insert after selection','Insérer après la sélection')} value={type}
+        onChange={e=>choose(e.target.value)}>
+        {choices.map(([value,en,f])=><option value={value} key={value}>{t(en,f)}</option>)}
       </select>
-    </label>:block.kind!=='pagebreak'&&<div className="bk-pair">
-      {main&&<label>{t('Numbering','Numérotation')}<select value={p.role||''} onChange={e=>edit({role:e.target.value as PrintBlock['role']||undefined})}>
-        <option value="">{t('None','Aucune')}</option>
-        {Object.entries(roleNames).map(([v,name])=><option key={v} value={v}>{name[fr?1:0]}</option>)}
-      </select></label>}
-      <label>{t('Marker','Repère')}<select value={p.mark||''} onChange={e=>edit({mark:e.target.value as PrintBlock['mark']||undefined})}>
-        <option value="">{t('None','Aucun')}</option>
-        {['circle','square','diamond','check','number','bar'].map((v,i)=><option key={v} value={v}>
-          {(fr?['Cercle','Carré','Losange','Coche','Chiffre','Trait']:['Circle','Square','Diamond','Check','Number','Bar'])[i]}</option>)}
-      </select></label>
-    </div>}
-    {block.kind!=='pagebreak'&&<>
+      <button type="button" onClick={add} disabled={full}><Plus size={15}/>{t('Insert','Insérer')}</button></div></div>
+    </InspectorFold>
+    {block.kind!=='pagebreak'&&<InspectorFold icon={Printer} title={t('Print settings','Impression')}>
+      {chapter && <div className="bk-pair">
+        <label>{main?t('Section colour','Couleur de section'):t('Heading colour','Couleur du titre')}<input type="color" value={p.accent||accent} onChange={e=>edit({accent:e.target.value})}/></label>
+      </div>}
+      {block.kind==='divider'?<label>{t('Divider style','Trait')}
+        <select value={p.rule||'solid'} onChange={e=>edit({rule:e.target.value as PrintBlock['rule']})}>
+          {['solid','double','dotted','dashed','ornament'].map((v,i)=><option key={v} value={v}>{(fr?
+            ['Simple','Double','Pointillé','Tirets','Ornement']:['Solid','Double','Dotted','Dashed','Ornament'])[i]}</option>)}
+        </select>
+      </label>:<div className="bk-pair">
+        {main&&<label>{t('Numbering','Numérotation')}<select value={p.role||''} onChange={e=>edit({role:e.target.value as PrintBlock['role']||undefined})}>
+          <option value="">{t('None','Aucune')}</option>
+          {Object.entries(roleNames).map(([v,name])=><option key={v} value={v}>{name[fr?1:0]}</option>)}
+        </select></label>}
+        <label>{t('Marker','Repère')}<select value={p.mark||''} onChange={e=>edit({mark:e.target.value as PrintBlock['mark']||undefined})}>
+          <option value="">{t('None','Aucun')}</option>
+          {['circle','square','diamond','check','number','bar'].map((v,i)=><option key={v} value={v}>
+            {(fr?['Cercle','Carré','Losange','Coche','Chiffre','Trait']:['Circle','Square','Diamond','Check','Number','Bar'])[i]}</option>)}
+        </select></label>
+      </div>}
       {!chapter&&<label>{t('Block columns','Colonnes du bloc')}<select value={p.columns||''}
         onChange={e=>edit({columns:+e.target.value as Columns||undefined})}>
         <option value="">{t('Use page layout','Selon la page')}</option>
@@ -97,6 +103,6 @@ export function BookBlockTools({block,part,fr,accent,patch,insert,full}:PrintPro
       <label><span><Bookmark size={12}/> {t('Bookmark','Signet')}</span>
         <input aria-label={t('Bookmark','Signet')} maxLength={72} value={p.bookmark||''} onChange={e=>edit({bookmark:e.target.value||undefined})}/>
       </label>
-    </>}
+    </InspectorFold>}
   </div>
 }

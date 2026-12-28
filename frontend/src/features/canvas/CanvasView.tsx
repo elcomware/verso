@@ -1,11 +1,12 @@
+import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import {ScenePreview} from '../animation/ScenePreview'
 import {MotionPanel} from '../animation/MotionPanel'
 import {GroupContext} from '../layers/GroupControls'
 import {LimitFields,ColourField,TransformFields,FrameFields,BlendField,TimingFields,ShadowFields,SpacingFields,TypeFields,ValuePair} from './LayerFields'
 import {canFinish,supports} from '../layers/properties'
 import {layerGroup} from '../layers/layerGroupGeometry'
-import {RotateCcw,Box,Frame,Move,Scan,SquareDashed,SunDim,Blend as Gradient,Strikethrough,Superscript,Subscript,Highlighter} from 'lucide-react'
-import {settingResults, type PropertyJump,type Tab} from '../editor/settingIndex'
+import {RotateCcw,Box,Frame,Move,Scan,Crosshair,SquareDashed,SunDim,Blend as Gradient,Strikethrough,Superscript,Subscript,Highlighter} from 'lucide-react'
+import {normalise,settingResults, type PropertyJump,type Tab} from '../editor/settingIndex'
 import {moveContainer} from '../layers/containers'
 import {StackOrder} from '../layers/StackOrder'
 import {flowPatch} from '../layers/containerFlow'
@@ -27,7 +28,7 @@ import { BrandChecks } from '../brand/BrandChecks'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { Num } from '../../ui/NumberField'
 import { FormatPicker } from '../publishing/PlatformPicker'
-import { PhotoControls, FeatherAction, PhotoSource } from './PhotoControls'
+import { PhotoControls, FeatherAction, PhotoSource, FocalPoint, CropEdges } from './PhotoControls'
 import { contour, pigments } from '../layers/elements/elementPalette'
 import { SelectionColours, ColourShortcut, activePaint, selectionColours } from './SelectionColours'
 import { useTemplateColours } from '../brand/TemplateColours'
@@ -499,7 +500,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
 }
 const sectionIcons: Record<string,LucideIcon> = {
   Background: PanelsTopLeft, Copy: Copy, Content: Pencil, Contenu: Pencil,
-  Typography: Type, Position: Move, Crop, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
+  Typography: Type, Letters:Highlighter, Position: Move, Crop, Framing:Scan, Focus:Crosshair, Edges:SquareDashed, Fill: SwatchBook, Border:SquareDashed,Finish:Gradient,
   Dimensions:Frame, Limits:Scan, Spacing:Box, Shadow:SunDim, Visibility:Blend,
   'Stack order': Layers3, Animation: Film, Shape: Shapes,
 }
@@ -507,15 +508,13 @@ function Section({
   title,
   caption,
   children,
-  open = true,
 }: {
   title: string
   caption?: string
   children: ReactNode
-  open?: boolean
 }) {
-  const [manual, toggle] = useState(open)
-  const {fr,visible,expand,count,restore,jump}=useSection(title)
+  const [manual, toggle] = useState(false)
+  const {fr,locked,visible,expand,count,restore,jump,query}=useSection(title)
   const el=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     if(!visible||jump?.section!==title)return
@@ -524,21 +523,48 @@ function Section({
     return ()=>cancelAnimationFrame(raf)
   },[jump,visible,title])
   const Icon=sectionIcons[title]??Settings2
-  const show=expand||manual
+  useLayoutEffect(()=>{if(visible&&expand)toggle(true)},[visible,expand,query])
+  const show=manual
   if(!visible)return null
   return (
     <div className="pe-section" data-setting={title} ref={el}>
       <div className="vf-summary">
-      <button type="button" className="pe-summary" aria-label={title==="Content"?"Toggle Content":title==="Contenu"?"Afficher le contenu":undefined} aria-expanded={show} disabled={expand} onClick={() => toggle(!show)}>
+      <button type="button" className="pe-summary" aria-label={title==="Content"?(fr?"Afficher le contenu":"Toggle Content"):undefined} aria-expanded={show} onClick={() => toggle(!show)}>
         <Icon aria-hidden="true"/><b>{caption ?? title}</b>
-        {!expand && (show ? <ChevronDown /> : <ChevronRight />)}
+        {show ? <ChevronDown /> : <ChevronRight />}
       </button>
-      {!!count && <button className="vf-reset" type="button" title={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)} aria-label={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)}
+      {!!count && <button className="vf-reset" type="button" disabled={locked} title={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)} aria-label={(fr?'Réinitialiser · ':'Reset · ')+(caption??title)}
         onClick={restore}>{count}<RotateCcw/></button>}
       </div>
-      {show && children}
+      {show && <fieldset className="vf-fields" disabled={locked}>{children}</fieldset>}
     </div>
   )
+}
+// Motion is a set of peer disclosures. Keep the preview, reset action,
+// timing and exit controls outside the effect settings.
+function MotionSections({children}:{children:ReactNode}) {
+  const {visible,locked,jump,query,fr,count,restore}=useSection('Animation')
+  const root=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(!visible||(!query&&jump?.section!=='Animation'))return
+    const term=normalise(query||jump?.query||'')
+    const selector=/tip |jitter|frequen|pointe|vibration|hand adj|reglages de la main/.test(term)?'.om-hand-adjustments':
+      /hand|main|marker|pen|stylus|chalk|craie|stylo|dessin|draw|feutre|skin/.test(term)?'.om-hand':
+      /window|until|show from|entrance|visibil|entree/.test(term)?'.om-window':
+      /timing|time|cue|duration|debut|minutage|duree/.test(term)?'.om-timing':''
+    const panel=root.current!
+    const match=selector ? panel.querySelector(selector) : term && Array.from(panel.querySelectorAll('.sv-fold>summary'))
+      .find(s=>normalise(s.getAttribute('aria-label')||'').includes(term))?.parentElement
+    const target=match||panel.querySelector('.om-settings')
+    revealSetting(target)
+    if(!query)target?.scrollIntoView({block:'nearest'})
+  },[visible,jump,query])
+  if(!visible)return null
+  return <div ref={root} className="pe-section vf-motion-sections" data-setting="Animation">
+    {!!count&&<div className="vf-summary"><button type="button" className="vf-reset" disabled={locked}
+      onClick={restore}><RotateCcw/>{fr?'Réinitialiser l’animation':'Reset motion'} · {count}</button></div>}
+    <fieldset disabled={locked}>{children}</fieldset>
+  </div>
 }
 type Engine = ReturnType<typeof useCanvas>
 const layerIcons = {
@@ -836,7 +862,6 @@ export function Inspector({
           <Tool title="Close inspector" hint={a.fr?'Fermer les propriétés':undefined} icon={X} run={hide}/>
         </>}
         colours={<SelectionColours a={a}/>}>
-      <fieldset disabled={l.locked}>
         <Section title="Content" caption={t('Content','Contenu')}>
           <ValuePair label={t('Name','Nom')}>
             <input aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
@@ -858,7 +883,7 @@ export function Inspector({
           {l.folderId&&<button type="button" className="vf-adjust" onClick={()=>a.selectGroup(l.id,l.folderId!)}>
             <Group/>{t('Parent','Parent')} · {l.folderName}</button>}
         </Section>
-        {l.kind === 'text' && (
+        {l.kind === 'text' && <>
           <Section title="Typography" caption={t('Typography','Typographie')}>
             <div className="pe-row">
               <small>{a.fr ? 'Corps' : 'Font size'}</small><span/>
@@ -893,6 +918,8 @@ export function Inspector({
               </div>
             </div>
             <TypeFields a={a}/>
+          </Section>
+          <Section title="Letters" caption={t('Letter styling','Style des caractères')}>
             {a.letters}
             <div className="pe-row">
               <small>{t('Text box','Zone de texte')}</small>
@@ -905,7 +932,7 @@ export function Inspector({
               </Tool>
             </div>
           </Section>
-        )}
+        </>}
         <Section title="Stack order" caption={a.fr?'Ordre des calques':'Layer order'}>
           <StackOrder a={a}/>
         </Section>
@@ -927,7 +954,7 @@ export function Inspector({
               {field('Height',height,ph-top,v=>a.resize(undefined,v),Math.ceil(ph*.001),'H','px')}</div>
           </div>
         </Section>
-        <Section title="Limits" caption={t('Resize limits','Limites de taille')} open={!!l.limits}>
+        <Section title="Limits" caption={t('Resize limits','Limites de taille')}>
           <LimitFields a={a} pw={pw} ph={ph} width={width} height={height}/>
         </Section>
         {l.kind==='text'&&<Section title="Spacing" caption={t('Padding','Marges internes')}>
@@ -936,9 +963,11 @@ export function Inspector({
         {supports(l,'stroke')&&<Section title="Shape" caption={l.kind==='line'?t('Line','Trait'):t('Shape','Forme')}>
           <ShapeControls {...shapeProps}/>
         </Section>}
-        {l.kind === 'image' ? (
+        {l.kind === 'image' ? <>
           <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
             {x.inVideo ? <button className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
+          </Section>
+          <Section title="Framing" caption={t('Framing','Cadrage précis')}>
             {field(
               'Zoom',
               (l.zoom || 1) * 100,
@@ -951,7 +980,15 @@ export function Inspector({
             {field('Horizontal', (l.cropX ?? 0.5) * 100, 100, (v) => a.patch({ cropX: v / 100 }))}
             {field('Vertical', (l.cropY ?? 0.5) * 100, 100, (v) => a.patch({ cropY: v / 100 }))}
           </Section>
-        ) : (
+          {!x.inVideo&&<>
+            <Section title="Focus" caption={t('Focal point','Point focal')}>
+              <FocalPoint a={a}/>
+            </Section>
+            <Section title="Edges" caption={t('Crop by edge','Recadrer par bord')}>
+              <CropEdges a={a}/>
+            </Section>
+          </>}
+        </> : (
           l.kind !== 'brand' && !l.outlineOnly && (
             <Section title="Fill" caption={a.fr ? 'Remplissage' : 'Fill'}>
               {!l.outlineOnly && <ColourField fr={a.fr}
@@ -1010,9 +1047,11 @@ export function Inspector({
             <Tool title={l.hidden?'Show layer':'Hide layer'} icon={l.hidden?EyeOff:Eye} run={()=>a.patch({hidden:!l.hidden})}/>
           </div>
         </Section>
-        {rights.enabled('video') && <Section title="Animation" caption={t('Motion settings','Animation')}>
+        {rights.enabled('video') && <MotionSections>
           {l.motion&&<ScenePreview fr={a.fr} project={x.p} page={pg} selected={l.id}/>}
           <MotionPanel changePage={change} l={l} fr={a.fr} page={pg} project={x.p} patch={a.patch}/>
+          <InspectorFold icon={CalendarClock} title={t('Visibility window','Plage de visibilité')} className="om-window"
+            summary={((l.window?.start??0)*pg.duration).toFixed(1)+' – '+((l.window?.end??1)*pg.duration).toFixed(1)+' s'}>
           <TimingFields a={a} duration={pg.duration}/>
           {pg.timing?.source ? (
             <div className="pe-num">
@@ -1029,8 +1068,8 @@ export function Inspector({
               's',
             )
           )}
-        </Section>}
-      </fieldset>
+          </InspectorFold>
+        </MotionSections>}
       </InspectorTools>
       <div className="pe-edit-foot">
         <Tool title="Duplicate object" icon={Copy} run={a.duplicate}>
@@ -1195,10 +1234,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   }
   const [jump,jumpTo]=useState<PropertyJump>()
   useEffect(()=>jumpTo(undefined),[pg.id,a.selection,a.activeFolder])
-  const goTo=(tab:Tab,section:string)=>{
+  const goTo=(tab:Tab,section:string,query?:string)=>{
     a.showPaint(undefined)
     details()
-    jumpTo({layer:a.activeFolder??a.selection,tab,section})
+    jumpTo({layer:a.activeFolder??a.selection,tab,section,query})
   }
   const details = () => {
     showGallery(undefined)
@@ -1210,6 +1249,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     close()
     a.selectMember(id)
     details()
+    jumpTo({layer:id,tab:'Content',section:'Content'})
   }
   const active = gallery??panel
   useEffect(()=>{
@@ -1313,7 +1353,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   // Keep the selection bar outside the artwork so zooming or moving a layer never hides a command.
   const selectionTools = (
     <>
-      <TextTools a={a} more={() => docked?show('Text settings'):goTo('Appearance','Typography')} />
+      <TextTools a={a} more={() => docked?show('Text settings'):goTo('Type','Typography')} />
       {docked && a.group && <GroupBar a={a} details={details} />}
       {!a.group && item?.l.kind === 'image' && !a.cropping && !item.l.hidden && !item.l.locked && (
         <div
@@ -1327,7 +1367,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           <FeatherAction a={a} />
           {!docked&&<>
             <Tool title={a.fr?'Source de l’image':'Image source'} icon={Images} run={()=>goTo('Content','Content')}/>
-            <Tool title={a.fr?'Forme et cadrage':'Photo shape and fit'} icon={Frame} run={()=>goTo('Appearance','Crop')}/>
+            <Tool title={a.fr?'Forme et cadrage':'Photo shape and fit'} icon={Frame} run={()=>goTo('Photo','Crop')}/>
             <Tool title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
           </>}
           <Tool title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
@@ -1402,7 +1442,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       <EditorHead x={x} preview={() => show('Preview')} workspaceTools={workspaceTools}/>
         <Rail items={rail} fr={a.fr} active={active}
           searchResults={item&&!a.activeFolder?query=>settingResults(item.l,rights.enabled('video'),a.fr,query)
-            .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section)]):undefined}
+            .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query)]):undefined}
           shortcuts={<RibbonGroup label="Pages">
             <Tool title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
             <Tool title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>

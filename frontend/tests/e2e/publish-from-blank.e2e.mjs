@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // Uses only a temporary profile and local previews. Never opens a connected account.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -25,10 +26,13 @@ await measure(async page => {
   await page.keyboard.insertText('Open')
   await page.keyboard.press('Control+Enter')
   await click('Duplicate page')
+  await designFolds(page,'Content')
   await page.locator('.vf-inspect').getByLabel('Selected text', {exact:true}).fill('Today')
   await stage('publish')
   await format.selectOption('album')
   assert.equal(await page.locator('.svp-paging span').textContent(), '2 / 2')
+  for (const name of ['Caption version','Caption','Image description'])
+    await page.locator(`.sv-inspector summary[aria-label="${name}"]`).click()
   await caption.fill('Lomé field notes')
   await alt.fill('Second page')
   await network.selectOption('linkedin')

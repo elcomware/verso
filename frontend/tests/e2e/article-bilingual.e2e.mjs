@@ -1,5 +1,6 @@
 // Round-trip through SQLite, the editor, both inert CMS previews and the portable files.
 // All media stays local. No website, sign-in or publishing action is involved.
+import { openDocumentGroups } from '../helpers/document-folds.mjs'
 import { documentProjects, importDocument } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -71,9 +72,10 @@ async function checkBooks() {
   await page.goto(base + '/#create')
   await button('Books', modes).click()
   await page.waitForURL('**/#books')
-  await gallery.getByLabel('Writing language').selectOption('fr')
   await button('New book', gallery).click()
   await field('Heading 1').waitFor()
+  await openDocumentGroups(page, 'Language')
+  await field('Article language').selectOption('fr')
   assert.equal(await field('Article language').inputValue(), 'fr')
   assert.equal(await field('Site address').count(), 0)
   assert.equal(await field('Publication time').count(), 0)
@@ -130,6 +132,7 @@ async function checkBooks() {
   assert.equal(await field('Copy format').count(), 0)
   assert.equal(await button('Calendar reminder').count(), 0)
   const pending = page.waitForEvent('download')
+  await openDocumentGroups(page, 'Editable archive')
   await click('Export book ZIP')
   const zip = unzipSync(await readFile(await (await pending).path()))
   const doc = readArticleFile(strFromU8(zip['article.json']))
@@ -190,6 +193,7 @@ try {
     await button('New article', page).click()
     await dialog.locator('.ar-scroll[aria-busy="false"]').waitFor()
     if (await button('New article').isVisible()) await click('New article')
+    await openDocumentGroups(page, 'Language')
     await field('Article language').selectOption(locale)
     await dialog.getByRole('textbox', { name: 'Headline', exact: true }).fill(title)
     await field('Excerpt').fill(caption)
@@ -224,9 +228,11 @@ try {
     for (const [i, row] of rows.entries())
       for (const [j, value] of row.entries()) await field('Table 5 · ' + (i + 1) + ' × ' + (j + 1)).fill(value)
     await click('Publish')
+    await openDocumentGroups(page, 'Destination')
     await field('Site address').fill('https://example.org/journal')
     await dialog.getByRole('combobox', { name: 'Website platform', exact: true }).selectOption(cms)
     await dialog.getByRole('tab',{name:'Time'}).click()
+    await openDocumentGroups(page, 'Schedule')
     await field('Publication time').fill('2038-09-14T10:30')
     await click('Save draft')
     await dialog.getByText(/Draft saved/).waitFor()
@@ -257,6 +263,7 @@ try {
     await page.screenshot({ path: out + '/article-' + locale + '.png', animations: 'disabled' })
 
     await dialog.getByRole('tab',{name:'Files'}).click()
+    await openDocumentGroups(page, 'Copy to your CMS')
     await field('Copy format').selectOption('html')
     const html = await field('Text to copy').inputValue()
     assert.ok(html.includes('<a href="https://example.org/atelier?a=1&amp;b=2"><strong>' + phrase + '</strong></a>'))
@@ -266,6 +273,7 @@ try {
     assert.ok(html.includes('<td>' + rows[2][0] + '</td>'))
     assert.ok(html.includes('<img src="' + imageURL + '" alt="' + alt + '">'))
     const pending = page.waitForEvent('download')
+    await openDocumentGroups(page, 'Editable archive')
     await click('Export article ZIP')
     const archive = unzipSync(await readFile(await (await pending).path()))
     const portable = readArticleFile(strFromU8(archive['article.json']))
@@ -284,12 +292,15 @@ try {
     assert.ok(book.includes(html.replace('src="' + imageURL + '"', 'src="' + src + '"')))
 
     await dialog.getByRole('tab',{name:'Time'}).click()
+    await openDocumentGroups(page, 'Review')
     await click('Submit for review')
+    await openDocumentGroups(page, 'Review')
     await field('Approved by').fill('Studio QA')
     await dialog.getByRole('checkbox').check()
     await click('Approve reminder')
     await dialog.getByText(/Reminder scheduled/).waitFor()
     await dialog.getByRole('tab',{name:'Files'}).click()
+    await openDocumentGroups(page, 'CMS request preview')
     await click('CMS request preview')
     const { body } = JSON.parse(await field('Request preview').inputValue())
     assert.equal(cms === 'wordpress' ? body.content : body.posts[0].html, html)

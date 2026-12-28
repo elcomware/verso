@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Run against an isolated local server with no account credentials.
 import { chromium } from 'playwright'
@@ -43,15 +44,17 @@ try {
     .getByRole('button', { name: 'Content', exact: true })
   await contentTab.click()
   assert.equal(await contentTab.getAttribute('aria-pressed'), 'true')
+  await designFolds(page,'Content')
   await headline.fill('Designed for\nyour team.')
   await save()
   await page.reload()
   await contentTab.click()
   assert.equal(await contentTab.getAttribute('aria-pressed'), 'true')
+  await designFolds(page,'Content')
   assert.equal(await headline.inputValue(), 'Designed for\nyour team.')
   await click('Duplicate page')
   await click('Templates')
-  await page.getByText('Founder’s note', { exact: true }).click()
+  await page.getByRole('button', { name: /^Indigo Wave · Page 1 ·/ }).click()
   await $('.platform-trigger').click()
   await page.getByLabel('Design platform').selectOption('LinkedIn')
   await $('.platform-settings footer button').click()
@@ -59,7 +62,7 @@ try {
   const stored = await project()
   assert.deepEqual(
     stored.pages.map((p) => p.en.title),
-    ['Designed for\nyour team.', 'Listen first.\nThen build.'],
+    ['Designed for\nyour team.', 'LEARN ENGLISH'],
   )
   const output = async (option, ext) => {
     await click('Export')
@@ -158,7 +161,7 @@ try {
   await $('.pe-board canvas[height="1920"]').waitFor()
   await click('Layers')
   await page.getByLabel('Language', { exact: true }).selectOption('fr')
-  await click('Collapse panel')
+  await click('Fermer le panneau')
   await save()
   const mobile = await project()
   assert.equal(mobile.format, 'story')

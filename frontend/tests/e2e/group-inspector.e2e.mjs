@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // Run against a fresh local profile so save/reopen checks never touch personal work.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
@@ -18,11 +19,13 @@ try{
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await click('Layouts',page.locator('.sv-ribbon'))
   await click('Two columns',page.locator('.sv-gallery'))
+  await designFolds(page,'Arrange contents')
   await click('Add row above',tools)
   assert.equal(await inspector.locator('.ss-layout-properties').getByLabel('Grid rows').inputValue(),'2')
   await click('Add column before',tools)
   assert.equal(await inspector.locator('.ss-layout-properties').getByLabel('Grid columns').inputValue(),'3')
   await click('Appearance',inspector)
+  await designFolds(page,'Gradient and texture', 'Background shadow')
   await click('Add gradient',inspector)
   await click('Texture · Grid',inspector)
   await click('Medium',inspector)
@@ -33,8 +36,10 @@ try{
   await inspector.getByText('No setting matches.').waitFor()
   await click('Close search',inspector)
   await click('Motion',inspector)
+  await designFolds(page,'Layer timing')
   await property('Entrance').selectOption('rise')
   await click('Content',inspector)
+  await designFolds(page,'Edit a layer')
   await click('Column 2',inspector)
   await click('Select parent group',tools)
   assert.equal(await property('Group name').inputValue(),'Two columns')

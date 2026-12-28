@@ -3,7 +3,7 @@ import {
   AlignHorizontalJustifyCenter, AlignHorizontalJustifyStart, AlignHorizontalJustifyEnd,
   AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   LayoutPanelTop, Move, Eye, EyeOff, Columns2, CopyPlus, Folder, FolderPlus, Group, Layers3, LayoutGrid, LockKeyhole, LockKeyholeOpen,
-  MoveHorizontal, MoveVertical, Rows2, AlignHorizontalSpaceBetween, AlignVerticalSpaceBetween, Trash2, Ungroup, type LucideIcon,
+  MoveHorizontal, MoveVertical, Rows2, AlignHorizontalSpaceBetween, AlignVerticalSpaceBetween, Trash2, Ungroup, UserRound, type LucideIcon,
 } from 'lucide-react'
 import { ColourShortcut, SelectionColours } from '../canvas/SelectionColours'
 import type { useCanvas } from '../canvas/Canvas'
@@ -133,8 +133,7 @@ export function GroupInspector({ a, hide, page, project, format, change, jump }:
   ]
   const manual=<GroupSection tab="Layout" icon={LayoutGrid} locked={locked}
     title={settings?t('Free arrangement','Disposition libre'):t('Arrange contents','Répartir le contenu')}
-    keywords={settings?'free arrangement disposition libre':'arrange contents spacing gap padding grid columns align stack distribute vertical horizontal position espace marge grille colonnes alignement pile répartir'}
-    collapsed={!!settings}>
+    keywords={settings?'free arrangement disposition libre':'arrange contents spacing gap padding grid columns align stack distribute vertical horizontal position espace marge grille colonnes alignement pile répartir'}>
         {settings&&<ContainerLayout a={a} page={page}/>}
         <div className="pe-pair">
           <div><small>{t('Gap', 'Espacement')}</small>
@@ -198,15 +197,14 @@ export function GroupInspector({ a, hide, page, project, format, change, jump }:
       <Action title={t('Delete group','Supprimer le groupe')} Icon={Trash2} disabled={locked} run={a.remove}/>
     </div>}>
     {locked&&<small className="ss-group-locked">{t('Unlock the group to edit its members.', 'Déverrouillez le groupe pour le modifier.')}</small>}
-    {(graphic||portrait)&&<GroupSection tab="Content" locked={locked} title={t('Content','Contenu')} icon={Group} custom
+    {(graphic||portrait)&&<GroupSection tab="Content" locked={locked} title={portrait?t('Portrait','Personnage'):t('Graphic','Graphique')} icon={portrait?UserRound:Group}
       keywords={portrait?'portrait face skin hair clothing detail couleur personnage visage peau cheveux vêtement':
         'graphic chart measure percent values theme accent position data label graphique mesure valeur légende thème '+(graphic&&graphic.name)}>
       {portrait&&<PortraitProperties group={group} fr={a.fr} page={page} format={format} change={change}/>}
       {graphic&&<GraphicInspector group={group} fr={a.fr} page={page} format={format} change={change}/>}
     </GroupSection>}
     <GroupSection tab="Content" title={t('Edit a layer','Modifier un calque')} icon={Layers3} detail={items.length}
-      keywords={'content layers children groups contenu calques groupes '+items.map(it=>layerTitle(it.l,it.raw)).join(' ')}
-      collapsed={!!(graphic||portrait)}>
+      keywords={'content layers children groups contenu calques groupes '+items.map(it=>layerTitle(it.l,it.raw)).join(' ')}>
       <div className="pe-group-members">
         {[...children].map(([key,l])=><button type="button" key={'child-'+key} onClick={()=>a.selectGroup(l.id,key)}>
           <Group/><span>{pathOf(l).find(f=>f.id===key)?.name}</span>

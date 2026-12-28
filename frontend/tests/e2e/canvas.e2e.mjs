@@ -1,4 +1,6 @@
+import { designFolds } from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { createProject } from '../../src/features/projects/model.ts'
 // Use a separate local server and an empty data directory for this test.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -30,13 +32,15 @@ try {
   const save = async () => {
     await saveLocal(page)
   }
-  await page.goto(url + '/#canvas')
+  // The library drawer lists collections. Load the built-in bilingual
+  // Announcement through Projects to exercise the original editable copy.
+  const announcement = createProject()
+  const seeded = await page.request.put(url + '/api/projects/' + announcement.id, { data: announcement })
+  assert.ok(seeded.ok())
+  await page.goto(url + '/#projects')
+  await page.locator('.ws-project .ws-designs .ws-open').first().click()
   const canvas = $('.pe-board canvas[width="1080"]')
   await canvas.waitFor()
-  await rail.getByRole('button', { name: 'Templates', exact: true }).click()
-  const templates = page.getByRole('dialog', { name: 'Page templates' })
-  await templates.getByRole('button', { name: 'Announcement', exact: true }).click()
-  await templates.waitFor({ state: 'detached' })
   await tool('Save project').click()
   await page.getByText('Saved locally', { exact: true }).waitFor()
   const project = 'projects/' + (await api('projects'))[0].id
@@ -85,10 +89,12 @@ try {
   await editor.waitFor()
   await verifyText()
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
-  const mobile = await canvas.boundingBox()
+  // During live text editing the backing bitmap is scaled to the device.
+  const mobile = await $('.pe-board .artboard > canvas').boundingBox()
   assert.ok(mobile.x >= 0 && mobile.x + mobile.width <= 390, 'Canvas fits the mobile viewport')
   await page.screenshot({ path: work + '/canvas-mobile.png' })
   await tool('Finish editing').click()
+  await canvas.waitFor()
   await page.setViewportSize({ width: 1410, height: 870 })
 
   await rail.getByRole('button', { name: 'Shapes', exact: true }).click()
@@ -99,6 +105,7 @@ try {
   const field = (name) => $('.pe-inspect').getByLabel(name, { exact: true })
   const bounds = async () =>
     Promise.all(['X', 'Y', 'Width', 'Height'].map(async (name) => Number(await field(name).inputValue())))
+  await designFolds(page, 'Position', 'Dimensions')
   const [x, y, width, height] = await bounds()
   await page.keyboard.press('Shift+ArrowRight')
   await page.keyboard.press('ArrowDown')

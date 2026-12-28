@@ -27,3 +27,17 @@ test('Both spellings, translated names, accents and motion permissions work in s
   assert.deepEqual(sections('text','camera'),['Animation'])
   assert.deepEqual(sections('text','camera',{},false),[])
 })
+
+test('Inspector commands land on the type or photo tab for the selected layer', () => {
+  const photo={id:'picture',kind:'image'}
+  assert.deepEqual(settingResults(photo,true,false,'focal point'),[
+    {name:'Focal point',section:'Focus',tab:'Photo'},
+  ])
+  assert.deepEqual(settingResults(photo,true,true,'recadrer par bord'),[
+    {name:'Recadrer par bord',section:'Edges',tab:'Photo'},
+  ])
+  assert.deepEqual(sections('text','focal point'),[])
+  assert.deepEqual(settingResults({id:'heading',kind:'text'},true,false,'font size'),[
+    {name:'Typography',section:'Typography',tab:'Type'},
+  ])
+})

@@ -1,4 +1,5 @@
 // New profile, no pre-filled JSON or editor API calls. Walk the visible workflow.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
@@ -29,9 +30,11 @@ try{
   await gallery.getByRole('searchbox').fill('teacher')
   await shot('02-artwork')
   await gallery.getByRole('button',{name:/Teacher with pencil/i}).first().click()
+  await openVideoGroups(page, 'Timing')
   await page.getByLabel('Animation duration',{exact:true}).waitFor()
   await shot('03-motion')
   await click('Video settings')
+  await openVideoGroups(page, 'Clip timing')
   const length=page.getByRole('slider',{name:'Clip length'})
   await length.press('Home')
   await click('Play')
@@ -52,8 +55,10 @@ try{
   await click('Audio settings')
   await page.locator('.pm-mixer').getByText(/Included in MP4/).waitFor()
   await click('Soundtrack')
+  await openVideoGroups(page, 'Audio source')
   await click('Background music')
   await click('Use music')
+  await openVideoGroups(page, 'Track timing')
   await click('Trim music to video')
   await page.locator('.pm-mixer').getByText(/Included in MP4/).waitFor()
   assert.match(await page.locator('.pm-sound').innerText(),/Instrumental.*Private recording/)

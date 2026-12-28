@@ -1,4 +1,7 @@
 // Android-sized display in a touch browser. No physical-device claim.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { readFile } from 'node:fs/promises'
+import { clonePage, createProject } from '../../src/features/projects/model.ts'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -35,6 +38,16 @@ async function saved() {
   return await (await page.request.get(base + '/api/projects/' + item.id)).json()
 }
 try {
+  // A fresh installation has no saved projects. Use a real two-page cover.
+  const project = createProject()
+  const cover = project.pages[0]
+  const image = await readFile('src/features/media/photographs/facade.jpg')
+  cover.layers = [
+    { id: 'photograph', kind: 'image', x: 0, y: 0, w: 1, h: 1, photo: 'data:image/jpeg;base64,' + image.toString('base64') },
+    { id: 'title', kind: 'text', field: 'title', x: 0.1, y: 0.3, w: 0.8, size: 72, ink: '#223344' },
+  ]
+  project.pages.push(clonePage(cover))
+  assert.ok((await page.request.put(base + '/api/projects/' + project.id, { data: project })).ok())
   await page.goto(base + '/#projects')
   await page.locator('.ws-project .ws-open').first().click()
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
@@ -110,9 +123,12 @@ try {
   )
   await tap('Pause')
   await tap('Video settings')
+  await openVideoGroups(page, 'Clip timing')
   await input('Clip length').waitFor()
   await tap('Done')
   await tap('Back to canvas')
+  await page.locator('.pe-board canvas').first().waitFor()
+  await tap('More')
   await button('Backgrounds').waitFor()
   assert.deepEqual(errors, [])
   console.log(

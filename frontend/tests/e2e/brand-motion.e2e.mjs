@@ -1,4 +1,5 @@
 // EW-033. Synthetic marks only. The loopback fixture never requests private artwork.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -80,6 +81,7 @@ try {
   })
   await tap('Video editor')
   await tap('Motion settings')
+  await openVideoGroups(page, 'Brand motion')
   for (const effect of ['Fade', 'Line reveal', 'Slide', 'Focus shift', 'Still']) {
     await tap(effect)
     assert.equal(await button(effect).getAttribute('aria-pressed'), 'true')
@@ -87,11 +89,14 @@ try {
     assert.equal(await button('Remove keyframe').count(), 0)
   }
   await page.getByLabel('Whole frame').selectOption('Zoom')
+  await openVideoGroups(page, 'Keyframes')
   await button('Remove keyframe').waitFor()
   await tap('Still')
   await tap('Text settings')
+  await openVideoGroups(page, 'Language & captions')
   await page.getByLabel('Video language').selectOption('fr')
   await tap('Motion settings')
+  await openVideoGroups(page, 'Animation de marque')
   await tap('Mise au point')
   await tap('Fixe')
   for (const [width, height] of [
@@ -102,6 +107,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height })
     if (!(await settings.isVisible())) await tap('Motion settings')
+    await openVideoGroups(page, 'Animation de marque')
     await settings.scrollIntoViewIfNeeded()
     const bounds = await settings.evaluate((el) =>
       [...el.querySelectorAll('button')].map((b) => {
@@ -118,6 +124,7 @@ try {
     if (await page.locator('.pm-options-close').isVisible()) await tap('Done')
   }
   await tap('Text settings')
+  await openVideoGroups(page, 'Langue et sous-titres')
   await page.getByLabel('Video language').selectOption('en')
   await saveLocal(page, false)
   const [summary] = await (await page.request.get(url + '/api/projects')).json()
@@ -132,6 +139,7 @@ try {
   )
   await page.reload()
   await tap('Motion settings')
+  await openVideoGroups(page, 'Brand motion')
   assert.equal(await button('Still').getAttribute('aria-pressed'), 'true')
   await tap('Export')
   await page.locator('.types').getByRole('button', { name: 'MP4 motion' }).click()

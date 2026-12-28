@@ -1,9 +1,10 @@
+import { InspectorFold } from '../editor/InspectorFold'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { GlyphHelp } from '../typography/TypeWarning'
 import { initials, rangeKey } from '../canvas/rangeKeys'
 import { CopyScope } from '../publishing/CopyScope'
 import { useMemo, useRef, useState, type RefObject } from 'react'
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Plus, Underline, Type, PenLine, Highlighter } from 'lucide-react'
 import { content, inkAt, letterCase, mark, revise, stack, update, type Emphasis, type Layer } from '../layers/layers'
 import { id, type Locale, type Page, type Format } from '../projects/model'
 import { Tool } from '../canvas/CanvasView'
@@ -48,6 +49,7 @@ export function MotionText({
   locale: Locale
   apply: (next: Partial<Page>, group?: symbol) => void
 }) {
+  const fr=locale==='fr'
   const [count,setCount]=useState(1)
   const layers = visibleText(page)
   const layer = layers.find((l) => l.id === selected) ?? primary(page, locale)
@@ -103,16 +105,13 @@ export function MotionText({
     requestAnimationFrame(() => text.current?.select())
   }
   return (
-    <div className="pe-section pm-text">
-      <div className="pe-row">
-        <b>Scene text</b>
-        <span />
+    <>
+      <InspectorFold icon={PenLine} title={fr?'Contenu du texte':'Text content'}
+        summary={layer?.name} className="pm-edit-text">
         <Tool title="Add text layer" icon={Plus} disabled={stack(page).length >= 64} run={add}>
-          Add text
+          {fr?'Ajouter du texte':'Add text'}
         </Tool>
-      </div>
-      {layer ? (
-        <>
+        {layer ? <>
           <select aria-label="Text layer" value={layer.id} onChange={(e) => { remember(undefined); warn(''); select(e.target.value) }}>
             {layers.map((l, i) => (
               <option key={l.id} value={l.id}>
@@ -142,83 +141,85 @@ export function MotionText({
             onChange={(e) => apply(revise(page, layer, locale, e.target.value), history.current)}
           />
           {layer.locked ? (
-            <small>Unlock this layer in Canvas to edit it.</small>
+            <small>{fr?'Déverrouillez le calque dans Création pour le modifier.':'Unlock this layer in Design to edit it.'}</small>
           ) : (
-            <>
-              <div className="ss-initials">
-                <button type="button" disabled={!value.trim()} onClick={()=>{
-                  const [from,to]=initials(value,count)
-                  text.current?.focus({preventScroll:true})
-                  text.current?.setSelectionRange(from,to)
-                  remember({id:layer.id,from,to})
-                }}>{locale==='fr'?'Sélectionner le début':count===1?'Select first letter':'Select first letters'}</button>
-                <input type="number" min={1} max={100} value={count} aria-label={locale==='fr'?'Nombre de caractères':'Initial character count'}
-                  onChange={e=>setCount(Math.min(100,Math.max(1,Math.floor(+e.target.value))))}/>
-                <button type="button" disabled={!selection} onClick={()=>{text.current?.setSelectionRange(0,0);remember(undefined)}}>
-                  {locale==='fr'?'Annuler':'Reset'}
-                </button>
-              </div>
-              {item && <>
-                <GlyphHelp item={item} change={patch => apply(update(page, layer, patch))} />
-                <FontPicker label={locale === 'fr' ? 'Police de la scène' : 'Scene font'} fr={locale === 'fr'}
-                  value={selection ? style.typeface ?? item.face : item.face}
-                  onChange={face => selection
-                    ? applyWord({ typeface: face })
-                    : apply(update(page, layer, { face }))} />
-              </>}
-              <div className="pm-type-tools">
-                {(
-                  [
-                    ['bold', Bold],
-                    ['italic', Italic],
-                    ['underline', Underline],
-                  ] as const
-                ).map(([style, icon]) => (
-                  <Tool
-                    key={style}
-                    icon={icon}
-                    title={'Toggle ' + style}
-                    active={selection ? !!inkAt(layer, locale, selection.from)[style] : !!layer[style]}
-                    run={() => selection
-                      ? applyWord({ [style]: !inkAt(layer, locale, selection.from)[style] })
-                      : apply(
-                        update(
-                          page,
-                          layer,
-                          mark(layer, locale, value.length, 0, 0, { [style]: !layer[style] }),
-                        ),
-                      )
-                    }
-                  />
-                ))}
-                <i className="pe-sep" />
-                {(
-                  [
-                    ['left', AlignLeft],
-                    ['center', AlignCenter],
-                    ['right', AlignRight],
-                  ] as const
-                ).map(([align, icon]) => (
-                  <Tool
-                    key={align}
-                    icon={icon}
-                    title={'Align ' + align}
-                    active={layer.align === align}
-                    run={() => apply(update(page, layer, { align }))}
-                  />
-                ))}
-              </div>
-              {value && item && (
-                <LetterTools style={style} ink={item.ink} selection={!!selection}
-                  apply={applyWord} convert={convert} fr={locale === 'fr'} />
-              )}
-              {warning && <small role="alert">{warning}</small>}
-            </>
+            <div className="ss-initials">
+              <button type="button" disabled={!value.trim()} onClick={()=>{
+                const [from,to]=initials(value,count)
+                text.current?.focus({preventScroll:true})
+                text.current?.setSelectionRange(from,to)
+                remember({id:layer.id,from,to})
+              }}>{locale==='fr'?'Sélectionner le début':count===1?'Select first letter':'Select first letters'}</button>
+              <input type="number" min={1} max={100} value={count} aria-label={locale==='fr'?'Nombre de caractères':'Initial character count'}
+                onChange={e=>setCount(Math.min(100,Math.max(1,Math.floor(+e.target.value))))}/>
+              <button type="button" disabled={!selection} onClick={()=>{text.current?.setSelectionRange(0,0);remember(undefined)}}>
+                {locale==='fr'?'Annuler':'Reset'}
+              </button>
+            </div>
           )}
-        </>
-      ) : (
-        <small>Add a text layer to this scene.</small>
-      )}
-    </div>
+        </> : <small>{fr?'Ajoutez du texte à cette scène.':'Add a text layer to this scene.'}</small>}
+      </InspectorFold>
+      {layer && !layer.locked && <>
+        <InspectorFold icon={Type} title={fr?'Typographie':'Typography'}
+          summary={selection ? style.typeface ?? item?.face : item?.face}>
+          {item && <>
+            <GlyphHelp item={item} change={patch => apply(update(page, layer, patch))} />
+            <FontPicker label={locale === 'fr' ? 'Police de la scène' : 'Scene font'} fr={locale === 'fr'}
+              value={selection ? style.typeface ?? item.face : item.face}
+              onChange={face => selection
+                ? applyWord({ typeface: face })
+                : apply(update(page, layer, { face }))} />
+          </>}
+          <div className="pm-type-tools">
+            {(
+              [
+                ['bold', Bold],
+                ['italic', Italic],
+                ['underline', Underline],
+              ] as const
+            ).map(([style, icon]) => (
+              <Tool
+                key={style}
+                icon={icon}
+                title={'Toggle ' + style}
+                active={selection ? !!inkAt(layer, locale, selection.from)[style] : !!layer[style]}
+                run={() => selection
+                  ? applyWord({ [style]: !inkAt(layer, locale, selection.from)[style] })
+                  : apply(
+                    update(
+                      page,
+                      layer,
+                      mark(layer, locale, value.length, 0, 0, { [style]: !layer[style] }),
+                    ),
+                  )
+                }
+              />
+            ))}
+            <i className="pe-sep" />
+            {(
+              [
+                ['left', AlignLeft],
+                ['center', AlignCenter],
+                ['right', AlignRight],
+              ] as const
+            ).map(([align, icon]) => (
+              <Tool
+                key={align}
+                icon={icon}
+                title={'Align ' + align}
+                active={layer.align === align}
+                run={() => apply(update(page, layer, { align }))}
+              />
+            ))}
+          </div>
+        </InspectorFold>
+        {value && item && <InspectorFold icon={Highlighter} title={fr?'Style des lettres':'Letter styling'}
+          summary={selection ? (fr?'Sélection':'Selection') : undefined}>
+          <LetterTools style={style} ink={item.ink} selection={!!selection}
+            apply={applyWord} convert={convert} fr={locale === 'fr'} />
+        </InspectorFold>}
+        {warning && <small role="alert">{warning}</small>}
+      </>}
+    </>
   )
 }

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { InspectorFold as Fold } from '../editor/InspectorFold'
+import { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown, ArrowUp, Clapperboard, ChevronDown, CornerUpLeft, Eraser, Hand, ListOrdered,
+  ArrowDown, ArrowUp, Clock3, Film, CornerUpLeft, Eraser, Hand, ListOrdered,
   MoveDiagonal, PenLine, RotateCcw, Timer, ZoomIn, type LucideIcon,
 } from 'lucide-react'
 import { Num } from '../../ui/NumberField'
@@ -24,16 +25,6 @@ type Props = {
   changePage?: (patch:Partial<Page>)=>void
 }
 type Edit = (change: Partial<ObjectMotion>) => void
-
-function Fold({ title, icon: Icon, summary, children }: {
-  title: string; icon: LucideIcon; summary: string; children: ReactNode
-}) {
-  const [open, set] = useState(false)
-  return <details onToggle={e => set(e.currentTarget.open)}>
-    <summary aria-label={title}><Icon aria-hidden />{title}<span>{summary}</span><ChevronDown aria-hidden /></summary>
-    {open && <div>{children}</div>}
-  </details>
-}
 
 function Choice<T extends string>({ label, value, options, choose }: {
   label: string; value: T; options: Partial<Record<T, string>>; choose: (value: T) => void
@@ -169,6 +160,7 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
   const issue=clip&&motionProblem(page,l,clip,project)
   const fix=useMemo(()=>issue?fittedMotion(page,l,project):undefined,[issue,page,l,project])
   const extension=useMemo(()=>issue==='overrun'&&changePage?extendedScene(page,project,l.id):undefined,[issue,page,l.id,project,!!changePage])
+  const [inspectSequence,showSequence]=useState(false)
   const [invalid, setInvalid] = useState(false)
   function edit(change: Partial<ObjectMotion>) {
     const motion = { ...d, ...change }
@@ -187,17 +179,23 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
   }
 
   return <div className="vf-object-motion">
-    <Toggle label={t('Animate object', 'Animer cet objet')} icon={PenLine} on={!!d} change={on => {
-      if (on) startAnimation()
-      else patch({motion:undefined})
-    }}/>
-    {d && <Choice label={t('Effect','Effet')} options={styles} value={mode}
-      choose={interactionType => {
-        const present = interactionType === 'hand_slide_in' || interactionType === 'hand_place'
-        // Hand placement uses its own pose. Keep the chosen drawing tool
-        // available when the user switches back to a stroke effect.
-        edit(present ? { interactionType, presenterEnabled:true } : {interactionType})
-      }} />}
+    <Fold title={t('Motion settings','Réglages de l’effet')} icon={Film} className="om-settings"
+      summary={d ? styles[mode] : t('Off','Inactif')}>
+      <Toggle label={t('Animate object', 'Animer cet objet')} icon={PenLine} on={!!d} change={on => {
+        if (on) startAnimation()
+        else patch({motion:undefined})
+      }}/>
+      {d && <Choice label={t('Effect','Effet')} options={styles} value={mode}
+        choose={interactionType => {
+          const present = interactionType === 'hand_slide_in' || interactionType === 'hand_place'
+          // Hand placement uses its own pose. Keep the chosen drawing tool
+          // available when the user switches back to a stroke effect.
+          edit(present ? { interactionType, presenterEnabled:true } : {interactionType})
+        }} />}
+      {d && trace && l.kind === 'text' && !custom && <Choice label={t('Writing','Écriture')} value={d.writeMode ?? 'character_by_character'}
+        options={{character_by_character:t('Letter by letter','Lettre par lettre'), word_by_word:t('Word by word','Mot par mot'),
+          line_wipe:t('Line wipe','Balayage de ligne')}} choose={writeMode => edit({ writeMode })}/>}
+    </Fold>
     {issue&&<div className="om-fix">
       <span role="status">{issue==='cue'?t('Choose an available caption cue.','Choisissez un sous-titre disponible.')
         :issue==='early'?t('The animation starts before the layer appears.','L’animation commence avant l’apparition du calque.')
@@ -207,48 +205,50 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
         {extension&&<button type="button" onClick={()=>changePage?.(extension)}>{t('Extend scene','Prolonger la scène')} · {extension.duration} s</button>}
       </div>:issue!=='cue'&&<span>{t('Check the start time and layer visibility.','Vérifiez le début et la visibilité du calque.')}</span>}
     </div>}
-    {canShowHand && <HandPicker key={l.id} motion={d} fr={fr} edit={edit} start={() => startAnimation(true)}
-      pose={hand ? 'touch' : trace || scribble ? 'write' : 'erase'}>
-      {d && <Fold icon={Hand} title={t('Hand adjustments','Réglages de la main')} summary="">
-        <div className="pe-pair">
-          <Field label={t('Tip X','Pointe X')} unit="px" min={-500} max={500} value={d.toolTipX ?? 0}
-            change={toolTipX => edit({toolTipX})}/>
-          <Field label={t('Tip Y','Pointe Y')} unit="px" min={-500} max={500} value={d.toolTipY ?? 0}
-            change={toolTipY => edit({toolTipY})}/>
-          <Field label={t('Jitter','Vibration')} unit="×" max={10} step={.1} value={d.handJitter ?? 0}
-            change={handJitter => edit({handJitter})}/>
-          <Field label={t('Frequency','Fréquence')} unit="Hz" max={20} step={.5} value={d.jitterHz ?? 3}
-            change={jitterHz => edit({jitterHz})}/>
-        </div>
-      </Fold>}
-    </HandPicker>}
-    {d && <>
-      {trace && l.kind === 'text' && !custom && <Choice label={t('Writing','Écriture')} value={d.writeMode ?? 'character_by_character'}
-        options={{character_by_character:t('Letter by letter','Lettre par lettre'), word_by_word:t('Word by word','Mot par mot'),
-          line_wipe:t('Line wipe','Balayage de ligne')}} choose={writeMode => edit({ writeMode })}/>}
-      <Choice label={t('Start','Début')} value={start} options={startLabels}
-        choose={v => edit({ clipOffset:undefined, afterPrevious: v === 'after' ? true : undefined,
-          voiceoverAnchorId: v === 'cue' ? 1 : undefined, startTime: undefined })}/>
-      {start === 'cue' && <ValuePair label={t('Cue','Repère')}>
-        <select aria-label={t('Caption cue','Sous-titre')} value={d.voiceoverAnchorId}
-          onChange={e => edit({ voiceoverAnchorId: +e.target.value })}>
-          {!cueList[(d.voiceoverAnchorId ?? 1)-1] && <option value={d.voiceoverAnchorId} disabled>{t('Missing cue','Repère absent')}</option>}
-          {cueList.map((cue,i) => <option key={i} value={i+1}>
-            {i+1} · {timestamp(cue.start).slice(3,8)} · {cue.text.slice(0,60)}
-          </option>)}
-        </select>
-      </ValuePair>}
+    {canShowHand && <Fold icon={Hand} title={t('Drawing hand','Main de dessin')} className="om-hand"
+      summary={!presenter?t('Off','Inactive'):d?.handSide==='left'?t('Left','Gauche'):t('Right','Droite')}>
+      <HandPicker key={l.id} motion={d} fr={fr} edit={edit} start={() => startAnimation(true)}
+        pose={hand ? 'touch' : trace || scribble ? 'write' : 'erase'}/>
+    </Fold>}
+    {presenter && d && <Fold className="om-hand-adjustments" icon={Hand} title={t('Hand adjustments','Réglages de la main')}>
       <div className="pe-pair">
-        {start === 'time' && <Field label={t('Start time','Temps de début')} value={Math.max(0,clip?.start??0)} max={300000} step={50}
-          change={startTime => edit({startTime:startTime+(d.clipOffset??0)})}/>}
-        {mode !== 'show' && <Field label={t('Animation duration','Durée de l’effet')} value={d.drawDuration ?? 1200} min={50} step={50}
-          change={drawDuration => edit({drawDuration})}/>}
+        <Field label={t('Tip X','Pointe X')} unit="px" min={-500} max={500} value={d.toolTipX ?? 0}
+          change={toolTipX => edit({toolTipX})}/>
+        <Field label={t('Tip Y','Pointe Y')} unit="px" min={-500} max={500} value={d.toolTipY ?? 0}
+          change={toolTipY => edit({toolTipY})}/>
+        <Field label={t('Jitter','Vibration')} unit="×" max={10} step={.1} value={d.handJitter ?? 0}
+          change={handJitter => edit({handJitter})}/>
+        <Field label={t('Frequency','Fréquence')} unit="Hz" max={20} step={.5} value={d.jitterHz ?? 3}
+          change={jitterHz => edit({jitterHz})}/>
       </div>
-      {clip && <div className="om-track">
-        <div aria-hidden><i style={{left:Math.min(100, Math.max(0,100*clip.start/sceneEnd))+'%',
-          width:Math.max(0,100*(Math.min(clip.filled,sceneEnd)-Math.max(clip.start,0))/sceneEnd)+'%'}}/></div>
-        <output>{(clip.start/1000).toFixed(2)} – {(clip.filled/1000).toFixed(2)} s</output>
-      </div>}
+    </Fold>}
+    {d && <>
+      <Fold icon={Clock3} title={t('Timing','Minutage')} className="om-timing"
+        summary={clip && ((clip.start/1000).toFixed(2)+' – '+(clip.filled/1000).toFixed(2)+' s')}>
+        <Choice label={t('Start','Début')} value={start} options={startLabels}
+          choose={v => edit({ clipOffset:undefined, afterPrevious: v === 'after' ? true : undefined,
+            voiceoverAnchorId: v === 'cue' ? 1 : undefined, startTime: undefined })}/>
+        {start === 'cue' && <ValuePair label={t('Cue','Repère')}>
+          <select aria-label={t('Caption cue','Sous-titre')} value={d.voiceoverAnchorId}
+            onChange={e => edit({ voiceoverAnchorId: +e.target.value })}>
+            {!cueList[(d.voiceoverAnchorId ?? 1)-1] && <option value={d.voiceoverAnchorId} disabled>{t('Missing cue','Repère absent')}</option>}
+            {cueList.map((cue,i) => <option key={i} value={i+1}>
+              {i+1} · {timestamp(cue.start).slice(3,8)} · {cue.text.slice(0,60)}
+            </option>)}
+          </select>
+        </ValuePair>}
+        <div className="pe-pair">
+          {start === 'time' && <Field label={t('Start time','Temps de début')} value={Math.max(0,clip?.start??0)} max={300000} step={50}
+            change={startTime => edit({startTime:startTime+(d.clipOffset??0)})}/>}
+          {mode !== 'show' && <Field label={t('Animation duration','Durée de l’effet')} value={d.drawDuration ?? 1200} min={50} step={50}
+            change={drawDuration => edit({drawDuration})}/>}
+        </div>
+        {clip && <div className="om-track">
+          <div aria-hidden><i style={{left:Math.min(100, Math.max(0,100*clip.start/sceneEnd))+'%',
+            width:Math.max(0,100*(Math.min(clip.filled,sceneEnd)-Math.max(clip.start,0))/sceneEnd)+'%'}}/></div>
+          <output>{(clip.start/1000).toFixed(2)} – {(clip.filled/1000).toFixed(2)} s</output>
+        </div>}
+      </Fold>
       {conflict&&<p role="status" className="om-note">
         {t('Hand also in use on ','Main déjà utilisée sur ')}{conflict.name||conflict.id}.
         {t(' Adjust the start or turn off the hand.',' Décalez le départ ou masquez la main.')}
@@ -292,10 +292,10 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
               change={fillDuration => edit({fillDuration})}/>}
           </div>}
         </Fold>}
-        {(trace || scribble) && <Fold icon={ListOrdered} title={t('Stroke sequence','Ordre des traits')}
+        {(trace || scribble) && <Fold onToggle={e=>showSequence(e.currentTarget.open)} icon={ListOrdered} title={t('Stroke sequence','Ordre des traits')}
           summary={d.strokeOrder || d.reversePaths || d.paths || d.glyphPaths ? t('Custom','Personnalisé') : t('Auto','Auto')}>
           <ImportStrokes l={l} fr={fr} edit={edit}/>
-          {sequence && <StrokeSequence l={l} fr={fr} edit={edit}/>}
+          {sequence && inspectSequence && <StrokeSequence l={l} fr={fr} edit={edit}/>}
           {trace && <PathInput key={l.id} l={l} fr={fr} edit={edit} />}
         </Fold>}
         {(scribble || (sequence && fill === 'hand_scribble')) && <Fold icon={PenLine} title={t('Reveal mask','Masque de révélation')} summary={(d.revealBrushWidth ?? 50)+' px'}>
@@ -357,7 +357,6 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
         </Fold>
       </div>
       {invalid && <p className="om-note" role="alert">{t('Check the values and stroke numbers.','Vérifiez les valeurs et les numéros des traits.')}</p>}
-      <p className="om-note"><Clapperboard aria-hidden/>{t('Preview the motion in Video.','Prévisualisez l’animation dans Vidéo.')}</p>
     </>}
   </div>
 }

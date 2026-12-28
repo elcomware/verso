@@ -37,7 +37,7 @@ type Props = {
   pose:Pose
   edit:(change:Partial<ObjectMotion>)=>void
   start:()=>void
-  children:ReactNode
+  children?:ReactNode
 }
 
 export function HandPicker({fr,motion,pose,start,edit,children}:Props) {

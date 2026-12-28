@@ -1,4 +1,5 @@
 // Draft, adapt and re-open on the local loopback host. No external destinations.
+import { importBookFixture, openDocumentGroups } from '../helpers/document-folds.mjs'
 import { importDocument } from '../helpers/writing-gallery.mjs'
 import { strict as assert } from 'node:assert'
 import { mkdir } from 'node:fs/promises'
@@ -24,16 +25,16 @@ try {
   await capture('dark-library')
   await btn('Close books').click()
   await page.goto(url+'/#books')
-  await btn('School code', page).click()
-  await btn('Expand preview', page).click()
-  const preview=page.locator('.starter-expanded')
+  await importBookFixture(page, 'School code')
+  await btn('Preview').click()
+  const preview=dialog.locator('.bk-preview')
   const bookTitle=await preview.frameLocator('iframe').locator('h1').first().innerText()
   await btn('Next heading',preview).click()
   for(const mode of ['Front','Back','Spread']) {
     await btn(mode,preview).click()
     await preview.locator('.bk-proof img').waitFor()
   }
-  await btn('Use template',preview).click()
+  await btn('Write').click()
   assert.equal(await dialog.locator('.wr-project-title').textContent(),bookTitle)
   await field('Heading 1').waitFor()
   await settle()
@@ -56,6 +57,7 @@ try {
   await btn('Source').click()
   assert.equal(await field('Heading 1').textContent(),title)
   await btn('Design').click()
+  await openDocumentGroups(page, 'Page layout')
   await dialog.getByRole('combobox',{name:'Paper',exact:true}).selectOption('A5')
   await btn('Editorial').click()
   assert.equal(await field('Typeface').inputValue(),'serif')
@@ -88,6 +90,7 @@ try {
       if(width===320||width===600)await capture(stage+'-'+width)
     }
   }
+  await openDocumentGroups(page, 'Video')
   await btn('Open video editor').click()
   await page.locator('.pm-screen canvas').first().waitFor()
   const records=await (await page.request.get(url+'/api/articles')).json()

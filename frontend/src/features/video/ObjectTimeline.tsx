@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { Play, Pause, PenLine } from 'lucide-react'
+import { InspectorFold } from '../editor/InspectorFold'
+import { Play, Pause, PenLine, ListVideo } from 'lucide-react'
+import { drawingMembers } from '../animation/groupDrawing'
 import { GroupDrawing } from '../animation/GroupDrawing'
 import { inFolder } from '../layers/folderTree'
 import { timeline } from '../animation/engine'
@@ -37,19 +39,21 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
     editable.find(l => folderId && inFolder(l,folderId)) ?? editable.find(l=>l.motion) ??
     editable.find(l=>l.field==='title') ?? editable.find(l=>l.kind!=='brand') ?? editable[0]
   const group = target && folderId && inFolder(target,folderId) ? folderId : target?.folderId
+  const groupSize = group ? drawingMembers(page,group,project.locale).length : 0
   const whole = !!(folderId && folderId === group)
   const name = (l: Layer) => l.name || (l.kind === 'text' && content(page,l,project.locale).trim().slice(0,32)) || l.kind
   const clips = useMemo(() => timeline(page,project), [page,project])
   const animated = layers.filter(l => clips.has(l.id))
   const list = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
+  function scrollToTrack() {
     const box=list.current
     const row=box?.querySelector<HTMLElement>('[aria-pressed=true]')
     if(!box||!row)return
     const rect=box.getBoundingClientRect(), at=row.getBoundingClientRect()
     if(at.top<rect.top)box.scrollTop+=at.top-rect.top
     if(at.bottom>rect.bottom)box.scrollTop+=at.bottom-rect.bottom
-  },[target?.id,animated.length])
+  }
+  useLayoutEffect(scrollToTrack,[target?.id,animated.length])
   const duration = Math.max(1, Math.round(page.duration * 1000))
   const percent = (v: number) => (100 * v / duration) + '%'
   const seconds = (ms: number) => (ms/1000).toFixed(2).replace('.',fr ? ',' : '.') + ' s'
@@ -80,9 +84,13 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
       <button type="button" onClick={editHeading}>{fr?'Modifier le texte':'Edit scene text'}</button>
       <button type="button" onClick={design}>{fr?'Ajouter un dessin':'Add artwork in Design'}</button>
     </>}
-    {group && <GroupDrawing compact={!whole} key={group} folderId={group} page={page} project={project} fr={fr} change={change}/>}
-    {animated.length > 0 && <details className="pm-animation-tracks" open>
-      <summary>{fr ? 'Animations de la scène' : 'Scene animations'} · {animated.length}</summary>
+    {group && groupSize>0 && <InspectorFold key={group} icon={PenLine} summary={groupSize}
+      title={fr?'Dessin du groupe':'Group drawing'}>
+      <GroupDrawing compact={!whole} folderId={group} page={page} project={project} fr={fr} change={change}/>
+    </InspectorFold>}
+    {animated.length > 0 && <InspectorFold className="pm-animation-tracks" icon={ListVideo}
+      title={fr ? 'Animations de la scène' : 'Scene animations'} summary={animated.length}
+      onToggle={e=>{if(e.currentTarget.open)scrollToTrack()}}>
       <div className="pm-track-cursor">
         <button type="button" aria-label={previewLabel} title={previewLabel}
           disabled={!playing && start >= duration} onClick={()=>preview(start)}>
@@ -130,7 +138,7 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
         <span className="hold">{fr ? 'Pause' : 'Hold'}</span>
         <span className="exit">{fr ? 'Sortie' : 'Out'}</span>
       </div>
-    </details>}
+    </InspectorFold>}
     {!whole && target && <MotionPanel key={target.id} l={target} page={page} project={project} fr={fr} changePage={change}
       patch={patch => change(update(page, target, patch))}/>}
   </section>

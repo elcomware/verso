@@ -1,3 +1,4 @@
+import { InspectorFold } from '../editor/InspectorFold'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
 import { useState } from 'react'
@@ -153,19 +154,27 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
   const body = mode !== 'headline' && mode !== 'excerpt'
   return (
     <section className="ar-transfer">
-      {book ? <>
-        <h3><BookOpen size={17} />{t('Book files', 'Fichiers du livre')}</h3>
+      {book ? <InspectorFold title={t('Book files', 'Fichiers du livre')} icon={BookOpen} summary={paper}>
         <dl className="bk-edition">
           <dt>{t('Paper','Papier')}</dt><dd>{paper}</dd>
           <dt>{t('Language','Langue')}</dt><dd>{a.locale==='fr'?'Français':'English'}</dd>
           {cover&&<><dt>{t('Spine','Dos')}</dt><dd>{cover.spineMM} mm</dd></>}
           {cover?.isbn&&<><dt>ISBN-13</dt><dd>{cover.isbn}</dd></>}
         </dl>
-      </> : (
-        <>
+        {error && <p>{error}</p>}
+        <div className="bk-file-set">
+          <strong>{t('Interior','Intérieur')}</strong>
+          {!canPDF ? <p>PDF · {rights.exportPlans('pdf',1)}</p> : native && !canZIP ?
+            <p>ZIP · {rights.exportPlans('zip',1)}</p> : native?<p>{t('For a PDF, extract book.html from the offline ZIP and print it from your browser.',
+            'Pour un PDF, extrayez book.html du ZIP et imprimez-le depuis votre navigateur.')}</p>:
+            <button type="button" className="ar-primary" onClick={()=>save('print')} disabled={busy||!!error}>
+            <Printer size={15}/>{t('Print or save pages as PDF','Imprimer ou enregistrer les pages en PDF')}
+          </button>}
+        </div>
+      </InspectorFold> : (
+        <InspectorFold title={t('Copy to your CMS', 'Copier vers le CMS')} icon={Clipboard}>
           <h3>
-            <Clipboard size={17} />
-            {t('Copy to your CMS', 'Copier vers le CMS')}
+            {t('Copy format', 'Format de copie')}
             <StudioHelp fr={fr} icon={Clipboard} tone="blue" title={t('How to paste an article', 'Comment coller un article')}
               footer={t('Copy uses public links. The ZIP includes local photos.', 'La copie utilise les liens publics. Le ZIP contient les photos locales.')}>
               {t(
@@ -209,78 +218,75 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
             'Text formats simplify layout and styling. Use HTML for colours, alignment and page breaks.',
             'Les formats texte simplifient la mise en page et les styles. Choisissez HTML pour conserver les couleurs, l’alignement et les sauts de page.',
           )}</p>}
-        </>
-      )}
-      {error && body && <p>{error}</p>}
-      {!book && hasLocalPhotos && (
-        <p>{t(
-          'Upload local photos to your CMS and add their public links for the CMS preview. You can export the photos in the article ZIP.',
-          'Importez les photos locales dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les photos.',
-        )}</p>
-      )}
-      {book&&<div className="bk-file-set">
-        <strong>{t('Interior','Intérieur')}</strong>
-        {!canPDF ? <p>PDF · {rights.exportPlans('pdf',1)}</p> : native && !canZIP ?
-          <p>ZIP · {rights.exportPlans('zip',1)}</p> : native?<p>{t('For a PDF, extract book.html from the offline ZIP and print it from your browser.',
-          'Pour un PDF, extrayez book.html du ZIP et imprimez-le depuis votre navigateur.')}</p>:
-        <button type="button" className="ar-primary" onClick={()=>save('print')} disabled={busy||!!error}>
-        <Printer size={15}/>{t('Print or save pages as PDF','Imprimer ou enregistrer les pages en PDF')}
-      </button>}
-      </div>}
-      {book&&dimensions&&<div className="bk-file-set">
-        <strong>{t('Cover spread','Couverture dépliée')} · {dimensions.width} × {dimensions.height} mm</strong>
-        <button type="button" onClick={()=>save('coverPDF')} disabled={busy || !canPDF}>
-          <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
-        </button>
-        {!native&&<button onClick={()=>save('cover')} disabled={busy}>
-          <Download size={15}/>{t('Download cover spread','Télécharger la couverture')}
-        </button>}
-        <p>{t('Print at actual size. Confirm the spine width with your printer.','Imprimez à taille réelle. Confirmez la largeur du dos avec votre imprimeur.')}</p>
-      </div>}
-      <div className={book?'bk-file-set':undefined} style={!book?{display:'contents'}:undefined}>
-      <div className="bk-reading-file">
-      {book&&<strong>{t('Reading copy','Exemplaire de lecture')}</strong>}
-      <button onClick={() => save('book')} disabled={busy || !!error || (native && !canZIP)}>
-        <BookOpen size={15} />
-        {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}
-      </button>
-      <StudioHelp fr={fr} icon={BookOpen} tone="blue" title={t('Read or print offline', 'Lire ou imprimer hors ligne')}>
-        {t(
-          'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print or save as PDF.',
-          'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer ou enregistrer en PDF.',
-        )}
-      </StudioHelp>
-      </div>
-      </div>
-      <div className={book?'bk-file-set':undefined} style={!book?{display:'contents'}:undefined}>
-      {book&&<strong>{t('Editable archive','Archive modifiable')}</strong>}
-      {invalidSite && (
-        <p>
-          {t(
-            'Enter a complete HTTPS site address without parameters or clear it before exporting the article ZIP.',
-            'Saisissez une adresse HTTPS complète sans paramètres ou effacez-la avant d’exporter le ZIP de l’article.',
+          {error && body && <p>{error}</p>}
+          {hasLocalPhotos && (
+            <p>{t(
+              'Upload local photos to your CMS and add their public links for the CMS preview. You can export the photos in the article ZIP.',
+              'Importez les photos locales dans votre CMS et ajoutez leurs liens publics pour l’aperçu CMS. Le ZIP de l’article permet d’exporter les photos.',
+            )}</p>
           )}
-        </p>
+        </InspectorFold>
       )}
-      {changed && (
-        <p>
-          {t('Save the draft before exporting the ZIP.', 'Enregistrez le brouillon avant d’exporter le ZIP.')}
-        </p>
-      )}
-      {!canZIP && <p>ZIP · {rights.exportPlans('zip',1)}</p>}
-      <button onClick={() => save('zip')} disabled={!canZIP || busy || !!error || invalidSite || changed}>
-        <Download size={15} />
-        {book ? t('Export book ZIP', 'Exporter le livre ZIP') : t('Export article ZIP', 'Exporter l’article ZIP')}
-      </button>
-      </div>
+      {book&&dimensions&&<InspectorFold title={t('Cover spread','Couverture dépliée')} icon={FileDown}>
+        <div className="bk-file-set">
+          <strong>{dimensions.width} × {dimensions.height} mm</strong>
+          <button type="button" onClick={()=>save('coverPDF')} disabled={busy || !canPDF}>
+            <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
+          </button>
+          {!native&&<button onClick={()=>save('cover')} disabled={busy}>
+            <Download size={15}/>{t('Download cover spread','Télécharger la couverture')}
+          </button>}
+          <p>{t('Print at actual size. Confirm the spine width with your printer.','Imprimez à taille réelle. Confirmez la largeur du dos avec votre imprimeur.')}</p>
+        </div>
+      </InspectorFold>}
+      <InspectorFold title={t('Reading copy','Exemplaire de lecture')} icon={BookOpen}>
+        <div className="bk-file-set">
+          <div className="bk-reading-file">
+            <button onClick={() => save('book')} disabled={busy || !!error || (native && !canZIP)}>
+              <BookOpen size={15} />
+              {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}
+            </button>
+            <StudioHelp fr={fr} icon={BookOpen} tone="blue" title={t('Read or print offline', 'Lire ou imprimer hors ligne')}>
+              {t(
+                'Download the current draft without a website. The book includes local photos and shows online media as text. Open it in a browser to print or save as PDF.',
+                'Téléchargez le brouillon sans site web. Le livre intègre les photos locales et présente les médias en ligne sous forme de texte. Ouvrez-le dans un navigateur pour imprimer ou enregistrer en PDF.',
+              )}
+            </StudioHelp>
+          </div>
+        </div>
+      </InspectorFold>
+      <InspectorFold title={t('Editable archive','Archive modifiable')} icon={Download} summary="ZIP">
+        <div className="bk-file-set">
+          {invalidSite && (
+            <p>
+              {t(
+                'Enter a complete HTTPS site address without parameters or clear it before exporting the article ZIP.',
+                'Saisissez une adresse HTTPS complète sans paramètres ou effacez-la avant d’exporter le ZIP de l’article.',
+              )}
+            </p>
+          )}
+          {changed && (
+            <p>
+              {t('Save the draft before exporting the ZIP.', 'Enregistrez le brouillon avant d’exporter le ZIP.')}
+            </p>
+          )}
+          {!canZIP && <p>ZIP · {rights.exportPlans('zip',1)}</p>}
+          <button onClick={() => save('zip')} disabled={!canZIP || busy || !!error || invalidSite || changed}>
+            <Download size={15} />
+            {book ? t('Export book ZIP', 'Exporter le livre ZIP') : t('Export article ZIP', 'Exporter l’article ZIP')}
+          </button>
+        </div>
+      </InspectorFold>
       {!book && features.planner && a.status === 'queued' && Date.parse(a.scheduledAt) > now && (
-        <button disabled={busy} onClick={() => save('calendar')}>
-          <CalendarPlus size={16} />
-          {t('Calendar reminder', 'Rappel calendrier')}
-        </button>
+        <InspectorFold title={t('Calendar reminder', 'Rappel calendrier')} icon={CalendarPlus} summary="ICS">
+          <button disabled={busy} onClick={() => save('calendar')}>
+            <CalendarPlus size={16} />
+            {t('Calendar reminder', 'Rappel calendrier')}
+          </button>
+        </InspectorFold>
       )}
       {previewEligible && (
-        <>
+        <InspectorFold title={t('CMS request preview', 'Aperçu de la requête CMS')} icon={FileCode}>
           <button disabled={busy} aria-expanded={!!payload} onClick={inspect}>
             <FileCode size={16} />
             {t('CMS request preview', 'Aperçu de la requête CMS')}
@@ -301,7 +307,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
               />
             </>
           )}
-        </>
+        </InspectorFold>
       )}
       {notice && <p role="status">{notice}</p>}
     </section>

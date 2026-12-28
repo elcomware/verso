@@ -1,4 +1,5 @@
 // Bundled renderer and simulated Wails transport. Native encoding has separate tests.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -139,6 +140,7 @@ try {
     const pan=i?'c0=0*c0|c1=c0':'c0=c0|c1=0*c0'
     const buffer=execFileSync('ffmpeg',['-v','error','-f','lavfi','-i',
       'anoisesrc=amplitude=0.5:sample_rate=48000:duration=1.5:seed=61,pan=stereo|'+pan,'-f','wav','-'])
+    await openVideoGroups(page, 'Audio source')
     await field('Import audio file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer})
     const rights=page.getByRole('checkbox',{name:/I own this recording/})
     await rights.waitFor()
@@ -148,6 +150,7 @@ try {
     await page.getByTitle('Close export').click()
     assert.equal(pcm.length,0)
     await rights.check()
+    await openVideoGroups(page, 'Volume & playback', 'Track timing')
     await field('Volume').fill(i?'40':'80')
     await field('Trim from start').fill('0.5')
     await field('Trim from end').fill('0.2')

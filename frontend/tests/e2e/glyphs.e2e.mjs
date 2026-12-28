@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -37,7 +38,8 @@ try {
   await type('Summer in Lomé')
   await field('Font family').selectOption('Display')
   await number('Font size', 56)
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page,'Typography')
   await number('Line height', 125)
   await number('Tracking', 2)
   await field('Text alignment').selectOption('center')
@@ -59,6 +61,7 @@ try {
   await field('Language').selectOption('fr')
   await notice.filter({ hasText: 'U+0190' }).waitFor()
   await page.locator('.ss-tabs').getByRole('button',{name:'Aspect',exact:true}).tap()
+  await designFolds(page,'Fusion et visibilité')
   await tap('Hide layer')
   await notice.waitFor({ state: 'hidden' })
   await tap('Show layer')

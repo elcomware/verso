@@ -1,6 +1,7 @@
+import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode } from 'lucide-react'
+import { Plus, Trash2, FileMinus2, ZoomIn, ZoomOut, Undo2, Redo2, Palette, Settings2, Barcode, BookOpen, LayoutGrid, Move, Type } from 'lucide-react'
 import { bookCoverSVG, coverSize, makeBookCover, type BookCover, type CoverPaper } from './bookCover.ts'
 import { CoverParts, CoverISBN } from './CoverParts'
 import { faces, type Piece, type Bounds } from './coverLayout'
@@ -100,16 +101,29 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
     if(values.panel){setPanel(values.panel);setFocus(false)}
     patch({elements:all.map((item,index)=>index===i?{...item,...values}:item)})
   }
+  const editProperties=(selector:string)=>{
+    openTools()
+    requestAnimationFrame(()=>{
+      const field=inspector?.querySelector<HTMLElement>(selector)
+      if(!field)return
+      revealSetting(field)
+      field.focus({preventScroll:true})
+      if(field instanceof HTMLTextAreaElement)field.select()
+      field.closest('details')?.scrollIntoView({block:'nearest'})
+    })
+  }
+  const editElement=()=>editProperties('.bc-element-settings textarea, .bc-element-settings select')
+  const editStyle=()=>{
+    side('design')
+    editProperties(value ? '.bc-styles button[aria-pressed=true]' : '.bc-styles button')
+  }
   const add=(el:CoverElement)=>{
     if(all.length>=maxCoverElements)return
     setCurrent(undefined)
     select(all.length)
     setPanel(el.panel)
     patch({elements:[...all,el]})
-    if(matchMedia('(min-width:1101px)').matches){
-      openTools()
-      requestAnimationFrame(()=>inspector?.querySelector<HTMLTextAreaElement>('.bc-layers textarea')?.select())
-    }
+    if(matchMedia('(min-width:1101px)').matches)editElement()
   }
   const remove=(i:number)=>{
     select(-1)
@@ -166,12 +180,11 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
             title={t('ISBN and barcode','ISBN et code-barres')} onClick={()=>{
               side('back')
               if(c.isbn)setCurrent('isbn')
-              openTools()
-              requestAnimationFrame(()=>inspector?.querySelector<HTMLInputElement>('.bc-isbn input')?.focus())
+              editProperties('.bc-isbn input')
             }}><Barcode size={15}/>ISBN</button>
-          <button type="button" className="bc-edit" aria-label={t('Edit cover style','Modifier le style')} onClick={()=>{side('design');openTools()}}>
+          <button type="button" className="bc-edit" aria-label={t('Edit cover style','Modifier le style')} onClick={editStyle}>
             <Palette size={15}/>{t('Style','Style')}</button>
-          {active&&<button type="button" className="bc-edit" aria-label={t('Edit element','Modifier l’élément')} title={t('Edit element','Modifier l’élément')} onClick={openTools}>
+          {active&&<button type="button" className="bc-edit" aria-label={t('Edit element','Modifier l’élément')} title={t('Edit element','Modifier l’élément')} onClick={editElement}>
             <Settings2 size={15}/>{t('Edit element','Modifier l’élément')}</button>}
           <div className="bc-history">
             <button type="button" aria-label={t('Undo cover edit','Annuler la modification')} title={t('Undo cover edit','Annuler la modification')} disabled={!past.length} onClick={()=>history()}><Undo2 size={16}/></button>
@@ -200,7 +213,7 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
           alt={face==='spread'?t('Back cover, spine and front cover','Quatrième de couverture, dos et première de couverture'):labels[face]}
           current={current} choose={choosePart} set={placePart}
           onPanel={side} onEdit={update} selected={selected} onChange={change} onRemove={remove}
-          onSelect={choose} onStyle={()=>{side('design');openTools()}}/>
+          onSelect={choose} onStyle={()=>{side('design');editProperties('.bc-cover-style select')}}/>
         <div className="bc-caption">
           <span>{paper} · {face==='spread'?size.width:size.trim} × {size.height} mm</span>
           <small className="bc-guide">{t('Use arrow keys for precise moves. Double-click added text to edit.',
@@ -221,56 +234,74 @@ export function BookCoverEditor({openTools,inspector,value, onChange, title, aut
         </div>
         {all.length>0&&<CoverLayers all={all} i={selected} fr={fr} select={choose} update={change} move={move}/>}
         {!active&&panel==='design'&&<>
-          <div className="bc-template-picker">
-            <strong>{t('Cover templates','Modèles de couverture')}</strong>
-            <div className="bc-styles" role="group" aria-label={t('Cover templates','Modèles de couverture')}>
-              {styles.map((id,i)=><button key={id} type="button" aria-pressed={value?.template===id}
-                onClick={()=>apply(id)}>
-                <img alt="" src={thumbnails[i]}/><span>{labels[id]}</span>
-              </button>)}
+          <InspectorFold icon={LayoutGrid} title={t('Cover templates','Modèles de couverture')} summary={labels[c.template]}>
+            <div className="bc-template-picker">
+              <div className="bc-styles" role="group" aria-label={t('Cover templates','Modèles de couverture')}>
+                {styles.map((id,i)=><button key={id} type="button" aria-pressed={value?.template===id}
+                  onClick={()=>apply(id)}>
+                  <img alt="" src={thumbnails[i]}/><span>{labels[id]}</span>
+                </button>)}
+              </div>
+              <small>{t('Applying a template resets positions for its built-in parts.','Le modèle rétablit la position de ses éléments.')}</small>
             </div>
-            <small>{t('Applying a template resets positions for its built-in parts.','Le modèle rétablit la position de ses éléments.')}</small>
-          </div>
-          {options('graphic',t('Illustration','Illustration'),{
-            arch:t('Arch','Arche'), mountains:t('Mountains','Montagnes'), orbits:t('Orbits','Orbites'),
-            botanical:t('Botanical','Fleur'),none:t('None','Aucune')})}
-          <div className="bc-row">
-            {options('font',t('Typeface','Police'),{
-              serif:t('Serif','Avec empattements'),sans:t('Sans serif','Sans empattements'),mono:t('Mono','Chasse fixe')})}
-            {options('align',t('Alignment','Alignement'),{
-              left:t('Left','Gauche'),center:t('Centre','Centré'),right:t('Right','Droite')})}
-          </div>
-          <label className="bc-field"><span>{t('Title size','Taille du titre')} · {c.scale}%</span>
-            <input type="range" min={60} max={140} step={1} value={c.scale}
-              onChange={e=>patch({scale:e.target.valueAsNumber})}/>
-          </label>
-          {colour('accent',t('Accent','Accent'))}
+          </InspectorFold>
+          <InspectorFold className="bc-cover-style" icon={Palette} title={t('Cover style','Style de couverture')} summary={c.scale+'%'}>
+            {options('graphic',t('Illustration','Illustration'),{
+              arch:t('Arch','Arche'), mountains:t('Mountains','Montagnes'), orbits:t('Orbits','Orbites'),
+              botanical:t('Botanical','Fleur'),none:t('None','Aucune')})}
+            <div className="bc-row">
+              {options('font',t('Typeface','Police'),{
+                serif:t('Serif','Avec empattements'),sans:t('Sans serif','Sans empattements'),mono:t('Mono','Chasse fixe')})}
+              {options('align',t('Alignment','Alignement'),{
+                left:t('Left','Gauche'),center:t('Centre','Centré'),right:t('Right','Droite')})}
+            </div>
+            <label className="bc-field"><span>{t('Title size','Taille du titre')} · {c.scale}%</span>
+              <input type="range" min={60} max={140} step={1} value={c.scale}
+                onChange={e=>patch({scale:e.target.valueAsNumber})}/>
+            </label>
+            {colour('accent',t('Accent','Accent'))}
+          </InspectorFold>
         </>}
         {!active&&panel==='front'&&<>
-          {field('title',t('Cover title','Titre de couverture'),title)}
-          {field('subtitle',t('Subtitle','Sous-titre'))}
-          {field('byline',t('Byline','Signature'),author)}
-          <small>{t('Leave title and byline empty to follow the book title and author.',
-            'Laissez le titre et la signature vides pour reprendre le titre et l’auteur du livre.')}</small>
-          <div className="bc-row">{colour('front',colourLabels[0])}{colour('ink',colourLabels[1])}</div>
+          <InspectorFold icon={Type} title={t('Front text','Texte avant')}>
+            {field('title',t('Cover title','Titre de couverture'),title)}
+            {field('subtitle',t('Subtitle','Sous-titre'))}
+            {field('byline',t('Byline','Signature'),author)}
+            <small>{t('Leave title and byline empty to follow the book title and author.',
+              'Laissez le titre et la signature vides pour reprendre le titre et l’auteur du livre.')}</small>
+          </InspectorFold>
         </>}
         {!active&&panel==='spine'&&<>
-          {field('spineTitle',t('Spine title','Titre au dos'),c.title.trim()||title)}
-          <label className="bc-field"><span>{t('Spine width','Largeur du dos')} · {c.spineMM} mm</span>
-            <input type="range" min={4} max={60} step={1} value={c.spineMM}
-              onChange={e=>patch({spineMM:e.target.valueAsNumber})}/>
-          </label>
-          <small>{t('Match the spine width to the binding.','Adaptez la largeur du dos à la reliure.')}</small>
-          <div className="bc-row">{colour('spine',colourLabels[0])}{colour('spineInk',colourLabels[1])}</div>
+          <InspectorFold icon={BookOpen} title={t('Spine settings','Réglages du dos')} summary={c.spineMM+' mm'}>
+            {field('spineTitle',t('Spine title','Titre au dos'),c.title.trim()||title)}
+            <label className="bc-field"><span>{t('Spine width','Largeur du dos')} · {c.spineMM} mm</span>
+              <input type="range" min={4} max={60} step={1} value={c.spineMM}
+                onChange={e=>patch({spineMM:e.target.valueAsNumber})}/>
+            </label>
+            <small>{t('Match the spine width to the binding.','Adaptez la largeur du dos à la reliure.')}</small>
+          </InspectorFold>
         </>}
         {!active&&panel==='back'&&<>
-          <CoverISBN key={c.isbn||'new'} value={c.isbn} fr={fr} save={isbn}/>
-          {field('blurb',t('Back cover text','Texte de quatrième de couverture'))}
-          {field('publisher',t('Publisher','Maison d’édition'),c.byline.trim()||author)}
-          <div className="bc-row">{colour('back',colourLabels[0])}{colour('backInk',colourLabels[1])}</div>
+          <InspectorFold icon={Barcode} title={t('Barcode settings','Code-barres')} summary={c.isbn}>
+            <CoverISBN key={c.isbn||'new'} value={c.isbn} fr={fr} save={isbn}/>
+          </InspectorFold>
+          <InspectorFold icon={Type} title={t('Back text','Texte arrière')}>
+            {field('blurb',t('Back cover text','Texte de quatrième de couverture'))}
+            {field('publisher',t('Publisher','Maison d’édition'),c.byline.trim()||author)}
+          </InspectorFold>
         </>}
-        {!active&&panel!=='design'&&<CoverParts cover={c} author={c.byline||author} fr={fr}
-          side={panel} current={current} choose={choosePart} set={placePart}/>}
+        {!active&&panel!=='design'&&<>
+          <InspectorFold icon={Palette} title={t('Cover colours','Couleurs')} summary={labels[panel]}>
+            <div className="bc-row">
+              {colour(panel,colourLabels[0])}
+              {colour(panel==='front'?'ink':panel==='back'?'backInk':'spineInk',colourLabels[1])}
+            </div>
+          </InspectorFold>
+          <InspectorFold icon={Move} title={t('Position & size','Position et taille')}>
+            <CoverParts cover={c} author={c.byline||author} fr={fr}
+              side={panel} current={current} choose={choosePart} set={placePart}/>
+          </InspectorFold>
+        </>}
       </div>
       </div>,inspector)}
     </div>

@@ -92,12 +92,10 @@ function Properties({selection,page,locked,change}: {
         e instanceof Error?e.message:'Check your entries.'}
     }
   },[page,selection,draft,measure,changed,locked])
-  const [Icon]=presets[name]
   return <form className="pe-section vo-settings" noValidate onSubmit={e=>{
     e.preventDefault()
     if(!locked && result.layers) {change({layers:result.layers});set(original)}
   }}>
-    <div className="sv-property-caption"><Icon aria-hidden/><strong>{t('Graphic','Graphique')}</strong></div>
     <div className="vo-data" data-compare={name==='Compare values'}>
       {graphics[name].map(f=>{
         const label=fr?f.name.replace(/^\w+/,key=>labels[key]??key):f.name

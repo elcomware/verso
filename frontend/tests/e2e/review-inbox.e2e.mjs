@@ -1,4 +1,5 @@
 // Private manual queue, synthetic silent clip, no connected providers.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -28,8 +29,11 @@ async function swipe(sign) {
 }
 try {
   await page.goto(base+'/#motion')
+  await click('Write a title')
+  await page.getByLabel('Scene text',{exact:true}).fill('Atelier photo')
   await click('Video settings')
-  await page.getByLabel('Import clip',{exact:true}).setInputFiles(clip)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
+  await openVideoGroups(page, 'Clip timing')
   await page.getByLabel('Trim start',{exact:true}).waitFor()
   await saveLocal(page)
   const [summary] = await get('projects')

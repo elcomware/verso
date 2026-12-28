@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // EW-127. An isolated, initially empty loopback profile.
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -72,10 +73,12 @@ try {
   await tool('Lock Workshop').click()
   await tool('Lock Reserve now').click()
   await tool('Select Workshop').click()
+  await designFolds(page,'Content')
   assert.equal(await scope.isDisabled(), true)
   await tool('Select Open day').click()
   for (const size of Object.keys(formats)) {
     if (size !== 'portrait') await selectSize(size)
+    await designFolds(page,'Content')
     assert.equal(await scope.getAttribute('data-local'), 'false')
     await scope.tap()
     await headline('Open day', 'Event · ' + size)
@@ -94,8 +97,10 @@ try {
   await headline('Event · story')
   await showLayers()
   await tool('Select Workshop').click()
+  await designFolds(page,'Content')
   assert.equal(await scope.isDisabled(), true)
   await tool('Select Event · story').click()
+  await designFolds(page,'Content')
   await scope.tap()
   await headline('Open day', 'For families')
   await saveLocal(page)

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { createProject } from '../../src/features/projects/model.ts'
 const origin = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/social-proofs'
 await mkdir(out,{recursive:true})
@@ -12,12 +13,17 @@ try {
   page.on('pageerror',err=>errors.push(err.message))
   await page.route('**/*',r=>r.request().url().startsWith(origin+'/') ? r.continue() : r.abort())
   page.setDefaultTimeout(12000)
+  const draft=createProject()
+  draft.name='Coastal Forms'
+  Object.assign(draft.pages[0].en,{title:draft.name,label:'RESORT 27',body:'From the terrace to the shore.'})
+  assert.ok((await page.request.put(origin+'/api/projects/'+draft.id,{data:draft})).ok())
   await page.goto(origin+'/#projects')
   const deliveries=async()=>(await page.request.get(origin+'/api/deliveries')).json()
   assert.deepEqual(await deliveries(),[])
   await page.locator('.ws-project .ws-open').first().click()
   await page.locator('.pe-board canvas').first().waitFor()
   await page.locator('.sv-modes button[data-stage=publish]').click()
+  await page.locator('.sv-inspector summary[aria-label="Caption"]').click()
   const select=page.getByLabel('Preview network',{exact:true})
   const caption=page.getByRole('textbox',{name:'Post caption',exact:true})
   const post=page.locator('.sv-publish .sv-social')

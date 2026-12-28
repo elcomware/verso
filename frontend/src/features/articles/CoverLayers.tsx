@@ -1,5 +1,6 @@
+import { InspectorFold } from '../editor/InspectorFold'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Circle, Image as Photo, Minus, RectangleHorizontal, Type } from 'lucide-react'
+import { ArrowDown, ArrowUp, Circle, Move, Settings2, Image as Photo, Minus, RectangleHorizontal, Type } from 'lucide-react'
 import { maxCoverElements, type BookCover, type CoverElement, type CoverPanel } from './bookCover'
 import { localPhoto } from './ArticleElements'
 import { clamp } from './CoverSurface'
@@ -98,35 +99,39 @@ export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
       </select>
     </label>
     {layer&&<>
-      {(layer.kind==='text'||layer.kind==='photo')&&<label className="bc-field">
-        <span>{layer.kind==='photo'?t('Photo description','Description de la photo'):t('Element text','Texte de l’élément')}</span>
-        <textarea rows={2} maxLength={320} value={layer.text}
-          onChange={e=>patch({text:e.target.value.replace(/\p{Cc}/gu,k=>k==='\n'?k:'')})}/>
-      </label>}
-      <div className="bc-row">
-        <label className="bc-field"><span>{t('Panel','Face')}</span>
-          <select value={layer.panel} onChange={e=>patch({panel:e.target.value as CoverPanel})}>
-            {Object.entries(sides).map(([key,s])=><option key={key} value={key}>{s}</option>)}
-          </select>
-        </label>
-        {layer.kind!=='photo'&&<label className="bc-colour">
-          <input type="color" value={layer.ink} aria-label={t('Element colour','Couleur de l’élément')}
-            onChange={e=>patch({ink:e.target.value})}/><span>{t('Colour','Couleur')}<small>{layer.ink}</small></span>
+      <InspectorFold icon={Settings2} title={t('Element settings','Réglages de l’élément')} summary={names[layer.kind]} className="bc-element-settings">
+        {(layer.kind==='text'||layer.kind==='photo')&&<label className="bc-field">
+          <span>{layer.kind==='photo'?t('Photo description','Description de la photo'):t('Element text','Texte de l’élément')}</span>
+          <textarea rows={2} maxLength={320} value={layer.text}
+            onChange={e=>patch({text:e.target.value.replace(/\p{Cc}/gu,k=>k==='\n'?k:'')})}/>
         </label>}
-      </div>
-      {(layer.kind==='text'||layer.kind==='rule')&&<label className="bc-field"><span>{limit} · {layer.kind==='text'?layer.size:layer.size/10}</span>
-        <input type="range" min={8} max={120} value={layer.size} onChange={e=>patch({size:e.target.valueAsNumber})}/>
-      </label>}
-      <div className="bc-row">
-        <Percent name="X (%)" n={layer.x} min={0} max={100-layer.w} update={x=>patch({x})}/>
-        <Percent name="Y (%)" n={layer.y} min={0} max={100-layer.h} update={y=>patch({y})}/>
-        <Percent name={t('Width (%)','Largeur (%)')} n={layer.w} min={1} max={100} update={w=>patch({w,x:Math.min(layer.x,100-w)})}/>
-        <Percent name={t('Height (%)','Hauteur (%)')} n={layer.h} min={1} max={100} update={h=>patch({h,y:Math.min(layer.y,100-h)})}/>
-      </div>
-      <div className="bc-order">
-        <button type="button" disabled={lower===-1} onClick={()=>move(i,lower)}><ArrowDown size={14}/>{t('Lower','Baisser')}</button>
-        <button type="button" disabled={higher===-1} onClick={()=>move(i,higher)}><ArrowUp size={14}/>{t('Raise','Monter')}</button>
-      </div>
+        <div className="bc-row">
+          <label className="bc-field"><span>{t('Panel','Face')}</span>
+            <select value={layer.panel} onChange={e=>patch({panel:e.target.value as CoverPanel})}>
+              {Object.entries(sides).map(([key,s])=><option key={key} value={key}>{s}</option>)}
+            </select>
+          </label>
+          {layer.kind!=='photo'&&<label className="bc-colour">
+            <input type="color" value={layer.ink} aria-label={t('Element colour','Couleur de l’élément')}
+              onChange={e=>patch({ink:e.target.value})}/><span>{t('Colour','Couleur')}<small>{layer.ink}</small></span>
+          </label>}
+        </div>
+        {(layer.kind==='text'||layer.kind==='rule')&&<label className="bc-field"><span>{limit} · {layer.kind==='text'?layer.size:layer.size/10}</span>
+          <input type="range" min={8} max={120} value={layer.size} onChange={e=>patch({size:e.target.valueAsNumber})}/>
+        </label>}
+      </InspectorFold>
+      <InspectorFold icon={Move} title={t('Position & size','Position et taille')} summary={layer.w+' × '+layer.h+'%'}>
+        <div className="bc-row">
+          <Percent name="X (%)" n={layer.x} min={0} max={100-layer.w} update={x=>patch({x})}/>
+          <Percent name="Y (%)" n={layer.y} min={0} max={100-layer.h} update={y=>patch({y})}/>
+          <Percent name={t('Width (%)','Largeur (%)')} n={layer.w} min={1} max={100} update={w=>patch({w,x:Math.min(layer.x,100-w)})}/>
+          <Percent name={t('Height (%)','Hauteur (%)')} n={layer.h} min={1} max={100} update={h=>patch({h,y:Math.min(layer.y,100-h)})}/>
+        </div>
+        <div className="bc-order">
+          <button type="button" disabled={lower===-1} onClick={()=>move(i,lower)}><ArrowDown size={14}/>{t('Lower','Baisser')}</button>
+          <button type="button" disabled={higher===-1} onClick={()=>move(i,higher)}><ArrowUp size={14}/>{t('Raise','Monter')}</button>
+        </div>
+      </InspectorFold>
     </>}
   </div>
 }

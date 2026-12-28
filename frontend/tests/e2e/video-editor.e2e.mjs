@@ -1,4 +1,5 @@
 // A timeline tap selects a scene. Only an explicit tool enters an editor.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -91,6 +92,15 @@ try {
   await page.goto(url + '/#motion')
   await el('.pm-screen canvas').waitFor()
   await checkMotionPalette()
+  const groups = el('.pm-options details.sv-fold')
+  assert.ok(await groups.count() >= 3)
+  assert.equal(await el('.pm-options details.sv-fold[open]').count(), 0)
+  await openVideoGroups(page, 'Clip timing', 'Clip actions')
+  await groups.first().locator('summary').tap()
+  assert.ok(await label('Clip length').isHidden())
+  assert.ok(await button('Move clip earlier').isVisible())
+  await groups.last().locator('summary').tap()
+  assert.ok(await button('Move clip earlier').isHidden())
   await tap('Duplicate clip')
   await tap('Search scenes')
   await el('.pm-bin input[type=search]').fill('no matching clip')
@@ -100,6 +110,7 @@ try {
   await el('.pm-title').last().tap()
   assert.equal(await el('.pm-clip').last().getAttribute('aria-pressed'), 'true')
   await tap('Text')
+  await openVideoGroups(page, 'Text content')
   const before = await label('Scene text').inputValue()
   await label('Scene text').fill('Studio journal')
   assert.equal(await el('.pm-title').last().textContent(), 'Studio journal')
@@ -110,6 +121,7 @@ try {
   const count = await label('Text layer').locator('option').count()
   await tap('Add text layer')
   assert.equal(await label('Text layer').locator('option').count(), count + 1)
+  await openVideoGroups(page, 'Typography')
   for (const name of [
     'Toggle bold',
     'Toggle italic',
@@ -181,6 +193,7 @@ try {
     }
     await tap('Safe area')
     await tap('Text settings')
+    await openVideoGroups(page, 'Text content', 'Typography')
     await label('Scene text').fill('A field guide ' + width)
     await checkMotionPalette()
     await screenshot('text-' + width)

@@ -52,6 +52,7 @@ await measure(async page=>{
   const pending=await api('deliveries')
   assert.deepEqual(pending,[])
   await page.locator('.toast').waitFor({state:'hidden'})
+  await page.locator('.sv-inspector summary[aria-label="Caption"]').click()
   await caption.fill('Shared page introduction')
   for(const name of names) {
     await network.selectOption(name)

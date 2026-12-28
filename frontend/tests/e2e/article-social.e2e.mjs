@@ -1,6 +1,7 @@
 // Independent, in-memory captions on the article and book Publish surface.
 // All source records are disposable. Never visit a destination or send a post.
-import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
+import { importBookFixture, openDocumentGroups } from '../helpers/document-folds.mjs'
+import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -14,7 +15,9 @@ const page=await browser.newPage({viewport:{width:1366,height:830}, permissions:
 page.setDefaultTimeout(9000)
 const dialog=page.locator('dialog.studio-articles')
 const button=(name,scope=dialog)=>scope.getByRole('button',{name,exact:true})
-const field=name=>dialog.getByLabel(name,{exact:true})
+const field=name=>['Post text','Texte du post'].includes(name)
+  ? dialog.locator('textarea[aria-label="'+name+'"]')
+  : dialog.getByLabel(name,{exact:true})
 const capture=name=>page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
 const issues=[]
 page.on('pageerror',e=>issues.push(e.message))
@@ -52,9 +55,11 @@ try {
   assert.equal(await post.inputValue(),excerpt)
   await dialog.locator('.wr-social-card').getByText(title,{exact:true}).waitFor()
   assert.deepEqual(await network.locator('option').allTextContents(),channels.map(c=>c.name))
+  await openDocumentGroups(page, 'Post text')
   await post.fill(caption)
   await dialog.locator('.sv-social[data-network=linkedin] .sv-social-copy').waitFor()
   assert.ok((await dialog.locator('.sv-social').innerText()).includes('Saturday'))
+  await openDocumentGroups(page, 'Copy & reset')
   await button('Copy text').click()
   await dialog.getByText('Post text copied.',{exact:true}).waitFor()
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),caption)
@@ -67,8 +72,10 @@ try {
     await fit()
   }
   await network.selectOption('instagram')
+  await openDocumentGroups(page, 'Post text')
   await post.fill('A second version.')
   await capture('article-instagram-phone')
+  await openDocumentGroups(page, 'Copy & reset')
   await button('Use excerpt').click()
   assert.equal(await post.inputValue(),excerpt)
   await network.selectOption('linkedin')
@@ -92,9 +99,10 @@ try {
   await page.setViewportSize({width:1280,height:850})
   await page.emulateMedia({colorScheme:'dark'})
   await page.goto(url+'/#books')
-  await useWritingTemplate(page, 'School code')
+  await importBookFixture(page, 'School code')
   await social()
   await network.selectOption('facebook')
+  await openDocumentGroups(page, 'Post text')
   await post.fill('Our school reading guide')
   await dialog.locator('.wr-social-cover img').evaluate(el=>el.decode())
   await fit()
@@ -118,6 +126,7 @@ try {
   await button('Aperçu social').click()
   await field('Réseau à prévisualiser').selectOption('threads')
   assert.equal(await field('Texte du post').inputValue(),'Bienvenue à Lomé.')
+  await openDocumentGroups(page, 'Texte du post')
   await field('Texte du post').fill('Rejoignez-nous samedi !')
   await dialog.locator('.sv-social[data-network=threads][lang=fr]').waitFor()
   await fit()

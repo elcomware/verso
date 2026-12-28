@@ -1,4 +1,5 @@
 // Local, silent fixture. A phone-style display matrix turns left/right into bottom/top.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -141,11 +142,12 @@ try {
   })
   await page.goto(url + '/#motion')
   await click('Video settings')
-  await label('Import clip').setInputFiles(phone)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(phone)
+  await openVideoGroups(page, 'Clip timing')
   await label('Trim start').waitFor()
-  await clips.first().click()
-  await click('Delete clip')
+  assert.equal(await clips.count(), 1, 'First import fills the empty scene')
   await click('Video settings')
+  await openVideoGroups(page, 'Frame rate & preview')
   await waitForQuality('270 × 480')
   await waitForDraw(270)
   assertPortrait(await screen(0), 0)
@@ -205,6 +207,7 @@ try {
 
   await page.reload()
   await click('Video settings')
+  await openVideoGroups(page, 'Frame rate & preview', 'Clip timing')
   await waitForQuality('270 × 480')
   // A 1.1 s cut at 24 fps needs 26 full frames and a short 27th.
   await label('Clip length').fill('1.1')
@@ -225,16 +228,18 @@ try {
   await page.addInitScript(() => Object.defineProperty(window, 'VideoEncoder', { value: undefined }))
   await page.reload()
   await click('Video settings')
+  await openVideoGroups(page, 'Frame rate & preview')
   await waitForQuality('Original')
   assert.equal(await page.evaluate(() => window.proxies.size), 0)
   await waitForDraw(540)
   assertPortrait(await screen(1), 1)
-  await label('Import clip').setInputFiles(badFile)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(badFile)
   await page.getByText(/This device could not decode this clip/).waitFor()
   await click('Text settings')
+  await openVideoGroups(page, 'Language & captions')
   await label('Video language').selectOption('fr')
   await click('Video settings')
-  await label('Import clip').setInputFiles(badFile)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(badFile)
   await page.getByText(/Vidéo illisible sur cet appareil/).waitFor()
   assert.equal(await clips.count(), 1)
   assert.deepEqual(errors, [])

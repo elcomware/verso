@@ -1,3 +1,4 @@
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -31,6 +32,7 @@ try {
   assert.equal(await page.locator('.pm-clip').count(),3)
   await page.locator('.pm-title').last().click()
   await button('Text settings').click()
+  await openVideoGroups(page, 'Text content')
   await page.getByLabel('Scene text',{exact:true}).fill('The final crossing')
   await saveLocal(page)
   const list=await (await page.request.get(base+'/api/projects')).json()

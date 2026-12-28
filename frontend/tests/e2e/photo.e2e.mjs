@@ -1,3 +1,4 @@
+import { designFolds } from '../helpers/design-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 import assert from 'node:assert/strict'
@@ -88,7 +89,7 @@ try {
   await tool('Replace image').waitFor()
   await tool('Replace with a free image').waitFor()
   await tool('Photo shape and fit').click()
-  assert.equal(await tabs.getByText('Appearance', {exact:true}).getAttribute('aria-pressed'), 'true')
+  assert.equal(await tabs.getByText('Photo', {exact:true}).getAttribute('aria-pressed'), 'true')
   const ratios = page.locator('.photo-ratios')
   const focusGrid = page.locator('.photo-anchors')
   assert.equal(await ratios.getByRole('button').count(), 10)
@@ -102,6 +103,7 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.title), 'Focus position · top right')
   assert.deepEqual(await frame(), wide)
   await page.keyboard.press('Enter')
+  await designFolds(page, 'Framing')
   assert.equal(await field('Horizontal').inputValue(), '100')
   assert.equal(await field('Vertical').inputValue(), '0')
   await tool('Undo').click()
@@ -135,6 +137,12 @@ try {
   await field('Zoom').blur()
   await page.getByText(/Low resolution/).waitFor()
   await page.getByText('Focal point', { exact: true }).click()
+  const shape = page.locator('.pe-summary').filter({hasText:'Photo shape & fit'})
+  await shape.click()
+  assert.ok(await tool('Set focal point').isVisible())
+  assert.ok(await field('Zoom').isVisible())
+  await shape.click()
+  await tool("Set focal point").scrollIntoViewIfNeeded()
   const centred = await pixels()
   await drag(tool('Set focal point'), 0.5, 0.28)
   assert.notDeepEqual(await pixels(), centred)
@@ -223,6 +231,7 @@ try {
   }
   await shot('image-touch')
   await tool('Open inspector').tap()
+  await designFolds(page, 'Photo shape & fit', 'Framing')
   await page.getByText('Focal point', { exact: true }).tap()
   await tool('Set focal point').scrollIntoViewIfNeeded()
   await drag(tool('Set focal point'), 0.5, 0.72, true)
@@ -247,6 +256,7 @@ try {
   await tool('Redo').tap()
   assert.deepEqual(await pixels(), applied)
   await page.setViewportSize({ width: 1440, height: 900 })
+  await designFolds(page, 'Photo shape & fit', 'Framing')
   await field('Image mask').selectOption('ellipse')
   await tool('Flip horizontally').click()
   await tool('Flip vertically').click()
@@ -287,6 +297,7 @@ try {
   assert.deepEqual(saved.feather, image.feather)
   assert.ok(saved.flipX && saved.flipY && saved.mask === 'ellipse' && saved.cropY === 0.25)
   await page.locator('[data-layer="' + image.id + '"]').click()
+  await designFolds(page, 'Photo shape & fit')
   await tool('Reset image').click()
   assert.deepEqual(await frame(), before)
   assert.deepEqual(await pixels(), source)

@@ -1,6 +1,8 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // EW-113. Choose the project language in the app, leaving the host in English.
 // Exercise the French captions and inspect the actual selection-specific tools.
 // The saved inventory exposes mixed-language accessible names for follow-up.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -90,6 +92,7 @@ async function compact(stage,expected){
 try {
   await page.goto(url+'/#create')
   await button('Blank post').click()
+  await loc('.sv-writing-meta summary').click()
   await loc('.sv-writing-meta select').selectOption('fr')
   await inspect('write')
   assert.ok(await tool('Supprimer').isDisabled())
@@ -98,6 +101,7 @@ try {
   await body.press('Control+a')
   await tool('Italique').click()
   assert.equal(await body.locator('span').first().evaluate(el=>el.style.fontStyle),'italic')
+  await loc('.sv-inspector summary[aria-label="Mise en forme"]').click()
   await button('Centrer',loc('.sv-inspector')).click()
   assert.equal(await body.evaluate(el=>el.style.textAlign),'center')
   await tool('Source').click()
@@ -170,6 +174,7 @@ try {
   await button('Importer une image',media).click()
   await (await choosing).setFiles(fileURLToPath(new URL('../../src/features/media/photographs/chair.jpg',import.meta.url)))
   await media.waitFor({state:'hidden'})
+  await designFolds(page,'Forme et cadrage')
   const photos=loc('.photo-sizing')
   await photos.waitFor()
   await record('image','.photo-sizing button:visible,.ss-context button:visible')
@@ -202,11 +207,13 @@ try {
   await inspect('video')
   await compact('video',['Média','Images','Clips','Scinder','Marque','Plus'])
   const options=loc('.pm-options')
+  await openVideoGroups(page, 'Actions du clip')
   await record('clip','.pm-options button:visible')
   assert.ok(await button('Move clip earlier',options).isDisabled())
   assert.ok(await button('Move clip later',options).isDisabled())
   await button('Colour settings',options).click()
   await pressed(button('Colour settings',options))
+  await openVideoGroups(page, 'Réglages des couleurs')
   await record('colour','.pm-options button:visible')
   const light=labelled('Brightness',options)
   const first=Number(await light.inputValue())
@@ -215,6 +222,7 @@ try {
   await button('Reset colours',options).click()
   assert.equal(Number(await light.inputValue()),first)
   await button('Video settings',options).click()
+  await openVideoGroups(page, 'Durée du clip')
   const length=labelled('Clip length',options)
   const seconds=Number(await length.inputValue())
   await button('Increase clip length',options).click()

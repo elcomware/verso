@@ -1,3 +1,4 @@
+import { designFolds } from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // EW-093–098. Use the production editor on a new local profile.
 // Only the plan response is simulated. No account, purchase or network provider is needed.
@@ -68,6 +69,7 @@ try {
   await page.keyboard.insertText('Project announcement')
   await tool('Finish editing').click()
   await page.locator('[data-outline-path="item-body"]').click()
+  await designFolds(page, 'Content')
   await field('Selected text').fill('A short update')
   await save()
   const initial = await first()
@@ -135,7 +137,8 @@ try {
   }
   await change(page.getByLabel('Font size', { exact: true }), 62)
   await range()
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page, 'Typography')
   await change(field('Line height'), 120)
   await change(field('Tracking'), 1)
   await page.getByLabel('Text alignment', { exact: true }).selectOption('center')
@@ -298,6 +301,7 @@ try {
   if (!(await $('.pe-tree').isVisible())) await tool('Layers').click()
   await tool('Select Rectangle').click()
   assert.equal(await $('.hit.picked').getAttribute('data-layer'), ids.rectangle)
+  await designFolds(page, 'Layer order')
   await tool('Bring forward').click()
   await tool('Hide Rectangle').click()
   await tool('Lock Rectangle').click()
@@ -308,6 +312,7 @@ try {
   assert.equal(await hit(ids.rectangle).count(), 0)
   await tool('Show Rectangle').click()
   await tool('Select Rectangle').click()
+  await designFolds(page, 'Position')
   assert.ok(await field('X').isDisabled())
   const locked = await dimensions(ids.rectangle)
   await press('ArrowLeft')
@@ -323,6 +328,7 @@ try {
   await board.waitFor()
   if (!(await $('.pe-tree').isVisible())) await tool('Layers').click()
   await tool('Select Rectangle').click()
+  await designFolds(page, 'Position')
   assert.ok(await field('X').isEnabled())
   assert.deepEqual(await dimensions(ids.rectangle), locked)
   console.log(

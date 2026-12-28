@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // Exercise the real editing surface and hit targets, with a disposable guest profile.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -171,6 +172,7 @@ try {
   await button('Lock',panel).click()
   assert.deepEqual(await shortcuts.locator('button').allInnerTexts(),baseActions)
   await button('Unlock',panel).click()
+  await designFolds(page,'Blending & visibility')
   await button('Hide layer',panel).click()
   assert.deepEqual(await shortcuts.locator('button').allInnerTexts(),baseActions)
   await button('Show layer',panel).click()

@@ -1,5 +1,6 @@
 // Private synthetic stereo noise, never music. The AAC bridge is test-only.
 // WebCodecs in Linux Chromium often exposes Opus encoding but no AAC encoder.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -135,11 +136,13 @@ async function exerciseCodec() {
 try {
   await page.goto(url + '/#motion')
   await click('Video settings')
+  await openVideoGroups(page, 'Clip timing')
   await adjust('Clip length', 3)
   await click('Audio settings')
   for (let i = 0; i < 2; i++) {
     const title = i ? 'Voice' : 'Soundtrack'
     await click(title)
+    await openVideoGroups(page, 'Audio source')
     await field('Import audio file').setInputFiles(recordings[i])
     await permission.waitFor()
     assert.equal(await permission.isChecked(), false)
@@ -150,6 +153,7 @@ try {
       .waitFor()
     assert.ok(await page.locator('.export-design').getByRole('button', { name: 'Save MP4' }).isDisabled())
     await page.getByTitle('Close export').click()
+    await openVideoGroups(page, 'Volume & playback')
     await click('Mute for preview & export')
     await chooseFormat(/Portable backup/)
     await click('Save backup')
@@ -161,6 +165,7 @@ try {
     await click('Unmute track')
     await permission.check()
     await adjust('Volume', i ? 40 : 80)
+    await openVideoGroups(page, 'Track timing')
     await adjust('Trim from start', 0.5)
     await adjust('Trim from end', 0.5)
     await adjust('Fade in', 0.5)
@@ -170,9 +175,11 @@ try {
   await saveLocal(page, false)
   await page.reload()
   await click('Audio settings')
+  await openVideoGroups(page, 'Audio source', 'Volume & playback')
   await permission.waitFor()
   assert.equal(await field('Volume').inputValue(), '80')
   await click('Voice')
+  await openVideoGroups(page, 'Volume & playback', 'Track timing')
   assert.equal(await field('Volume').inputValue(), '40')
   assert.equal(await field('Start at').inputValue(), '0.5')
   await click('Play')
@@ -230,8 +237,10 @@ try {
   // Exercise the installed codec path separately, without the fixture.
   await page.reload()
   await click('Audio settings')
+  await openVideoGroups(page, 'Audio source')
   await permission.waitFor()
   await click('Voice')
+  await openVideoGroups(page, 'Volume & playback')
   await click('Mute for preview & export')
   await chooseFormat(/MP4 motion/)
   const muted = out + '/muted-voice.mp4'
@@ -247,6 +256,7 @@ try {
   await page.setViewportSize({ width: 360, height: 806 })
   await click('Audio settings')
   await click('Voice')
+  await openVideoGroups(page, 'Track timing')
   await field('Fade out').scrollIntoViewIfNeeded()
   const panel = page.locator('.pm-options')
   assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))

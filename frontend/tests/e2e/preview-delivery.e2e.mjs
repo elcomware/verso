@@ -16,6 +16,7 @@ await measure(async page => {
   await page.goto(url+'/?start=post#canvas')
   await page.locator('.sv-modes button[data-stage=publish]').click()
   const select=page.getByLabel('Preview network',{exact:true})
+  await page.locator('.sv-inspector summary[aria-label="Caption"]').click()
   const edit=page.getByRole('textbox',{name:'Post caption',exact:true})
   const visible=page.locator('.sv-publish .sv-social')
   for (const {id} of networks){
@@ -25,6 +26,7 @@ await measure(async page => {
     assert.equal(await visible.getAttribute('data-network'),id)
     assert.ok((await visible.locator('.sv-social-copy').textContent()).endsWith(text(id)))
   }
+  await page.locator('.sv-inspector summary[aria-label="Image description"]').click()
   await page.getByRole('textbox',{name:'Alternative text',exact:true}).fill(alt)
   await select.selectOption('linkedin')
   await button('Publish or queue').click()

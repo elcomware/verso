@@ -1,5 +1,6 @@
 // Two distinct local MP4 sources survive trim, reorder, reload and full export.
 // Verify decoded frames against the original files, not just the page model.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -54,18 +55,20 @@ await measure(async (page) => {
   await set('Search samples', 'cross')
   assert.equal(await samples.locator('video').count(), 1)
   await tap('Add Crossing clip')
-  await clips.nth(1).waitFor()
   await tap('Video settings')
+  await openVideoGroups(page, 'Clip timing')
+  await page.getByLabel('Trim start', {exact:true}).waitFor()
+  assert.equal(await clips.count(), 1, 'First import fills the empty scene')
   await set('Trim start', '0.4')
   await set('Clip length', '1.2')
   await tap('Samples')
   await tap('Add Orbit clip')
-  await clips.nth(2).waitFor()
+  await clips.nth(1).waitFor()
+  await openVideoGroups(page, 'Clip timing')
   await set('Trim start', '1.2')
   await set('Clip length', '1.5')
+  await openVideoGroups(page, 'Clip actions')
   await tap('Move clip earlier')
-  await clips.first().click()
-  await tap('Delete clip')
   await saveLocal(page)
   const [row] = await (await page.request.get(url + '/api/projects')).json()
   const doc = await (await page.request.get(url + '/api/projects/' + row.id)).json()

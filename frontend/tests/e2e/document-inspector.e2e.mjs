@@ -1,6 +1,6 @@
 // Local editing only. The inspector should stay attached to the same
 // document across stage changes, panel resizing and compact tool drawers.
-import { useWritingTemplate } from '../helpers/writing-gallery.mjs'
+import { importBookFixture, openDocumentGroups } from '../helpers/document-folds.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -30,7 +30,10 @@ async function jump(label,selector) {
   assert.equal(await link.getAttribute('aria-selected'),'true',label)
   assert.equal(await panel.getByRole('tabpanel').count(),1)
   assert.equal(await panel.getByRole('tabpanel').getAttribute('id'),await link.getAttribute('aria-controls'))
-  assert.ok(await panel.locator(selector).evaluate(el=>el.contains(document.activeElement)),label+' should focus its section')
+  assert.ok(await panel.locator(selector).isVisible(),label+' should show its section')
+  const section=panel.locator(selector)
+  assert.ok(await section.locator('.sv-fold > summary').first().evaluate(el=>el===document.activeElement),label+' should focus its first summary')
+  assert.equal(await section.locator('.sv-fold[open]').count(),0,label+' starts collapsed')
 }
 async function fit(width,height) {
   await page.setViewportSize({width,height})
@@ -41,19 +44,29 @@ async function fit(width,height) {
 }
 try {
   await page.goto(origin+'/#books')
-  await useWritingTemplate(page, 'School code')
+  await importBookFixture(page, 'School code')
   await field('Heading 1').waitFor()
   await field('Search blocks').fill('Missing block 4962')
   await btn('Clear search').click()
   assert.equal(await field('Search blocks').inputValue(),'')
   await jump('Layout','.bk-design')
+  const layout = panel.locator('.bk-design')
+  await page.keyboard.press('Enter')
+  assert.ok(await layout.getByRole('combobox',{name:'Paper',exact:true}).isVisible())
+  assert.ok(await field('Author or organisation').isHidden())
+  await openDocumentGroups(page, 'Book details')
+  await layout.locator('summary[aria-label="Page layout"]').press('Enter')
+  assert.ok(await layout.getByRole('combobox',{name:'Paper',exact:true}).isHidden())
+  assert.ok(await field('Author or organisation').isVisible())
   await field('Author or organisation').fill('School council')
   await jump('Content','.wr-document')
   await btn('Locate block').click()
   await field('Heading 1').and(page.locator(':focus')).waitFor()
   await jump('Cover','.bk-cover-card')
+  await openDocumentGroups(page, 'Book cover')
   await btn('Edit cover').click()
   await btn('Spine',panel).click()
+  await openDocumentGroups(page, 'Spine settings')
   await field('Spine title').fill('Our club')
   await shot('spine')
   for(const [w,h] of [[1101,680],[1280,740],[1440,900],[1100,800],[768,820],[390,844],[320,630],[642,360]]) {
@@ -61,6 +74,7 @@ try {
     if(w<=1100) {
       await btn('Cover tools').click()
       await btn('Spine',panel).click()
+      await openDocumentGroups(page, 'Spine settings')
       await fit(w,h)
       assert.equal(await field('Spine title').inputValue(),'Our club')
       if(w===390)await shot('cover-phone')
@@ -81,6 +95,7 @@ try {
   await btn('Add paragraph').click()
   await field('Paragraph 1').fill('A growing season.')
   await jump('Sharing','.ar-feature')
+  await openDocumentGroups(page, 'Sharing preview')
   await btn('Add image block').click()
   await btn('Choose photo').waitFor()
   await btn('Undo body edit').click()

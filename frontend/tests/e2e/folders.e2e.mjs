@@ -1,3 +1,4 @@
+import { designFolds } from '../helpers/design-folds.mjs'
 // Run against a disposable profile. Exercise the production layer tree and
 // Inspector through real mouse, keyboard and touch input.
 import { chromium } from 'playwright'
@@ -74,6 +75,7 @@ try {
   const initial = await loc('.pe-layer').count()
   for (const [id,copy] of [['title','Collection'],['body','A short description']]) {
     await leaf(id).click()
+    await designFolds(page, 'Content')
     await field('Selected text').fill(copy)
   }
   await button('New group').click()
@@ -93,10 +95,12 @@ try {
   await page.setViewportSize(desktop)
   await button('Close inspector',inspector).click()
   await properties.click()
+  await designFolds(page, 'Auto layout')
   assert.equal(await layout('Free').getAttribute('aria-pressed'),'true')
   await layout('Row').click()
   await button('New subgroup in Collection').click()
   await rename('Details')
+  await designFolds(page, 'Auto layout')
   await layout('Column').click()
   assert.equal(await group('Collection').locator('.ss-layer-drop').count(),1)
   assert.equal(await loc('.pe-layer').count(),initial)
@@ -107,6 +111,7 @@ try {
   assert.ok(!empty.layers?.some(l=>l.folderId))
   await reopen()
   await pick('Details').click()
+  await designFolds(page, 'Auto layout')
   assert.equal(await layout('Column').getAttribute('aria-pressed'),'true')
   console.log('Empty nested groups and their layout modes survived a real save and reload.')
 
@@ -126,6 +131,7 @@ try {
   const ids = ['title','body']
   const vertical = await positions(ids)
   assert.ok(vertical[0][1]<vertical[1][1])
+  await designFolds(page, 'Auto layout')
   await layout('Row').click()
   const horizontal = await positions(ids)
   assert.ok(horizontal[0][0]<horizontal[1][0])
@@ -134,6 +140,7 @@ try {
   await tool('Redo').click()
   assert.deepEqual(await positions(ids),horizontal)
   await pick('Details').click()
+  await designFolds(page, 'Auto layout')
   await layout('Free').click()
   assert.deepEqual(await positions(ids),horizontal)
   await leaf('title').click()
@@ -157,6 +164,7 @@ try {
   assert.ok(await button('New subgroup in Details').isDisabled())
   await pick('Details').click()
   assert.ok(await field('Group name').isDisabled())
+  await designFolds(page, 'Auto layout')
   assert.ok(await layout('Row').isDisabled())
   await press('Delete')
   assert.deepEqual(await positions(ids),horizontal)
@@ -250,6 +258,7 @@ try {
   await button('Shapes',loc('.sv-ribbon')).click()
   await button('Rectangle',gallery('Shapes')).click()
   await gallery('Shapes').waitFor({state:'detached'})
+  await designFolds(page, 'Dimensions')
   await set('Width',100)
   await set('Height',100)
   const markers = []
@@ -257,6 +266,7 @@ try {
   for (const [x,y] of original) {
     if (markers.length) await press('Control+d')
     markers.push(await active())
+    await designFolds(page, 'Position')
     await set('X',x)
     await set('Y',y)
   }
@@ -269,6 +279,7 @@ try {
     await page.getByRole('combobox',{name:'Move into'}).selectOption({label:'Markers'})
   }
   await pick('Markers').click()
+  await designFolds(page, 'Arrange contents')
   await button('Distribute horizontally').click()
   const spaced = [[100,100],[400,360],[700,900]]
   await expectAt(spaced)
@@ -277,6 +288,7 @@ try {
   await tool('Redo').click()
   await expectAt(spaced)
   await pick('Markers').click()
+  await designFolds(page, 'Position & size')
   await set('X',110)
   const offset = [[110,100],[410,360],[710,900]]
   await expectAt(offset)
@@ -288,6 +300,7 @@ try {
   await expectAt([[110,99],[410,359],[710,899]])
   await tool('Undo').click()
   await expectAt(offset)
+  await designFolds(page, 'Arrange contents')
   await button('Distribute vertically').click()
   const column = [[110,100],[410,500],[710,900]]
   await expectAt(column)
@@ -311,6 +324,7 @@ try {
   await tool('Undo').click()
   await expectAt(column)
   await pick('Markers').click()
+  await designFolds(page, 'Arrange contents')
   await tool('2 columns').click()
   const cells = await positions(markers)
   assert.equal(cells[0][1],cells[1][1])
@@ -325,6 +339,7 @@ try {
   await group('Markers').getByTitle('Select group Two columns',{exact:true}).waitFor()
   const grid = group('Two columns')
   assert.equal(await grid.locator(':scope > .pe-folder-heading').count(),2)
+  await designFolds(page, 'Arrange contents', 'Position & size')
   const rows = loc('.ss-layout-properties').getByLabel('Grid rows')
   await rows.selectOption('2')
   assert.equal(await grid.locator(':scope > .pe-folder-heading').count(),4)
@@ -336,6 +351,7 @@ try {
   await save()
   await reopen()
   await pick('Two columns').click()
+  await designFolds(page, 'Arrange contents', 'Position & size')
   assert.equal(await rows.inputValue(),'2')
   assert.equal(await loc('.ss-layout-properties').getByLabel('Column split').inputValue(),'40')
   assert.equal(+await field('Width').inputValue(),size)

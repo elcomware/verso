@@ -1,3 +1,5 @@
+import { designFolds } from '../helpers/design-folds.mjs'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { chromium } from 'playwright'
 import { createProject } from '../../src/features/projects/model.ts'
 import assert from 'node:assert/strict'
@@ -33,6 +35,7 @@ try {
   await loc('.pm-screen').waitFor()
   await options()
   await tap('Colour settings')
+  await openVideoGroups(page, 'Colour adjustments')
   await tap('Increase brightness')
   assert.equal(await page.getByLabel('Brightness', { exact: true }).inputValue(), '101')
   await tap('Decrease brightness')
@@ -40,6 +43,7 @@ try {
   await tap('Back to canvas')
   await loc('.pe-board').waitFor()
   await page.locator('.ss-tabs').getByRole('button',{name:'Layout',exact:true}).tap()
+  await designFolds(page, 'Position')
   const rot = input('Rotation')
   const checkRotation = (value) =>
     page.waitForFunction((v) => document.querySelector('input[aria-label=Rotation]')?.value === v, value)
@@ -63,6 +67,7 @@ try {
     await tap('Graphics')
   await tap('Progress bar')
   assert.equal(await page.locator('dialog[open]').count(),0)
+  await designFolds(page, 'Graphic')
   await loc('.vo-settings').waitFor()
   assert.equal(await input('Percent').inputValue(),'72')
   await input('Percent').fill('105')
@@ -101,7 +106,8 @@ try {
     if(page.viewportSize().width<=680)await tap('More')
     await tap('Graphics')
     await tap('Compare values')
-    if(!await loc('.vo-settings').isVisible()) await tap('Group settings')
+    if(!await loc('.pe-group-inspector').isVisible()) await tap('Group settings')
+    await designFolds(page, 'Graphic')
     const settings = loc('.vo-settings')
     await settings.waitFor()
     assert.ok(await settings.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), String(width))

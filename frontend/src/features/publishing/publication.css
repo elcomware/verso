@@ -1,3 +1,13 @@
+/* Write and Publish use the same inspector gutters as the layer tools. */
+.sv-flow-grid .sv-inspector .sv-fold {margin-inline:14px}
+.sv-flow-grid .sv-inspector h3+.sv-fold,.sv-flow-grid .sv-inspector .post-copy>.sv-fold:first-child {border-top:0}
+.sv-flow-grid .sv-inspector .sv-fold:last-child {border-bottom:1px solid var(--sv-line)}
+.sv-publish .sv-inspector .post-copy {gap:0}
+.sv-publish .sv-inspector .post-terms {border-bottom:0}
+.sv-publish .post-terms :is(form,small,p) {margin:0}
+.sv-publish .post-terms .post-list {max-height:min(30vh,200px);overflow-y:auto;scrollbar-width:thin}
+.sv-publish .post-terms .post-term button:first-child {color:var(--sv-ink);background:var(--sv-hover);min-width:0;height:auto}
+.sv-publish .post-terms .post-term button span {overflow-wrap:anywhere;white-space:normal}
 .sv-publish .sv-flow-grid .sv-papers {padding-block:12px 24px}
 .sv-publish .sv-papers .sv-delivery {padding:0;background:none;border:0;box-shadow:none;width:min(100%,580px);container:publisher / inline-size}
 .sv-publish .sv-inspector h3 {display:flex;align-items:center;gap:7px}
@@ -60,6 +70,6 @@
 }
 .svp-review button svg {width:16px;height:16px;flex:none;color:var(--sv-accent)}
 .sv-publish .svp-review button small {margin-inline-start:auto;color:var(--sv-accent);font:550 12px Inter}
-.sv-publish .sv-inspector .svp-source {margin:0 0 12px;font:500 12px/1.5 Inter;color:var(--sv-muted)}
+.sv-publish .sv-inspector .svp-source {margin:0;font:500 12px/1.5 Inter;color:var(--sv-muted)}
 .sv-publish .sv-inspector .svp-source button {display:block;background:var(--sv-soft);color:var(--sv-accent);padding:6px 10px;margin-top:5px}
 .pe-root.sv-publish .svp-review button:hover,.sv-publish .svp-source button:hover {background:var(--sv-hover)}

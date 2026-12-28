@@ -1,3 +1,4 @@
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -19,9 +20,24 @@ try {
   await page.getByRole('combobox', { name: 'Artwork visibility', exact: true }).selectOption('title')
   await button('Animate layer').click()
   assert.equal(await page.getByRole('combobox', { name: 'Animation target', exact: true }).inputValue(), 'title')
+  const inspector = page.locator('.pm-object-timing')
+  assert.equal(await inspector.locator('details.sv-fold[open]').count(), 0)
+  await openVideoGroups(page, 'Motion settings')
   await button('Animate object').click()
+  await openVideoGroups(page, 'Timing')
+  // Folding the first section must leave the timing and exit controls accessible.
+  const motion = inspector.locator('summary[aria-label="Motion settings"]')
+  await motion.press('Enter')
+  assert.ok(await button('Animate object').isHidden())
+  assert.ok(await label('Animation duration').isVisible())
+  await openVideoGroups(page, 'Exit')
+  assert.ok(await label('Exit effect').isVisible())
+  await inspector.locator('summary[aria-label="Exit"]').press('Space')
+  assert.ok(await label('Exit effect').isHidden())
+  assert.ok(await label('Start time').isVisible())
   await number('Start time', 0.3)
   await number('Animation duration', 0.6)
+  await openVideoGroups(page, 'Scene animations')
   await page.locator('.pm-object-track').click()
   assert.equal(await label('Scene playhead').inputValue(), '300')
   assert.ok(Number(await label('Timeline playhead').getAttribute('aria-valuenow')) > 0)
@@ -29,6 +45,7 @@ try {
   assert.equal(await label('Animation duration').inputValue(), '1.2')
   await button('Redo').click()
   assert.equal(await label('Animation duration').inputValue(), '0.6')
+  await openVideoGroups(page, 'Drawing hand')
   await button('Show hand').click()
   for (const tool of ['Chalk', 'Stylus']) {
     await button(tool).click()
@@ -44,16 +61,19 @@ try {
   assert.equal(title.motion.handAssetId, 'stylus')
   assert.ok(doc.pages[0].layers.every(l => l.id === 'title' || !l.motion))
   await button('Text settings').click()
+  await openVideoGroups(page, 'Language & captions')
   await label('Video language').selectOption('fr')
   for (const [width, height] of [[1366, 768], [320, 640]]) {
     await page.setViewportSize({ width, height })
     await button('Motion settings').click()
     await button('Animation de calque').click()
     await page.getByRole('combobox', { name: 'Calque à animer', exact: true }).selectOption('title')
+    await openVideoGroups(page, 'Réglages de l’effet', 'Main de dessin')
     assert.equal(await button('Animer cet objet').getAttribute('aria-pressed'), 'true')
     await button('Choisir la main').click()
     assert.equal(await button('Stylet').getAttribute('aria-pressed'), 'true')
     await button('Choisir la main').click()
+    await openVideoGroups(page, 'Animations de la scène')
     await page.locator('.pm-object-track').click()
     assert.equal(await label('Lecture de la scène').inputValue(), '300')
     const overflow = await page.locator('.pm-object-timing').evaluate(el => el.scrollWidth - el.clientWidth)
@@ -61,6 +81,7 @@ try {
   }
   await page.setViewportSize({width: 1440, height: 900})
   await button('Text settings').click()
+  await openVideoGroups(page, 'Langue et sous-titres')
   await label('Video language').selectOption('en')
   const count = await page.locator('.pm-clip').count()
   await button('New scene').click()
@@ -69,10 +90,23 @@ try {
   assert.equal(await label('Text layer').inputValue(), 'title')
   await label('Scene text').fill('Welcome to the team')
   await button('Animate layers').click()
+  await openVideoGroups(page, 'Motion settings')
   await button('Animate object').click()
+  await openVideoGroups(page, 'Scene animations')
+  // A busy frame can have a timestamp older than the playback start. Even
+  // at a cut boundary the active scene and its open controls must survive.
+  const restoreFrame = await page.evaluateHandle(() => {
+    const frame = window.requestAnimationFrame
+    window.requestAnimationFrame = callback => frame.call(window, now => callback(now - 50))
+    return () => { window.requestAnimationFrame = frame }
+  })
   await button('Play from layer').click()
+  const pause = button('Pause animation')
   await page.waitForFunction(() => Number(document.querySelector('[aria-label="Scene playhead"]')?.value) > 0)
-  await button('Pause animation').click()
+  await restoreFrame.evaluate(restore => restore())
+  assert.equal(await page.locator('.pm-clip').last().getAttribute('aria-pressed'), 'true')
+  assert.ok(await pause.isVisible(), 'Playing from a scene boundary should keep Scene animations open')
+  await pause.click()
   await button('Voiceover').click()
   await button('Import audio for voiceover').waitFor()
   assert.equal(await button('Shoreline ambience').count(), 0)
@@ -88,6 +122,9 @@ try {
   await page.locator('.pm-clip').nth(count + 2).waitFor()
   await page.locator('.pm-title').nth(count).dblclick()
   assert.equal(await label('Scene text').inputValue(), 'Welcome to the team')
+} catch (error) {
+  console.error((await page.locator('body').innerText()).slice(-1350))
+  throw error
 } finally {
   await browser.close()
 }

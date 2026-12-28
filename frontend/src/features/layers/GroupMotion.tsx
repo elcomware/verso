@@ -1,6 +1,7 @@
-import { Clapperboard, RotateCcw } from 'lucide-react'
+import { Clapperboard, PenLine, RotateCcw } from 'lucide-react'
 import type { useCanvas } from '../canvas/Canvas'
 import { TimingFields } from '../canvas/LayerFields'
+import { drawingMembers } from '../animation/groupDrawing'
 import { GroupDrawing } from '../animation/GroupDrawing'
 import type { Page, Project } from '../projects/model'
 import type { Layer } from './layers'
@@ -23,9 +24,14 @@ export function GroupMotion({a,page,project,change}:{
     const layers=editMembers(page,layer.folderId!,delta)
     if(layers)change({layers})
   }
-  return <GroupSection tab="Motion" section="Animation" icon={Clapperboard} title={t('Layer timing','Durée des calques')} locked={locked}
-    keywords="draw doodle hand group sketch sequence dessiner groupe main timing delay duration show visible motion entrance start end animation délai durée début fin entrée">
-    <GroupDrawing page={page} project={project} fr={a.fr} folderId={layer.folderId!} change={change}/>
+  const parts=drawingMembers(page,layer.folderId!,project.locale)
+  return <>
+    {!!parts.length&&<GroupSection tab="Motion" section="Animation" icon={PenLine} title={t('Group drawing','Dessin du groupe')}
+      locked={locked} detail={parts.length} keywords="draw doodle hand group sketch sequence dessiner groupe main animation">
+      <GroupDrawing page={page} project={project} fr={a.fr} folderId={layer.folderId!} change={change}/>
+    </GroupSection>}
+    <GroupSection tab="Motion" section={!parts.length?'Animation':undefined} icon={Clapperboard} title={t('Layer timing','Durée des calques')}
+      locked={locked} keywords="timing delay duration show visible motion entrance start end animation délai durée début fin entrée">
     {mixed?<>
       <small>{t('These layers have different timings.','Les calques ont des durées différentes.')}</small>
       <button type="button" className="vf-adjust" onClick={()=>patch(reference)}>
@@ -39,5 +45,6 @@ export function GroupMotion({a,page,project,change}:{
       <TimingFields a={{...a,patch}} duration={page.duration}/>
       <small>{t('Changes apply to every layer in Video.','Les changements s’appliquent à tous les calques dans Vidéo.')}</small>
     </>}
-  </GroupSection>
+    </GroupSection>
+  </>
 }

@@ -7,13 +7,6 @@
   min-width: 0;
   overflow: visible;
 }
-.pm-root .pm-animation-tracks {
-  border-block: 1px solid var(--el);
-  padding-block: 7px;
-  font-size: 12px;
-  color: var(--ei);
-}
-.pm-root .pm-animation-tracks summary { font-weight: 600; cursor: pointer; }
 .pm-root .pm-animation-tracks .entry { --phase: var(--sv-accent, #108779); }
 .pm-root .pm-animation-tracks .fill { --phase: #a487eb; }
 .pm-root .pm-animation-tracks .exit { --phase: #e38d51; }

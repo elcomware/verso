@@ -1,4 +1,5 @@
 // Private loopback fixture. No external media, publishing, or account required.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -20,7 +21,13 @@ const label = (name) => page.getByLabel(name, { exact: true })
 const ruler = label('Timeline playhead')
 try {
   await page.goto(url + '/#motion')
+  // New projects start blank. Give the timed layer visible content before duplicating it.
+  await tap('Text settings')
+  await openVideoGroups(page, 'Text content')
+  await label('Text layer').selectOption('title')
+  await label('Scene text').fill('A timed headline')
   await tap('Video settings')
+  await openVideoGroups(page, 'Clip timing', 'Frame rate & preview')
   await label('Clip length').fill('1')
   assert.equal(
     await page.getByRole('combobox', { name: 'Scene frame rate', exact: true }).inputValue(),
@@ -29,9 +36,11 @@ try {
   await page.getByRole('combobox', { name: 'Scene frame rate', exact: true }).selectOption('24')
   await tap('Video layers')
   await page.getByRole('combobox', { name: 'Artwork visibility', exact: true }).selectOption('title')
+  await openVideoGroups(page, 'Visibility window')
   await label('Show at').fill('0.5')
   await tap('Cut video')
   await tap('Duplicate clip')
+  await openVideoGroups(page, 'Clip timing', 'Frame rate & preview')
   await page.getByRole('combobox', { name: 'Scene frame rate', exact: true }).selectOption('25')
   await label('Dissolve').fill('0.2')
   assert.equal(await ruler.getAttribute('aria-valuemax'), '49')
@@ -61,6 +70,7 @@ try {
   await ruler.press('Home')
   await tap('Video layers')
   await page.getByRole('combobox', { name: 'Artwork visibility', exact: true }).selectOption('title')
+  await openVideoGroups(page, 'Visibility window')
   assert.equal(await label('Show at').inputValue(), '0.5')
   for (const [width, height] of [
     [320, 640],

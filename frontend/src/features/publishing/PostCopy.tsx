@@ -1,8 +1,9 @@
+import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { CaptionField } from './CaptionField'
 import { reviseCaption } from './captionEdit'
 import type { Piece } from '../planner/socialSchedule'
-import { useRef, useState } from 'react'
-import { Check, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import { Check, Copy, Plus, RotateCcw, Trash2, Image, MessageSquareText, ListChecks, Languages } from 'lucide-react'
 import { copyForSize, sharedPatch } from '../projects/copyVariants'
 import {
   channelFor,
@@ -18,6 +19,7 @@ import { CopyScope } from './CopyScope'
 import './postCopy.css'
 
 type Props = {
+  inspector?: {source:ReactNode}
   slide?: { page: Page; number: number; change: (patch: Partial<Page>) => void }
   styles?: Piece[]
   onStyles?: (value?:Piece[]) => void
@@ -41,7 +43,7 @@ export function WritingCount({ text, channel, fr }: { text: string; channel?: st
   )
 }
 
-export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles, slide }: Props) {
+export function PostCopy({ project, page, change, edit, notify, version, onVersion, styles, onStyles, slide, inspector }: Props) {
   const { locale: lang, format, approvedCopy: terms = [] } = project
   const fr = lang === 'fr'
   const [local, setLocal] = useState('')
@@ -78,96 +80,128 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
       )
     saveStyles(reviseCaption({text,styles:marks},next).styles)
     write('caption', next)
+    if(inspector && input.current)revealSetting(input.current)
     input.current?.focus()
     requestAnimationFrame(() => input.current?.setSelectionRange(next.length, next.length))
   }
 
-  return (
-    <div className="post-copy" lang={lang}>
-      <label className="field">
-        {fr ? 'Légende par réseau' : 'Caption version'} · {lang.toUpperCase()}
-        <select value={selected} onChange={(e) => select(e.currentTarget.value)}>
-          <option value="">{fr ? 'Légende de la page' : 'Page caption'}</option>
-          {channels.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-              {variants?.[id] !== undefined ? (fr ? ' · adaptée' : ' · custom') : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      {channel && (
-        <small>
-          {fr
-            ? 'Cette version est commune à tous les formats de la page.'
-            : 'This channel version applies to all sizes of this page.'}
-          {custom === undefined &&
-            (fr ? ' Modifiez le texte pour l’adapter.' : ' Edit to create a version.')}
-        </small>
-      )}
-      <CaptionField key={scope} field={input} fr={fr} labelClass="field"
-        label={fr?'Légende de publication':'Post caption'} ariaLabel="Post caption"
-        text={text} rows={5} maxLength={4000} network={channel?.id ?? project.platform}
-        placeholder={fr ? "Écrivez le texte de votre publication…" : "Write the text to accompany this post…"}
-        styles={marks}
-        change={draft=>{
-          if(draft.text!==text)write('caption',draft.text)
-          saveStyles(draft.styles)
-        }}/>
-      <WritingCount text={text} channel={channel?.id ?? project.platform} fr={fr} />
-      {!channel && <CopyScope page={page} format={format} lang={lang} field="caption" change={change} />}
-      {channel && custom !== undefined && (
-        <button
-          type="button"
-          className="lineBtn"
-          onClick={() => {saveStyles(undefined);change(writeChannel(page, lang, channel.id))}}
-        >
-          <RotateCcw />
-          {fr ? 'Rétablir la légende de page' : 'Restore page caption'}
-        </button>
-      )}
-      <ApprovedTerms
-        terms={terms}
-        fr={fr}
-        insert={insert}
-        save={(items) => edit({ approvedCopy: items.length ? items : undefined })}
-      />
-      <label className="field">
-        {fr ? 'Texte alternatif' : 'Alternative text'}{slide && (fr ? ' · Diapositive ' : ' · Slide ') + slide.number}
-        <textarea
-          aria-label="Alternative text"
-          rows={3}
-          value={altCopy.alt}
-          maxLength={600}
-          onChange={(e) => write('alt', e.target.value)}
-        />
-      </label>
-      <CopyScope page={altPage} format={format} lang={lang} field="alt" change={changeAlt} />
+  const versions = <>
+    <label className="field">
+      {fr ? 'Légende par réseau' : 'Caption version'} · {lang.toUpperCase()}
+      <select value={selected} onChange={(e) => select(e.currentTarget.value)}>
+        <option value="">{fr ? 'Légende de la page' : 'Page caption'}</option>
+        {channels.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+            {variants?.[id] !== undefined ? (fr ? ' · adaptée' : ' · custom') : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+    {channel && (
+      <small>
+        {fr
+          ? 'Cette version est commune à tous les formats de la page.'
+          : 'This channel version applies to all sizes of this page.'}
+        {custom === undefined &&
+          (fr ? ' Modifiez le texte pour l’adapter.' : ' Edit to create a version.')}
+      </small>
+    )}
+  </>
+  const caption = <>
+    <CaptionField key={scope} field={input} fr={fr} labelClass="field"
+      label={fr?'Légende de publication':'Post caption'} ariaLabel="Post caption"
+      text={text} rows={5} maxLength={4000} network={channel?.id ?? project.platform}
+      placeholder={fr ? "Écrivez le texte de votre publication…" : "Write the text to accompany this post…"}
+      styles={marks}
+      change={draft=>{
+        if(draft.text!==text)write('caption',draft.text)
+        saveStyles(draft.styles)
+      }}/>
+    <WritingCount text={text} channel={channel?.id ?? project.platform} fr={fr} />
+  </>
+  const scopeControls = <>
+    {!channel && <CopyScope page={page} format={format} lang={lang} field="caption" change={change} />}
+    {channel && custom !== undefined && (
       <button
         type="button"
         className="lineBtn"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(text)
-            notify(fr ? 'Légende copiée' : 'Caption copied')
-          } catch {
-            notify(fr ? 'Sélectionnez la légende pour la copier.' : 'Select the caption to copy it.')
-          }
-        }}
+        onClick={() => {saveStyles(undefined);change(writeChannel(page, lang, channel.id))}}
       >
-        <Copy />
-        {fr ? 'Copier la légende' : 'Copy caption'}
+        <RotateCcw />
+        {fr ? 'Rétablir la légende de page' : 'Restore page caption'}
       </button>
-    </div>
+    )}
+  </>
+  const approved = (
+    <ApprovedTerms grouped={!!inspector}
+      terms={terms}
+      fr={fr}
+      insert={insert}
+      save={(items) => edit({ approvedCopy: items.length ? items : undefined })}
+    />
   )
+  const description = <>
+    <label className="field">
+      {fr ? 'Texte alternatif' : 'Alternative text'}{slide && (fr ? ' · Diapositive ' : ' · Slide ') + slide.number}
+      <textarea
+        aria-label="Alternative text"
+        rows={3}
+        value={altCopy.alt}
+        maxLength={600}
+        onChange={(e) => write('alt', e.target.value)}
+      />
+    </label>
+    <CopyScope page={altPage} format={format} lang={lang} field="alt" change={changeAlt} />
+  </>
+  const copyButton = (
+    <button
+      type="button"
+      className="lineBtn"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          notify(fr ? 'Légende copiée' : 'Caption copied')
+        } catch {
+          notify(fr ? 'Sélectionnez la légende pour la copier.' : 'Select the caption to copy it.')
+        }
+      }}
+    >
+      <Copy />
+      {fr ? 'Copier la légende' : 'Copy caption'}
+    </button>
+  )
+
+  const stats=inspector && writingCount(text,channel?.id ?? project.platform)
+  // The stand-alone caption sheet keeps its original linear form.
+  return <div className="post-copy" lang={lang}>
+    {inspector ? <>
+      <InspectorFold title={fr?'Version de légende':'Caption version'} icon={Languages} summary={channel?.name ?? 'Page'}>
+        {versions}
+        {scopeControls}
+      </InspectorFold>
+      <InspectorFold title={fr?'Légende':'Caption'} icon={MessageSquareText} summary={stats && stats.count+' / '+stats.target}>
+        {inspector.source}
+        {caption}
+        {copyButton}
+      </InspectorFold>
+      {approved}
+      <InspectorFold title={fr?'Description de l’image':'Image description'} icon={Image}
+        summary={slide ? (fr?'Diapositive ':'Slide ')+slide.number : altCopy.alt.trim()? (fr?'Prêt':'Ready') : (fr?'Ajouter':'Add')}>
+        {description}
+      </InspectorFold>
+    </> : <>{versions}{caption}{scopeControls}{approved}{description}{copyButton}</>}
+  </div>
 }
 
 function ApprovedTerms({
+  grouped,
   terms,
   fr,
   insert,
   save,
 }: {
+  grouped: boolean
   terms: ApprovedTerm[]
   fr: boolean
   insert: (value: string) => void
@@ -192,37 +226,35 @@ function ApprovedTerms({
     setDraft('')
     report('')
   }
-  return (
-    <details className="post-terms">
-      <summary>
-        {fr ? 'Textes approuvés' : 'Approved copy'} · {terms.length}
-      </summary>
+  const entries = terms.map((t) => (
+    <div key={t.value} className="post-term">
+      <button
+        type="button"
+        aria-label={(fr ? 'Insérer ' : 'Insert ') + t.value}
+        onClick={() => insert(t.value)}
+      >
+        <Plus /> <span>{t.value}</span>
+      </button>
+      <button
+        type="button"
+        aria-label={(fr ? 'Retirer ' : 'Remove ') + t.value}
+        onClick={() => {
+          save(terms.filter((other) => other !== t))
+          report('')
+        }}
+      >
+        <Trash2 />
+      </button>
+    </div>
+  ))
+  const title=fr ? 'Textes approuvés' : 'Approved copy'
+  const contents=<>
       <small>
         {fr
           ? 'Disponibles sur toutes les pages de ce projet. Touchez un texte pour l’ajouter à la légende.'
           : 'Available on every page in this project. Select an item to append it to the caption.'}
       </small>
-      {terms.map((t) => (
-        <div key={t.value} className="post-term">
-          <button
-            type="button"
-            aria-label={(fr ? 'Insérer ' : 'Insert ') + t.value}
-            onClick={() => insert(t.value)}
-          >
-            <Plus /> <span>{t.value}</span>
-          </button>
-          <button
-            type="button"
-            aria-label={(fr ? 'Retirer ' : 'Remove ') + t.value}
-            onClick={() => {
-              save(terms.filter((other) => other !== t))
-              report('')
-            }}
-          >
-            <Trash2 />
-          </button>
-        </div>
-      ))}
+      {grouped && terms.length ? <div className="post-list">{entries}</div> : entries}
       {terms.length < maxTerms ? (
         <form
           onSubmit={(e) => {
@@ -269,6 +301,8 @@ function ApprovedTerms({
         <small>{fr ? 'Limite de 50 textes atteinte.' : 'All 50 spaces are used.'}</small>
       )}
       {problem && <p role="alert">{problem}</p>}
-    </details>
-  )
+  </>
+  return grouped
+    ? <InspectorFold className="post-terms" title={title} icon={ListChecks} summary={terms.length}>{contents}</InspectorFold>
+    : <details className="post-terms"><summary>{title} · {terms.length}</summary>{contents}</details>
 }

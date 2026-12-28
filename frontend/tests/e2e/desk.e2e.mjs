@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Run against a disposable local profile via packaging/checks/acceptance.sh.
 import { chromium } from 'playwright'
@@ -109,11 +110,13 @@ try {
   await tool('Select Cover photo').click()
   await tool('Unlock').click()
   await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).click()
+  await designFolds(page,'Content')
   await tool('Replace image').click()
   await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
   await $('.ml-full img[alt="facade"]').waitFor()
   await click('Choose image')
-  await page.locator('.pe-inspect .ss-tabs').getByText('Appearance', {exact:true}).click()
+  await page.locator('.pe-inspect .ss-tabs').getByText('Photo', {exact:true}).click()
+  await designFolds(page,'Framing')
   for (const [name, value] of [
     ['Vertical', '30'],
     ['Zoom', '101'],

@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 import { strict as assert } from 'node:assert'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -34,6 +35,7 @@ try {
   const title = page.getByRole('textbox', {name:'Headline', exact:true})
   await title.fill('A season by the sea')
   await title.press('End')
+  await page.locator('.sv-inspector summary[aria-label="Text formatting"]').click()
   for(const [label,num] of [['Layer size','72'],['Layer line height','134']]){
     await field(label).fill(num)
     await field(label).press('Enter')
@@ -54,7 +56,8 @@ try {
   const tabs=page.getByRole('group',{name:'Layer settings'})
   assert.equal(await tabs.getByRole('button',{name:'Content'}).getAttribute('aria-pressed'),'true')
   assert.equal(await field('Layer type size').count(),0)
-  await tabs.getByRole('button',{name:'Appearance'}).click()
+  await tabs.getByRole('button',{name:'Type'}).click()
+  await designFolds(page,'Typography')
   assert.equal(await field('Layer type size').inputValue(), '72')
   assert.equal(await field('Line height').inputValue(), '134')
   await shot('design')

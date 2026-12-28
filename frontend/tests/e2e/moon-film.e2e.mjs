@@ -1,4 +1,5 @@
 // Run through the isolated acceptance profile. No synthetic tracks or mock decoders.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -48,6 +49,7 @@ async function documentByName(name) {
 async function track(label,filename) {
   await button(label,mixer).click()
   await mixer.getByText(filename,{exact:true}).first().waitFor()
+  await openVideoGroups(p, 'Volume & playback')
   await gain.waitFor()
 }
 // A mounted monitor can still be blank while assets are loading. Require
@@ -92,7 +94,7 @@ try {
   await openCopy(12)
   assert.equal(await timeline.getAttribute('aria-valuemax'),'10800')
   await button('Audio settings').click()
-  await mixer.getByText('Project audio',{exact:true}).waitFor()
+  await mixer.getByRole('group',{name:'Track to edit'}).waitFor()
   await track('Voice',voice)
   await track('Soundtrack',soundtrack)
   await gain.fill('32')
@@ -158,6 +160,7 @@ try {
     ['Voice','Voiceovers','Use voiceover',voice,'Trim voice to video'],
   ]) {
     await button(slot,mixer).click()
+    await openVideoGroups(p, 'Audio source')
     await button(browse,mixer).click()
     const demo=mixer.locator('.pm-recording audio').first()
     await demo.waitFor()
@@ -165,6 +168,7 @@ try {
     if(slot==='Soundtrack')await shot('reuse-music')
     await button(add,mixer).click()
     await track(slot,name)
+    await openVideoGroups(p, 'Track timing')
     await button(trim,mixer).click()
     assert.ok(Math.abs(Number(await mixer.getByLabel('Trim from end',{exact:true}).inputValue())-171)<.15)
   }
@@ -174,9 +178,11 @@ try {
   await button('Audio settings').click()
   await track('Voice',voice)
   assert.equal(await gain.inputValue(),'87')
+  await openVideoGroups(p, 'Track timing')
   assert.equal(await mixer.getByLabel('Trim from end',{exact:true}).inputValue(),'0')
   await track('Soundtrack',soundtrack)
   assert.equal(await gain.inputValue(),'32')
+  await openVideoGroups(p, 'Track timing')
   assert.equal(await mixer.getByLabel('Trim from end',{exact:true}).inputValue(),'0')
   assert.deepEqual(errors,[])
   console.log('Moon film passed. Gallery, 12 scenes, 13 shared drawings, 60 fps, narration, music, mix persistence, Design, Video, playback, independent doodle starter and library reuse.')

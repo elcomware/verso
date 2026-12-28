@@ -6,7 +6,7 @@ import type { PropertyJump, Tab } from '../editor/settingIndex'
 import type { useCanvas } from '../canvas/Canvas'
 
 type Engine=ReturnType<typeof useCanvas>
-const titles:Record<Tab,string>={Content:'Contenu',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
+const titles:Partial<Record<Tab,string>>={Content:'Contenu',Layout:'Disposition',Appearance:'Aspect',Motion:'Animation'}
 const context=createContext<{tab:Tab;query:string;jump?:PropertyJump}>({tab:'Layout',query:''})
 
 export function GroupSections({a,name,hide,actions,colours,path,children,footer,jump,initial='Layout',motion=false,empty=false}:{
@@ -85,12 +85,14 @@ export function GroupSections({a,name,hide,actions,colours,path,children,footer,
 }
 
 // Keep drafts and disclosure state intact when the user switches tabs or searches.
-export function GroupSection({tab,section,title,keywords,icon:Icon,detail,children,collapsed=false,locked=false,custom=false}:{
+export function GroupSection({tab,section,title,keywords,icon:Icon,detail,children,locked=false}:{
   tab:Tab;section?:string;title:string;keywords:string;icon:LucideIcon;detail?:ReactNode;children:ReactNode
-  collapsed?:boolean;locked?:boolean;custom?:boolean
+  locked?:boolean
 }) {
   const {tab:active,query,jump}=useContext(context)
-  const [folded,fold]=useState(collapsed)
+  const [folded,fold]=useState(true)
+  const [searchFolded,foldSearch]=useState(false)
+  useLayoutEffect(()=>foldSearch(false),[query])
   const target=useRef<HTMLElement>(null)
   useLayoutEffect(()=>{
     if(!section||jump?.section!==section)return
@@ -100,12 +102,12 @@ export function GroupSection({tab,section,title,keywords,icon:Icon,detail,childr
   },[jump,section])
   const terms=plain(title+' '+keywords)
   const visible=query?query.split(/\s+/).every(word=>terms.includes(word)):active===tab
-  const open=!!query||!folded
+  const open=query?!searchFolded:!folded
   return <section ref={target} hidden={!visible} className={'ss-container-section'+(visible?' pe-section':'')}>
-    {!custom&&<button className="pe-summary" type="button" disabled={!!query} aria-expanded={open} onClick={()=>fold(!folded)}>
+    <button className="pe-summary" type="button" aria-expanded={open} onClick={()=>query?foldSearch(open):fold(open)}>
       <Icon aria-hidden/><b>{title}</b>{detail!==undefined&&<small>{detail}</small>}
       {open?<ChevronDown aria-hidden/>:<ChevronRight aria-hidden/>}
-    </button>}
+    </button>
     <fieldset disabled={locked} hidden={!open}>{children}</fieldset>
   </section>
 }

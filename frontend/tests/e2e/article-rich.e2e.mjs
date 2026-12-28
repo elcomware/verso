@@ -1,4 +1,5 @@
 // Exercise the actual editor, SQLite and offline handoff. No remote media or CMS.
+import { openDocumentGroups } from '../helpers/document-folds.mjs'
 import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -117,6 +118,7 @@ try {
   await field('Image layout 2').selectOption('left')
   await click('Featured image')
   await dialog.getByRole('tab',{name:'Sharing'}).click()
+  await openDocumentGroups(page, 'Sharing preview')
   await dialog.locator('.ar-share img').waitFor()
   await add('h2')
   await field('Heading 3').fill('Finding the rhythm')
@@ -192,6 +194,7 @@ try {
   }
   await page.setViewportSize(desktop)
   await dialog.getByRole('tab',{name:'Files'}).click()
+  await openDocumentGroups(page, 'Reading copy', 'Editable archive')
   const html = (await download('Download offline book')).toString()
   const zip = unzipSync(await download('Export article ZIP'))
   assert.equal(strFromU8(zip['book.html']), html)

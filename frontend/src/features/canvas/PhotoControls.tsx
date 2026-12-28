@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom'
 import {
   ArrowLeftRight, Check, Crop, Feather, RotateCcw, X, FlipHorizontal, FlipVertical,
   Maximize2, Minimize2, TriangleAlert, Scan, Images, Globe2, Diamond, Square, Circle, RectangleHorizontal,
-  ChevronDown, Crosshair, SquareDashed,
 } from 'lucide-react'
 import type { useCanvas } from './Canvas'
 import type { Layer, PhotoTrim } from '../layers/layers'
@@ -140,7 +139,7 @@ function FocusGrid({ a }: { a: Engine }) {
   </div>
 }
 
-function FocalPoint({ a }: { a: Engine }) {
+export function FocalPoint({ a }: { a: Engine }) {
   const l = a.item!.l
   const pointer = useRef<number | null>(null)
   const x = l.cropX ?? 0.5, y = l.cropY ?? 0.5
@@ -154,8 +153,7 @@ function FocalPoint({ a }: { a: Engine }) {
     }, record)
   }
   return (
-    <details className="photo-focus">
-      <summary><Crosshair aria-hidden />{a.fr ? 'Point focal' : 'Focal point'}<ChevronDown aria-hidden /></summary>
+    <div className="photo-focus">
       <p>{a.fr ? 'Cliquez ou faites glisser la cible. Affinez avec les flèches.' : 'Tap or drag on the original. Use arrow keys for fine adjustments.'}</p>
       <button
         type="button"
@@ -194,7 +192,7 @@ function FocalPoint({ a }: { a: Engine }) {
           {a.fr ? 'Centrer' : 'Centre'}
         </button>
       </div>
-    </details>
+    </div>
   )
 }
 
@@ -272,22 +270,26 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
         {fr ? 'Pour relier deux pages, remplacez les deux moitiés par la même photo et gardez le même point d’ancrage.'
           : 'To join two pages, replace both halves with the same photo and keep the same focus position.'}
       </small>}
-      <FocalPoint a={a} />
-      <details className="photo-edges">
-        <summary><SquareDashed aria-hidden />{fr ? 'Recadrer par bord' : 'Crop by edge'}<ChevronDown aria-hidden /></summary>
-        <div>
-          {(Object.keys(cropSides) as (keyof PhotoTrim)[]).map((side) => (
-            <Num
-              key={side}
-              text={fr ? 'Recadrage en pourcentage · ' + trimLabels[side] : 'Crop ' + side + ' percent'}
-              caption={fr ? trimLabels[side] : side[0].toUpperCase() + side.slice(1)}
-              min={0} max={98} step={0.1} unit="%"
-              value={(l.trim?.[side] ?? 0) * 100}
-              change={(value) => a.patch(trimSide(item, side, value / 100, a.scene.w, a.scene.h))}
-            />
-          ))}
-        </div>
-      </details>
+    </div>
+  )
+}
+
+export function CropEdges({ a }: { a: Engine }) {
+  const item = a.item!
+  const { l } = item
+  const { fr } = a
+  return (
+    <div className="photo-edges">
+      {(Object.keys(cropSides) as (keyof PhotoTrim)[]).map((side) => (
+        <Num
+          key={side}
+          text={fr ? 'Recadrage en pourcentage · ' + trimLabels[side] : 'Crop ' + side + ' percent'}
+          caption={fr ? trimLabels[side] : side[0].toUpperCase() + side.slice(1)}
+          min={0} max={98} step={0.1} unit="%"
+          value={(l.trim?.[side] ?? 0) * 100}
+          change={(value) => a.patch(trimSide(item, side, value / 100, a.scene.w, a.scene.h))}
+        />
+      ))}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import {designFolds} from '../helpers/design-folds.mjs'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 // EW-021. Run against a fresh local profile with no other projects.
 import { chromium } from 'playwright'
@@ -91,6 +93,7 @@ try {
   await headline('Portes ouvertes', 'Les ateliers')
   await format('story')
   await headline('Les ateliers')
+  await designFolds(page,'Contenu')
   await scope.tap()
   assert.equal(await scope.getAttribute('data-local'), 'true')
   await headline('Les ateliers', 'Atelier court')
@@ -113,11 +116,13 @@ try {
   await headline('Venez demain')
   await format('story')
   await headline('Atelier court')
-  await tap('Video editor')
-  await tap('Text')
+  await at('.sv-modes [data-stage=video]').tap()
+  await at('.pm-title').first().tap()
+  await tap('Text settings')
+  await openVideoGroups(page, 'Contenu du texte')
   assert.equal(await field('Scene text').inputValue(), 'Atelier court')
   await field('Scene text').fill('À demain')
-  await tap('Back to canvas')
+  await at('.sv-modes [data-stage=design]').tap()
   await headline('À demain')
   await saveLocal(page)
   const [row] = await (await page.request.get(url + '/api/projects')).json()
@@ -130,6 +135,7 @@ try {
   await board.waitFor()
   await headline('À demain')
   const local = await exportZip('Légende courte', 'Texte court')
+  await designFolds(page,'Contenu')
   await scope.tap()
   await headline('Venez demain')
   const shared = await exportZip('Légende courte', 'Texte court')
@@ -155,6 +161,7 @@ try {
   assert.ok(await storedTitle('À demain') > resetRevision)
   await page.setViewportSize({ width: 320, height: 640 })
   if (!(await scope.isVisible())) await tap('Open inspector')
+  await designFolds(page,'Contenu')
   await scope.tap({ trial: true })
   const box = await scope.boundingBox()
   assert.ok(box.x >= 0 && box.x + box.width <= 321 && box.height >= 44)
@@ -169,6 +176,7 @@ try {
   await page.reload()
   await board.waitFor()
   await headline('À demain')
+  await designFolds(page,'Contenu')
   await scope.tap()
   await headline('Venez demain')
   assert.equal(await scope.isDisabled(), true)

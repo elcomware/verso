@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // Blank page to completed drawing. Use the isolated acceptance profile.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
@@ -29,8 +30,12 @@ try{
   await gallery.getByLabel('Search elements').fill('idea presenter')
   await gallery.locator('.ve-grid button').first().click()
   await click('Motion',panel.locator('.ss-tabs'))
+  const fold=name=>panel.locator('summary[aria-label="'+name+'"]').click()
+  await fold('Visibility window')
   await value('Duration',1)
+  await fold('Drawing hand')
   await click('Draw by hand')
+  await fold('Timing')
   assert.ok(Number(await field('Animation duration').inputValue())<=.8)
   await click('Short')
   await value('Animation duration',1.2)
@@ -39,11 +44,13 @@ try{
   await value('Animation duration',1.2)
   await click('Extend scene · 2 s')
   assert.equal(await field('Duration').inputValue(),'2')
+  await fold('Motion settings')
   await click('Animate object')
   await click('Elements',p.locator('.sv-band'))
   await gallery.getByLabel('Category',{exact:true}).selectOption('People')
   await gallery.locator('.ve-person button').first().click()
   await click('Motion',group)
+  await designFolds(p,'Group drawing')
   await click('Draw whole group',group)
   await value('Group drawing duration',1.5,group)
   await click('Choose hand',group)

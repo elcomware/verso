@@ -1,9 +1,10 @@
+import { InspectorFold, revealSetting } from './InspectorFold'
 import { usePreviewIdentity } from '../publishing/PreviewIdentity'
 import type { Piece } from '../planner/socialSchedule'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlignLeft, AlignCenter, AlignRight, Bold, CaseUpper, CaseLower, Check, ClipboardType, CodeXml,
   CopyPlus, CalendarClock, Scan, ChevronLeft, ChevronRight, Smartphone, Monitor, FileText, FilePlus2, Film, Highlighter, Images, Italic,
-  MoveVertical, LetterText, ListTree, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
+  MoveVertical, LetterText, ListTree, Languages, MessageSquareText, Package, Settings2, Strikethrough, Trash2,
   Underline, X, LockKeyhole, Type, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand/brand'
 import { pageForSize, sharedPatch } from '../projects/copyVariants'
@@ -238,19 +239,17 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
       <aside className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
         <h3 className="sv-property-caption"><Settings2/>{t('Inspector','Propriétés')}<span>{t('Page','Page')} {i+1} / {p.pages.length}</span></h3>
-        <section className="sv-writing-meta">
+        <InspectorFold className="sv-writing-meta" title={t('Language & counts','Langue et statistiques')} icon={Languages} summary={lang.toUpperCase()}>
           <label>{t('Language','Langue')}<select value={lang} onChange={e=>{x.edit({locale:e.target.value as 'en'|'fr'});selectRange([0,0])}}>
             <option value="en">English</option><option value="fr">Français</option>
           </select></label>
           <dl><div><dt>{t('Words','Mots')}</dt><dd>{words(page)}</dd></div>
             <div><dt>{t('Characters','Caractères')}</dt><dd>{text.reduce((n,l)=>n+Array.from(content(page,l,lang)).length,0)}</dd></div>
           </dl>
-        </section>
-        {!layer ? <section><button type="button" onClick={paragraph}><LetterText/>{t('Add a paragraph','Ajouter un paragraphe')}</button></section> :
-        <section>
-          <div className="sv-property-caption"><Type/><strong>{label(layer)}</strong>
-            <span>{layer.locked?t('Locked','Verrouillé'):layout==='source'?t('Source','Source'):from!==to?t('Selection','Sélection'):t('Text layer','Calque de texte')}</span>
-          </div>
+        </InspectorFold>
+        <InspectorFold title={t('Text formatting','Mise en forme')} icon={Type} summary={layer && label(layer)}>
+          {!layer ? <button type="button" onClick={paragraph}><LetterText/>{t('Add a paragraph','Ajouter un paragraphe')}</button> : <>
+            <small>{layer.locked?t('Locked','Verrouillé'):layout==='source'?t('Source','Source'):from!==to?t('Selection','Sélection'):t('Text layer','Calque de texte')}</small>
             <label>{t('Typeface','Police')}<select disabled={blocked} value={style.typeface??layer.face??'Inter'} onChange={e=>emphasize({typeface:e.target.value as Face})}>
               {builtInFaces.map(id=><option key={id} value={id}>{fontNames[id]}</option>)}
             </select></label>
@@ -268,13 +267,12 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
             {blocked ? <button className="sv-edit-mode" type="button" onClick={()=>layer.locked?x.canvas():view('pages')}>
               {layer.locked?t('Open Design to unlock','Ouvrir Création pour déverrouiller'):t('Return to page formatting','Revenir à la mise en forme')}
             </button> : from!==to && <small>{t('Typeface and ink apply to the selection. Size, spacing and alignment affect the layer.','Police et couleur pour la sélection. Corps, interligne et alignement pour le calque.')}</small>}
-        </section>}
-        <section>
-          <div className="sv-property-caption"><Scan/><strong>{t('Design preview','Aperçu du visuel')}</strong>
-            <span>{w} × {h} px</span></div>
+          </>}
+        </InspectorFold>
+        <InspectorFold title={t('Design preview','Aperçu du visuel')} icon={Scan} summary={w+' × '+h+' px'}>
           <button className="sv-proof-link" onClick={x.canvas} title={t('Open Design','Ouvrir Création')}><Artwork x={x}/></button>
           <button type="button" className="sv-edit-mode" onClick={x.canvas}>{t('Edit in Design','Modifier dans Création')}<ChevronRight/></button>
-        </section>
+        </InspectorFold>
       </aside>
     </div>
     {modal==='build'&&<BuildFromText startingDraft={p.pages.map(g=>{
@@ -423,8 +421,15 @@ export function Publication({x}:{x:EditorProps}) {
   }
   const author=x.organisationName||page.brand?.name
   const jump=(n:number)=>{x.select(n);show('');turn(undefined)}
-  const focusText=(label:string)=>{show('inspector');requestAnimationFrame(()=>
-    document.querySelector<HTMLElement>(`.sv-publish textarea[aria-label="${label}"]`)?.focus())}
+  const focusText=(label:string)=>{
+    if(matchMedia('(max-width:1100px)').matches)show('inspector')
+    requestAnimationFrame(()=>{
+      const field=document.querySelector<HTMLElement>(`.sv-publish .sv-inspector textarea[aria-label="${label}"]`)
+      if(!field)return
+      revealSetting(field)
+      field.focus()
+    })
+  }
   const editCaption=()=>focusText('Post caption')
   const checks=[
     [t('Caption','Légende'),caption,'Post caption',i],
@@ -514,16 +519,17 @@ export function Publication({x}:{x:EditorProps}) {
       <aside className="sv-inspector">
         <button type="button" className="sv-close" onClick={()=>show('')}><X/>{t('Close','Fermer')}</button>
         <h3><ProviderMark id={network} decorative/>{channel.name} · {t('Post details','Détails de publication')}</h3>
-        <section>
-          {mode==='album'&&<p className="svp-source">{t(`Caption from page ${i+1} · Description for slide ${sheet+1}`,`Légende de la page ${i+1} · Description de la diapositive ${sheet+1}`)}</p>}
-          {!version&&variant!==undefined&&<div className="svp-source">
-            {t(`${channel.name} uses its own caption. Changes here apply to the shared page caption.`,`${channel.name} utilise sa propre légende. Vous modifiez la légende partagée.`)}
-            <button type="button" onClick={()=>customise(true)}>{t('Edit','Modifier')} {channel.name}</button>
-          </div>}
-          <PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
+        <PostCopy project={p} page={master} change={patch} edit={x.edit} notify={x.notify} version={version}
+          inspector={{source:<>
+            {mode==='album'&&<p className="svp-source">{t(`Caption from page ${i+1} · Description for slide ${sheet+1}`,`Légende de la page ${i+1} · Description de la diapositive ${sheet+1}`)}</p>}
+            {!version&&variant!==undefined&&<div className="svp-source">
+              {t(`${channel.name} uses its own caption. Changes here apply to the shared page caption.`,`${channel.name} utilise sa propre légende. Vous modifiez la légende partagée.`)}
+              <button type="button" onClick={()=>customise(true)}>{t('Edit','Modifier')} {channel.name}</button>
+            </div>}
+          </>}}
           slide={mode==='album'?{page:p.pages[sheet],number:sheet+1,change:doc=>patch(doc,undefined,sheet)}:undefined}
           styles={formats[copyId]} onStyles={next=>setFormats(last=>({...last,[copyId]:next}))}
-          onVersion={val=>val?selectNetwork(val):customise(false)}/></section>
+          onVersion={val=>val?selectNetwork(val):customise(false)}/>
       </aside>
     </div>
     {preview&&<Popup title={channel.name+' · '+t('Post preview','Aperçu de publication')} close={()=>review(false)}>{post()}</Popup>}

@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 // Only the local, licensed fixture is imported. No calls to a font provider.
 import { chromium } from 'playwright'
 import { readFile, mkdir } from 'node:fs/promises'
@@ -13,7 +14,7 @@ page.setDefaultTimeout(10000)
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 const get = (path) => page.request.get(origin + '/api/' + path)
-const board = page.locator('.pe-board canvas[width="1080"]')
+const board = page.locator('.pe-board .artboard canvas')
 const library = page.getByRole('dialog', { name: 'Font library' })
 const field = name => page.getByLabel(name, { exact: true })
 const click = name => page.getByRole('button', { name, exact: true }).click()
@@ -38,10 +39,14 @@ async function start() {
 }
 try {
   await start()
+  await title.dblclick()
+  await page.locator('.direct-copy').fill('Atelier de Lomé')
+  await page.keyboard.press('Control+Enter')
   for (const face of ['Manrope','SpaceGrotesk','PlayfairDisplay','Fraunces','Caveat','Mono']) {
     assert.ok(await page.evaluate(async face => (await document.fonts.load('400 30px ' + face, 'Lomé')).length > 0, face))
   }
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page,'Typography')
   await click('Browse fonts')
   await library.waitFor()
   await field('Search fonts').fill('play fair')
@@ -122,7 +127,8 @@ try {
   assert.deepEqual((await (await get('projects/' + id)).json()).pages, doc.pages)
   // Import the same variable font as a bundled fixture. The default FontFace
   // descriptor can silently leave the bold face at its regular weight.
-  await second.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await second.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(second,'Typography')
   await second.getByRole('button', { name: 'Browse fonts' }).click()
   await second.getByText('Import a font', { exact: true }).click()
   await second.getByLabel('I have permission to use this font.').check()
@@ -147,7 +153,8 @@ try {
   await second.close()
   await page.reload()
   await title.click()
-  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Type',exact:true}).click()
+  await designFolds(page,'Typography')
   await click('Browse fonts')
   await shot('library')
   await click("Close fonts")

@@ -1,3 +1,4 @@
+import { InspectorFold, revealSetting } from '../editor/InspectorFold'
 import { EditorTheme } from '../workspace/EditorTheme'
 import { wizardDocument } from './wizardDocument.ts'
 import type { WizardDocument } from '../wizard/outputs.ts'
@@ -429,7 +430,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
       dialog.current?.querySelector('#wr-properties')?.scrollTo(0,0)
     })
   }
-  function property(selector:string,keyboard=false) {
+  function property(selector:string,keyboard=false,tabOnly=false) {
     showTab(selector.split(' ')[0])
     showInspector(true)
     if (matchMedia('(max-width:1100px)').matches && writing)switchPanel('properties')
@@ -440,13 +441,23 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         inspector?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({preventScroll:true})
         return
       }
+      // Only direct commands reveal a setting. Tab visits preserve the user's choices.
       const node=dialog.current?.querySelector<HTMLElement>('#wr-properties '+selector)
       if(!node)return
-      if(selector.includes(' '))node.scrollIntoView({block:'nearest',inline:'nearest'})
-      const field=node.querySelector<HTMLElement>('input:not([disabled]),textarea:not([disabled]),select:not([disabled])')
-        ?? node.querySelector<HTMLElement>('button:not([disabled])')
-      if (!field) node.tabIndex=-1
-      ;(field??node).focus({preventScroll:true})
+      if(tabOnly){
+        node.querySelector<HTMLElement>('.sv-fold>summary')?.focus({preventScroll:true})
+        return
+      }
+      const target=selector.includes(' ')?node:node.querySelector<HTMLElement>('.sv-fold')??node
+      revealSetting(target)
+      const field=target.querySelector<HTMLElement>('input:not([disabled]):not([type=hidden]),textarea:not([disabled]),select:not([disabled])')
+        ?? target.querySelector<HTMLElement>('button:not([disabled])')
+        ?? target.querySelector<HTMLElement>('summary')
+      if(!field)target.tabIndex=-1
+      const control=field??target
+      revealSetting(control)
+      control.focus({preventScroll:true})
+      control.scrollIntoView({block:'nearest',inline:'nearest'})
     })
   }
   function act(kind: Act) {
@@ -880,7 +891,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <figcaption>{String(i+1).padStart(2,'0')} · {page.duration}s</figcaption>
                   </figure>)}</div>
                 </section>:
-                coverMode?<BookCoverEditor openTools={()=>property('.wr-document')} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
+                coverMode?<BookCoverEditor openTools={()=>property('.wr-document',false,true)} value={a.layout?.cover} title={a.title} author={a.layout?.author||''}
                   inspector={inspector} paper={a.layout?.paper} fr={fr} onChange={image=>edit({layout:{...(a.layout||defaultLayout),cover:image}})}/>:
                 !writing&&book?<BookPreview a={a} fr={fr}/>:
                 <ArticleBody commands={body} contents={book&&a.layout?.toc?()=>property('.bk-design .bk-toggle'):undefined} ribbon={ribbon} design={stage==='design'} layout={a.layout} book={book} locale={a.locale} outline={outline} inspector={inspector}
@@ -928,66 +939,67 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                 </ArticleBody>}
               </div>
               <aside id="wr-properties" aria-label={t('Properties','Propriétés')}>
-                <DocumentInspector key={stage} current={activeTab} fr={fr} links={sections} visit={property}
+                <DocumentInspector key={stage} current={activeTab} fr={fr} links={sections} visit={(selector,keyboard)=>property(selector,keyboard,true)}
                   close={writing?()=>showInspector(false):undefined}/>
                 {trailer?<section>
-                  <h3><Film size={16}/>{t('Video','Vidéo')}</h3>
-                  <strong>{trailer.pages.length} {t('scenes','scènes')} · {trailer.pages.length*5}s</strong>
-                  <span>1080 × 1920 · 30 fps</span>
-                  <p>{t('Up to eight scenes. Long text is shortened. Only embedded photos are included.',
-                     'Jusqu’à huit scènes. Les textes longs sont abrégés. Seules les photos intégrées sont reprises.')}</p>
-                  <button className="ar-primary" onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}>
-                    <Film size={15}/>{t('Open video editor','Ouvrir l’éditeur vidéo')}
-                  </button>
+                  <InspectorFold icon={Film} title={t('Video','Vidéo')} summary={trailer.pages.length*5+' s'}>
+                    <strong>{trailer.pages.length} {t('scenes','scènes')} · {trailer.pages.length*5}s</strong>
+                    <span>1080 × 1920 · 30 fps</span>
+                    <p>{t('Up to eight scenes. Long text is shortened. Only embedded photos are included.',
+                       'Jusqu’à huit scènes. Les textes longs sont abrégés. Seules les photos intégrées sont reprises.')}</p>
+                    <button className="ar-primary" onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}>
+                      <Film size={15}/>{t('Open video editor','Ouvrir l’éditeur vidéo')}
+                    </button>
+                  </InspectorFold>
                 </section>:<>
                 {writing&&<DocumentPanel name=".wr-document" current={activeTab}><section className="wr-document">
-                  {coverMode&&<h3><BookOpen size={16}/>{t('Book cover','Couverture')}</h3>}
                   <div ref={setInspector}/>
-                  <label className="wr-language"><span><Languages size={14}/>{t('Language','Langue')}</span>
-                    <select aria-label={t('Article language',book?'Langue du livre':'Langue de l’article')} disabled={!writing} value={a.locale||(fr?'fr':'en')}
-                      onChange={e=>edit({locale:e.target.value as 'fr'|'en'})}>
-                      <option value="en">English</option><option value="fr">Français</option>
-                    </select>
-                  </label>
+                  <InspectorFold icon={Languages} title={t('Language','Langue')} summary={(a.locale||(fr?'fr':'en')).toUpperCase()}>
+                    <label className="wr-language">
+                      <select aria-label={t('Article language',book?'Langue du livre':'Langue de l’article')} disabled={!writing} value={a.locale||(fr?'fr':'en')}
+                        onChange={e=>edit({locale:e.target.value as 'fr'|'en'})}>
+                        <option value="en">English</option><option value="fr">Français</option>
+                      </select>
+                    </label>
+                  </InspectorFold>
                 </section></DocumentPanel>}
                 {book&&writing&&<DocumentPanel name=".bk-design" current={activeTab}><BookProperties value={a.layout} fr={fr} onChange={layout=>edit({layout})}/></DocumentPanel>}
                 {!coverMode&&<DocumentPanel name={preview[0]} current={activeTab}>{social?<DocumentCaption key={network} network={network} fr={fr}
                   text={captions[network]??a.excerpt} custom={captions[network]!==undefined} editable={mutable}
                   change={text=>setCaptions(old=>({...old,[network]:text}))}/>:
                 book&&a.layout?.cover?<section className="bk-cover-card">
-                  <h3><BookOpen size={16}/>{t('Book cover','Couverture')}</h3>
-                  <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
-                    bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))}/>
-                  {mutable&&<button type="button" onClick={()=>go('cover')}><FilePenLine size={15}/>{t('Edit cover','Modifier la couverture')}</button>}
+                  <InspectorFold icon={BookOpen} title={t('Book cover','Couverture')}>
+                    <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+                      bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))}/>
+                    {mutable&&<button type="button" onClick={()=>go('cover')}><FilePenLine size={15}/>{t('Edit cover','Modifier la couverture')}</button>}
+                  </InspectorFold>
                 </section>:<section className="ar-feature">
-                  <h3><ImageIcon size={17}/>{book?t('Book cover','Couverture'):t('Sharing preview','Aperçu du partage')}</h3>
-                  <div className="ar-share">
-                    {cover?.src ? <img alt={cover.alt || ''} src={cover.src}/> :
-                      <div><ImageIcon size={24}/>{cover?.alt || t('No featured image','Aucune image à la une')}</div>}
-                    <div>
-                      <small>{book?t('Book','Livre'):articleSite(a.site)?new URL(a.site).hostname:cms(a.cms)}</small>
-                      <strong>{a.title || (book ? t('Book title', 'Titre du livre') : t('Article title','Titre de l’article'))}</strong>
-                      {a.excerpt && <p>{a.excerpt}</p>}
+                  <InspectorFold icon={ImageIcon} title={book?t('Book cover','Couverture'):t('Sharing preview','Aperçu du partage')}>
+                    <div className="ar-share">
+                      {cover?.src ? <img alt={cover.alt || ''} src={cover.src}/> :
+                        <div><ImageIcon size={24}/>{cover?.alt || t('No featured image','Aucune image à la une')}</div>}
+                      <div>
+                        <small>{book?t('Book','Livre'):articleSite(a.site)?new URL(a.site).hostname:cms(a.cms)}</small>
+                        <strong>{a.title || (book ? t('Book title', 'Titre du livre') : t('Article title','Titre de l’article'))}</strong>
+                        {a.excerpt && <p>{a.excerpt}</p>}
+                      </div>
                     </div>
-                  </div>
-                  {mutable && book && <button type="button" onClick={()=>go('cover')}><BookOpen size={15}/>{t('Design cover','Créer la couverture')}</button>}
-                  {writing && !a.blocks.some(b=>b.kind==='image') && a.blocks.length< (book?bookLimit:articleLimit) &&
-                    <button type="button" onClick={()=>body.current?.insertImage()}><ImagePlus size={15}/>{t('Add image block','Ajouter un bloc image')}</button>}
-                  {writing && a.blocks.some(b=>b.kind==='image') && <label>
-                    {t('Featured image','Image à la une')}
-                    <select value={cover?.id || ''} onChange={e=>edit({blocks:a.blocks.map(b=>b.kind==='image'?{...b,featured:b.id===e.target.value}:b)})}>
-                      <option value="">{t('None','Aucune')}</option>
-                      {a.blocks.map((b,i)=>b.kind==='image'&&<option key={b.id} value={b.id}>{b.alt || 'Image '+(i+1)}</option>)}
-                    </select>
-                  </label>}
-                  {cover && !book && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
-                  {cover && book && <small>{t('Cover preview only. Printed photos stay in their original positions.', 'Aperçu de la couverture. Les photos imprimées conservent leur emplacement dans le texte.')}</small>}
+                    {mutable && book && <button type="button" onClick={()=>go('cover')}><BookOpen size={15}/>{t('Design cover','Créer la couverture')}</button>}
+                    {writing && !a.blocks.some(b=>b.kind==='image') && a.blocks.length< (book?bookLimit:articleLimit) &&
+                      <button type="button" onClick={()=>body.current?.insertImage()}><ImagePlus size={15}/>{t('Add image block','Ajouter un bloc image')}</button>}
+                    {writing && a.blocks.some(b=>b.kind==='image') && <label>
+                      {t('Featured image','Image à la une')}
+                      <select value={cover?.id || ''} onChange={e=>edit({blocks:a.blocks.map(b=>b.kind==='image'?{...b,featured:b.id===e.target.value}:b)})}>
+                        <option value="">{t('None','Aucune')}</option>
+                        {a.blocks.map((b,i)=>b.kind==='image'&&<option key={b.id} value={b.id}>{b.alt || 'Image '+(i+1)}</option>)}
+                      </select>
+                    </label>}
+                    {cover && !book && <small>{t('Preview only. Confirm the featured image in your CMS.','Vérifiez aussi l’image à la une dans votre CMS.')}</small>}
+                    {cover && book && <small>{t('Cover preview only. Printed photos stay in their original positions.', 'Aperçu de la couverture. Les photos imprimées conservent leur emplacement dans le texte.')}</small>}
+                  </InspectorFold>
                 </section>}</DocumentPanel>}
                 {publishing&&!book && <DocumentPanel name=".wr-site" current={activeTab}><section className="wr-site">
-                  <h3>
-                    <Globe2 size={17} />
-                    {'Destination'}
-                  </h3>
+                  <InspectorFold title="Destination" icon={Globe2} summary={cms(a.cms)}>
                   {mutable ? (
                     <>
                       <label>
@@ -1049,12 +1061,11 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       'Publication manuelle uniquement. Verso ne contacte pas le site.',
                     )}
                   </p>
+                  </InspectorFold>
                 </section></DocumentPanel>}
                 {publishing&&!book && features.planner && <DocumentPanel name=".wr-schedule" current={activeTab}><section className="wr-schedule">
-                  <h3>
-                    <Clock3 size={17} />
-                    {t('Schedule', 'Programmer')}
-                  </h3>
+                  <InspectorFold title={t('Schedule', 'Programmer')} icon={Clock3}
+                    summary={wall ? wall.replace('T', ' ') : t('No date', 'Sans date')}>
                   {mutable ? (
                     <>
                       <label>
@@ -1131,6 +1142,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       <small>{a.zone}</small>
                     </>
                   )}
+                  </InspectorFold>
+                  {((draft && write) || a.status === 'awaiting' || !!a.by) &&
+                  <InspectorFold title={t('Review','Validation')} icon={ClipboardList}>
                   {draft &&
                     write &&
                     (scheduling ? (
@@ -1186,6 +1200,9 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       {a.by}
                     </span>
                   )}
+                  </InspectorFold>}
+                  {(progress || a.status === 'confirmed') &&
+                  <InspectorFold title="Publication" icon={Globe2}>
                   {progress && (
                     <p>
                       {due
@@ -1229,6 +1246,10 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       <span>{a.receipt}</span>
                     </>
                   )}
+                  </InspectorFold>}
+                  {((!draft && can('jobs.write') && a.status !== 'confirmed') ||
+                    (can('jobs.cancel') && (a.status === 'awaiting' || progress))) &&
+                  <InspectorFold title={t('Reminder actions','Gérer le rappel')} icon={Settings2}>
                   {!draft && can('jobs.write') && a.status !== 'confirmed' && (
                     <button onClick={() => ask('reopen')}>
                       <PenLine size={14} />
@@ -1238,6 +1259,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   {can('jobs.cancel') && (a.status === 'awaiting' || progress) && (
                     <button onClick={() => ask('cancel')}>{t('Cancel reminder', 'Annuler le rappel')}</button>
                   )}
+                  </InspectorFold>}
                 </section></DocumentPanel>}
                 {!writing && (
                   <DocumentPanel name=".ar-transfer" current={activeTab}><ArticleTransfer

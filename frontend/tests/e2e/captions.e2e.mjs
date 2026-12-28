@@ -1,5 +1,6 @@
 // The source has no light or dark pixels. Any white type and dark backing
 // in the caption strip come from the compositor, both on screen and in MP4.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -118,10 +119,10 @@ async function movie(burned) {
 }
 try {
   await page.goto(url + '/#motion')
-  await label('Import clip').setInputFiles(source)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(source)
+  await openVideoGroups(page, 'Clip timing')
   await label('Trim start').waitFor()
-  await page.locator('.pm-clip').first().tap()
-  await tap('Delete clip')
+  assert.equal(await page.locator('.pm-clip').count(), 1, 'First import fills the empty scene')
   await ruler.press('Home')
   await ruler.press('PageUp')
   await tap('Split clip')
@@ -129,6 +130,7 @@ try {
   assert.equal(await page.locator('.pm-clip').count(), 2)
   await monitor(false)
   await tap('Text')
+  await openVideoGroups(page, 'Language & captions')
   await tap('Timed captions')
   await dialog.waitFor()
   await upload(
@@ -264,6 +266,7 @@ try {
   await movie(true)
   if (await page.getByRole('dialog').isVisible()) await page.keyboard.press('Escape')
   await tap('Text')
+  await openVideoGroups(page, 'Language & captions')
   await label('Video language').selectOption('fr')
   await tap('Timed captions')
   assert.equal(await dialog.locator('.cc-row').count(),0)

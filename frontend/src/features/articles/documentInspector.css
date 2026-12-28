@@ -57,8 +57,7 @@
 .studio-articles.ss #wr-properties input[type=color]::-webkit-color-swatch-wrapper {padding:0}
 .studio-articles.ss #wr-properties input[type=color]::-webkit-color-swatch {border:0;border-radius:2px}
 .studio-articles.ss #wr-properties .wr-language {
-  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);
-  border-top:1px solid var(--wr-edge);padding-top:10px
+  display:grid;grid-template-columns:minmax(0,1fr);border:0;padding:0
 }
 .studio-articles.ss #wr-properties label span {display:flex;align-items:center;gap:5px}
 .studio-articles.ss #wr-properties :is(.wr-inspector-head>div,.wr-active-line)>svg,
@@ -252,3 +251,11 @@
 
 .studio-articles.ss #wr-properties .wr-inspector-panel {min-width:0}
 .studio-articles.ss #wr-properties .wr-inspector-panel[hidden] {display:none}
+
+/* Match the property rows in the post editor. */
+.studio-articles.ss #wr-properties section:has(.sv-fold) {padding-block:0;gap:0}
+.studio-articles.ss #wr-properties section>.sv-fold:first-child {border-top:0}
+.studio-articles.ss #wr-properties .sv-fold>summary>span {color:var(--sv-muted);font-size:11px}
+.studio-articles.ss #wr-properties .sv-fold-body {gap:10px}
+.studio-articles.ss #wr-properties :is(.wr-selected,.bk-design,.bc-controls,.bc-layers) {gap:0}
+.studio-articles.ss #wr-properties .wr-selected .bk-block {gap:0;border:0;padding:0}

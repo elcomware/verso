@@ -1,8 +1,8 @@
 import {canFinish,supports} from '../layers/properties.ts'
 import type {Layer} from '../layers/layers'
 
-export type Tab='Content'|'Layout'|'Appearance'|'Motion'
-export type PropertyJump={layer:string;tab:Tab;section?:string}
+export type Tab='Content'|'Type'|'Photo'|'Layout'|'Appearance'|'Motion'
+export type PropertyJump={layer:string;tab:Tab;section?:string;query?:string}
 
 export const fields={
   Content:['name','elementId','photo'],
@@ -13,9 +13,10 @@ export const fields={
   Shape:['cornerRadius','lineStart','lineEnd'],
   Border:['strokeWidth','strokeInk','strokeStyle','strokeEdges','outlineOnly','frameWidth','frameStyle','frameEdges','frameRadius','frameInk'],
   Finish:['gradientInk','gradientAngle','texture','textureInk','textureOpacity'],
-  Typography:['size','face','tracking','leading','align','bold','italic','underline','highlight','strike','script','scale'],
+  Typography:['size','face','tracking','leading','align','bold','italic','underline'],
+  Letters:['highlight','strike','script','scale'],
   Fill:['ink','elementPalette','textBackground','elementPaper','framePaper'],
-  Crop:['zoom','cropX','cropY','photoFit','mask','feather','flipX','flipY','trim'],
+  Crop:['photoFit','mask','feather','flipX','flipY'],Framing:['zoom','cropX','cropY'],Edges:['trim'],
   Shadow:['shadow','shadowX','shadowY','shadowBlur','shadowOpacity','shadowInk'],
   Animation:['motion','window','entrance','entranceDelay','entranceDuration'],
 } as const satisfies Record<string,readonly (keyof Layer)[]>
@@ -49,18 +50,21 @@ export const labels:Record<Key,[string,string]>={
 }
 export const categories:Record<string,Tab> = {Content:'Content',Position:'Layout',Dimensions:'Layout',Limits:'Layout',Spacing:'Layout','Stack order':'Layout',
   Shape:'Layout',Border:'Appearance',Finish:'Appearance',Shadow:'Appearance',Visibility:'Appearance',
-  Typography:'Appearance',Fill:'Appearance',Crop:'Appearance',Animation:'Motion'}
+  Typography:'Type',Letters:'Type',Fill:'Appearance',Crop:'Photo',Framing:'Photo',Focus:'Photo',Edges:'Photo',Animation:'Motion'}
 export const synonyms:Record<string,string>={
-  Animation:'duration durée timing show from until fade rise slide pop motion animate stroke path camera draw drawing hand left right hand size skin tone marker pen stylus chalk presenter doodle dessiner main gauche droite taille carnation feutre stylo stylet craie write cue effect exit pause animer tracé main caméra effet sortie',
+  Animation:'tip x tip y jitter frequency vibration fréquence pointe hand adjustments réglages de la main duration durée timing show from until start pacing easing direction anchor scale visibility window début fin minutage rythme direction ancrage échelle fade rise slide pop motion animate stroke path camera draw drawing hand left right hand size skin tone marker pen stylus chalk presenter doodle dessiner main gauche droite taille carnation feutre stylo stylet craie write cue effect exit pause animer tracé main caméra effet sortie',
   'Stack order':'layer order send to backward back bring forward front stacking z index ordre calques avancer reculer plan premier arrière',
   Border:'forme stroke dash dotted border contour bordure épaisseur arrondi outline',
-  Typography:'font family weight line spacing letter highlight script surlignage uppercase lowercase case exposant indice',
+  Typography:'font family weight line spacing tracking',
+  Letters:'character letter highlight script surlignage uppercase lowercase case exposant indice',
   Position:'align rotation flip alignement horizontal vertical repère',
   Limits:'minimum maximum min max width height taille largeur hauteur',
   Dimensions:'size taille height width reflow',
   Finish:'gradient texture pattern grid lines dots motifs dégradé',
   Visibility:'mix transparency transparence hide visible opacity',
-  Crop:'aspect ratio source mask focus image photo image rapport proportions point focal',
+  Crop:'aspect ratio source mask image photo rapport proportions',
+  Framing:'zoom horizontal vertical crop cadrage recadrage',
+  Focus:'photo focus target centre cible image',Edges:'trim crop edges bord recadrage',
 }
 
 // Shared by the Inspector and the ribbon. Check capabilities before offering a jump.
@@ -69,7 +73,9 @@ const sectionTitles:Record<string,[string,string]>={
   Dimensions:['Dimensions','Dimensions'], Limits:['Resize limits','Limites de taille'],
   Spacing:['Padding','Marges internes'], 'Stack order':['Layer order','Ordre des calques'],
   Shape:['Shape','Forme'], Border:['Border','Contour'], Finish:['Gradient & texture','Dégradé et motif'],
-  Typography:['Typography','Typographie'], Fill:['Fill','Remplissage'], Crop:['Photo shape & fit','Forme et cadrage'],
+  Typography:['Typography','Typographie'],Letters:['Letter styling','Style des caractères'],Framing:['Framing','Cadrage précis'],
+  Focus:['Focal point','Point focal'],Edges:['Crop by edge','Recadrer par bord'],
+  Fill:['Fill','Remplissage'], Crop:['Photo shape & fit','Forme et cadrage'],
   Shadow:['Shadow','Ombre'], Visibility:['Blending & visibility','Fusion et visibilité'],
   Animation:['Motion settings','Animation'],
 }
@@ -94,10 +100,10 @@ export function settingResults(layer:Layer,video:boolean,fr:boolean,query:string
   if(!query.trim())return []
   const ok=(title:string)=>{
     switch(title) {
-      case 'Spacing':case 'Typography':return layer.kind==='text'
+      case 'Spacing':case 'Typography':case 'Letters':return layer.kind==='text'
       case 'Animation':return video
       case 'Shape':return supports(layer,'stroke')
-      case 'Crop':return supports(layer,'crop')
+      case 'Focus':case 'Edges':case 'Framing':case 'Crop':return supports(layer,'crop')
       case 'Fill':return supports(layer,'paper')||!layer.outlineOnly
       case 'Border':return supports(layer,'shape')||supports(layer,'frame')
       case 'Finish':return canFinish(layer)&&!layer.outlineOnly

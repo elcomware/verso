@@ -1,5 +1,6 @@
 // Use local SQLite, an app fixture photograph, and the real generated PDF.
-import { documentProjects, useWritingTemplate } from '../helpers/writing-gallery.mjs'
+import { importBookFixture, openDocumentGroups } from '../helpers/document-folds.mjs'
+import { documentProjects } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -35,8 +36,9 @@ async function download(name){
 }
 try {
   await page.goto(origin+'/#books')
-  await useWritingTemplate(page, 'School code')
+  await importBookFixture(page, 'School code')
   await button('Cover').click()
+  await openDocumentGroups(page, 'Cover templates')
   await dialog.locator('#wr-properties .bc-styles').waitFor()
   assert.equal(await dialog.locator('.ar-story .bc-styles').count(),0)
   for (const action of ['Undo cover edit','Redo cover edit','Remove cover']) await button(action,strip).waitFor()
@@ -60,6 +62,7 @@ try {
   assert.equal((await title.boundingBox()).x,titleBox.x)
   await button('Redo cover edit').click()
   await title.press('ArrowLeft')
+  await openDocumentGroups(page, 'Position & size')
   await dialog.getByLabel('Cover part',{exact:true}).selectOption('graphic')
   await field('Width (%)').fill('90')
   await field('Width (%)').press('Enter')
@@ -68,6 +71,7 @@ try {
   assert.equal(await field('Width (%)').inputValue(),'90')
   await button('Reset position and size').click()
   assert.equal(await field('Width (%)').inputValue(),'100')
+  await openDocumentGroups(page, 'Front text')
   await field('Subtitle').fill('A collection of local landscapes')
   await edit('Edit spine title','Studies')
   await button('Edit spine title').press('ArrowDown')
@@ -75,10 +79,13 @@ try {
   await button('Edit back text').click()
   await field('Edit on cover').fill('Remove this')
   await field('Edit on cover').press('Escape')
+  await openDocumentGroups(page, 'Back text')
   assert.equal(await field('Back cover text').inputValue(),'A guide to our local landscape.')
   await button('Add to Front').click()
   await button('Text',strip).click()
+  await openDocumentGroups(page, 'Element settings')
   await field('Element text').fill('Volume I')
+  await openDocumentGroups(page, 'Position & size')
   await field('Y (%)').fill('3')
   await field('Y (%)').press('Enter')
   const text=button('Text 1')
@@ -105,6 +112,7 @@ try {
   assert.ok(+await field('X (%)').inputValue()>x)
   await button('Delete element',strip).click()
   await field('Cover photo file').setInputFiles('src/features/media/photographs/valley.jpg')
+  await openDocumentGroups(page, 'Element settings')
   await field('Photo description').fill('The valley at sunset')
   await dialog.locator('.bc-board img').evaluate(el=>el.decode())
   await capture('spread')
@@ -162,6 +170,7 @@ try {
   await dialog.locator('.bk-proof img').evaluate(el=>el.decode())
   assert.doesNotMatch(decodeURIComponent(await dialog.locator('.bk-proof img').getAttribute('src')),/ISBN 9780306406157/)
   await button('Pages').click()
+  await openDocumentGroups(page, 'Editable archive')
   const zip=unzipSync(await download('Export book ZIP'))
   const a=readArticleFile(strFromU8(zip['article.json']))
   assert.equal(a.layout.cover.title,'Field guide')
@@ -179,6 +188,7 @@ try {
   assert.match(cover,/data:image\/jpeg;base64,/)
   assert.match(cover,/The valley at sunset/)
   assert.match(cover,/ISBN 9780306406157/)
+  await openDocumentGroups(page, 'Cover spread')
   const bytes=await download('Cover PDF')
   await writeFile(out+'/barcode.pdf',bytes)
   const pdf=await PDFDocument.load(bytes)
@@ -186,6 +196,7 @@ try {
   const {width,height}=pdf.getPage(0).getSize()
   assert.ok(Math.abs(width*25.4/72-432)<.01&&Math.abs(height*25.4/72-297)<.01)
   await capture('pdf')
+  await openDocumentGroups(page, 'Book files')
   await button('Print or save pages as PDF').click()
   await dialog.getByText(/Select Save as PDF/).waitFor()
   assert.deepEqual(errors,[])

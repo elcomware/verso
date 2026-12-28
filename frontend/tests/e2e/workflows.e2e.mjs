@@ -1,3 +1,4 @@
+import {designFolds} from '../helpers/design-folds.mjs'
 import { cleanDesign } from '../helpers/clean-design.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 // Linux workflow proofs against the locally packaged server.
@@ -6,6 +7,8 @@ import { readFile, mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
+import { build } from 'esbuild'
+import { createProject, makePage, templates } from '../../src/features/projects/model.ts'
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results'
 await mkdir(out, { recursive: true })
@@ -30,14 +33,23 @@ try {
     await board.waitFor()
     await saveLocal(page, false)
   }
+  // The page picker now lists carousel slides. Import the original photo and
+  // checklist designs so the crop, copy and export checks use identical layers.
+  const fixtures = await build({
+    entryPoints: ['src/features/catalog/editions.ts'], bundle: true, write: false,
+    format: 'esm', loader: { '.jpg': 'dataurl' },
+  })
+  const { editions } = await import('data:text/javascript;base64,' +
+    Buffer.from(fixtures.outputFiles[0].contents).toString('base64'))
   const newDesign = async (name) => {
-    await button('My projects').click()
-    await page.locator('.ws-project').getByRole('button', {name:'New content', exact:true}).click()
-    await button('Blank post').click()
-    await page.locator('.sv-modes [data-stage=design]').click()
-    await board.waitFor()
-    await button('Templates').click()
-    await page.getByRole('dialog', { name: 'Page templates' }).getByText(name, { exact: true }).tap()
+    if (!await $('.ss-projects').isVisible()) await button('My projects').click()
+    const project = createProject()
+    project.name = name
+    project.pages = [editions.find(e => e.name === name)?.page ??
+      makePage(templates.findIndex(t => t.name === name))]
+    await $('.ss-projects input[accept*=".json"]').setInputFiles({
+      name: name + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
+    })
     await save()
   }
   async function copyField(id, value) {
@@ -45,7 +57,11 @@ try {
       await tool('Select Footer').tap()
     else await $('[data-layer="' + id + '"]').tap()
     const editor = label('Selected text')
-    if (!(await editor.isVisible())) await button('Content').tap()
+    if (!(await editor.isVisible())) {
+      const content = page.locator('.pe-inspect .ss-tabs').getByRole('button', { name:/^(Content|Contenu)$/ })
+      await content.tap()
+      await designFolds(page, await content.textContent())
+    }
     await editor.tap()
     await page.keyboard.press('Control+a')
     await page.keyboard.insertText(value)
@@ -147,12 +163,14 @@ try {
   const original = await stored()
   await $('[data-layer="photograph"]').tap({ position: { x: 60, y: 80 } })
   await page.locator('.pe-inspect .ss-tabs').getByText('Content', {exact:true}).tap()
+  await designFolds(page,'Content')
   await button('Replace image').tap()
   await label('Upload images').setInputFiles('src/features/media/photographs/facade.jpg')
   await button('Preview facade').tap()
   await button('Choose image').tap()
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
-  await page.locator('.pe-inspect .ss-tabs').getByText('Appearance', {exact:true}).tap()
+  await page.locator('.pe-inspect .ss-tabs').getByText('Photo', {exact:true}).tap()
+  await designFolds(page,'Framing')
   await setNumber('Vertical', 32)
   await setNumber('Zoom', 101)
   await save()
@@ -163,6 +181,8 @@ try {
   const text = (p) => p.layers.filter((l) => l.kind === 'text')
   assert.deepEqual(text(cropped), text(original.pages[0]))
   await $('[data-layer="panel"]').click({ position: { x: 6, y: 6 } })
+  await page.locator('.pe-inspect .ss-tabs').getByText('Layout', {exact:true}).tap()
+  await designFolds(page,'Position')
   await setNumber('Opacity', 80)
   await save()
   assert.equal((await stored()).pages[0].layers[1].opacity, 0.8)

@@ -372,3 +372,24 @@
 @media(max-width:345px) {
   .pe-root.pm-root .pm-controls .pe-row button.pe-btn.pm-split-clip{display:none}
 }
+
+/* Keep the scene selectors and transport visible when property groups close. */
+.pe-root.pm-root.sv-workspace .pm-options > .pe-section.pm-folds {
+  min-width:0; gap:0; padding-block:0;
+}
+.pm-root .pm-folds > .sv-fold:first-child {border-top:0}
+.pm-root .pm-folds > :not(.sv-fold) {margin-block:9px}
+.pm-root .pm-folds > :not(.sv-fold) + :not(.sv-fold) {margin-top:0}
+.pm-root .pm-options .sv-fold {scroll-margin-top:46px}
+.pe-root.pm-root .pm-options .pm-folds .sv-fold-body > button {
+  min-height:35px; height:auto; text-align:left; justify-content:flex-start;
+  white-space:normal; padding:6px 9px; gap:7px;
+}
+.pe-root.pm-root .pm-options .pm-folds .cc-language {margin:0}
+.pe-root.pm-root .pm-options .pm-folds .cc-entry {white-space:normal}
+.pm-root .pm-folds .pm-source-sound {border:0;padding:0}
+.pm-root .pm-track-name b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-root .pm-folds .pm-curve+select {min-width:0;flex:1}
+@media (pointer:coarse) {
+  .pe-root.pm-root .pm-options .pm-folds .sv-fold-body > button {min-height:42px}
+}

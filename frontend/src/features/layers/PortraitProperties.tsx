@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Shuffle, UserRound } from 'lucide-react'
+import { Shuffle } from 'lucide-react'
 import { portrait } from '../composition/people'
 import { inFolder } from './folderTree'
 import { stack, type Layer } from './layers'
@@ -57,7 +57,6 @@ export function PortraitProperties({group,page,fr,change}:Props) {
     apply({head:other(options.head),hair:other(options.hair),body:other(options.body)})
   }
   return <div className="pe-section ve-person-properties">
-    <div className="sv-property-caption"><UserRound aria-hidden/><strong>{t('Portrait','Personnage')}</strong></div>
     <div className="ve-person-fields">
       {([['head',t('Face','Visage')],['hair',t('Hair','Coiffure')],['body',t('Outfit','Tenue')]] as const)
         .map(([key,name])=><label key={key}>{name}

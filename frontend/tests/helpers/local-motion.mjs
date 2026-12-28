@@ -1,3 +1,4 @@
+import { openVideoGroups } from './video-folds.mjs'
 // Use the production app for all edits. Only provision the duplicate project
 // IDs over the guest API, because an ordinary import intentionally changes IDs.
 import assert from 'node:assert/strict'
@@ -72,6 +73,7 @@ export async function localMotion(page, url) {
     await clips.nth(expectedPage[n]).and(page.locator('[aria-pressed=true]')).waitFor()
     await button('Audio settings').click()
     await page.locator('.pm-mixer').getByText(audio(n), { exact: true }).waitFor()
+    await openVideoGroups(page, 'Volume & playback', 'Track timing')
     assert.equal(await label('Volume').inputValue(), String(35 + n * 10))
     assert.equal(await label('Start at').inputValue(), String(n + 1))
     const project = await api(path)
@@ -119,12 +121,15 @@ export async function localMotion(page, url) {
     else await clips.last().and(page.locator('[aria-pressed=true]')).waitFor()
     await clips.nth(expectedPage[n]).click()
     await button('Video settings').click()
+    await openVideoGroups(page, 'Clip timing')
     await label('Clip length').fill(String(n + 6))
     await button('Audio settings').click()
+    await openVideoGroups(page, 'Audio source')
     await page.locator('.pm-mixer button:enabled').filter({ hasText: 'Import audio' }).waitFor()
     assert.equal(await page.locator('.pm-permission').count(), 0)
     const buffer = noiseTrack(n)
     await label('Import audio file').setInputFiles({ name: audio(n), mimeType: 'audio/wav', buffer })
+    await openVideoGroups(page, 'Volume & playback', 'Track timing')
     await label('Volume').fill(String(35 + n * 10))
     await label('Start at').fill(String(n + 1))
     await button('Save project').click()

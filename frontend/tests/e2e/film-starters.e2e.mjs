@@ -1,5 +1,6 @@
 // EW-040. Exercise the shipping gallery, then inspect the same scene model
 // used by the monitor and MP4 exporter, including French line breaks.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { saveLocal } from '../helpers/save-local.mjs'
@@ -161,6 +162,7 @@ try {
   assert.equal(await at('.pm-clip').count(), 3)
   await at('.pm-title').last().tap()
   await button('Text settings').tap()
+  await openVideoGroups(page, 'Contenu du texte')
   const field = page.getByLabel('Scene text', { exact: true })
   assert.match(await field.inputValue(), /À vous/)
   await field.fill('Rendez-vous demain')

@@ -31,7 +31,7 @@ export function CoverParts({cover,author,fr,side,current,choose,set}:PartProps) 
   const names=partNames(fr)
   const update=(v:Partial<Bounds>)=>set(key,{...b,...v})
   return <div className="bc-parts">
-    <label className="bc-field"><span>{t('Position and size','Position et taille')}</span>
+    <label className="bc-field"><span>{t('Cover part','Élément du modèle')}</span>
       <select aria-label={t('Cover part','Élément du modèle')} value={key} onChange={e=>choose(e.target.value as Piece)}>
         {options.map(k=><option key={k} value={k}>{names[k]}</option>)}
       </select>

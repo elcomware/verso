@@ -23,8 +23,8 @@
 .studio-articles.ss .wr-social-card>img {width:100%;aspect-ratio:1.91;object-fit:cover;max-height:320px}
 .studio-articles .wr-social-cover {width:100%;display:grid;place-items:center;padding:5%;background:linear-gradient(140deg,#e5e2d8,#c2cec6);box-sizing:border-box}
 .studio-articles.ss .wr-social-cover>img {width:56%;max-width:275px;height:auto;object-fit:contain;box-shadow:-3px 10px 20px #123f3a32}
-.studio-articles.ss #wr-properties .wr-social-caption>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.studio-articles.ss #wr-properties .wr-social-caption>div button {flex:1 1 auto;min-height:34px;font:600 12px/1.4 Inter;padding:6px 7px;gap:5px}
+.studio-articles.ss #wr-properties .wr-social-caption .wr-social-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.studio-articles.ss #wr-properties .wr-social-caption .wr-social-actions button {flex:1 1 auto;min-height:34px;font:600 12px/1.4 Inter;padding:6px 7px;gap:5px}
 .studio-articles.ss #wr-properties .wr-social-caption textarea {resize:vertical;min-height:100px;line-height:1.5;font-size:14px}
 .studio-articles.ss #wr-properties .wr-social-caption small[data-over=true] {color:var(--sv-accent);font-weight:650}
 @media (max-width:550px) {

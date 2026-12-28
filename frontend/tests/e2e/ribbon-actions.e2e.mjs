@@ -1,5 +1,6 @@
 // EW-113. Inventory the production editor's accessible commands, then verify
 // their effects in an isolated profile. No clipboard, picker or export mocks.
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -431,6 +432,7 @@ try {
   await loc('.pm-samples video').first().waitFor()
   await button('Add Orbit clip').click()
   await button('Video settings').click()
+  await openVideoGroups(page, 'Clip timing')
   await page.getByLabel('Trim start',{exact:true}).waitFor()
   const clips=loc('.pm-clip')
   const n=await clips.count()

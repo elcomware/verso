@@ -1,3 +1,4 @@
+import { practice } from './practice.ts'
 // Handwritten editorial suggestions, never client claims. Both sentences on a
 // card can stand alone so shorter revisions do not fragment a sentence.
 import type { Angle, Goal, Kind, Language } from './types.ts'
@@ -11,7 +12,7 @@ export type Voice = {
   closing: [question: string, invitation: string]
 }
 export type Topic = {
-  domain: 'admissions' | 'website' | 'workflow' | 'brand' | 'teaching' | 'workshop'
+  domain: 'admissions' | 'website' | 'workflow' | 'brand' | 'teaching' | 'workshop' | 'support' | 'funding' | 'handover'
   cues: string[]
   kinds: Kind[]
   goal: Goal
@@ -308,6 +309,7 @@ export const topics: Topic[] = [
       closing: ['Sur quoi souhaitez-vous travailler ensemble ?', 'Apportez votre question à la séance.'],
     },
   },
+  ...practice,
 ]
 
 // Two common crossover briefs need different advice. For instance, a parent

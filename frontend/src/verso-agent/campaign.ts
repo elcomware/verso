@@ -89,13 +89,13 @@ export function validState(raw:unknown):raw is Campaign{
   const num=(n:number,max:number)=>Number.isInteger(n)&&n>=0&&n<=max
   if(!c||(c.cover!==undefined&&(!c.cover||!str(c.cover.id,80)||!str(c.cover.alt,600)))||c.version!==1||!num(c.stage,4)||!num(c.seed,1000000)||!str(c.keep,80)||!str(c.title,300)||
      !c.prefs||typeof c.prefs.learn!=='boolean'||!c.prefs.weights||!Array.isArray(c.prefs.facts)||
-     c.prefs.facts.length>30||c.prefs.facts.some(f=>!f||!okLang(f.lang)||!str(f.text,220))||
+     c.prefs.facts.length>30||c.prefs.facts.some(f=>!f||!okLang(f.lang)||!str(f.text,220)||(f.source!==undefined&&!str(f.source,160)))||
      !Object.entries(c.prefs.weights).every(([k,w])=>angles.includes(k as Angle)&&Number.isInteger(w)&&Math.abs(w)<=8)||
      (c.angle!==undefined&&!angles.includes(c.angle))||!platforms.includes(c.platform)||
      !formats.includes(c.active)||!Array.isArray(c.chosen)||new Set(c.chosen).size!==c.chosen.length||
      !c.chosen.every(f=>formats.includes(f))||!c.variants||typeof c.variants!=='object'||!c.brief)return false
   const b=c.brief
-  if((b.literal!==undefined&&typeof b.literal!=='boolean')||!str(b.topic,500)||!str(b.audience,160)||!str(b.action,220)||!okLang(b.lang)||
+  if((b.focus!==undefined&&!str(b.focus,32))||(b.literal!==undefined&&typeof b.literal!=='boolean')||!str(b.topic,500)||!str(b.audience,160)||!str(b.action,220)||!okLang(b.lang)||
     !['guide','explain','invite'].includes(b.goal)||!['warm','formal','direct'].includes(b.tone)||
     !Array.isArray(b.facts)||b.facts.length>8||b.facts.some(f=>!str(f,220)))return false
   return Object.entries(c.variants).every(([key,v])=>formats.includes(key as Kind)&&!!v&&

@@ -10,6 +10,8 @@ export type Brief={
   action:string
   // Explicitly decline a matched topic. Only the supplied facts ground this draft.
   literal?:boolean
+  // Optional author choice among the topics actually supported by this brief.
+  focus?:string
 }
 export type Heading={angle:Angle;title:string}
 export type Section={title:string;body:string;locked?:boolean}

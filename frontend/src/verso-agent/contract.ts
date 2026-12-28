@@ -13,7 +13,7 @@ export type Variant={
   seed:number
   captionLocked:boolean
 }
-export type Preferences={learn:boolean;weights:Partial<Record<Angle,number>>;facts:{lang:Language;text:string}[]}
+export type Preferences={learn:boolean;weights:Partial<Record<Angle,number>>;facts:{lang:Language;text:string;source?:string}[]}
 export type Campaign={
   version:1
   brief:Brief
@@ -66,6 +66,7 @@ export type Explanation = {
   domain: string | null
   cues: string[]
   points: number
+  alternatives: { domain:string; subject:string; cues:string[]; points:number }[]
   ranking: { angle: Angle; score: number }[]
 }
 

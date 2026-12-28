@@ -87,6 +87,7 @@ import type { View, Nav, EditorProps } from './types'
 import './workspace.css'
 import './homeResponsive.css'
 import './releaseDesk.css'
+const WritingSettings=lazy(()=>import('../features/spelling/WritingSettings'))
 const ContentWizard=lazy(()=>import('../features/wizard/Wizard'))
 export type WorkProps = {
   openWizard?: (p:Project)=>Promise<void>
@@ -1365,8 +1366,8 @@ function Settings({
     <div className="ws-settings">
       <h1>{fr ? 'Paramètres' : 'Settings'}</h1>
       <Tabs
-        tabs={['Workspace', 'Account', 'Preferences', ...(publishing ? ['Publishing'] : [])]}
-        labels={fr ? { Workspace: 'Espace de travail', Account: 'Compte', Preferences: 'Préférences', Publishing: 'Publication' } : undefined}
+        tabs={['Workspace', 'Account', 'Preferences', 'Writing', ...(publishing ? ['Publishing'] : [])]}
+        labels={fr ? { Workspace: 'Espace de travail', Account: 'Compte', Preferences: 'Préférences', Writing: 'Rédaction', Publishing: 'Publication' } : undefined}
         value={tab}
         select={T}
       />
@@ -1490,6 +1491,11 @@ function Settings({
           <PlanList current={x.currentPlan} preview={x.previewPlan} />
           </>}
         </>
+      )}
+      {tab === 'Writing' && (
+        <Suspense fallback={<p role="status">{fr ? 'Chargement…' : 'Loading…'}</p>}>
+          <WritingSettings key={x.workspace} workspace={x.workspace} fr={fr} />
+        </Suspense>
       )}
       {tab === 'Preferences' && (
         <div className="ws-pane">

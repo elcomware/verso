@@ -5,7 +5,8 @@ import { loadSpeller } from './dictionary'
 import { fieldLanguage, correct, restore, snapshot, writingField, type Snapshot } from './fields'
 import { paragraphWords, type Language } from './words'
 import { versoAgent } from '../../verso-agent/index.ts'
-import { remembered } from './remembered'
+import { useChecking, useDictionary } from './preferences'
+import { maxWords, personalSpeller, saveWords } from './remembered'
 import './spelling.css'
 
 type Props = { workspace: string; locale: Language; fr: boolean }
@@ -24,6 +25,10 @@ function free(x: number, y: number, w: number, h: number, field: HTMLElement) {
 }
 
 export function Spellcheck(props: Props) {
+  return useChecking(props.workspace) ? <ActiveCheck {...props}/> : null
+}
+
+function ActiveCheck(props: Props) {
   const [field, select] = useState<HTMLElement>()
   useEffect(() => {
     function focus() {
@@ -167,8 +172,7 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
   saved: Snapshot; close: () => void; change: (lang: Language) => void
 }) {
   const t = (en: string, french: string) => fr ? french : en
-  const key = workspace + '.spelling.' + locale
-  const [extra, keep] = useState(() => remembered(key))
+  const {key, raw, words: extra, failed} = useDictionary(workspace, locale)
   const [ignored, skip] = useState<number[]>([])
   const [book, load] = useState<Dictionary>()
   const [notice, say] = useState('')
@@ -180,12 +184,12 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
     })
     return () => { live = false }
   }, [locale])
+  const personal = useMemo(() => personalSpeller(extra, locale), [extra, locale])
   const words = useMemo(() => {
     if (!book) return []
-    const known = new Set(extra)
-    return paragraphWords(saved.value, saved.from, word => known.has(word) || book.has(word))
+    return paragraphWords(saved.value, saved.from, word => book.has(word) || !!personal?.has(word))
       .filter(w => !ignored.includes(w.from))
-  }, [book, extra, saved, locale, ignored])
+  }, [book, personal, saved, ignored])
   const [passed,pass]=useState<number[]>([])
   const grammar=useMemo(()=>{
     // Only the paragraph containing the caret. Never scan a whole book.
@@ -199,18 +203,19 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
   },[field,saved,locale,extra])
   const issue=grammar.find(m=>!passed.includes(m.from))
   const word = words.find(w => w.to >= saved.from) ?? words[0]
-  const choices = useMemo(() => !word || !book ? [] : [...new Set(book.suggest(word.text)
-    .filter(Boolean))].slice(0, 5), [word, book])
+  const choices = useMemo(() => {
+    if (!word || !book) return []
+    const privateChoices = personal?.suggest(word.text) ?? []
+    return [...new Set([...privateChoices, ...book.suggest(word.text)].filter(Boolean))].slice(0, 5)
+  }, [word, book, personal])
   function update(next: string[]) {
-    if (next.length > 500) return say(t('Remove a saved word first.', 'Retirez d’abord un mot.'))
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
+    if (next.length > maxWords) return say(t('Remove a saved word first.', 'Retirez d’abord un mot.'))
+    if (!failed && saveWords(key, next, raw)) {
       // Removing the last entry can unmount the focused summary or button.
       // Keep keyboard focus inside the review before the list changes.
       root.current?.focus({ preventScroll: true })
-      keep(next)
       say('')
-    } catch { say(t('Could not save words on this device.', 'Enregistrement impossible sur cet appareil.')) }
+    } else { say(t('Could not save words on this device.', 'Enregistrement impossible sur cet appareil.')) }
   }
   useLayoutEffect(() => {
     root.current?.focus({ preventScroll: true })

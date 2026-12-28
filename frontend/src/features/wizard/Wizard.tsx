@@ -11,6 +11,7 @@ import { Drafts } from './Drafts'
 import { Review,type Handoff } from './Review'
 import { read,storeDraft,imageStore } from './storage'
 import { versoAgent, formats, type Campaign } from '../../verso-agent/index.ts'
+import { useChecking } from '../spelling/preferences'
 import './wizard.css'
 
 type Props={x:WorkProps;team:string;zone:string;close:()=>void}
@@ -89,7 +90,9 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
     say('');confirm(false)
     set(value=>({...value,...patch}))
   }
-  const [proofing,setProofing]=useState(true)
+  const checking=useChecking(workspace)
+  const [override,setProofing]=useState<boolean>()
+  const proofing=override??checking
   const props={s,t,change,pages,fr,notice:say,workspace,proofing,setProofing}
   const [discard,askDiscard]=useState(false)
   useLayoutEffect(()=>{

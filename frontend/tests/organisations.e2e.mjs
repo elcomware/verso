@@ -135,6 +135,17 @@ try {
     return info
   }
   const first = await create('XYZ')
+  const writingSettings = async () => {
+    await page.goto(url + '/#settings')
+    await click(page, 'Writing')
+    await page.locator('.vs-writing').waitFor()
+  }
+  await writingSettings()
+  await page.getByLabel('Dictionary word').fill('Vallora')
+  await click(page, 'Add word')
+  await page.getByLabel('Reusable point').fill('Private XYZ note.')
+  await click(page, 'Approve point')
+  await page.goto(url + '/#home')
   await assert.rejects(api('projects'), /409/)
   const project = {
     id: 'same-id',
@@ -169,6 +180,9 @@ try {
   })
   assert.equal((await optin.json()).state, 'synced')
   const second = await create('123')
+  await writingSettings()
+  assert.equal(await page.locator('.vs-writing li').count(), 0)
+  await page.goto(url + '/#home')
   assert.notEqual(first.profile.organisationId, second.profile.organisationId)
   const empty = await page.request.get(url + '/api/projects', { headers: second.headers })
   assert.deepEqual(await empty.json(), [])
@@ -202,6 +216,9 @@ try {
   await page.getByText('Membership updated.', { exact: true }).waitFor()
   await click(page, 'All workspaces')
   await enter(page, page.locator('.org-select').filter({ hasText: 'XYZ' }))
+  await writingSettings()
+  await button(page, 'Forget vallora').waitFor()
+  await button(page, 'Forget Private XYZ note.').waitFor()
   await mobile.reload()
   await mobile.getByRole('link', { name: 'Shared with me' }).click()
   await mobile.getByText('Private reviews', { exact: true }).waitFor()

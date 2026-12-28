@@ -1,3 +1,4 @@
+import { requester } from './practice.ts'
 import { readerFor } from './reference.ts'
 import type { HeadingOptions } from './contract.ts'
 // Local, deterministic composition. Only the topic is indexed. Original facts,
@@ -12,40 +13,45 @@ const normal = (s: string) => tokens(fold(s)).join(' ')
 const ignore = new Set(('the for this how what our their that and with about from you your are can for why want write ' +
   'pour aux les des une sur par nos vos est que qui avec dans comment quoi mon son mes notre leur vous je nous').split(' '))
 
-const catalogue = topics.map(topic => ({topic, cues: topic.cues.map(normal)}))
-function rank(topic: string) {
-  const text = ' ' + normal(topic) + ' '
-  let best: typeof topics[number] | undefined
-  let matched: string[] = []
-  let score = 0
-  for (const entry of catalogue) {
-    // Whole terms only. An explicit phrase like “school admissions” carries
-    // more weight than one isolated word such as “paperwork”.
-    const hits = entry.cues.filter(cue => text.includes(' ' + cue + ' '))
-    const weight = hits.reduce((n, cue) => n + (cue.includes(' ') ? 3 : 1), 0)
-    if (weight > score) { score = weight; best = entry.topic; matched = hits }
-  }
-  return { best, score, matched }
+const catalogue = topics.map(topic => ({topic, cues: [...new Set(topic.cues.map(normal))]}))
+function rank(brief:Brief) {
+  const text = ' ' + normal(brief.literal ? '' : brief.topic) + ' '
+  const alternatives = catalogue.flatMap(({topic,cues})=>{
+    const hits = cues.filter(cue => text.includes(' ' + cue + ' '))
+    if (!hits.length) return []
+    // Distinct whole phrases matter more than isolated words. Repeating a
+    // keyword cannot force a match. Only present candidates can be selected.
+    const points = hits.reduce((n,cue)=>n+(cue.includes(' ')?3:1),0)
+    return [{topic,points,hits}]
+  }).sort((a,b)=>b.points-a.points)
+  const chosen = alternatives.find(a=>a.topic.domain===brief.focus)
+  const top = alternatives[0]
+  const winner = chosen ?? (top?.points===alternatives[1]?.points ? undefined : top)
+  return {best:winner?.topic, score:winner?.points??0, matched:winner?.hits??[], alternatives}
 }
 
 function profile(brief: Brief) {
-  return brief.literal ? undefined : rank(brief.topic).best
+  return rank(brief).best
 }
 
 // Explain the exact match and ranking used for the suggestions. This is a
 // return value for the caller, never a telemetry event or a saved history.
 export function explain(brief: Brief, weights: HeadingOptions['weights'] = {}) {
-  const { best, score, matched } = rank(brief.literal ? '' : brief.topic)
+  const { best, score, matched, alternatives } = rank(brief)
   return {
     domain: best?.domain ?? null,
     cues: matched,
     points: score,
-    ranking: rankAngles(brief.goal, weights),
+    alternatives: alternatives.map(({topic,hits,points})=>({
+      domain:topic.domain, subject:voiceFor(brief,topic)!.subject, cues:hits, points,
+    })),
+    ranking: rankAngles(brief, weights),
   }
 }
 
 function voiceFor(brief: Brief, match = profile(brief)) {
   const {lang} = brief
+  if (match?.domain === 'support' && readerFor(brief.audience) === 'customer') return requester[lang]
   if (match?.domain === 'admissions' && readerFor(brief.audience) === 'family') return familyView[lang]
   if (match?.domain === 'website' &&
       /\b(schools?|ecoles?|colleges?|lycees?|scolaire|scolaires)\b/.test(normal(brief.topic))) return schoolWeb[lang]
@@ -122,9 +128,10 @@ function revision(style: HeadingOptions['style'], s: string, fr: boolean, voice?
   }
 }
 
-function rankAngles(goal: Goal, weights: HeadingOptions['weights'] = {}) {
-  return order[goal].map((angle, priority) => ({
-    angle, score: (weights[angle] ?? 0) * 6 - priority,
+function rankAngles(brief: Brief, weights: HeadingOptions['weights'] = {}) {
+  const preference = brief.tone==='warm' ? 'question' : brief.tone==='formal' ? 'steps' : undefined
+  return order[brief.goal].map((angle, priority) => ({
+    angle, score: (weights[angle] ?? 0) * 10 - priority + (angle===preference?3.5:0),
   })).sort((a, b) => b.score - a.score)
 }
 
@@ -176,7 +183,7 @@ export function headings(brief: Brief, options: HeadingOptions = {}): Heading[] 
   const limit = options.style === 'shorter' && before ? Array.from(before).length : Infinity
   const custom = revision(options.style, s, fr, voice)
   const seed = Math.max(0, Math.floor(options.seed || 0))
-  const ranked = rankAngles(brief.goal, options.weights)
+  const ranked = rankAngles(brief, options.weights)
   const suggestions: Heading[] = []
   for (const {angle} of ranked) {
     const pool = (custom ?? alt)[angle]

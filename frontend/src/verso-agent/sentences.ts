@@ -7,7 +7,7 @@ import { readerFor } from './reference.ts'
 import { explain } from './engine.ts'
 
 type Frame = [verbs: [string, string], object: string]
-type Context = Topic['domain'] | 'general' | 'family' | 'staff' | 'visit' | 'maintain' | 'homework' | 'workshopHost'
+type Context = Topic['domain'] | 'customer' | 'general' | 'family' | 'staff' | 'visit' | 'maintain' | 'homework' | 'workshopHost'
 type Pairs = Record<Context, Record<Language, Frame>>
 const frames: Pairs = {
   admissions: {
@@ -58,6 +58,22 @@ const frames: Pairs = {
     en: [['prepare', 'choose'], 'a question for participants'],
     fr: [['préparer', 'sélectionner'], 'une question pour les participants'],
   },
+  funding: {
+    en: [['explain','check'], 'the cost of each activity'],
+    fr: [['décrire','vérifier'], 'le coût de chaque activité'],
+  },
+  handover: {
+    en: [['review','read'], 'the notes before the next meeting'],
+    fr: [['relire','consulter'], 'les consignes avant la prochaine réunion'],
+  },
+  support: {
+    en: [['read','review'], 'the request before replying'],
+    fr: [['lire','examiner'], 'la demande avant de répondre'],
+  },
+  customer: {
+    en: [['describe','explain'], 'the last step before the error'],
+    fr: [['décrire','préciser'], 'la dernière étape avant le message'],
+  },
   general: {
     en: [['choose', 'identify'], 'one concrete example'],
     fr: [['sélectionner', 'identifier'], 'un exemple concret'],
@@ -66,6 +82,7 @@ const frames: Pairs = {
 
 const familyTopics: Partial<Record<Context,Context>> = {admissions:'family',website:'visit',teaching:'homework'}
 const staffTopics: Partial<Record<Context,Context>> = {admissions:'staff',website:'maintain',workshop:'workshopHost'}
+const customerTopics: Partial<Record<Context,Context>> = {support:'customer'}
 const noTopics: Partial<Record<Context,Context>> = {}
 
 export type Sentence = { role: Goal; text: string; verb: string }
@@ -75,8 +92,9 @@ const byGoal: Record<Goal, Goal[]> = {
   explain: ['explain', 'guide', 'invite'],
 }
 
-// Scope is deliberately narrow. French imperatives here are regular -er
-// verbs in the second person plural. Other verbs need their own rules.
+// Only known imperative forms may be emitted. Check both the lemma and
+// its actual form against the host dictionary before offering the sentence.
+const plural = new Map([['lire','lisez'],['relire','relisez'],['décrire','décrivez']])
 function realise(lang: Language, role: Goal, verb: string, object: string) {
   const upper = (s: string) => s[0].toUpperCase() + s.slice(1)
   if (lang === 'en') {
@@ -84,8 +102,9 @@ function realise(lang: Language, role: Goal, verb: string, object: string) {
     if (role === 'explain') return 'How would you ' + verb + ' ' + object + '?'
     return 'Could we ' + verb + ' ' + object + ' together?'
   }
-  if (!verb.endsWith('er')) return ''
-  if (role === 'guide') return upper(verb.slice(0, -2)) + 'ez ' + object + '.'
+  const imperative = plural.get(verb) ?? (verb.endsWith('er') ? verb.slice(0, -2)+'ez' : '')
+  if (!imperative) return ''
+  if (role === 'guide') return upper(imperative) + ' ' + object + '.'
   if (role === 'explain') return 'Comment ' + verb + ' ' + object + ' ?'
   return 'Pourrions-nous ' + verb + ' ' + object + ' ensemble ?'
 }
@@ -96,7 +115,7 @@ export function sentences(brief: Brief, bank: Pick<Speller, 'has'>, seed = 0): S
   if (!brief.topic.trim()) return []
   const context = (explain(brief).domain ?? 'general') as Context
   const reader = readerFor(brief.audience)
-  const view = (reader==='family' ? familyTopics : reader==='staff' ? staffTopics : noTopics)[context] ?? context
+  const view = (reader==='family' ? familyTopics : reader==='staff' ? staffTopics : reader==='customer' ? customerTopics : noTopics)[context] ?? context
   const [verbs, object] = frames[view][brief.lang]
   const picks: Sentence[] = []
   for (const role of byGoal[brief.goal]) {

@@ -96,6 +96,16 @@ try {
   browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
   const { page: a, current } = await open(desktop, 1250)
   const { page: b } = await open(phone, 360)
+  // Local writing data must survive a preferences sync without joining its
+  // payload, even for another installation belonging to the same user.
+  await click(a, 'Writing')
+  await a.getByLabel('Dictionary word').fill('Vallora')
+  await click(a, 'Add word')
+  await a.getByLabel('Reusable point').fill('Internal copy.')
+  await a.getByLabel('Source', { exact: true }).fill('Restricted source')
+  await click(a, 'Approve point')
+  await a.locator('.vs-writing').getByRole('checkbox').uncheck()
+  await click(a, 'Preferences')
   const helpTitle = 'Which preferences sync?'
   await click(b, helpTitle)
   const help = b.getByRole('dialog', { name: helpTitle })
@@ -152,6 +162,23 @@ try {
   await sync(b)
   await saved(b)
   assert.equal((await current()).samples, false)
+  await click(b, 'Writing')
+  const checkEmpty = async page => {
+    const pane = page.locator('.vs-writing')
+    await pane.waitFor()
+    assert.ok(await pane.getByRole('checkbox').isChecked())
+    assert.equal(await pane.getByRole('listitem').count(), 0)
+  }
+  await checkEmpty(b)
+  await click(a, 'Writing')
+  await button(a, 'Forget vallora').waitFor()
+  await button(a, 'Forget Internal copy.').waitFor()
+  await click(a, 'Account')
+  await click(a.locator('.ws-settings'), 'Manage account')
+  await Promise.all([a.waitForEvent('load'), click(a, 'Sign out on this device')])
+  await a.goto(desktop + '/#settings')
+  await click(a, 'Writing')
+  await checkEmpty(a)
   assert.deepEqual(errors, [])
   console.log(
     'Two devices, separate project sync switch, explicit conflict choices, guest exclusion and offline retry passed.',

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Lock, LockOpen, RotateCcw, Undo2 } from 'lucide-rea
 import { maxCount,check,build,size,source,defaults,type Variant } from '../../verso-agent/index.ts'
 import { Heading,names,type Panel } from './Brief'
 import { versoAgent, type Context, type Section } from '../../verso-agent/index.ts'
-import { remembered } from '../spelling/remembered'
+import { useSavedWords } from '../spelling/preferences'
 import { platforms } from '../../model'
 
 export type DraftProps=Panel&{workspace:string;proofing:boolean;setProofing:(on:boolean)=>void;fr:boolean;pages:number;notice:(s:string)=>void}
@@ -46,7 +46,8 @@ export function Caption({s,t,change,proofing,workspace}:DraftProps){
 function Agreement({text,plan,apply,max,t,workspace}:{text:string;plan:Context;apply:(value:string)=>void;max:number;t:Panel['t'];workspace:string}){
   const [session,set]=useState({text,omitted:[] as number[],index:0})
   const {omitted,index}=session.text===text?session:{omitted:[] as number[],index:0}
-  const matches=useMemo(()=>versoAgent.reviewSentence(text,plan,remembered(workspace+'.spelling.'+plan.language)),[text,plan,workspace])
+  const words=useSavedWords(workspace,plan.language)
+  const matches=useMemo(()=>versoAgent.reviewSentence(text,plan,words),[text,plan,words])
   const pending=matches.filter(m=>!omitted.includes(m.from))
   const n=Math.min(index,pending.length-1)
   const fix=pending[n]

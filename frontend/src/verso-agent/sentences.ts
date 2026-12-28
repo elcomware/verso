@@ -7,7 +7,7 @@ import { readerFor } from './reference.ts'
 import { explain } from './engine.ts'
 
 type Frame = [verbs: [string, string], object: string]
-type Context = Topic['domain'] | 'general' | 'family' | 'staff'
+type Context = Topic['domain'] | 'general' | 'family' | 'staff' | 'visit' | 'maintain' | 'homework' | 'workshopHost'
 type Pairs = Record<Context, Record<Language, Frame>>
 const frames: Pairs = {
   admissions: {
@@ -42,11 +42,31 @@ const frames: Pairs = {
     en: [['prepare', 'choose'], 'one question for the workshop'],
     fr: [['préparer', 'sélectionner'], 'une question pour la séance'],
   },
+  visit: {
+    en: [['check', 'find'], 'the contact details on your phone'],
+    fr: [['chercher', 'vérifier'], 'les coordonnées sur votre téléphone'],
+  },
+  maintain: {
+    en: [['test', 'check'], 'the form before sharing the link with families'],
+    fr: [['tester', 'vérifier'], 'le formulaire avant de partager le lien avec les familles'],
+  },
+  homework: {
+    en: [['choose', 'discuss'], 'one example with your child'],
+    fr: [['sélectionner', 'examiner'], 'un exemple avec votre enfant'],
+  },
+  workshopHost: {
+    en: [['prepare', 'choose'], 'a question for participants'],
+    fr: [['préparer', 'sélectionner'], 'une question pour les participants'],
+  },
   general: {
     en: [['choose', 'identify'], 'one concrete example'],
     fr: [['sélectionner', 'identifier'], 'un exemple concret'],
   },
 }
+
+const familyTopics: Partial<Record<Context,Context>> = {admissions:'family',website:'visit',teaching:'homework'}
+const staffTopics: Partial<Record<Context,Context>> = {admissions:'staff',website:'maintain',workshop:'workshopHost'}
+const noTopics: Partial<Record<Context,Context>> = {}
 
 export type Sentence = { role: Goal; text: string; verb: string }
 const byGoal: Record<Goal, Goal[]> = {
@@ -76,13 +96,16 @@ export function sentences(brief: Brief, bank: Pick<Speller, 'has'>, seed = 0): S
   if (!brief.topic.trim()) return []
   const context = (explain(brief).domain ?? 'general') as Context
   const reader = readerFor(brief.audience)
-  const view = context === 'admissions' && reader !== 'unspecified' ? reader : context
+  const view = (reader==='family' ? familyTopics : reader==='staff' ? staffTopics : noTopics)[context] ?? context
   const [verbs, object] = frames[view][brief.lang]
   const picks: Sentence[] = []
   for (const role of byGoal[brief.goal]) {
     for (let i = 0; i < verbs.length; i++) {
       const verb = verbs[(Math.abs(Math.trunc(seed)) + picks.length + i) % verbs.length]
-      const text = realise(brief.lang, role, verb, object)
+      const direct = realise(brief.lang, role, verb, object)
+      const text = !direct || role!=='guide' || brief.tone==='direct' ? direct :
+        brief.tone==='formal' ? (brief.lang==='fr'?'Veuillez ':'Please ')+verb+' '+object+'.' :
+        brief.lang==='fr'?'Et si vous commenciez par '+verb+' '+object+' ?':'Why not start with one step? '+direct
       const words = text.match(/\p{L}+(?:['’]\p{L}+)*/gu)
       if (words && bank.has(verb) && words.every(w => bank.has(w))) {
         picks.push({ role, verb, text })

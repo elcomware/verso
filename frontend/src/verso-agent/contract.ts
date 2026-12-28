@@ -74,8 +74,8 @@ export interface AgentV1 {
   readonly mode: 'none'
   modeDecision(report?: ModeReport): ModeDecision
   start(language: Language, preferences?: Preferences): Campaign
-  context(brief: Brief, format: Kind, scope: Scope): Context
-  reviewSentence(text: string, plan: Context): Finding[]
+  context(brief: Brief, format: Kind, scope: Scope, destination?:Platform): Context
+  reviewSentence(text: string, plan: Context, protectedWords?: readonly string[]): Finding[]
   readonly sentences: typeof sentences
   analyse(brief: Brief): Analysis
   explain(brief: Brief, weights?: HeadingOptions['weights']): Explanation

@@ -33,7 +33,7 @@ For articles and books, choose **Publish → Social preview**. Draft a separate 
 
 On **Home**, check the release schedule. Choose **All dates**, **Agenda** or **Calendar**. Filter by channel or status. Select a post to review the accompanying text and media. Open **Manage** to change the schedule. If the list is empty, clear the filters or choose **Schedule post**.
 
-Use **My projects** to open saved work, browse folders and start new content. For a text draft, choose **New content → Write**. On a large screen, drag the handle above Write to move the four stages. With the handle focused, the arrow keys move it and Home returns it to the left. On compact screens the stages sit across the top.
+Use **My projects** to open saved work and browse folders. For a text draft, choose **New content → Templates → Blank post**. Each format has a blank option that opens in **Write**. A blank carousel starts with three pages where the plan allows. Find ready-to-edit graphics with captions and alt text under **Templates → Editorial layouts**. On a large screen, drag the handle above Write to move the four stages. With the handle focused, the arrow keys move it and Home returns it to the left. On compact screens the stages sit across the top.
 
 ## Find tools and restore a project
 
@@ -45,7 +45,7 @@ In **My projects**, open the options on a saved design and choose **Move to Tras
 
 Prepare a five-page invitation to a free Saturday workshop in Lomé. Export it for review. Prepare two weekly reminders per manual profile for the fictional workshop and partner. Keep the social networks closed. Real social sign-in and live delivery have not been verified.
 
-1. From **My projects**, choose **Infographic → Build from text**. Keep **Steps** selected. Set **Heading** to *Open studio in Lomé*. Choose **Paste list**, paste these four lines and choose **Use lines**.
+1. From **My projects**, choose **New content → Infographic → Build from text**. Keep **Steps** selected. Set **Heading** to *Open studio in Lomé*. Choose **Paste list**, paste these four lines and choose **Use lines**.
 
    ```text
    Book your place | Free entry

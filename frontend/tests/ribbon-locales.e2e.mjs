@@ -31,9 +31,9 @@ const inventory={}
 const labels={
   write:['Créer à partir de texte','Nouvelle page','Paragraphe','Gras','Italique','Souligner','Barrer','Surligner',
     'Majuscules','Minuscules','Page','En continu','Source','Dupliquer','Supprimer'],
-  design:['Modèles','Insérer','Texte','Images libres','Médias','Fonds','Marque','Calques','Plus',
+  design:['Modèles','Insérer','Texte','Images libres','Médias','Fonds','Marque','Calques',
     'Nouvelle','Dupliquer','Aperçu','Rechercher Ctrl /',''],
-  video:['Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque','Plus',
+  video:['Médias','Images libres','Clips','Texte','Audio','Effets','Scinder','Marque',
     'Importer','Exemples','Sous-titres','Rechercher Ctrl /',''],
   publish:['Image','Carrousel','PDF','MP4','Sauvegarde','Légende','Planifier'],
 }
@@ -82,7 +82,7 @@ async function compact(stage,expected){
 }
 try {
   await page.goto(url+'/#create')
-  await button('Write').click()
+  await button('Blank post').click()
   await loc('.sv-writing-meta select').selectOption('fr')
   await inspect('write')
   assert.ok(await tool('Supprimer').isDisabled())
@@ -149,8 +149,7 @@ try {
   await record('clip','.pm-options button:visible')
   assert.ok(await button('Move clip earlier',options).isDisabled())
   assert.ok(await button('Move clip later',options).isDisabled())
-  await bar.locator('.sv-long-name').filter({hasText:/^Plus$/}).click()
-  await button('Adjust colour',loc('.pe-popup')).click()
+  await button('Colour settings',options).click()
   await pressed(button('Colour settings',options))
   await record('colour','.pm-options button:visible')
   const light=labelled('Brightness',options)

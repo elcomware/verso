@@ -23,9 +23,9 @@ const labels={
   write:['Build from text','New page','Paragraph','Bold','Italic','Underline','Strike','Highlight',
     'Uppercase','Lowercase','Page','Continuous','Source','Duplicate','Delete'],
   design:['Templates','Insert','Text','Find free images','Media library','Backgrounds','Brand','Layers',
-    'More','New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
+    'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
   video:['Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
-    'More','Import footage','Browse sample clips','Edit captions','Find a tool','Help & shortcuts'],
+    'Import footage','Browse sample clips','Edit captions','Find a tool','Help & shortcuts'],
   publish:['Image','Carousel','PDF','MP4','Backup','Caption','Schedule post'],
 }
 // Captions can be shorter than tooltips. Lock down both, including the
@@ -95,6 +95,18 @@ async function inventory(stage) {
     await page.waitForFunction(()=>document.querySelector('.sv-band').scrollLeft<=1)
     report[stage].controls.push('Next tools','Previous tools')
   }
+  if(stage==='design'||stage==='video') {
+    const menu=dialog(stage==='design'?'More tools':'Clip tools')
+    const visible=await bar.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')))
+    await command('More').click()
+    await menu.waitFor()
+    const actions=await menu.locator(':scope > div > button:visible').allInnerTexts()
+    assert.deepEqual(actions,stage==='design'?['Templates','Brand','Rulers','Grid','Help & shortcuts']:
+      ['Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
+    assert.deepEqual(actions.filter(name=>visible.includes(name)),[],'No duplicated compact command')
+    report[stage].overflow=actions
+    await dismiss(menu)
+  }
   await page.setViewportSize(desktop)
   await settle()
 }
@@ -135,7 +147,7 @@ async function tools() {
   report[mode].finderInventory=entries
   const paletteOnly=mode==='video'?['Import video','Safe area','Change platform and size']:
     ['Change platform and size','Safe area','Fit canvas','Focus canvas','Inspector']
-  assert.deepEqual(entries,[...labels[mode].slice(0,9),...paletteOnly,'Help & shortcuts'])
+  assert.deepEqual(entries,[...labels[mode].slice(0,8),...paletteOnly,'Help & shortcuts'])
   await search.fill('unknown operation')
   assert.equal(await finder.getByRole('status').innerText(),'No matching tools')
   await search.fill('safe area')
@@ -185,7 +197,7 @@ const edit=async stage=>{
 }
 try {
   await page.goto(base+'/#create')
-  await button('Write').click()
+  await button('Blank post').click()
   await inventory('write')
   const title=page.getByRole('textbox',{name:'Headline',exact:true})
   const body=page.getByRole('textbox',{name:'Supporting text',exact:true})
@@ -244,7 +256,7 @@ try {
   await tools()
   await opens('Templates','Page templates')
   await opens('Backgrounds','Backgrounds')
-  await opens('More','More tools')
+  assert.equal(await command('More').count(),0)
   await click('Insert')
   await loc('.pe-insert-scroll').waitFor()
   await click('Layers')
@@ -278,7 +290,7 @@ try {
 
   await edit('video')
   await tools()
-  await opens('More','Clip tools')
+  assert.equal(await command('More').count(),0)
   await opens('Edit captions','Timed captions')
   await click('Browse project media')
   await loc('.pm-library-open').waitFor()

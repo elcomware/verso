@@ -36,6 +36,7 @@ try {
   assert.equal(await page.getByLabel('Brightness', { exact: true }).inputValue(), '100')
   await tap('Back to canvas')
   await loc('.pe-board').waitFor()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Layout',exact:true}).tap()
   const rot = input('Rotation')
   const checkRotation = (value) =>
     page.waitForFunction((v) => document.querySelector('input[aria-label=Rotation]')?.value === v, value)

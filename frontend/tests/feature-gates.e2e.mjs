@@ -105,7 +105,8 @@ try {
   for (const name of ['Templates', 'Carousel', 'Infographic', 'Diagrams']) {
     await button(name, page.locator('.new-modes')).waitFor()
   }
-  await button('Blank canvas').click()
+  await button('Blank post').click()
+  await page.locator('.sv-modes [data-stage=design]').click()
   await page.locator('.pe-board canvas').first().waitFor()
   await absent('Canvas', ['Video', 'Open video editor', 'Animation', 'Schedule', 'Sync project', 'Add to planner'])
   await button('Export').first().click()

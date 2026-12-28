@@ -23,8 +23,8 @@ try {
     await saveLocal(page, false)
   }
   async function openPacks() {
-    await click('More')
-    await click('Background packs')
+    await click('Backgrounds')
+    await click('My background packs')
     await page.getByRole('dialog', { name: 'Background packs' }).waitFor()
   }
   assert.deepEqual(await api('projects'), [])
@@ -104,7 +104,8 @@ try {
   await board.waitFor()
   await click('My projects')
   await $('.ss-side').getByRole('button', { name: 'New content', exact: true }).click()
-  await click('Blank canvas')
+  await click('Blank post')
+  await page.locator('.sv-modes [data-stage=design]').click()
   await save()
   const current = (await api('projects')).find((d) => d.id !== original)
   assert.ok(current)
@@ -160,14 +161,15 @@ try {
   await tool('Brand').click()
   await click('Close tools')
   for (const [view, action] of [
-    ['templates', 'Blank canvas'],
-    ['create', 'Blank canvas'],
+    ['templates', 'Blank post'],
+    ['create', 'Blank post'],
   ]) {
     const previous = new Set((await api('projects')).map((x) => x.id))
     await page.evaluate((v) => {
       location.hash = v
     }, view)
     await click(action)
+    await page.locator('.sv-modes [data-stage=design]').click()
     await save()
     const created = (await api('projects')).find((x) => !previous.has(x.id))
     assert.ok(created, view + ' creates a new project')

@@ -33,7 +33,7 @@ Pour les articles et les livres, ouvrez **Publier → Aperçu social**. Prépare
 
 La page d’accueil regroupe les publications programmées. Parcourez toutes les dates ou passez à l’agenda ou au calendrier. Filtrez les publications par canal ou par statut. Sélectionnez une publication pour vérifier la légende et le visuel, puis modifiez sa programmation si nécessaire.
 
-Dans **Mes projets**, ouvrez un projet enregistré, parcourez les dossiers ou créez un contenu. Pour commencer par le texte, choisissez **Nouveau contenu → Rédiger**. Sur grand écran, faites glisser la poignée au-dessus des quatre étapes. Au clavier, sélectionnez la poignée et utilisez les flèches. La touche Début ramène la barre à gauche. Sur petit écran, les étapes se placent en haut.
+Dans **Mes projets**, ouvrez un projet enregistré ou parcourez les dossiers. Pour commencer par le texte, choisissez **Nouveau contenu → Modèles → Publication vierge**. Chaque format propose une option vierge qui ouvre le mode **Écrire**. Un carrousel vierge commence par trois pages si la formule le permet. **Modèles → Modèles éditoriaux** propose des visuels avec une légende et un texte alternatif modifiables. Sur grand écran, faites glisser la poignée au-dessus des quatre étapes. Au clavier, sélectionnez la poignée et utilisez les flèches. La touche Début ramène la barre à gauche. Sur petit écran, les étapes se placent en haut.
 
 ## Trouver un outil et restaurer une création
 
@@ -45,7 +45,7 @@ Dans **Mes projets**, ouvrez les options d’une création enregistrée et chois
 
 Préparez une invitation de cinq pages pour un atelier gratuit le samedi à Lomé. Exportez le document. Prévoyez deux rappels hebdomadaires pour chacun des deux profils fictifs. Gardez les réseaux sociaux fermés. La connexion aux réseaux et la publication réelle restent à vérifier.
 
-1. Depuis **Mes projets**, choisissez **Infographic → Build from text**. Gardez **Steps** sélectionné. Dans **Heading**, saisissez *Portes ouvertes à Lomé*. Choisissez **Paste list**, collez ces quatre lignes puis **Use lines**.
+1. Depuis **Mes projets**, choisissez **New content → Infographic → Build from text** dans l’interface en anglais. Gardez **Steps** sélectionné. Dans **Heading**, saisissez *Portes ouvertes à Lomé*. Choisissez **Paste list**, collez ces quatre lignes puis **Use lines**.
 
    ```text
    Réservez votre place | Entrée gratuite

@@ -56,8 +56,8 @@ try {
       file('pack.json', Buffer.isBuffer(data) ? data : Buffer.from(JSON.stringify(data))),
     )
   const openPacks = async () => {
-    await click('More')
-    await click('Background packs')
+    await click('Backgrounds')
+    await click('My background packs')
     await page.getByRole('dialog', { name: 'Background packs' }).waitFor()
   }
   const exportPack = async () => {

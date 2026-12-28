@@ -97,13 +97,13 @@ try {
     await shot(name)
   }
   await hash('diagrams')
-  const tabs = page.locator('.ss-diagrams .s-tabs button')
-  assert.equal(await tabs.count(), 8)
+  const categories = page.locator('.ss-diagrams .create-category select')
+  assert.equal(await categories.locator('option').count(),8)
   for (let i = 1; i < 8; i++) {
-    await tabs.nth(i).click()
+    await categories.selectOption({index:i})
     assert.ok((await page.locator('.s-cards button').count()) > 1)
   }
-  await tabs.nth(0).click()
+  await categories.selectOption({index:0})
   assert.equal(await page.locator('.s-cards button').count(), 9)
   for (const name of [
     'Genogram',

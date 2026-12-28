@@ -33,7 +33,8 @@ try {
   const newDesign = async (name) => {
     await button('My projects').click()
     await page.locator('.ws-project').getByRole('button', {name:'New content', exact:true}).click()
-    await button('Blank canvas').click()
+    await button('Blank post').click()
+    await page.locator('.sv-modes [data-stage=design]').click()
     await board.waitFor()
     await button('Templates').click()
     await page.getByRole('dialog', { name: 'Page templates' }).getByText(name, { exact: true }).tap()
@@ -105,7 +106,7 @@ try {
     await copyField('body', 'Une solution pour votre équipe.')
     await copyField('footer', 'Réservez un appel')
     const photos = async () => {
-      await button('More').tap()
+      await button('Backgrounds').tap()
       await button('Photo backgrounds').tap()
     }
     await photos()
@@ -171,8 +172,7 @@ try {
   await page.reload()
   await board.waitFor()
   await compare(1080, 1350)
-  await button('More').tap()
-  await button('Platform and size').tap()
+  await page.locator('.platform-trigger').tap()
   await $('.format').filter({ hasText: '1200' }).tap()
   await page.locator('.platform-settings footer button').click()
   await save()

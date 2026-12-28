@@ -41,6 +41,7 @@ try {
   for (const face of ['Manrope','SpaceGrotesk','PlayfairDisplay','Fraunces','Caveat','Mono']) {
     assert.ok(await page.evaluate(async face => (await document.fonts.load('400 30px ' + face, 'Lomé')).length > 0, face))
   }
+  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
   await click('Browse fonts')
   await library.waitFor()
   await field('Search fonts').fill('play fair')
@@ -121,6 +122,7 @@ try {
   assert.deepEqual((await (await get('projects/' + id)).json()).pages, doc.pages)
   // Import the same variable font as a bundled fixture. The default FontFace
   // descriptor can silently leave the bold face at its regular weight.
+  await second.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
   await second.getByRole('button', { name: 'Browse fonts' }).click()
   await second.getByText('Import a font', { exact: true }).click()
   await second.getByLabel('I have permission to use this font.').check()
@@ -145,6 +147,7 @@ try {
   await second.close()
   await page.reload()
   await title.click()
+  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
   await click('Browse fonts')
   await shot('library')
   await click("Close fonts")

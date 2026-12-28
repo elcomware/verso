@@ -1,4 +1,4 @@
-# Online images in Social Studio
+# Online images in Verso
 
 Use the bundled image library or local files offline. Online image search sends the words and selected filters to the selected enabled providers. Each provider receives only the parameters it supports. Choosing all sources runs those queries in parallel. It does not transmit project files, captions, branding or account credentials to photo providers.
 
@@ -6,7 +6,7 @@ Review the source page before publishing. A licence label comes from catalogue m
 
 ## Choose the service
 
-From **Home** choose **Find free images**. In either editor choose **Free images** on the tool rail. In **Media library** use **Find free images** to save a copy for later. In the workspace, Ctrl+K or ⌘K can prefill a service and query, such as `Openverse beach`. Search starts only after you submit.
+Open **Media library → Find media** to search and save a copy for later. In **Design** or **Video**, choose **Free images** on the ribbon to add a picture directly to the current project. In the workspace, Ctrl+K or ⌘K can prefill a service and query, such as `Openverse beach`. Search starts only after you submit.
 
 Clear **All available sources** to pick one provider. Tick more boxes for a combined search. Each provider shows its own result count or reason it could not be searched. An unavailable provider does not remove previews from another service. Review the credit and source link before using a photo. The library saves a local copy. Using an image in a project adds its credit to the English and French captions.
 
@@ -22,7 +22,7 @@ An Openverse result can originate on Flickr, Wikimedia Commons, WordPress Photo 
 | [Pexels](https://www.pexels.com/api/documentation/) | Optional operator API key | Use as part of a design under the [Pexels licence](https://www.pexels.com/license/). Never resell or redistribute standalone images. |
 | [Pixabay](https://pixabay.com/api/docs/) | Optional operator API key and a writable cache | Photos only, with SafeSearch enabled. Use in a new creative work under the [Pixabay terms](https://pixabay.com/service/terms/). |
 
-Social Studio uses Openverse. Openverse has neither endorsed nor certified Social Studio. Review its [terms](https://docs.openverse.org/terms_of_service.html) and [consumer API](https://api.openverse.org/v1/) before distribution. For production, register with Openverse and supply its current bearer token as `STUDIO_OPENVERSE_TOKEN` to the Go process. Operators must rotate expiring tokens. Anonymous search has a small daily allowance. Do not ship a shared key inside desktop or mobile binaries. Set `STUDIO_PEXELS_API_KEY` only on an installation authorised to use that account. Pexels integrations must show a prominent link to Pexels and credit the photographer with a link to the photo. No provider credentials are required to open Studio or to use local assets.
+Verso uses Openverse. Openverse has neither endorsed nor certified Verso. Review its [terms](https://docs.openverse.org/terms_of_service.html) and [consumer API](https://api.openverse.org/v1/) before distribution. For production, register with Openverse and supply its current bearer token as `STUDIO_OPENVERSE_TOKEN` to the Go process. Operators must rotate expiring tokens. Anonymous search has a small daily allowance. Do not ship a shared key inside desktop or mobile binaries. Set `STUDIO_PEXELS_API_KEY` only on an installation authorised to use that account. Pexels integrations must show a prominent link to Pexels and credit the photographer with a link to the photo. No provider credentials are required to open Verso or to use local assets.
 
 The editor uses the same native bridge and HTTP requests for these routes. Every workspace has a new catalogue instance. No third-party URL is loaded in the webview. Imported pixels are portable JPEG data URLs. No stock download is available by passing an arbitrary remote URL.
 

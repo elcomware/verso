@@ -1,10 +1,10 @@
 # Brand and background library
 
-Studio keeps one default brand and a collection of imported background packs in the installation's SQLite database. The library works offline. It contains no checkout information and never fetches images from the network. Import only artwork you own or have permission to use. A pack identifier is a local name, never proof of purchase.
+Verso keeps one default brand and a collection of imported background packs in the installation's SQLite database. The library works offline. It contains no checkout information and never fetches images from the network. Import only artwork you own or have permission to use. A pack identifier is a local name, never proof of purchase.
 
 ## Workspace and project settings
 
-The workspace uses the same studio layout for every project. Set a workspace name and a profile picture under Settings. Use the Brand tool on the canvas to apply the design kit to one page or the whole design. A saved default applies to blank designs created from Templates, Create, tool search and Text to carousel. Each design keeps its own snapshot.
+The workspace uses the same studio layout for every project. Set a workspace name and a profile picture under Settings. Use the Brand tool on the canvas to apply the design kit to one page or the whole design. A saved default applies to blank posts, carousels, infographics, diagrams and videos. Each design keeps its own snapshot.
 
 New background collections use `studio-backgrounds-v2` with a stable ID and version. Older v1 packs still import. Inspect new artwork before replacing a collection. One previous version is available for rollback. Images embedded in a project remain intact after removal. Only confirm export rights for material you can share.
 
@@ -14,16 +14,16 @@ Kit transfers require explicit export and import. Signing in restores a shared p
 
 1. Launch **Brand**. Set a name, upload a transparent PNG or a JPEG or WebP, select the ink, paper and accent by hex value or colour picker, then choose independent heading and body fonts from Inter, Montserrat and Liberation Serif. Switch the sample between light and dark. Low contrast produces a warning.
 2. Choose **Apply theme** to update the current project. Clear **Apply to every page** to change only the active page. The brand name replaces an empty or automatic footer. Custom copy and deliberate per-object colour and font overrides remain editable. Existing designs keep their embedded settings.
-3. Choose **Save as default** to style future projects on this device. Start a new project from **Projects**. To revert, select **Neutral** and apply or save it. **Workspace appearance** changes only the application controls and is remembered where local storage is available.
-4. In **Templates** choose a starter or **Blank canvas**. In the editor this replaces the active page. To start a separate project, use the Social Studio mark to return to the project desk. A blank canvas uses your default paper without a logo or copy. To reuse any of your own designs, select the copy action beside it in **Projects**. The new project has a separate ID and history. Transfer a template as editable JSON.
-5. In **More → Background packs** give a collection a name and select **Images** to choose up to 20 files together. PNG, JPEG and WebP inputs are resized to a maximum of 1,920 pixels and converted to JPEG. Click an image to apply it. Adjust the overlay from **Backgrounds**. The built-in patterns adapt to the brand palette. Imported pictures retain their pixels beneath the overlay.
+3. Choose **Save as default** to style future projects on this device. Start a new project from **New content**. To revert, select **Neutral** and apply or save it. **Workspace appearance** changes only the application controls and is remembered where local storage is available.
+4. Choose **New content → Templates → Blank post** to start in **Write**. Switch to **Design** to work on the canvas. A blank post uses your default paper without a logo or copy. In **Design**, the **Templates** tool changes the active page. To reuse a saved project, select its copy action in **My projects**. The new project has a separate ID and history. Transfer a template as editable JSON.
+5. In **Backgrounds → My background packs** give a collection a name and select **Images** to choose up to 20 files together. PNG, JPEG and WebP inputs are resized to a maximum of 1,920 pixels and converted to JPEG. Click an image to apply it. Adjust the overlay from **Backgrounds**. The built-in patterns adapt to the brand palette. Imported pictures retain their pixels beneath the overlay.
 6. Use the download icon to export your own collection. **Import pack** accepts the resulting JSON. For a purchased ZIP, extract it first. A page keeps a snapshot, so removing its pack leaves that page intact. Project files can include private logos and artwork. Share only files whose licence allows redistribution.
 
 ## Transferring a personal kit
 
 Choose **Brand → Export kit** on the first device. Transfer the file privately. On the second device use **Brand → Import kit**. The preview loads without changing the current project or the saved default. Use **Apply theme** or **Save as default** as needed. A file can contain a private logo. It carries no project, account, purchase or connected publishing data.
 
-The portable format has a format field of `studio-brand-v1` and a `brand` object as below. The file limit is 700,000 bytes. Studio-generated logos are limited to 640 px along their longest side. The optional `heading` key overrides the headline font on designs without explicit layer-level choices.
+The portable format has a format field of `studio-brand-v1` and a `brand` object as below. The file limit is 700,000 bytes. Verso-generated logos are limited to 640 px along their longest side. The optional `heading` key overrides the headline font on designs without explicit layer-level choices.
 
 ## Saving a default
 

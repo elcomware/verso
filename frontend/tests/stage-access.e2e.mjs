@@ -15,7 +15,7 @@ const focused=async el=>assert.equal(await el.evaluate(b=>document.activeElement
 page.setDefaultTimeout(9500)
 try {
   await page.goto(base+'/#create')
-  await page.getByRole('button',{name:'Write',exact:true}).press('Enter')
+  await page.getByRole('button',{name:'Blank post',exact:true}).press('Enter')
   await nav.waitFor()
   const headline=page.getByRole('textbox',{name:'Headline',exact:true})
   const text='Les étapes d’une publication accessible'

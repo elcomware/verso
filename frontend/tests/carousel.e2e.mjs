@@ -20,7 +20,8 @@ try {
     await saveLocal(page)
   }
   const blankDesign = async () => {
-    await click('Blank canvas')
+    await click('Blank post')
+    await page.locator('.sv-modes [data-stage=design]').click()
     await board.waitFor()
   }
   const rename = async (name) => {

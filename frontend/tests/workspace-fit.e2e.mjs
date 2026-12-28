@@ -89,7 +89,11 @@ try {
     }
     for (const width of widths) await check(route, width, true)
     for (const title of details[route] || []) {
-      if (route === 'create') await page.getByLabel('Template collection').selectOption({ label: title })
+      if (route === 'create') {
+        const editorial=title==='Editorial'
+        await page.locator('.sv-library-switch button').nth(editorial?1:0).click()
+        if(!editorial)await page.getByLabel('Template collection').selectOption({label:title})
+      }
       else await page.locator('.ss-body').getByRole('button', { name: title, exact: true }).first().click()
       const label = route + '-' + title.toLowerCase().replace(/[^a-z]+/g, '-')
       for (const width of [320, 768, 951, 1366]) await check(label, width, false)

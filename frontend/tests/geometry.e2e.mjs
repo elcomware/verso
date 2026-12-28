@@ -50,6 +50,7 @@ try {
   assert.ok(Number(await field('Font size').inputValue()) > font)
   await tool('Undo').click()
   assert.deepEqual(await frame(), before)
+  await page.locator('.ss-tabs').getByRole('button',{name:'Appearance',exact:true}).click()
   await tool('Auto width').click()
   assert.ok((await frame())[2] < before[2] / 2)
   await field('Text alignment').selectOption('center')

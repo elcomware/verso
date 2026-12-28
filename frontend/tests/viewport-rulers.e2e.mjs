@@ -26,7 +26,7 @@ async function edges(){
 }
 try {
   await page.goto(base+'/#create')
-  await click('Write')
+  await click('Blank post')
   await page.getByRole('textbox',{name:'Headline',exact:true}).fill('A day on the coast')
   await page.locator('.sv-ribbon').getByRole('button',{name:'New page',exact:true}).click()
   await page.getByRole('textbox',{name:'Headline',exact:true}).fill('MorningEvening')

@@ -39,6 +39,7 @@ try {
   assert.deepEqual(await api('deliveries'),[])
   assert.ok((await api('channels')).every(c=>!c.connected))
   await page.goto(url+'/#projects')
+  await click('New content',page.locator('.ws-project'))
   await click('Infographic')
   await click('Build from text')
   assert.equal(await button('Steps').first().getAttribute('aria-pressed'),'true')

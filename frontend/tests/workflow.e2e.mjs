@@ -62,7 +62,7 @@ async function checkSizes(view){
 }
 try {
   await page.goto(base+'/#create')
-  await button('Write').click()
+  await button('Blank post').click()
   const title=page.getByRole('textbox',{name:'Headline',exact:true})
   await title.fill('Notes from the coast')
   await title.press('Home')

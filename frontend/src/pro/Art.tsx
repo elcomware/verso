@@ -1,3 +1,4 @@
+import {subtitles} from './collectionCopy'
 import type { CSSProperties, ReactNode } from 'react'
 import { photos } from '../editions'
 export const stock: Record<string, string> = {
@@ -105,28 +106,7 @@ export function Art({
           </div>
         ))}
       </div>
-      <div className="foot">
-        {
-          (
-            {
-              coast: 'THE NEW COLLECTION',
-              casa: 'STORIES FROM THE COAST',
-              detail: 'ORGANIC SILK / LOOK 03',
-              offer: 'AVAILABLE NOW',
-              final: 'EXPLORE THE COLLECTION',
-              jazz: 'LIVE / 20 JAN',
-              forma: 'THE SLING CHAIR',
-              sound: 'ACTIVE NOISE CONTROL',
-              field: 'VOL. 03 / BEGINNINGS',
-              bloom: 'FLOWER STUDIES',
-              running: '05 KM / SUNDAYS',
-              villa: 'A WEEKEND BY THE SEA',
-              neroli: 'BOTANICAL SKIN CARE',
-              brick: 'ARCHITECTURE / N° 24',
-            } as Record<string, string>
-          )[id]
-        }
-      </div>
+      <div className="foot">{subtitles[id]}</div>
       {id === 'coast' && (
         <>
           <div className="series">RESORT 27</div>

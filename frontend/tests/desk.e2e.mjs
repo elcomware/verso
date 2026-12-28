@@ -56,9 +56,9 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: out + '/mobile.png' })
-  await click('Filters')
+  assert.equal(await page.getByRole('button',{name:'Filters',exact:true}).count(),0)
   await label('Industry or subject').selectOption('Travel')
-  await click('Show 2 results')
+  assert.equal(await page.getByRole('dialog').count(),0)
   assert.deepEqual(await cards.allTextContents(), ['Slow Weekends', 'Field Notes'])
   await label('Search templates').fill('field')
   assert.deepEqual(await cards.allTextContents(), ['Field Notes'])

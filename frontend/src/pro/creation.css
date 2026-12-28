@@ -87,3 +87,24 @@
 @media (max-width:689px) {
   .ss .ss-creating .new-modes button {flex:0 0 calc(25% - 3px)}
 }
+.ss.s-shell .ss-creating .sv-gallery-filter {flex:0 1 auto;max-width:100%;margin:0}
+.ss.s-shell .ss-creating .sv-gallery-filter[data-active=true] {border-color:var(--sv-accent);background:var(--sv-soft)}
+.ss.s-shell .ss-creating .sh-find>.sv-gallery-filter {flex:0 1 auto}
+.ss.s-shell .ss-creating .sh-find[data-compact=true]:empty {display:none}
+.ss.s-shell .ss-creating .sv-gallery-bar>.sh-bookmarks {padding:0 10px;height:38px}
+@container collection (max-width:680px) {
+  .ss.s-shell .ss-creating .sh-find>.sv-gallery-filter {flex:1 1 135px}
+}
+@container collection (max-width:480px) {
+  .ss.s-shell .ss-creating .sh-find>.sv-gallery-filter {flex:1 1 135px;padding-inline:7px}
+  .ss.s-shell .ss-creating .sh-find>.sv-gallery-filter select {font-size:12px}
+}
+@media(max-width:689px) {
+  .ss.s-shell .ss-creating .sv-gallery-bar>.sv-gallery-filter {flex:1 1 135px;min-width:0}
+  .ss.s-shell .ss-creating .sv-gallery-bar:has(.sv-gallery-filter)>.sv-search {flex:1 1 195px}
+  .ss.s-shell .ss-creating .sv-gallery-bar .sv-gallery-filter select {font-size:12px}
+}
+@media(max-width:480px) {
+  .ss.s-shell .ss-creating .sv-gallery-bar:has(.sv-gallery-filter)>.sv-search {flex:1 1 100%}
+  .ss.s-shell .ss-quick .sv-gallery-bar>.sv-gallery-filter {flex-basis:110px}
+}

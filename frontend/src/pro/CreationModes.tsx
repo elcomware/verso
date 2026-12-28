@@ -41,6 +41,18 @@ export function GalleryBar({ title, search, children }: {
   </div>
 }
 
+// The first option restores the full category. Native selects keep the
+// current choice in view and work with keyboards and mobile pickers.
+export function GalleryFilter<T extends string>({label,value,set,options,className=''}:{
+  label:string; value:T; set:(value:T)=>void; options:readonly (readonly [T,string])[]; className?:string
+}) {
+  return <label className={'sv-language sv-gallery-filter '+className} data-active={value!==options[0]?.[0]}>
+    <select aria-label={label} value={value} onChange={e=>set(e.target.value as T)}>
+      {options.map(([id,text])=><option key={id} value={id}>{text}</option>)}
+    </select>
+  </label>
+}
+
 export function GalleryReset({fr,clear}:{fr:boolean;clear:()=>void}) {
   return <div className="sv-gallery-empty" role="status">
     <span>{fr?'Aucun modèle trouvé.':'No matching templates.'}</span>

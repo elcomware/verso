@@ -6,6 +6,7 @@ import { neutral, mix, type Brand } from '../brand'
 import { photos } from '../editions'
 import type { Layer } from '../layers'
 import { compose } from '../scene'
+import { fitArtwork } from './artFit'
 
 export type Procedure = 'Steps' | 'Workflow' | 'Data' | 'Compare'
 export type Entry = { label: string; detail: string }
@@ -277,33 +278,46 @@ export const editorial: Collection = {
   plan: 'Free',
   brand: 'Coastal Notes',
   color: '#274653',
-  title: 'By the water.',
-  guide: 'Your island itinerary',
+  images: [1, 6, 2, 1],
+  title: 'A day on the coast.',
+  guide: 'The coastal trail',
   steps: lines(
-    'Start early | Walk to the lookout at sunrise.\nTake a swim | Visit the sheltered beach before lunch.\nExplore the harbour | Meet the fishers at the quay.\nEnjoy dinner | Book a table overlooking the bay.',
+    'First light | Follow the ridge above the bay.\nMidmorning | Take the stone steps down to the beach.\nLunch | Ask for the catch of the day at the quay.\nSunset | Return through the old town at dusk.',
   ),
   copy: [
-    'Wake up by the water',
-    'Follow the trail at sunrise',
-    'Stay for the local catch',
-    'Plan your island escape',
+    'Catch the sunrise from the ridge.',
+    'Share the day’s catch at the quay.',
+    'Walk back before the sun sets.',
+    'Save this route for your next free day.',
   ],
 }
 export const presets: Record<Procedure, Entry[]> = {
   Steps: editorial.steps,
   Workflow: lines(
-    'Booking confirmed? | Check the reservation number.\nCheck in | Confirm identity at reception.\nFind a booking | Contact the reservations desk.',
+    'Booking on file? | Search by surname and arrival date.\nCheck in | Confirm the room and hand over the key.\nTrace the booking | Ask for the confirmation email.',
   ),
-  Data: lines('Direct bookings | 48\nTravel agents | 32\nReferrals | 20'),
+  Data: lines('Booked directly | 48\nTravel agents | 32\nBooking sites | 20'),
   Compare: lines(
-    'Courtyard suite | Garden view and private terrace.\nOcean suite | Sea view and direct beach access.',
+    'Ridge walk | A steep climb with views over the bay. Allow two hours.\nQuay lunch | Pick a fish at the harbour market. The café grills it for two.',
   ),
 }
 export const procedureNames: Record<Procedure, string> = {
   Steps: editorial.guide,
-  Workflow: 'Guest check-in',
-  Data: 'Sample bookings',
-  Compare: 'Choose your suite',
+  Workflow: 'Guest arrivals',
+  Data: '100 sample bookings',
+  Compare: 'A day by the sea',
+}
+type Brief = Pick<Design,'title'|'rows'>
+export const coastalFrench:Record<Procedure|'Post',Brief>={
+  Post:{title:'Un jour sur la côte.',rows:lines(
+    'Voir le soleil se lever sur la crête.\nPartager la pêche du jour sur le quai.\nRentrer à pied avant la nuit.\nGardez cet itinéraire pour votre prochain jour de repos.')},
+  Steps:{title:'Le sentier côtier',rows:lines(
+    'À l’aube | Suivez la crête qui domine la baie.\nDans la matinée | Descendez les marches en pierre vers la plage.\nÀ midi | Sur le quai, demandez le poisson du jour.\nAu crépuscule | Rentrez par la vieille ville.')},
+  Workflow:{title:'Accueil des clients',rows:lines(
+    'Réservation trouvée ? | Recherchez par nom et date d’arrivée.\nAccueillir le client | Confirmez la chambre et remettez la clé.\nVérifier le dossier | Demandez le courriel de confirmation.')},
+  Data:{title:'100 réservations fictives',rows:lines('En direct | 48\nAgences de voyages | 32\nSites de réservation | 20')},
+  Compare:{title:'Une journée en bord de mer',rows:lines(
+    'Sur la crête | Une montée raide avec vue sur la baie. Comptez deux heures.\nSur le quai | Choisissez un poisson au marché. Le café le grille pour deux.')},
 }
 export function sampleBrand(item: Collection): Brand {
   return {
@@ -426,6 +440,7 @@ function layout(
   }
   // Fit the same measured text used in exports. Never truncate user content.
   const finish = () => {
+    if(input.pack.name===editorial.name)return fitArtwork(page,format,Object.fromEntries(capacity))
     // Both copies share a single font size. Fit French after English so
     // longer headings and step details cannot collide on first open.
     for (const lang of french ? ['en', 'fr'] as const : ['en'] as const) {
@@ -453,7 +468,7 @@ function slide(input: Design, index: number, entry: Entry, french?: Entry) {
   const { text, mark, layers, finish } = layout(input, entry.label, entry.detail, label, inset, french)
   const ink = inset ? kit.ink : isLast ? kit.paper : '#FFFFFF'
   if (!isLast) {
-    const photo = index === 0 && input.picture ? input.picture : shot(pack, Math.max(0, index - 1))
+    const photo = index === 0 && input.picture ? input.picture : shot(pack, pack.name===editorial.name?index:Math.max(0, index - 1))
     if (inset) layers.push({
       ...picture(photo, 0.4), x: 0.065, w: 0.87, y: 0.15,
       ...(photo === photos[4][1] && { cropY: 0.08 }),
@@ -466,6 +481,14 @@ function slide(input: Design, index: number, entry: Entry, french?: Entry) {
       })
   }
   mark(ink)
+  if(pack.name===editorial.name) {
+    // A single moving baseline ties the alternating full-bleed and inset plates together.
+    layers.push(block('Progress',.065,.894,.87*(index+1)/(rows.length+1),.004,ink))
+    if(isLast){
+      const colour=mix(kit.ink,kit.paper,.45)
+      for(let j=0;j<3;j++)layers.push(block('Tide-'+j,.065,.16+j*.013,.19-j*.04,.005,colour))
+    }
+  }
   const x = 0.065,
     y = isLast ? 0.26 : inset ? 0.59 : entry.detail ? 0.43 : pack.sector === 'Technology' ? 0.66 : 0.595
   const stop = entry.detail ? (inset ? 0.755 : 0.68) : 0.88
@@ -516,7 +539,10 @@ function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
     french && { label: french.title, detail: summary(french.rows) },
   )
   const tint = mix(paper, ink, 0.09)
-  const banner = picture(cover || shot(pack, 0), 0.29)
+  const coastal=pack.name===editorial.name
+  const chart=coastal&&kind==='Data'
+  const compare=coastal&&kind==='Compare'
+  const banner = picture(cover || shot(pack, coastal&&kind==='Steps'?1:0), 0.29)
   // Set the infographic heading on the mesh below the dashboard, clear of its labels.
   if (pack.sector === 'Technology' && (!cover || cover === shot(pack, 0))) banner.cropY = 1
   // Panoramic crops cut off the speakers' faces. Give the sample portraits
@@ -524,16 +550,32 @@ function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
   const portrait =
     !!french && !cover && format === 'portrait' &&
     (banner.photo === photos[4][1] || banner.photo === photos[0][1])
-  if (portrait) {
+  if(coastal&&!cover) {
+    if(chart||kind==='Workflow') {
+      layers.push(block('Banner',0,0,1,.29,ink))
+      const accent=mix(ink,paper,.63)
+      if(chart) {
+        for(let j=0;j<4;j++)layers.push(block('Index-'+j,.803+j*.035,.106-j*.018,.022,.019+j*.018,j===3?paper:accent))
+      }else{
+        layers.push(
+          block('Fork',.824,.075,.097,.004,accent),block('Parent',.867,.045,.01,.03,accent),
+          block('Left',.824,.079,.01,.023,accent),block('Right',.911,.079,.01,.023,accent),
+          block('Start',.855,.039,.034,.016,paper),block('Accept',.812,.098,.034,.016,paper),
+          block('Review',.899,.098,.034,.016,accent),
+        )
+      }
+    } else if(!compare)layers.push(banner,block('Shade',0,0,1,.29,'#0C1C20',.51))
+  }else if (portrait) {
     layers.push({ ...banner, x: 0.62, w: 0.38 }, block('Shade', 0, 0, 0.62, 0.29, pack.color))
   } else layers.push(banner, block('Shade', 0, 0, 1, 0.29, '#0D1016', 0.59))
-  mark('#FFFFFF', portrait ? 0.50 : 0.84)
+  const titleInk=compare&&!cover?ink:coastal&&!cover&&(chart||kind==='Workflow')?paper:'#FFFFFF'
+  mark(titleInk, portrait ? .5 : coastal?.7:.84)
   const headWidth = portrait ? 0.51 : 0.88
   text('Headline', title, 0.06, portrait ? 0.115 : 0.15, headWidth, 113, portrait ? 0.15 : 0.125, {
     field: 'title',
-    ink: '#FFFFFF',
-    bold: false,
-    face: kit.heading === 'LiberationSerif' ? 'CormorantGaramond' : (kit.heading ?? kit.font),
+    ink: titleInk,
+    bold: chart,
+    face: chart ? kit.font : kit.heading === 'LiberationSerif' ? 'CormorantGaramond' : (kit.heading ?? kit.font),
     tracking: -2,
   })
   const heading = (j: number, x: number, y: number, w: number, h: number, size = 38, center = false) => {
@@ -561,25 +603,25 @@ function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
       const x = 0.055 + j * 0.484
       layers.push(
         block('Path-' + j, x + 0.202, 0.54, 0.01, 0.06, ink),
-        block('Action-' + j, x, 0.6, 0.407, 0.27, tint),
+        block('Action-' + j, x, 0.6, 0.407, 0.27, coastal&&!j?mix(ink,paper,.77):tint),
       )
-      text('Branch-' + j, j ? 'NO' : 'YES', x, 0.624, 0.407, 26, 0.04, { align: 'center', tracking: 3 })
+      text('Branch-' + j, j ? 'NO' : 'YES', x, 0.624, 0.407, 26, 0.04, { align: 'center', tracking: 3, fr:j?'NON':'OUI' })
       heading(j + 1, x + 0.02, 0.674, 0.367, 0.176, 39, true)
     }
   } else if (kind === 'Compare') {
     rows.forEach((r, j) => {
       const x = 0.05 + 0.47 * j
-      layers.push(block('Option-' + j, x, 0.354, 0.43, 0.51, tint))
-      text('Option-name-' + j, r.label, x + 0.03, 0.425, 0.37, 65, 0.16, {
-        face: kit.heading ?? kit.font,
-        bold: false,
+      if(compare&&!cover)layers.push({
+        ...picture(shot(pack,j?2:1),.252),id:'Route-'+j,x,y:.31,w:.43,
       })
-      layers.push(block('Rule-' + j, x + 0.03, 0.6, 0.37, 0.002, ink))
-      text('Details-' + j, r.detail, x + 0.03, 0.636, 0.37, 37, 0.195, { bold: false })
+      const top=compare&&!cover?.606:.405
+      text('Option-name-'+j,r.label,x,top,.43,62,.1,{face:kit.heading??kit.font,bold:false,fr:french?.rows[j].label??r.label})
+      layers.push(block('Rule-'+j,x,top+.106,.43,.003,ink))
+      text('Details-'+j,r.detail,x,top+.137,.43,36,.88-top-.137,{bold:false,fr:french?.rows[j].detail??r.detail})
     })
   } else {
     const height = 0.56 / rows.length,
-      max = Math.max(...rows.map((r) => Number(r.detail) || 0), 1)
+      max = chart&&french?100:Math.max(...rows.map((r) => Number(r.detail) || 0), 1)
     const ratio = formatInfo(format)[0] / formatInfo(format)[1]
     if (kind === 'Steps' && rows.length > 1)
       layers.push(
@@ -597,7 +639,7 @@ function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
         center = top + height * 0.43
       if (kind === 'Data') {
         const amount = Number(row.detail)
-        text('Category-' + j, row.label, 0.06, top, 0.62, 43, height * 0.38)
+        text('Category-' + j, row.label, 0.06, top, 0.62, 43, height * 0.38,{fr:french?.rows[j].label??row.label})
         text('Value-' + j, row.detail, 0.69, top, 0.25, 40, height * 0.38, { align: 'right' })
         layers.push(block('Track-' + j, 0.06, top + height * 0.5, 0.88, height * 0.19, tint))
         if (Number.isFinite(amount) && amount > 0)
@@ -608,7 +650,7 @@ function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
               top + height * 0.5,
               Math.max(0.01, (0.88 * amount) / max),
               height * 0.19,
-              ink,
+              chart?mix(ink,paper,.13*(j%3)):ink,
             ),
           )
       } else {
@@ -645,13 +687,19 @@ function graphic(input: Design, french?: Pick<Design, 'title' | 'rows'>) {
     tracking: 2,
   })
   text('Type', kind!.toUpperCase(), 0.69, 0.935, 0.25, 24, 0.045, {
-    align: 'right', tracking: 2, fr: french && kind === 'Steps' ? 'ÉTAPES' : kind!.toUpperCase(),
+    align: 'right', tracking: 2, fr: ({Steps:'ÉTAPES',Workflow:'PROCESSUS',Data:'DONNÉES',Compare:'COMPARATIF'})[kind!],
   })
   return finish()
 }
 // Guided creation and pack previews share these layouts. Once a user
 // changes the brief, never pair their words with unrelated sample text.
 function frenchExample({ pack, kind, title, rows }: Design) {
+  if(pack.name===editorial.name){
+    const example=kind?presets[kind]:pack.copy.map(label=>({label,detail:''}))
+    if(title===(kind?procedureNames[kind]:pack.title)&&example.length===rows.length&&
+      rows.every((r,i)=>r.label===example[i].label&&r.detail===example[i].detail))return coastalFrench[kind??'Post']
+    return
+  }
   const fr = packFrench[pack.name]
   if (!fr || (kind && kind !== 'Steps')) return
   if (kind === 'Steps') {
@@ -665,6 +713,12 @@ function frenchExample({ pack, kind, title, rows }: Design) {
 }
 
 export function materialize(input: Design, carousel: boolean): Project {
+  const {kind,pack}=input
+  const sample=coastalFrench[kind??'Post']
+  const frenchDraft=pack.name===editorial.name&&!input.coverDetail&&input.title===sample.title&&
+    input.rows.length===sample.rows.length&&input.rows.every((r,i)=>r.label===sample.rows[i].label&&r.detail===sample.rows[i].detail)
+  if(frenchDraft)input={...input,title:kind?procedureNames[kind]:pack.title,
+    rows:kind?presets[kind]:pack.copy.map(label=>({label,detail:''}))}
   const { title, format, rows } = input
   const french = input.coverDetail ? undefined : frenchExample(input)
   const slides =
@@ -674,15 +728,21 @@ export function materialize(input: Design, carousel: boolean): Project {
           label: i === 0 ? r.label : (i === 1 ? 'Yes — ' : 'No — ') + r.label,
         }))
       : rows
+  const translation=(j:number)=>{
+    if(!j)return french?{label:french.title,detail:''}:undefined
+    const row=(french?.rows??rows)[j-1]
+    if(kind==='Workflow'&&j>1)return {...row,label:(j===2?'Oui — ':'Non — ')+row.label}
+    return french?row:undefined
+  }
   const pages = carousel
     ? [{ label: title, detail: input.coverDetail ?? '' }, ...slides].map((row, j) =>
-        slide(input, j, row, french && (j ? french.rows[j - 1] : { label: french.title, detail: '' })),
+        slide(input, j, row, translation(j)),
       )
     : [graphic(input, french)]
   if (input.picture && input.credit) {
     for (const lang of ['en', 'fr'] as const) pages[0][lang].caption += '\n\n' + input.credit
   }
-  return { ...createProject(), format, name: title.trim().slice(0, 78) || 'Untitled design', pages }
+  return { ...createProject(), ...(frenchDraft&&{locale:'fr' as const}), format, name: (frenchDraft?sample.title:title).trim().slice(0, 78) || 'Untitled design', pages }
 }
 
 // Store proofs and editable projects share the same layout functions and bundled assets.

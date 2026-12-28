@@ -291,11 +291,6 @@
   right: 0;
   bottom: 4px;
 }
-.ss .sh-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .ss .sh-templates .sh-top .sb[aria-pressed='true'] {
   background: #eeefec;
 }
@@ -387,7 +382,7 @@
 }
 .ss .sh-tile .iconbtn {
   color: var(--sub);
-  right: -4px;
+  right: 0;
 }
 .ss .sh-tile .iconbtn svg {
   width: 16px;

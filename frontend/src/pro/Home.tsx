@@ -20,7 +20,6 @@ import {
   Languages,
   Maximize2,
   Plus,
-  SlidersHorizontal,
 } from 'lucide-react'
 import type { Nav } from './types'
 import { Art, gallery, covers } from './Art'
@@ -34,7 +33,7 @@ import { EditorialLayouts } from './EditorialLayouts'
 import { editorialMatches, reflowEditorial } from './EditorialData'
 import { Badge, suggestedFormat, targetOf } from './PlatformPicker'
 import { Stock } from './Stock'
-import { GalleryBar, GalleryReset } from './CreationModes'
+import { GalleryBar, GalleryFilter, GalleryReset } from './CreationModes'
 import './home.css'
 
 type Props = {
@@ -185,7 +184,11 @@ const patterned:Card[]=patterns.map(({id,name})=>({id,name,category:'Patterns',c
 library.splice(1,0,patterned[0])
 library.splice(4,0,patterned[1])
 library.push(...patterned.slice(2))
-const available = [...new Set(library.map((c) => c.category))]
+const subjects:Record<string,string>={
+  Fashion:'Mode',Event:'Événement',Collection:'Collection',Product:'Produit',Video:'Vidéo',
+  Travel:'Voyage',Editorial:'Édition',Beauty:'Beauté',Craft:'Artisanat',Dining:'Gastronomie',
+  Business:'Entreprise',Patterns:'Motifs','My content':'Mon contenu',
+}
 const collections = [
   ['All templates','Tous les modèles'], ['My templates','Mes modèles'],
   ['Brand templates','Modèles de marque'], ['Patterns','Motifs'],
@@ -227,15 +230,17 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
       : tab === 2
         ? library.filter(includesBrand)
         : library
+  const categories = [...new Set(source.filter(c=>!carouselOnly || c.kind==='Carousel').map(c=>c.category))]
+  const subject = categories.includes(category) ? category : ''
   const all = source.filter(
     (c) =>
       (!carouselOnly || c.kind === 'Carousel') &&
       (genre === 'All formats' || c.kind === genre) &&
-      (!category || c.category === category) &&
+      (!subject || c.category === subject) &&
       (
         c.name +
         ' ' +
-        c.category +
+        c.category + ' ' + (fr ? subjects[c.category] ?? '' : '') +
         ' ' +
         c.kind +
         ' ' +
@@ -405,6 +410,13 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
     <div className="sh-templates">
       <GalleryBar title={carouselOnly ? (fr?'Modèles de carrousel':'Carousel templates') : (fr?'Bibliothèque de modèles':'Template library')}
         search={{label:fr?'Rechercher un modèle':'Search templates',term,set:value=>{search(value);browse(0)}}}>
+        {!editorialOnly&&<GalleryFilter label={fr?'Secteur ou thème':'Industry or subject'} value={subject}
+          set={v=>{choose(v);browse(0)}} options={[['',fr?'Tous les thèmes':'All subjects'],
+            ...categories.map(n=>[n,fr?subjects[n]??n:n] as const)]}/>}
+        {!editorialOnly&&<button className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
+          aria-label={fr?'Enregistrés':'Saved'} aria-pressed={only} onClick={()=>{clear();star(!only)}}>
+          <Bookmark fill={only?'currentColor':'none'}/>
+        </button>}
         {builder && <button type="button" className="sb sv-build" onClick={builder}>
           <ClipboardPaste size={17}/> {fr?'À partir du texte':'Build from text'}
         </button>}
@@ -434,24 +446,15 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
               {targetPicker}
             </> : <>
               {!carouselOnly && <>
-                <select aria-label={fr?'Collection de modèles':'Template collection'} value={tab}
-                  onChange={e=>{clear();star(false);select(+e.target.value)}}>
-                  {collections.map(([name,french],n)=><option key={name} value={n}>{fr?french:name}</option>)}
-                </select>
-                <select aria-label={fr?'Filtrer par format':'Filter by format'} value={genre}
-                  onChange={e=>{filter(e.target.value);browse(0)}}>
-                  {['All formats', ...(tab===1 && !only ? ['Project'] :
-                    ['Image','Carousel',...(features.video ? ['Video'] : []),...(only ? ['Project'] : [])])]
-                    .map(k=><option key={k} value={k}>{fr?({'All formats':'Formats',Carousel:'Carrousel',Project:'Projet',Video:'Vidéo'} as Record<string,string>)[k]??k:k}</option>)}
-                </select>
+                <GalleryFilter label={fr?'Collection de modèles':'Template collection'} value={String(tab)}
+                  set={value=>{clear();star(false);select(+value)}}
+                  options={collections.map(([name,french],n)=>[String(n),fr?french:name] as const)}/>
+                <GalleryFilter label={fr?'Filtrer par format':'Filter by format'} value={genre}
+                  set={value=>{filter(value);browse(0)}}
+                  options={['All formats', ...(tab===1&&!only ? ['Project'] :
+                    ['Image','Carousel',...(features.video?['Video']:[]),...(only?['Project']:[])])]
+                    .map(k=>[k,fr?({'All formats':'Tous les formats',Carousel:'Carrousel',Project:'Projet',Video:'Vidéo'} as Record<string,string>)[k]??k:k] as const)}/>
               </>}
-              <button className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
-                aria-label={fr?'Enregistrés':'Saved'} aria-pressed={only} onClick={()=>{clear();star(!only)}}>
-                <Bookmark fill={only?'currentColor':'none'}/>
-              </button>
-              <button className="sb" aria-label={fr?'Filtres':'Filters'} onClick={()=>D('Filters')}>
-                <SlidersHorizontal />{fr?'Filtres':'Filters'}{category?' · 1':''}
-              </button>
             </>}
           </div>
           {editorialOnly ? editorialResults ? (
@@ -635,38 +638,6 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
         )}
       </div>
       {modal === 'Stock' && <Stock close={() => D('')} onPick={replacePhoto} />}
-      {modal === 'Filters' && (
-        <Dialog title="Filters" close={() => D('')}>
-          <div className="sh-choices">
-            <label>Industry or subject</label>
-            <select
-              aria-label="Industry or subject"
-              value={category}
-              onChange={(e) => {
-                choose(e.target.value)
-                browse(0)
-              }}
-            >
-              <option value="">All subjects</option>
-              {(carouselOnly ? [...new Set(library.filter(c=>c.kind==='Carousel').map(c=>c.category))] : [...available, ...(master.length ? ['My content'] : [])]).map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-            <button className="sb dark" onClick={() => D('')}>
-              Show {all.length} results
-            </button>
-            <button
-              className="sb"
-              onClick={() => {
-                clear()
-                D('')
-              }}
-            >
-              Reset filters
-            </button>
-          </div>
-        </Dialog>
-      )}
       {modal === 'Preview' && current && (
         <Dialog title={current.name} close={() => D('')} width={740}>
           <div className={current.custom ? 'sh-expanded sh-personal' : 'sh-expanded'}>{proof()}</div>

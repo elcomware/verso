@@ -1,4 +1,4 @@
-import { GalleryBar, GalleryReset } from './CreationModes'
+import { GalleryBar, GalleryFilter, GalleryReset } from './CreationModes'
 import { features } from '../features/release'
 import {usePolicy} from '../Policy'
 import { type Plan } from '../features/plans/plans'
@@ -43,6 +43,7 @@ import { deliver } from '../export'
 import { Preview } from '../Preview'
 import {
   materialize,
+  coastalFrench,
   editorial,
   lines,
   shot,
@@ -92,7 +93,7 @@ type Draft = {
   channels?: Channel[]
 }
 const catalog = [editorial, ...packs]
-function example(k: Doc, collection: Collection = editorial): Draft {
+function example(k: Doc, collection: Collection = editorial, fr=false): Draft {
   const post = k === 'Post',
     step = k === 'Steps'
   return {
@@ -102,6 +103,7 @@ function example(k: Doc, collection: Collection = editorial): Draft {
       : step
         ? collection.steps
         : presets[k],
+    ...(fr&&collection.name===editorial.name?coastalFrench[k]:{}),
     collection: collection.name,
     custom: '',
     style: 'sample',
@@ -232,7 +234,7 @@ function Workspace({
       Object.fromEntries(
         (['Post', 'Steps', 'Workflow', 'Data', 'Compare'] as const).map((k) => [
           k,
-          safeRead<Draft>(key && key + k, example(k), (v) => validDraft(k, v)),
+          safeRead<Draft>(key && key + k, example(k,editorial,rights.fr), (v) => validDraft(k, v)),
         ]),
       ) as Record<Doc, Draft>,
   )
@@ -437,7 +439,7 @@ function Workspace({
       message('The project is larger than 16 MiB. Try a smaller photo or logo.')
       return
     }
-    open({ ...result, platform: project.platform })
+    open({ ...result, locale:rights.fr?'fr':'en', platform: project.platform })
   }
   function changeChannels(net: Channel) {
     if (pending.includes(net)) {
@@ -514,7 +516,7 @@ function Workspace({
           const draft = drafts[target]
           const original = example(
             target,
-            catalog.find((p) => p.name === draft.collection),
+            catalog.find((p) => p.name === draft.collection),rights.fr,
           )
           return JSON.stringify(draft) === JSON.stringify(original)
             ? undefined
@@ -522,7 +524,7 @@ function Workspace({
         }}
         guided={(item, m) => {
           const target = m === 'quick' ? 'Post' : 'Steps'
-          replace(target, example(target, item))
+          replace(target, example(target, item,rights.fr))
           type('Steps')
           onMode(m)
         }}
@@ -536,7 +538,7 @@ function Workspace({
           width: Math.round((435 * size[0]) / size[1]) + 'px',
         }}
       >
-        <Preview p={project.pages[pick]} format={format} scale={0.75} />
+        <Preview p={project.pages[pick]} format={format} lang={rights.fr?'fr':'en'} scale={0.75} />
       </div>
     </div>
   )
@@ -550,7 +552,7 @@ function Workspace({
             aria-current={i === pick ? 'page' : undefined}
             onClick={() => select(i)}
           >
-            <Preview p={pg} format={format} scale={0.11} />
+            <Preview p={pg} format={format} lang={rights.fr?'fr':'en'} scale={0.11} />
           </button>
         ))}
       </div>
@@ -1083,7 +1085,7 @@ function Workspace({
                 <button
                   className="sb dark"
                   onClick={() => {
-                    replace(doc, example(doc, pack))
+                    replace(doc, example(doc, pack,rights.fr))
                     close()
                     select(0)
                   }}
@@ -1192,6 +1194,7 @@ export function BuildFromText({ close, initial='quick', ...props }:BuilderProps)
 export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
   const {fr}=usePolicy()
   const [term,set]=useState('')
+  const [type,filter]=useState('')
   const cards=useMemo(() => (Object.keys(options) as Procedure[]).map(kind=>{
     const {title,rows,format}=example(kind)
     const project=materialize({kind,title,rows,format,picture:'',pack:editorial,kit:sampleBrand(editorial)},false)
@@ -1203,12 +1206,14 @@ export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
     })[kind]
     return {kind,name,detail,project}
   }),[fr])
-  const matches=cards.filter(({name,detail})=>
+  const matches=cards.filter(({kind,name,detail})=>(!type||type===kind)&&
     (name+' '+detail).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
   return <section className="sv-info">
     <GalleryBar title={fr?'Modèles d’infographie':'Infographic templates'}
       search={{label:fr?'Rechercher un modèle':'Search templates',term,set}}>
-      <button type="button" className="sb sv-build" onClick={()=>choose()}>
+      <GalleryFilter label={fr?'Type d’infographie':'Infographic type'} value={type} set={filter}
+        options={[['',fr?'Tous les types':'All types'],...cards.map(c=>[c.kind,c.name] as const)]}/>
+      <button type="button" className="sb sv-build"  onClick={()=>choose()}>
         <ClipboardPaste size={17}/> {fr?'À partir du texte':'Build from text'}
       </button>
     </GalleryBar>
@@ -1220,6 +1225,6 @@ export function InfoGallery({choose}:{choose:(kind?:Procedure)=>void}) {
           <small>{detail}</small>
         </button>)}
     </div>
-    {!matches.length&&<GalleryReset fr={fr} clear={()=>set('')}/>}
+    {!matches.length&&<GalleryReset fr={fr} clear={()=>{filter('');set('')}}/>}
   </section>
 }

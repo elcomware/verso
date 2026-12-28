@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { GalleryBar, GalleryReset } from '../../pro/CreationModes'
+import { GalleryBar, GalleryFilter, GalleryReset } from '../../pro/CreationModes'
 import { BookOpen, ChevronRight, FileText, FolderOpen, Languages, RotateCcw } from 'lucide-react'
 import { bookStarters } from './bookStarters'
 import { bookCoverSVG } from './bookCover'
@@ -22,6 +22,7 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
   const [attempt,retry]=useState(0)
   const [query,find]=useState('')
   const [term,search]=useState('')
+  const [category,filter]=useState('all')
   const t=(en:string,f:string)=>fr?f:en
   const title=book?t('New book','Nouveau livre'):t('New article','Nouvel article')
   const [locale,language]=useState(defaultLocale??(fr?'fr':'en'))
@@ -43,12 +44,23 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
   }):[],[book,locale])
   const starters=book?[t('Field guide','Guide pratique'), t('Collected essays','Recueil d’essais'),...bookStarters.map(s=>s.name[fr?1:0])]:
     [t('Feature story','Reportage'),t('How-to article','Tutoriel'),t('Interview','Entretien'),t('Project update','Point sur le projet')]
+  const groups: [string,string][] = book
+    ? [['guides',t('Guides','Guides')], ['policies',t('Policies','Règlements')], ['editions',t('Collections','Recueils')]]
+    : [['stories',t('Stories','Récits')], ['guides',t('Guides','Guides')], ['updates',t('Updates','Actualités')]]
+  // Retain the original starter number when only part of the gallery is shown.
+  const categories = book ? ['guides','editions','guides','guides','policies','editions'] :
+    ['stories','guides','stories','updates']
+  const visible=starters.map((name,n)=>({name,n})).filter(({name,n})=>
+    (category==='all' || categories[n]===category) &&
+    name.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
   const filtered=rows.filter(r=>r.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   return <section className="ss-writing">
     {header(writable ? {label:title,open:()=>open({template:0})}:undefined)}
     {writable&&<>
       <GalleryBar title={book?t('Book templates','Modèles de livres'):t('Article templates','Modèles d’articles')}
         search={{label:t('Search templates','Rechercher un modèle'),term,set:search}}>
+        <GalleryFilter label={t('Category','Catégorie')} value={category} set={filter}
+          options={ [['all',t('All categories','Toutes les catégories')],...groups] }/>
         <label className="sv-language">
           <Languages size={16}/>
           <select aria-label={t('Writing language','Langue de rédaction')} value={locale} onChange={e=>language(e.target.value as 'en'|'fr')}>
@@ -57,9 +69,8 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
         </label>
       </GalleryBar>
       <div className="wr-templates" data-books={book}>
-        {starters.map((name,n)=>{
+        {visible.map(({name,n})=>{
           const i=n+1
-          if(!name.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))return null
           return <button type="button" key={i} aria-label={name} onClick={()=>open({template:i})}>
             <div className="wr-cover" data-art={!!fronts[i-3]} data-look={i} data-book={book} aria-hidden="true">
               {fronts[i-3]?<img alt="" src={fronts[i-3]}/>:<><small>{book?t('CHAPTER 01','CHAPITRE 01'):'JOURNAL'}</small>
@@ -68,8 +79,8 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
             <strong>{name}<ChevronRight size={16}/></strong>
           </button>
         })}
-        {!starters.some(s=>s.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())) &&
-          <GalleryReset fr={fr} clear={()=>search('')}/>}
+        {!visible.length &&
+          <GalleryReset fr={fr} clear={()=>{search('');filter('all')}}/>}
       </div>
     </>}
     <div className="wr-title">

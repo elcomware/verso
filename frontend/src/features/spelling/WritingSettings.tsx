@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import { libraryPoints, maxPoints, pointKey, replacePoints, searchPoints, type Point } from '../../verso-agent/index.ts'
+import { CategoryField, categoryLabel, statusLabel, usePointFilters } from './PointFields'
 import { read, storeDraft } from '../wizard/storage'
 import { checkKey, maxWords, savePreference, saveWords, term } from './remembered'
 import { useDictionary, usePreference } from './preferences'
@@ -112,49 +114,81 @@ function Points({ workspace, lang, t }: Pane) {
   const [saved, load] = useState(() => read(workspace, lang))
   const [value, setValue] = useState('')
   const [source, setSource] = useState('')
-  const [original, edit] = useState('')
+  const [category, choose] = useState<Point['category']>('fact')
+  const [original, edit] = useState<Point>()
   const [error, warn] = useState('')
   const field = useRef<HTMLInputElement>(null)
   const { state, text, failed } = saved
-  const facts = state.prefs.facts
-  function reset(point = '', origin = '') {
-    setValue(point); edit(point); setSource(origin); warn('')
+  const facts = useMemo(() => libraryPoints(state.prefs.facts), [state.prefs.facts])
+  const local = facts.filter(f => f.lang === lang)
+  const filters = usePointFilters(t,true)
+  const results = searchPoints(local, filters.query, filters.category).filter(f => !filters.status || f.status === filters.status)
+
+  function reset(row?: Point) {
+    edit(row); setValue(row?.text ?? ''); setSource(row?.source ?? ''); choose(row?.category ?? 'fact'); warn('')
     field.current?.focus()
   }
-  function save(remove?: string) {
-    const next = facts.filter(f => f.lang !== lang || f.text !== (remove ?? original))
-    if (!remove) {
-      const point = value.trim()
-      if (!point) return
-      if (next.some(f => f.lang === lang && f.text === point)) return warn(t('Point already saved.', 'Ce point est déjà enregistré.'))
-      if (next.length >= 30) return warn(t('Remove a point first. Both languages share the 30 places.',
-        'Retirez d’abord un point. La limite de 30 vaut pour les deux langues.'))
-      next.push({lang, text:point, ...(source.trim() ? {source:source.trim()} : {})})
-    }
-    const changed = {...state, prefs:{...state.prefs, facts:next}}
+  function save(next: Point[]) {
+    const changed = replacePoints(state,next)
     const result = storeDraft(workspace, changed, text)
-    if ('error' in result) return warn(failure(t))
+    if ('error' in result) { warn(failure(t)); return false }
     load({state:changed, text:result.text, failed:false})
-    reset()
+    warn('')
+    return true
   }
-  return <section>
-    <h2>{t('Approved points','Points approuvés')} <small>{facts.length} / 30</small></h2>
-    <p>{t('Choose a saved point in the wizard to include it. Sources stay private. Removing a point leaves existing drafts unchanged.',
-      'Sélectionnez un point dans l’assistant pour l’inclure. Les sources restent privées. Le retrait d’un point ne modifie pas les brouillons existants.')}</p>
+  function submit(status:Point['status']) {
+    const point = value.trim()
+    if (!point) return
+    const next = facts.filter(f => f !== original)
+    if (next.some(f => f.lang === lang && pointKey(f.text) === pointKey(point)))
+      return warn(t('Point already saved.', 'Ce point est déjà enregistré.'))
+    if (next.length >= maxPoints) return warn(t('Remove a point first. Both languages share the 30 places.',
+      'Retirez d’abord un point. La limite de 30 vaut pour les deux langues.'))
+    const entry = {lang, text:point, category, status, ...(source.trim() ? {source:source.trim()} : {})}
+    if (save([entry,...next])) { reset(); filters.reset() }
+  }
+  return <section className="vs-points">
+    <h2>{t('Point library','Bibliothèque de points')} <small>{facts.length} / {maxPoints}</small></h2>
+    <p>{t('Save a point for review or approve it for use in the wizard. Only the text you select goes into a brief. Sources stay private.',
+      'Enregistrez un point à vérifier ou approuvez-le pour l’assistant. Seul le texte sélectionné est repris. Les sources restent privées.')}</p>
     {failed ? <p role="alert">{t('Cannot read saved points.', 'Impossible de lire les points enregistrés.')}</p> : <>
-      <form onSubmit={e => {e.preventDefault(); save()}}>
+      <form onSubmit={e => {e.preventDefault(); submit('pending')}}>
         <input ref={field} lang={lang} value={value} autoComplete="off" aria-label={t('Reusable point','Point à réutiliser')}
-          placeholder={t('Fact or instruction','Fait ou consigne')} maxLength={220} onChange={e => setValue(e.target.value)}/>
+          placeholder={t('Text to reuse','Texte à réutiliser')} maxLength={220} onChange={e => setValue(e.target.value)}/>
+        <CategoryField t={t} value={category} set={choose}/>
         <input value={source} autoComplete="off" aria-label="Source" placeholder={t('Source (optional)','Source (facultative)')}
           maxLength={160} onChange={e => setSource(e.target.value)}/>
-        <button className="sb dark" disabled={!value.trim()}>{t('Approve point','Approuver')}</button>
-        {original && <button className="sb" type="button" onClick={() => reset()}>{t('Cancel','Annuler')}</button>}
+        <div>
+          <button className="sb" disabled={!value.trim()}>{t('Save for review','Enregistrer pour vérification')}</button>
+          <button className="sb dark" type="button" disabled={!value.trim()} onClick={()=>submit('approved')}>{t('Approve point','Approuver')}</button>
+          {original && <button className="sb" type="button" onClick={() => reset()}>{t('Cancel','Annuler')}</button>}
+        </div>
       </form>
       {!!error && <p role="alert">{error}</p>}
-      <ul>{facts.filter(f => f.lang === lang).map(f => <li key={f.text}>
-        <span lang={lang}>{f.text}{f.source && <small>{f.source}</small>}</span>
-        <Actions text={f.text} edit={() => reset(f.text, f.source)} remove={() => save(f.text)} t={t}/>
-      </li>)}</ul>
+      {!!local.length && <>
+        {filters.fields}
+        <ul>{results.map(f => {
+          const approved = f.status === 'approved'
+          const action = approved ? t('Revoke','Révoquer') : t('Approve','Approuver')
+          return <li key={f.text}>
+            <span>
+              <small><b data-status={f.status}>{statusLabel(t,f.status)}</b> · {categoryLabel(t,f.category)}</small>
+              <span lang={lang}>{f.text}</span>
+              {f.source && <small>{f.source}</small>}
+            </span>
+            <div>
+              <button className="sb" disabled={!!original} aria-label={action+' '+f.text} onClick={()=>
+                save(facts.map(row => row === f ? {...row,status: approved ? 'revoked' : 'approved'} : row))}>{action}</button>
+              <Actions text={f.text} edit={() => reset(f)} remove={() => {
+                if(save(facts.filter(row => row !== f)) && original) reset()
+              }} t={t}/>
+            </div>
+          </li>
+        })}</ul>
+        {!results.length && <p role="status">{t('No matching points.', 'Aucun point trouvé.')}</p>}
+        <p>{t('Revoking a point stops future use. Existing drafts keep their text.',
+          'Révoquer un point empêche sa réutilisation. Le texte des brouillons est conservé.')}</p>
+      </>}
     </>}
   </section>
 }

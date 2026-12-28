@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import {
   ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChartNoAxesCombined, ChevronDown, Film,
-  GalleryHorizontalEnd, Image, Network, Newspaper, Plus, RotateCcw, Trash2, X,
+  GalleryHorizontalEnd, Image, Network, Newspaper, Plus, RotateCcw, X,
 } from 'lucide-react'
+import { CategoryField, categoryLabel, usePointFilters } from '../spelling/PointFields'
+import { affectedLocks, libraryPoints, maxPoints, pointKey, replacePoints, selectPoint, suggestions, unavailablePoints,
+  type Point } from '../../verso-agent/index.ts'
 import { platforms } from '../../model'
 import { versoAgent, formats, analyse, headings, angles, vote,
   type Sentence, type Campaign, type Angle, type Brief, type Kind, type HeadingOptions } from '../../verso-agent/index.ts'
@@ -23,15 +26,71 @@ export function Heading({title,sub}:{title:string;sub:string}){
   return <header className="cw-heading"><h2 tabIndex={-1}>{title}</h2><p>{sub}</p></header>
 }
 
+function SavedPoints({s,t,change}:Panel) {
+  const filters=usePointFilters(t)
+  const available=useMemo(()=>suggestions(s),[s.brief.lang,s.brief.topic,s.prefs.facts])
+  const matches=filters.query||filters.category?suggestions(s,filters.query,filters.category):available
+  const notes=s.brief.facts.filter(n=>n.trim())
+  if(!available.length)return null
+  return <details className="cw-library"><summary>{t('Saved points','Points enregistrés')} ({available.length})<ChevronDown/></summary>
+    <p>{t('Select approved text to include it. Topic matches come first. Sources stay private.',
+      'Sélectionnez le texte approuvé à inclure. Les points liés au sujet apparaissent en premier. Les sources restent privées.')}</p>
+    {filters.fields}
+    {!matches.length&&<p role="status">{t('No matching points.','Aucun point trouvé.')}</p>}
+    {matches.map(({point:f,matches:score})=>{
+      const added=notes.some(n=>pointKey(n)===pointKey(f.text))
+      return <button key={f.text} className="cw-text" aria-label={f.text} disabled={added||notes.length>=8} onClick={()=>{
+        const next=selectPoint(s,f.text)
+        if(next)change(next)
+      }}>
+        <span><small>{categoryLabel(t,f.category)}{score>0&&t(' · Topic match',' · Lié au sujet')}</small>
+          {f.text}{f.source&&<small className="cw-source">{f.source}</small>}</span>
+        {added?<small>{t('Added','Ajouté')}</small>:<Plus/>}
+      </button>
+    })}
+  </details>
+}
+function SavePoint({s,t,change,note,close}:Panel&{note:string;close:()=>void}) {
+  const [category,choose]=useState<Point['category']>('fact')
+  const [source,set]=useState('')
+  const point=note.trim()
+  const save=(status:Point['status'])=>{
+    const all=libraryPoints(s.prefs.facts)
+    if(!point||all.length>=maxPoints||all.some(f=>f.lang===s.brief.lang&&pointKey(f.text)===pointKey(point)))return
+    const entry={text:point,lang:s.brief.lang,category,status,...(source.trim()?{source:source.trim()}:{})}
+    change(replacePoints(s,[entry,...all]))
+    close()
+  }
+  return <div className="cw-save-point">
+    <p>{t('Only approved points can be used. Review saved points in Settings → Writing.',
+      'Seuls les points approuvés peuvent être utilisés. Gérez-les dans Paramètres → Rédaction.')}</p>
+    <div className="vs-point-filters">
+      <CategoryField t={t} value={category} set={choose}/>
+      <input data-private-source aria-label="Source" value={source} placeholder={t('Source (optional)','Source (facultative)')} maxLength={160}
+        autoComplete="off" onChange={e=>set(e.target.value)}/>
+    </div>
+    <div className="cw-row">
+      <button onClick={close}>{t('Cancel','Annuler')}</button>
+      <button onClick={()=>save('pending')}>{t('Save for review','Enregistrer pour vérification')}</button>
+      <button className="cw-primary" onClick={()=>save('approved')}>{t('Approve point','Approuver')}</button>
+    </div>
+  </div>
+}
+
 export function BriefPanel({s,change,t}:Panel){
   const b=s.brief, notes=b.facts.length?b.facts:['']
   const stats=analyse(b), has=b.topic.trim().length>1
   const match=versoAgent.explain(b)
-  const library=s.prefs.facts.filter(f=>f.lang===b.lang)
-  const modify=(part:Partial<Brief>)=>change({brief:{...b,...part}})
+  const [bookmark,open]=useState<number>()
+  const library=libraryPoints(s.prefs.facts)
+  const blocked=unavailablePoints(s)
+  function modify(part:Partial<Brief>){
+    if(part.lang||part.facts)open(undefined)
+    const selectedPoints=part.facts&&s.selectedPoints ?
+      s.selectedPoints.filter(f=>part.facts!.some(n=>pointKey(n)===pointKey(f.text))) : s.selectedPoints
+    change({brief:{...b,...part},selectedPoints})
+  }
   const add=(text:string)=>modify({facts:[...b.facts.filter(n=>n.trim()),text]})
-  const forget=(text:string)=>change({prefs:{...s.prefs,facts:s.prefs.facts.filter(f=>f.lang!==b.lang||f.text!==text)}})
-  const remember=(text:string)=>change({prefs:{...s.prefs,facts:[...s.prefs.facts,{text,lang:b.lang}]}})
   return <>
     <Heading title={t('What would you like to share?','Que souhaitez-vous partager ?')}
       sub={t('Start with a few words. Add details you want readers to remember.','Commencez par quelques mots. Ajoutez les détails à retenir.')}/>
@@ -75,11 +134,29 @@ export function BriefPanel({s,change,t}:Panel){
       <h3>{t('Key points','Points essentiels')}</h3>
       <p>{t('Add one fact or instruction per line. Bookmark a point to reuse it in this workspace.',
         'Un fait ou une consigne par ligne. Enregistrez les points à réutiliser dans cet espace.')}</p>
+      {!!blocked.length&&<p className="cw-unavailable" role="status">{t('Remove unapproved points or review them in Settings → Writing.',
+        'Retirez les points non approuvés ou vérifiez-les dans Paramètres → Rédaction.')}</p>}
+      {formats.map(kind=>{
+        const v=s.variants[kind]
+        if(!v)return null
+        const locks=affectedLocks(s,v)
+        if(!locks)return null
+        return <div key={kind} className="cw-save-point">
+          <p><strong>{names(t)[kind]}</strong> · {t('Locked text includes a point no longer in use. Unlock it to allow a rewrite.',
+            'Un passage verrouillé contient un point retiré. Déverrouillez-le pour permettre la réécriture.')}</p>
+          <button className="cw-link" onClick={()=>{
+            const sections=v.copy.sections.map((row,i)=>locks.sections[i]?{...row,locked:false}:row)
+            const updated={...v,captionLocked:v.captionLocked&&!locks.caption,copy:{...v.copy,sections}}
+            change({variants:{...s.variants,[kind]:updated}})
+          }}>{t('Unlock affected text','Déverrouiller les passages concernés')}</button>
+        </div>
+      })}
       {notes.map((note,i)=>{
-        const saved=library.some(f=>f.text===note.trim())
-        const save=saved?t('Remove from library','Retirer de la bibliothèque'):t('Save to library','Enregistrer dans la bibliothèque')
-        return <div className="cw-row" key={i}>
-          <input aria-label={t('Key point ','Point essentiel ')+(i+1)} value={note} maxLength={220}
+        const saved=library.find(f=>f.lang===b.lang&&pointKey(f.text)===pointKey(note))
+        const rejected=blocked.includes(note)
+        const save=saved?t('Saved in library','Enregistré dans la bibliothèque'):t('Save to library','Enregistrer dans la bibliothèque')
+        return <Fragment key={i}><div className="cw-row">
+          <input aria-label={t('Key point ','Point essentiel ')+(i+1)} value={note} maxLength={220} aria-invalid={rejected}
             placeholder={t('A detail to include in your draft','Un détail à inclure dans le texte')}
             onPaste={e=>{
               const parts=e.clipboardData.getData('text/plain').trim().split(/\r?\n+/).map(v=>v.trim()).filter(Boolean)
@@ -91,19 +168,19 @@ export function BriefPanel({s,change,t}:Panel){
               e.currentTarget.reportValidity();e.currentTarget.setCustomValidity('')
             }}
             onChange={e=>modify({facts:notes.map((v,n)=>n===i?e.target.value:v)})}/>
-          <button title={save} aria-label={save+' '+(i+1)} aria-pressed={saved} disabled={!note.trim()||(!saved&&s.prefs.facts.length>=30)}
-            onClick={()=>saved?forget(note.trim()):remember(note.trim())}>{saved?<BookmarkCheck/>:<Bookmark/>}</button>
-          {notes.length>1&&<button aria-label={t('Remove point ','Retirer le point ')+(i+1)} onClick={()=>modify({facts:notes.filter((_,n)=>i!==n)})}><X/></button>}
+          <button title={save} aria-label={save+' '+(i+1)} aria-expanded={bookmark===i}
+            disabled={!!saved||!note.trim()||library.length>=maxPoints||rejected}
+            onClick={()=>open(bookmark===i?undefined:i)}>{saved?<BookmarkCheck/>:<Bookmark/>}</button>
+          {(notes.length>1||rejected)&&<button aria-label={t('Remove point ','Retirer le point ')+(i+1)}
+            onClick={()=>modify({facts:notes.filter((_,n)=>i!==n)})}><X/></button>}
         </div>
+        {bookmark===i&&<SavePoint t={t} s={s} change={change} note={note} close={()=>open(undefined)}/>}
+        </Fragment>
       })}
       <div className="cw-row cw-tools">
         <button className="cw-link" disabled={notes.length>=8||notes.some(n=>!n.trim())}
           onClick={()=>add('')}><Plus/>{t('Add point','Ajouter un point')}</button>
-        {!!library.length&&<details><summary>{t('Saved points','Points enregistrés')} ({library.length})<ChevronDown/></summary>
-          {library.map(f=><div className="cw-row" key={f.text}>
-            <button className="cw-text" aria-label={f.text} disabled={b.facts.some(n=>n.trim()===f.text)||b.facts.filter(v=>v.trim()).length>=8} onClick={()=>add(f.text)}><span>{f.text}{f.source&&<small className="cw-source">{f.source}</small>}</span></button>
-            <button aria-label={t('Remove from library','Retirer de la bibliothèque')+' '+f.text} onClick={()=>forget(f.text)}><Trash2/></button>
-          </div>)}</details>}
+        <SavedPoints key={b.lang} s={s} t={t} change={change}/>
       </div>
     </div>
   </>

@@ -1,5 +1,6 @@
 import type { Limits, Step, Problem, Campaign } from './contract.ts'
 // The host supplies entitlements. The agent has no access to accounts or the UI.
+import { approvalIssue } from './points.ts'
 import { analyse } from './engine.ts'
 import { build, check, defaults, source, vote } from './campaign.ts'
 import { formats, type Kind } from './types.ts'
@@ -10,6 +11,8 @@ export function advance(s: Campaign, limits: Limits): Step {
   const fr = limits.language === 'fr'
   const fail = (code: Problem, en: string, french: string): Step =>
     ({ ok: false, code, message: fr ? french : en })
+  const approval = approvalIssue(s, fr)
+  if (approval) return { ok: false, code:'approval-required', message:approval }
   const warnings: Partial<Record<Kind, string>> = {}
   const next = (patch: Partial<Campaign> = {}): Step =>
     ({ ok: true, state: { ...s, ...patch, stage: s.stage + 1 }, warnings })

@@ -9,7 +9,7 @@ const input = (el: HTMLElement): el is HTMLInputElement | HTMLTextAreaElement =>
 export function writingField(el: EventTarget | null): el is HTMLElement {
   if (!(el instanceof HTMLElement) || el.closest('[inert],[aria-readonly=true],[aria-disabled=true]')) return false
   if (!input(el)) return el.isContentEditable && el.matches('.ab-field,.sv-copy,.direct-copy')
-  if (el.readOnly || el.matches(':disabled') || el.autocomplete && el.autocomplete !== 'off') return false
+  if (el.readOnly || el.matches(':disabled,[data-private-source]') || el.autocomplete && el.autocomplete !== 'off') return false
   if (el instanceof HTMLInputElement && el.type !== 'text') return false
   if (el.closest('.cw-inner,.bc-field,.bc-layers,.ab-media,.g-label,.vo-data')) return true
   return el instanceof HTMLTextAreaElement && (

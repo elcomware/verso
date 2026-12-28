@@ -76,7 +76,7 @@ try {
     await field('Writing suggestions').check()
     await click(fr?'Replace “est” with “sont”':'Replace “send” with “sends”',box)
     assert.equal(await body.inputValue(),fr?original.replace('est','sont'):original.replace('send','sends'))
-    await modal.getByTitle('Undo rewrite or move').click()
+    await modal.getByTitle('Undo draft change').click()
     assert.equal(await body.inputValue(),original)
     await page.setViewportSize({width:375,height:765})
     await box.scrollIntoViewIfNeeded()

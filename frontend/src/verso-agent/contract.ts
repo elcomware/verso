@@ -2,6 +2,7 @@
 // The caller owns the state. The agent never keeps a reference between calls.
 import type { Angle, Brief, Copy, Goal, Heading, Kind, Language, Platform } from './types.ts'
 import type { Context, Finding, Scope } from './reference.ts'
+import type { suggestions, selectPoint, replacePoints } from './points.ts'
 import type { sentences } from './sentences.ts'
 import type { ModeDecision, ModeReport } from './modes.ts'
 
@@ -12,8 +13,17 @@ export type Variant={
   source:string
   seed:number
   captionLocked:boolean
+  selectedPoints?:Reference[]
 }
-export type Preferences={learn:boolean;weights:Partial<Record<Angle,number>>;facts:{lang:Language;text:string;source?:string}[]}
+export type Reference = { lang:Language; text:string }
+export type Point = Reference & {
+  source?:string
+  category: 'fact' | 'product' | 'service' | 'problem' | 'term' | 'publication'
+  status: 'pending' | 'approved' | 'revoked'
+}
+// R6's unclassified point shape is accepted on read only.
+type LegacyPoint = Reference & { source?:string; category?:never; status?:never }
+export type Preferences={learn:boolean;weights:Partial<Record<Angle,number>>;facts:(Point | LegacyPoint)[]}
 export type Campaign={
   version:1
   brief:Brief
@@ -26,6 +36,7 @@ export type Campaign={
   active:Kind
   variants:Partial<Record<Kind,Variant>>
   prefs:Preferences
+  selectedPoints?:Reference[]
   cover?:{id:string;alt:string}
   stage:number
 }
@@ -45,7 +56,7 @@ export type Limits = {
 
 export type Problem =
   | 'topic-required' | 'fact-required' | 'format-required' | 'unavailable'
-  | 'title-required' | 'phrase-required' | 'draft-pending' | 'limits' | 'in-review'
+  | 'approval-required' | 'title-required' | 'phrase-required' | 'draft-pending' | 'limits' | 'in-review'
 
 export type Step =
   | { ok: false; code: Problem; message: string }
@@ -77,6 +88,9 @@ export interface AgentV1 {
   start(language: Language, preferences?: Preferences): Campaign
   context(brief: Brief, format: Kind, scope: Scope, destination?:Platform): Context
   reviewSentence(text: string, plan: Context, protectedWords?: readonly string[]): Finding[]
+  readonly suggestions: typeof suggestions
+  readonly selectPoint: typeof selectPoint
+  readonly replacePoints: typeof replacePoints
   readonly sentences: typeof sentences
   analyse(brief: Brief): Analysis
   explain(brief: Brief, weights?: HeadingOptions['weights']): Explanation

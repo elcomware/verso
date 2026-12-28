@@ -9,8 +9,8 @@ import { features } from '../release'
 import { BriefPanel,FormatsPanel,TitlePanel,names,type Text } from './Brief'
 import { Drafts } from './Drafts'
 import { Review,type Handoff } from './Review'
-import { read,storeDraft,imageStore } from './storage'
-import { versoAgent, formats, type Campaign } from '../../verso-agent/index.ts'
+import { read,storeDraft,imageStore,storageKey } from './storage'
+import { versoAgent, approvalIssue, formats, type Campaign } from '../../verso-agent/index.ts'
 import { useChecking } from '../spelling/preferences'
 import './wizard.css'
 
@@ -38,7 +38,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
     const saved=initial.state
     const chosen=saved.chosen.filter(k=>available.includes(k))
     const active=chosen.includes(saved.active)?saved.active:chosen[0]??'post'
-    return {...saved,chosen,active,stage:!chosen.length?Math.min(1,saved.stage):saved.stage}
+    return {...saved,chosen,active,stage:approvalIssue(saved,fr)?0:!chosen.length?Math.min(1,saved.stage):saved.stage}
   })
   const expected=useRef(initial.text)
   const draft=useRef(s)
@@ -59,6 +59,23 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
     }else x.open(target.project)
   },[x.openWizard,x.open,edit])
 
+  // A second tab may have revoked a point. Stop using the old library even
+  // before the next autosave, and never merge an unsaved draft into a new one.
+  const [stale,markStale]=useState(false)
+  const currentLibrary=useCallback(()=>{
+    try{
+      if(localStorage.getItem(storageKey(workspace))===expected.current)return true
+      markStale(true);status('conflict')
+    }catch{status('unavailable')}
+    return false
+  },[workspace])
+  useLayoutEffect(()=>{
+    const refresh=(e:StorageEvent)=>{
+      if(e.key===null||e.key===storageKey(workspace))currentLibrary()
+    }
+    window.addEventListener('storage',refresh)
+    return ()=>window.removeEventListener('storage',refresh)
+  },[currentLibrary,workspace])
   const flush=useCallback(()=>{
     if(initial.failed)return false
     const result=storeDraft(workspace,draft.current,expected.current)
@@ -68,13 +85,13 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
   },[workspace,initial])
   useLayoutEffect(()=>{
     draft.current=s
-    if(s.brief.topic||expected.current){
+    if(s.brief.topic||s.prefs.facts.length||expected.current){
       const timer=setTimeout(flush,240)
       return ()=>clearTimeout(timer)
     }
   },[s,flush])
   useLayoutEffect(()=>{
-    const save=()=>{if(draft.current.brief.topic||expected.current)flush()}
+    const save=()=>{if(draft.current.brief.topic||draft.current.prefs.facts.length||expected.current)flush()}
     window.addEventListener('pagehide',save)
     return ()=>{window.removeEventListener('pagehide',save);save()}
   },[flush])
@@ -87,6 +104,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
   useEffect(()=>{if(issue)root.current?.querySelector<HTMLElement>('.cw-warning')?.focus({preventScroll:true})},[issue])
 
   function change(patch:Partial<Campaign>){
+    if((patch.selectedPoints?.length??0)>(s.selectedPoints?.length??0)&&!currentLibrary())return
     say('');confirm(false)
     set(value=>({...value,...patch}))
   }
@@ -104,10 +122,13 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
   }
   function leave(){
     if(opening)return
-    if(!discard&&s.brief.topic&&!flush()){askDiscard(true);return}
+    if(!discard&&(s.brief.topic||s.prefs.facts.length)&&!flush()){askDiscard(true);return}
     close()
   }
   function next(){
+    if(stale||((s.prefs.facts.length||s.selectedPoints?.length)&&!currentLibrary()))return
+    const issue=approvalIssue(s,fr)
+    if(issue)return say(issue)
     if(stage<4){
       if(stage===3&&root.current?.querySelector('.cw-pending'))
         return say(t('Apply your changes to this draft first.','Appliquez les modifications au brouillon.'))
@@ -146,11 +167,14 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
       </nav>
       <div className="cw-content" key={stage}>
         <div className="cw-inner" data-stage={stage} lang={s.brief.lang}>
+          {stale?<p role="alert">{t('Reopen the wizard to use the latest brief and approved points.',
+            'Rouvrez l’assistant pour utiliser le sujet et les points approuvés à jour.')}</p>:<>
           {stage===0&&<BriefPanel {...props}/>}
           {stage===1&&<FormatsPanel {...props} available={available}/>}
           {stage===2&&<TitlePanel {...props}/>}
           {stage===3&&<Drafts key={active} {...props}/>}
           {stage===4&&<Review {...props} brand={x.kits.data.brand??undefined} send={send} ready={ready}/>}
+          </>}
         </div>
       </div>
     </div>
@@ -175,7 +199,7 @@ function WorkspaceWizard({x,team,zone,close,edit}:Props&{edit:(out:{doc:Pick;kin
       {stage===4&&<small><FolderOpen/>{names(t)[active]}</small>}
       <button disabled={opening} onClick={()=>stage?change({stage:stage-1}):leave()}>
         {stage>0&&<ArrowLeft/>}{stage?t('Back','Retour'):t('Close','Fermer')}</button>
-      <button className="cw-primary" onClick={next} disabled={opening||stage===4&&!handoff}>
+      <button className="cw-primary" onClick={next} disabled={opening||stale||stage===4&&!handoff}>
         {action}<ArrowRight/></button>
     </footer>}
   </dialog>

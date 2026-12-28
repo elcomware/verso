@@ -74,19 +74,23 @@ try {
       for(const tone of ['direct','warm','formal'])for(const goal of ['guide','invite','explain']){
         const brief={...versoAgent.start(lang).brief,topic,audience,tone,goal}
         const plan=versoAgent.context(brief,'post','closing')
-        for(const seed of [0,1]){
+        const primary=new Set()
+        for(const seed of [0,1,2,3]){
           const ideas=versoAgent.sentences(brief,bank,seed)
           assert.equal(ideas.length,3,[lang,topic,audience,tone,goal,seed].join(' '))
           assert.equal(ideas[0].role,goal)
+          primary.add(ideas[0].text)
+          assert.deepEqual(new Set(ideas.map(x=>x.role)),new Set(['guide','invite','explain']))
           for(const {text} of ideas){
             unique.add(text)
             assert.deepEqual(versoAgent.reviewSentence(text,plan),[],text)
           }
           checked++
         }
+        assert.equal(primary.size,4,[lang,topic,audience,tone,goal].join(' '))
       }
     }
-    assert.ok(unique.size>=170)
+    assert.ok(unique.size>=370)
     console.log(lang,rows.length,'forms,',checked,'sentence sets and',unique.size,'distinct lines verified')
   }
 
@@ -175,7 +179,7 @@ try {
   await button('Replace “vérifie” with “vérifient”',shell).click()
   assert.equal(await first.inputValue(),right+' Ensuite.')
   assert.equal(await button('Unlock section 1',shell).count(),1)
-  await shell.getByTitle('Undo rewrite or move').click()
+  await shell.getByTitle('Undo draft change').click()
   assert.equal(await first.inputValue(),wrong+' Ensuite.')
   assert.ok(!loads.some(p=>!['/spelling/en.bin','/spelling/fr.bin'].includes(p)))
   assert.deepEqual(errors,[])

@@ -27,7 +27,7 @@ const button = (name, scope=page) => scope.getByRole('button', {name, exact:true
 const click = (name, scope=page) => button(name, scope).click()
 const field = name => writing.getByLabel(name, {exact:true})
 const shot = name => page.screenshot({path: out + '/' + name + '.png', animations:'disabled', caret:'hide'})
-const language = lang => writing.getByRole('combobox').selectOption(lang)
+const language = lang => writing.getByRole('combobox', {name:'Manage entries in'}).selectOption(lang)
 const word = field('Dictionary word')
 const topic = page.getByLabel('Topic or idea', {exact:true})
 const open = async () => {

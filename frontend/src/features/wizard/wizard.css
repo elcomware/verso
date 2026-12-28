@@ -222,3 +222,14 @@ dialog.cw-shell[open] {
 .cw-why{border-top:var(--cw-border);padding-top:7px}
 .cw-why p{margin:5px 0 0 10px}
 .cw-why b{color:var(--sv-ink)}
+.cw-shell .cw-facts input[aria-invalid=true]{border-color:var(--sv-accent);background:var(--sv-soft)}
+.cw-shell .cw-facts .cw-unavailable{color:var(--sv-ink);font-weight:600}
+.cw-shell .vs-point-filters,.cw-save-point .cw-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cw-shell .vs-point-filters select{flex:1 1 155px}
+.cw-shell .vs-point-filters input{flex:2 1 200px}
+.cw-shell .cw-save-point{padding:12px 14px;background:var(--sv-bg);border:var(--cw-border);border-radius:8px}
+.cw-save-point .cw-row{justify-content:flex-end;margin-bottom:0}
+.cw-shell .cw-save-point button{max-width:100%}
+.cw-library .cw-text{width:100%;border-bottom:var(--cw-border);line-height:1.45}
+.cw-library .cw-text span{flex:1}
+.cw-library .cw-text span>small:first-child{display:block;color:var(--sv-accent)}

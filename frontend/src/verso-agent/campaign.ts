@@ -1,6 +1,7 @@
 import type { Campaign, Preferences, Variant, DraftResult as Result } from './contract.ts'
 import { formats, type Angle, type Copy, type Kind, type Language, type Section } from './types.ts'
 import { compose, wordCount } from './engine.ts'
+import { affectedLocks, approvalIssue, lockIssue, validPoints, validSelections } from './points.ts'
 import { platforms } from './types.ts'
 
 export const angles:Angle[]=['question','problem','benefit','steps','contrast','advice']
@@ -45,7 +46,10 @@ export function check(v:Variant,kind:Kind,pages:number,fr:boolean):string{
 export function build(state:Campaign,kind:Kind,count:number,budget:number,pages:number,fr:boolean,
     opts:{one?:number;renew?:boolean}={}):Result{
   const t=(en:string,f:string)=>fr?f:en
+  const approval=approvalIssue(state,fr)
+  if(approval)return {ok:false,error:approval}
   const current=state.variants[kind]
+  if(current&&affectedLocks(state,current))return {ok:false,error:lockIssue(fr)}
   const locks:Record<number,Section>={}
   if(!Number.isInteger(count)||count<(kind==='post'?1:2)||count>maxCount(kind,pages))
     return {ok:false,error:t('Choose a valid section count for this format.','Choisissez un nombre de sections adapté au format.')}
@@ -70,6 +74,7 @@ export function build(state:Campaign,kind:Kind,count:number,budget:number,pages:
     const captionLocked=!!current?.captionLocked
     const caption=current&&(captionLocked||opts.one!==undefined)?current.copy.caption:generated.copy.caption
     const draft:Variant={count,budget,seed,captionLocked,source:source(state),
+      ...(state.selectedPoints?.length?{selectedPoints:state.selectedPoints.map(f=>({...f}))}:{}),
       copy:{title:state.title.trim(),sections,caption}}
     const issue=check(draft,kind,pages,fr)
     if(issue){failure=issue;continue}
@@ -88,8 +93,8 @@ export function validState(raw:unknown):raw is Campaign{
   const okLang=(v:unknown)=>v==='en'||v==='fr'
   const num=(n:number,max:number)=>Number.isInteger(n)&&n>=0&&n<=max
   if(!c||(c.cover!==undefined&&(!c.cover||!str(c.cover.id,80)||!str(c.cover.alt,600)))||c.version!==1||!num(c.stage,4)||!num(c.seed,1000000)||!str(c.keep,80)||!str(c.title,300)||
-     !c.prefs||typeof c.prefs.learn!=='boolean'||!c.prefs.weights||!Array.isArray(c.prefs.facts)||
-     c.prefs.facts.length>30||c.prefs.facts.some(f=>!f||!okLang(f.lang)||!str(f.text,220)||(f.source!==undefined&&!str(f.source,160)))||
+     !c.prefs||typeof c.prefs.learn!=='boolean'||!c.prefs.weights||!validPoints(c.prefs.facts)||
+     (c.selectedPoints!==undefined&&!validSelections(c.selectedPoints))||
      !Object.entries(c.prefs.weights).every(([k,w])=>angles.includes(k as Angle)&&Number.isInteger(w)&&Math.abs(w)<=8)||
      (c.angle!==undefined&&!angles.includes(c.angle))||!platforms.includes(c.platform)||
      !formats.includes(c.active)||!Array.isArray(c.chosen)||new Set(c.chosen).size!==c.chosen.length||
@@ -99,7 +104,7 @@ export function validState(raw:unknown):raw is Campaign{
     !['guide','explain','invite'].includes(b.goal)||!['warm','formal','direct'].includes(b.tone)||
     !Array.isArray(b.facts)||b.facts.length>8||b.facts.some(f=>!str(f,220)))return false
   return Object.entries(c.variants).every(([key,v])=>formats.includes(key as Kind)&&!!v&&
-    num(v.count,8)&&num(v.seed,1000000)&&num(v.budget,5000)&&str(v.source,12000)&&typeof v.captionLocked==='boolean'&&
+    (v.selectedPoints===undefined||validSelections(v.selectedPoints))&&num(v.count,8)&&num(v.seed,1000000)&&num(v.budget,5000)&&str(v.source,12000)&&typeof v.captionLocked==='boolean'&&
     !!v.copy&&str(v.copy.title,300)&&str(v.copy.caption,4000)&&Array.isArray(v.copy.sections)&&
     v.copy.sections.length===v.count&&v.copy.sections.every(s=>s&&str(s.title,300)&&str(s.body,16000)&&
       (s.locked===undefined||typeof s.locked==='boolean')))

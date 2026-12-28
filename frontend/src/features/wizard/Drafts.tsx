@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Lock, LockOpen, RotateCcw, Undo2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Lock, LockOpen, RotateCcw, Undo2, Redo2 } from 'lucide-react'
 import { maxCount,check,build,size,source,defaults,type Variant } from '../../verso-agent/index.ts'
 import { Heading,names,type Panel } from './Brief'
 import { versoAgent, type Context, type Section } from '../../verso-agent/index.ts'
@@ -79,29 +79,51 @@ export function Drafts(p:DraftProps){
   const plan=useMemo(()=>versoAgent.context(s.brief,kind,'paragraph'),[s.brief,kind])
   const [count,setCount]=useState(String(current.count))
   const [budget,setBudget]=useState(String(current.budget))
-  const [last,remember]=useState<Variant>()
+  // This component is keyed by format and unmounted on leaving Drafts.
+  // Keep history in memory only. A typing session shares one history entry,
+  // and unchanged sections keep their original references across entries.
+  const [past,remember]=useState<Variant[]>([])
+  const [future,redo]=useState<Variant[]>([])
+  const typing=useRef('')
+  const finishTyping=()=>{typing.current=''}
   const chapter=kind==='book',single=kind==='post',long=chapter||kind==='article'
   const stale=v&&source(s)!==v.source
   const dirty=+count!==current.count||+budget!==current.budget
-  function replace(draft:Variant,undo=false){
-    if(undo)remember(v)
+  function show(draft:Variant){
     change({variants:{...s.variants,[kind]:draft}})
+  }
+  function replace(draft:Variant,field=''){
+    if(v && (!field || field!==typing.current)) remember(history=>[...history.slice(-11),v])
+    typing.current=field
+    if(future.length)redo([])
+    show(draft)
+  }
+  function restore(forward:boolean){
+    const list=forward?future:past
+    const next=list.at(-1)
+    if(!v||!next||dirty)return
+    finishTyping()
+    remember(forward?[...past,v]:past.slice(0,-1))
+    redo(forward?future.slice(0,-1):[...future,v])
+    setCount(String(next.count))
+    setBudget(String(next.budget))
+    show(next)
   }
   function apply(one?:number){
     const result=build(s,kind,+count,+budget,pages,fr,{one,renew:!!v&&!dirty&&!stale})
     if(!result.ok){notice(result.error);return}
-    replace(result.draft,true)
+    replace(result.draft)
   }
-  function edit(index:number,part:Partial<Section>,undo=false){
+  function edit(index:number,part:Partial<Section>,field=''){
     if(!v)return
     const sections=v.copy.sections.map((a,i)=>i===index?{...a,locked:true,...part}:a)
-    replace({...v,copy:{...v.copy,sections}},undo)
+    replace({...v,copy:{...v.copy,sections}},field)
   }
   function move(index:number,amount:number){
     if(!v)return
     const sections=v.copy.sections.slice(),other=index+amount
     ;[sections[index],sections[other]]=[sections[other],sections[index]]
-    replace({...v,copy:{...v.copy,sections:sections.map((a,i)=>i===index||i===other?{...a,locked:true}:a)}},true)
+    replace({...v,copy:{...v.copy,sections:sections.map((a,i)=>i===index||i===other?{...a,locked:true}:a)}})
   }
   return <>
     <Heading title={t('Refine your drafts','Affinez vos brouillons')}
@@ -117,8 +139,10 @@ export function Drafts(p:DraftProps){
         <input type="number" inputMode="numeric" min="1" max="5000" value={budget} onChange={e=>setBudget(e.target.value)}/></label>
       <button onClick={()=>apply()}><RotateCcw/>
         {!v?t('Create draft','Créer le brouillon'):dirty||stale?t('Apply changes','Appliquer'):t('Rewrite','Réécrire')}</button>
-      {last&&<button title={t('Undo rewrite or move','Annuler la réécriture ou le déplacement')}
-        onClick={()=>{replace(last);remember(undefined);setCount(String(last.count));setBudget(String(last.budget))}}><Undo2/></button>}
+      {past.length>0&&<button title={t('Undo draft change','Annuler la modification du brouillon')}
+        disabled={dirty} onClick={()=>restore(false)}><Undo2/></button>}
+      {future.length>0&&<button title={t('Redo draft change','Rétablir la modification du brouillon')}
+        disabled={dirty} onClick={()=>restore(true)}><Redo2/></button>}
       {v&&<label className="cw-proof-toggle"><input type="checkbox" checked={p.proofing}
         onChange={e=>p.setProofing(e.target.checked)}/>{t('Writing suggestions','Aide à la rédaction')}</label>}
       {v&&<small>{size(v.copy)} {t('words','mots')}{(kind==='carousel'||kind==='video')?' · '+(v.count+1)+' '+(kind==='video'?t('scenes','scènes'):t('pages','pages')):''}</small>}
@@ -142,10 +166,10 @@ export function Drafts(p:DraftProps){
               <button title={t('Rewrite section','Réécrire la section')+n} aria-label={t('Rewrite section','Réécrire la section')+n}
                 disabled={!!item.locked||dirty||!!stale} onClick={()=>apply(i)}><RotateCcw/></button>
             </div>
-            <input aria-label={t('Heading','Intertitre')+n} value={item.title} maxLength={300} onChange={e=>edit(i,{title:e.target.value})}/>
+            <input aria-label={t('Heading','Intertitre')+n} value={item.title} maxLength={300} onBlur={finishTyping} onChange={e=>edit(i,{title:e.target.value},'title-'+i)}/>
             <textarea aria-label={t('Paragraph','Paragraphe')+n} value={item.body} rows={long?4:2} maxLength={long?16000:4000}
-              onChange={e=>edit(i,{body:e.target.value})}/>
-            {p.proofing&&<Agreement workspace={p.workspace} text={item.body} plan={plan} max={long?16000:4000} apply={body=>edit(i,{body},true)} t={t}/>}
+              onBlur={finishTyping} onChange={e=>edit(i,{body:e.target.value},'body-'+i)}/>
+            {p.proofing&&<Agreement workspace={p.workspace} text={item.body} plan={plan} max={long?16000:4000} apply={body=>edit(i,{body})} t={t}/>}
           </section>
         })}
       </div>

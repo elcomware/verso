@@ -17,3 +17,15 @@
 .ss .vs-writing .sb:disabled {opacity:.55}
 .ss .vs-writing [role=alert] {border-left:3px solid var(--sv-accent);padding-left:10px;color:var(--sv-ink)}
 .ss .vs-writing .vs-reset {background:var(--sv-hover);padding:10px;border-radius:8px}
+.ss .vs-points form>input:first-child {flex-basis:100%}
+.ss .vs-points form>div,.ss .vs-points .vs-point-filters,.ss .vs-points li>div {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ss .vs-points form>div {flex-basis:100%}
+.ss .vs-points .vs-point-filters {padding-top:14px;border-top:1px solid var(--sv-line)}
+.ss .vs-points .vs-point-filters input {flex:1 1 190px}
+.ss .vs-points .vs-point-filters select,.ss .vs-points form select {flex:1 1 185px}
+.ss .vs-points li {padding:9px 0;flex-wrap:wrap}
+.ss .vs-points li>span {flex:1 1 180px}
+.ss .vs-points li>div {margin-left:auto;gap:2px}
+.ss .vs-points li .sb:first-child {border-color:var(--sv-line);font-size:12px;min-height:33px}
+.ss .vs-points b[data-status=approved] {color:var(--sv-accent)}
+.ss .vs-points b[data-status=pending] {color:var(--sv-ink)}

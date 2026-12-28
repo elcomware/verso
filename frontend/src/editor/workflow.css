@@ -69,7 +69,7 @@
 
 /* The compact row stays in flow on phones and short landscape windows.
    Reopening a wide window restores the user's floating position. */
-.sv-stage.sv-stage .sv-grab {display:none}
+.sv-stage.sv-stage .sv-grab,.sv-stage.sv-stage .sv-turn {display:none}
 @media (min-width:811px) and (min-height:520px) {
  .sv-workspace {--sv-dock-width:72px}
  .studio-articles.sv-workspace .ar-window {position:relative}
@@ -114,6 +114,28 @@
    z-index:45;top:0;bottom:auto;max-height:calc(100dvh - var(--dock-top,42px) - 10px);
    transform:translate(var(--dock-x,6px),var(--dock-y,52px));border:1px solid var(--el);
    border-radius:8px;box-shadow:0 2px 5px #10222119,0 8px 26px #10222124
+ }
+
+ .sv-stage.sv-stage[data-dock=float] button.sv-turn {
+   display:flex;flex:none;justify-content:center;align-items:center;height:28px;
+   background:transparent;border:0;border-top:1px solid var(--el);color:var(--em);
+   border-radius:3px;min-width:0;padding:0;cursor:pointer;box-shadow:none
+ }
+ .sv-stage.sv-stage[data-dock=float] button.sv-turn:hover {color:var(--ei);background:var(--ef)}
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] {width:max-content;max-width:calc(100vw - 12px);flex-direction:row}
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] :is(.sv-modes,.sv-aids) {flex-direction:row}
+ .sv-workspace .sv-stage[data-dock=float][data-axis=row] .sv-aids {
+   border:0;border-left:1px solid var(--el);margin:0;padding:0 0 0 4px
+ }
+ .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] button.sv-grab {
+   flex-direction:column;width:26px;justify-content:space-around;padding:0
+ }
+ .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] button.sv-turn {
+   height:auto;width:28px;border:0;border-left:1px solid var(--el)
+ }
+ .sv-workspace .sv-stage.sv-stage[data-dock=float][data-axis=row] .sv-modes button[data-stage],
+ .sv-workspace.pe-root .sv-stage[data-dock=float][data-axis=row] .sv-aids button.pe-btn {
+   width:auto;min-width:62px;padding:3px 6px;height:50px;gap:4px
  }
  .sv-workspace .sv-stage[data-moving=true] {will-change:transform}
  .sv-workspace .sv-stage[data-moving=true] button.sv-grab {cursor:grabbing;background:var(--ef)}

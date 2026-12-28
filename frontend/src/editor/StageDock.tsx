@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type PointerEvent } from 'react'
-import { GripHorizontal, ChevronsRight, ChevronsLeft } from 'lucide-react'
+import { GripHorizontal, ChevronsRight, ChevronsLeft, MoveHorizontal, MoveVertical } from 'lucide-react'
 
 type Point = {x:number; y:number}
 type Drag = {id:number; start:Point; origin:Point; target?:Point}
@@ -18,6 +18,13 @@ function restore():Point|null {
 // undo history never receive move events or contain the workspace preference.
 export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
   const [position,setPosition]=useState(restore)
+  const [horizontal,setHorizontal]=useState(()=>{
+    try {return localStorage.getItem(preference+'-axis')==='row'} catch {return false}
+  })
+  function turn(){
+    setHorizontal(!horizontal)
+    try {localStorage.setItem(preference+'-axis',horizontal?'column':'row')} catch { /* in-memory preference */ }
+  }
   const palette=useRef<HTMLDivElement>(null)
   const drag=useRef<Drag|null>(null)
   const suppress=useRef(false)
@@ -51,7 +58,7 @@ export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
       observer.disconnect()
       window.removeEventListener('resize',size)
     }
-  },[position])
+  },[position,horizontal])
 
   function save(next:Point|null) {
     setPosition(next)
@@ -103,7 +110,8 @@ export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
   const action=position?(fr?'Ancrer à gauche':'Dock on left'):(fr?'Détacher la barre':'Float editing modes')
   const tip=fr?'Glisser ou déplacer avec les flèches. Origine pour ancrer.':
     'Drag or use arrow keys to move. Press Home to dock on the left.'
-  return <div ref={palette} className="sv-stage" data-dock={position?'float':'left'}>
+  const axis=horizontal?(fr?'Passer à la verticale':'Arrange vertically'):(fr?'Passer à l’horizontale':'Arrange horizontally')
+  return <div data-axis={horizontal?'row':'column'} ref={palette} className="sv-stage" data-dock={position?'float':'left'}>
     <button type="button" className="sv-grab" aria-label={action} aria-description={tip} title={action+' · '+tip}
       onKeyDown={keys}
       onPointerDown={e=>{
@@ -125,5 +133,8 @@ export function StageDock({children,fr}:{children:ReactNode;fr?:boolean}) {
       {position?<ChevronsLeft aria-hidden/>:<ChevronsRight aria-hidden/>}
     </button>
     {children}
+    {position&&<button className="sv-turn" type="button" title={axis} aria-label={axis} onClick={turn}>
+      {horizontal?<MoveVertical size={16} aria-hidden/>:<MoveHorizontal size={16} aria-hidden/>}
+    </button>}
   </div>
 }

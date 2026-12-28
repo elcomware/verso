@@ -227,7 +227,7 @@ func (p Page) validLayers() bool {
 			case "capsule", "panel":
 				centreTint = true
 			case "grid", "footer", "halftone", "halftoneFine", "halftoneBand", "halftoneShort",
-				"lowerDiagonal", "diagonalField", "taperedEdge":
+				"lowerDiagonal", "diagonalField", "taperedEdge", "wave", "swell", "halfDisc":
 			default:
 				return false
 			}
@@ -291,7 +291,7 @@ func (p Page) validLayers() bool {
 		}
 		if l.Kind != "image" && (l.PhotoFit != "" || l.Mask != "" || l.FlipX || l.FlipY) ||
 			(l.PhotoFit != "" && l.PhotoFit != "fit" && l.PhotoFit != "fill") ||
-			(l.Mask != "" && l.Mask != "ellipse" && l.Mask != "round" && l.Mask != "diamond") {
+			(l.Mask != "" && l.Mask != "ellipse" && l.Mask != "round" && l.Mask != "diamond" && l.Mask != "leftHalf" && l.Mask != "rightHalf") {
 			return false
 		}
 		if t := l.Trim; t != nil && (l.Kind != "image" || !fraction(t.Left) || !fraction(t.Right) || !fraction(t.Top) || !fraction(t.Bottom) || t.Left+t.Right > .98 || t.Top+t.Bottom > .98) {

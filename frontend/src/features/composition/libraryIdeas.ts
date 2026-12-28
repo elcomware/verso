@@ -3,8 +3,8 @@ import { legibleTint, over, templateColours } from '../brand/templatePalette'
 import { fitArtwork } from '../catalog/artFit'
 import { catalogue, materialise } from '../creative/catalogue'
 import { flow } from '../creative/flow'
-import { ideaPalette, topics, type Brief, type Pair } from '../creative/ideaTopics'
-import { badgeShape,partBounds } from '../creative/parts'
+import { ideaPalette, topics, usesIndigoWave, type Brief, type Pair } from '../creative/ideaTopics'
+import { badgeShape,numberLabel,partBounds } from '../creative/parts'
 import { photos, type Photo } from '../creative/photos'
 import type { Layer, Decoration } from '../layers/layers'
 import { blankPage, createProject, id, type Format, type Project } from '../projects/model'
@@ -23,17 +23,17 @@ function decoration(decoration:Decoration,ink:string,x:number,y:number,w:number,
     name:decoration,libraryPack:violet?'Violet Grid':'Coral Noir'}
 }
 
-function social(brief:Brief,palette:Brand,slot:number,edition:number,photo?:Photo):Project {
+function social(brief:Brief,palette:Brand,slot:number,edition:number,wave:boolean,photo?:Photo):Project {
   const {locale,style}=brief,fr=locale==='fr',topic=topics[brief.topic]
   const poster=brief.kind==='poster',format:Format=poster?'portrait':'square',k=poster?.8:1
-  const {paper,ink,accent}=palette, dark=slot===2, bg=dark?ink:paper,fg=over(bg,palette)
+  const {paper,ink,accent}=palette, dark=slot===2||wave, bg=dark?ink:paper,fg=over(bg,palette)
   const strong=legibleTint(accent,bg,palette,3),tint=mix(bg,accent,.135)
   const pages=Array.from({length:poster?1:5},(_,slide)=>{
     const p=blankPage(palette),layers:Layer[]=[],limits:Record<string,number>={}
     p.fill=bg;p.light=!dark;p.layers=layers
-    const step=topic.steps[slide-1],end=slide===4
-    const title:Pair=step?.label??(end?['Your next step','À vous de jouer']:topic.title)
-    const body:Pair=step?.note??(end?['Which step will you try first?','Par quelle étape allez-vous commencer ?']:topic.intro)
+    const step=topic.steps[slide-1],end=slide===4,content=end?topic.closing:step
+    const title:Pair=content?.label??(end?['Your next step','À vous de jouer']:topic.title)
+    const body:Pair=content?.note??(end?['Which step will you try first?','Par quelle étape allez-vous commencer ?']:topic.intro)
     for(const [i,lang] of (['en','fr'] as const).entries()){
       const label=topic.label[i].toUpperCase()
       p[lang]={title:title[i],body:body[i],label,footer:'',caption:title[i]+'\n\n'+body[i],alt:title[i]+'. '+body[i]}
@@ -44,7 +44,7 @@ function social(brief:Brief,palette:Brand,slot:number,edition:number,photo?:Phot
     function text(field:'title'|'body'|'label',x:number,y:number,w:number,h:number,size:number,align:Layer['align']='left',color=fg){
       const heading=field==='title',label=field==='label'
       layers.push({kind:'text',field,id:field,x,y,w,size,align,ink:color,
-        face:heading?(dark&&style==='editorial'?'LiberationSerif':faces[style]):label?'Montserrat':'DM',
+        face:heading?(slot===2&&style==='editorial'?'LiberationSerif':faces[style]):label?'Montserrat':'DM',
         bold:field!=='body',leading:heading?1.04:1.2,tracking:label?2:heading?-1.5:0})
       limits[field]=h
     }
@@ -62,7 +62,7 @@ function social(brief:Brief,palette:Brand,slot:number,edition:number,photo?:Phot
         if(child.h)placed.h=child.h*scale
         if(child.size)placed.size=Math.max(8,child.size*scale)
         if(rename&&placed.kind==='text'){
-          Object.assign(placed,{en:rename[0],fr:rename[1],name:rename[Number(fr)],ink:key==='header'?over(c,palette):fg})
+          Object.assign(placed,{en:rename[0],fr:rename[1],name:rename[Number(fr)],ink:key==='header'||key==='lesson'?over(c,palette):fg})
           limits[placed.id]=w*k/item.part.aspect*.4
         }
         layers.push(placed)
@@ -72,7 +72,7 @@ function social(brief:Brief,palette:Brand,slot:number,edition:number,photo?:Phot
       const colour=legibleTint(accent,surface,palette,3)
       if(photo){
         layers.push({kind:'image',id:id(),name:photo.label[Number(fr)].slice(0,60),photo:photo.preview,
-          libraryPack:photo.pack,photoFit:'fill',mask:slot===1?'round':undefined,x,y,w,h})
+          libraryPack:photo.pack,photoFit:'fill',mask:wave?'ellipse':slot===1?'round':undefined,x,y,w,h})
         return
       }
       if(poster&&brief.artwork==='people'){
@@ -82,7 +82,7 @@ function social(brief:Brief,palette:Brand,slot:number,edition:number,photo?:Phot
           {x:x+(w-side)/2,y:y+h-side*k,w:side,h:side*k}))
         return
       }
-      const symbol=step?.symbol??(end?123:topic.artwork)
+      const symbol=content?.symbol??(end?123:topic.artwork)
       const item=assets.get('vector/'+symbol)
       if(item?.kind!=='vector')throw Error('Missing illustration '+symbol)
       const [layer]=materialise(item,format,p,fr,undefined,colour)
@@ -102,6 +102,18 @@ function social(brief:Brief,palette:Brand,slot:number,edition:number,photo?:Phot
       art(.065,y,.87,.385,tint)
       text('title',.065,top?.593:.187,.87,.211,115,align)
       text('body',.065,top?.822:.411,.87,.11,39,align)
+    }else if(wave){
+      text('label',.067,.065,.58,.05,29)
+      part('lesson',.685,.045,.25,n,accent,step?['STEP '+numberLabel(n),'ÉTAPE '+numberLabel(n)]:
+        end?['YOUR TURN','À VOUS']:poster?['WARM-UP','EXERCICE']:['3 STEPS','3 ÉTAPES'])
+      text('title',.07,.14,.86,.205,108,'center')
+      text('body',.102,.364,.796,.112,39,'center')
+      // Keep the ring circular on 4:5 posters and square video scenes alike.
+      const d=.44/k, cy=.716, diameter=d*(photo?.86:.57)
+      part('wave',0,1-.2*k,1,n,accent)
+      rect(.5-d*.45,cy-d*.45*k,d*.9,d*.9*k,paper,50)
+      part('orbit',.5-d/2,cy-d*k/2,d,n,accent)
+      art(.5-diameter/2,cy-diameter*k/2,diameter,diameter*k,paper)
     }else if(slot===1){
       layers.push(decoration('grid',ink,0,0,1,1,.58),decoration('footer',ink,0,.79,1,.21))
       if(step){
@@ -179,9 +191,10 @@ export function libraryIdea(brief:Brief,slot:number,edition:number,brand?:Brand|
   let photo:Photo|undefined
   if(brief.kind==='poster'&&brief.artwork==='photo'){
     const shelf=brief.topic==='studio'?'Business briefing':brief.topic==='The ritual'?'Coral Noir':brief.topic
-    const choices=photos.filter(p=>p.pack===shelf)
+    const choices=photos.filter(p=>shelf==='english'?p.id.startsWith('english-'):p.pack===shelf)
     photo=choices[(slot+edition)%choices.length]
     if(!photo)throw Error("Missing library photograph")
   }
-  return {project:social(brief,palette,slot,edition,photo),title:layouts[slot],palette,photo}
+  const wave=usesIndigoWave(brief,slot,edition)
+  return {project:social(brief,palette,slot,edition,wave,photo),title:wave?['Indigo Wave','Indigo Wave']:layouts[slot],palette,photo}
 }

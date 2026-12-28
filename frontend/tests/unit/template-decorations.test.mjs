@@ -7,7 +7,7 @@ import { importProject, createProject } from '../../src/features/projects/model.
 const load = name => JSON.parse(readFileSync(new URL('../../src/features/creative/assets/' + name + '.json', import.meta.url), 'utf8'))
 
 test('carousel decorations are native colour layers and the only remaining image slots are for photos', () => {
-  const pages = [...load('violet'), ...load('coral')]
+  const pages = [...load('violet'), ...load('coral'), ...load('indigo')]
   const seen = new Set()
   const refs = []
   for (const page of pages) {
@@ -27,7 +27,8 @@ test('carousel decorations are native colour layers and the only remaining image
     }
     assert.equal(validLayers(page), true)
   }
-  assert.deepEqual(refs, ['violet-6','beauty-1','beauty-2','beauty-3'])
+  assert.deepEqual(refs, ['violet-6','beauty-1','beauty-2','beauty-3',
+    'english-listening','english-goals','english-conversation','english-conversation','english-progress'])
   assert.deepEqual(seen, new Set(decorations))
   const reopened = importProject(JSON.stringify({...createProject(), format:'square', pages}))
   assert.deepEqual(reopened.pages.map(p=>p.layers),pages.map(p=>p.layers))

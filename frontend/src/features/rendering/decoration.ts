@@ -8,6 +8,10 @@ type Screen = readonly [width:number, height:number, radius:number, pitch:number
 // Each contour is the original design path in its own view box. The layer's
 // transform, colours and frame remain independent of the template.
 const shapes = {
+  // The two waves meet at the same height with a horizontal tangent.
+  wave: [0, 0, 1080, 216, 'M0 90C154 90 207 0 382 0S676 165 850 165C950 165 1000 90 1080 90V216H0Z'],
+  swell: [0, 0, 1080, 338, 'M0 212C208 212 157 0 397 0C635 0 654 87 789 87S941 212 1080 212V338H0Z'],
+  halfDisc: [0, 0, 100, 200, 'M100 0A100 100 0 0 0 100 200Z'],
   footer: [0, 181.7, 243, 61.3,
     'M0 181.7C0 199.6 14.5 214.15 32.45 214.15H88.15C96.4 214.15 102.1 217.74 106.6 223.87' +
     'C110.12 228.75 115.2 231.67 121.5 231.67S132.88 228.75 136.4 223.87' +

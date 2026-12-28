@@ -11,7 +11,7 @@ func TestNativeDecorationRoundTrip(t *testing.T) {
 	layers := []Layer{}
 	for _, name := range []string{
 		"grid", "footer", "capsule", "panel", "halftone", "halftoneFine", "halftoneBand", "halftoneShort",
-		"lowerDiagonal", "diagonalField", "taperedEdge",
+		"lowerDiagonal", "diagonalField", "taperedEdge", "wave", "swell", "halfDisc",
 	} {
 		layer := Layer{ID: name, Kind: "box", Decoration: &name, Emphasis: Emphasis{Ink: "#073f85"}}
 		if name == "capsule" || name == "panel" {

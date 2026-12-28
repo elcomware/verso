@@ -211,7 +211,7 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
   const flipX = fr ? 'Miroir horizontal' : 'Flip horizontally'
   const flipY = fr ? 'Miroir vertical' : 'Flip vertically'
   const reset = fr ? 'Réinitialiser l’image' : 'Reset image'
-  const Mask = l.mask === 'round' ? RectangleHorizontal : l.mask === 'ellipse' ? Circle : l.mask === 'diamond' ? Diamond : Square
+  const Mask = l.mask === 'round' ? RectangleHorizontal : l.mask === 'ellipse' || l.mask === 'leftHalf' || l.mask === 'rightHalf' ? Circle : l.mask === 'diamond' ? Diamond : Square
   return (
     <div className="photo-controls">
       <div className="photo-actions">
@@ -259,6 +259,8 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
               <option value="">{fr ? 'Aucun' : 'None'}</option>
               <option value="round">{fr ? 'Arrondi' : 'Rounded'}</option>
               <option value="ellipse">Ellipse</option>
+              <option value="leftHalf">{fr ? 'Demi-cercle gauche' : 'Left semicircle'}</option>
+              <option value="rightHalf">{fr ? 'Demi-cercle droit' : 'Right semicircle'}</option>
               <option value="diamond">{fr ? 'Losange' : 'Diamond'}</option>
             </select>
           </label>
@@ -266,6 +268,10 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
         </div>
         <FocusGrid a={a} />
       </div>
+      {(l.mask==='leftHalf'||l.mask==='rightHalf') && <small>
+        {fr ? 'Pour relier deux pages, remplacez les deux moitiés par la même photo et gardez le même point d’ancrage.'
+          : 'To join two pages, replace both halves with the same photo and keep the same focus position.'}
+      </small>}
       <FocalPoint a={a} />
       <details className="photo-edges">
         <summary><SquareDashed aria-hidden />{fr ? 'Recadrer par bord' : 'Crop by edge'}<ChevronDown aria-hidden /></summary>

@@ -27,7 +27,7 @@ register a previous starter project as a new template.
    this design list or the workspace's local My elements store. The latter
    uses IndexedDB and is scoped to the browser profile and active workspace.
 5. For a carousel, register the page recipe and previews in `collections.ts`,
-   `CreativeGallery.tsx` and `PageLayouts.tsx`. The first two use native page
+   `CreativeGallery.tsx` and `PageLayouts.tsx`. All three use native page
    JSON with references to media. Use native editable shapes for grid lines,
    halftones, curved edges, gradients and other decoration. Only the replaceable
    photos and portrait placeholder use image slots. Exclude screenshot marks.
@@ -36,6 +36,46 @@ register a previous starter project as a new template.
    five steps fit the present layout. The video version adds entrance times,
    connectors, temporary focus rings and a line reveal. Narration can be
    added separately. Automatic synchronisation is future work.
+
+## Indigo Wave · Carousel 03
+
+Open **New content → Templates → Indigo Wave → Open a copy**. The reference
+established five squares, a gold lower edge, an indigo background and a
+conversation shared between two pages. The smaller text was illegible.
+Both languages use original copy with one post caption and five descriptions.
+The editable Speakwell wordmark is sample content.
+
+The typed registry distinguishes the display name from the access rule.
+This private branch uses the existing Violet Grid rule for the new recipe,
+its parts, the photos and saved layers. It introduces no checkout offer or
+new tier. Confirm the intended access with the owner before release.
+The dictionary's Spoken English topic supplies a café exercise using the
+same parts. Other education briefs rotate the second layout.
+
+| Key | Editable properties | Used for |
+| --- | --- | --- |
+| part/wave | Path bounds, orientation, fill and stroke | Rolling lower edge |
+| part/swell | Path bounds, orientation, fill and stroke | Higher second-page crest |
+| part/orbit | Ring thickness, scale, colours and marker | Circular image framing |
+| part/lesson | Number, label, type, radius and fill | Timed exercise prompts in Design ideas |
+| part/soundwave | Five separate bars, spacing and colour | Voice signature |
+| leftHalf and rightHalf | Source, trim, focus, zoom and mask | Paired photo across pages 3 and 4 |
+
+Both image halves use one square source frame, each trimmed by 50% on the
+opposite side. To change the conversation, put the same photo in both
+layers and match zoom and focus. These are independent copies after import.
+Keep the masks and trim intact. The semicircular gold edges are separate
+native shape layers. The left and right wave endpoints meet at y = 954.
+
+A copy gets new page, layer and folder IDs. The ID prefix identifies the
+palette role and the suffix belongs to the copy. The earlier albums keep
+their legacy IDs for colour compatibility. Keep unknown album keys closed.
+The SS5 reader is needed for the new mask and contour names.
+
+For the reuse exercise, bookmark **Gold rim and line** under **Used in this
+design**. Open a blank poster and insert the saved group from **My elements**.
+Resize the rings together and recolour them individually. The Low Tide
+poster turns these rings into a record with the waves as a seascape.
 
 ## How colours work
 
@@ -72,12 +112,12 @@ Run `npm test` and `npm run build` from frontend, and `go test -tags server ./..
 from the root. Start the server with a temporary empty data directory and the
 local Ultimate preview. Run `node tests/e2e/creative-library.e2e.mjs` from
 frontend, with STUDIO_PORT and STUDIO_BROWSER if necessary. The browser test
-creates seven independent designs in that temporary profile. Keep it away
+opens eight independent designs in that temporary profile. Keep it away
 from a working profile. Update the tested gallery inventory when admitting a
 new design. Check colour changes, portrait and landscape shapes, duplicate
 groups, font availability, plan locks, both languages, mobile layout and
 media before approving a new collection. Run
-`bash packaging/checks/acceptance.sh creative-library template-colours kits brand-selection`
+`bash packaging/checks/acceptance.sh creative-library indigo-reuse template-colours kits brand-selection`
 against the newly compiled server for the gallery, brand and colour paths.
 
 ## Layer properties

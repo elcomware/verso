@@ -17,6 +17,11 @@ export const parts:Part[]=[
   {key:'offer',title:['Price headline','Prix en vedette'],color:navy,aspect:2.1,pack:'Coral Noir',number:15},
   {key:'heading',title:['Framed headline','Titre encadré'],color:navy,aspect:2.2,pack:'Coral Noir'},
   {key:'dots',title:['Social signature','Signature sociale'],color:coral,aspect:3.2,pack:'Coral Noir'},
+  {key:'wave',title:['Rolling wave','Vague douce'],color:'#ffbb14',aspect:5,pack:'Violet Grid'},
+  {key:'swell',title:['High wave','Grande vague'],color:'#ffbb14',aspect:1080/338,pack:'Violet Grid'},
+  {key:'orbit',title:['Orbit frame','Cadre orbital'],color:'#ffbb14',aspect:1,pack:'Violet Grid'},
+  {key:'lesson',title:['Lesson tab','Onglet de leçon'],color:'#ffbb14',aspect:3.8,pack:'Violet Grid',number:1},
+  {key:'soundwave',title:['Voice mark','Onde vocale'],color:'#ffbb14',aspect:1.25,pack:'Violet Grid'},
   {key:'sequence',title:['Connected steps','Étapes reliées'],color:violet,aspect:4,pack:'Process Studio',number:3},
   {key:'marker',title:['Milestone','Jalon'],color:'#116350',aspect:1.4,pack:'Process Studio',number:4},
 ]
@@ -81,6 +86,23 @@ export function buildPart(part:Part,format:Format,fr:boolean,value=part.number??
     case 'dots':
       words(['FOLLOW US','SUIVEZ-NOUS'],.35,.38,.23,base,.68,true)
       box(.741,.35,.09,.288,ink,50);box(.89,.35,.09,.288,ink,50);break
+    case 'wave':
+    case 'swell':
+      unit({...badgeShape(id(),{x:x0/1080,y:y0/height,w:w/1080,h:h/height},ink,0),decoration:part.key},part.title[Number(fr)])
+      break
+    case 'orbit':
+      box(0,0,1,1,ink,50,.38)
+      box(.032,.032,.936,.936,ink,50,4)
+      box(.094,.151,.115,.115,ink,50)
+      break
+    case 'lesson':
+      box(0,0,1,1,ink,50)
+      words(['LESSON '+n,'LEÇON '+n],.5,.285,.39,b?light:contrast(ink,'#171550')>=4.5?'#171550':light)
+      break
+    case 'soundwave':
+      for (const [i,ratio] of [.32,.72,1,.55,.32].entries())
+        box(.213*i,(1-ratio)/2,.148,ratio,ink,50)
+      break
     case 'sequence': {
       const count=Math.max(2,Math.min(5,amount)), span=1/count,d=Math.min(.182,span*.7)
       for(let j=0;j<count;j++){

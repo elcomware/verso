@@ -1,5 +1,5 @@
 // Start the local server with a temporary empty profile and Ultimate preview.
-// Run this independently of the other suites. The test creates a kit and six projects.
+// Run this independently of the other suites. The test creates a kit and seven projects.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -110,6 +110,7 @@ try {
   for (const [name, kind, total] of [
     ['Violet Grid','carousel',5],
     ['Coral Noir','carousel',4],
+    ['Indigo Wave','carousel',5],
     ['Step by step','infographic',1],
     ['Process map','diagram',1],
     ['Draw a process','video',1],
@@ -120,7 +121,7 @@ try {
     assert.equal(doc.contentType,kind)
     assert.equal(doc.pages.length,total)
     for (const pg of doc.pages) {
-      assert.equal(lower(pg.fill),name === 'Coral Noir' ? brand.ink : brand.paper,name)
+      assert.equal(lower(pg.fill),['Coral Noir','Indigo Wave'].includes(name) ? brand.ink : brand.paper,name)
       assert.ok(pg.layers.some(l => lower(l.ink) === brand.accent), name + ' uses the saved accent')
       if (kind !== 'carousel') checkFlow(pg)
     }
@@ -141,7 +142,7 @@ try {
   assert.deepEqual(await read('projects/' + original.id),original, 'Earlier copies keep their own colours')
   assert.deepEqual((await read('kits')).brand,brand)
   assert.deepEqual(errors,[])
-  console.log('Brand preference, live preview, mobile toggle, five themed copies and the original passed.')
+  console.log('Brand preference, live preview, mobile toggle, six themed copies and the original passed.')
 } finally {
   await browser.close()
 }

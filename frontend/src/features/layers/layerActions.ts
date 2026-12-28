@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { captureLayers, pasteLayers, removeLayer, removeGroup, lockGroup, toggleGroupVisibility, ungroup, type LayerClip } from './layerFolders'
+import { captureLayers, duplicateLayers, pasteLayers, removeLayer, removeGroup, lockGroup, toggleGroupVisibility, ungroup, type LayerClip } from './layerFolders'
 import { inFolder, pathOf, withPath } from './folderTree'
 import { stack } from './layers'
 import {containerPaths,createContainer,editContainer,reorderEmpty,withoutContainer,validContainers,type Flow} from './containers'
@@ -134,7 +134,15 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     if (clipboard && insert(clipboard, repeats)) increment(repeats + 1)
   }
   function duplicate() {
-    if (current) insert(captureLayers(p, scene, current, single, folder), 0)
+    if (!current) return
+    try {
+      const copy = duplicateLayers(p, scene, current, single, folder)
+      if (!copy) return limit()
+      change({ layers: copy.layers, ...('containers' in copy ? { containers: copy.containers } : {}) })
+      select(copy.selection, false, single, copy.folder)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Cannot duplicate the selected layers.')
+    }
   }
   function remove() {
     if (!current || current.locked) return

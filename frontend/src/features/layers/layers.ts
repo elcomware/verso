@@ -17,7 +17,7 @@ export const libraryPacks = [...packNames, ...Object.keys(componentPacks) as (ke
 // Projects carry these IDs and colours. The drawing commands stay bundled.
 export const decorations = [
   'grid', 'footer', 'capsule', 'panel', 'halftone', 'halftoneFine', 'halftoneBand', 'halftoneShort',
-  'lowerDiagonal', 'diagonalField', 'taperedEdge',
+  'lowerDiagonal', 'diagonalField', 'taperedEdge', 'wave', 'swell', 'halfDisc',
 ] as const
 export type Decoration = typeof decorations[number]
 export type Layer = Emphasis & LayerProperties & {
@@ -46,7 +46,7 @@ export type Layer = Emphasis & LayerProperties & {
   elementPaper?: string
   elementPalette?: ElementPalette
   photoFit?: 'fit' | 'fill'
-  mask?: 'ellipse' | 'round' | 'diamond'
+  mask?: 'ellipse' | 'round' | 'diamond' | 'leftHalf' | 'rightHalf'
   flipX?: boolean
   flipY?: boolean
   trim?: PhotoTrim
@@ -228,7 +228,7 @@ export function validLayers(p: Page) {
     if (
       (l.kind !== 'image' && [l.photoFit, l.mask, l.flipX, l.flipY].some((v) => v !== undefined)) ||
       (l.photoFit !== undefined && !['fit', 'fill'].includes(l.photoFit)) ||
-      (l.mask !== undefined && !['ellipse', 'round', 'diamond'].includes(l.mask)) ||
+      (l.mask !== undefined && !['ellipse', 'round', 'diamond', 'leftHalf', 'rightHalf'].includes(l.mask)) ||
       [l.flipX, l.flipY].some((v) => v !== undefined && typeof v !== 'boolean')
     ) return false
     const { trim, feather } = l

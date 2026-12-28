@@ -55,7 +55,10 @@ func TestPhotoTrimAndFeather(t *testing.T) {
 		Trim:    &PhotoTrim{Top: .12, Right: .25, Bottom: .07, Left: .18},
 		Feather: &PhotoFeather{X: 0, Y: .15, ToX: .9, ToY: .7, Strength: .6},
 	}
-	doc.Pages[0].Layers = []Layer{photo}
+	left, right := photo, photo
+	left.ID, left.Mask = "first", "leftHalf"
+	right.ID, right.Mask = "second", "rightHalf"
+	doc.Pages[0].Layers = []Layer{photo, left, right}
 	if err := doc.Validate(); err != nil {
 		t.Fatal(err)
 	}

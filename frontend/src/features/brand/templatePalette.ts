@@ -37,6 +37,7 @@ export function pageColours(page:Page,b:Brand):Page {
   const previous=page.brand
   const brand={...(previous??neutral),name:b.name,ink:b.ink,accent:b.accent,paper:b.paper}
   const layers=page.layers??[]
+  const indigo=page.edition==='indigo-wave'
   const violet=layers.some(l=>l.libraryPack==='Violet Grid'&&l.id==='grid')
   const coral=layers.some(l=>l.libraryPack==='Coral Noir'&&['halftone','diagonalField','halftoneBand','halftoneShort'].includes(l.id))
   const process=layers[0]?.id==='process-mark'||page.fill?.toLowerCase()==='#f9f7f2'&&layers.some(l=>l.name==='Icon')
@@ -48,6 +49,14 @@ export function pageColours(page:Page,b:Brand):Page {
   const panel=mix(b.ink,b.accent,.33)
   const pairs=new Map<string,string>()
   function add(from:string|undefined,to:string){if(from)pairs.set(from.toLowerCase(),to)}
+  if(indigo){
+    add('#393984',b.ink);add('#171550',b.ink);add('#ffffff',b.paper);add('#ffbb14',b.accent)
+    const derived=(kit:Brand)=>[mix(kit.ink,'#000000',.14),mix(kit.ink,kit.paper,.13),
+      legibleTint(mix(kit.paper,kit.ink,.06),kit.ink,kit,5),legibleTint(kit.accent,kit.ink,kit,5)]
+    const tones=derived(b), prior=previous&&derived(previous)
+    for(const [i,c] of ['#302f79','#5552a4','#f1f0ff'].entries())add(c,tones[i])
+    prior?.forEach((c,i)=>add(c,tones[i]))
+  }
   if(violet||coral){
     add('#ffffff',b.paper)
     add('#100236',b.ink);add('#171720',b.ink);add('#060526',b.ink)
@@ -83,6 +92,19 @@ export function pageColours(page:Page,b:Brand):Page {
       Object.entries(l.elementPalette).map(([source,hex])=>[source,map(hex)]))
     if(l.ink){
       const id=l.id
+      if(indigo&&l.kind==='text'){
+        // Repeated palettes can collapse several pigments to a single ink.
+        // Keep the lettering tied to its surface, preserving custom swatches.
+        const role=id.split('__')[0].replace(/^iw[1-5]-/,'')
+        const accentLabel=role==='cta-words'||role==='thanks'
+        const kicker=['kicker','lead','note'].includes(role)
+        const expected=(kit:Brand)=>accentLabel?over(kit.accent,kit):role==='number'?over(kit.paper,kit):
+          kicker?legibleTint(kit.accent,kit.ink,kit,5):
+          role==='body'||role==='page'?legibleTint(mix(kit.paper,kit.ink,.06),kit.ink,kit,5):over(kit.ink,kit)
+        const source=previous?expected(previous):accentLabel||role==='number'?'#171550':kicker?'#ffbb14':
+          role==='body'||role==='page'?'#f1f0ff':'#ffffff'
+        if(l.ink.toLowerCase()===source.toLowerCase())next.ink=expected(b)
+      }
       if(violet&&l.libraryPack==='Violet Grid'){
         if(id==='digit'||id.startsWith('arrow-'))next.ink=accentText
         if(l.kind==='text'&&next.ink===b.ink&&id!=='digit')next.ink=legibleTint(b.ink,b.paper,b)

@@ -64,7 +64,7 @@ let page = await profile()
 try {
   await page.goto(url + '/#motion')
   await click(page, 'Video settings')
-  await page.getByLabel('Import clip', { exact: true }).setInputFiles(source)
+  await page.locator('input[type=file][aria-label="Import clip"]').setInputFiles(source)
   await page.getByLabel('Trim start', { exact: true }).waitFor()
   await click(page, 'Duplicate clip')
   await click(page, 'Audio')

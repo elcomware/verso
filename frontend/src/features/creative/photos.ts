@@ -22,6 +22,13 @@ const beauty = [
 ] as const
 // The editor, media picker and template compiler reference the same original.
 export const photos:Photo[] = [
+  ...(['listening','goals','conversation','progress'] as const).map((name,i):Photo=>{
+    const id='english-'+name
+    const labels = [['Listening practice','Exercice d’écoute'],['Daily checklist','Objectif du jour'],
+      ['Language partners','Partenaires de conversation'],['Learner with books','Lecteur et ses livres']] as const
+    return {id,label:labels[i],pack:'Violet Grid',keywords:'Indigo Wave education anglais English language learning IA AI',
+      preview:sample(id),load:()=>original(id)}
+  }),
   ...beauty.map((label,i):Photo=>{
     const key='beauty-'+(i+1)
     return {id:key,label,pack:'Coral Noir',keywords:'beauty beauté perfume parfum product IA AI',

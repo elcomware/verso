@@ -18,7 +18,7 @@ import {
   Pause,
 } from 'lucide-react'
 import { Dialog, Mark, Network } from '../../ui/UI'
-import { carouselNames, slideCover } from '../creative/collections'
+import { carousels, slideCover } from '../creative/collections'
 import type { Nav, View } from '../../app/types'
 import './landing.css'
 const slides = [
@@ -264,7 +264,7 @@ export function Landing({
         <div className="launch-samples">
           {slides.map(([album,index]) => (
             <button key={album+index}
-              aria-label={'Browse '+carouselNames[album]+' · Page '+(index+1)}
+              aria-label={'Browse '+carousels[album].name+' · Page '+(index+1)}
               onClick={() => go('quick')}>
               <img alt="" loading="lazy" src={slideCover(album,index)}/>
             </button>

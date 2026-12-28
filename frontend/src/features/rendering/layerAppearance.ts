@@ -3,9 +3,11 @@ import { shadeInk, shadowValues } from '../layers/properties'
 import { drawShape } from './shape'
 
 type Context=CanvasRenderingContext2D
-function maskPath(c:Context,l:Layer,w:number,h:number) {
+export function maskPath(c:Context,l:Layer,w:number,h:number) {
   c.beginPath()
   if(l.mask==='ellipse') c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2)
+  else if(l.mask==='leftHalf') c.ellipse(w,h/2,w,h/2,0,Math.PI/2,Math.PI*1.5)
+  else if(l.mask==='rightHalf') c.ellipse(0,h/2,w,h/2,0,-Math.PI/2,Math.PI/2)
   else if(l.mask==='diamond') {
     c.moveTo(w/2,0);c.lineTo(w,h/2);c.lineTo(w/2,h);c.lineTo(0,h/2)
   } else c.roundRect(0,0,w,h,Math.min(w,h)*(l.mask==='round' ? .14 : (l.frameRadius??0)/100))

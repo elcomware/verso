@@ -1,6 +1,7 @@
 // Run with a fresh local server in Ultimate preview and all modules enabled.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { saveLocal } from '../helpers/save-local.mjs'
 
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const browser = await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined})
@@ -25,11 +26,29 @@ async function saved(action) {
     return response.json()
   },id)
 }
+async function applyIndigo(doc){
+  await page.locator('.pe-board canvas[width="1080"]').waitFor()
+  await page.getByTitle('Templates',{exact:true}).click()
+  await page.getByRole('button',{name:/Indigo Wave · Page 1 ·/}).click()
+  await page.locator('.page-layouts').waitFor({state:'hidden'})
+  await saveLocal(page,false)
+  const response=await page.request.get(url+'/api/projects/'+doc.id)
+  assert.ok(response.ok())
+  const copy=await response.json()
+  assert.equal(copy.pages[0].id,doc.pages[0].id,'Replacing the layout must preserve page links')
+  assert.equal(copy.pages[0].edition,'indigo-wave')
+  assert.deepEqual(copy.pages.slice(1),doc.pages.slice(1))
+  const layers=copy.pages[0].layers
+  assert.ok(layers.every(l=>l.libraryPack==='Violet Grid'))
+  assert.ok(layers.some(l=>l.folderId))
+  return layers.flatMap(l=>[l.id,l.folderId,...(l.ancestors??[]).map(f=>f.id)]).filter(Boolean)
+}
 try {
   await page.route('**/*',route=>route.request().url().startsWith(url+'/')?route.continue():route.abort())
   const expected=[
     ['Violet Grid','carousel',5,'Violet Grid'],
     ['Coral Noir','carousel',4,'Coral Noir'],
+    ['Indigo Wave','carousel',5,'Violet Grid'],
     ['Step by step','infographic',1,undefined],
     ['Process map','diagram',1,'Process Studio'],
     ['Doodle animation','video',1,undefined],
@@ -42,6 +61,16 @@ try {
     await cards.first().waitFor()
     assert.deepEqual(await cards.locator('b').allTextContents(),expected.map(r=>r[0]))
     await cards.filter({hasText:title}).click()
+    if(title==='Indigo Wave'){
+      await page.setViewportSize({width:390,height:850})
+      const slides=page.locator('.cg-slides button')
+      assert.equal(await slides.count(),5)
+      await slides.last().click()
+      assert.equal(await slides.last().getAttribute('aria-pressed'),'true')
+      await page.waitForFunction(()=>document.querySelector('.cg-focus img')?.naturalWidth>0)
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
+      await page.setViewportSize({width:1440,height:960})
+    }
     if(kind==='diagram') {
       await button('Add a step').click()
       await button('Add a step').click()
@@ -53,6 +82,16 @@ try {
     for(const pg of doc.pages) {
       assert.ok(pg.layers.length>1)
       assert.ok(pg.layers.every(l=>l.libraryPack===pack))
+    }
+    if(title==='Violet Grid'){
+      const first=new Set(await applyIndigo(doc))
+      const again=await applyIndigo(doc)
+      assert.ok(again.every(id=>!first.has(id)),'Reinserting a page renews its layer and group IDs')
+    }
+    if(title==='Indigo Wave'){
+      assert.equal(doc.name,title)
+      assert.ok(doc.pages.every(p=>p.edition==='indigo-wave'))
+      assert.notEqual(doc.pages[0].en.title,doc.pages[0].fr.title)
     }
     if(kind==='video'&&pack)assert.equal(doc.pages[0].timing.effect,'Line reveal')
     if(kind==='diagram')assert.equal(new Set(doc.pages[0].layers.map(l=>l.folderId).filter(Boolean)).size,5)
@@ -74,8 +113,18 @@ try {
   const photo=await saved(()=>parts.filter({hasText:'Fragrance portrait'}).click())
   assert.equal(photo.pages[0].layers.length,1)
   assert.ok(photo.pages[0].layers[0].photo.startsWith('data:image/jpeg'))
+  await page.route('**/api/billing**',route=>route.fulfill({json:{
+    tier:'free',configured:true,sandbox:true,activated:false,
+  }}))
+  await page.goto(url+'/#create')
+  await page.reload()
+  await page.locator('.cg-card').filter({hasText:'Indigo Wave'}).click()
+  await button('View plans').waitFor()
+  assert.equal(await button('Open a copy').count(),0)
+  await page.waitForFunction(()=>document.querySelector('.cg-focus img')?.naturalWidth>0)
+  assert.match(await page.locator('.cg-selected').innerText(),/Mini · Max · Ultimate/)
   assert.deepEqual(errors,[])
-  console.log('Creative library passed. Seven templates, a grouped badge and a mobile photo copy.')
+  console.log('Creative library passed. Eight templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {
   await browser.close()
 }

@@ -11,25 +11,31 @@ import { entitled,accessLabel,canReuseLayers,type CollectionName } from './acces
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { templateColours } from '../brand/templatePalette'
 import { useCovers } from './CarouselPreview'
-import { openCollection } from './collections'
+import { carousels, carouselKeys, isCarousel, openCollection, type CarouselKey } from './collections'
 import { normalise } from './photos'
 import { flow, approach, type Step } from './flow'
 import {doodleStarter,moonFilm} from './explainers'
 import enCaptions from '../video/moon/en.srt?raw'
 import './gallery.css'
 
-type Key='moon'|'doodle'|'coral'|'violet'|'infographic'|'diagram'|'video'
+type Key=CarouselKey|'moon'|'doodle'|'infographic'|'diagram'|'video'
 type Kind='all'|'carousel'|'poster'|'infographic'|'diagram'|'video'|'article'|'book'
-type Template={key:Key;kind:Kind;name:[string,string];pages:number;pack?:CollectionName}
+type Template={key:Key;kind:Kind;name:[string,string];pages:number;pack?:CollectionName;preview?:boolean}
 export const libraryTemplates:Template[]=[
-  {key:'violet',kind:'carousel',name:['Violet Grid','Violet Grid'],pages:5,pack:'Violet Grid'},
-  {key:'coral',kind:'carousel',name:['Coral Noir','Coral Noir'],pages:4,pack:'Coral Noir'},
+  ...carouselKeys.map((key):Template=>{
+    const {name,pack,pages,preview}=carousels[key]
+    return {key,kind:'carousel',name:[name,name],pages,pack,preview}
+  }),
   {key:'infographic',kind:'infographic',name:['Step by step','Étape par étape'],pages:1},
   {key:'diagram',kind:'diagram',name:['Process map','Schéma du processus'],pages:1,pack:'Process Studio'},
   {key:'doodle',kind:'video',name:['Doodle animation','Animation dessinée'],pages:1},
   {key:'moon',kind:'video',name:['The Moon That Almost Missed Class','La Lune a failli rater la classe'],pages:12},
   {key:'video',kind:'video',name:['Draw a process','Dessiner le processus'],pages:1,pack:'Process Studio'},
 ]
+const keywords:Partial<Record<Key,string>>={
+  moon:'doodle teacher music voiceover lune école',
+  indigo:'learn English language learning study education apprendre anglais langue cours',
+}
 const types:Record<Kind,[string,string]>={
   all:['Templates','Modèles'],poster:['Posters','Affiches'],carousel:['Carousel','Carrousel'],infographic:['Infographic','Infographie'],
   diagram:['Diagram','Diagramme'],video:['Video','Vidéo'],article:['Article','Article'],book:['Book','Livre'],
@@ -94,8 +100,9 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const list=libraryTemplates.filter(e=>(kind==='all'||kind===e.kind)&&(!e.pack||features.packs)&&
     (e.kind!=='video'||rights.enabled('video')) &&
     (kind!=='video'||filter==='all'||filter===section(e))&&
-    normalise([e.kind==='video'?section(e):'',e.key==='moon'?'doodle teacher music voiceover lune école':'',...e.name,...types[e.kind],e.pack??''].join(' ')).includes(normalise(query)))
+    normalise([e.kind==='video'?section(e):'',keywords[e.key]??'',...e.name,...types[e.kind],e.pack??''].join(' ')).includes(normalise(query)))
   const choice=list.find(e=>e.key===selected)??list[0]
+  const album=choice?.key
   const samples=useMemo(()=>{
     const steps=[...approach,...extra].slice(0,count)
     const make=(kind:'infographic'|'diagram'|'video')=>templateColours(flow(kind,fr?'fr':'en',steps),palette)
@@ -104,7 +111,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   },[fr,count,palette])
   function sample(e:Template,large=false){
     const key=e.key
-    if(key==='coral'||key==='violet')return cover(key,large&&slide<e.pages?slide:0,large?.55:.28,e.name[i])
+    if(isCarousel(key))return cover(key,large&&slide<e.pages?slide:0,large?.55:.28,e.name[i])
     const p=samples[key]
     if(large&&e.kind==='video')return <Film project={p} scene={slide<e.pages?slide:0} key={key+slide}/>
     return <Preview p={p.pages[0]} format={p.format} lang={p.locale} scale={large?.65:.33}/>
@@ -113,7 +120,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
     if(!entitled(e.pack,rights))return plan()
     wait(true);say('')
     try {
-      const d=e.key==='coral'||e.key==='violet'?await openCollection(e.key,rights):structuredClone(samples[e.key])
+      const d=isCarousel(e.key)?await openCollection(e.key,rights,()=>current.current):structuredClone(samples[e.key])
       const r=current.current
       if(!alive.current)return
       if(!d || !r.enabled('tool.templates')||!r.can('assets.read')||!entitled(e.pack,r)||d.pages.length>r.pages||
@@ -173,18 +180,18 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
             t('Your copy includes the English voiceover and music on separate tracks.','Votre copie inclut la voix anglaise et la musique sur deux pistes.'):
             t('Audio is unavailable on this plan. Your copy will be silent.','Cette offre ouvre une copie sans audio.')}</p>
           {choice.pages>rights.pages&&<p role="status">{t('This film needs 12 scenes. Try the one-scene Doodle animation starter.','Ce film exige 12 scènes. Essayez Animation dessinée avec une scène.')}</p>}
-        </>:choice.key==='doodle'?<p>{t('Change the illustration and words, then press Play to see the hand draw them.','Modifiez le dessin et le texte, puis lancez la lecture pour les voir se dessiner.')}</p>:choice.pages>1?<div className="cg-slides">
+        </>:choice.key==='doodle'?<p>{t('Change the illustration and words, then press Play to see the hand draw them.','Modifiez le dessin et le texte, puis lancez la lecture pour les voir se dessiner.')}</p>:isCarousel(album)?<div className="cg-slides">
           {Array.from({length:choice.pages},(_,n)=><button key={n} aria-label={'Page '+(n+1)} aria-pressed={slide===n}
-            onClick={()=>go(n)}>{cover(choice.key as 'violet'|'coral',n,.1)}</button>)}
+            onClick={()=>go(n)}>{cover(album,n,.1)}</button>)}
         </div>:<div className="cg-steps"><button className="sb" aria-label={t('Remove a step','Retirer une étape')} disabled={count===2} onClick={()=>setCount(count-1)}><Minus size={16}/></button>
           <span>{count} {t('steps','étapes')}</span><button className="sb" aria-label={t('Add a step','Ajouter une étape')} disabled={count===5} onClick={()=>setCount(count+1)}><Plus size={16}/></button></div>}
-        {!entitled(choice.pack,rights)&&<p>{choice.pack} · {accessLabel(choice.pack,rights)}{palette&&choice.pages>1&&t(' · Original preview',' · Aperçu original')}</p>}
+        {!entitled(choice.pack,rights)&&<p>{choice.preview?t('Private preview','Aperçu privé'):choice.pack} · {accessLabel(choice.pack,rights)}{palette&&choice.pages>1&&t(' · Original preview',' · Aperçu original')}</p>}
         {issue&&<p role="alert">{issue}</p>}
         <div className="cg-actions">
           {entitled(choice.pack,rights)?<button type="button" disabled={busy||!rights.can('projects.write')||choice.pages>rights.pages} className="sb dark" onClick={()=>void launch(choice)}>
             {t('Open a copy','Ouvrir une copie')}<ArrowUpRight size={16}/></button>:
             features.plans&&<><button type="button" className="sb" onClick={plan}><LockKeyhole size={15}/>{t('View plans','Voir les offres')}</button>
-            <AnnualButton offerKey={'pack.'+choice.pack}/></>}
+            {!choice.preview&&<AnnualButton offerKey={'pack.'+choice.pack}/>}</>}
         </div>
       </aside>
     </div>:<div className="cg-empty"><p>{query?t('No matching templates.','Aucun modèle correspondant.'):

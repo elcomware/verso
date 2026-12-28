@@ -1,7 +1,7 @@
 import {objectFrame, type FrameLayer} from '../animation/engine'
 import {handTransitMs} from '../animation/handMotion'
 import {drawPresenter, preparePresenter, choosePresenter, type Presenter} from '../animation/presenter'
-import {startFrame,finishFrame,isolateLayer} from './layerAppearance'
+import {startFrame,finishFrame,isolateLayer,maskPath} from './layerAppearance'
 import {animateEntrance} from '../animation/entrance'
 import { drawShape } from './shape'
 import { renderFace } from '../typography/localFonts'
@@ -133,7 +133,7 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
       l.size !== undefined ? 1 : f === 'title' ? 8 : legacy && (f === 'label' || f === 'body') ? 15 : 14,
       // Typeset explicit poster slots against their portrait reference height.
       nominal *
-        (p.edition && f && h >= 900 ? Math.min(1, h / 1350) : f === 'title' && banner ? 0.36 : k),
+        (p.edition && p.edition !== 'indigo-wave' && f && h >= 900 ? Math.min(1, h / 1350) : f === 'title' && banner ? 0.36 : k),
     )
     const leading =
       l.leading ?? (f === 'title' ? 1.09 : f === 'body' ? 1.37 : legacy && f === 'label' ? 1.3 : 1.22)
@@ -413,22 +413,7 @@ function drawPhoto(c: Ctx, it: Item, img: HTMLImageElement, motion: number) {
   function draw(target: Ctx) {
     target.save()
     if (l.mask) {
-      target.beginPath()
-      if (l.mask === 'ellipse') target.ellipse(w/2, h/2, w/2, h/2, 0, 0, Math.PI * 2)
-      else if (l.mask === 'round') {
-        const r = Math.min(w, h) * 0.14
-        target.moveTo(r, 0)
-        target.arcTo(w, 0, w, h, r)
-        target.arcTo(w, h, 0, h, r)
-        target.arcTo(0, h, 0, 0, r)
-        target.arcTo(0, 0, w, 0, r)
-      } else {
-        target.moveTo(w/2, 0)
-        target.lineTo(w, h/2)
-        target.lineTo(w/2, h)
-        target.lineTo(0, h/2)
-      }
-      target.closePath()
+      maskPath(target,l,w,h)
       target.clip()
     }
     if (l.flipX || l.flipY) {

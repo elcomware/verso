@@ -10,6 +10,7 @@ export type Topic = {
   label: Pair
   title: Pair
   intro: Pair
+  closing?: Step
   terms: string
   artwork: number
   steps: Step[]
@@ -17,7 +18,7 @@ export type Topic = {
 const step=(symbol:number,en:string,fr:string,note:string,description:string):Step=>({symbol,label:[en,fr],note:[note,description]})
 // The only connection to an industry pack is the lookup key for a photo
 // when the user requests one. Text, layout and assets are independent.
-export const topics:Record<'studio'|Shelf,Topic> = {
+export const topics:Record<'studio'|'english'|Shelf,Topic> = {
   studio:{
     label:['Teamwork','Travail en équipe'],title:['How we work','Notre méthode'],
     intro:['Three steps to make everyday work easier.','Trois étapes pour simplifier le travail quotidien.'],
@@ -32,6 +33,17 @@ export const topics:Record<'studio'|Shelf,Topic> = {
       step(66,'Pack your bag','Faire son sac','Bring your timetable, a notebook and a pen.','Prenez votre emploi du temps, un cahier et un stylo.'),
       step(77,'Meet a classmate','Faire connaissance','Introduce yourself to someone sitting near you.','Présentez-vous à votre voisin de classe.'),
     ],
+  },
+  english:{
+    label:['Spoken English','Anglais oral'],title:['At the café','Au café'],
+    intro:['How would you order a drink in English?','Comment commander une boisson en anglais ?'],
+    terms:'language languages langue langues vocabulary vocabulaire pronunciation prononciation',artwork:213,
+    steps:[
+      step(113,'Ask for tea','Demander un thé','“Can I have a tea, please?”','« Can I have a tea, please? »'),
+      step(92,'Say it aloud','À voix haute','Say it slowly. Stress the word “tea”.','Répétez lentement en insistant sur « tea ».'),
+      step(116,'Swap one word','Changer un mot','Now try “Can I have a coffee, please?”','Essayez « Can I have a coffee, please? »'),
+    ],
+    closing:step(98,'One last try','Dernier essai','Order your favourite drink from memory.','Commandez votre boisson préférée de mémoire.'),
   },
   'Field report':{
     label:['Community','Vie associative'],title:['Start a shared garden','Créer un jardin partagé'],
@@ -182,6 +194,12 @@ export const formats={
 export const styles={editorial:['Editorial','Éditorial'],modern:['Modern','Moderne'],vintage:['Vintage','Rétro'],bold:['High contrast','Contraste fort']}
 export type Kind=keyof typeof formats
 export type Brief={topic:TopicKey;kind:Kind;style:keyof typeof styles;locale:Locale;artwork:'shapes'|'people'|'photo'}
+// Rotate the second proposal with Violet Grid for teaching briefs. All four
+// slots remain available and the shapes keep their original access rules.
+export function usesIndigoWave(brief:Brief,slot:number,edition:number) {
+  return slot===1&&edition%2===0&&['carousel','poster','video'].includes(brief.kind)&&
+    ['english','Campus life','Learning together'].includes(brief.topic)
+}
 const words=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[a-z0-9]+/g)??[]
 export function interpret(query:string):Partial<Brief> {
   const input=new Set(words(query))
@@ -218,6 +236,8 @@ const pigments=[
 ]
 export function ideaPalette(brief:Brief,slot:number,edition:number,brand?:Brand|null):Brand {
   if(brand)return {...brand,logo:''}
+  if(edition===0&&brief.style==='editorial'&&usesIndigoWave(brief,slot,edition))
+    return {...neutral,name:'Verso',ink:'#393984',paper:'#ffffff',accent:'#ffbb14'}
   const start={editorial:0,modern:5,bold:2,vintage:6}[brief.style]
   const [ink,paper,accent]=pigments[(start+edition*3+slot)%pigments.length]
   return {...neutral,name:'Verso',ink,paper,accent}

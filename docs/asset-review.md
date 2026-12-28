@@ -4,6 +4,26 @@ All entries are on hold for external distribution. No brand, photo, font, codec 
 Record the source, allowed uses, reviewer, date and evidence separately before including an asset in a release.
 A collection’s plan rule controls in-app access only. It grants no distribution rights.
 
+## Indigo Wave · 28 December 2026
+
+Private design review only. All four original photographs were generated
+for this project with OpenAI image generation. The people, school identity
+and event details are illustrative. The supplied reference was viewed for
+composition only. No screenshot pixels are distributed. The colour fields,
+text, shapes and masks are editable. Existing bundled font terms apply.
+
+| Original under frontend/src/features/creative/assets | Source size | Used on | Distribution |
+| --- | --- | --- | --- |
+| english-listening.jpg | 619 × 619 | Cover | Hold |
+| english-goals.jpg | 619 × 619 | Page 2 | Hold |
+| english-conversation.jpg | 1254 × 1254 | Pages 3 and 4 | Hold |
+| english-progress.jpg | 619 × 619 | Page 5 | Hold |
+
+The media catalogue uses four WebP previews. The five separate slide
+previews are navigation images. The library creates editable copies from
+the JSON recipe and original JPEGs. Confirm rights and the product decision
+before commercial redistribution.
+
 ## Collections and sample
 
 The image column follows each collection’s configured image pool. An individual template may use a subset.

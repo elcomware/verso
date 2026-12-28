@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react'
-import {BookMarked,Boxes,Columns2,FolderPlus,Globe2,Images,Rows2,X} from 'lucide-react'
+import {BookMarked,Boxes,Columns2,FolderPlus,FolderUp,Globe2,Images,Rows2,X} from 'lucide-react'
 import {usePolicy} from '../../app/Policy'
 import type {Project,Page} from '../projects/model'
 import type {Layer} from '../layers/layers'
@@ -97,7 +97,7 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
       buttons[(next+buttons.length)%buttons.length]?.focus()
     }}>
     <header><b>{title}</b><span>Page {project.pages.findIndex(p=>p.id===page.id)+1}{target?' › '+target:''}</span>
-      {target&&<button type="button" title={fr?'Cibler la page':'Target page root'} onClick={clearTarget}><X/></button>}
+      {target&&<button type="button" title={fr?'Cibler la page':'Target page root'} onClick={clearTarget}><FolderUp/></button>}
       <button type="button" title={fr?'Fermer':'Close'} onClick={close}><X/></button>
     </header>
     <div className="sv-options">

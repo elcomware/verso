@@ -1,4 +1,4 @@
-import {containerPaths} from './containers.ts'
+import {containerPaths, moveContainer} from './containers.ts'
 import { inFolder, maxDepth, pathOf, withPath } from './folderTree.ts'
 import { content, stack, type Layer } from './layers.ts'
 import { id, type Page } from '../projects/model.ts'
@@ -328,4 +328,20 @@ export function pasteLayers(page: Page, clip: LayerClip, repeat = 0) {
   }))]
   if(containers.length>64)throw Error('A page can contain up to 64 containers.')
   return {...result,containers}
+}
+
+// Duplicate is local to the selection. Clipboard and library copies still
+// detach from the original parent so they work on another page.
+export function duplicateLayers(page: Page, scene: Scene, target: Layer, onlyMember: boolean, key = pathOf(target)[0]?.id) {
+  const clip = captureLayers(page, scene, target, onlyMember, key)
+  const pasted = pasteLayers(page, clip)
+  const copy = pasted.layers.find(l => l.id === pasted.selection)!
+  const folder = pathOf(copy)[0]?.id
+  const path = pathOf(target)
+  const depth = onlyMember ? path.length : path.findIndex(f => f.id === key)
+  const parent = path[depth - 1]?.id
+  if (!parent) return { ...pasted, folder }
+  const patch = moveContainer({ ...page, ...pasted }, { layer: copy.id, folder }, parent)
+  if (!patch) return
+  return { ...pasted, layers: patch.layers!, containers: patch.containers, folder }
 }

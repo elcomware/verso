@@ -5,16 +5,11 @@ import { accessLabel, canReuseLayers, entitled } from '../creative/access'
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { pageColours } from '../brand/templatePalette'
 import { useCovers } from '../creative/CarouselPreview'
-import { carouselNames, openCollection } from '../creative/collections'
+import { carousels, carouselKeys, openCollection, type CarouselKey } from '../creative/collections'
 import { formatInfo, layoutFormat, type Format } from '../projects/formats'
 import type { Page } from '../projects/model'
 import { validLayers } from '../layers/layers'
 import './pageLayouts.css'
-
-const books = [
-  {key:'violet', name:carouselNames.violet, pages:5},
-  {key:'coral', name:carouselNames.coral, pages:4},
-] as const
 
 // Fit the original square into the current page, preserving the physical
 // aspect ratio of badges, photo frames and all editable text.
@@ -47,15 +42,16 @@ export function PageLayouts(props:Props) {
   const mounted=useRef(false)
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
   const writable=rights.can('projects.write')
-  async function choose(book:typeof books[number],i:number) {
-    if(!entitled(book.name,rights)) return props.plan()
+  async function choose(key:CarouselKey,i:number) {
+    const book=carousels[key]
+    if(!entitled(book.pack,rights)) return props.plan()
     wait(true)
     error(false)
     try {
-      const doc=await openCollection(book.key,rights)
+      const doc=await openCollection(key,rights,()=>active.current.rights)
       if(!mounted.current) return
       const {rights:now,props:latest}=active.current
-      if(!entitled(book.name,now)) return latest.plan()
+      if(!entitled(book.pack,now)) return latest.plan()
       const page=doc?.pages[i]
       if(!page || !now.enabled('tool.templates') || !now.can('assets.read') ||
         !canReuseLayers(page.layers??[],now)) return error(true)
@@ -72,16 +68,17 @@ export function PageLayouts(props:Props) {
     </button>
     {waiting&&<p role="status">{t('Preparing page…','Préparation de la page…')}</p>}
     {failed&&<p role="alert">{t('This page could not be added.','Impossible d’ajouter cette page.')}</p>}
-    {books.map(book=>{
-      const locked=!entitled(book.name,rights)
-      return <section key={book.key}>
+    {carouselKeys.map(key=>{
+      const book=carousels[key]
+      const locked=!entitled(book.pack,rights)
+      return <section key={key}>
         <h3 className="eyebrow">{book.name}</h3>
-        {locked&&<p><LockKeyhole size={13}/> {accessLabel(book.name,rights)}</p>}
+        {locked&&<p><LockKeyhole size={13}/> {accessLabel(book.pack,rights)}</p>}
         <div className="gallery">{Array.from({length:book.pages},(_,i)=>
           <button type="button" key={i} className="tile" disabled={waiting||!writable}
-            aria-label={book.name+' · Page '+(i+1)+' · '+accessLabel(book.name,rights)}
-            onClick={()=>void choose(book,i)}>
-            {cover(book.key,i,.18)}
+            aria-label={book.name+' · Page '+(i+1)+' · '+accessLabel(book.pack,rights)}
+            onClick={()=>void choose(key,i)}>
+            {cover(key,i,.18)}
             <span>Page {i+1}</span>
           </button>)}
         </div>

@@ -63,6 +63,7 @@ async function checkPageTools(){
         }
       })
       for(const [name,pass] of Object.entries(fit))assert.ok(pass,where+' '+name)
+      if(width===1440||width===390)await shot('divider-'+width+'-'+key)
       await click('Page options 1')
       assert.equal(await modal.getAttribute('aria-label'),'Page 1',where)
       await click('Close',modal)

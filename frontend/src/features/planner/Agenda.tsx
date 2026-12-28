@@ -1175,15 +1175,6 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           )}
           <div className="ag-actions">
             <button
-              className="sb"
-              onClick={() => {
-                setDemo((v) => !v)
-                setSettings(false)
-              }}
-            >
-              {t(demo ? 'hideExamples' : 'showExamples')}
-            </button>
-            <button
               className="sb dark"
               onClick={() => {
                 setSettings(false)

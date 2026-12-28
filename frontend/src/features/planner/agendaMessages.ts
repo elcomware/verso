@@ -122,8 +122,6 @@ const messages = {
   connected: ['Connected', 'Associé'],
   manualHandoff: ['Manual handoff', 'Envoi manuel'],
   noDetails: ['Channel details are unavailable.', 'Détails des réseaux indisponibles.'],
-  hideExamples: ['Hide examples when empty', 'Masquer les exemples si la file est vide'],
-  showExamples: ['Show examples when empty', 'Afficher les exemples si la file est vide'],
   close: ['Close', 'Fermer'],
   local: ['On this device', 'Sur cet appareil'],
   example: [

@@ -4,6 +4,7 @@ import { makeBookCover, type BookCover } from './bookCover.ts'
 import type { BookLayout, PrintBlock } from './bookDesign.ts'
 
 type Starter = {
+  category: 'guides' | 'policies' | 'editions'
   name: [string, string]
   color: string
   accent: string
@@ -21,6 +22,7 @@ type Edition = {
 
 // Allocate blocks and cover data on selection. Each new draft is independently editable.
 function starter(
+  category: Starter['category'],
   name: Starter['name'],
   template: BookCover['template'],
   layout: Pick<BookLayout, 'style' | 'paper' | 'columns' | 'accent'>,
@@ -28,7 +30,7 @@ function starter(
 ): Starter {
   const preview = makeBookCover(template)
   return {
-    name,
+    category, name,
     color: preview.front,
     accent: preview.accent,
     make(draft, fr) {
@@ -73,7 +75,7 @@ function sample(text: string, ink: string): Block {
 
 export const bookStarters: Starter[] = [
   starter(
-    ['Brand guide', 'Charte graphique'], 'folio',
+    'guides', ['Brand guide', 'Charte graphique'], 'folio',
     { style: 'modern', paper: 'A4', columns: 1, accent: '#203659' },
     t => ({
       title: t('Indigo Gate', 'Porte Indigo'),
@@ -154,7 +156,7 @@ export const bookStarters: Starter[] = [
     }),
   ),
   starter(
-    ['Icon guide', 'Guide des pictogrammes'], 'orbit',
+    'guides', ['Icon guide', 'Guide des pictogrammes'], 'orbit',
     { style: 'modern', paper: 'A5', columns: 1, accent: '#2842AF' },
     t => ({
       title: t('Three Signs', 'Trois signes'),
@@ -216,7 +218,7 @@ export const bookStarters: Starter[] = [
     }),
   ),
   starter(
-    ['School code', 'Règlement scolaire'], 'atlas',
+    'policies', ['School code', 'Règlement scolaire'], 'atlas',
     { style: 'classic', paper: 'A4', columns: 1, accent: '#175C50' },
     t => ({
       title: t('Our Reading Room', 'Notre salle de lecture'),
@@ -305,7 +307,7 @@ export const bookStarters: Starter[] = [
     }),
   ),
   starter(
-    ['Magazine', 'Magazine'], 'bloom',
+    'editions', ['Magazine', 'Magazine'], 'bloom',
     { style: 'journal', paper: 'A4', columns: 2, accent: '#A53D35' },
     t => ({
       title: t('Small Hours', 'Les heures douces'),

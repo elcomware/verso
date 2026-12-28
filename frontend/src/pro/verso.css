@@ -240,7 +240,7 @@
 }
 .ss .ss-creating .sv-layouts>button>div canvas,
 .ss .ss-creating .wr-templates .wr-cover[data-art=true] img,
-.ss .ss-creating .fs-card button.fs-art canvas {
+.ss .ss-creating .fs-card button.fs-art :is(canvas,video) {
   position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;
   filter:drop-shadow(0 3px 4px #1726221f);
 }

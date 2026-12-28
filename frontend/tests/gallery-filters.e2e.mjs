@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const base='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
@@ -5,6 +6,8 @@ const selectors={create:'.sh-tile',quick:'.sh-tile',info:'.sv-layouts>button',di
   videos:'.fs-card',articles:'.wr-templates>button',books:'.wr-templates>button'}
 const browser=await chromium.launch({executablePath:process.env.STUDIO_BROWSER||undefined})
 const errors=[]
+const out=process.env.STUDIO_RESULTS||'test-results/gallery-filters'
+await mkdir(out,{recursive:true})
 try{
   for(const locale of ['en','fr']){
     const page=await browser.newPage({colorScheme:locale==='fr'?'dark':'light'})
@@ -19,6 +22,15 @@ try{
       await select.waitFor()
       await cards.first().waitFor()
       const count=await cards.count()
+      async function capture(name){
+        await page.evaluate(async ()=>{
+          await document.fonts.ready
+          await Promise.all(Array.from(document.images).filter(i=>i.loading!=='lazy').map(i=>i.decode().catch(()=>{})))
+          window.scrollTo(0,0)
+        })
+        await page.waitForTimeout(290)
+        await page.screenshot({path:out+'/'+route+'-'+locale+'-'+name+'.png',animations:'disabled'})
+      }
       const options=await select.locator('option').allTextContents()
       assert.ok(options.length>1,route)
       assert.match(options[0],locale==='en'?/^All/:/^Tou/)
@@ -36,9 +48,13 @@ try{
             .map(n=>[n.className,n.clientWidth,n.scrollWidth])
         })
         assert.deepEqual(clipped,[],[locale,route,width].join(' '))
+        if(width===390||width===1366)await capture('filtered-'+width)
       }
       await select.selectOption({index:0})
       assert.equal(await cards.count(),count)
+      await page.setViewportSize({width:1560,height:1020})
+      if(route==='videos')await root.locator('.fs-card canvas[data-rendered]').nth(7).waitFor()
+      await capture('all')
       assert.equal(await page.getByRole('dialog').count(),0)
       assert.equal(await root.getByRole('button',{name:/^(Filters|Filtres)$/}).count(),0)
       console.log(locale,route,options.length-1,'inline options and All passed')

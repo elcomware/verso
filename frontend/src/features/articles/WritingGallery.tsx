@@ -42,16 +42,22 @@ export function WritingGallery({kind,defaultLocale,header,...props}:Props & {
     return a.layout?.cover?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
       bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front')):''
   }):[],[book,locale])
-  const starters=book?[t('Field guide','Guide pratique'), t('Collected essays','Recueil d’essais'),...bookStarters.map(s=>s.name[fr?1:0])]:
-    [t('Feature story','Reportage'),t('How-to article','Tutoriel'),t('Interview','Entretien'),t('Project update','Point sur le projet')]
+  const starters=book ? [
+    {name:t('Field guide','Guide pratique'), group:'guides'},
+    {name:t('Collected essays','Recueil d’essais'), group:'editions'},
+    ...bookStarters.map(s=>({name:s.name[fr?1:0], group:s.category})),
+  ] : [
+    {name:t('Feature story','Reportage'), group:'stories'},
+    {name:t('How-to article','Tutoriel'), group:'guides'},
+    {name:t('Interview','Entretien'), group:'stories'},
+    {name:t('Project update','Point sur le projet'), group:'updates'},
+  ]
   const groups: [string,string][] = book
     ? [['guides',t('Guides','Guides')], ['policies',t('Policies','Règlements')], ['editions',t('Collections','Recueils')]]
     : [['stories',t('Stories','Récits')], ['guides',t('Guides','Guides')], ['updates',t('Updates','Actualités')]]
   // Retain the original starter number when only part of the gallery is shown.
-  const categories = book ? ['guides','editions','guides','guides','policies','editions'] :
-    ['stories','guides','stories','updates']
-  const visible=starters.map((name,n)=>({name,n})).filter(({name,n})=>
-    (category==='all' || categories[n]===category) &&
+  const visible=starters.map((item,n)=>({...item,n})).filter(({name,group})=>
+    (category==='all' || group===category) &&
     name.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase()))
   const filtered=rows.filter(r=>r.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   return <section className="ss-writing">

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Film, Funnel, Image, Search, Shapes } from 'lucide-react'
 import type { EditorProps } from '../pro/types'
 import type { useCanvas } from '../Canvas'
 import { content, stack } from '../layers'
@@ -53,6 +53,16 @@ export function PageOutline({x, select, move}: {
   const rows = useRef<HTMLDivElement>(null)
   const label = video ? (fr?'Scènes':'Scenes') : 'Pages'
   const unit = video ? (fr?'Scène':'Scene') : 'Page'
+  const kinds = [
+    {id:'', name:fr?'Tout':'All', icon:Funnel},
+    {id:'art', name:fr?'Dessin':'Art', icon:Shapes},
+    {id:'photo', name:'Photo', icon:Image},
+    {id:'video', name:fr?'Vidéo':'Video', icon:Film},
+  ]
+  const kind = kinds.find(k=>k.id===filter) ?? kinds[0]
+  const typeLabel = video ? (fr?'Type de scène':'Scene type') : (fr?'Type de page':'Page type')
+  const hint = fr?'Rechercher dans '+label:'Search '+label
+  const needle = plain(term.trim())
   const list = p.pages.map((g,n) => {
     const page=pageForSize(g,p.format)
     const layers=stack(page).filter(l=>!l.hidden)
@@ -60,7 +70,7 @@ export function PageOutline({x, select, move}: {
     const title=page[p.locale].title.trim() || words[0] || (unit+' '+(n+1))
     const type = page.timing?.source ? 'video' : page.picture || layers.some(l=>l.kind==='image') ? 'photo' : 'art'
     return {page,n,title, type, haystack:plain([unit,n+1,title,...words].join(' '))}
-  }).filter(r=>(!filter || r.type===filter) && r.haystack.includes(plain(term.trim())))
+  }).filter(r=>(!filter || r.type===filter) && r.haystack.includes(needle))
   useLayoutEffect(()=>{
     const root=rows.current, active=root?.querySelector<HTMLElement>('[aria-pressed=true]')
     if(root && active) {
@@ -73,7 +83,18 @@ export function PageOutline({x, select, move}: {
       <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
         {expanded?<ChevronDown/>:<ChevronRight/>}{label} <small>{p.pages.length}</small>
       </button>
-      <span/>
+      {expanded ? <div className="ss-search ss-page-find">
+        <Search aria-hidden="true"/>
+        <input type="search" aria-label={hint} title={hint} autoComplete="off"
+          placeholder={fr?'Filtrer':'Search'} value={term} onChange={e=>search(e.target.value)} />
+        <div className="ss-page-kind" data-filtered={!!filter}>
+          <kind.icon aria-hidden="true"/>
+          <select aria-label={typeLabel} title={typeLabel+' · '+kind.name} value={filter}
+            onChange={e=>setFilter(e.target.value)}>
+            {kinds.map(k=><option key={k.id} value={k.id}>{k.name}</option>)}
+          </select>
+        </div>
+      </div> : <span/>}
       {[-1,1].map(d=>{
         const name=d<0 ? (fr?'Monter la page active':'Move active page up') : (fr?'Descendre la page active':'Move active page down')
         return <button key={d} type="button" disabled={i+d<0||i+d>=p.pages.length}
@@ -81,16 +102,6 @@ export function PageOutline({x, select, move}: {
       })}
     </div>
     {expanded && <>
-      <div className="ss-search">
-        <Search/>
-        <input type="search" aria-label={fr?'Rechercher dans '+label:'Search '+label}
-          placeholder={video?(fr?'Rechercher une scène':'Search clips'):(fr?'Rechercher':'Search pages')}
-          value={term} onChange={e=>search(e.target.value)} />
-        <select aria-label={fr?'Type de page':'Page type'} value={filter} onChange={e=>setFilter(e.target.value)}>
-          <option value="">{fr?'Tout':'All'}</option><option value="art">{fr?'Dessin':'Art'}</option>
-          <option value="photo">Photo</option><option value="video">{fr?'Vidéo':'Video'}</option>
-        </select>
-      </div>
       <div ref={rows} className={'ss-page-list'+(video?' pm-assets':'')}>
         {list.map(({page,n,title})=><button key={page.id} aria-pressed={n===i} type="button"
           aria-label={unit+' '+(n+1)+' · '+title.slice(0,80)} onClick={()=>select(n)}

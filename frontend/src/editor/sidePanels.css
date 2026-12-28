@@ -82,7 +82,7 @@
   height:var(--sv-outline-height);font:var(--sv-outline-title);letter-spacing:normal
 }
 .pe-root.sv-workspace .pe-work .ss-outline-bar button[aria-expanded] {
-  font:var(--sv-outline-title);padding-inline:2px;gap:6px
+  font:var(--sv-outline-title);padding-inline:2px;gap:4px
 }
 .pe-root.sv-workspace .pe-work .pe-layers>.pe-heading,
 .pe-root.sv-workspace .pe-work .sv-outline>h3 {padding:0 8px 0 12px}
@@ -115,4 +115,42 @@
   .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-layer.chosen,
   .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-group>summary {font-weight:650}
   .pe-root.sv-workspace .pe-work .pe-layers .pe-tree .pe-group>summary {font-size:12px;min-height:var(--sv-outline-row)}
+}
+
+/* Share the heading row with search. Base the hint on the actual space
+   between the title and move actions, including after resizing the rail. */
+.pe-root .pe-work .ss-outline-bar {gap:2px}
+.pe-root .pe-work .ss-outline-bar>button {flex:none}
+.pe-root .pe-work .ss-outline-bar>button:not([aria-expanded]) {
+  box-sizing:border-box;width:26px;min-width:26px;padding-inline:0;justify-content:center
+}
+.pe-root .pe-work .ss-outline-bar .ss-page-find {
+  container:page-find / inline-size;position:relative;flex:1 1 0;gap:0;
+  box-sizing:border-box;height:28px;padding:0;margin:0 2px;min-width:0
+}
+.pe-root .pe-work .ss-page-find>svg {
+  position:absolute;left:6px;top:50%;transform:translateY(-50%);pointer-events:none
+}
+.pe-root .pe-work .ss-outline-bar .ss-page-find input {
+  height:100%;min-height:0;padding:0 3px 0 24px;outline:0;box-shadow:none
+}
+.pe-root.sv-workspace .pe-work .ss-outline-bar .ss-page-find input:focus-visible {outline:0}
+.pe-root .pe-work .ss-page-kind {
+  display:grid;place-items:center;position:relative;height:100%;flex:0 0 26px;
+  border-left:1px solid var(--el);box-sizing:border-box;border-radius:0 4px 4px 0
+}
+.pe-root .pe-work .ss-page-kind:is(:hover,:focus-within,[data-filtered=true]) {background:var(--sv-soft)}
+.pe-root .pe-work .ss-outline-bar .ss-page-kind select {
+  position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer
+}
+.pe-root .pe-work .ss-page-kind:focus-within {box-shadow:inset 0 0 0 1px var(--sv-accent)}
+@container page-find (max-width:103px) {
+  .pe-root .pe-work .ss-outline-bar .ss-page-find input::placeholder {opacity:0}
+  .pe-root .pe-work .ss-page-find:has(input:is(:focus,:not(:placeholder-shown)))>svg {display:none}
+  .pe-root .pe-work .ss-outline-bar .ss-page-find input {padding-left:5px}
+}
+@media(max-width:1100px) {
+  .pe-root .pe-work .ss-outline-bar>button:not([aria-expanded]) {width:34px}
+  .pe-root .pe-work .ss-outline-bar .ss-page-find {height:34px}
+  .pe-root .pe-work .ss-page-kind {flex-basis:32px}
 }

@@ -1,4 +1,4 @@
-import { GalleryBar, GalleryReset } from '../../pro/CreationModes'
+import { GalleryBar, GalleryFilter, GalleryReset } from '../../pro/CreationModes'
 import { usePolicy } from '../../Policy'
 import { features } from '../release'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -9,10 +9,11 @@ import { renderBlob } from '../../render'
 import { Preview } from '../../Preview'
 import { Dialog } from '../../pro/UI'
 import { renderer } from './motion'
-import { buildFilmStarter, starterKeys, starterLabel, type Starter } from './FilmStartersData'
+import { buildFilmStarter, filmPoster, starterKeys, starterLabel, type Starter } from './FilmStartersData'
+import { Reel } from './Reel'
 import './FilmStarters.css'
 
-type Open = { open: (p: Project) => void; defaultLocale?: Locale }
+type Open = { open: (p: Project) => void; defaultLocale?: Locale; openDraft?:(p:Project)=>Promise<void> }
 const duration = (p: Project) => p.pages.reduce((sum, g) => sum + g.duration, 0)
 const clock = (seconds: number) => '0:' + String(Math.floor(seconds)).padStart(2, '0')
 
@@ -92,14 +93,15 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
     status('')
     // Render the chosen frame independently of the reduced gallery preview.
     const full = renderer()
+    const canvas = document.createElement('canvas')
     try {
-      const canvas = document.createElement('canvas')
       await full.draw(canvas, project, active.page, time - active.start, active.page.timing!)
       const result = await saveBlob(await renderBlob(canvas), 'video-cover.png')
       status(result === 'cancelled' ? 'Cover save cancelled.' : 'Cover exported.')
     } catch {
       status('Unable to export the cover. Try again.')
     } finally {
+      canvas.width = 0
       full.dispose()
       setBusy(false)
     }
@@ -175,14 +177,32 @@ function FilmCard({
   preview,
   open,
 }: { starter: Starter; locale: Locale; preview: (p: Project) => void } & Open) {
-  const [project, ready] = useState<Project>()
+  const [poster, ready] = useState<Awaited<ReturnType<typeof filmPoster>>>()
+  const pending = useRef(0)
+  const [busy, wait] = useState(false)
+  useEffect(() => {
+    wait(false)
+    return () => { pending.current++ }
+  }, [starter, locale])
+  async function choose(action: (p:Project) => void) {
+    const request = ++pending.current
+    wait(true)
+    try {
+      const doc = await buildFilmStarter(starter, locale)
+      if (request === pending.current) action(doc)
+    } catch {
+      if (request === pending.current) fail(true)
+    } finally {
+      if (request === pending.current) wait(false)
+    }
+  }
   const [failed, fail] = useState(false)
   const [revision, retry] = useState(0)
   const { name, kind } = starterLabel(starter, locale)
   useEffect(() => {
     let live = true
     fail(false)
-    buildFilmStarter(starter, 'en')
+    filmPoster(starter)
       .then((doc) => {
         if (live) ready(doc)
       })
@@ -193,7 +213,6 @@ function FilmCard({
       live = false
     }
   }, [starter, revision])
-  const selected = project && { ...project, name, locale }
   return (
     <article className="fs-card">
       {failed ? (
@@ -203,15 +222,15 @@ function FilmCard({
       ) : (
         <button
           className="fs-art"
-          disabled={!selected}
+          disabled={!poster || busy || failed}
           aria-label={'Preview ' + name}
-          onClick={() => selected && preview(selected)}
+          onClick={() => choose(preview)}
         >
-          {selected && (
+          {poster && (
             <>
-              <Preview p={selected.pages[0]} format={selected.format} lang={locale} scale={0.32} />
+              <Preview p={poster.page} format={poster.format} lang={locale} scale={0.32} />
               <span>
-                <Play size={14} fill="currentColor" /> {clock(duration(selected))}
+                <Play size={14} fill="currentColor" /> {clock(poster.seconds)}
               </span>
             </>
           )}
@@ -221,14 +240,14 @@ function FilmCard({
         <div>
           <h3>{name}</h3>
           <small>
-            {kind} · {project?.pages.length || '…'} scenes
+            {kind} · {poster?.count || '…'} scenes
           </small>
         </div>
         <button
           className="sb"
           aria-label={'Use ' + name}
-          disabled={!selected}
-          onClick={() => selected && open(selected)}
+          disabled={!poster || busy || failed}
+          onClick={() => choose(open)}
         >
           Use
           <ArrowRight size={16} />
@@ -241,12 +260,21 @@ function FilmCard({
 export function FilmStarters(props: Open) {
   return features.video ? <VideoTemplates {...props} /> : null
 }
-function VideoTemplates({ open, defaultLocale = 'en' }: Open) {
+const genres:Record<Starter,string> = {
+  tip:'tutorial', crop:'tutorial', testimonial:'story', film:'story',
+  demo:'product', service:'product', event:'event', running:'event',
+}
+function VideoTemplates({ open, openDraft, defaultLocale = 'en' }: Open) {
   const [locale, language] = useState<Locale>(defaultLocale)
   const [selected, preview] = useState<Project>()
-  const {fr}=usePolicy()
+  const {fr,pages}=usePolicy()
   const [term,search]=useState('')
+  const [category,filter]=useState('all')
+  const reelName=locale==='fr'?'Études de mouvement':'Motion studies'
+  const reel=!!openDraft && pages>=3 && (category==='all'||category==='story') &&
+    (reelName+' mp4 '+(fr?'animation montage':'animation clips')).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
   const visible=starterKeys.filter(key=>{
+    if(category!=='all' && genres[key]!==category)return false
     const {name,kind}=starterLabel(key,locale)
     return (name+' '+kind).toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
   })
@@ -255,6 +283,11 @@ function VideoTemplates({ open, defaultLocale = 'en' }: Open) {
       <div className="fs-heading">
         <GalleryBar title={fr?'Modèles vidéo':'Video templates'}
           search={{label:fr?'Rechercher une vidéo':'Search videos',term,set:search}}>
+          <GalleryFilter label={fr?'Catégorie':'Category'} value={category} set={filter} options={[
+            ['all',fr?'Toutes les catégories':'All categories'], ['tutorial',fr?'Tutoriels':'Tutorials'],
+            ['story',fr?'Récits':'Stories'], ['product',fr?'Produits et services':'Products and services'],
+            ['event',fr?'Événements':'Events'],
+          ]}/>
           <label className="sv-language">
             <Languages size={16} />
             <select aria-label="Template language" value={locale}
@@ -265,8 +298,9 @@ function VideoTemplates({ open, defaultLocale = 'en' }: Open) {
           </label>
         </GalleryBar>
       </div>
-      {!visible.length&&<GalleryReset fr={fr} clear={()=>search('')}/>}
+      {!reel&&!visible.length&&<GalleryReset fr={fr} clear={()=>{search('');filter('all')}}/>}
       <div className="fs-grid">
+        {reel&&<Reel name={reelName} locale={locale} fr={fr} open={openDraft!}/>}
         {visible.map((key) => (
           <FilmCard key={key} starter={key} locale={locale} preview={preview} open={open} />
         ))}

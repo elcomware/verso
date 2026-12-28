@@ -4,11 +4,7 @@ import './sampleClips.css'
 
 // Local, silent MP4 originals. Import the bytes only with the samples panel
 // open, so Home, the canvas and the timeline never preload sample decoders.
-const clips = [
-  { en: 'Crossing', fr: 'Traversée', load: () => import('./samples/crossing') },
-  { en: 'Orbit', fr: 'Orbite', load: () => import('./samples/orbit') },
-  { en: 'Relay', fr: 'Relais', load: () => import('./samples/relay') },
-]
+import { clips, sampleFile } from './sampleFiles'
 
 export function matchingClips(fr: boolean, match: (s: string) => boolean) {
   return clips.filter((c) => match((fr ? 'vidéo ' + c.fr : 'video ' + c.en) + ' mp4'))
@@ -59,10 +55,8 @@ function Clip({ fr, sample, playing, onPlay, adding, insert }: Omit<Props, 'samp
     const element = video.current!
     let live = true
     let url = ''
-    void sample.load().then(({ default: encoded }) => {
+    void sampleFile(sample).then(original => {
       if (!live) return
-      const bytes = Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0))
-      const original = new File([bytes], sample.en + '.mp4', { type: 'video/mp4' })
       url = URL.createObjectURL(original)
       element.src = url
       setFile(original)

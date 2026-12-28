@@ -548,6 +548,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           await saveClip(clipKey(p.id, opts.source.asset), file)
           open('Video')
         } finally {
+          cv.width = 0
           releaseVideo(el)
         }
       } else g.picture = await photo(file)

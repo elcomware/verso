@@ -285,3 +285,4 @@
     height: 64dvh;
   }
 }
+.ss .fs-reel video {width:100%;height:100%;display:block;object-fit:cover}

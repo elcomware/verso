@@ -25,7 +25,7 @@ The image column follows each collection’s configured image pool. An individua
 | Product pulse | pack.Product pulse | technologyArt.ts | Hold |
 | Sunday fellowship | pack.Summit series | facade.jpg, valley.jpg, haven.jpg | Hold |
 | Business briefing | pack.Product pulse | chair.jpg, facade.jpg, catch.jpg | Hold |
-| Coastal editorial | Free sample | haven.jpg, valley.jpg, catch.jpg | Hold |
+| Coastal editorial | Free sample | haven.jpg, valley.jpg, catch.jpg, haven.jpg | Hold |
 
 ## Local source files
 
@@ -79,10 +79,10 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `2908b60721776f651b0b9908182b34189d618fae6d1c5b08bb81a91bb7204f6b` |
 | `node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `c30bc6cc905be1746eb304524379c51ce0469e18e65ff848a4ed0826b8bfc88e` |
 | `src/pro/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
-| `../packaging/video-samples.py` | Original silent clip generator | `89896d67b68f31de8360710a5ab26e410e95762def12c2b73c2cb79b87162f25` |
-| `src/features/video/samples/crossing.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `5c6aa473d28631b1c681cbcb08c8b3757ef8914302a01e2e7dedd19a48b75165` |
-| `src/features/video/samples/orbit.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `06f95863bdc03acf1806a4ce31f5366a23b9390747606af1d07678156217c39f` |
-| `src/features/video/samples/relay.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `94da135a9f19db23b4fea3430ea263d2ec962a58175b4ff56aa60b480ab14782` |
+| `../packaging/video-samples.py` | Original silent clip generator | `f0c0e781f0bf46381518f85a10ab224678230d40c8bb32ca1211fd9e4424f7f5` |
+| `src/features/video/samples/crossing.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `0f1ec9e691f0cfcc6358c5cc5df8fc2b8d921e9557bc415d5946a1b4a71c6a63` |
+| `src/features/video/samples/orbit.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `45bc773f7563478ee2226dbdd1dadcde59e29b8c67801714a6440102645a56fc` |
+| `src/features/video/samples/relay.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `f3485923c24c485a8616c7302936c07cd90ceb2cb784c7a5a284bf82904a03f0` |
 | `src/pro/marks/bluesky.svg` | Interface mark | `8dbb105da9c40ea99e165f7eb0be49c616d87b6be43510851df58500116c432f` |
 | `src/pro/marks/drive.svg` | Interface mark | `1a8134c0aff57dcaffef7d6c9baab7587fdcd8d999f2c3b45e9647a196b7237e` |
 | `src/pro/marks/facebook.png` | Interface mark | `4665b963cbe0d74bf03f5120ae003dc6d3dd565440cf5f66b334e888af9138c8` |

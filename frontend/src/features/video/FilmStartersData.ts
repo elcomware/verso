@@ -272,7 +272,15 @@ function artwork(key: Film, photo: string, index: number, closing: boolean): Lay
   }
   return layers
 }
-export async function buildFilmStarter(key: Starter, locale: Locale): Promise<Project> {
+// Gallery cards need a single poster. Decode the rest only on Preview or Use.
+export async function filmPoster(key: Starter) {
+  const project = await buildFilmStarter(key, 'en', true)
+  const shots = key === 'film' || key === 'running' ? undefined : films[key].shots
+  const seconds = shots ? shots.reduce((sum, [s]) => sum + s, 0)
+    : project.pages.reduce((sum, page) => sum + page.duration, 0)
+  return { page: project.pages[0], format: project.format, count: shots?.length ?? project.pages.length, seconds }
+}
+export async function buildFilmStarter(key: Starter, locale: Locale, posterOnly = false): Promise<Project> {
   const { name } = starterLabel(key, locale)
   if (key === 'film' || key === 'running') {
     const project = await buildDesign(key, 'story', locale)
@@ -286,7 +294,7 @@ export async function buildFilmStarter(key: Starter, locale: Locale): Promise<Pr
   const script: Script = films[key]
   const photos = new Map<string, Promise<string>>()
   const pages = await Promise.all(
-    script.shots.map(async ([duration, src, title, body], index): Promise<Page> => {
+    (posterOnly ? script.shots.slice(0, 1) : script.shots).map(async ([duration, src, title, body], index): Promise<Page> => {
       if (!photos.has(src)) photos.set(src, jpegSource(stock[src]))
       const end = index === script.shots.length - 1
       const copy = (i: 0 | 1): Copy => {

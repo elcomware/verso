@@ -103,7 +103,8 @@ try {
   vite = undefined
   await page.goto(url + '/#videos')
   await at('.fs-card canvas[data-rendered]').nth(7).waitFor()
-  assert.equal(await at('.fs-card').count(), 8)
+  assert.equal(await at('.fs-card:not(.fs-reel)').count(), 8)
+  assert.equal(await at('.fs-reel').count(), 1)
   for (const [width, height] of [
     [1440, 900],
     [1280, 720],

@@ -1,4 +1,4 @@
-"""Build the three original, silent Studio clips. No input assets or network.
+"""Build the three original, silent Verso clips. No input assets or network.
 Run with Python 3, NumPy, Pillow and FFmpeg/libx264. The app uses only the
 resulting local files, including on devices without a video encoder.
 """
@@ -61,6 +61,14 @@ def crossing(t):
         dy = 4*sin(20*t+j*2)
         draw.line([(bx-7, by+dy), (bx-3, by-1), (bx, by+1),
                    (bx+4, by-2), (bx+8, by+dy)], '#603959', 2)
+    # Lighthouse and a path of light on the headland. Match the horizontal
+    # parallax of the nearest ridge so its silhouette stays anchored.
+    head = 480-105*t
+    draw.polygon([(head-80,323),(head,294),(head+140,269),(560,333)], '#392f52')
+    draw.polygon([(head-6,302),(head-3,268),(head+3,268),(head+6,302)], '#edaa83')
+    draw.rectangle((head-4,264,head+4,269), '#ffefbc')
+    draw.polygon([(head-7,264),(head,259),(head+7,264)], '#392f52')
+    draw.line((head-6,270,head+6,270), '#392f52', 2)
     rng = random.Random(293)
     for i in range(117):
         yy = sea+1+int(316*rng.random()**2)
@@ -92,6 +100,16 @@ def crossing(t):
     shape([(0,-193), (-22,-130), (-39,-34), (0,-29)], '#ffd7a0')
     shape([(11,-174), (12,-31), (80,-31)], '#f16249')
     shape([(11,-145), (54,-39), (11,-34)], '#ff9e68')
+    # Translucent panels, halyards, stitching and a cabin that follow
+    # the same roll and heave as the keel.
+    for j in range(1,6):
+        shape([(1,-197+26*j),(-12*j,-195+27*j),(-12*j,-194+27*j),(1,-196+26*j)], '#edbc86')
+    shape([(-26,-29),(25,-29),(40,-20),(-39,-20)],'#f9d1a5')
+    for j in (-18,-5,8,21):
+        shape([(j-4,-26),(j+3,-26),(j+3,-23),(j-4,-23)],'#392f52')
+    shape([(4,-201),(82,-22),(81,-22),(3,-201)],'#784550')
+    shape([(2,-202),(-80,-26),(-81,-26),(1,-202)],'#884952')
+    shape([(-65,-10),(62,-10),(61,-8),(-64,-8)],'#a36454')
     shape([(4,-212), (-29,-202+3*sin(phase)), (4,-195)], '#ec5342')
     draw.line([(xx-110, yy+2), (xx-54, yy-2), (xx+57, yy), (xx+72, yy-4)], '#ffbc91', 3)
     return frame
@@ -100,22 +118,41 @@ def crossing(t):
 def sphere(frame, cx, cy, radius, base, spin, stripes=False):
     # Orthographic sphere normals and two studio lights. The band belongs to
     # the rotating object and follows its surface through the silhouette.
-    r = round(radius)
-    y, x = np.mgrid[-r:r+1, -r:r+1].astype(np.float32)/r
+    # Project fractional centres and radii instead of rounding every orbit.
+    # The extra pixel leaves space for the antialiased silhouette.
+    r = math.ceil(radius)+1
+    y, x = np.mgrid[-r:r+1, -r:r+1].astype(np.float32)
+    x = (x+round(cx)-cx)/radius
+    y = (y+round(cy)-cy)/radius
     z = np.sqrt(np.maximum(0, 1-x*x-y*y))
     diffuse = np.maximum(0, -.38*x-.78*y+.49*z)
     top = np.maximum(0, -.32*x-.56*y+.763*z)
     rim = np.maximum(0, .84*x+.18*y+.51*z)
     colour = np.full(x.shape+(3,), base, dtype=np.float32)
-    if stripes:
-        axis = (.69*cos(spin))*x+(.69*sin(spin))*y+.724*z
-        band = np.abs(axis-.26)
-        colour[band < .25] = [255, 250, 223]
-        colour[band < .16] = base
-    rgb = colour*(.53+.58*diffuse[:,:,None])
-    rgb += (top**31)[:,:,None]*[77, 73, 70]
-    rgb += (rim**13)[:,:,None]*[45, 39, 54]
-    rgb += ((1-z)**3)[:,:,None]*[46, 46, 60]
+    # Planet bands turn on the sphere itself, using the surface normal
+    # for both longitude and latitude. The lit edge has a thin atmosphere.
+    if stripes and radius > 100:
+        latitude = -.34*x+.94*y
+        angle = np.arctan2(.94*x+.34*y, z)+spin
+        cloud = latitude+.020*np.sin(4*angle+8*latitude)+.007*np.sin(12*angle-34*latitude)
+        wave = (.58*np.cos(19*cloud) + .32*np.sin(42*cloud) + .13*np.sin(132*cloud))
+        colour += wave[:,:,None]*[35, 58, 56]
+        colour -= np.exp(-((cloud-.17)/.08)**2)[:,:,None]*[69, 84, 46]
+        rgb = colour*(.13+.9*np.maximum(0,-.80*x-.46*y+.39*z)[:,:,None])
+        rgb += np.power(1-z,2.1)[:,:,None]*[82, 83, 96]
+        rgb += np.maximum(0,x)[:,:,None]*[0, 8, 22]
+    else:
+        if stripes:
+            axis = (.69*cos(spin))*x+(.69*sin(spin))*y+.724*z
+            band = np.abs(axis-.26)
+            colour[band < .16] = [186, 124, 59]
+            colour[band < .10] = [244, 207, 140]
+            colour[band < .073] = base
+        rgb = colour*(.33+.72*diffuse[:,:,None])
+        rgb += (top**23)[:,:,None]*[65, 61, 58]
+        rgb += (top**95)[:,:,None]*[32, 32, 31]
+        rgb += (rim**13)[:,:,None]*[66, 51, 45]
+        rgb += ((1-z)**3)[:,:,None]*[46, 46, 60]
     mask = Image.fromarray(np.clip((1-x*x-y*y)*r*135+82, 0, 255).astype(np.uint8))
     frame.paste(image(rgb), (round(cx)-r, round(cy)-r), mask)
 
@@ -125,19 +162,23 @@ def orbit(t):
     # along z. Draw the rear arcs and satellites before the central globe.
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     field = np.exp(-((x-231)**2+(y-290)**2)/72000)
-    frame = image([6, 11, 33]+field[:,:,None]*[30, 46, 86])
+    dust = np.exp(-((y-142-.72*x+20*np.sin(x/80))/90)**2)
+    frame = image([5, 9, 19]+field[:,:,None]*[18, 35, 51]+dust[:,:,None]*[29, 18, 22])
     draw = ImageDraw.Draw(frame)
     rng = random.Random(80)
-    for j in range(76):
+    for j in range(226):
         x0 = rng.randrange(W)
         y0 = rng.randrange(H)
-        draw.ellipse((x0-1, y0-1, x0+1, y0+1), '#92bad3' if j%4 else '#f8d3a6')
+        draw.point((x0,y0),'#89acbd' if j%4 else '#f8d3a6')
+        if not j%27:
+            draw.line((x0,y0-3,x0,y0+3),'#9ba4ad')
+            draw.line((x0-2,y0,x0+2,y0),'#f7e8cd')
     tracks = [(236, -.38, (50, 205, 199), 22), (213, .98, (243, 122, 96), 34),
               (247, -1.34, (244, 209, 154), 15)]
     phase = TAU*(t+.02)
     for front in (False, True):
         if front:
-            sphere(frame, 256, 316, 116, (238, 158, 70), phase, True)
+            sphere(frame, 256, 316, 116, (241, 170, 117), phase*.25, True)
         objects = []
         for i, (radius, theta, colour, size) in enumerate(tracks):
             angle = theta
@@ -146,7 +187,7 @@ def orbit(t):
                 return (256+u*cos(angle)-v*sin(angle), 316+u*sin(angle)+v*cos(angle))
             start = 0 if front else math.pi
             draw.line([project(start+math.pi*j/152) for j in range(153)],
-                      '#b2e2ff' if front else '#5775a8', 2)
+                      '#e1cdb7' if front else '#546674', 1)
             a = phase+i*1.9
             if front == (sin(a) >= 0):
                 objects.append((radius*sin(a), project(a), colour, size))
@@ -158,18 +199,24 @@ def orbit(t):
 def relay(t):
     # Staggered, gravity-driven bounces with contact shadows and striped
     # enamel spheres on three cylindrical plinths.
-    plate = gradient({0:(54,151,143), 348:(167,224,205), 506:(222,245,211), H:(157,197,165)})
+    plate = gradient({0:(15,40,47), 348:(49,84,80), 506:(112,142,125), H:(62,95,87)})
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     plate -= np.maximum(0, (x-275)/200)[:,:,None]*[23, 24, 13]
-    balls = [(84, 510, 170, (239, 96, 62)), (256, 436, 245, (81, 86, 195)),
-             (428, 487, 226, (250, 169, 58))]
+    # Grazing diagonal light, a recessed arch and fluted travertine stands.
+    arch = np.sqrt(((x-256)/210)**2+(np.minimum(0,y-258)/220)**2)
+    plate += (arch < 1)[:,:,None]*[21,28,20]
+    plate += np.exp(-((arch-1)/.009)**2)[:,:,None]*[57,40,18]
+    plate += np.maximum(0,1-np.abs(y-.71*x-75)/136)[:,:,None]*[38,34,24]
+    balls = [(84, 510, 170, (200, 72, 43)), (256, 436, 245, (18, 65, 70)),
+             (428, 487, 226, (236, 163, 84))]
     for i, (cx, floor, height, colour) in enumerate(balls):
         xx, yy = (x-cx)/76, (y-floor)/21
         top = xx**2+yy**2 <= 1
         side = (np.abs(xx)<=1) & (yy>0)
         shadow = np.exp(-((x-cx-35)/108)**2-((y-621)/28)**2)
         plate -= shadow[:,:,None]*[45, 40, 32]
-        light = (1-.17*np.maximum(0,xx+.15)-.04*xx**2)
+        grooves = np.sin(31*np.arcsin(np.clip(xx,-1,1)))
+        light = (.94-.23*np.maximum(0,xx+.15)-.08*xx**2+.053*grooves)
         plate[side] = light[side,None]*[240, 224, 192]
         plate[top] = [255, 242, 213]
         u = (t*2+i/3) % 1
@@ -190,8 +237,8 @@ def encode(scene):
         command = ['ffmpeg', '-loglevel', 'error', '-f', 'rawvideo', '-s', f'{W}x{H}',
                    '-pix_fmt', 'rgb24', '-framerate', str(RATE), '-i', '-', '-an',
                    '-map_metadata', '-1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
-                   '-profile:v', 'main', '-threads', '1', '-preset', 'slow', '-crf', str({crossing: 32, orbit: 32, relay: 32}[scene]),
-                   '-g', str(RATE), '-movflags', '+faststart', str(dest)]
+                   '-profile:v', 'main', '-threads', '1', '-preset', 'veryslow', '-crf', str({crossing: 32, orbit: 29, relay: 29}[scene]),
+                   '-g', str(RATE*SECONDS), '-movflags', '+faststart', str(dest)]
         with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
             for n in range(RATE*SECONDS):
                 process.stdin.write(scene(n/(RATE*SECONDS)).tobytes())

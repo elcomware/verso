@@ -1,4 +1,4 @@
-# Verso Agent and Content Wizard · 27 December 2026
+# Verso Agent and Content Wizard · 28 December 2026
 
 Verso Agent turns a short brief into editable content with local rules. The Content Wizard guides the author through each decision and hands approved work to Write, Design or Video for editing before Publish. Keep the engine independent of the interface so it can be tested, studied and reused.
 
@@ -6,7 +6,7 @@ The first release covers No AI. Local AI and Connected AI are optional follow-up
 
 | Stories | Backlog | Active | Review | Blocked | Done |
 | --- | --- | --- | --- | --- | --- |
-| 45 | 4 | 8 | 20 | 0 | 13 |
+| 45 | 3 | 6 | 18 | 0 | 18 |
 
 ## Intended operating modes
 
@@ -30,23 +30,23 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-01** English and French examples matched school admissions, school websites and brand identity. An unfamiliar topic required a fact. Audience changes affected the draft. Verified with the engine and campaign unit tests and the wizard browser test.
 
-**CW-02** A bookmarked point survived a new brief. Structured sources, approval state and revocation across the library remain open.
+**CW-02** The approved points library supports author approval, an optional private source, editing, revocation and explicit selection. Removing a source point preserves previously authored text. Separate material categories and approval workflows remain open. Run the vocabulary suite and the workspace storage tests.
 
-**CW-03** Separate storage keys kept test facts, edits and rankings out of another workspace. Exercise actual client, account and sign-out transitions with the wizard.
+**CW-03** Actual workspace changes, organisation changes and sign-out were exercised for private dictionaries. Preference sync excluded the private terms. Extend the same matrix to draft assets and all ranking history. Run vocabulary, organisations, preferences and wizard-ranking in new profiles.
 
 ### 2. Editorial techniques and titles
 
 | Story | Deliverable | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- |
 | CW-04 | Offer different opening angles | Done | CW-01 | Offer distinct, relevant alternatives using questions, problem and solution, benefit, practical steps, contrast and direct advice. Check for duplicates, unsupported promises and invented numbers. |
-| CW-05 | Refine a headline | Review | CW-04 | Edit a suggestion, keep chosen words and try another angle. Let the author shorten, strengthen or formalise the wording, request more options and approve a final title. Explain when no valid alternative remains. |
-| CW-06 | Rank suitable choices | Active | CW-04 | Score relevant terms, editorial fit, tone, novelty and available preference signals. Identical inputs and history give a stable order. Show a reason for recommendations and let the author override them. |
+| CW-05 | Refine a headline | Done | CW-04 | Edit a suggestion, keep chosen words and try another angle. Let the author shorten, strengthen or formalise the wording, request more options and approve a final title. Explain when no valid alternative remains. |
+| CW-06 | Rank suitable choices | Done | CW-04 | Score relevant terms, editorial fit, tone, novelty and available preference signals. Identical inputs and history give a stable order. Show a reason for recommendations and let the author override them. |
 
 **CW-04** Six editorial angles returned distinct suggestions. Both languages produced copy for all seven formats from the local catalogue. Verified with the engine unit tests.
 
-**CW-05** Manual titles, required words and fresh alternatives passed in the browser. Shorter and register-specific options passed unit tests. Check each refinement command through the interface.
+**CW-05** The browser exercised all four style choices, a manually entered headline and retained terms. Exclusion, option exhaustion and deliberate restoration preserve the current selection. Run wizard, wizard-performance and wizard-ranking, together with the engine tests.
 
-**CW-06** Topic, goal, exclusions and preference weights affect the order. Complete the visible ranking explanation and check how novelty affects repeated suggestions.
+**CW-06** Ranked topics use distinct complete words and phrases. Ties offer a choice. A selected subject persists on reopening. The rationale explains clues, purpose, tone and preference state. A bounded list excludes recent headlines. Run wizard, wizard-ranking and wizard-performance. Check the bilingual topic fixtures in wizard-topics.test.mjs.
 
 ### 3. Length, structure and copy
 
@@ -112,11 +112,11 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | Story | Deliverable | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- |
 | CW-20 | Learn from editorial choices | Review | CW-03, CW-06 | Use bounded local counts of accepted, edited and rejected choices to improve ranking by user and client. Show how repeated feedback changes future suggestions without changing approved text or training a model. |
-| CW-21 | Give the author control | Review | CW-20 | Inspect, pause, reset or disable learning. Verify a reset restores neutral ranking. Keep preference data local, exclude prompt text from counters and retain the ability to choose a lower-ranked alternative. |
+| CW-21 | Give the author control | Done | CW-20 | Inspect, pause, reset or disable learning. Verify a reset restores neutral ranking. Keep preference data local, exclude prompt text from counters and retain the ability to choose a lower-ranked alternative. |
 
 **CW-20** Bounded angle scores affected later ranking in isolated tests. Check feedback from edited and rejected suggestions after real workspace changes.
 
-**CW-21** Pausing feedback preserved scores in a unit test. Check reset, neutral order and retained user choices through the interface.
+**CW-21** In both interface languages, selecting a lower-ranked headline survived promotion of a different angle, disabling feedback, resetting the weights and reopening the brief. With learning paused the counts stayed empty after approval. Run bash packaging/acceptance.sh wizard-ranking on an empty loopback profile.
 
 ### 8. Destinations, previews and scheduling
 
@@ -152,8 +152,8 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | --- | --- | --- | --- | --- |
 | CW-30 | Prove the offline path | Done | CW-08, CW-10, CW-16 | With external traffic blocked and no model configured, create a five-page school admissions carousel, keep a chosen word and closing action, reduce to 70 words and reopen for editing. Test another subject, an ambiguous brief and an impossible constraint. |
 | CW-31 | Review every wizard screen | Review | CW-10 | Check each step, error, sheet, dialog and return path in English and French, light and dark themes, keyboard and touch, from narrow phones through desktop. Check focus return, readable labels and unclipped actions. Record browser and physical-device evidence separately. |
-| CW-32 | Measure resource use | Active | CW-10, CW-17 | Measure startup, typing, rerolls, repeated use, idle memory and drag timing against the R5 control. Record OS and device, hold EW-041 targets unchanged, test cancellation and verify that closing the wizard releases previews. |
-| CW-33 | Protect existing projects | Backlog | CW-12, CW-17, CW-18, CW-30 | Open existing R5 projects, create new wizard outputs in isolated profiles, save and reopen both. Verify previous files and schedules remain intact, no user assets enter the package and no AI dependency is needed for the offline release. |
+| CW-32 | Measure resource use | Review | CW-10, CW-17 | Measure startup, typing, rerolls, repeated use, idle memory and drag timing against the R5 control. Record OS and device, hold EW-041 targets unchanged, test cancellation and verify that closing the wizard releases previews. |
+| CW-33 | Protect existing projects | Done | CW-12, CW-17, CW-18, CW-30 | Open existing R5 projects, create new wizard outputs in isolated profiles, save and reopen both. Verify previous files and schedules remain intact, no user assets enter the package and no AI dependency is needed for the offline release. |
 | CW-34 | Expose Verso Agent as an independent module | Done | CW-01, CW-04, CW-08 | Export the reusable contract from frontend/src/verso-agent/index.ts. Exercise topic analysis, headline options, drafting and an invalid constraint from a separate caller. Run the contract test without a browser, editor, provider or model. |
 | CW-35 | Provide a Verso Agent study guide | Done | CW-34 | Document the contract and implementation in docs/verso-agent.md. Walk through a complete request, its rules, ranking, constraints, revision and output. Reproduce the example and a failure case using the public entry point. |
 
@@ -161,7 +161,9 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-31** The wizard-fit browser test passed 180 combinations across five steps, English and French, light and dark themes. Article and book previews passed selected widths from 320 to 1,366 pixels. Physical-device and accessibility checks remain open.
 
-**CW-32** The wizard-lifecycle suite measured 18 preview reopen cycles after warm-up. Document, node and listener counts stayed level. The JavaScript heap grew by about 350 KiB. One detached preview remained reachable. No additional previews accumulated in that run. Keep EW-041, native memory and latency checks open.
+**CW-32** The [R6 measurements](performance.md) include entry, typing, repeats, dictionary loading, cancellation and memory, with comparative R5 editor checks. Every wizard preview released its bitmap. Desktop edit latency and mobile minimum drag rate require follow-up. Physical device coverage remains open. Run the manual wizard-performance, performance, performance-home and performance-reopen suites per profile. Use wizard-lifecycle for the separate collection check.
+
+**CW-33** A real R5 loopback binary wrote a project, an article draft and a scheduled manual post. The extracted R6 editor added a wizard carousel. A restart reopened both projects, with unchanged original database rows and image bytes. Both editions excluded account services and private company material. Run frontend/tests/r5-compat.mjs with the R5 and R6 server executables and verify both shipped file manifests.
 
 **CW-34** Verso Agent v1 exposes analysis, explanations, alternatives, campaign transitions and drafting through one independent entry. The isolated consumer exercised ranking, rejection and revision without the editor. Run `node --test frontend/tests/wizard-contract.test.mjs`.
 
@@ -175,7 +177,7 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | CW-37 | Share offline word lists | Review | CW-36 | Use one versioned resource per language across the writing tools and Verso Agent. Load only the needed data. Test accents, apostrophes, hyphens, case, switching languages and missing files. Measure startup, lookup time and memory on a modest device. |
 | CW-38 | Check spelling in rich text | Review | CW-37 | Mark suspected misspellings in Write, articles and books. Offer keyboard and touch suggestions. Replace only the chosen occurrence on explicit approval. Preserve nearby styling, selections and paragraph breaks. Verify undo, save and reopen. |
 | CW-39 | Check other writing surfaces | Review | CW-37 | Inventory all author-facing text fields, including wizard inputs, titles, generated drafts, canvas text, video captions and publishing copy. Use the document language. Verify suggestion, ignore, manual correction and cancellation. Never silently rewrite or regenerate approved text. |
-| CW-40 | Keep a private workspace dictionary | Review | CW-37 | Let the author add, inspect and remove names and specialist terms, choose language and disable checking. Isolate preferences and exceptions by workspace. Test switch, sign-out, reset and unavailable storage. Keep private words and document text out of provider requests and default exports. |
+| CW-40 | Keep a private workspace dictionary | Done | CW-37 | Let the author add, inspect and remove names and specialist terms, choose language and disable checking. Isolate preferences and exceptions by workspace. Test switch, sign-out, reset and unavailable storage. Keep private words and document text out of provider requests and default exports. |
 | CW-41 | Use a bilingual word bank for sentences | Done | CW-34, CW-37 | Let Verso Agent draw on approved English and French vocabulary for sentence patterns. Check context, language and editorial role before choosing a word. Test deterministic alternatives, unchanged locked wording, preserved facts and a safe fallback for an unknown term. |
 | CW-42 | Add separate inflection and grammar rules | Done | CW-38, CW-39, CW-41 | Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences. |
 | CW-43 | Choose rules by editorial context | Done | CW-41, CW-42 | Use the audience, purpose, language, register, format and text role to select relevant rules. Distinguish headline fragments, prose, spoken lines and labels. Test ambiguous audiences, brand vocabulary and a safe fallback. |
@@ -190,7 +192,7 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-39** F7 opened spelling suggestions in the wizard. The panel fit a 320 × 568 browser viewport. Publish corrected the current paragraph, left an earlier typo unchanged, preserved bold text and supported undo. Canvas text, video captions and the remaining writing surfaces still need individual checks.
 
-**CW-40** Ignoring one occurrence left the second one for review. A remembered term survived a reload. Forgetting it restored both findings without changing the text. Workspace switching, sign-out, settings, storage failure and export isolation still need checks.
+**CW-40** Settings → Writing supports adding, searching, correcting, forgetting and clearing terms per language. Checking can be switched off. Tests verified reset, workspace separation, sign-out, storage failures and exclusion from synced preferences. Saved words are outside the document and provider payloads. Run vocabulary.test.mjs and the vocabulary, spelling, spelling-rich, grammar-context, preferences and organisations browser suites.
 
 **CW-41** Verso Agent produced three closing lines per set across 84 combinations of language, topic, purpose and seed using the packaged word lists. Tests covered an unfamiliar topic, rejected missing forms and preserved facts. Requesting alternatives left the existing closing line intact until the author selected a replacement. Run `node --test frontend/tests/wizard-spelling.test.mjs` and the `spelling` browser check.
 
@@ -200,7 +202,7 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-44** The [writing reference](writing-reference.md) covers six projects and the isolated jsRealB 5.6.0 experiment. The 16 synthetic cases ran locally. The external package is excluded from the product. Run the documented optional benchmark with the independently obtained 5.6.0 file.
 
-**CW-45** The [local reference](writing-reference.md) records x64 Node timings, process memory, corpus size and exclusions. Chromium verified individual acceptance, dismissal, stale destination changes, opt-out and rich text undo. The Linux GTK smoke test verified a correction. Device coverage, long sessions and error rates on unfamiliar text remain open.
+**CW-45** The [writing reference](writing-reference.md) records a larger bilingual grammar corpus and host timings. On Linux x64 a 15,000-character English sample took 5.25 ms at p95 and the French one took 3.90 ms. The interactive editor was checked separately. Broader device and independent error-rate evaluation remain open. Run node --expose-gc frontend/experiments/grammar.mjs, wizard-auxiliaries.test.mjs, grammar-context and wizard-performance.
 
 ## Repeating the checks
 

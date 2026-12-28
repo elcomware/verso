@@ -2686,7 +2686,7 @@
     ]
   },
   "wizardSprint": {
-    "date": "27 December 2026",
+    "date": "28 December 2026",
     "goal": "Verso Agent turns a short brief into editable content with local rules. The Content Wizard guides the author through each decision and hands approved work to Write, Design or Video for editing before Publish. Keep the engine independent of the interface so it can be tested, studied and reused.",
     "modes": [
       {
@@ -2729,7 +2729,8 @@
               "CW-01"
             ],
             "acceptance": "Store products, services, audience problems, preferred terms, previous publications and facts with source and approval state. Reuse only selected, approved material. Revoking a fact removes it from future suggestions.",
-            "evidence": "A bookmarked point survived a new brief. Structured sources, approval state and revocation across the library remain open."
+            "evidence": "The approved points library supports author approval, an optional private source, editing, revocation and explicit selection. Removing a source point preserves previously authored text. Separate material categories and approval workflows remain open.",
+            "verification": "Run the vocabulary suite and the workspace storage tests."
           },
           {
             "id": "CW-03",
@@ -2739,7 +2740,8 @@
               "CW-01"
             ],
             "acceptance": "Switch client, organisation and account, then sign out. Drafts, brand terms, assets and preference history from one context must never appear in another. Keep private company assets out of sample projects.",
-            "evidence": "Separate storage keys kept test facts, edits and rankings out of another workspace. Exercise actual client, account and sign-out transitions with the wizard."
+            "evidence": "Actual workspace changes, organisation changes and sign-out were exercised for private dictionaries. Preference sync excluded the private terms. Extend the same matrix to draft assets and all ranking history.",
+            "verification": "Run vocabulary, organisations, preferences and wizard-ranking in new profiles."
           }
         ]
       },
@@ -2760,22 +2762,24 @@
           {
             "id": "CW-05",
             "title": "Refine a headline",
-            "status": "Review",
+            "status": "Done",
             "dependsOn": [
               "CW-04"
             ],
             "acceptance": "Edit a suggestion, keep chosen words and try another angle. Let the author shorten, strengthen or formalise the wording, request more options and approve a final title. Explain when no valid alternative remains.",
-            "evidence": "Manual titles, required words and fresh alternatives passed in the browser. Shorter and register-specific options passed unit tests. Check each refinement command through the interface."
+            "evidence": "The browser exercised all four style choices, a manually entered headline and retained terms. Exclusion, option exhaustion and deliberate restoration preserve the current selection.",
+            "verification": "Run wizard, wizard-performance and wizard-ranking, together with the engine tests."
           },
           {
             "id": "CW-06",
             "title": "Rank suitable choices",
-            "status": "Active",
+            "status": "Done",
             "dependsOn": [
               "CW-04"
             ],
             "acceptance": "Score relevant terms, editorial fit, tone, novelty and available preference signals. Identical inputs and history give a stable order. Show a reason for recommendations and let the author override them.",
-            "evidence": "Topic, goal, exclusions and preference weights affect the order. Complete the visible ranking explanation and check how novelty affects repeated suggestions."
+            "evidence": "Ranked topics use distinct complete words and phrases. Ties offer a choice. A selected subject persists on reopening. The rationale explains clues, purpose, tone and preference state. A bounded list excludes recent headlines.",
+            "verification": "Run wizard, wizard-ranking and wizard-performance. Check the bilingual topic fixtures in wizard-topics.test.mjs."
           }
         ]
       },
@@ -2959,12 +2963,13 @@
           {
             "id": "CW-21",
             "title": "Give the author control",
-            "status": "Review",
+            "status": "Done",
             "dependsOn": [
               "CW-20"
             ],
             "acceptance": "Inspect, pause, reset or disable learning. Verify a reset restores neutral ranking. Keep preference data local, exclude prompt text from counters and retain the ability to choose a lower-ranked alternative.",
-            "evidence": "Pausing feedback preserved scores in a unit test. Check reset, neutral order and retained user choices through the interface."
+            "evidence": "In both interface languages, selecting a lower-ranked headline survived promotion of a different angle, disabling feedback, resetting the weights and reopening the brief. With learning paused the counts stayed empty after approval.",
+            "verification": "Run bash packaging/acceptance.sh wizard-ranking on an empty loopback profile."
           }
         ]
       },
@@ -3085,25 +3090,28 @@
           {
             "id": "CW-32",
             "title": "Measure resource use",
-            "status": "Active",
+            "status": "Review",
             "dependsOn": [
               "CW-10",
               "CW-17"
             ],
             "acceptance": "Measure startup, typing, rerolls, repeated use, idle memory and drag timing against the R5 control. Record OS and device, hold EW-041 targets unchanged, test cancellation and verify that closing the wizard releases previews.",
-            "evidence": "The wizard-lifecycle suite measured 18 preview reopen cycles after warm-up. Document, node and listener counts stayed level. The JavaScript heap grew by about 350 KiB. One detached preview remained reachable. No additional previews accumulated in that run. Keep EW-041, native memory and latency checks open."
+            "evidence": "The [R6 measurements](performance.md) include entry, typing, repeats, dictionary loading, cancellation and memory, with comparative R5 editor checks. Every wizard preview released its bitmap. Desktop edit latency and mobile minimum drag rate require follow-up. Physical device coverage remains open.",
+            "verification": "Run the manual wizard-performance, performance, performance-home and performance-reopen suites per profile. Use wizard-lifecycle for the separate collection check."
           },
           {
             "id": "CW-33",
             "title": "Protect existing projects",
-            "status": "Backlog",
+            "status": "Done",
             "dependsOn": [
               "CW-12",
               "CW-17",
               "CW-18",
               "CW-30"
             ],
-            "acceptance": "Open existing R5 projects, create new wizard outputs in isolated profiles, save and reopen both. Verify previous files and schedules remain intact, no user assets enter the package and no AI dependency is needed for the offline release."
+            "acceptance": "Open existing R5 projects, create new wizard outputs in isolated profiles, save and reopen both. Verify previous files and schedules remain intact, no user assets enter the package and no AI dependency is needed for the offline release.",
+            "evidence": "A real R5 loopback binary wrote a project, an article draft and a scheduled manual post. The extracted R6 editor added a wizard carousel. A restart reopened both projects, with unchanged original database rows and image bytes. Both editions excluded account services and private company material.",
+            "verification": "Run frontend/tests/r5-compat.mjs with the R5 and R6 server executables and verify both shipped file manifests."
           },
           {
             "id": "CW-34",
@@ -3175,12 +3183,13 @@
           {
             "id": "CW-40",
             "title": "Keep a private workspace dictionary",
-            "status": "Review",
+            "status": "Done",
             "dependsOn": [
               "CW-37"
             ],
             "acceptance": "Let the author add, inspect and remove names and specialist terms, choose language and disable checking. Isolate preferences and exceptions by workspace. Test switch, sign-out, reset and unavailable storage. Keep private words and document text out of provider requests and default exports.",
-            "evidence": "Ignoring one occurrence left the second one for review. A remembered term survived a reload. Forgetting it restored both findings without changing the text. Workspace switching, sign-out, settings, storage failure and export isolation still need checks."
+            "evidence": "Settings → Writing supports adding, searching, correcting, forgetting and clearing terms per language. Checking can be switched off. Tests verified reset, workspace separation, sign-out, storage failures and exclusion from synced preferences. Saved words are outside the document and provider payloads.",
+            "verification": "Run vocabulary.test.mjs and the vocabulary, spelling, spelling-rich, grammar-context, preferences and organisations browser suites."
           },
           {
             "id": "CW-41",
@@ -3240,7 +3249,8 @@
               "CW-44"
             ],
             "acceptance": "Evaluate broader local proofreading against curated English and French text. Measure cold start, peak memory, per-edit latency and false positives across supported devices. Invalidate stale results and exercise opt-out, corrections and undo on each writing surface. Verify component redistribution terms before bundling.",
-            "evidence": "The [local reference](writing-reference.md) records x64 Node timings, process memory, corpus size and exclusions. Chromium verified individual acceptance, dismissal, stale destination changes, opt-out and rich text undo. The Linux GTK smoke test verified a correction. Device coverage, long sessions and error rates on unfamiliar text remain open."
+            "evidence": "The [writing reference](writing-reference.md) records a larger bilingual grammar corpus and host timings. On Linux x64 a 15,000-character English sample took 5.25 ms at p95 and the French one took 3.90 ms. The interactive editor was checked separately. Broader device and independent error-rate evaluation remain open.",
+            "verification": "Run node --expose-gc frontend/experiments/grammar.mjs, wizard-auxiliaries.test.mjs, grammar-context and wizard-performance."
           }
         ]
       }
@@ -3248,11 +3258,11 @@
     "summary": {
       "stories": 45,
       "byStatus": {
-        "Backlog": 4,
-        "Active": 8,
-        "Review": 20,
+        "Backlog": 3,
+        "Active": 6,
+        "Review": 18,
         "Blocked": 0,
-        "Done": 13
+        "Done": 18
       }
     }
   }

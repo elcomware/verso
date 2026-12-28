@@ -56,7 +56,7 @@ func (b *bridge) driveClient(ctx context.Context) (*drive.Client, int) {
 // The disposable Google-only test service issues new Verso account IDs
 // on every run. Use the installed profile's personal Drive namespace only
 // after the live owner and separate Drive grant checks above. An organisation
-// or a regular hosted account always retains its own Studio identifiers.
+// or a regular hosted account always retains its own Verso identifiers.
 func (a *workspace) driveIDs(origin string, grant result) (string, string) {
 	if a.organisation == nil && origin == "http://127.0.0.1:7892" && grant.GoogleOnly && grant.GoogleSubject != "" {
 		id := profileID(grant.GoogleSubject)

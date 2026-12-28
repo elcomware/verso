@@ -13,13 +13,13 @@ Use an ordinary Linux x64 account with Go, Node.js, Debian packaging tools, Open
 ```bash
 npm --prefix frontend ci
 npm --prefix frontend run build
-bash packaging/native.sh linux
-python3 packaging/linux-upgrade.py
+bash packaging/build/native.sh linux
+python3 packaging/linux/upgrade.py
 ```
 
-The test builds two private test versions with [linux-deb.sh](../packaging/linux-deb.sh). It requires absolute new output paths and a matching private Linux amd64 binary. The package contains the executable, application icon and desktop launcher. It declares GTK4 and WebKitGTK 6.0 dependencies and has no maintainer scripts. Profiles remain outside the package.
+The test builds two private test versions with [deb.sh](../packaging/linux/deb.sh). It requires absolute new output paths and a matching private Linux amd64 binary. The package contains the executable, application icon and desktop launcher. It declares GTK4 and WebKitGTK 6.0 dependencies and has no maintainer scripts. Profiles remain outside the package.
 
-For the full three-campaign exercise, use the [isolated Xvfb test setup](native.md#private-linux-keyboard-window-and-export-checks) with `python3 packaging/linux-upgrade.py --native` as the Python command. This controls the disposable display with simulated keyboard and pointer input. Do not run it on an active personal desktop.
+For the full three-campaign exercise, use the [isolated Xvfb test setup](native.md#private-linux-keyboard-window-and-export-checks) with `python3 packaging/linux/upgrade.py --native` as the Python command. This controls the disposable display with simulated keyboard and pointer input. Do not run it on an active personal desktop.
 
 ## Compare two desktop binaries
 
@@ -30,7 +30,7 @@ first=/private/initial/Verso
 next=/private/next/Verso
 (cd "$first" && sha256sum -c SHA256SUMS)
 (cd "$next" && sha256sum -c SHA256SUMS)
-python3 packaging/linux-upgrade.py \
+python3 packaging/linux/upgrade.py \
   --from-binary "$first/verso" --to-binary "$next/verso"
 ```
 

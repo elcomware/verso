@@ -28,4 +28,4 @@ The editor checks `assets.online` at every search entry, including the template 
 
 ## Reproduce
 
-Run `go test -race -tags server ./...`, `go test -tags server,commercial ./...`, and `go vet -tags server ./...`. Build the frontend and run `bash packaging/acceptance.sh accounts` with a local Chromium executable. That suite creates temporary account and client databases, uses a local Google fixture, changes the owner role, checks the matrix at five widths, tests invalid drafts and publishes a fixture. It verifies editor controls and a manual queue refusal, then rolls back. The delivery tests use simulated publishers.
+Run `go test -race -tags server ./...`, `go test -tags server,commercial ./...`, and `go vet -tags server ./...`. Build the frontend and run `bash packaging/checks/acceptance.sh accounts` with a local Chromium executable. That suite creates temporary account and client databases, uses a local Google fixture, changes the owner role, checks the matrix at five widths, tests invalid drafts and publishes a fixture. It verifies editor controls and a manual queue refusal, then rolls back. The delivery tests use simulated publishers.

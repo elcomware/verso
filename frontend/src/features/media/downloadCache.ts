@@ -1,10 +1,11 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { localNamespace } from '../../adapters/platform'
 
 // One partial original per signed-in workspace. This store is only a cache.
 // A concurrent restore may evict it but can never substitute another file.
 export async function downloadCache(key: string) {
   const scope = localNamespace()
-  if (!scope.startsWith('social-studio.account.')) return
+  if (!scope.startsWith(profileKeys.accountPrefix)) return
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open(scope + ':partial-source', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('parts')

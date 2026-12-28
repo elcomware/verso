@@ -56,4 +56,4 @@ The [dispatch code](../internal/adapters/articles/dispatch.go) has only a test t
 
 ## Verification
 
-Run `go test -race -tags server ./internal/adapters/articles` and, after rebuilding the frontend and server, `bash packaging/acceptance.sh articles`. Tests use disposable SQLite profiles, an injected clock and in-process HTTP recorders. Coverage includes a repeated daylight-saving hour, delayed confirmation, stale edits, concurrent approvals, queue capacity, restart, per-database isolation, reserved IDs, deletion and provider preview bodies. These checks do not contact WordPress or Ghost.
+Run `go test -race -tags server ./internal/adapters/articles` and, after rebuilding the frontend and server, `bash packaging/checks/acceptance.sh articles`. Tests use disposable SQLite profiles, an injected clock and in-process HTTP recorders. Coverage includes a repeated daylight-saving hour, delayed confirmation, stale edits, concurrent approvals, queue capacity, restart, per-database isolation, reserved IDs, deletion and provider preview bodies. These checks do not contact WordPress or Ghost.

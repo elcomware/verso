@@ -1,3 +1,4 @@
+import { articleFormat, isArticleFormat, reminderUID } from '../projects/fileFormats.ts'
 import { validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
 import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
 import { id } from '../projects/model.ts'
@@ -31,7 +32,7 @@ export const cmsNames = { wordpress: 'WordPress', ghost: 'Ghost', manual: 'Other
 export function newArticle(zone: string, locale?: ArticleLocale, kind: ArticleKind = 'article'): Article {
   const book = kind === 'book'
   return {
-    id: id(),
+    id: 'v-' + id(),
     revision: 0,
     kind,
     locale,
@@ -110,7 +111,7 @@ export function calendarReminder(a: ArticleRow, fr: boolean, now = Date.now()) {
     'VERSION:2.0',
     'PRODID:-//Elcomware//Verso//EN',
     'BEGIN:VEVENT',
-    'UID:' + a.id + '@social-studio.local',
+    'UID:' + reminderUID(a.id),
     'SEQUENCE:' + a.revision,
     'DTSTAMP:' + utc(now),
     'DTSTART:' + utc(at),
@@ -152,7 +153,7 @@ export function articleFile(a: Article) {
   if (!validDocument(a) || a.blocks.some(b=>!validGroups(b.groups)||(b.print!==undefined && (a.kind!=='book'||!validPrint(b.print))))) throw Error('Invalid document')
   if (a.site && !articleSite(a.site)) throw Error('Invalid site')
   return JSON.stringify({
-    format: 'social-studio.article.v1',
+    format: articleFormat,
     kind: a.kind,
     layout: a.layout,
     locale: a.locale,
@@ -179,7 +180,7 @@ export function readArticleFile(source: string): Article {
     return v
   }
   if (
-    doc?.format !== 'social-studio.article.v1' ||
+    !isArticleFormat(doc?.format) ||
     !validDocument(doc) ||
     !Array.isArray(doc.blocks) ||
     !doc.blocks.length ||

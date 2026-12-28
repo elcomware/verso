@@ -1,4 +1,4 @@
-// Run with packaging/acceptance.sh wizard-fit. All profiles and drafts are disposable.
+// Run with packaging/checks/acceptance.sh wizard-fit. All profiles and drafts are disposable.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'

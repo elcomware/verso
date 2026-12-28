@@ -1,3 +1,4 @@
+import { profileKeys } from '../profileKeys.ts'
 import { browserDrafts, localNamespace, native, studioFetch } from '../platform'
 import type { Project } from '../../features/projects/model'
 import { browserDraftAllowed, saveBrowserDraft } from './storage'
@@ -31,7 +32,7 @@ async function installShell() {
 }
 
 export async function prepareDraft(doc: Project) {
-  if (native || localNamespace() !== 'social-studio.device' || !browserDraftAllowed(doc))
+  if (native || localNamespace() !== profileKeys.device || !browserDraftAllowed(doc))
     throw Error('Only guest designs can be copied to this browser.')
   const current = await studioFetch('/api/billing', { cache: 'no-store' })
   if (!current.ok) throw Error('Reconnect to check the guest workspace.')

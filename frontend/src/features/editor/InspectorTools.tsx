@@ -9,7 +9,7 @@ const tabs: Record<Tab,string> = {Content:'Contenu',Layout:'Disposition',Appeara
 const fields = {
   Position: ['x','y','w','h','angle','opacity'],
   Typography: ['size','face','tracking','leading','align','bold','italic','underline'],
-  Fill: ['ink','textBackground','hidden'],
+  Fill: ['ink','textBackground','elementPaper','hidden'],
   Crop: ['zoom','cropX','cropY','photoFit','mask','feather','flipX','flipY','trim'],
   Animation: ['window'],
 } as const
@@ -19,6 +19,7 @@ const labels:Record<Key,[string,string]>={
   opacity:['Opacity','Opacité'],size:['Font size','Corps'],face:['Typeface','Police'],tracking:['Tracking','Approche'],
   leading:['Line height','Interligne'],align:['Alignment','Alignement'],bold:['Bold','Gras'],italic:['Italic','Italique'],
   underline:['Underline','Souligné'],ink:['Layer colour','Couleur du calque'],textBackground:['Text background','Fond du texte'],
+  elementPaper:['Element background','Fond de l’élément'],
   hidden:['Hidden','Masqué'],zoom:['Zoom','Zoom'],cropX:['Horizontal','Horizontal'],cropY:['Vertical','Vertical'],
   photoFit:['Fit image','Ajuster'],mask:['Mask','Masque'],feather:['Feather','Fondu'],flipX:['Flip horizontally','Miroir horizontal'],
   flipY:['Flip vertically','Miroir vertical'],trim:['Trim','Recadrage'],window:['Visibility window','Durée de visibilité'],
@@ -39,7 +40,7 @@ export function InspectorTools({layer,fr,reset,children}:{
   layer:Layer; fr:boolean; reset:(value:Partial<Layer>)=>void; children:ReactNode
 }) {
   const video = usePolicy().enabled('video')
-  const initialTab:Tab=layer.kind==='text'?'Content':layer.kind==='image'?'Appearance':'Layout'
+  const initialTab:Tab=layer.kind==='text'?'Content':(layer.kind==='image'||layer.kind==='element')?'Appearance':'Layout'
   const [tab,choose]=useState<Tab>(initialTab)
   const [query,find]=useState('')
   const [changed,only]=useState(false)

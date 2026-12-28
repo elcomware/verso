@@ -39,7 +39,7 @@ export function dragPreview(
   // Nested groups, text and lower layers still need the full compositor.
   const last = initial.items.at(-1)
   const top = last?.l
-  const isolated = !folder && top?.id===selected && !top.field && ['box','line','ellipse','image'].includes(top.kind)
+  const isolated = !folder && top?.id===selected && !top.field && ['box','line','ellipse','image','element'].includes(top.kind)
   // Move the hit target and frame together without laying out all the
   // handles on each pointer event. Individual translate precedes rotation,
   // keeping displacement in page axes even on rotated shapes.

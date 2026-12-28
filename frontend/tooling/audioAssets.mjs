@@ -5,11 +5,11 @@ import { readdirSync } from 'node:fs'
 const recording =
   /\.(?:aac|ac3|aif{1,2}|amr|flac|m4a|m4b|mid|midi|mp[23]|oga|ogg|opus|wav|wave|weba|wma)(?:[?#]|$)/i
 function checkPath(path) {
-  if (recording.test(path)) throw Error('Unapproved audio in Studio application assets: ' + path)
+  if (recording.test(path)) throw Error('Unapproved audio in Verso application assets: ' + path)
 }
 export function audioAssets() {
   return {
-    name: 'studio-audio-rights',
+    name: 'verso-audio-rights',
     apply: 'build',
     enforce: 'pre',
     configResolved(config) {
@@ -27,7 +27,7 @@ export function audioAssets() {
           checkPath(name)
           const body = file.type === 'chunk' ? file.code : file.source
           if (typeof body === 'string' && /data:audio\/[\w.+-]+(?:;[^,]*)?,/i.test(body))
-            throw Error('Unapproved embedded audio in Studio application assets: ' + name)
+            throw Error('Unapproved embedded audio in Verso application assets: ' + name)
         }
       },
     },

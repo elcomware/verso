@@ -34,6 +34,6 @@ The device records selected files in its own SQLite index, including items still
 
 ## Verification
 
-Run `go test -race -tags server ./internal/adapters/packmedia` and `bash packaging/acceptance.sh pack-media` after building the frontend and host. The Go tests include a generated temporary signing identity and local artwork. The browser test covers four widths, pause and resume after reload, a saved photo, protected removal and signed-out recovery. The existing `pack-store`, `pack-offers` and `pack-recovery` suites cover the bundled collection and simulated annual flows.
+Run `go test -race -tags server ./internal/adapters/packmedia` and `bash packaging/checks/acceptance.sh pack-media` after building the frontend and host. The Go tests include a generated temporary signing identity and local artwork. The browser test covers four widths, pause and resume after reload, a saved photo, protected removal and signed-out recovery. The existing `pack-store`, `pack-offers` and `pack-recovery` suites cover the bundled collection and simulated annual flows.
 
 Physical devices, operator content approvals, signed provider delivery, true multi-device restoration, transfer performance on large libraries and playback across target codecs still require verification. MP4 and WAV container signatures are checked on installation, with decoding by the editor when opened. The separate browser-only guest shell has no original downloader. Hosted web storage here belongs to its Go profile. The pilot uses validated public previews on demand and avoids persistent preview caches.

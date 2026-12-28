@@ -170,7 +170,7 @@ function Batch({ project, page, kind, reflow, close }: Props & { kind: ImageKind
         const entries: Record<string, Uint8Array> = {}
         for (const file of files) entries[file.filename] = new Uint8Array(await file.blob.arrayBuffer())
         blob = new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], { type: 'application/zip' })
-        filename = 'studio-' + project.locale + '-' + (page + 1) + '-' + kind + '-sizes.zip'
+        filename = 'verso-' + project.locale + '-' + (page + 1) + '-' + kind + '-sizes.zip'
       }
       await prepareMarks(project, page)
       check(!size)

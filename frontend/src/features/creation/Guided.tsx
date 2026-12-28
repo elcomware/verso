@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { GalleryBar, GalleryFilter, GalleryReset } from './CreationModes'
 import { features } from '../../app/release'
 import { buildAccess } from '../plans/buildAccess'
@@ -227,7 +228,7 @@ function Workspace({
 }: Props) {
   const rights=usePolicy()
   const info = mode === 'info',
-    key = workspace ? 'social-studio-guided-v1-' + workspace : undefined
+    key = workspace ? profileKeys.guidedPrefix + workspace : undefined
   const [kind, type] = useState<Procedure>(initialKind??'Steps')
   const doc = info ? kind : 'Post'
   const [drafts, write] = useState(

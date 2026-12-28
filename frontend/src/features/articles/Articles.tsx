@@ -631,7 +631,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
         <header className="ar-top">
           <button className="wr-product" aria-label={t('Return to workspace','Retour à l’espace de travail')}
             disabled={busy} onClick={()=>leave('close')}>
-            <img src="/studio.svg" alt="Verso" width="24" height="24"/>
+            <img src="/verso.svg" alt="Verso" width="24" height="24"/>
           </button>
           {a ? (
             <button
@@ -1039,7 +1039,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                         <input
                           type="text"
                           value={a.slug}
-                          placeholder="studio-news"
+                          placeholder="verso-news"
                           maxLength={180}
                           onChange={(e) => edit({ slug: e.target.value })}
                         />

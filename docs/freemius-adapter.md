@@ -10,16 +10,16 @@ The host constructs a fixed destination for the product, plan, licence quantity,
 
 ### Private merchant artwork
 
-Generate both 300 × 300 icons in a private checkout using `bash packaging/merchant-icons.sh`. The script requires ImageMagick, unzip and sha256sum. It checks both source marks and writes to an owner-only temporary directory. Keep these files out of builds and resource packs.
+Generate both 300 × 300 icons in a private checkout using `bash packaging/release/merchant-icons.sh`. The script requires ImageMagick, unzip and sha256sum. It checks both source marks and writes to an owner-only temporary directory. Keep these files out of builds and resource packs.
 
 | Generated file | Dashboard destination |
 | --- | --- |
 | `store.png` | Elcomware store 24808 |
-| `studio.png` | Verso product 51113 |
+| `verso.png` | Verso product 51113 |
 
 ### Operator draft catalogue
 
-The signed-in dashboard has Elcomware store 24808 and the Mobile/Desktop app Elcomware Social Studio 51113. Free stays local. The three hidden plans have no configured annual amounts. The Ultimate dashboard sandbox link opened an unpriced subscription screen. No subscription was submitted. [Freemius describes automatic release of new paid plans](https://freemius.com/changelog/clearer-onboarding-steps-for-releasing-plans-and-add-ons/). Hiding a plan from pricing is insufficient evidence of isolated test pricing.
+The signed-in dashboard has Elcomware store 24808 and the Mobile/Desktop product 51113 used by Verso. Free stays local. The three hidden plans have no configured annual amounts. The Ultimate dashboard sandbox link opened an unpriced subscription screen. No subscription was submitted. [Freemius describes automatic release of new paid plans](https://freemius.com/changelog/clearer-onboarding-steps-for-releasing-plans-and-add-ons/). Hiding a plan from pricing is insufficient evidence of isolated test pricing.
 
 | Plan | Plan ID | Pages | Packs | Image, PDF and ZIP | MP4 on supported devices | Automatic posting |
 | --- | --- | --- | --- | --- | --- | --- |

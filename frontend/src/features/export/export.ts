@@ -20,7 +20,7 @@ export async function jpeg(p: Project, i: number, plan: Plan = 'Free') {
   return (await frame(await prepareMarks(p, i), i, await prepareWatermark(plan, p.id))).toDataURL('image/jpeg', 0.9)
 }
 function fileStem(p: Project) {
-  const title = p.name.trim().replace(/[^a-z0-9-]+/gi, '-').slice(0, 65) || 'studio'
+  const title = p.name.trim().replace(/[^a-z0-9-]+/gi, '-').slice(0, 65) || 'verso'
   return [title, p.locale, p.platform?.toLowerCase(), p.format].filter(Boolean).join('-')
 }
 

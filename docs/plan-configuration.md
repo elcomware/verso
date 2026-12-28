@@ -49,10 +49,10 @@ From the repository root with dependencies installed, run the following commands
 ```sh
 npm --prefix frontend test
 npm --prefix frontend run build
-node packaging/release.mjs
+node packaging/build/release.mjs
 go test -tags server ./...
 go test -tags server,commercial ./...
-bash packaging/build-server.sh
+bash packaging/build/server.sh
 ```
 
 Packaging compares `frontend/dist/plan-access.json` and `frontend/dist/features.json` with the tracked choices. Use a separate checkout for restrictive profiles. Compare the New content tabs and search results on all four preview tiers. Use a signed-in test account for operations that need verified rights. Billing tests use local fixtures.

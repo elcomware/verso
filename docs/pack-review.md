@@ -1,14 +1,20 @@
 # Industry pack review
 
-Build the editor and [loopback server](native.md#local-browser-acceptance). Use `bash packaging/acceptance.sh pack-proofs campaigns` with a fresh results directory. Check each collection in English and French. Inspect both themes, all format ratios and exports on actual devices. Verify that text, chart labels, artwork and imported media remain editable. Changing a bar label alone does not resize a bar.
+Build the editor and [loopback server](native.md#local-browser-acceptance). Use `bash packaging/checks/acceptance.sh pack-proofs campaigns` with a fresh results directory. Check each collection in English and French. Inspect both themes, all format ratios and exports on actual devices. Verify that text, chart labels, artwork and imported media remain editable. Changing a bar label alone does not resize a bar.
 
 Consult [asset rights](asset-review.md) before distributing source media. Keep the [private brand kit](private-resources.md) separate. A right to publish flattened work does not automatically permit redistribution of its source files. Track licences, attribution, allowed uses and release decisions independently for every pack.
 
 ## Industry resources
 
-In Packs, choose a collection and open Resources. Use the language, size, palette and photograph controls to prepare a post, a photo carousel or a step-by-step infographic. Each pack also has a diagram, a standalone article and a six-page book with an editable cover. The writing tools open a new draft in the device time zone. The original campaign and video tabs remain available separately.
+Open **New content → Templates → Industries** or **Pack store → Resources**. Both use the same resource picker. Search the collection names and subjects in either language. **Included in my plan** filters the current pack entitlements. Check that locked packs allow a preview and block copying. A plan or workspace may restrict particular tools and page counts within a pack.
 
-Run `bash packaging/acceptance.sh sector-resources` with a disposable profile to verify the preview and editor handoffs. Consult [plan configuration](plan-configuration.md) before changing access. The two generated photographs per collection are fictional illustrations of different settings. They do not document real clients or events. Review all imagery and replace illustrative claims before external use.
+The picker prepares a photo post, an infographic, a photo carousel, a square campaign, a diagram, artwork, a patterned background, a video storyboard, an article or a book. Inspect each page before opening a copy. The video uses the editor timeline. An article can include either of the two photographs as its featured image or start with text alone. The book preview uses the same cover data as the editor. Review the front, back and spread.
+
+**Design → Backgrounds → Pack motifs** applies artwork from the same collection to an existing page. Shapes form a group under the foreground. They count toward the 64-layer limit. Changing the palette retains hand-edited colours. **Design → Insert → Elements** includes the 150 drawings from the Toolkit. A saved layer references a permanent catalogue number. Keep these numbers stable and append new IDs. Older builds that predate the element layer cannot open projects containing one.
+
+The source for both catalogues is the private review archive `Verso-Industry-Library-01.zip` (SHA-256 `30d95af207915ce27efc8d7e3acc2e33d42b0ce1af502c56c63bfab310d4d540`). The geometry and the palettes are stored in the app. The 30 matching photographs already present in the source are reused. Keep the archive out of the application bundle.
+
+Run `bash packaging/checks/acceptance.sh industry-library elements sector-resources` with a disposable profile to verify the preview and editor handoffs. Consult [plan configuration](plan-configuration.md) before changing access. The two generated photographs per collection are fictional illustrations of different settings. They do not document real clients or events. Review all imagery and replace illustrative claims before external use.
 
 ## Built-in collection references
 

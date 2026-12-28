@@ -33,6 +33,12 @@ These settings select implementations. Configure feature inclusion and tier acce
 
 `src/main.tsx` starts the app. Navigation, window controls and policy composition live in `src/app`. Put feature-specific components, styles and behaviour together in `src/features/<feature>`. Keep reusable controls in `src/ui`, host contracts in `src/ports` and their implementations in `src/adapters`. The [offline writing engine](verso-agent.md) remains independently testable under `src/verso-agent`. Build utilities live in `tooling`.
 
+## Upgrade compatibility
+
+Verso writes new brand kits, background packs and editorial drafts with Verso format tags. The importers accept the original tags and apply the same validators. Existing calendar reminders retain their identifiers when exported again.
+
+Keep registered mobile and Linux application IDs, installed project associations, workspace headers, operator environment variables and browser storage keys stable. These identify the installed application and its data. See [native storage](native.md) for profile selection and [identity](verso-identity.md) for branding.
+
 ## How to verify a change
 
 Run the following from the repository root after installing frontend dependencies. Build the frontend before compiling the host to embed current assets.

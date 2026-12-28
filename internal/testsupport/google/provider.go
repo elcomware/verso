@@ -1,4 +1,4 @@
-// Package testgoogle supplies an offline OAuth provider to Studio test binaries.
+// Package testgoogle supplies an offline OAuth provider to Verso test binaries.
 // No production handler accepts fixture identities.
 package testgoogle
 
@@ -60,7 +60,7 @@ func (p provider) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(string(raw))), Request: r}, nil
 }
 
-// Complete returns only the Studio confirmation displayed by the local callback.
+// Complete returns only the Verso confirmation displayed by the local callback.
 func Complete(t testing.TB, h http.Handler, authURL, email string) string {
 	t.Helper()
 	u, err := url.Parse(authURL)

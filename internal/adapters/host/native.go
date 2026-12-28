@@ -104,7 +104,7 @@ func userDirectory() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "Elcomware", "SocialStudio"), nil
+	return profileDir(dir, false), nil
 }
 
 func shareFile(path, mime string) error {
@@ -122,7 +122,7 @@ func Run(services hosting.Services) error {
 	if err != nil {
 		return err
 	}
-	icon, err := services.Assets.ReadFile("packaging/icon.png")
+	icon, err := services.Assets.ReadFile("packaging/assets/icon.png")
 	if err != nil {
 		return err
 	}
@@ -141,15 +141,16 @@ func Run(services hosting.Services) error {
 	shutdown := sync.OnceFunc(func() { bridge.Abort(); closeStore() })
 	defer shutdown()
 	app := application.New(application.Options{
-		Name:                        "Verso",
-		Description:                 "Offline social design and export",
-		Icon:                        icon,
-		Assets:                      application.AssetOptions{Handler: handler},
-		Services:                    []application.Service{application.NewService(bridge)},
-		OnShutdown:                  shutdown,
-		PostShutdown:                logs.Close,
-		PanicHandler:                func(*application.PanicDetails) { logs.Record(telemetry.Panic) },
-		Mac:                         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		Name:         "Verso",
+		Description:  "Offline social design and export",
+		Icon:         icon,
+		Assets:       application.AssetOptions{Handler: handler},
+		Services:     []application.Service{application.NewService(bridge)},
+		OnShutdown:   shutdown,
+		PostShutdown: logs.Close,
+		PanicHandler: func(*application.PanicDetails) { logs.Record(telemetry.Panic) },
+		Mac:          application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		// Stable desktop application ID matches previously installed launchers.
 		Linux:                       application.LinuxOptions{ApplicationID: "com.elcomware.socialstudio"},
 		IOS:                         application.IOSOptions{DisableBounce: true, EnableInlineMediaPlayback: true, DisableLinkPreview: true},
 		DisableDefaultSignalHandler: phone,

@@ -319,3 +319,37 @@ func TestHiddenFolderReferences(t *testing.T) {
 		t.Fatal("accepted a visibility owner for a visible layer")
 	}
 }
+
+func TestBundledElements(t *testing.T) {
+	doc := designFixture(t)
+	valid := Layer{ID: "diagram", Kind: "element", ElementID: 1, Emphasis: Emphasis{Ink: "#137967"}}
+	last := valid
+	last.ID, last.ElementID, last.ElementPaper = "footer", 150, "#FBFAF7"
+	doc.Pages[0].Layers = append(doc.Pages[0].Layers, valid, last)
+	if err := doc.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored Project
+	if json.Unmarshal(b, &restored) != nil || restored.Validate() != nil || !reflect.DeepEqual(doc, restored) {
+		t.Fatal("element ID, ink or paper was lost on save")
+	}
+	for name, mutate := range map[string]func(*Layer){
+		"missing ID":     func(l *Layer) { l.ElementID = 0 },
+		"unknown ID":     func(l *Layer) { l.ElementID = 151 },
+		"negative ID":    func(l *Layer) { l.ElementID = -1 },
+		"missing ink":    func(l *Layer) { l.Ink = "" },
+		"not a colour":   func(l *Layer) { l.ElementPaper = "<svg/>" },
+		"not an element": func(l *Layer) { l.Kind = "box" },
+		"image payload":  func(l *Layer) { l.Photo = "data:image/jpeg;base64,123" },
+	} {
+		l := valid
+		mutate(&l)
+		if (Page{Layers: []Layer{l}}).validLayers() {
+			t.Errorf("accepted %s", name)
+		}
+	}
+}

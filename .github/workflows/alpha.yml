@@ -80,8 +80,8 @@ jobs:
           npm run build
       - name: Verify release holds and local documentation links
         run: |
-          python3 packaging/launch-review.py --check
-          python3 packaging/check-docs.py
+          python3 packaging/release/launch-review.py --check
+          python3 packaging/checks/check-docs.py
       - name: Verify modules and test Go services
         run: |
           go mod verify
@@ -92,26 +92,26 @@ jobs:
       - name: Build server
         run: |
           mkdir -p bin
-          bash packaging/build-server.sh
+          bash packaging/build/server.sh
           tar -C bin -czf verso-server-linux-amd64.tar.gz verso-server
       - name: Exercise phone touch, local save and PNG export with a simulated Android bridge
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[android-alpha]')
         run: |
           export STUDIO_BROWSER="$(command -v google-chrome)"
-          bash packaging/acceptance.sh android
+          bash packaging/checks/acceptance.sh android
       - name: Exercise Linux creator and publishing workflows
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[linux-alpha]')
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
           export STUDIO_BROWSER="$(command -v google-chrome)"
-          bash packaging/acceptance.sh
+          bash packaging/checks/acceptance.sh
       - name: Save server test package
         if: "!contains(github.event.head_commit.message, '[android-alpha]')"
         env:
           DRAFT_ID: ${{ needs.draft.outputs.id }}
           GH_TOKEN: ${{ github.token }}
-        run: bash packaging/upload-test-build.sh verso-server-linux-amd64.tar.gz
+        run: bash packaging/release/upload-test-build.sh verso-server-linux-amd64.tar.gz
 
   native:
     if: github.event_name != 'push' || (contains(github.event.head_commit.message, '[alpha]') || contains(github.event.head_commit.message, '[linux-alpha]') || contains(github.event.head_commit.message, '[android-alpha]')) || startsWith(github.ref, 'refs/tags/')
@@ -161,10 +161,10 @@ jobs:
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
       - name: Package app
-        run: bash packaging/native.sh ${{ matrix.target }}
+        run: bash packaging/build/native.sh ${{ matrix.target }}
       - name: Verify Android signing, permissions, native libraries and version
         if: matrix.target == 'android'
-        run: bash packaging/verify-android.sh bin/verso.apk
+        run: bash packaging/mobile/verify-android.sh bin/verso.apk
       - name: Verify the Linux editor can save through Wails
         if: matrix.target == 'linux'
         run: |
@@ -182,7 +182,7 @@ jobs:
           EOF
             sudo apparmor_parser -r "$RUNNER_TEMP/studio-webkit"
           fi
-          GTK_A11Y=none xvfb-run -a dbus-run-session -- python3 packaging/smoke.py bin/verso
+          GTK_A11Y=none xvfb-run -a dbus-run-session -- python3 packaging/checks/smoke.py bin/verso
       - name: Preserve executable mode
         if: matrix.target == 'linux'
         run: tar -C bin -czf bin/verso-linux-amd64.tar.gz verso
@@ -191,4 +191,4 @@ jobs:
           DRAFT_ID: ${{ needs.draft.outputs.id }}
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ matrix.output }}
-        run: bash packaging/upload-test-build.sh "$PACKAGE"
+        run: bash packaging/release/upload-test-build.sh "$PACKAGE"

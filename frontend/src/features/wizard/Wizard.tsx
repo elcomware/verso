@@ -152,7 +152,7 @@ function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'ar
   return <dialog ref={root} className="cw-shell" aria-label={t('Content wizard','Assistant de contenu')}
     onCancel={e=>{e.preventDefault();e.stopPropagation();if(reset||discard)cancelConfirmation();else leave()}}>
     <header className="cw-top">
-      <img width="27" height="27" alt="Verso" src="/studio.svg"/>
+      <img width="27" height="27" alt="Verso" src="/verso.svg"/>
       <b>Verso Agent</b>
       <span className="cw-team">{team}</span>
       <button className="cw-start" onClick={()=>{confirm(true);askDiscard(false)}} disabled={opening}>

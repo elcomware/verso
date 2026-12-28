@@ -294,7 +294,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
     <>
       <div className="pe-head">
         <button className="pe-product" aria-label="Return to workspace" onClick={x.home}>
-          <img alt="Verso" src="/studio.svg" />
+          <img alt="Verso" src="/verso.svg" />
         </button>
         <i className="pe-sep" />
         <Tool title="My projects" icon={ArrowLeft} run={() => x.openTool('Projects')} kind="pe-projects">
@@ -464,6 +464,7 @@ function Section({
 }
 type Engine = ReturnType<typeof useCanvas>
 const layerIcons = {
+  element: Shapes,
   text: Type,
   brand: ScanLine,
   line: Minus,
@@ -472,6 +473,7 @@ const layerIcons = {
   image: Image,
 }
 const typeNames = {
+  element: 'Element',
   text: 'Text',
   brand: 'Logo',
   line: 'Line',
@@ -702,7 +704,7 @@ export function Inspector({
     <div className="pe-inspect" role="region" aria-label={a.fr?'Inspecteur':'Inspector'}>
       <div className="pe-heading sv-layer-heading">
         <Icon />
-        <b>{typeNames[l.kind]}</b>
+        <b>{a.fr && l.kind === 'element' ? 'Élément' : typeNames[l.kind]}</b>
         <small>{Math.round(width)} × {Math.round(height)} px</small>
         <span />
         <Tool
@@ -860,11 +862,20 @@ export function Inspector({
           l.kind !== 'brand' && (
             <Section title="Fill">
               <PaintField
-                name="Layer colour"
+                name={a.fr && l.kind === 'element' ? 'Couleur du calque' : 'Layer colour'}
                 value={ink}
-                change={(ink) => a.words ? a.applyLetters({ink}) : a.apply({ ink })}
+                change={(ink) => l.kind === 'element' ? a.patch({ ink }) : a.words ? a.applyLetters({ink}) : a.apply({ ink })}
                 palette={pg.brand ? [pg.brand.ink, pg.brand.paper, pg.brand.accent] : []}
               />
+              {l.kind === 'element' && (
+                <PaintField
+                  name={a.fr ? 'Fond de l’élément' : 'Element background'}
+                  value={l.elementPaper}
+                  change={elementPaper => a.patch({ elementPaper })}
+                  clear={() => a.patch({ elementPaper: undefined })}
+                  palette={pg.brand ? [pg.brand.ink, pg.brand.paper, pg.brand.accent] : []}
+                />
+              )}
               {l.kind === 'text' && (
                 <PaintField
                   name="Text background"
@@ -1168,7 +1179,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
       {item && !a.group && !['text', 'image'].includes(item.l.kind) && !item.l.hidden && (
         <div className="pe-text-tools pe-image-tools" role="toolbar" aria-label="Object actions">
           <Tool title="Object settings" icon={Settings2} run={details}>
-            {typeNames[item.l.kind]}
+            {a.fr && item.l.kind === 'element' ? 'Élément' : typeNames[item.l.kind]}
           </Tool>
           <Tool title="Duplicate selected object" icon={CopyPlus} run={a.duplicate}>
             Duplicate

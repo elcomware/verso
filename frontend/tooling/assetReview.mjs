@@ -68,8 +68,10 @@ for (const jpg of readdirSync(join(root,'src/features/packs/plates')).sort()) {
   assert.match(jpg, /^[a-z]+(-world)?[.]jpg$/)
   record('src/features/packs/plates/' + jpg, 'Generated editorial image · private review')
 }
+record('src/features/layers/elements/catalog.ts', 'Industry Library 01 · 150 vector elements')
+record('src/features/packs/motifs/library.ts', 'Industry Library 01 · 15 editable motifs')
 record('src/features/catalog/technologyArt.ts', 'Generated dashboard drawing')
-record('../packaging/video-samples.py', 'Original silent clip generator')
+record('../packaging/assets/video-samples.py', 'Original silent clip generator')
 const clipFolder = 'src/features/video/samples'
 const samples = readdirSync(join(root, clipFolder)).sort()
 assert.deepEqual(samples, ['crossing.ts', 'orbit.ts', 'relay.ts'])
@@ -84,7 +86,7 @@ for (const file of samples) {
   assert.equal(clip.subarray(4, 8).toString(), 'ftyp')
   const chunk = chunks.find(name => name.startsWith(basename(file, '.ts') + '-') && name.endsWith('.js'))
   assert.ok(chunk && read('dist/assets/' + chunk).includes(encoded), 'Missing sample bytes for ' + file)
-  record(path, 'Original silent MP4 · [generator](../packaging/video-samples.py)')
+  record(path, 'Original silent MP4 · [generator](../packaging/assets/video-samples.py)')
 }
 for (const file of readdirSync(join(root, 'src/ui/marks')).sort()) {
   if (file.endsWith('.d.ts')) continue

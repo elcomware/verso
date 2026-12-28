@@ -1,6 +1,6 @@
 import { dictionaryAssets } from './tooling/dictionaries.mjs'
 import { audioAssets } from './tooling/audioAssets.mjs'
-import { planned } from '../packaging/release.mjs'
+import { planned } from '../packaging/build/release.mjs'
 import { featureModules } from './tooling/featureModules.mjs'
 import { defineConfig, loadEnv } from 'vite'
 import { execFileSync } from 'node:child_process'
@@ -15,7 +15,7 @@ function cardPreviews() {
   for (const key of ['GOOS', 'GOARCH', 'GOARM', 'GOAMD64', 'GOFLAGS']) delete env[key]
   let data
   try {
-    data = JSON.parse(execFileSync('go', ['run', '../packaging/cardpreviews/main.go'],
+    data = JSON.parse(execFileSync('go', ['run', '../packaging/assets/cardpreviews/main.go'],
       { env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }))
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
@@ -49,7 +49,7 @@ export default defineConfig(({ command, mode }) => {
       audioAssets(),
       dictionaryAssets(),
       {
-        name: 'studio-browser-drafts',
+        name: 'verso-browser-drafts',
         apply: 'build',
         enforce: 'post',
         generateBundle(_, bundle) {
@@ -57,9 +57,9 @@ export default defineConfig(({ command, mode }) => {
           this.emitFile({ type: 'asset', fileName: 'plan-access.json', source: JSON.stringify(planAccess) })
           for (const { fileName, source } of cards) this.emitFile({ type: 'asset', fileName, source })
           const html = bundle['index.html']
-          if (!html || html.type !== 'asset') throw Error('Missing Studio entry point.')
+          if (!html || html.type !== 'asset') throw Error('Missing Verso entry point.')
           const shell = String(html.source).replace('<html ', '<html data-drafts="guest" ')
-          const publicFiles = ['icon.png', 'studio.svg']
+          const publicFiles = ['icon.png', 'verso.svg']
           for (const directory of ['fonts', 'studio']) {
             for (const name of readdirSync(resolve('public', directory)))
               if (/^[\w.-]+\.(?:ttf|jpg)$/.test(name)) publicFiles.push(directory + '/' + name)

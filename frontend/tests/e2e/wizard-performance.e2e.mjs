@@ -1,4 +1,4 @@
-// CW-32. Manual only. Run bash packaging/acceptance.sh wizard-performance,
+// CW-32. Manual only. Run bash packaging/checks/acceptance.sh wizard-performance,
 // then repeat with STUDIO_BENCH_LAYOUT=phone. Use one empty loopback workspace
 // per run. Compare with the R5 Home/editor controls separately.
 import assert from 'node:assert/strict'

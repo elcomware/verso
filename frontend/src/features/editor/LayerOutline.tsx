@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type DragEvent, type ReactNode } from 'react'
-import { ChevronRight, Circle, Eye, EyeOff, Group, Image, LockKeyhole, LockKeyholeOpen, Minus, ScanLine, Square, Type } from 'lucide-react'
+import { ChevronRight, Circle, Eye, EyeOff, Group, Image, LockKeyhole, LockKeyholeOpen, Minus, ScanLine, Shapes, Square, Type } from 'lucide-react'
 import type { useCanvas } from '../canvas/Canvas'
 import { folderAt, moveBranch, pathOf, type MoveSource } from '../layers/folderTree'
 import { layerTitle } from '../layers/layerFolders'
@@ -8,7 +8,7 @@ import type { Page } from '../projects/model'
 import type { Item } from '../rendering/scene'
 import { GroupHeading } from '../layers/GroupControls'
 
-const icons = { text: Type, brand: ScanLine, line: Minus, ellipse: Circle, box: Square, image: Image }
+const icons = { element: Shapes, text: Type, brand: ScanLine, line: Minus, ellipse: Circle, box: Square, image: Image }
 const templateGroups = new Map([['wordmark','Masthead'], ['label','Masthead'], ['arrow','Footer'], ['footer','Footer']])
 const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim()
 
@@ -94,7 +94,7 @@ export function LayerTree({ a, page, change, search, done }: Props) {
     if (query) return event.preventDefault()
     drag.current = { layers, source }
     event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('application/x-social-studio-layer', 'move')
+    event.dataTransfer.setData('application/x-verso-layer', 'move')
   }
   function drop(event: DragEvent<HTMLElement>, target: string, commit = false) {
     const draft = drag.current

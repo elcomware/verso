@@ -140,7 +140,7 @@ func (c *Client) special(ctx context.Context, parent, scope, kind, name string, 
 }
 
 // Root discovery is by private properties, never display name. The app
-// folder is per Studio user and Google subject. Every visible item beneath
+// folder is per Verso user and Google subject. Every visible item beneath
 // a workspace carries the additional workspace scope. Serialize local root
 // creation. Ambiguous roots from concurrent devices require reconciliation.
 var roots [128]sync.Mutex

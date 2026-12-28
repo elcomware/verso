@@ -97,7 +97,7 @@ func TestPrivateRestore(t *testing.T) {
 	}
 	team := store(original, "team")
 	other := store(original, "personal")
-	icon, err := os.ReadFile("../../../../packaging/icon.png")
+	icon, err := os.ReadFile("../../../../packaging/assets/icon.png")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestPrivateRestore(t *testing.T) {
 		}
 		defer queue.DB.Close()
 		mux := http.NewServeMux()
-		httpapi.Mount(mux, application.Studio{Repo: s, Now: time.Now}, nil)
+		httpapi.Mount(mux, application.ProjectService{Repo: s, Now: time.Now}, nil)
 		stop, err := publishing.MountScoped(mux, queue.DB, func(context.Context) bool { return false }, false)
 		if err != nil {
 			t.Fatal(err)
@@ -145,7 +145,7 @@ func TestPrivateRestore(t *testing.T) {
 				if err := other.Remove(ctx, id, 1); !errors.Is(err, project.ErrConflict) {
 					t.Fatal("cross-workspace delete")
 				}
-				personal := application.Studio{Repo: other, Now: time.Now}
+				personal := application.ProjectService{Repo: other, Now: time.Now}
 				draft.Name = "Personal"
 				if _, err := personal.Save(ctx, draft); err != nil {
 					t.Fatal(err)

@@ -21,7 +21,7 @@ const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
 await page.route('**/*', r => r.request().url().startsWith(url+'/') ? r.continue() : r.abort())
 page.setDefaultTimeout(11000)
-const guide = await readFile(new URL('../../../docs/studio-quickstart'+t('','-fr')+'.md',import.meta.url),'utf8')
+const guide = await readFile(new URL('../../../docs/verso-quickstart'+t('','-fr')+'.md',import.meta.url),'utf8')
 const lines = guide.split('```text')[1].split('```')[0].trim().split('\n').map(line=>line.trim())
 assert.equal(lines.length,4)
 const title=t('Open studio in Lomé','Portes ouvertes à Lomé')

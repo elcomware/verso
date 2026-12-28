@@ -1,3 +1,5 @@
+import { PackMotifs } from '../packs/PackMotifs'
+import { motifState } from './motifLayers'
 import { usePolicy } from '../../app/Policy'
 import { StepControl } from '../../ui/StepControl'
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
@@ -526,76 +528,90 @@ export function BackgroundStudio({
     change({ ...base, artwork })
   }
   const controls = useRef<HTMLDivElement>(null)
+  const [motifs, displayMotifs] = useState(() => !!motifState(page).current)
+  const allowMotifs = rights.enabled('packs') && rights.enabled('tool.templates') &&
+    rights.enabled('tool.graphics') && rights.enabled('control.background') && rights.can('projects.write')
+  const fr = props.locale === 'fr' || rights.fr
   return (
     <div className="bg-studio">
-      {photo && <Adjustments {...props} />}
-      <div className="bg-label">
-        <b>Patterns</b>
-        {photo ? (
-          <small>Choose a composition</small>
-        ) : (
-          <button onClick={() => controls.current?.scrollIntoView({ block: 'start' })}>
-            <SlidersHorizontal size={15} />
-            Adjust pattern
-          </button>
-        )}
-      </div>
-      <div className="bg-switch">
-        {groups.map((g, j) => (
-          <button key={g.name} aria-pressed={j === tab} onClick={() => group(j)}>
-            {g.name}
-          </button>
-        ))}
-      </div>
-      <div className="gallery bg-grid">
-        {groups[tab].choices.map((style) => {
-          const selected = !photo && page.style === style
-          return (
-            <button
-              key={style}
-              disabled={style !== 12 && !rights.enabled('background.' + style)}
-              title={
-                style !== 12 && !rights.enabled('background.' + style)
-                  ? rights.unlock('background.' + style)
-                  : undefined
-              }
-              aria-pressed={selected}
-              className={'tile' + (selected ? ' chosen' : '')}
-              onClick={() => pick(style)}
-            >
-              <Preview
-                p={{
-                  ...page,
-                  style,
-                  zoom: options.scale,
-                  artwork: {
-                    base: page.artwork || selected ? options : { ...options, ...studioSurface },
-                  },
-                  picture: '',
-                  background: undefined,
-                }}
-                blank
+      {allowMotifs && <div className="bg-source">
+        <button aria-pressed={!motifs} onClick={() => displayMotifs(false)}>{fr ? 'Motifs' : 'Patterns'}</button>
+        <button aria-pressed={motifs} onClick={() => displayMotifs(true)}>{fr ? 'Motifs des packs' : 'Pack motifs'}</button>
+      </div>}
+      {allowMotifs && motifs ? (
+        <PackMotifs page={page} format={format} change={change} prepare={prepare} fr={fr} />
+      ) : (
+        <>
+          {photo && <Adjustments {...props} />}
+          <div className="bg-label">
+            {!allowMotifs && <b>Patterns</b>}
+            {photo ? (
+              <small>Choose a composition</small>
+            ) : (
+              <button onClick={() => controls.current?.scrollIntoView({ block: 'start' })}>
+                <SlidersHorizontal size={15} />
+                Adjust pattern
+              </button>
+            )}
+          </div>
+          <div className="bg-switch">
+            {groups.map((g, j) => (
+              <button key={g.name} aria-pressed={j === tab} onClick={() => group(j)}>
+                {g.name}
+              </button>
+            ))}
+          </div>
+          <div className="gallery bg-grid">
+            {groups[tab].choices.map((style) => {
+              const selected = !photo && page.style === style
+              return (
+                <button
+                  key={style}
+                  disabled={style !== 12 && !rights.enabled('background.' + style)}
+                  title={
+                    style !== 12 && !rights.enabled('background.' + style)
+                      ? rights.unlock('background.' + style)
+                      : undefined
+                  }
+                  aria-pressed={selected}
+                  className={'tile' + (selected ? ' chosen' : '')}
+                  onClick={() => pick(style)}
+                >
+                  <Preview
+                    p={{
+                      ...page,
+                      style,
+                      zoom: options.scale,
+                      artwork: {
+                        base: page.artwork || selected ? options : { ...options, ...studioSurface },
+                      },
+                      picture: '',
+                      background: undefined,
+                    }}
+                    blank
+                  />
+                  <span>{families[style]}</span>
+                </button>
+              )
+            })}
+          </div>
+          {photo && <small>Choosing a pattern replaces the photo on this page.</small>}
+          <div ref={controls} className="bg-controls">
+            {colours}
+            {!photo && family(page.style) >= 0 && <Adjustments {...props} />}
+            {!photo && page.style < 6 && rights.enabled('control.background') && (
+              <Slider
+                name="Pattern scale"
+                min={50}
+                max={160}
+                value={page.zoom}
+                set={(zoom, group) => change({ zoom }, true, group)}
               />
-              <span>{families[style]}</span>
-            </button>
-          )
-        })}
-      </div>
-      {photo && <small>Choosing a pattern replaces the photo on this page.</small>}
-      <div ref={controls} className="bg-controls">
-        {colours}
-        {!photo && family(page.style) >= 0 && <Adjustments {...props} />}
-        {!photo && page.style < 6 && rights.enabled('control.background') && (
-          <Slider
-            name="Pattern scale"
-            min={50}
-            max={160}
-            value={page.zoom}
-            set={(zoom, group) => change({ zoom }, true, group)}
-          />
-        )}
-        {!photo && family(page.style) < 0 && <Contrast {...props} />}
-      </div>
+            )}
+            {!photo && family(page.style) < 0 && <Contrast {...props} />}
+          </div>
+        </>
+      )}
     </div>
   )
 }

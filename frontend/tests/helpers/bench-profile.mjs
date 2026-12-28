@@ -1,4 +1,4 @@
-// EW-041. Use packaging/acceptance.sh to supply a disposable local host.
+// EW-041. Use packaging/checks/acceptance.sh to supply a disposable local host.
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { availableParallelism, arch, platform, release } from 'node:os'

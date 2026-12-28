@@ -1,4 +1,4 @@
-// Package release reads Studio's embedded build selection. A release may
+// Package release reads Verso's embedded build selection. A release may
 // remove capabilities, never authorise them. Entitlements, provider consent
 // and workspace checks continue to belong to their respective services.
 package release
@@ -60,7 +60,7 @@ func Read(root fs.FS) (Set, error) {
 	if err != nil {
 		return Set{}, err
 	}
-	invalid := errors.New("invalid Studio features.json")
+	invalid := errors.New("invalid Verso features.json")
 	d := json.NewDecoder(bytes.NewReader(data))
 	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
 		return Set{}, invalid

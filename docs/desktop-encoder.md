@@ -14,7 +14,7 @@ STUDIO_FFMPEG_TEST=1 CGO_ENABLED=0 go test -count=1 -run '^TestDesktopRestart$' 
 
 For constant-rate projects the Wails desktop editor supports a separately installed FFmpeg for silent and audible MP4 exports. The editor uses the same scene renderer and timed captions, streams each frame as ordered PNG chunks and waits for the native file commit. No FFmpeg or x264 binary ships in the app. Mixed-rate projects still require WebCodecs. Verso does not silently drop a soundtrack.
 
-Run `bash packaging/acceptance.sh desktop-video` against the built frontend for the simulated bridge. Run `STUDIO_FFMPEG_TEST=1 go test -race -tags server ./internal/adapters/native` for the native stream and file checks.
+Run `bash packaging/checks/acceptance.sh desktop-video` against the built frontend for the simulated bridge. Run `STUDIO_FFMPEG_TEST=1 go test -race -tags server ./internal/adapters/native` for the native stream and file checks.
 
 ## Authorised stereo AAC
 

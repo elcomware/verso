@@ -93,7 +93,7 @@ func openPackDevice(t *testing.T, origin, dir, device string) (packDevice, func(
 				return nil, nil, err
 			}
 			mux := http.NewServeMux()
-			httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now}, nil)
+			httpapi.Mount(mux, application.ProjectService{Repo: repo, Now: time.Now}, nil)
 			err = packmedia.Mount(mux, repo.DB, folder, rules)
 			return mux, func() { repo.DB.Close() }, err
 		},

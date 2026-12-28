@@ -1,3 +1,4 @@
+import { backgroundFormat, backgroundVersion, brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
 import { ColourSpectrum } from '../../ui/ColourSpectrum'
 import { usePolicy } from '../../app/Policy'
 import { renderFace } from '../typography/localFonts'
@@ -110,10 +111,10 @@ export function BrandPanel({
   async function exportKit() {
     try {
       await saveBlob(
-        new Blob([JSON.stringify({ format: 'studio-brand-v1', brand: patch })], {
+        new Blob([JSON.stringify({ format: brandFormat, brand: patch })], {
           type: 'application/json',
         }),
-        'studio-brand.json',
+        'verso-brand.json',
       )
     } catch (e) {
       notify(message(e))
@@ -124,7 +125,7 @@ export function BrandPanel({
     try {
       if (file.size > 700000) throw Error('Choose a brand file under 700 kB.')
       const input = JSON.parse(await file.text())
-      if (input?.format !== 'studio-brand-v1' || !validBrand(input.brand))
+      if (!isBrandFormat(input?.format) || !validBrand(input.brand))
         throw Error('Choose a valid Verso brand file.')
       const { name, logo, ink, paper, accent, font, heading } = input.brand as Brand
       if (logo) {
@@ -375,16 +376,17 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
         if (files[0].size > max) throw Error('Select a pack under 14 MiB.')
         const input = JSON.parse(await files[0].text())
         const bgs = input?.backgrounds
+        const version = backgroundVersion(input?.format)
         if (
           !input ||
-          (input.format !== 'studio-backgrounds-v1' && input.format !== 'studio-backgrounds-v2') ||
-          (input.format === 'studio-backgrounds-v2' &&
+          !version ||
+          (version === 2 &&
             (typeof input.id !== 'string' ||
               !/^[a-zA-Z0-9_-]{1,64}$/.test(input.id) ||
               !Number.isInteger(input.version) ||
               input.version < 1 ||
               input.version > 2147483647)) ||
-          (input.format === 'studio-backgrounds-v1' && ('id' in input || 'version' in input)) ||
+          (version === 1 && ('id' in input || 'version' in input)) ||
           !validName(input.name) ||
           !Array.isArray(bgs) ||
           bgs.length < 1 ||
@@ -439,7 +441,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       if (!confirm('Export only artwork you own or have permission to share. Do you have those rights?'))
         return
       const data = {
-        format: 'studio-backgrounds-v2',
+        format: backgroundFormat,
         id: p.id,
         version: p.version ?? 1,
         name: p.name,
@@ -447,7 +449,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       }
       await saveBlob(
         new Blob([JSON.stringify(data)], { type: 'application/json' }),
-        'studio-pack-' + p.id.slice(0, 10) + '.json',
+        'verso-pack-' + p.id.slice(0, 10) + '.json',
       )
     } catch (e) {
       notify(message(e))

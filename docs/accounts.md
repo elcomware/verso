@@ -73,11 +73,11 @@ One option for a future private test is an existing OCI instance behind a [priva
 
 For a local Google trial, follow [the private web instructions](google-account.md). If you already have the matching development executables, `./try-shared-account /private/google-web.json` opens the test service and two separate local clients. Append `--desktop` to start the installed client as well. Keep the Google Web client download outside the checkout with mode 0600. Only use test accounts and disposable work.
 
-For offline testing, build the editor and run `bash packaging/acceptance.sh accounts organisations private-reviews preferences`. The suites compile the test host with `go test -c` and substitute local identities under reserved example domains. Production executables do not include that provider.
+For offline testing, build the editor and run `bash packaging/checks/acceptance.sh accounts organisations private-reviews preferences`. The suites compile the test host with `go test -c` and substitute local identities under reserved example domains. Production executables do not include that provider.
 
 ## Operate a shared host
 
-1. Build with `CGO_ENABLED=0 go build -o studio-accounts ./cmd/accounts`. Use one unprivileged Linux service with `studio-accounts -listen 127.0.0.1:7892 -data /var/lib/studio-accounts`. Use a private directory with permissions 0700 outside any web root. Back up SQLite consistently including its WAL.
+1. Build with `CGO_ENABLED=0 go build -o verso-accounts ./cmd/accounts`. Use one unprivileged Linux service with `verso-accounts -listen 127.0.0.1:7892 -data /var/lib/studio-accounts`. Use a private directory with permissions 0700 outside any web root. Back up SQLite consistently including its WAL.
 2. Configure the [Google Web client](google-account.md#private-host-configuration) on the service. Use its exact registered HTTPS callback. Keep the client secret on this host.
 3. Configure the provider below. Keep credentials only on the account host. Use separate databases, origins and tokens for testing and production.
 4. Terminate HTTPS at a reverse proxy and forward only the account API to localhost. Apply per-IP and per-route request limits at ingress, particularly on Google callbacks, sign-in attempts and key linking. Disable caching, request-body capture, authorization logging and outbound URL logging. Provider lookup sends the key as an HTTPS search parameter.
@@ -133,7 +133,7 @@ Refresh, access loss, expiry, opt-out, hiding the document and leaving the view 
 Each verified account has a personal workspace and can hold separate [organisation memberships](organisations.md). The host grants each new account the owner role. An operator with access to the private account directory can use the account service binary to change the existing account's role. For example, to give review access to that account's workspace, run the following command with the directory and the 32-character account ID set in the environment.
 
 ```sh
-studio-accounts -data "$ACCOUNT_DIR" -workspace-account "$ACCOUNT_ID" -workspace-role reviewer
+verso-accounts -data "$ACCOUNT_DIR" -workspace-account "$ACCOUNT_ID" -workspace-role reviewer
 ```
 
 | Role | Available actions |

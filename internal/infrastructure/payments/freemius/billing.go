@@ -1,4 +1,4 @@
-// Package freemius manages one Freemius activation per local Studio data directory.
+// Package freemius manages one Freemius activation per local Verso data directory.
 package freemius
 
 import (

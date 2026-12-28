@@ -86,7 +86,7 @@ Build the frontend and production loopback server as in [native checks](native.m
 
 ```sh
 for layout in laptop phone; do
-  STUDIO_RESULTS="$(mktemp -d)" STUDIO_BENCH_LAYOUT="$layout" bash packaging/acceptance.sh \
+  STUDIO_RESULTS="$(mktemp -d)" STUDIO_BENCH_LAYOUT="$layout" bash packaging/checks/acceptance.sh \
     performance-home performance performance-reopen performance-video wizard-performance
 done
 ```

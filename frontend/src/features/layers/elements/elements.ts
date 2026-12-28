@@ -1,0 +1,50 @@
+import { contrast, neutral } from '../../brand/brand.ts'
+import { formatInfo, type Format } from '../../projects/formats.ts'
+import type { Page } from '../../projects/model.ts'
+
+export const categories = {
+  Geometry: ['Shapes', 'Formes', .26],
+  Icons: ['Icons', 'Icônes', .14],
+  Markers: ['Markers', 'Repères', .12],
+  Callouts: ['Callouts', 'Encadrés', .42],
+  Connectors: ['Connectors', 'Connecteurs', .34],
+  Flowchart: ['Flowcharts', 'Organigrammes', .32],
+  Rules: ['Dividers', 'Séparateurs', .58],
+} as const
+
+export interface ElementAsset {
+  id: number
+  category: keyof typeof categories
+  en: string
+  fr: string
+  width: number
+  height: number
+  paths: { d: string; stroke?: number; dash?: number[] }[]
+}
+
+const normal = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export function filterElements(items: ElementAsset[], group: string, query: string) {
+  const terms = normal(query).trim().split(/\s+/)
+  return items.filter(item => {
+    if (group && item.category !== group) return false
+    const [en, fr] = categories[item.category]
+    const text = normal([item.en, item.fr, en, fr].join(' '))
+    return terms.every(word => text.includes(word))
+  })
+}
+
+export function elementColors(page: Page) {
+  const b = page.brand ?? neutral
+  const paper = page.fill ?? (page.light ? page.brand?.paper ?? '#ffffff' : page.brand?.ink ?? '#101820')
+  const ink = [b.ink, b.paper, '#203b4c', '#ffffff'].find(c => contrast(c, paper) >= 4.5)
+  return { paper, ink: ink ?? '#000000' }
+}
+
+export function elementFrame(item: ElementAsset, format: Format) {
+  const [width, height] = formatInfo(format)
+  const aspect = (item.height * width) / (item.width * height)
+  const w = Math.min(categories[item.category][2], .4 / aspect)
+  const h = w * aspect
+  return { w, h, x: (1 - w) / 2, y: (1 - h) / 2 }
+}

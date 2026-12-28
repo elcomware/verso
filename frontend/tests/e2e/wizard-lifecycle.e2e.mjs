@@ -1,4 +1,4 @@
-// Run with packaging/acceptance.sh wizard-lifecycle in Chromium on a fresh profile.
+// Run with packaging/checks/acceptance.sh wizard-lifecycle in Chromium on a fresh profile.
 // Repeatedly mount a real review preview. Profile the closed state in a single
 // document, before any reload can hide a leak by discarding the renderer.
 import assert from 'node:assert/strict'

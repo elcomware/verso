@@ -119,7 +119,7 @@ func (b release) stageWorkspace(path string, pool *sql.DB, identity string) (htt
 		return nil, nil, err
 	}
 	mux := http.NewServeMux()
-	httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now}, nil)
+	httpapi.Mount(mux, application.ProjectService{Repo: repo, Now: time.Now}, nil)
 	mountGuestStatus(mux, true)
 	if err = kit.Mount(mux, db); err != nil {
 		return nil, nil, err

@@ -1,4 +1,4 @@
-// Run with: bash packaging/acceptance.sh workspace-fit
+// Run with: bash packaging/checks/acceptance.sh workspace-fit
 // The disposable profile includes the built-in samples, not a live catalogue.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'

@@ -1,0 +1,25 @@
+.ss .il-library {padding-bottom:18px}
+.ss .il-tools,.ss .il-tools label,.ss .il-reset {display:flex;gap:8px;align-items:center}
+.ss .il-tools {margin-block:12px 16px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.ss .il-tools label {margin-right:auto;cursor:pointer;color:var(--ink)}
+.ss .il-tools input {width:15px;height:15px;accent-color:var(--ink);margin:0}
+.ss .il-tools .sb {width:32px;height:32px;min-height:32px;padding:0;justify-content:center}
+.ss .il-reset {justify-content:center;flex-wrap:wrap;margin:40px 0}
+.ss .il-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ss .il-grid .il-card {
+  display:flex;flex-direction:column;align-items:stretch;overflow:hidden;padding:0;text-align:left;
+  border-radius:9px;background:var(--paper);color:var(--ink);border:1px solid var(--line);
+  white-space:normal;cursor:pointer;font:inherit
+}
+.ss .il-grid .il-card:is(:hover,:focus-visible) {border-color:var(--sub);box-shadow:0 3px 9px #142a2810}
+.ss .il-photo {display:block;aspect-ratio:1.64}
+.ss .il-photo img {display:block;width:100%;height:100%;object-fit:cover}
+.ss .il-info {display:grid;grid-template-columns:1fr auto;padding:13px 14px;gap:6px 8px;align-items:center}
+.ss .il-info b {font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.ss .il-info svg {color:var(--sub);justify-self:end}
+.ss .il-info small {color:var(--sub);font-size:12px;grid-column:1}
+.ss .il-colours {display:flex;gap:2px;justify-self:end}
+.ss .il-colours i {width:12px;height:12px;border:1px solid #8882;border-radius:2px}
+@container collection (max-width:1090px){.ss .il-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container collection (max-width:790px){.ss .il-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@container collection (max-width:410px){.ss .il-grid{grid-template-columns:1fr}}

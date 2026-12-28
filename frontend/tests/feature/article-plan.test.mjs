@@ -80,3 +80,24 @@ test('portable articles reject incomplete site addresses and impossible calendar
   const scheduledAt = '2028-02-29T10:00:00.123Z'
   assert.equal(readArticleFile(JSON.stringify({ ...file, scheduledAt })).scheduledAt, scheduledAt)
 })
+
+test('Verso imports earlier books and articles as independent editable drafts', () => {
+  for (const kind of ['article', 'book']) {
+    const source = newArticle('Africa/Lome', 'fr', kind)
+    source.title = 'Lecture'
+    source.blocks[0].text = 'Un départ'
+    if (kind === "book") source.blocks[1].text = "Premier paragraphe."
+    const file = JSON.parse(articleFile(source))
+    assert.equal(file.format, 'verso.article.v1')
+    for (const format of [file.format, 'social-studio.article.v1']) {
+      const opened = readArticleFile(JSON.stringify({ ...file, format }))
+      assert.equal(opened.kind, kind)
+      assert.equal(opened.title, source.title)
+      assert.equal(opened.blocks[0].text, source.blocks[0].text)
+      assert.notEqual(opened.id, source.id)
+      assert.equal(opened.status, 'draft')
+      assert.match(opened.id, /^v-/)
+    }
+    assert.throws(() => readArticleFile(JSON.stringify({ ...file, format: 'verso.article.v99' })))
+  }
+})

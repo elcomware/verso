@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { workspaceLabel } from './workspaceLabels'
 import { WorkspaceHelp } from './WorkspaceHelp'
 import { accountText } from '../accounts/accountMessages'
@@ -1553,7 +1554,7 @@ function Settings({
               onChange={(e) => update({ confirm: e.target.checked })}
             />,
           )}
-          {native && x.workspace==='social-studio.device' && !status.signedIn &&
+          {native && x.workspace===profileKeys.device && !status.signedIn &&
             <Suspense fallback={null}><DiagnosticSettings fr={fr} /></Suspense>}
         </div>
       )}

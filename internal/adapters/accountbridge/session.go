@@ -61,7 +61,7 @@ func readRecord(dir string) (sessionRecord, error) {
 		return sessionRecord{}, nil
 	}
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 8192 || runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
-		return sessionRecord{}, errors.New("check the permissions on the private Studio session file")
+		return sessionRecord{}, errors.New("check the permissions on the private Verso session file")
 	}
 	f, err := os.Open(path)
 	if err != nil {

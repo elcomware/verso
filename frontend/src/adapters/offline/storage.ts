@@ -1,6 +1,7 @@
+import { profileKeys } from '../profileKeys.ts'
 import { importProject, type Project, type Summary } from '../../features/projects/model.ts'
 
-const database = 'social-studio:guest-drafts:v1'
+const database = profileKeys.guestDrafts
 const drafts = 'drafts'
 const metadata = 'metadata'
 export const conflict = 'This copy changed in another tab. Keep both drafts or download a backup.'

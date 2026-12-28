@@ -112,7 +112,7 @@ export async function downloadBackup(doc: Project) {
     doc.name
       .trim()
       .replace(/[^a-z0-9-]+/gi, '-')
-      .slice(0, 64) || 'studio'
+      .slice(0, 64) || 'verso'
   return saveBlob(await makeBackup(doc), name + '.ewstudio')
 }
 async function inventory(file: Blob) {

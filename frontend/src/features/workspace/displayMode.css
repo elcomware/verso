@@ -125,8 +125,8 @@
   background: #cbf3e6;
   color: #192624;
 }
-:root[data-theme='dark'] .pe-root:not(.pm-root) .pe-product img[src="/studio.svg"],
-:root[data-theme='dark'] .smark > img[src="/studio.svg"] {
+:root[data-theme='dark'] .pe-root:not(.pm-root) .pe-product img[src="/verso.svg"],
+:root[data-theme='dark'] .smark > img[src="/verso.svg"] {
   filter: none;
   border-radius:21%;
   outline:1px solid #9fddbf50;
@@ -155,7 +155,7 @@
   --pm-green: #d9ede8;
   color-scheme: light;
 }
-:root[data-theme='light'] .pe-root.pm-root .pe-product img[src="/studio.svg"] {
+:root[data-theme='light'] .pe-root.pm-root .pe-product img[src="/verso.svg"] {
   filter: none;
 }
 :root[data-theme='light'] .pe-root.pm-root :is(.pm-monitor, .pm-scroll) {

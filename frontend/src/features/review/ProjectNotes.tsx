@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Clock3, FileText, LockKeyhole, RotateCcw } from 'lucide-react'
 import { id } from '../projects/model'
@@ -57,7 +58,7 @@ export function ProjectNotes({
   // Legacy personal notes are never copied into a portable project, nor are
   // unscoped legacy keys opened from a signed-in workspace.
   const scope = localNamespace()
-  const localKey = scope === 'social-studio.device' ? 'studio:notes:' + p.id : scope + ':notes:' + p.id
+  const localKey = scope === profileKeys.device ? 'studio:notes:' + p.id : scope + ':notes:' + p.id
   const [privateText, setPrivateText] = useState(() => {
     try {
       return localStorage.getItem(localKey) ?? ''

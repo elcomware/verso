@@ -1,4 +1,4 @@
-// EW-085. Run with packaging/acceptance.sh planner-fr on a fresh, local host.
+// EW-085. Run with packaging/checks/acceptance.sh planner-fr on a fresh, local host.
 // Simulate only delivery responses. Never send a post or open an external site.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'

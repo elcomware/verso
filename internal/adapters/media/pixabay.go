@@ -38,7 +38,7 @@ func newPixabay(client *http.Client, key string) *pixabay {
 	if err != nil {
 		return p
 	}
-	dir := filepath.Join(root, "social-studio", "pixabay")
+	dir := filepath.Join(root, "verso", "pixabay")
 	if os.MkdirAll(dir, 0700) != nil {
 		return p
 	}

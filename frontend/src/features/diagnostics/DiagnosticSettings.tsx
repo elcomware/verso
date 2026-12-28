@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { useState } from 'react'
 import { localNamespace, native, studioFetch } from '../../adapters/platform'
 
@@ -16,7 +17,7 @@ export default function DiagnosticSettings({fr}:{fr:boolean}) {
   const [share,enable] = useState(false)
   const [days,period] = useState(7)
   const t=(en:string,f:string)=>fr?f:en
-  if (!native || localNamespace()!=='social-studio.device') return null
+  if (!native || localNamespace()!==profileKeys.device) return null
   async function load(method='GET') {
     if (busy) return
     wait(true)

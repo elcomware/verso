@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { useState } from 'react'
 import { accountText } from './accountMessages'
 import { features } from '../../app/release'
@@ -20,7 +21,7 @@ export function AccountWelcome({
   const [signingIn, setSigningIn] = useState(false)
   const [error, warn] = useState('')
   const local = status.localWorkspaces && !status.localProfile && !status.signedIn &&
-    localNamespace() === 'social-studio.device'
+    localNamespace() === profileKeys.device
   const [naming, setNaming] = useState(false)
   const profileKey = localNamespace() + '.profile'
   const [savedName] = useState(() => {

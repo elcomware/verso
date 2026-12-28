@@ -1,8 +1,9 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { useState, useSyncExternalStore } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 
 type Mode = 'system' | 'light' | 'dark'
-const storageKey = 'social-studio.display-mode'
+const storageKey = profileKeys.appearance
 const changed = 'studio:display-mode'
 const parse = (value: string | null): Mode => value === 'light' || value === 'dark' ? value : 'system'
 let mode: Mode = 'system'

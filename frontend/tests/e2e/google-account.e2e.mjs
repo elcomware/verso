@@ -1,4 +1,4 @@
-// Run with packaging/acceptance.sh google-account against the loopback build.
+// Run with packaging/checks/acceptance.sh google-account against the loopback build.
 // Only private fixtures are used. Never follow a real external navigation.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'

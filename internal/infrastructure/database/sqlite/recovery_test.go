@@ -49,7 +49,7 @@ func TestInterruptedSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := application.Studio{Repo: store, Now: time.Now}
+	app := application.ProjectService{Repo: store, Now: time.Now}
 	draft := project.Project{ID: "sample", Schema: 2, Name: "Keep me", Locale: "fr", Format: "portrait", Pages: []project.Page{{
 		ID: "cover", Duration: 5, Zoom: 100, Size: 82, Align: "left", Logo: "none", Accent: "silver",
 		EN: project.Copy{Title: "Saved"}, FR: project.Copy{Title: "Enregistré"},

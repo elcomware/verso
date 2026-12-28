@@ -1,4 +1,4 @@
-// EW-049. Opt in with packaging/acceptance.sh engine-rehearsal.
+// EW-049. Opt in with packaging/checks/acceptance.sh engine-rehearsal.
 // Both engines are required. This does not test Apple's Safari.
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'

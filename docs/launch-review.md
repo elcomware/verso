@@ -68,8 +68,8 @@ Keep private builds undistributed. Paid checkout, store sales and public deploym
 Run from the repository root. The generator reads local sources only. It checks the planner, configured adapter families, design presets, article destinations, checkout targets and outstanding decisions. It cannot inspect provider consoles, actual server configuration or evidence outside the repository.
 
 ```sh
-python3 packaging/launch-review.py --check
+python3 packaging/release/launch-review.py --check
 go test -tags server ./internal/adapters/publishing/... ./internal/adapters/articles ./internal/domain/articles ./internal/application/editorial ./internal/infrastructure/database/publishing
 ```
 
-After a source or policy change, review the evidence in [the generator](../packaging/launch-review.py), update its dated decisions, regenerate with `python3 packaging/launch-review.py` and review the diff. Regeneration does not renew the deadline or authorise release.
+After a source or policy change, review the evidence in [the generator](../packaging/release/launch-review.py), update its dated decisions, regenerate with `python3 packaging/release/launch-review.py` and review the diff. Regeneration does not renew the deadline or authorise release.

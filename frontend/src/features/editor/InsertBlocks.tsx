@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Columns2, Columns3, GalleryVerticalEnd, ImagePlus, LayoutPanelLeft, List, PanelTop, Rows3 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import type { Page, Format } from '../projects/model'
@@ -6,6 +6,8 @@ import { stack, type Layer } from '../layers/layers'
 import { blockLayers, containerChild, type InsertKind, type LayoutOptions } from './insertLayouts'
 import type { LayerGroup } from '../layers/layerGroupGeometry'
 import './insertBlocks.css'
+
+const Elements = lazy(() => import('../layers/elements/ElementPicker'))
 
 type Props = {
   page: Page
@@ -34,6 +36,7 @@ export function InsertBlocks({page, format, group, media, insert}:Props) {
   const {fr,enabled}=usePolicy()
   const t=(en:string,french:string)=>fr?french:en
   const [options, set] = useState<LayoutOptions>({})
+  const [elementsOpen, setElementsOpen] = useState(false)
   const room = 64 - stack(page).length
   const sizes: Record<string, number> = {
     briefing: 14, columns: 1 + (options.rows ?? 1) * 4, three: 1 + (options.rows ?? 1) * 6,
@@ -47,6 +50,12 @@ export function InsertBlocks({page, format, group, media, insert}:Props) {
   }
   if(!enabled('tool.graphics')) return null
   return <div className="ss-blocks">
+    <details className="ss-elements" onToggle={e => setElementsOpen(e.currentTarget.open)}>
+      <summary>{t('Elements', 'Éléments')}</summary>
+      {elementsOpen && <Suspense fallback={<small>{t('Loading…', 'Chargement…')}</small>}>
+        <Elements key={page.id} page={page} format={format} fr={fr} disabled={locked || room < 1} insert={insert}/>
+      </Suspense>}
+    </details>
     {group && <section className="ss-block-member">
       <h3>{t('Add to','Ajouter à')} · {group.layer.folderName}</h3>
       <div>

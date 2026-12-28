@@ -19,3 +19,5 @@
 .pe-root .ss-block-options summary {cursor:pointer;padding:5px 0}
 .pe-root .ss-block-options label {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;padding:4px 0}
 .pe-root .ss-block-options select {min-width:0;font-size:12px;padding-inline:4px}
+.ss-elements{border-top:1px solid var(--el);padding:8px 10px}
+.ss-elements summary{cursor:pointer;font:600 13px/1.35 DM,sans-serif;color:var(--ei);padding:6px 3px}

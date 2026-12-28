@@ -65,7 +65,6 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `public/fonts/studio-variable-OFL.txt` | Notice | `5fe92ca8b92ede0724df0cc1cda0ca65dbd1b879e6cc20354b8a75c759b5ba3f` |
 | `public/icon.png` | Verso interface | `68516861127794a18e51a15564e93e82bb3679422c3e95f59266d712cd33abc5` |
 | `public/provider-notices.txt` | Notice | `1dc7b0c51a6396bdfa0c74811d7009577f43fae737926c714aae381be6a1cea7` |
-| `public/studio.svg` | Verso interface | `8a6c5992571d263d9b029ccd686f4b62cd43456b7c7804559d3bd761a912fc93` |
 | `public/studio/arch.jpg` | Verso sample | `eb03ae5e24fd9a01c9203d8da1aff3ea53a40fc97190479de02e9938128603a3` |
 | `public/studio/audio.jpg` | Verso sample | `f72cae395ff6694083b7b81d7437f1466610ca1c709eeba29759349c705a01d2` |
 | `public/studio/hero.jpg` | Verso sample | `7ad3a324df90a40bb6532ffac0404fda1a1831d42f0a997a0f9695dcc70bb405` |
@@ -73,6 +72,7 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `public/studio/petal.jpg` | Verso sample | `01d180842d70212b36933e9504901a7cd256608a944fafb99367b18662a43b48` |
 | `public/studio/run.jpg` | Verso sample | `beb7e0f15441716a7c1f78062bd349171a5c773f5969a586b8fc6d315b2629ea` |
 | `public/studio/veil.jpg` | Verso sample | `0a791038cd8b3baaf9de576188cba990ef389dc703db4e95c74b084ee677b449` |
+| `public/verso.svg` | Verso interface | `8a6c5992571d263d9b029ccd686f4b62cd43456b7c7804559d3bd761a912fc93` |
 | `node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `64e0cfdfd2d6a58119d28f5ca308da6bef3bc42efad1f11d22db6b54a69eda2c` |
 | `node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `cd094dbd6cee4699482f29076813a29f1c804b9d71b3847ded2fa8529291afc0` |
 | `node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46` |
@@ -108,11 +108,13 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `src/features/packs/plates/summit.jpg` | Generated editorial image · private review | `9f5d8516802a09cd0311e13899d93214f6af3768cc83f148cc22dd9650680dc9` |
 | `src/features/packs/plates/travel-world.jpg` | Generated editorial image · private review | `d2497a403b04739a45508d6501f5faaf044b23a599e7a93e495298f26d0d9db2` |
 | `src/features/packs/plates/travel.jpg` | Generated editorial image · private review | `8db406861e7c73f66de289618aea0580e1fb146a1998c381027bc64c6590a1b4` |
+| `src/features/layers/elements/catalog.ts` | Industry Library 01 · 150 vector elements | `7de0d07eb227f8f191055bace319e37a72467db9cabca2f8abf889d9b2b98ca2` |
+| `src/features/packs/motifs/library.ts` | Industry Library 01 · 15 editable motifs | `8a89d6059875a124c55b38d349754b02f71f57c386fa9bed4d0060ac7f09b594` |
 | `src/features/catalog/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
-| `../packaging/video-samples.py` | Original silent clip generator | `f0c0e781f0bf46381518f85a10ab224678230d40c8bb32ca1211fd9e4424f7f5` |
-| `src/features/video/samples/crossing.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `0f1ec9e691f0cfcc6358c5cc5df8fc2b8d921e9557bc415d5946a1b4a71c6a63` |
-| `src/features/video/samples/orbit.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `45bc773f7563478ee2226dbdd1dadcde59e29b8c67801714a6440102645a56fc` |
-| `src/features/video/samples/relay.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `f3485923c24c485a8616c7302936c07cd90ceb2cb784c7a5a284bf82904a03f0` |
+| `../packaging/assets/video-samples.py` | Original silent clip generator | `09bd8171a9a5667f5a35aa3321361bebdd77b8c571040d6a47f309c2e0433c28` |
+| `src/features/video/samples/crossing.ts` | Original silent MP4 · [generator](../packaging/assets/video-samples.py) | `06ce969640debe686529021dc22d86ba779d76e1f26027cbeea6f2d4c6cba840` |
+| `src/features/video/samples/orbit.ts` | Original silent MP4 · [generator](../packaging/assets/video-samples.py) | `c561b72b70b3dcdd1a372193106d2aa3057736c7844e1666ffd418f23c36ae2c` |
+| `src/features/video/samples/relay.ts` | Original silent MP4 · [generator](../packaging/assets/video-samples.py) | `f30ad94eb5f6ffc0d921eef57ecdd89519bfa178a6c5be2bf57e37db9a203887` |
 | `src/ui/marks/bluesky.svg` | Interface mark | `8dbb105da9c40ea99e165f7eb0be49c616d87b6be43510851df58500116c432f` |
 | `src/ui/marks/drive.svg` | Interface mark | `1a8134c0aff57dcaffef7d6c9baab7587fdcd8d999f2c3b45e9647a196b7237e` |
 | `src/ui/marks/facebook.png` | Interface mark | `4665b963cbe0d74bf03f5120ae003dc6d3dd565440cf5f66b334e888af9138c8` |

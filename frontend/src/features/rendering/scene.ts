@@ -243,6 +243,9 @@ export function compose(p: Page, format: Format, lang: Locale, t = 0): Scene {
   return { w, h, items, overflow: !!overset, overflowLayer: overset?.l.id, motion: t }
 }
 
+// Load the bounded path catalogue only if a visible element needs it.
+let drawVector: typeof import('../layers/elements/draw').drawElement | undefined
+
 export async function drawScene(
   c: Ctx,
   scene: Scene,
@@ -269,6 +272,9 @@ export async function drawScene(
         if (p.logo === 'full') c.drawImage(logo, 208, 135, 1573, 250, 0, 0, w, h)
         if (p.logo === 'mark') c.drawImage(logo, 33, 143, 445, 226, 0, 0, w, h)
       }
+    } else if (l.kind === 'element' && l.elementId) {
+      drawVector ??= (await import('../layers/elements/draw')).drawElement
+      drawVector(c, l.elementId, w, h, item.ink, l.elementPaper)
     } else if (l.kind === 'image' && l.photo) {
       const img = await load(l.photo)
       drawPhoto(c, item, img, scene.motion)

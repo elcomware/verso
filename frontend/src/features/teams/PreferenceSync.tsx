@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { features } from '../../app/release'
 import { useEffect, useRef, useState } from 'react'
 import { Cloud, RefreshCw } from 'lucide-react'
@@ -65,7 +66,7 @@ export function PreferenceSync({ workspace, prefs, username, fr, apply }: Props)
       mounted.current = false
     }
   }, [])
-  if (!features.teams || !workspace.startsWith('social-studio.account.') || workspace !== localNamespace()) return null
+  if (!features.teams || !workspace.startsWith(profileKeys.accountPrefix) || workspace !== localNamespace()) return null
   const names: Record<keyof Fields, string> = {
     layout: t('Layout', 'Disposition'),
     sort: t('Sort order', 'Tri'),

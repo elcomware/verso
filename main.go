@@ -8,7 +8,7 @@ import (
 	"github.com/elcomware/verso/internal/bootstrap"
 )
 
-//go:embed all:frontend/dist packaging/icon.png
+//go:embed all:frontend/dist packaging/assets/icon.png
 var assets embed.FS
 
 // The native packaging scripts supply the public origin at link time.

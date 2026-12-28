@@ -27,7 +27,7 @@ func approvedByWorkspace(s grantStore, source core.GrantSource) core.GrantSource
 	}
 }
 
-// A grant withdrawn by the host while Studio is open also retires future
+// A grant withdrawn by the host while Verso is open also retires future
 // jobs. Keep the final per-upload and per-post preflight for changes between
 // sweeps. Gather identities before reading grants on single-connection stores.
 func recheckIdentities(ctx context.Context, s grantStore, q core.Queue) error {

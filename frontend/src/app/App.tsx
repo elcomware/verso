@@ -1,3 +1,4 @@
+import { profileKeys } from '../adapters/profileKeys.ts'
 import { features } from './release'
 import { hostView, readView } from './routes'
 import { useDriveBackups } from '../features/drive/DriveBackups'
@@ -8,6 +9,7 @@ import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks
 import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
 import { patterns } from '../features/backgrounds/PatternDesigns'
 import { PageLayouts } from '../features/catalog/PageLayouts'
+import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
 import { RenderedVideo } from '../features/video/RenderedVideo'
 import { BrandPanel, PackPanel } from '../features/brand/Kits'
@@ -217,7 +219,7 @@ function EditorStudio({ access, can }: {
     if (!ready || !['canvas','write','publish','motion'].includes(view)) return
     try {
       const scope = localNamespace()
-      const key = (scope === 'social-studio.device' ? 'studio' : scope) + '.page.' + p.id
+      const key = (scope === profileKeys.device ? 'studio' : scope) + '.page.' + p.id
       if (opened.current !== p.id) {
         opened.current = p.id
         const last = localStorage.getItem(key)
@@ -434,14 +436,16 @@ function EditorStudio({ access, can }: {
     )
   const cover = coverOf(pg)
   function backdrop(page: Page, visible = false): Partial<Page> {
-    const cover = coverOf(page)
+    const cleaned = withoutMotif(page)
+    const prepared = { ...page, ...cleaned }
+    const cover = coverOf(prepared)
     return cover
       ? {
-          layers: page.layers?.map((l) =>
+          layers: prepared.layers?.map((l) =>
             l === cover || l.id === 'wash' ? { ...l, hidden: !visible, hiddenBy: undefined } : l,
           ),
         }
-      : {}
+      : cleaned
   }
   const solidPaint = (page: Page, fill: string): Page => {
     const theme = page.brand ?? neutral
@@ -832,7 +836,7 @@ function EditorStudio({ access, can }: {
       select(0)
       open(false)
     },
-    browserStorage: !native && workspace === 'social-studio.device' && !access.status.accountEnabled &&
+    browserStorage: !native && workspace === profileKeys.device && !access.status.accountEnabled &&
       !access.status.configured && !access.status.matrix && !access.status.signedIn
       ? () => show('browser-drafts') : undefined,
     signedIn: access.status.signedIn,

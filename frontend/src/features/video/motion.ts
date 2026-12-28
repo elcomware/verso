@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { localVideo, releaseVideo, seekVideo } from './clipPreview'
 import { isPreset, progress } from '../animation/brandMotion'
 import { legacyMark } from '../brand/legacyMarks'
@@ -19,7 +20,7 @@ export const clipKey = (project: string, asset: string) =>
 export class MissingClip extends Error {}
 export function retrieve(proj: string, page: Page): Motion | undefined {
   if (page.timing) return page.timing
-  if (localNamespace() !== 'social-studio.device') return undefined
+  if (localNamespace() !== profileKeys.device) return undefined
   try {
     const raw = localStorage.getItem('studio:motion:v1:' + proj + ':' + page.id)
     if (raw) {
@@ -30,7 +31,7 @@ export function retrieve(proj: string, page: Page): Motion | undefined {
 }
 export function saveClip(id: string, file?: File | null, onlyIfMissing = false): Promise<File | undefined> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('social-studio-local-clips', 1)
+    const req = indexedDB.open(profileKeys.clips, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('clips')
     req.onerror = () => reject(req.error)
     req.onsuccess = () => {

@@ -1,4 +1,4 @@
-import { makeBookCover, type BookCover, type CoverElement } from '../../articles/bookCover.ts'
+import { bookCoverSVG, makeBookCover, type BookCover, type CoverElement } from '../../articles/bookCover.ts'
 import { newArticle, type Article, type ArticleKind, type ArticleLocale } from '../../articles/articlePlan.ts'
 import { makeBlock, type Block } from '../../articles/articleText.ts'
 import type { Edition, Series, Volume } from './types.ts'
@@ -119,4 +119,15 @@ export async function packDocument(name:string, kind:ArticleKind, locale:Article
   const {default:volume} = await shelf[name]()
   const words = volume[locale]
   return kind==='book' ? handbook(volume.jacket,words,locale) : feature(words,locale)
+}
+
+export function jacketImage(article:Article, face:'front'|'back'|'spread'){
+  const layout=article.layout
+  if(!layout?.cover)return
+  const svg=bookCoverSVG(layout.cover,article.title,layout.author,layout.paper,face)
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+}
+
+export function addIllustration(article:Article,src:string,alt:string){
+  article.blocks.unshift({...makeBlock('image'),src,alt,featured:true})
 }

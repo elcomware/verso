@@ -1,5 +1,5 @@
 import { saveLocal } from '../helpers/save-local.mjs'
-// Run against a disposable local profile via packaging/acceptance.sh.
+// Run against a disposable local profile via packaging/checks/acceptance.sh.
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'

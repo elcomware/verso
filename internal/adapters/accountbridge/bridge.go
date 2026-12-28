@@ -65,7 +65,7 @@ func New(c Config) (http.Handler, func(), error) {
 		return nil, nil, err
 	}
 	if c.Open == nil || c.Directory == "" || c.Device == "" || c.PublisherID != "" && !validID.MatchString(c.PublisherID) {
-		return nil, nil, errors.New("invalid Studio workspace configuration or publisher account ID")
+		return nil, nil, errors.New("invalid Verso workspace configuration or publisher account ID")
 	}
 	dir, err := originDir(c.Directory, origin)
 	if err != nil {

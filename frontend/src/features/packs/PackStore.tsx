@@ -1,14 +1,13 @@
 import { buildAccess, inBuild } from '../plans/buildAccess'
 import { features } from '../../app/release'
-import { SectorResources } from './SectorResources'
-import type { Article } from '../articles/articlePlan'
+import { ResourceDialog } from './SectorResources'
 
 import { PackMovie } from './PackMovie'
 import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
 import { PackRecovery } from './PackRecovery'
 import { Organisation } from '../teams/Organisation'
 import { usePolicy } from '../../app/Policy'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   Bookmark,
@@ -170,7 +169,7 @@ function Filter({
     </label>
   )
 }
-const PackBoard = features.articles ? lazy(async () => ({ default: (await import('../articles/Articles')).Board })) : null
+
 
 function PackDialog({
   item,
@@ -242,15 +241,8 @@ function PackDialog({
     else open(design)
   }
   const [resources, browse] = useState(false)
-  const [draft, write] = useState<Article>()
-  if (draft && PackBoard) return <Suspense fallback={<span role="status">{rights.fr ? 'Ouverture…' : 'Opening…'}</span>}>
-    <PackBoard workspace={item.brand} fr={rights.fr} zone={Intl.DateTimeFormat().resolvedOptions().timeZone}
-      kind={draft.kind} locale={draft.locale} initial={{pack:draft}} close={()=>write(undefined)}/>
-  </Suspense>
-  if (resources) return <Dialog title={item.name} width={875} close={close}>
-    <SectorResources item={item} locale={locale} back={()=>browse(false)} allowed={allowed}
-      plan={()=>{close();plan()}} open={p=>{close();open(p)}} write={write}/>
-  </Dialog>
+  if (resources) return <ResourceDialog item={item} locale={locale} close={close}
+    back={()=>browse(false)} plan={plan} open={open} />
   const place =
     asset === 'Carousel' ? 'Quick create' : asset === 'Infographic' ? 'Infographics' : 'the editor'
   return (

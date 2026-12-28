@@ -17,9 +17,9 @@ For production builds, replace the example origin below. Follow [native.md](nati
 ```sh
 export STUDIO_ACCOUNT_URL=https://accounts.example.org
 export STUDIO_COMMERCIAL=true
-bash packaging/native.sh linux
-bash packaging/native.sh prepare
-go build -tags server,commercial -ldflags="-s -w -X main.accountURL=$STUDIO_ACCOUNT_URL" -o bin/studio-web .
+bash packaging/build/native.sh linux
+bash packaging/build/native.sh prepare
+go build -tags server,commercial -ldflags="-s -w -X main.accountURL=$STUDIO_ACCOUNT_URL" -o bin/verso-server .
 ```
 
 The `prepare` task generates the mobile projects. Run the actual Android or iOS packaging command with the same variables on the appropriate SDK host. The build scripts accept HTTPS origins with a DNS host, optional numeric port and simple path. By default the scripts produce pilot builds and embed no URL.

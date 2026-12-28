@@ -6,7 +6,7 @@ Verso keeps one default brand and a collection of imported background packs in t
 
 The workspace uses the same studio layout for every project. Set a workspace name and a profile picture under Settings. Use the Brand tool on the canvas to apply the design kit to one page or the whole design. A saved default applies to blank posts, carousels, infographics, diagrams and videos. Each design keeps its own snapshot.
 
-New background collections use `studio-backgrounds-v2` with a stable ID and version. Older v1 packs still import. Inspect new artwork before replacing a collection. One previous version is available for rollback. Images embedded in a project remain intact after removal. Only confirm export rights for material you can share.
+New background collections use `verso-backgrounds-v2` with a stable ID and version. Older v1 and v2 packs with the original format tags still import. Inspect new artwork before replacing a collection. One previous version is available for rollback. Images embedded in a project remain intact after removal. Only confirm export rights for material you can share.
 
 Kit transfers require explicit export and import. Signing in restores a shared plan, while a second installation keeps its own kit until import. The optional workspace identity uses `studio.wordmark` and `studio.logo`. POST to `/api/kits` validates the preview without saving. PUT saves a validated change.
 
@@ -23,7 +23,7 @@ Kit transfers require explicit export and import. Signing in restores a shared p
 
 Choose **Brand → Export kit** on the first device. Transfer the file privately. On the second device use **Brand → Import kit**. The preview loads without changing the current project or the saved default. Use **Apply theme** or **Save as default** as needed. A file can contain a private logo. It carries no project, account, purchase or connected publishing data.
 
-The portable format has a format field of `studio-brand-v1` and a `brand` object as below. The file limit is 700,000 bytes. Verso-generated logos are limited to 640 px along their longest side. The optional `heading` key overrides the headline font on designs without explicit layer-level choices.
+The portable format has a format field of `verso-brand-v1` and a `brand` object as below. The file limit is 700,000 bytes. Verso-generated logos are limited to 640 px along their longest side. The optional `heading` key overrides the headline font on designs without explicit layer-level choices.
 
 ## Saving a default
 

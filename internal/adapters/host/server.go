@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -26,7 +25,7 @@ func Run(services hosting.Services) error {
 	if err != nil {
 		return err
 	}
-	data := flag.String("data", filepath.Join(home, "Elcomware", "SocialStudioWeb"), "local project directory")
+	data := flag.String("data", profileDir(home, true), "local project directory")
 	port := flag.Int("port", 7891, "local HTTP port")
 	store := flag.String("project-store", h.Storage.DefaultStore(), "project storage (sqlite or postgres for isolated staging)")
 	flag.Parse()

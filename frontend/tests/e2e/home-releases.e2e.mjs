@@ -1,4 +1,4 @@
-// Run with bash packaging/acceptance.sh home-releases on a fresh local profile.
+// Run with bash packaging/checks/acceptance.sh home-releases on a fresh local profile.
 // Exercise the real service's manual queue. No credentials or public posting.
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'

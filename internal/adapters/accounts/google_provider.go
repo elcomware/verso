@@ -40,9 +40,9 @@ type googleAuth struct {
 	clientID, secret, callback, host string
 	client                           *http.Client
 	mu                               sync.Mutex
-	pending                          map[string]*googleAttempt // Secret Studio request ID -> one attempt.
+	pending                          map[string]*googleAttempt // Secret Verso request ID -> one attempt.
 	states                           map[string]string         // Public browser state -> secret request ID.
-	drive                            map[string]googleGrant    // Digest of the Studio installation session.
+	drive                            map[string]googleGrant    // Digest of the Verso installation session.
 	window                           time.Time
 	count                            int
 }

@@ -45,7 +45,7 @@ export const included: Asset[] = shots.map(([id, name, category, tags]) => ({
   src: stock[id],
   tags,
   source: 'Included on device',
-  collection: 'Studio essentials',
+  collection: 'Verso essentials',
   kind: 'Photo',
 }))
 
@@ -115,7 +115,7 @@ export function offlineBackgrounds(): Asset[] {
     id: 'bg-' + i,
     source: 'Included on device',
     category: 'Abstract',
-    collection: 'Studio backdrops',
+    collection: 'Verso backdrops',
     tags,
     src: gradient(i),
     kind: 'Background',

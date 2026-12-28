@@ -190,7 +190,7 @@ func (g *googleAuth) start(now time.Time, mode, device, account, session string)
 }
 
 // The only browser-facing route. Consume state before contacting Google.
-// The independently random request ID stays with the initiating Studio host.
+// The independently random request ID stays with the initiating Verso host.
 func (s *service) googleCallback(w http.ResponseWriter, r *http.Request, locale language) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "no-referrer")

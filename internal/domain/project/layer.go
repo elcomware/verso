@@ -114,6 +114,8 @@ type Layer struct {
 	EN             string        `json:"en,omitempty"`
 	FR             string        `json:"fr,omitempty"`
 	Photo          string        `json:"photo,omitempty"`
+	ElementID      int           `json:"elementId,omitempty"`
+	ElementPaper   string        `json:"elementPaper,omitempty"`
 	X              *float64      `json:"x,omitempty"`
 	Y              *float64      `json:"y,omitempty"`
 	W              *float64      `json:"w,omitempty"`
@@ -184,7 +186,17 @@ func (p Page) validLayers() bool {
 		if !l.validPath(folders) {
 			return false
 		}
+		// Toolkit IDs are permanent. Only the bundled catalogue supplies geometry.
+		if l.Kind != "element" && (l.ElementID != 0 || l.ElementPaper != "") {
+			return false
+		}
 		switch l.Kind {
+		case "element":
+			if l.ElementID < 1 || l.ElementID > 150 || !hexInk.MatchString(l.Ink) ||
+				(l.ElementPaper != "" && !hexInk.MatchString(l.ElementPaper)) ||
+				l.CropX != nil || l.CropY != nil || l.Zoom != nil {
+				return false
+			}
 		case "text", "box", "ellipse", "line", "image", "brand":
 		default:
 			return false

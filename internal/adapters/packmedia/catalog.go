@@ -1,4 +1,4 @@
-// Package packmedia manages optional originals in one Studio profile. The
+// Package packmedia manages optional originals in one Verso profile. The
 // existing editor templates are independent and stay in the base product.
 package packmedia
 

@@ -34,5 +34,5 @@ Run the following against an isolated loopback server with no social credentials
 ```sh
 go test -tags server ./internal/adapters/publishing/...
 node --test frontend/tests/unit/socialSchedule.test.mjs
-bash packaging/acceptance.sh social-profiles planner delivery-approval review-inbox touch-approval
+bash packaging/checks/acceptance.sh social-profiles planner delivery-approval review-inbox touch-approval
 ```

@@ -18,6 +18,8 @@ const adapters = {
   },
   ai: { Generate: none('Generate') },
   packs: {
+    PackMotifs: none('PackMotifs'),
+    IndustryLibrary: 'export default () => null',
     PackStore: none('PackStore') + '; export const usePackShelf = () => ({installed:[], saved:[]})',
     PackRecovery: none('PackRecovery'), PackOffers: none('AnnualButton'),
     packFrench: 'export const packFrench = {}',
@@ -45,13 +47,13 @@ const shared = {
 const base = fileURLToPath(new URL('../src/features/', import.meta.url))
 export function featureModules(disabled) {
   const blocked = new Map()
-  const prefix = '\0studio:absent:'
-  if (disabled.includes('articles')) blocked.set(resolve(base,'packs','editorial'), none('packDocument'))
+  const prefix = '\0verso:absent:'
+  if (disabled.includes('articles')) blocked.set(resolve(base,'packs','editorial'), [none('packDocument'),none('jacketImage'),none('addIllustration')].join(';'))
   for (const key of disabled) {
     for (const [name, code] of Object.entries(adapters[key])) blocked.set(resolve(base,key === 'agent' ? 'wizard' : key,name),code)
   }
   return {
-    name: 'studio-feature-boundaries',
+    name: 'verso-feature-boundaries',
     enforce: 'pre',
     resolveId(source, importer) {
       if (!importer || !source.startsWith('.')) return

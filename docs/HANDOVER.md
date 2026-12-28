@@ -1,6 +1,6 @@
 # Verso private handover
 
-Verify the tip of `ss4/editor-continuation` in the private `elcomware/social-studio` repository before editing. Keep work on the private branch. Preserve the existing application IDs, local profiles and storage migrations. Confirm owner approval separately before merging, publishing, starting provider tests or enabling sales. Use disposable profiles for tests. Deliver screen reviews as a bookmarked PDF of real screens.
+Verify the tip of `ss4/editor-continuation` in the private `elcomware/verso` repository before editing. Keep work on the private branch. Preserve the existing application IDs, local profiles and storage migrations. Confirm owner approval separately before merging, publishing, starting provider tests or enabling sales. Use disposable profiles for tests. Deliver screen reviews as a bookmarked PDF of real screens.
 
 [Open work](open-work.md) is the current list of unresolved checks. Keep [release holds](launch-review.md), [plan policy](plan-policy.md), [edition settings](release-features.md) and [private resource rules](private-resources.md) aligned. Company artwork stays in the private source. Never distribute it with Verso or a customer pack. Retain [reference credits](FROM-STUDIORA.md), licences, provenance and [asset review](asset-review.md).
 

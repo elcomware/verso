@@ -18,7 +18,7 @@ func (s *Store) Version(ctx context.Context, owner, id string, revision int64) (
 }
 
 func (s *Store) Versions(ctx context.Context, owner, id, fallbackAuthor string) ([]projectsync.Version, error) {
-	// Return only metadata. Preview images are rendered on demand by Studio.
+	// Return only metadata. Preview images are rendered on demand by Verso.
 	rows, err := s.db.QueryContext(ctx, `
  SELECT v.revision,v.updated,coalesce(a.email,?3) FROM (
  SELECT revision,json_extract(CAST(document AS TEXT),'$.updated') AS updated

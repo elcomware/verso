@@ -32,8 +32,8 @@ test('the npm test commands discover both suites and leave no loose runners', ()
 })
 
 test('every E2E suite is in the acceptance runner or has an explicit opt-in purpose', () => {
-  assert.ok(scripts['test:e2e'].split(/\s+/).includes('../packaging/acceptance.sh'))
-  const runner = read('../packaging/acceptance.sh').replaceAll(/\\\r?\n/g, ' ')
+  assert.ok(scripts['test:e2e'].split(/\s+/).includes('../packaging/checks/acceptance.sh'))
+  const runner = read('../packaging/checks/acceptance.sh').replaceAll(/\\\r?\n/g, ' ')
   assert.match(runner, /\bnode\s+["']?tests\/e2e\/\$\{?suite\}?\.e2e\.mjs\b/)
   const defaults = runner.match(/^[ \t]*set\s+--\s+(.+)$/m)
   assert.ok(defaults, 'The acceptance runner needs a default suite list')
@@ -48,4 +48,19 @@ test('every E2E suite is in the acceptance runner or has an explicit opt-in purp
   expected.push('r5-compat.mjs') // Runs independently with two server executable arguments.
   const installed = list('tests/e2e').map(entry => entry.name)
   assert.deepEqual(installed.sort(), expected.sort(), 'Review missing, duplicated or unscheduled E2E files')
+})
+
+test('packaging contains grouped tools and executable references resolve', () => {
+  assert.deepEqual(looseFiles('../packaging'), ['README.md'])
+  const files = ['package.json', 'vite.config.mjs', '../Taskfile.yml']
+  for (const directory of ['../.github/workflows', '../packaging']) {
+    for (const name of readdirSync(new URL(directory, frontend), { recursive: true })) {
+      if (/\.(mjs|py|sh|yml)$/.test(name)) files.push(directory + '/' + name)
+    }
+  }
+  for (const file of files) {
+    for (const [path] of read(file).matchAll(/packaging\/[\w./-]+\.(?:mjs|go|java|json|py|sh|yml)\b/g)) {
+      assert.ok(read('../' + path).length, file + ' references an empty tool at ' + path)
+    }
+  }
 })

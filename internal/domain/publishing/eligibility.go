@@ -76,7 +76,7 @@ func (q Queue) grant(channel, account string, at time.Time) (Grant, bool) {
 	return grant, grant.permits(channel, account, at)
 }
 
-// imageData already enforces Studio's hard limits and decodes the entire file.
+// imageData already enforces Verso's hard limits and decodes the entire file.
 // An operator may lower the caps but cannot extend the adapter's limits.
 func (g Grant) fits(kind string, data []byte, alt string) bool {
 	if len(data) > g.MaxBytes || !includes(g.MediaTypes, kind) ||

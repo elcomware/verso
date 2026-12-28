@@ -161,7 +161,7 @@ export function sectorGraphic(pack:Collection,format:Format,locale:Locale,dark:b
   return {...createProject(),format,locale,name:pack.name+' · '+page[locale].title,pages:[page]}
 }
 
-const alternateAlt: Record<string,[string,string]>={
+export const alternateAlt: Record<string,[string,string]>={
   school:['Two students work on a model bridge.','Deux étudiants réalisent la maquette d’un pont.'],
   ngo:['Volunteers plant a sapling in the mountains.','Des bénévoles plantent un jeune arbre en montagne.'],
   faith:['Daylight fills a timber chapel.','La lumière du jour éclaire une chapelle en bois.'],

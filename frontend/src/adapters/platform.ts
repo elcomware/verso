@@ -1,3 +1,4 @@
+import { profileKeys } from './profileKeys.ts'
 import { openLocalFonts } from '../features/typography/localFonts.ts'
 import type { Organisation } from '../features/accounts/workspaceAccess'
 import { browserRequest } from './offline/storage.ts'
@@ -30,7 +31,7 @@ const workspaceHeader = 'X-Studio-Workspace'
 // If opening the workspace fails we must not expose the device guest's data.
 let scope = 'pending.' + crypto.getRandomValues(new Uint32Array(4)).join('-')
 export function localNamespace() {
-  return 'social-studio.' + scope
+  return profileKeys.namespace + scope
 }
 let bootstrap: Promise<Response> | undefined
 let initialPlan = true

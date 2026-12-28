@@ -1,4 +1,4 @@
-import { planned, selection, tagsForBuild } from '../../../packaging/release.mjs'
+import { planned, selection, tagsForBuild } from '../../../packaging/build/release.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { modules, release } from '../../src/app/release.ts'

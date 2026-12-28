@@ -1,4 +1,4 @@
-// Run through packaging/acceptance.sh with an isolated profile.
+// Run through packaging/checks/acceptance.sh with an isolated profile.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'

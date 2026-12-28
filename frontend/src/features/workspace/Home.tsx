@@ -1,7 +1,7 @@
 import { patterns,patternDesign } from '../backgrounds/PatternDesigns'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react'
 import { copyDoc, customSizes, lockedCount, photoLocked, withStockPhoto } from '../catalog/personalTemplate'
 import {
   ArrowRight,
@@ -193,7 +193,9 @@ const collections = [
   ['All templates','Tous les modèles'], ['My templates','Mes modèles'],
   ['Brand templates','Modèles de marque'], ['Patterns','Motifs'],
 ]
-export function Templates({ projects = [], previewOf, open, start, workspace, notify, defaultLocale = 'en', carouselOnly, builder }: Props & {carouselOnly?:boolean; builder?:()=>void}) {
+const IndustryLibrary=features.packs ? lazy(()=>import('../packs/IndustryLibrary')) : null
+
+export function Templates({ account, projects = [], previewOf, open, start, workspace, notify, defaultLocale = 'en', carouselOnly, builder }: Props & {account:()=>void; carouselOnly?:boolean; builder?:()=>void}) {
   const [tab, select] = useState(0),
     [term, search] = useState(''),
     [genre, filter] = useState('All formats'),
@@ -221,10 +223,13 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
   const rights = usePolicy()
   const library=rights.enabled('video')?cards:cards.filter(c=>c.category!=='Video')
   const fr = rights.fr
-  const [editorial, switchCollection] = useState(false)
+  const [collection, switchCollection] = useState('visual')
+  const industries = !carouselOnly && !!IndustryLibrary && rights.enabled('packs')
+  const industryOnly = industries && collection==='industry'
   const canBrowseEditorial = !carouselOnly && rights.enabled('collection.editorial')
-  const editorialOnly = canBrowseEditorial && editorial
-  const source = editorialOnly ? [] : only
+  const editorialOnly = canBrowseEditorial && collection==='editorial'
+  const visualOnly = !industryOnly && !editorialOnly
+  const source = !visualOnly ? [] : only
     ? [...library, ...master].filter((c) => saved.includes(c.id))
     : tab === 3 ? patterned : tab === 1
       ? master
@@ -411,10 +416,10 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
     <div className="sh-templates">
       <GalleryBar title={carouselOnly ? (fr?'Modèles de carrousel':'Carousel templates') : (fr?'Bibliothèque de modèles':'Template library')}
         search={{label:fr?'Rechercher un modèle':'Search templates',term,set:value=>{search(value);browse(0)}}}>
-        {!editorialOnly&&<GalleryFilter label={fr?'Secteur ou thème':'Industry or subject'} value={subject}
+        {visualOnly&&<GalleryFilter label={fr?'Secteur ou thème':'Industry or subject'} value={subject}
           set={v=>{choose(v);browse(0)}} options={[['',fr?'Tous les thèmes':'All subjects'],
             ...categories.map(n=>[n,fr?subjects[n]??n:n] as const)]}/>}
-        {!editorialOnly&&<button className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
+        {visualOnly&&<button className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
           aria-label={fr?'Enregistrés':'Saved'} aria-pressed={only} onClick={()=>{clear();star(!only)}}>
           <Bookmark fill={only?'currentColor':'none'}/>
         </button>}
@@ -425,19 +430,21 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
       <div className={current ? "sh-body" : "sh-body sh-full"}>
         <div className="sh-results">
           <div className="sh-find" data-compact={carouselOnly}>
-            {canBrowseEditorial && <div className="sv-library-switch" role="group" aria-label={fr?'Type de modèle':'Template type'}>
-              {[false,true].map(value=><button key={String(value)} type="button" aria-pressed={editorialOnly===value}
+            {(canBrowseEditorial||industries) && <div className="sv-library-switch" role="group" aria-label={fr?'Type de modèle':'Template type'}>
+              {[['visual',fr?'Visuels':'Visuals'],...(canBrowseEditorial?[['editorial',fr?'Modèles éditoriaux':'Editorial layouts']]:[]),
+                ...(industries?[['industry',fr?'Secteurs':'Industries']]:[])].map(([value,label])=>
+                <button key={value} type="button" aria-pressed={collection===value}
                 onClick={()=>{
-                  if(value===editorialOnly)return
+                  if(value===collection)return
                   switchCollection(value)
                   clear()
                   select(0)
                   star(false)
                 }}>
-                {value ? fr?'Modèles éditoriaux':'Editorial layouts' : fr?'Visuels':'Visuals'}
+                {label}
               </button>)}
             </div>}
-            {editorialOnly ? <>
+            {industryOnly ? null : editorialOnly ? <>
               <label className="sv-language">
                 <Languages size={16}/>
                 <select aria-label={fr?'Langue du modèle':'Layout language'} value={locale} onChange={e=>language(e.target.value as Locale)}>
@@ -458,7 +465,9 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
               </>}
             </>}
           </div>
-          {editorialOnly ? editorialResults ? (
+          {industryOnly && IndustryLibrary ? <Suspense fallback={<span role="status">{fr?'Chargement…':'Loading…'}</span>}>
+            <IndustryLibrary query={term} clear={clear} locale={fr?'fr':locale} open={open} plan={account}/>
+          </Suspense> : editorialOnly ? editorialResults ? (
             <EditorialLayouts term={term} format={format} locale={locale}
               apply={page=>createEditorial([page])} createSeries={createEditorial}/>
           ) : <GalleryReset fr={fr} clear={()=>search('')}/> : <>

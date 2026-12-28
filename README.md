@@ -2,7 +2,7 @@
 
 Verso is a bilingual editor for posts, carousels, infographics, diagrams, video, articles and books. Open **New content** to start with a blank format, template or the offline Verso Agent. Write, Design, Video and Publish share a project. Use **Home** for the release schedule and **My projects** for saved work. Find free media through the Media library.
 
-[First campaign](docs/studio-quickstart.md) · [Première campagne](docs/studio-quickstart-fr.md) · [Private handover](docs/HANDOVER.md) · [Open work](docs/open-work.md)
+[First campaign](docs/verso-quickstart.md) · [Première campagne](docs/verso-quickstart-fr.md) · [Private handover](docs/HANDOVER.md) · [Open work](docs/open-work.md)
 
 **Private development.** Public release, paid checkout and live publishing remain on hold. Read the [release register](docs/launch-review.md) and [private resource rules](docs/private-resources.md). Keep company assets, user data, keys and test profiles separate from customer bundles.
 
@@ -16,8 +16,8 @@ npm --prefix frontend test
 npm --prefix frontend run build
 go test -race -tags server ./...
 CGO_ENABLED=0 go test -tags purego ./...
-python3 packaging/launch-review.py --check
-python3 packaging/check-docs.py
+python3 packaging/release/launch-review.py --check
+python3 packaging/checks/check-docs.py
 go run -tags server .
 ```
 
@@ -38,4 +38,4 @@ See the [architecture and test guide](docs/architecture.md) for the dependency r
 - The editor starts in `main.go` and the separate account service starts in `cmd/accounts/main.go`.
 - `internal/domain` holds rules. `internal/application` runs use cases through the interfaces in `internal/ports`. The process starts through `internal/bootstrap`, with host and integration code in `internal/adapters` and provider factories in `internal/infrastructure`.
 - `frontend/src/app` composes the shell. `frontend/src/features` groups editor and workspace capabilities. `frontend/src/verso-agent` owns the offline writing engine.
-- `frontend/tests` separates unit, feature and end-to-end suites. Build tooling lives under `frontend/tooling` and platform packaging under `packaging`.
+- `frontend/tests` separates unit, feature and end-to-end suites. Build tooling lives under `frontend/tooling`. See the [packaging guide](packaging/README.md) for platform builds and release checks.

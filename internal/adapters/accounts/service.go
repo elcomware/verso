@@ -1,5 +1,5 @@
 // Package accounts provides the shared identity and entitlement service.
-// Only deploy this package on the account host, never in a Studio client.
+// Only deploy this package on the account host, never in a Verso client.
 package accounts
 
 import (

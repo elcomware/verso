@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { accountText } from '../accounts/accountMessages'
 import { features } from '../../app/release'
 import { closeOtherReviews } from '../review/reviewPreviews'
@@ -108,7 +109,7 @@ type Action = '' | 'activate' | 'deactivate' | 'logout'
 type Save = () => Promise<void>
 // Keep sign-in and purchases readable before a profile loads and after logout.
 // This device preference contains no account data and never edits a design.
-const languageKey = 'social-studio.account-language'
+const languageKey = profileKeys.language
 export function useAccess() {
   const [language, setLanguage] = useState(() => {
     try {
@@ -129,7 +130,7 @@ export function useAccess() {
   const [status, set] = useState<Status>(free)
   // Workspace changes reload the WebView. Preserve the simulator for this
   // session only. Verified plans and production builds never use this value.
-  const previewKey = 'social-studio.preview-plan'
+  const previewKey = profileKeys.previewPlan
   const [trial, setTrial] = useState<Plan>(() => {
     try {
       const value = sessionStorage.getItem(previewKey)
@@ -488,7 +489,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
                   autoComplete="off"
                   autoCapitalize="off"
                   spellCheck={false}
-                  placeholder="https://studio.example.org"
+                  placeholder="https://verso.example.org"
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
                 />

@@ -12,7 +12,7 @@ export type Layer = Emphasis & {
   // Fractions of a scene. Still images always retain the complete composition.
   window?: { start: number; end: number }
   id: string
-  kind: 'text' | 'box' | 'ellipse' | 'line' | 'image' | 'brand'
+  kind: 'text' | 'box' | 'ellipse' | 'line' | 'image' | 'brand' | 'element'
   name?: string
   folderId?: string
   folderName?: string
@@ -23,6 +23,8 @@ export type Layer = Emphasis & {
   en?: string
   fr?: string
   photo?: string
+  elementId?: number
+  elementPaper?: string
   photoFit?: 'fit' | 'fill'
   mask?: 'ellipse' | 'round' | 'diamond'
   flipX?: boolean
@@ -150,7 +152,7 @@ export function validLayers(p: Page) {
   for (const l of p.layers) {
     if (
       !l ||
-      !['text', 'box', 'ellipse', 'line', 'image', 'brand'].includes(l.kind) ||
+      !['text', 'box', 'ellipse', 'line', 'image', 'brand', 'element'].includes(l.kind) ||
       typeof l.id !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(l.id) ||
       ids.has(l.id) ||
@@ -164,6 +166,13 @@ export function validLayers(p: Page) {
       if (!w || Object.keys(w).length !== 2 || !Number.isFinite(w.start) ||
           !Number.isFinite(w.end) || w.start < 0 || w.end > 1 || w.start > w.end) return false
     }
+    if (l.kind === 'element') {
+      // The saved ID selects a bundled path set. Never interpret project-supplied geometry.
+      const n = l.elementId
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 150 || !l.ink ||
+        (l.elementPaper !== undefined && (typeof l.elementPaper !== 'string' || !okInk(l.elementPaper))) ||
+        l.cropX !== undefined || l.cropY !== undefined || l.zoom !== undefined) return false
+    } else if (l.elementId !== undefined || l.elementPaper !== undefined) return false
     if (l.photoShade !== undefined && (l.kind !== 'box' || typeof l.photoShade !== 'boolean')) return false
     if (
       l.textBackground !== undefined &&

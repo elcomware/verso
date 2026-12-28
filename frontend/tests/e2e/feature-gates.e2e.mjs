@@ -1,8 +1,8 @@
 // Opt-in only. Use a separate checkout and rebuild the host after Vite.
 // In that checkout only, set each root module switch to false, leaving planAccess intact.
 // npm --prefix frontend run build
-// bash packaging/build-server.sh
-// bash packaging/acceptance.sh feature-gates
+// bash packaging/build/server.sh
+// bash packaging/checks/acceptance.sh feature-gates
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'

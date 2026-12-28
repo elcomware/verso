@@ -171,7 +171,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	if cloud != nil {
 		syncer = &syncservice.Service{Local: repo.Projects, Remote: cloud}
 	}
-	httpapi.Mount(mux, application.Studio{Repo: repo.Projects, Now: time.Now}, syncer)
+	httpapi.Mount(mux, application.ProjectService{Repo: repo.Projects, Now: time.Now}, syncer)
 	// The planner retains its existing verified publishing checks. Local
 	// feature grants never change publication authority or the editor preview.
 	publishSource := source

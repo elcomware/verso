@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import type { Page } from '../projects/model'
 import { desktopVideoAvailable, localNamespace } from '../../adapters/platform'
 import { clipKey, saveClip } from './motion'
@@ -23,7 +24,7 @@ const generated = new WeakSet<File>()
 // another local profile, but must never inherit that profile's soundtrack.
 function trackKey(id: string, slot: Slot) {
   const scope = localNamespace()
-  const key = scope === 'social-studio.device' ? id : scope + ':' + id
+  const key = scope === profileKeys.device ? id : scope + ':' + id
   return slot === 'voice' ? 'voice:' + key : key
 }
 const limit = 50 * 1024 * 1024
@@ -43,7 +44,7 @@ function transaction<T>(
   action: (store: IDBObjectStore, output: (data: T) => void) => void,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('social-studio-soundtracks', 1)
+    const req = indexedDB.open(profileKeys.soundtracks, 1)
     req.onupgradeneeded = () => req.result.createObjectStore('audio')
     req.onerror = () => reject(Error('Unable to open local audio storage.'))
     req.onblocked = () => reject(Error('Close other Verso windows and retry.'))

@@ -40,7 +40,7 @@ export async function prepareWatermark(plan: Plan, project?: string, override?: 
   }
   if (hasMark(mark)) await add(mark.name, mark.logo, mark.corner, false)
   if (rulesForMark(plan).visible(hidden))
-    await add('Verso', '/studio.svg', hasMark(mark) && mark.corner === 'br' ? 'bl' : 'br', true)
+    await add('Verso', '/verso.svg', hasMark(mark) && mark.corner === 'br' ? 'bl' : 'br', true)
   // Resolve assets and settings once for the whole carousel or film.
   return canvas => {
     if (!badges.length) return

@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 export function Mark({ size = 31 }: { size?: number }) {
   return (
     <span className="smark" style={{ fontSize: size * 0.63 }}>
-      <img width={size} height={size} src="/studio.svg" alt="" />
+      <img width={size} height={size} src="/verso.svg" alt="" />
       Verso
     </span>
   )

@@ -1,4 +1,4 @@
-// Package plans maps verified provider plans to Studio access on every host.
+// Package plans maps verified provider plans to Verso access on every host.
 package plans
 
 import (

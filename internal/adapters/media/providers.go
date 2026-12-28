@@ -18,7 +18,7 @@ import (
 	core "github.com/elcomware/verso/internal/domain/media"
 )
 
-const userAgent = "SocialStudio/1.0 (https://elcomware.com; contact@elcomware.com)"
+const userAgent = "Verso/1.0 (https://elcomware.com; contact@elcomware.com)"
 const cc = "https://creativecommons.org/"
 const openverseURL = "https://api.openverse.org/v1/images/"
 const commonsURL = "https://commons.wikimedia.org/"

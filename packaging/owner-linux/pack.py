@@ -34,7 +34,10 @@ assert not outfile.exists() and not (work / "extracted").exists()
 assert json.loads((dist / 'features.json').read_text()) == {'disabled':[]}
 def command(*args):
     return subprocess.check_output(args, cwd=src, text=True, env={**os.environ,"CGO_ENABLED":"0"}).strip()
-assert not command('node', 'packaging/release.mjs')
+selection = Path('packaging/build/release.mjs')
+if not (src / selection).is_file():
+    selection = Path('packaging') / 'release.mjs'
+assert not command('node', str(selection))
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 def marker(file):
@@ -103,8 +106,9 @@ for f in [*sorted((dist / 'fonts').glob('*.txt')), dist / 'provider-notices.txt'
 if (dist / 'spelling').is_dir():
     for name in ('notices.txt', 'sources.zip'):
         files['licenses/dictionary-' + name] = (dist / 'spelling' / name).read_bytes()
+guides = src/'docs' if early else work/'guides'
 for name in ['studio-quickstart.md','studio-quickstart-fr.md']:
-    guide = ((src if early else base.parents[1])/'docs'/name).read_text()
+    guide = (guides/name).read_text()
     guide = re.sub(r' See \[[^]]+\]\((?:cms-delivery|export-watermarks)\.md\)\.', '', guide)
     guide = re.sub(r'\[([^]]+)\]\(ai-providers\.md\)', r'\1', guide)
     note = ('Utilisez le profil local pour ce test privé. Ignorez les étapes qui demandent un compte ou un service externe.' if '-fr.' in name

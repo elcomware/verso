@@ -1,3 +1,4 @@
+import { brandFormat, isBrandFormat } from '../projects/fileFormats.ts'
 import { FontPicker, ReattachFont, useLocalFaces } from '../typography/FontPicker'
 import { validFace, type Face } from '../typography/faces'
 import { fontAvailable, fontLabel, renderFace } from '../typography/localFonts'
@@ -408,12 +409,12 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   }
   async function download(full: boolean) {
     const data = full
-      ? { format: 'studio-brand-v1', brand: b, profile: { ...kit, rights: allowNotes ? kit.rights : '' } }
-      : { format: 'studio-brand-v1', brand: b }
+      ? { format: brandFormat, brand: b, profile: { ...kit, rights: allowNotes ? kit.rights : '' } }
+      : { format: brandFormat, brand: b }
     try {
       const status = await saveBlob(
         new Blob([JSON.stringify(data)], { type: 'application/json' }),
-        full ? 'verso-kit.json' : 'studio-brand.json',
+        full ? 'verso-kit.json' : 'verso-brand.json',
       )
       close()
       if (full) includeNotes(false)
@@ -428,7 +429,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
     try {
       if (file.size > 3000000) throw Error('Use a brand file up to 3 MB.')
       const data = JSON.parse(await file.text())
-      if (data.format !== 'studio-brand-v1' || !validBrand(data.brand))
+      if (!isBrandFormat(data?.format) || !validBrand(data.brand))
         throw Error('Select a valid Verso brand file.')
       const k: Kit = data.profile || fromBrand(data.brand)
       if (!validProfile(k) || !k.wordmark.trim() ||

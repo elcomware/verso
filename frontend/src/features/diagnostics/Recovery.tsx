@@ -1,3 +1,4 @@
+import { profileKeys } from '../../adapters/profileKeys.ts'
 import { Component, type ReactNode } from 'react'
 import { localNamespace, native, studioFetch } from '../../adapters/platform'
 import './diagnostics.css'
@@ -9,7 +10,7 @@ const last = new Map<Fault,number>()
 // Never forward exception text. It can include the document, the current
 // path or an account name. A fault loop must not queue an unbounded report.
 function report(code:Fault) {
-  if (!native || localNamespace() !== 'social-studio.device') return
+  if (!native || localNamespace() !== profileKeys.device) return
   const now = performance.now()
   if (now - (last.get(code) ?? -Infinity) < 10000) return
   last.set(code, now)
@@ -28,7 +29,7 @@ export function watchErrors() {
 // before the editor has loaded, so use the same device preference as sign-in.
 function recoverInFrench() {
   try {
-    const language = localStorage.getItem('social-studio.account-language')
+    const language = localStorage.getItem(profileKeys.language)
     if (language === 'en' || language === 'fr') return language === 'fr'
   } catch { /* Recovery must also work when storage is unavailable. */ }
   return (navigator.language || document.documentElement.lang).startsWith('fr')

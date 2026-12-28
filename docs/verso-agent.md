@@ -108,7 +108,7 @@ To reproduce the editor checks after installing the pinned frontend dependencies
 ```sh
 npm --prefix frontend test
 npm --prefix frontend run build
-bash packaging/build-server.sh
-bash packaging/acceptance.sh wizard wizard-fit wizard-documents wizard-lifecycle spelling spelling-rich grammar-context browser-drafts
-python3 packaging/check-docs.py
+bash packaging/build/server.sh
+bash packaging/checks/acceptance.sh wizard wizard-fit wizard-documents wizard-lifecycle spelling spelling-rich grammar-context browser-drafts
+python3 packaging/checks/check-docs.py
 ```

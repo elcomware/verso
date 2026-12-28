@@ -9,6 +9,7 @@ import {
   AlignRight,
   LockKeyhole,
   LockKeyholeOpen,
+  Shapes,
   Square,
   Circle,
   Copy,
@@ -48,7 +49,7 @@ import type { Platform } from '../projects/model'
 import './canvas.css'
 
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n))
-const icons = { text: Type, line: Minus, box: Square, ellipse: Circle, brand: Scan, image: ImagePlus }
+const icons = { element: Shapes, text: Type, line: Minus, box: Square, ellipse: Circle, brand: Scan, image: ImagePlus }
 const labels = {
   text: 'Text',
   box: 'Rectangle',
@@ -56,6 +57,7 @@ const labels = {
   line: 'Line',
   image: 'Image',
   brand: 'Brand',
+  element: 'Element',
 }
 type Args = {
   p: Page

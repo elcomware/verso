@@ -1,4 +1,4 @@
-// Run with packaging/acceptance.sh wizard-documents on an isolated profile.
+// Run with packaging/checks/acceptance.sh wizard-documents on an isolated profile.
 // Both documents use one accepted local image. No destination is contacted.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'

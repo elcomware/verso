@@ -34,7 +34,7 @@ jobs:
       - name: Build server
         run: |
           mkdir -p bin
-          bash packaging/build-server.sh
+          bash packaging/build/server.sh
           tar -C bin -czf verso-server-linux-amd64.tar.gz verso-server
       - name: Check layouts and user flows on a clean database
         working-directory: frontend

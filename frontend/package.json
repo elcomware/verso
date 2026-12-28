@@ -9,7 +9,7 @@
     "test": "node --test tests/unit/*.test.mjs tests/feature/*.test.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:feature": "node --test tests/feature/*.test.mjs",
-    "test:e2e": "bash ../packaging/acceptance.sh"
+    "test:e2e": "bash ../packaging/checks/acceptance.sh"
   },
   "dependencies": {
     "@fontsource-variable/caveat": "6.0.1",

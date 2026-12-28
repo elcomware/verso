@@ -1,5 +1,5 @@
 // Package drive stores opt-in copies in a user's Google Drive. The caller
-// supplies an authenticated Studio membership and a verified Google subject.
+// supplies an authenticated Verso membership and a verified Google subject.
 // The browser never chooses an origin, an access token or an app property.
 package drive
 

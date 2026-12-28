@@ -29,6 +29,13 @@ if [[ $revision != -R5 && $revision != -R6 ]]; then
   # Extract just those files so every revision uses today's package checks.
   mkdir "$work/r4-tools"
   git archive "$r4_tree:packaging/owner-linux" start-test START-HERE.txt | tar -xf - -C "$work/r4-tools"
+else
+  # Pin the approved guides too. Later edits and renames must not change R5/R6.
+  guides_tree=a6bc9a14c6dac5bd6b0cb5a59a80ec5f126d4e73
+  mkdir "$work/guides"
+  for guide in studio-quickstart.md studio-quickstart-fr.md; do
+    git cat-file blob "$guides_tree:docs/$guide" > "$work/guides/$guide"
+  done
 fi
 cd "$work/build"
 browser=${STUDIO_BROWSER:-}
@@ -39,9 +46,11 @@ npm --prefix frontend run build
 review=frontend/tooling/assetReview.mjs
 if [[ ! -f $review ]]; then review=frontend/assetReview.mjs; fi
 node "$review" --check
-test -z "$(node packaging/release.mjs)"
+# Run the original build tools from the pinned tree.
+legacy=packaging
+test -z "$(node "$legacy/release.mjs")"
 go mod verify
-bash packaging/native.sh linux
-bash packaging/build-server.sh
-bash packaging/acceptance.sh legacy-marks
+bash "$legacy/native.sh" linux
+bash "$legacy/build-server.sh"
+bash "$legacy/acceptance.sh" legacy-marks
 python3 "$tools/pack.py" "$work" "$revision"

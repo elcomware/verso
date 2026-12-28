@@ -23,10 +23,12 @@ async function shot(name) {
   await page.screenshot({path:out+'/'+name+'.png',animations:'disabled',caret:'hide'})
 }
 async function jump(label,selector) {
-  const link=btn('Show '+label,panel)
+  const link=panel.getByRole('tab',{name:label,exact:true})
   await link.click()
   await settle()
-  assert.equal(await link.getAttribute('aria-current'),'location',label)
+  assert.equal(await link.getAttribute('aria-selected'),'true',label)
+  assert.equal(await panel.getByRole('tabpanel').count(),1)
+  assert.equal(await panel.getByRole('tabpanel').getAttribute('id'),await link.getAttribute('aria-controls'))
   assert.ok(await panel.locator(selector).evaluate(el=>el.contains(document.activeElement)),label+' should focus its section')
 }
 async function fit(width,height) {

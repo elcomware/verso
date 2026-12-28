@@ -68,6 +68,7 @@ type Args = {
   notify: (message: string) => void
   inactive: boolean
   board?: React.RefObject<HTMLCanvasElement | null>
+  onPreviewStart?: () => void
 }
 type Grab = {
   x: number
@@ -84,7 +85,7 @@ type Grab = {
 }
 type MarkKey = 'bold' | 'italic' | 'underline'
 
-export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board }: Args) {
+export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart }: Args) {
   const [fontRevision, refresh] = useState(0)
   const localFaces = useLocalFaces()
   const [selection, pick] = useState(''),
@@ -455,6 +456,9 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
       }
       if (!layers || (!d.dragged && layers===stack(p))) return
       if (board?.current) {
+        // Drop the queued full-size render and its spare backing store
+        // before allocating a gesture buffer. Release or cancel repaints it.
+        if (!preview.current) onPreviewStart?.()
         preview.current ??= dragPreview(e.currentTarget as HTMLDivElement,board.current,p,format,lang,
           d.initial,it.l.id,d.group?.layer.folderId,d.scale,
           ()=>notify(fr?'Aperçu indisponible':'Could not preview this movement.'))

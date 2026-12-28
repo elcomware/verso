@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { blankPage, createProject } from '../src/model.ts'
 import { saveLocal } from './save-local.mjs'
+import { dragPhoto } from './drag-photo.mjs'
 
 const base = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const browser = await chromium.launch({executablePath:process.env.STUDIO_BROWSER || undefined})
@@ -115,6 +116,7 @@ try {
   const reopened=await (await page.request.get(base+'/api/projects/'+items[0].id)).json()
   assert.ok(Math.abs(reopened.pages[0].layers[0].x-.14)<.005)
   assert.equal(await painted(.22),true)
+  await dragPhoto(page,base)
   assert.deepEqual(errors,[])
   console.log('Real preview pixels, escape, cancel, lost capture, blur, full-size commit, single undo, redo, saved coordinates and deferred autosave passed.')
 } finally {

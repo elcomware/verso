@@ -964,8 +964,10 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     stage = useRef<HTMLDivElement>(null)
   const change = (d: Partial<Page>, remember = true, group?: symbol) =>
     edit({ pages: p.pages.map((g, n) => (i === n ? { ...g, ...sharedPatch(master, p.format, d) } : g)) }, remember, group)
+  const [frames] = useState(frameBuffer)
   const a = useCanvas({
     board:cv,
+    onPreviewStart:frames.clear,
     p: pg,
     lang: p.locale,
     format: p.format,
@@ -991,7 +993,6 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     if(docked) setInspect(false)
   }
   useEditorTarget(x, pg, a)
-  const [frames] = useState(frameBuffer)
   useEffect(() => {
     const mounted = cv.current
     return () => {

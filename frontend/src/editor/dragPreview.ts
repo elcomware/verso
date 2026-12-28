@@ -35,11 +35,14 @@ export function dragPreview(
   const [w,h] = formatInfo(format)
   const ratio = Math.min(1, initial.w * scale * (window.devicePixelRatio || 1) / w, Math.sqrt(1_600_000 / (w*h)))
   const buffer = document.createElement('canvas')
-  // A topmost vector has no influence on image treatment or text flow.
-  // Reuse the buffer beneath it. Nested groups, text and lower layers always
-  // go through the full compositor so masks and stacking remain exact.
+  // A topmost shape or photo has no influence on copy protection or text flow.
+  // Nested groups, text and lower layers still need the full compositor.
   const top = initial.items.at(-1)?.l
-  const vector = !folder && top?.id===selected && !top.field && ['box','line','ellipse'].includes(top.kind)
+  const isolated = !folder && top?.id===selected && !top.field && ['box','line','ellipse','image'].includes(top.kind)
+  // A single oversized photo may exceed the shared cache limit. Pin only
+  // this layer's decode while moving it, including through mask resizes.
+  let photo: Promise<HTMLImageElement> | undefined
+  const loadMoving = (src: string) => photo ??= load(src)
   let baseReady = false
   let previous: Damage | undefined
   const originalBounds = new Map(initial.items.map(item=>[item.l.id,item]))
@@ -81,29 +84,32 @@ export function dragPreview(
   async function draw() {
     scheduled = 0
     drawing = true
-    const layers = latest
-    const sample = { ...page, layers }
+    let layers = latest
     try {
-      // The buffer already contains all stationary text and artwork.
-      // Lay out just the independent top shape while its geometry changes.
-      const scene = compose(vector ? {...sample,layers:layers.slice(-1)} : sample,format,lang)
-      if (vector) {
-        if (!baseReady) {
-          await paint(buffer,page,format,lang,ratio,0,selected,false,undefined,initial)
-          baseReady = true
-        }
-      } else {
-        await paint(buffer,sample,format,lang,ratio,0,'',false,undefined,scene)
+      if (isolated && !baseReady) {
+        await paint(buffer,page,format,lang,ratio,0,selected,false,undefined,initial)
+        if (closed) return
+        // Resolve the photo before touching visible pixels. Input continues
+        // while decoding, so show the newest pose on the very first frame.
+        if (top.photo) await loadMoving(top.photo)
+        if (closed) return
+        baseReady = true
+        layers = latest
       }
-      if (closed) return
+      const sample = { ...page, layers }
+      const scene = compose(isolated ? {...sample,layers:layers.slice(-1)} : sample,format,lang)
+      if (!isolated) {
+        await paint(buffer,sample,format,lang,ratio,0,'',false,undefined,scene)
+        if (closed) return
+      }
       // Swap pixels and hit frames in the same turn. Text reflow, rotated
       // outlines, photo crops and paint order follow the real scene renderer.
       const ctx = copyPixels(canvas, buffer, previous)
-      if (vector) {
+      if (isolated) {
         ctx.save()
         try {
           ctx.scale(canvas.width/scene.w,canvas.height/scene.h)
-          await drawScene(ctx,scene,sample,null,load,'')
+          await drawScene(ctx,scene,sample,null,loadMoving,'')
           previous = bounds(scene, canvas)
         } finally { ctx.restore() }
       }
@@ -125,6 +131,7 @@ export function dragPreview(
     },
     close() {
       closed = true
+      photo = undefined
       endPreview()
       cancelAnimationFrame(scheduled)
       if (!drawing) buffer.width = 0

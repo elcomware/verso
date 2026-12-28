@@ -67,3 +67,20 @@ test('rapid edits reuse one scratch canvas and skip queued stale revisions', asy
   assert.equal(created[2].width, 0)
   assert.equal(board.calls.length, 3)
 })
+
+test('starting a preview drops queued renders and retires an in-flight editor buffer after decode', async t => {
+  const board = canvas(), scratch = canvas(), frames = frameBuffer()
+  globalThis.document = { createElement: () => scratch }
+  t.after(() => { delete globalThis.document })
+  let finish, queued = false
+  frames.submit(() => new Promise(resolve => { finish = resolve }), () => board, assert.fail)
+  frames.submit(async () => { queued = true }, () => board, assert.fail)
+  frames.clear()
+  // An active painter still owns these pixels until the pending decode returns.
+  assert.equal(scratch.width, 800)
+  finish()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(scratch.width, 0)
+  assert.equal(queued, false)
+  assert.deepEqual(board.calls, [], 'A stale editor render replaced a live preview')
+})

@@ -1,5 +1,6 @@
 import { packFrench } from '../features/packs/packFrench'
 import { technologyArt } from './technologyArt'
+import { permitted } from '../features/plans/buildAccess.ts'
 import { includesPlan, type Plan } from '../features/plans/plans'
 import { blankPage, createProject, formatInfo, type Page, type Project, type Format } from '../model'
 import { neutral, mix, type Brand } from '../brand'
@@ -333,15 +334,12 @@ export function shot(pack: Collection, index: number) {
   const image = pack.images[index % pack.images.length]
   return pack.sector === 'Technology' ? technologyArt(image) : photos[image][1]
 }
-// Editions share the parent collection’s configured entitlement, including custom plans.
 export function packRule(pack: Collection) {
-  if (pack.name === 'Sunday fellowship') return 'pack.Summit series'
-  if (pack.name === 'Business briefing') return 'pack.Product pulse'
   return 'pack.' + pack.name
 }
 export function canUse(pack: Collection, current: Plan, matrix?: import('../features/plans/plans').Matrix) {
-  if (matrix && packs.some((p) => p.name === pack.name))
-    return matrix[current.toLowerCase()]?.[packRule(pack)] === 1
+  if (packs.some((p) => p.name === pack.name))
+    return permitted(current,'packs',true,matrix) && permitted(current,packRule(pack),includesPlan(current,pack.plan),matrix)
   return includesPlan(current, pack.plan)
 }
 

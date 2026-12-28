@@ -173,7 +173,7 @@ export function Home({
 }
 
 type Card = { id: string; name: string; category: string; count: number; kind: string; custom?: boolean }
-const library: Card[] = gallery.filter(([, , category]) => features.video || category !== 'Video').map(([id, name, category, count]) => ({
+const cards: Card[] = gallery.filter(([, , category]) => features.video || category !== 'Video').map(([id, name, category, count]) => ({
   id,
   name,
   category,
@@ -181,9 +181,9 @@ const library: Card[] = gallery.filter(([, , category]) => features.video || cat
   kind: ['film', 'running'].includes(id) ? 'Video' : count > 1 ? 'Carousel' : 'Image',
 }))
 const patterned:Card[]=patterns.map(({id,name})=>({id,name,category:'Patterns',count:1,kind:'Image'}))
-library.splice(1,0,patterned[0])
-library.splice(4,0,patterned[1])
-library.push(...patterned.slice(2))
+cards.splice(1,0,patterned[0])
+cards.splice(4,0,patterned[1])
+cards.push(...patterned.slice(2))
 const subjects:Record<string,string>={
   Fashion:'Mode',Event:'Événement',Collection:'Collection',Product:'Produit',Video:'Vidéo',
   Travel:'Voyage',Editorial:'Édition',Beauty:'Beauté',Craft:'Artisanat',Dining:'Gastronomie',
@@ -219,6 +219,7 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
   }))
   const includesBrand = (card: Card) => ['coast', 'film', 'forma', 'sound', 'neroli'].includes(card.id)
   const rights = usePolicy()
+  const library=rights.enabled('video')?cards:cards.filter(c=>c.category!=='Video')
   const fr = rights.fr
   const [editorial, switchCollection] = useState(false)
   const canBrowseEditorial = !carouselOnly && rights.enabled('collection.editorial')
@@ -452,7 +453,7 @@ export function Templates({ projects = [], previewOf, open, start, workspace, no
                 <GalleryFilter label={fr?'Filtrer par format':'Filter by format'} value={genre}
                   set={value=>{filter(value);browse(0)}}
                   options={['All formats', ...(tab===1&&!only ? ['Project'] :
-                    ['Image','Carousel',...(features.video?['Video']:[]),...(only?['Project']:[])])]
+                    ['Image','Carousel',...(rights.enabled('video')?['Video']:[]),...(only?['Project']:[])])]
                     .map(k=>[k,fr?({'All formats':'Tous les formats',Carousel:'Carrousel',Project:'Projet',Video:'Vidéo'} as Record<string,string>)[k]??k:k] as const)}/>
               </>}
             </>}

@@ -183,9 +183,9 @@ func newDevice(c Config, begin func(bool) (string, consent, error)) (http.Handle
 	return b, b.close, nil
 }
 
-func deviceRules(p deviceProfile) plans.Source {
+func deviceRules(p deviceProfile, build plans.Build) plans.Source {
 	if p.ID != "" {
-		return func(context.Context) plans.Rules { return plans.Default().Matrix[plans.Free] }
+		return func(context.Context) plans.Rules { return build.Apply(plans.Free, nil) }
 	}
 	return nil
 }
@@ -199,7 +199,7 @@ func (b *bridge) selectDevice(p deviceProfile) error {
 	if err != nil {
 		return err
 	}
-	api, stop, err := b.config.Open(spaceRoot(dir, local), b.device.connections && local == nil, deviceRules(p), nil)
+	api, stop, err := b.config.Open(spaceRoot(dir, local), b.device.connections && local == nil, deviceRules(p, b.config.Build), nil)
 	if err != nil {
 		return err
 	}

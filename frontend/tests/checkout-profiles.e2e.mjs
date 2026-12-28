@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
 const origin = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
-const { targets } = JSON.parse(await readFile(new URL('../../docs/backlog.json', import.meta.url)))
+const { targets } = JSON.parse(await readFile(new URL('../../packaging/checkout-targets.json', import.meta.url)))
 const profiles = { Linux:'linux', Windows:'windows', macOS:'darwin', Web:'Web', Android:'android', iOS:'ios' }
 assert.deepEqual([...targets].sort(), Object.keys(profiles).sort(), 'Review any new distribution target')
 const offer = (plan, devices) => ({

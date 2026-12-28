@@ -7,7 +7,6 @@ import { AlignLeft, AlignCenter, AlignRight, Bold, CaseUpper, CaseLower, Check, 
   Underline, X, LockKeyhole, Type, Image, Files, NotebookText } from 'lucide-react'
 import type { Brand } from '../brand'
 import { pageForSize, sharedPatch } from '../copyVariants'
-import { features } from '../features/release'
 import { Inline, type RangePair } from '../Inline'
 import { content, inkAt, mark, revise, stack, update, letterCase, validTextRuns, type Layer, type Emphasis } from '../layers'
 import { blankPage, clonePage, formatInfo, id, type Project, type Page } from '../model'
@@ -381,7 +380,9 @@ export function Publication({x}:{x:EditorProps}) {
     return ()=>{watch.disconnect();box.style.removeProperty('--fit-post')}
   },[preview,fit,network])
   const [compact,device]=useState(false)
-  const [mode,modeChange]=useState(features.video&&p.videoProject?'movie':'page')
+  const video=usePolicy().enabled('video')
+  const [requestedMode,modeChange]=useState(video&&p.videoProject?'movie':'page')
+  const mode=video||requestedMode!=='movie'?requestedMode:'page'
   const [slide,turn]=useState(0)
   const channel=channelFor(network)!
   const variant=master.channelCaptions?.[p.locale]?.[channel.id]
@@ -418,7 +419,7 @@ export function Publication({x}:{x:EditorProps}) {
         <Command label={t('Image','Image')} icon={Image} onClick={()=>x.exportAs?.('png')}/>
         <Command label={t('Carousel','Carrousel')} icon={Images} onClick={()=>x.exportAs?.('zip')}/>
         <Command label="PDF" icon={FileText} onClick={()=>x.exportAs?.('pdf')}/>
-        {features.video&&<Command label="MP4" icon={Film} onClick={()=>x.exportAs?.('mp4')}/>}
+        {video&&<Command label="MP4" icon={Film} onClick={()=>x.exportAs?.('mp4')}/>}
         <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('ewstudio')}/>
       </Group>
       <Group label={t('Delivery','Diffusion')}>
@@ -452,7 +453,7 @@ export function Publication({x}:{x:EditorProps}) {
             <select aria-label={t('Post format','Format de publication')} value={mode} onChange={e=>{modeChange(e.target.value);turn(0)}}>
               <option value="page">{t('Single image','Image seule')}</option>
               {p.pages.length>1&&<option value="album">{t('Carousel','Carrousel')}</option>}
-              {features.video&&<option value="movie">{t('Video','Vidéo')}</option>}
+              {video&&<option value="movie">{t('Video','Vidéo')}</option>}
             </select>
             <div>
               <button type="button" aria-pressed={!compact} aria-label={t('Desktop preview','Aperçu ordinateur')} onClick={()=>device(false)}><Monitor/></button>

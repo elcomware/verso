@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { usePolicy } from '../Policy'
-import { features } from '../features/release'
 import { families, importProject, type Format, type Locale, type Project } from '../model'
 import type { Brand } from '../brand'
 import { Preview } from '../Preview'
@@ -67,7 +66,7 @@ export function BrandSeries({ source: { brand, variations, series }, open, dirty
     : ''
 
   function start() {
-    if (issue || (mode === 'video' && !features.video)) return
+    if (issue || (mode === 'video' && !rights.enabled('video'))) return
     try {
       const draft = importProject(JSON.stringify({ ...current, pages }))
       draft.name = current.name
@@ -92,7 +91,7 @@ export function BrandSeries({ source: { brand, variations, series }, open, dirty
       <select aria-label={t('Series type', 'Type de série')} value={mode} onChange={e => choose(e.target.value)}>
         <option value="post">{t('Post', 'Publication')}</option>
         <option value="carousel">{t('Carousel', 'Carrousel')}</option>
-        {features.video && <option value="video">{t('Silent video', 'Vidéo muette')}</option>}
+        {rights.enabled('video') && <option value="video">{t('Silent video', 'Vidéo muette')}</option>}
       </select>
       {variations[1] && <button type="button" className="sb" aria-pressed={compact} onClick={() => mark(!compact)}>
         {t('Use symbol', 'Utiliser le symbole')}

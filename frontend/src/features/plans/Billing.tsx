@@ -9,6 +9,7 @@ import { isTier, planName, type Plan, type Tier } from './plans'
 import { usePolicy } from '../../Policy'
 import { PlanList } from './PlanList'
 import { GoogleAccount } from '../google/GoogleAccount'
+import { inBuild } from './buildAccess'
 import { PackRecovery, type Issue } from '../packs/PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 export type Status = {
@@ -295,40 +296,19 @@ export function useAccess() {
   }
 }
 type Access = ReturnType<typeof useAccess>
-export function PlanButton({ access, open }: { access: Access; open: () => void }) {
-  const { fr } = usePolicy()
-  const title = access.status.googleOnly ? (fr ? 'Compte' : 'Account') : (fr ? 'Offre Verso' : 'Verso plan')
-  const label =
-    access.status.accountEnabled && !access.status.signedIn
-      ? fr
-        ? 'Se connecter'
-        : 'Sign in'
-      : access.status.googleOnly ? title : access.label
-  return (
-    <button
-      className="plan-button"
-      title={title}
-      aria-label={title === label ? title : title + ' · ' + label}
-      onClick={open}
-    >
-      <BadgeCheck />
-      <span>{label}</span>
-    </button>
-  )
-}
 export function PlanDialog({ access, close, save }: { access: Access; close: () => void; save: Save }) {
   const { status: s, label, check, pending, reason } = access
   const plans = features.plans && !s.googleOnly
   const [admin, manage] = useState(false)
   const [key, write] = useState('')
   const [offer, choose] = useState('')
-  const { fr, owned, packIssues } = usePolicy()
+  const { fr, owned, packIssues, plan, enabled } = usePolicy()
   const t = accountText(fr)
   const paused = Object.keys(packIssues).sort()
   const display = (text: string) => (fr ? (messagesFR.get(text) ?? text) : text)
   const date = (value: string) => new Date(value).toLocaleDateString(fr ? 'fr-FR' : 'en-GB')
   const eligible = (s.redeem ?? [])
-    .filter((k) => !owned[k] && !packIssues[k] && (!s.activated || k.startsWith('pack.')))
+    .filter((k) => (!k.startsWith('pack.') || (enabled('packs') && inBuild(plan,k))) && !owned[k] && !packIssues[k] && (!s.activated || k.startsWith('pack.')))
     .sort()
   const target = eligible.includes(offer) ? offer : ''
   const [release, confirmRelease] = useState(false)

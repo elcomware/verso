@@ -1,4 +1,4 @@
-# Freemius activation for Social Studio
+# Freemius activation for Verso
 
 ## Annual offer pilot · private accounts only
 
@@ -10,16 +10,12 @@ The host constructs a fixed destination for the product, plan, licence quantity,
 
 ### Private merchant artwork
 
-For manual upload, open the [private merchant icons](merchant/) and use **Download raw file** on each PNG. The company mark belongs to the store and the Studio mark to the product. These files are excluded from client builds.
+Generate both 300 × 300 icons in a private checkout using `bash packaging/merchant-icons.sh`. The script requires ImageMagick, unzip and sha256sum. It checks both source marks and writes to an owner-only temporary directory. Keep these files out of builds and resource packs.
 
-To regenerate them from a private checkout on Linux, run `bash packaging/merchant-icons.sh` with ImageMagick, unzip and sha256sum installed. An optional first argument names a separate copy of the approved archive. The script checks both original 1024 px marks and writes two 300 × 300 PNGs to a new owner-only temporary directory outside the source tree. Keep the files private.
-
-| File | Dashboard destination |
+| Generated file | Dashboard destination |
 | --- | --- |
-| [Elcomware-Store-300x300.png](merchant/Elcomware-Store-300x300.png) | Elcomware store 24808 |
-| [Social-Studio-Product-300x300.png](merchant/Social-Studio-Product-300x300.png) | Elcomware Social Studio product 51113 |
-
-Preparation is local. Upload only to the corresponding settings page, check the preview before saving, then reload to verify. No app or release build runs this script.
+| `store.png` | Elcomware store 24808 |
+| `studio.png` | Verso product 51113 |
 
 ### Operator draft catalogue
 
@@ -47,11 +43,9 @@ The account screen shows pack-specific expiry, reported refunds, inactive licenc
 
 The account database stores one plan slot and one per independent pack. Each keeps its purchased mapping and immutable licence reference. Keep the original product token configured for refresh even after a mapping changes. Repeating activation for the same reference is safe. A different reference in the same slot requires resolution. Unlinking the plan leaves packs intact. Mobile can restore access with account sign-in. Offline editing uses an in-memory lease up to 15 minutes, bounded separately by the paid term and session. Restarting without a connection does not renew access. Neither path deletes projects.
 
-## Historical direct adapter
+## Direct adapter
 
-**Implementation status.** This page documents the current pilot. [M27–M33](monetization.md) specify the next phase. The single checkout setting and one-off pack labels below do not implement annual checkout for every offer. Do not enable production sales to test this work.
-
-The adapter covers one directly distributed desktop or loopback web installation per Studio data directory. It verifies existing customer keys. [Dashboard setup and pricing](monetization.md) cover creating the App product, checkout and purchase tests. No payment is taken by any activation route.
+The installation adapter verifies existing customer keys for a directly distributed desktop or loopback web installation. It does not take payment. Keep production sales disabled. Check [plan policy](plan-policy.md) and [open purchase checks](open-work.md) before changing offers.
 
 ## Host configuration
 
@@ -73,7 +67,7 @@ The installation UID is 32 random hexadecimal characters persisted in SQLite alo
 
 ## Go and HTTP contract
 
-Studio mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With all IDs unset, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
+Verso mounts direct licensing when an ID is supplied on desktop or loopback web. Commercial builds require an explicit production configuration for direct licensing. With all IDs unset, the host exposes a read-only Free status and a separate `preview` flag. Mobile builds omit the direct activation routes.
 
 Call `billing.Mount(mux, db)` once with the local HTTP mux and SQLite connection. Alternatively, `billing.MountWithAccess(mux, db)` registers the same routes and returns a `func(context.Context) bool` plus an error. The function checks for a verified Ultimate or legacy Pro publishing entitlement in the configured environment. Disabled billing yields false. Any complimentary pilot access is a separate decision by the host.
 

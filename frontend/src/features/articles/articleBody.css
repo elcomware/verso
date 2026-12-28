@@ -3,7 +3,6 @@
 dialog.ss.studio-articles[open] {width:min(1480px,calc(100vw - 32px));height:calc(100dvh - 28px);border-radius:14px}
 .studio-articles .ar-columns {grid-template-columns:minmax(0,1fr) minmax(276px,310px);gap:16px;padding:16px;max-width:1420px;margin:auto}
 .studio-articles .ar-story {padding:16px clamp(26px,4vw,68px) 58px;box-shadow:0 3px 9px #23372f06}
-.studio-articles .ar-tools {margin:0 0 14px}
 .studio-articles .ar-story[data-preview=true] {padding-inline:clamp(26px,6vw,94px)}
 .studio-articles.ss .ar-story h1,.studio-articles.ss .ab-editor .ar-headline textarea {
   font:700 clamp(32px,3.2vw,49px)/1.12 DM,sans-serif;letter-spacing:-.047em;field-sizing:content;

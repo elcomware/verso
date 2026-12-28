@@ -1,7 +1,9 @@
 import { AnnualButton } from '../packs/PackOffers'
-import { usePolicy } from '../../Policy'
+import { packs, canUse } from '../../pro/guidedProjects'
+import { policy, usePolicy } from '../../Policy'
 import { Check, FileImage, GalleryHorizontalEnd, Clapperboard, CalendarClock } from 'lucide-react'
-import { benefits, frenchBenefits, plans, type Plan } from './plans'
+import { features as modules } from '../release'
+import { plans, type Plan } from './plans'
 import './plans.css'
 
 const symbols = {
@@ -24,34 +26,24 @@ export function PlanList({ current, preview, compact = false }: Props) {
     >
       {plans.map((name) => {
         const Icon = symbols[name]
-        const row = matrix?.[name.toLowerCase()]
-        const fallback = (fr ? frenchBenefits : benefits)[name]
-        const features = row
-          ? [
-              row.pages + (fr ? ' pages par création' : ' pages per design'),
-              Object.keys(row).filter((k) => k.startsWith('pack.') && row[k]).length +
-                (fr ? ' packs sectoriels' : ' industry packs'),
-              Object.keys(row)
-                .filter((k) => k.startsWith('export.') && k !== 'export.pages' && row[k])
-                .map((k) => k.slice(7).toUpperCase())
-                .join(', '),
-              row['publish.automatic']
-                ? fr
-                  ? 'Publications programmées'
-                  : 'Scheduled posts'
-                : row['publish.now']
-                  ? fr
-                    ? 'Publier maintenant'
-                    : 'Post now'
-                  : row['publish.manual']
-                    ? fr
-                      ? 'Partage manuel'
-                      : 'Manual handoff'
-                    : fr
-                      ? 'Export uniquement'
-                      : 'Export only',
-            ]
-          : fallback.features
+        const rights = policy(name, matrix)
+        const { enabled } = rights
+        const formats = ['png','jpg','webp','pdf','zip','mp4']
+          .filter(kind => rights.exportable(kind, 1)).join(', ').toUpperCase()
+        const features = [
+          rights.pages + (fr ? ' pages par création' : ' pages per design'),
+          enabled('packs') && packs.filter(pack => canUse(pack,name,rights.matrix)).length +
+            (fr ? ' packs sectoriels' : ' industry packs'),
+          formats,
+          enabled('agent') && 'Verso Agent',
+          [enabled('articles') && 'Articles', enabled('books') && (fr ? 'Livres' : 'Books'),
+            enabled('video') && (fr ? 'Vidéo' : 'Video')].filter(Boolean).join(', '),
+          modules.planner && (enabled('publish.automatic','Ultimate')
+            ? fr ? 'Publications programmées' : 'Scheduled posts'
+            : enabled('publish.now','Ultimate')
+              ? fr ? 'Publier maintenant' : 'Post now'
+              : enabled('publish.manual') && (fr ? 'Partage manuel' : 'Manual handoff')),
+        ].filter(Boolean)
         const active = name === current
         return (
           <article key={name} data-active={active}>
@@ -64,10 +56,10 @@ export function PlanList({ current, preview, compact = false }: Props) {
                 </b>
               )}
             </header>
-            {!row && <p>{fallback.purpose}</p>}
+            {!matrix && name === 'Free' && <p>{fr ? 'Créer vos publications du quotidien' : 'Create everyday posts'}</p>}
             <ul>
               {features.map((line) => (
-                <li key={line}>
+                <li key={String(line)}>
                   <Check size={14} aria-hidden />
                   {line}
                 </li>

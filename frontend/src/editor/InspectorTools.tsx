@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw, Search, History } from 'lucide-react'
 import type { Layer } from '../layers'
-import { features } from '../features/release'
+import { usePolicy } from '../Policy'
 import { plain } from './SidePanels'
 
 type Tab = 'Content'|'Layout'|'Appearance'|'Motion'
@@ -38,13 +38,14 @@ export function useSection(title:string) {
 export function InspectorTools({layer,fr,reset,children}:{
   layer:Layer; fr:boolean; reset:(value:Partial<Layer>)=>void; children:ReactNode
 }) {
+  const video = usePolicy().enabled('video')
   const initialTab:Tab=layer.kind==='text'?'Content':layer.kind==='image'?'Appearance':'Layout'
   const [tab,choose]=useState<Tab>(initialTab)
   const [query,find]=useState('')
   const [changed,only]=useState(false)
   const initial=useRef(layer).current
   const choices=(Object.keys(tabs) as Tab[]).filter(t=>(t!=='Content'||layer.kind==='text')&&
-    (t!=='Motion'||features.video)&&(t!=='Appearance'||layer.kind!=='brand'))
+    (t!=='Motion'||video)&&(t!=='Appearance'||layer.kind!=='brand'))
   const different=Object.values(fields).flat().filter(key=>JSON.stringify(initial[key])!==JSON.stringify(layer[key]))
   const search=fr?'Chercher un réglage':'Find a setting'
   const clear=()=>{choose(initialTab);find('');only(false)}

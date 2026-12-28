@@ -1,7 +1,5 @@
 # Grammar and writing context for Verso Agent
 
-28 December 2026 · Private development notes
-
 ## Try the current rules
 
 **New content → Content wizard → Drafts** offers a suggestion for some clear subject–verb mismatches. For example, type “Les écoles vérifie les nouvelles demandes.” in a post paragraph. Choosing “vérifient” changes just that occurrence. The paragraph locks and the previous draft can be restored. **Keep original** leaves the text untouched. Use **Next suggestion** to review the other findings. Clear **Writing suggestions** to pause live checks for this session. In a paragraph, F7 opens a manual review with separate spelling and agreement controls.
@@ -38,7 +36,7 @@ The plan records language, format, text role, reader, register, purpose and opti
 4. [Sentence construction](../frontend/src/verso-agent/sentences.ts) picks a verb and object for the reader, purpose and topic. It validates the finished words against the local dictionary. A formal family guide can start with “Veuillez vérifier votre dossier”. Declining the topic match disables topic-specific wording.
 5. The editor displays non-overlapping UTF-16 offsets, source text, category, suggestion and explanation. It rechecks changed text and replaces only the accepted span. Rich text uses the editor’s history. Captions have their own undo control.
 
-## Screen review 03 · language and context
+## Language and context
 
 The [new clause fixtures](../frontend/tests/wizard-clauses.test.mjs) exercise questions, modifiers, negative statements, grammatical agreement, dialogue and protected text. For example, the English question “Why do the editor keeps this version?” needs two changes, to “Why does the editor keep this version?” An accented name or a quoted exception should not shift the replacement range. Check ranges against the original UTF-16 string.
 
@@ -46,39 +44,11 @@ The offline sentence bank now uses alternative actions tied to reader roles. The
 
 On Linux x64, Node 24.24.0, the integration run imported the module in 101.36 ms. The first call took 7.63 ms. Peak process RSS was 110,836 KiB and the retained heap delta after collection was 6,138 KiB. The 3,000 short inputs per language had p95 values of 0.031 ms in English and 0.023 ms in French. The 250 longer inputs per language measured 2.358 ms p95 for 14,952 English characters and 14.354 ms for 14,994 French characters. Three subsequent long-input runs gave English p95 values of 2.260, 2.238 and 1.970 ms and French p95 values of 2.132, 2.157 and 9.848 ms. The long French tail varied across runs. These are isolated engine calls. Continue testing longer French passages and real device latency before CW-45 is complete.
 
-## R6 editorial rules
+## Editorial rules
 
 The English table now covers 172 noun pairs and the French table covers 211. The [additional test corpus](../frontend/tests/wizard-auxiliaries.test.mjs) exercises auxiliaries, participles, elision, article choice, questions and subject agreement. For example, “They have went home.” becomes “They have gone home.” The editor proposes changes one at a time. A quotation, a proper name and a word with more than one possible grammatical role need different treatment. Cases outside the supported patterns can pass without comment.
 
 Each language has 900 closing-line tests using the actual packaged dictionary, combining nine topics and an unknown control with five audience inputs, three purposes, three registers and two seeds. They produce 170 distinct lines in each language. The checks require all three alternatives and reject any output that the same grammar engine flags. This tests consistency. Measuring accuracy on unfamiliar prose still needs an independent corpus.
-
-## R6 engine measurements
-
-Linux x64 and Node 24.24.0. Import took 117.2 ms. The first check took 7.03 ms. The process peaked at 111,316 KiB RSS. Heap change after collection was 5,708 KiB including the harness.
-
-| Language | Characters | Calls | Median | 95th percentile |
-| --- | ---: | ---: | ---: | ---: |
-| English | 84 | 3,000 | 0.013 ms | 0.083 ms |
-| French | 98 | 3,000 | 0.013 ms | 0.037 ms |
-| English | 14,952 | 250 | 2.320 ms | 5.246 ms |
-| French | 14,994 | 250 | 1.805 ms | 3.901 ms |
-
-Run `node --expose-gc frontend/experiments/grammar.mjs` to repeat this isolated measurement. See [the performance record](performance.md) for the interactive measurements.
-
-## Previous measurements
-
-Run `node --expose-gc frontend/experiments/grammar.mjs` on Node 24. The following run used Linux x64 and Node 24.24.0. The timer covers the rule engine in isolation. Plain TypeScript import took 107 ms and the first check took 10.7 ms.
-
-| Language | Characters | Timed calls | Median | 95th percentile |
-| --- | ---: | ---: | ---: | ---: |
-| English | 84 | 3,000 | 0.017 ms | 0.052 ms |
-| French | 98 | 3,000 | 0.021 ms | 0.045 ms |
-| English | 14,952 | 250 | 3.223 ms | 5.197 ms |
-| French | 14,994 | 250 | 2.690 ms | 3.773 ms |
-
-The Node process peaked at 107,400 KiB RSS. The measured heap difference after garbage collection was 5,187 KiB, including imports, the TypeScript loader and test harness. These synthetic results exclude rendering and the spellchecking dictionaries. The [fixtures](../frontend/tests/wizard-grammar.test.mjs) cover 53 corrections, their corrected versions and 40 unchanged examples. No extra suggestions appeared on those controls. This measures only the curated cases.
-
-**Limits.** A paragraph over 16,000 UTF-16 units is skipped. The vocabulary is deliberately bounded. A novel construction, ambiguous noun, quoted passage or unfamiliar name may lead to a missed or incorrect suggestion. The agent cannot validate facts or infer an organisation’s vocabulary. The author decides whether to accept each change. Long-duration memory and input latency on other devices still need testing.
 
 ## Open resources to evaluate
 

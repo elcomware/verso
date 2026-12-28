@@ -19,18 +19,19 @@ export default function Wizard(props:Props){
   const {x,team,zone}=props
   const rights=usePolicy()
   const [doc,edit]=useState<{doc:Pick;kind:'article'|'book'}>()
+  if (!rights.enabled('agent')) return null
   return doc?<Board key={doc.kind} workspace={team} zone={zone} fr={rights.fr}
-    initial={doc.doc} kind={doc.kind} onMotion={features.video?x.newVideo:undefined} close={()=>edit(undefined)}/>:
+    initial={doc.doc} kind={doc.kind} onMotion={rights.enabled('video')?x.newVideo:undefined} close={()=>edit(undefined)}/>:
     createPortal(<WorkspaceWizard {...props} edit={edit}/>,document.body)
 }
 
 function WorkspaceWizard({x,team,close,edit}:Props&{edit:(out:{doc:Pick;kind:'article'|'book'})=>void}){
   const {workspace}=x
-  const {fr,pages,can}=usePolicy()
+  const {fr,pages,can,enabled}=usePolicy()
   const t:Text=(en,f)=>fr?f:en
   const available=formats.filter(k=>{
-    if(k==='article'||k==='book')return features.articles&&can('projects.read')&&(can('articles.write')||can('jobs.write'))
-    if(k==='video'&&!features.video)return false
+    if(k==='article'||k==='book')return features.articles&&enabled(k+'s')&&can('projects.read')&&(can('articles.write')||can('jobs.write'))
+    if(k==='video'&&!enabled('video'))return false
     return !['video','carousel'].includes(k)||pages>=3
   })
   const [initial]=useState(()=>read(workspace,fr?'fr':'en'))

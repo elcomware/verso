@@ -49,15 +49,3 @@ Pixabay is off by default. Review the [API documentation](https://pixabay.com/ap
 Run `go test -race ./internal/media/...` for offline provider fixtures, filtering, native transfer, attribution, isolation, media bounds and error handling. Use `STUDIO_TEST_IMAGE_SOURCE=openverse go test -count=1 -run TestOnlineImage -v ./internal/media` for one explicit live search and import. That check uses real provider quota. It neither stores a library item nor publishes a post.
 
 Pixabay verification used simulated responses for query filters, attribution, selected JPEG import, cache reuse, expiration, concurrent requests and quota handling. A live Pixabay check still requires an authorised key. Set `STUDIO_TEST_IMAGE_SOURCE=pixabay` in the same command for a single manual trial.
-
-### Alpha.9 live check
-
-On 26 December 2026, **beach** returned usable previews and one successful import from each unkeyed service via the native Go request handler. Openverse returned 9 previews and a 1024 × 768 import, Wikimedia Commons 5 and 1920 × 1532, and the Art Institute of Chicago 10 and 1686 × 1246. This was a test host. Results change with network conditions, image availability and provider limits. A physical Android test is still due.
-
-If some providers fail, keep browsing the results already available. On the first page, retry failed sources independently. With no online results, switch to the device library. On narrow screens expand Sources to choose services, then collapse the list for more room. Opening a preview shows the photo, origin, usage details and import action. The editor retains the credit.
-
-The service starts previews per provider as results arrive. Where supported it tries another size for the same work. A busy Commons search can use a first-page filename-prefix query with narrower coverage. No secondary provider is substituted for a selected service. Pexels and Pixabay still need operator keys.
-
-### Linux alpha.6 live check
-
-On 26 December 2026, an Openverse-only browser search for beach returned three usable Flickr previews and a partial-preview warning. Import saved a 1024 × 768 CC BY 2.0 photograph. Both captions retained its credit after reopening. Direct Commons and Art Institute searches were unavailable from the test host. The UI and provider fixtures cover partial failure, no results and offline use. Pexels and Pixabay require operator credentials for live testing.

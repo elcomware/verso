@@ -21,7 +21,7 @@ dialog.wm-panel::backdrop{background:#10202170}
 .wm-panel .wm-head,.wm-panel .wm-actions{padding:15px 20px;flex-wrap:wrap}
 .wm-panel .wm-head {border-bottom:1px solid var(--wm-line)}
 .wm-panel .wm-head h2{flex:1;margin:0;color:inherit;font:650 19px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.02em}
-.wm-panel .wm-keys,.wm-panel .wm-content{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;padding:20px}
+.wm-panel .wm-content{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;padding:20px}
 .wm-panel .wm-content > * {min-width:0;margin:0}
 .wm-content figure{background:var(--wm-soft);display:flex;align-items:center;justify-content:center;border-radius:10px;flex-direction:column;gap:9px;padding:13px}
 .wm-content canvas{width:auto;max-width:100%;max-height:330px;object-fit:contain;border-radius:4px}

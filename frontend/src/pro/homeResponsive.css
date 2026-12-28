@@ -194,160 +194,6 @@
 .ws-compact .sh-home .sh-top .spacer {
   display: none;
 }
-.ws-compact .sh-home .sh-quick {
-  margin: 0;
-  gap: 8px;
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-}
-.ws-compact .sh-home .sh-quick button {
-  min-height: 46px;
-  background: #f6f6f4;
-  padding: 9px 11px;
-  border: 1px solid #ededeb;
-  border-radius: 8px;
-  gap: 8px;
-}
-.ws-compact .sh-home .sh-quick button:before {
-  display: none;
-}
-.ws-compact .sh-home .sh-quick b {
-  font-size: 13.5px;
-  letter-spacing: -0.022em;
-  white-space: normal;
-}
-.ws-compact .sh-quick button svg {
-  width: 20px;
-  height: 20px;
-}
-.ws-compact .sh-home .sh-pair {
-  display: contents;
-}
-.ws-compact .sh-hero {
-  height: clamp(200px, 50vw, 275px);
-  border-radius: 10px;
-}
-.ws-compact .sh-start {
-  height: auto;
-  padding: 18px;
-  gap: 12px;
-}
-.ws-compact .sh-blurb {
-  top: 50%;
-  transform: translateY(-50%);
-  left: 5%;
-  width: 49%;
-}
-.ws-compact .sh-blurb h2 {
-  font-size: clamp(21px, 5cqw, 32px);
-  margin: 10px 0 4px;
-}
-.ws-compact .sh-action {
-  margin-top: 16px;
-  gap: 2px;
-}
-.ws-compact .sh-action .iconbtn,
-.ws-compact .sh-home .sh-card .iconbtn {
-  width: 40px;
-  height: 42px;
-}
-.ws-compact .sh-action .sb {
-  min-height: 42px;
-}
-.ws-compact .sh-hero button.sh-fan {
-  width: 51%;
-  max-width: 365px;
-}
-.ws-compact .sh-hero .sh-info {
-  margin: 12px 0 4px;
-}
-.ws-compact .sh-home .sh-recent {
-  margin: 0 0 -7px;
-}
-.ws-compact .sh-home .sh-recent h2 {
-  font-size: 19px;
-}
-.ws-compact .sh-home button.sh-link {
-  min-height: 40px;
-}
-.ws-compact .sh-home .sh-cards {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding: var(--gutter);
-  margin: 0 calc(-1 * var(--gutter));
-  padding: 4px var(--gutter) 6px;
-}
-.ws-compact .sh-card {
-  flex: 0 0 clamp(134px, 39vw, 208px);
-  scroll-snap-align: start;
-}
-.ws-compact .sh-card .sh-open b {
-  margin-top: 9px;
-  margin-right: 30px;
-  font-size: 14px;
-}
-.ws-compact .sh-card .iconbtn {
-  bottom: 1px;
-  right: -6px;
-}
-.ws-compact .sh-next {
-  order: 1;
-  padding: 8px 14px;
-  height: auto;
-}
-.ws-compact .sh-next > .sx {
-  margin: 0;
-}
-.ws-compact button.sh-job {
-  height: 70px;
-}
-.ws-compact .sh-thumb,
-.ws-compact .sh-thumb img {
-  height: 49px;
-  width: 43px;
-}
-@container (max-width: 420px) {
-  .ws-compact .sh-blurb {
-    width: 52%;
-  }
-  .ws-compact .sh-blurb .slabel {
-    font-size: 10px;
-    letter-spacing: 0.08em;
-  }
-  .ws-compact .sh-blurb > span,
-  .ws-compact .sh-hero .sh-info {
-    font-size: 11.5px;
-  }
-  .ws-compact .sh-hero .sh-info {
-    display: block;
-    line-height: 1.4;
-  }
-  .ws-compact .sh-info svg,
-  .ws-compact .sh-blurb small,
-  .ws-compact .sh-action .sb svg {
-    display: none;
-  }
-  .ws-compact .sh-home .sh-action .sb {
-    font-size: 13px;
-    padding: 0 11px;
-  }
-}
-.ws-compact .sh-hero .sh-fan > div.fan-0 {
-  top: 50%;
-  transform: translateY(-50%) rotate(-2deg);
-}
-@container (max-width: 540px) {
-  .ws-compact .sh-hero .sh-fan > div.fan-0 {
-    width: 63%;
-    left: 21%;
-  }
-  .ws-compact .sh-hero .sh-fan > div.fan-2 {
-    left: 49%;
-  }
-}
 @media (min-width: 690px), (min-width: 560px) and (max-height: 520px) {
   .ss.s-shell.ws-compact {
     grid-template: minmax(0, 1fr) / 80px minmax(0, 1fr);
@@ -382,35 +228,6 @@
   .ws-compact .ss-header button.ssearch span {
     display: inline;
   }
-  .ws-compact .sh-home .sh-quick {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .ws-compact .sh-home .sh-quick button {
-    align-items: flex-start;
-    padding: 13px;
-  }
-  .ws-compact .sh-home .sh-quick small {
-    display: block;
-    white-space: normal;
-    line-height: 1.4;
-  }
-  .ws-compact .sh-card {
-    flex-basis: clamp(160px, 23vw, 205px);
-  }
-}
-@media (min-width: 930px) and (min-height: 521px) {
-  .ws-compact .sh-home .sh-pair {
-    display: grid;
-    margin: 0;
-    gap: 16px;
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  }
-  .ws-compact .sh-home .sh-next {
-    padding: 10px 16px;
-  }
-  .ws-compact .sh-next .sh-empty {
-    margin-top: 55px;
-  }
 }
 @media (max-height: 520px) and (min-width: 560px) {
   .ss.s-shell.ws-compact {
@@ -430,46 +247,13 @@
     grid-template-columns: minmax(0, 1fr) minmax(155px, 28%);
     gap: 12px;
   }
-  .ws-compact .sh-home .sh-top,
-  .ws-compact .sh-recent,
-  .ws-compact .sh-cards,
-  .ws-compact .sh-next {
+  .ws-compact .sh-home .sh-top {
     grid-column: 1 / -1;
   }
   .ws-compact .sh-home .sh-top :is(h1, .slabel) {
     font-size: 22px;
   }
   .ws-compact .sh-home .sh-top .slabel {
-    display: none;
-  }
-  .ws-compact .sh-home .sh-quick {
-    grid-area: 2 / 2;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .ws-compact .sh-home .sh-quick button {
-    align-items: center;
-    padding: 4px 10px;
-    min-height: 42px;
-  }
-  .ws-compact .sh-home .sh-quick small,
-  .ws-compact .sh-blurb small {
-    display: none;
-  }
-  .ws-compact .sh-home .sh-hero {
-    grid-area: 2 / 1;
-    height: auto;
-    min-height: 200px;
-  }
-  .ws-compact .sh-hero button.sh-fan {
-    max-width: 218px;
-    right: 3%;
-  }
-  .ws-compact .sh-hero .sh-info {
-    display: block;
-    margin: 10px 0;
-  }
-  .ws-compact .sh-info svg {
     display: none;
   }
 }

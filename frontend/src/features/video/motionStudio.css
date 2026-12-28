@@ -48,22 +48,6 @@
   height: 14px;
   left: -5px;
 }
-.pm-root .pm-poster {
-  position: relative;
-  overflow: hidden;
-}
-.pm-root .pm-poster canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.pm-root .pm-poster small {
-  align-self: flex-end;
-  position: relative;
-  font: 11px Mono;
-}
 .pe-root.pm-root .pm-assets {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

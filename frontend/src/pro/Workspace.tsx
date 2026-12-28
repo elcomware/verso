@@ -17,7 +17,7 @@ import {usePolicy} from '../Policy'
 import './creation.css'
 import { FilmStarters } from '../features/video/FilmStarters'
 import { PlanList } from '../features/plans/PlanList'
-import { benefits, frenchBenefits, type Plan } from '../features/plans/plans'
+import { type Plan } from '../features/plans/plans'
 import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   FilePenLine,
@@ -166,8 +166,8 @@ export function Workspace(x: WorkProps) {
   const previewLabel = rights.fr ? 'Aperçu' : 'Preview'
   const planLabel = x.previewPlan ? currentPlan + ' · ' + previewLabel : currentPlan
   const visible = (key: string) =>
-    (!['articles','books'].includes(key) || (features.articles && rights.can('projects.read'))) &&
-    (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
+    (!['articles','books'].includes(key) || (features.articles && rights.enabled(key) && rights.can('projects.read'))) &&
+    (key !== 'planner' || canPlan) && (key !== 'packs' || rights.enabled('packs')) && (key !== 'videos' || rights.enabled('video'))
   const view = visible(x.view) ? x.view : 'home'
   const look = useWorkspaceLook(workspace)
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
@@ -504,10 +504,10 @@ export function Workspace(x: WorkProps) {
       <div className="new-title">
         <h1>{rights.fr?'Nouveau contenu':'New content'}</h1>
         <div className="sv-create-actions">
-          <button type="button" className="sb cw-entry" title={rights.fr?'Assistant de contenu':'Content wizard'}
+          {rights.enabled('agent') && <button type="button" className="sb cw-entry" title={rights.fr?'Assistant de contenu':'Content wizard'}
             aria-label={rights.fr?'Assistant de contenu':'Content wizard'} onClick={()=>showWizard(true)}>
             <ListTree/><span>{rights.fr?'Assistant de contenu':'Content wizard'}</span>
-          </button>
+          </button>}
           {blank && <button type="button" className="sb dark" onClick={blank.open}
             title={rights.fr?'Commencer avec une page vierge en mode Écrire':'Start with a blank page in Write'}>
             <FilePenLine/>{blank.label}
@@ -527,7 +527,7 @@ export function Workspace(x: WorkProps) {
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
-      {wizard&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
+      {wizard&&rights.enabled('agent')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
         <ContentWizard key={workspace} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
       </Suspense>}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
@@ -549,7 +549,7 @@ export function Workspace(x: WorkProps) {
           {view === 'home' && <Home {...common}>{scheduleView(true)}</Home>}
           {creating && !writingMode && designHeader(blankVisual)}
           {writingMode && <WritingGallery key={workspace+section} workspace={teamName} fr={rights.fr}
-            header={designHeader} onMotion={features.video?x.newVideo:undefined}
+            header={designHeader} onMotion={rights.enabled('video')?x.newVideo:undefined}
             zone={org?.zone || prefs.zone} kind={section==='books'?'book':'article'} defaultLocale={org?.locale}/>}
           {galleryOpen && (rights.enabled('tool.templates')?
             <Templates key={section} {...common} carouselOnly={view==='quick'} builder={view==='quick'?()=>startBuilder('quick'):undefined}/>:
@@ -1297,9 +1297,10 @@ function Settings({
         ...(features.teams && status.projectSync ? [rules.projects + (fr ? ' projets synchronisés' : ' synced projects')] : []),
         ...(publishing ? [rules.queue + (fr ? ' envois en attente' : ' pending deliveries')] : []),
       ].join(' · ')
-    : features.planner && features.packs && features.video
-      ? (fr ? frenchBenefits : benefits)[x.currentPlan].features.join(' · ')
-      : pages + (fr ? ' pages par création' : ' pages per design')
+    : [pages + (fr ? ' pages par création' : ' pages per design'),
+       currentRights.enabled('agent') && 'Verso Agent',
+       ['png','jpg','webp','zip','pdf','mp4'].filter(kind=>currentRights.exportable(kind,1)).join(', ').toUpperCase(),
+      ].filter(Boolean).join(' · ')
   useEffect(() => T(initialTab), [initialTab])
   const update = (change: Partial<Preferences>) => onPrefs({ ...prefs, ...change })
   const file = useRef<HTMLInputElement>(null)

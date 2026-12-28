@@ -161,7 +161,7 @@ function EditorStudio({ access, can }: {
   access: ReturnType<typeof useAccess>
   can: ReturnType<typeof workspaceAccess>
 }) {
-  const [view, setView] = useState<View>(readView)
+  const [route, setView] = useState<View>(readView)
   const [pick, setPick] = useState<{
     choose?: (url: string) => void
     tab?: 'Saved'
@@ -170,7 +170,7 @@ function EditorStudio({ access, can }: {
     source?: string
   } | null>(null)
   function go(target: View) {
-    const v = hostView(target)
+    const v = allowedView(hostView(target))
     if (location.hash !== '#' + v) location.hash = v
     setView(v)
     open(false)
@@ -221,7 +221,6 @@ function EditorStudio({ access, can }: {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
     }
   }, [modal])
-  const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
   const plan = (reason = '') => {
     if (!features.plans && (reason || !features.teams || !(access.status.accountEnabled || access.status.editableServer))) {
       if (reason) notify(p.locale === 'fr' ? 'Cette action est indisponible.' : 'This action is unavailable.')
@@ -244,6 +243,14 @@ function EditorStudio({ access, can }: {
     access.status.packIssues,
     can,
   )
+  function allowedView(target:View):View {
+    if ((target === 'motion' || target === 'videos') && !rights.enabled('video')) return 'canvas'
+    if ((target === 'articles' || target === 'books') && !rights.enabled(target)) return 'create'
+    if (target === 'packs' && !rights.enabled('packs')) return 'home'
+    return target
+  }
+  const view = allowedView(route)
+  const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
   const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
   const timer = useRef<number>(0)
   const i = Math.min(selected, p.pages.length - 1),
@@ -565,7 +572,7 @@ function EditorStudio({ access, can }: {
           />
         )
       case 'Packs':
-        if (!features.packs) return null
+        if (!rights.enabled('packs')) return null
         return (
           <PackPanel
             kits={kits}
@@ -634,7 +641,7 @@ function EditorStudio({ access, can }: {
               <ImagePlus />
               Photo backgrounds
             </button>
-            {features.packs && <button title="Packs" className="lineBtn" onClick={() => selectTool('Packs')}>
+            {rights.enabled('packs') && <button title="Packs" className="lineBtn" onClick={() => selectTool('Packs')}>
               <PackageOpen />
               My background packs
             </button>}

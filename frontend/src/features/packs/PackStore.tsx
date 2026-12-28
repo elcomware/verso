@@ -1,10 +1,14 @@
+import { buildAccess, inBuild } from '../plans/buildAccess'
 import { features } from '../release'
+import { SectorResources } from './SectorResources'
+import type { Article } from '../articles/articlePlan'
+
 import { PackMovie } from './PackMovie'
 import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
 import { PackRecovery } from './PackRecovery'
 import { Organisation } from '../teams/Organisation'
 import { usePolicy } from '../../Policy'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   Bookmark,
@@ -166,6 +170,8 @@ function Filter({
     </label>
   )
 }
+const PackBoard = features.articles ? lazy(async () => ({ default: (await import('../articles/Articles')).Board })) : null
+
 function PackDialog({
   item,
   initial,
@@ -202,14 +208,14 @@ function PackDialog({
     total = design.pages.length
   const allowed = canUse(item, currentPlan, rights.matrix)
   const coverEnabled =
-    rights.enabled('tool.templates') && rights.enabled('background.' + design.pages[0].style)
+    inBuild(currentPlan,rule) && rights.enabled('tool.templates') && rights.enabled('background.' + design.pages[0].style)
   const permitted =
     allowed &&
     rights.enabled('tool.templates') &&
     total <= rights.pages &&
     design.pages.every((p) => p.style === 12 || rights.enabled('background.' + p.style))
   function begin(video: boolean, cover = false) {
-    if ((video && !features.video) || (cover ? !coverEnabled : !permitted)) return
+    if ((video && !rights.enabled('video')) || (cover ? !coverEnabled : !permitted)) return
     close()
     if (cover) {
       const first = design.pages[0]
@@ -235,6 +241,16 @@ function PackDialog({
     if (target) guided(item, target)
     else open(design)
   }
+  const [resources, browse] = useState(false)
+  const [draft, write] = useState<Article>()
+  if (draft && PackBoard) return <Suspense fallback={<span role="status">{rights.fr ? 'Ouverture…' : 'Opening…'}</span>}>
+    <PackBoard workspace={item.brand} fr={rights.fr} zone={Intl.DateTimeFormat().resolvedOptions().timeZone}
+      kind={draft.kind} locale={draft.locale} initial={{pack:draft}} close={()=>write(undefined)}/>
+  </Suspense>
+  if (resources) return <Dialog title={item.name} width={875} close={close}>
+    <SectorResources item={item} locale={locale} back={()=>browse(false)} allowed={allowed}
+      plan={()=>{close();plan()}} open={p=>{close();open(p)}} write={write}/>
+  </Dialog>
   const place =
     asset === 'Carousel' ? 'Quick create' : asset === 'Infographic' ? 'Infographics' : 'the editor'
   return (
@@ -305,7 +321,8 @@ function PackDialog({
               >
                 {rights.fr ? 'Campagne' : 'Campaign series'}
               </button>
-              {features.video && <button
+              <button onClick={()=>browse(true)}>{rights.fr ? 'Ressources' : 'Resources'}</button>
+              {rights.enabled('video') && <button
                 aria-pressed={film}
                 onClick={() => {
                   chooseSeries(true)
@@ -366,7 +383,7 @@ function PackDialog({
               <div className="pk-actions">
                 {permitted ? (
                   <>
-                    {(features.video ? [film, !film] : [false]).map((asVideo, i) => (
+                    {(rights.enabled('video') ? [film, !film] : [false]).map((asVideo, i) => (
                       <button key={String(asVideo)} className={i ? 'sb' : 'sb dark'} onClick={() => begin(asVideo)}>
                         {asVideo
                           ? rights.fr ? 'Modifier la vidéo · 14 s' : 'Edit as video · 14 s'
@@ -465,15 +482,15 @@ function PackDialog({
                   {!features.plans
                     ? allowed ? 'Available' : 'Preview only'
                     : allowed
-                    ? rights.owned[rule]
+                    ? rights.licences[rule]
                       ? 'Annual pack · ' +
-                        new Date(rights.owned[rule]).toLocaleDateString()
+                        new Date(rights.licences[rule]).toLocaleDateString()
                       : canUse(item, 'Free', rights.matrix)
                         ? 'Free to use'
                         : previewPlan
                           ? 'Available in your ' + currentPlan + ' preview'
                           : 'Included in your ' + currentPlan + ' plan'
-                    : rights.matrix
+                    : rights.matrix || Object.hasOwn(buildAccess,rule)
                       ? 'Available plans · ' + rights.unlock(rule)
                       : 'Requires ' + item.plan + (item.plan === 'Ultimate' ? '' : ' or higher')}
                 </strong>
@@ -485,7 +502,7 @@ function PackDialog({
                     ? 'Install pins this built-in style in Carousel and Infographic. No additional files are downloaded.'
                     : 'You can still preview and save the pack.'}
                 <span>
-                  {rights.owned[rule]
+                  {rights.licences[rule]
                     ? 'Separate annual licence. '
                     : rights.annual?.[rule]
                       ? 'Available separately each year. '
@@ -503,7 +520,7 @@ function PackDialog({
   )
 }
 export function PackStore(props: Props) {
-  return features.packs ? <Catalogue {...props} /> : null
+  return usePolicy().enabled('packs') ? <Catalogue {...props} /> : null
 }
 
 function Catalogue(props: Props) {
@@ -523,7 +540,7 @@ function Catalogue(props: Props) {
     (p) =>
       (!selected || selected.includes(p.name)) &&
       (tier === 'All plans' ||
-        (rights.matrix ? canUse(p, tier as Plan, rights.matrix) : p.plan === tier)) &&
+        canUse(p, tier as Plan, rights.base)) &&
       (sector === 'All industries' || p.sector === sector) &&
       findStyle(p, query),
   )
@@ -557,7 +574,7 @@ function Catalogue(props: Props) {
       <div className="pk-head">
         <div>
           <h1>Pack store</h1>
-          <p>{!features.video
+          <p>{!rights.enabled('video')
             ? fr ? 'Carrousels, infographies, publications et fonds modifiables.' : 'Editable carousels, infographics, posts, artwork and backgrounds.'
             : fr ? 'Modèles de carrousels, infographies, publications, fonds et vidéos modifiables.' :
             'Editable carousels, infographics, posts, artwork, backgrounds and short videos.'}</p>
@@ -608,7 +625,7 @@ function Catalogue(props: Props) {
               const value = e.target.value
               search(value)
               const view = requestedView(value)
-              if (view && (features.video || view !== 'Video')) choose(view)
+              if (view && (rights.enabled('video') || view !== 'Video')) choose(view)
             }}
           />
         </label>
@@ -629,7 +646,7 @@ function Catalogue(props: Props) {
           label={fr ? 'Format de l’aperçu' : 'Preview content'}
           display={(name) => viewName(name as PackView, fr)}
           value={asset}
-          options={[...packAssets, 'Campaign series', ...(features.video ? ['Video'] : [])]}
+          options={[...packAssets, 'Campaign series', ...(rights.enabled('video') ? ['Video'] : [])]}
           pick={(a) => choose(a as PackView)}
         />
       </div>
@@ -653,9 +670,9 @@ function Catalogue(props: Props) {
                   <b>{p.name}</b>
                   {features.plans && <span className={'pk-tier ' + p.plan}>
                     {!allowed && <LockKeyhole />}
-                    {rights.owned[packRule(p)]
+                    {rights.licences[packRule(p)]
                       ? 'Annual licence'
-                      : rights.matrix
+                      : rights.matrix || Object.hasOwn(buildAccess,packRule(p))
                         ? rights.unlock(packRule(p))
                         : p.plan}
                   </span>}
@@ -664,7 +681,7 @@ function Catalogue(props: Props) {
                   {industryName(p.sector)} · {p.topic}
                 </small>
                 <small>
-                  {packAssets.length} {fr ? 'modèles' : 'designs'}{features.video && (fr ? ' + vidéo de 14 s' : ' + 14 s video')}
+                  {packAssets.length} {fr ? 'modèles' : 'designs'}{rights.enabled('video') && (fr ? ' + vidéo de 14 s' : ' + 14 s video')}
                   {installed && (
                     <span className="pk-installed">
                       <Check />

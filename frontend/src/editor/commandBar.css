@@ -1,5 +1,4 @@
 /* Use the same action list in a wide command bar and the compact touch rail. */
-.pe-root .ss-command-rule,
 .pe-root .pe-rail .ss-command-find {display:none}
 .pe-root .ss-commands {display:grid;gap:4px;max-height:min(55dvh,440px);overflow:auto;margin-top:10px}
 .pe-root.pe-root .ss-commands .pe-btn {justify-content:flex-start;gap:10px;padding:0 10px;min-height:38px}
@@ -26,7 +25,6 @@
   .pe-root.pe-root .pe-rail button.pe-btn[title="Help & shortcuts"]::after {content:none}
   .pe-root.pe-root .pe-rail button.pe-btn.ss-command-find {display:flex;background:var(--ef);color:var(--em);border:1px solid var(--el)}
   .pe-root.pe-root .pe-rail button.pe-btn.ss-command-find:hover {color:var(--ei)}
-  .pe-root .pe-rail .ss-command-rule {display:block;height:19px;border-left:1px solid var(--el);margin:0 5px}
   .pe-root .pe-rail kbd {font:500 10px Inter,sans-serif;border:1px solid var(--el);padding:3px;border-radius:3px}
   .pe-root.pe-root > .pe-work > :is(.pe-inspect,.pm-options) {
     grid-area:2/1;border-left:0;border-right:1px solid var(--el);min-height:0;

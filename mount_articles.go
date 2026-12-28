@@ -17,5 +17,5 @@ func (b release) mountArticles(mux *http.ServeMux, db *sql.DB, source plans.Sour
 	if !b.Enabled(features.Articles) {
 		return nil
 	}
-	return articles.MountPolicy(mux, db, source)
+	return articles.MountEditors(mux, db, source, b.build.Restricts("articles", "books"))
 }

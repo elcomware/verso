@@ -106,7 +106,6 @@
 .studio-articles.ss #wr-tree nav button {border-radius:0;gap:7px;padding:6px 10px}
 .studio-articles.ss #wr-tree nav button:is([aria-pressed=true],:hover) {background:var(--sv-soft);color:var(--sv-accent)}
 .studio-articles.ss #wr-tree nav button svg {display:block;color:var(--sv-accent)}
-.studio-articles.ss #wr-tree .wr-order {font:500 11px/1.4 Inter;font-variant-numeric:tabular-nums;min-width:20px;text-align:right}
 .studio-articles.ss #wr-tree .wr-part {font-weight:500;max-width:39%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .studio-articles.ss #wr-tree .wr-shift {
   position:sticky;bottom:-10px;background:var(--wr-ctrl);padding:4px 0

@@ -15,9 +15,9 @@ import (
 // This callback is bound to a single workspace. Queue workers always fetch
 // current decisions, never an editor preview or a cached paid grant.
 func (b *bridge) decisions(s session, connected bool) plans.Source {
-	return b.remote.decisionsFor(s, connected, s.AccountID)
+	return b.remote.decisionsFor(s, connected, s.AccountID, b.config.Build)
 }
-func (client remote) decisionsFor(s session, connected bool, workspaceID string) plans.Source {
+func (client remote) decisionsFor(s session, connected bool, workspaceID string, build plans.Build) plans.Source {
 	return func(ctx context.Context) plans.Rules {
 		var v result
 		var code int
@@ -49,7 +49,10 @@ func (client remote) decisionsFor(s session, connected bool, workspaceID string)
 			r["publish.automatic"] = 0
 			r["publish.now"] = 0
 		}
-		return r
+		if r == nil {
+			return nil
+		}
+		return build.Apply(tier, r)
 	}
 }
 

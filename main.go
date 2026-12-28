@@ -52,6 +52,7 @@ func embeddedStudio(dataDir string, d *diagnostics.Log) (http.Handler, func(), e
 // into a local publisher or recover an account's grants for a guest.
 type release struct {
 	features.Set
+	build           plans.Build
 	restrictedGuest bool
 	direct          *deviceLicense
 	deviceRoot      string
@@ -61,8 +62,8 @@ type release struct {
 // The verified installation belongs to this device. Client data stores never
 // receive a copy of the activation key or claim another device slot.
 type deviceLicense struct {
-	mux    *http.ServeMux
-	access func(context.Context) bool
+	mux  *http.ServeMux
+	tier func(context.Context) plans.Tier
 }
 
 func (b release) licensedWorkspaces(c accountbridge.Config) (http.Handler, func(), error) {
@@ -74,7 +75,7 @@ func (b release) licensedWorkspaces(c accountbridge.Config) (http.Handler, func(
 		return nil, nil, err
 	}
 	license := &deviceLicense{mux: http.NewServeMux()}
-	license.access, err = b.studioAccess(license.mux, root.DB)
+	license.tier, err = b.studioAccess(license.mux, root.DB)
 	if err != nil {
 		root.DB.Close()
 		return nil, nil, err
@@ -104,7 +105,11 @@ func startRelease(dataDir string, root fs.FS, d *diagnostics.Log) (http.Handler,
 	if !media.GenerationBuilt {
 		flags = flags.Without(features.AI)
 	}
-	build := release{Set: flags, deviceRoot: dataDir, diagnostics: d}
+	rules, err := plans.ReadBuild(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	build := release{Set: flags, build: rules, deviceRoot: dataDir, diagnostics: d}
 	endpoint := strings.TrimSpace(os.Getenv("STUDIO_ACCOUNT_URL"))
 	if endpoint == "" {
 		endpoint = accountURL
@@ -125,7 +130,7 @@ func startRelease(dataDir string, root fs.FS, d *diagnostics.Log) (http.Handler,
 	var stop func()
 	config := accountbridge.Config{
 		Origin: endpoint, Directory: dataDir, Device: deviceName,
-		PublisherID: publisher, Features: flags,
+		PublisherID: publisher, Features: flags, Build: rules,
 		Mobile: mobile, Commercial: !allowPreview || build.restrictedGuest, Open: build.openStudio,
 	}
 	switch {
@@ -164,7 +169,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	mux := http.NewServeMux()
 	if b.restrictedGuest && source == nil {
 		connected = false
-		source = func(context.Context) plans.Rules { return plans.Default().Matrix[plans.Free] }
+		source = func(context.Context) plans.Rules { return b.build.Apply(plans.Free, nil) }
 		mountGuestStatus(mux, false)
 	}
 	var syncer *projectsync.Service
@@ -172,17 +177,42 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		syncer = &projectsync.Service{Local: repo, Remote: cloud}
 	}
 	httpapi.Mount(mux, application.Studio{Repo: repo, Now: time.Now}, syncer)
+	// The planner retains its existing verified publishing checks. Local
+	// feature grants never change publication authority or the editor preview.
+	publishSource := source
+	var tier func(context.Context) plans.Tier
+	if b.direct != nil {
+		mux.Handle("/api/billing", b.direct.mux)
+		mux.Handle("/api/billing/", b.direct.mux)
+		mux.Handle("/api/pack-catalog", b.direct.mux)
+		tier = b.direct.tier
+	} else if source == nil {
+		tier, err = b.studioAccess(mux, repo.DB)
+	} else {
+		err = b.mountCatalog(mux)
+	}
+	if err != nil {
+		repo.DB.Close()
+		return nil, nil, err
+	}
+	var access func(context.Context) bool
+	if tier != nil {
+		preview := allowPreview && !billing.Configured()
+		access = func(ctx context.Context) bool { return preview || tier(ctx).CanPublish() }
+		source = func(ctx context.Context) plans.Rules { return b.build.Apply(tier(ctx), nil) }
+	}
 	mountMedia := media.Mount
 	if !b.Enabled(features.AI) {
 		mountMedia = media.MountSearch
 	}
-	if source == nil {
+	if source == nil || tier != nil && !b.build.Restricts("assets.online", "ai") {
 		mountMedia(mux)
 	} else {
 		mediaMux := http.NewServeMux()
 		mountMedia(mediaMux)
 		mux.HandleFunc("/api/media/", func(w http.ResponseWriter, r *http.Request) {
-			if !strings.HasPrefix(r.URL.Path, "/api/media/generation/") && source(r.Context())["assets.online"] != 1 {
+			generation := strings.HasPrefix(r.URL.Path, "/api/media/generation/")
+			if (generation && b.build.Restricts("ai") && source(r.Context())["ai"] != 1) || (!generation && source(r.Context())["assets.online"] != 1) {
 				http.Error(w, `{"error":"Online media unavailable for this plan."}`, 403)
 				return
 			}
@@ -202,21 +232,6 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 			return nil, nil, err
 		}
 	}
-	var access func(context.Context) bool
-	if b.direct != nil {
-		mux.Handle("/api/billing", b.direct.mux)
-		mux.Handle("/api/billing/", b.direct.mux)
-		mux.Handle("/api/pack-catalog", b.direct.mux)
-		access = b.direct.access
-	} else if source == nil {
-		access, err = b.studioAccess(mux, repo.DB)
-	} else {
-		err = b.mountCatalog(mux)
-	}
-	if err != nil {
-		repo.DB.Close()
-		return nil, nil, err
-	}
 	if err := b.mountPacks(mux, repo.DB, dataDir, source); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
@@ -225,7 +240,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	stop, err := b.mountPlanner(mux, repo.DB, access, connected, source)
+	stop, err := b.mountPlanner(mux, repo.DB, access, connected, publishSource)
 	if err != nil {
 		repo.DB.Close()
 		return nil, nil, err
@@ -233,7 +248,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 	mux.Handle("/api/", http.NotFoundHandler())
 	// Only the original personal device store may manage diagnostics. Signed-in
 	// profiles and local client stores have separate roots and no such routes.
-	if b.diagnostics != nil && dataDir == b.deviceRoot && source == nil && cloud == nil && !b.restrictedGuest {
+	if b.diagnostics != nil && dataDir == b.deviceRoot && publishSource == nil && cloud == nil && !b.restrictedGuest {
 		leave := b.diagnostics.Mount(mux)
 		return b.diagnostics.Observe(mux), func() { leave(); stop(); repo.DB.Close() }, nil
 	}
@@ -242,7 +257,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 
 // The private alpha is unlocked only before an operator configures licensing.
 // Store builds never expose the direct activation endpoints.
-func (b release) studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool, error) {
+func (b release) studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) plans.Tier, error) {
 	configured := billing.Configured()
 	if err := b.mountCatalog(mux); err != nil {
 		return nil, err
@@ -251,10 +266,10 @@ func (b release) studioAccess(mux *http.ServeMux, db *sql.DB) (func(context.Cont
 		if !allowPreview && os.Getenv("STUDIO_FREEMIUS_SANDBOX") != "false" {
 			return nil, errors.New("commercial builds require a production licensing configuration")
 		}
-		return billing.MountWithAccess(mux, db)
+		return billing.MountWithTier(mux, db)
 	}
 	mountGuestStatus(mux, allowPreview)
-	return func(context.Context) bool { return allowPreview }, nil
+	return func(context.Context) plans.Tier { return plans.Free }, nil
 }
 
 func mountGuestStatus(mux *http.ServeMux, preview bool) {

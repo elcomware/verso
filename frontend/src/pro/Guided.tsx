@@ -1,5 +1,6 @@
 import { GalleryBar, GalleryFilter, GalleryReset } from './CreationModes'
 import { features } from '../features/release'
+import { buildAccess } from '../features/plans/buildAccess'
 import {usePolicy} from '../Policy'
 import { type Plan } from '../features/plans/plans'
 import { pickedCredit } from './mediaStore'
@@ -290,7 +291,7 @@ function Workspace({
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
   const ready = canUse(pack, currentPlan,rights.matrix)
   const issue = !ready
-    ? 'This style requires ' + (rights.matrix?rights.unlock(packRule(pack)):pack.plan) + '.'
+    ? 'This style requires ' + (rights.matrix||Object.hasOwn(buildAccess,packRule(pack))?rights.unlock(packRule(pack)):pack.plan) + '.'
     : !title.trim()
       ? 'Add a title.'
       : rows.length > limit(doc) ? 'Keep up to ' + limit(doc) + ' entries for this layout.'
@@ -848,11 +849,11 @@ function Workspace({
           </div>
           <hr />
           <div className="g-pair">
-            {features.packs && <div className="g-label">
+            {rights.enabled('packs') && <div className="g-label">
               {!info && 'Style'}
               {stylePicker}
             </div>}
-            <div className="g-label" style={features.packs ? undefined : { gridColumn: 'auto' }}>
+            <div className="g-label" style={rights.enabled('packs') ? undefined : { gridColumn: 'auto' }}>
               {!info && 'Brand kit'}
               {brandPicker}
             </div>

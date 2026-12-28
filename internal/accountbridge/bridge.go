@@ -25,6 +25,7 @@ const workspaceHeader = "X-Studio-Workspace"
 type OpenWorkspace func(directory string, connected bool, canPost plans.Source, cloud projectsync.Remote) (http.Handler, func(), error)
 
 type Config struct {
+	Build                                  plans.Build
 	Features                               features.Set
 	Origin, Directory, Device, PublisherID string
 	Mobile, Commercial                     bool
@@ -122,7 +123,7 @@ func (b *bridge) switchWorkspace(s session, org *projectsync.Organisation, role 
 	if org != nil {
 		workspaceID = org.ID
 	}
-	canPost := client.decisionsFor(s, connected, workspaceID)
+	canPost := client.decisionsFor(s, connected, workspaceID, b.config.Build)
 	transfers := new(atomic.Bool)
 	var cloud projectsync.Remote
 	if s.Token != "" {
@@ -168,6 +169,14 @@ func fail(w http.ResponseWriter, status int) {
 		503: "Account service unavailable. Try again shortly.",
 	}[status]
 	reply(w, status, map[string]string{"error": msg})
+}
+
+func (b *bridge) offerAllowed(v result, key string) bool {
+	tier := plans.Free
+	if v.entitled(time.Now()) {
+		tier = v.Tier.Public()
+	}
+	return b.config.Features.Enabled(features.Packs) && b.config.Build.Allows(tier, "packs") && b.config.Build.Allows(tier, key)
 }
 
 func (b *bridge) report(w http.ResponseWriter, v result, message string) {
@@ -255,7 +264,7 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 		listings := map[string]plans.Listing{}
 		redeem := []string{}
 		for key, l := range v.Annual {
-			if !b.config.Features.Enabled(features.Packs) && strings.HasPrefix(key, "pack.") {
+			if strings.HasPrefix(key, "pack.") && !b.offerAllowed(v, key) {
 				continue
 			}
 			if v.PackIssues[key] != "" || !l.Valid(key) || l.Channel != b.config.Device || (l.Devices != 0 && l.Devices != v.DeviceLimit) {
@@ -481,9 +490,18 @@ func (b *bridge) change(w http.ResponseWriter, r *http.Request) {
 			fail(w, 403)
 			return
 		}
-		if !b.config.Features.Enabled(features.Packs) && strings.HasPrefix(fields["offer"], "pack.") {
-			fail(w, 403)
-			return
+		if key := fields["offer"]; strings.HasPrefix(key, "pack.") {
+			if !b.config.Features.Enabled(features.Packs) {
+				fail(w, 403)
+				return
+			}
+			if b.config.Build.Restricts("packs", key) {
+				current, code := b.accountRemote().status(ctx, s, "me", nil)
+				if code != 200 || !b.offerAllowed(current, key) {
+					fail(w, 403)
+					return
+				}
+			}
 		}
 		action := strings.TrimPrefix(r.URL.Path, "/api/billing/")
 		if action == "activate" && ((len(fields) != 1 && (len(fields) != 2 || fields["offer"] == "" || b.config.Commercial)) || strings.TrimSpace(fields["key"]) == "") || action == "deactivate" && len(fields) != 0 {

@@ -64,6 +64,10 @@ for (const pkg of families) {
   assert.ok(assets.some(asset => read('dist/assets/' + asset).equals(read(file))), 'Missing font ' + pkg)
   record(file, '[' + variableNotice + '](../frontend/public/fonts/' + variableNotice + ')')
 }
+for (const jpg of readdirSync(join(root,'src/features/packs/plates')).sort()) {
+  assert.match(jpg, /^[a-z]+(-world)?[.]jpg$/)
+  record('src/features/packs/plates/' + jpg, 'Generated editorial image · private review')
+}
 record('src/pro/technologyArt.ts', 'Generated dashboard drawing')
 record('../packaging/video-samples.py', 'Original silent clip generator')
 const clipFolder = 'src/features/video/samples'

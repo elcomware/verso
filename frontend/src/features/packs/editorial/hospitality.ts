@@ -1,0 +1,118 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F6EEDF","#133F38","#D3774C","#B4CEBE"],
+    font: 'serif', style: 'classic', align: 'center',
+    art: [
+      ["box", 1, 8, 40, 84, 47],
+      ["ellipse", 3, 20, 43, 60, 41],
+      ["box", 3, 20, 64, 60, 23],
+      ["ellipse", 0, 30, 50, 40, 28],
+      ["box", 0, 30, 64, 40, 23],
+      ["ellipse", 2, 46, 53, 19, 13],
+      ["box", 1, 30, 69, 40, 18],
+      ["box", 0, 33, 72, 31, 1],
+      ["box", 0, 37, 76, 27, 1],
+      ["box", 0, 34, 80, 18, 1],
+    ],
+  },
+  en: {
+    story: [
+      "The half hour before the room is ready",
+      "A small hotel rewrites the first promise it makes to an early arrival.",
+      "A family reached the hotel before lunch with a child asleep in a pushchair. The room was still occupied. At the desk, the host had a choice of three brochures and no clear answer to the question of where they could sit.",
+      "A different welcome",
+      "The host showed them a shaded corner near the courtyard. She offered to check on the room at one o’clock and asked where they would like to hear from her. At one, the room was still being cleaned. She called anyway.",
+      "The time of the next update is a promise the desk can keep.",
+      "That afternoon the staff added a line to their handover sheet. It recorded when a waiting guest expected to hear from them. An empty box beside it meant that someone still owed a call.",
+    ],
+    guide: [
+      "At the front desk",
+      "A pocket guide to a thoughtful welcome",
+      "A good arrival starts with one useful question. Practise three conversations that help a guest find their bearings, make a choice and know what to expect.",
+      "A visitor who has travelled through the night may want a glass of water before hearing about the restaurant. Another has a meeting across town in twenty minutes. The same welcome speech is unlikely to serve both. Work through these scenes with a colleague at a quiet desk.",
+      "Begin with the next ten minutes.",
+    ],
+    lessons: [
+      [
+        "The first question",
+        "A guest walks in carrying a laptop and a folded jacket. A host starts describing the breakfast terrace. The guest interrupts to ask for a place to make a call.",
+        "Try two openings",
+        "First give the usual welcome. Then try a brief greeting followed by “What would help you most before we check you in?” Let the other person choose a need you have not rehearsed.",
+        "How quickly did the conversation reach the guest’s priority?",
+      ],
+      [
+        "A choice that matters",
+        "The courtyard is lively at breakfast. The room at the far end of the corridor is quieter but further from the lift. Both details may matter to someone choosing between available rooms.",
+        "Describe both options",
+        "Check current availability. Offer two concrete differences in a single sentence. Let the guest ask for more detail before you suggest a room. Confirm the choice in their words.",
+        "Did you mention any difference in price before the guest chose?",
+      ],
+      [
+        "A change of shift",
+        "A guest is waiting for a borrowed adapter. The afternoon host knows where to look, but their shift ends before the equipment cupboard opens.",
+        "Pass on the promise",
+        "Write down the request, the next action and the time you agreed to give an update. Ask the incoming host to repeat the next action. Keep the record in the hotel’s staff system.",
+        "Who will contact the guest if the adapter is unavailable?",
+      ],
+    ],
+    card: [
+      "Shift card",
+      "Read this card before leaving the desk. Check one open request against the record the next host will see.",
+      "The guest’s immediate need",
+      "The choice the guest confirmed",
+      "The host responsible for the update",
+      "Close the request only after the guest has heard the outcome. Use the next briefing to resolve any recurring gap.",
+    ],
+  },
+  fr: {
+    story: [
+      "En attendant la chambre",
+      "Un petit hôtel revoit sa première promesse aux voyageurs arrivés en avance.",
+      "Une famille arrive avant le déjeuner. Un enfant dort dans une poussette. La chambre est encore occupée. À la réception, trois brochures sont disponibles, mais personne ne sait tout de suite où proposer à la famille de s’asseoir.",
+      "Un autre accueil",
+      "La réceptionniste indique un coin ombragé dans la cour. Elle propose de refaire le point à treize heures et demande comment joindre la famille. À treize heures, le ménage est en cours. Elle appelle tout de même.",
+      "L’heure du prochain appel est une promesse que la réception peut tenir.",
+      "L’après-midi, l’équipe ajoute une ligne à la fiche de relève. Elle indique l’heure à laquelle le client attend des nouvelles. Une case vide signifie que l’appel reste à passer.",
+    ],
+    guide: [
+      "À la réception",
+      "Petit guide de l’accueil hôtelier",
+      "Une arrivée réussie commence par une question utile. Exercez-vous à trois conversations pour aider un voyageur à se repérer, à choisir et à prévoir la suite.",
+      "Après une nuit de voyage, on a parfois davantage envie d’un verre d’eau que d’une présentation du restaurant. Un autre visiteur a rendez-vous dans vingt minutes à l’autre bout de la ville. Difficile de les accueillir avec le même discours. Jouez ces scènes à deux, au calme.",
+      "Commencez par les dix prochaines minutes.",
+    ],
+    lessons: [
+      [
+        "La première question",
+        "Un voyageur entre, ordinateur en main et veste sur le bras. On lui décrit la terrasse du petit déjeuner. Il interrompt son interlocuteur pour demander où passer un appel.",
+        "Essayez deux entrées en matière",
+        "Faites d’abord l’accueil habituel. Puis saluez brièvement le client et demandez ce qui lui serait utile avant l’enregistrement. Laissez votre collègue inventer un besoin inattendu.",
+        "Combien de temps a-t-il fallu pour cerner sa priorité ?",
+      ],
+      [
+        "Un vrai choix",
+        "La cour est animée au petit déjeuner. La chambre au fond du couloir est plus calme, mais plus loin de l’ascenseur. Ces deux détails peuvent compter pour le voyageur.",
+        "Présentez les possibilités",
+        "Vérifiez les disponibilités. Donnez deux différences concrètes en une phrase. Laissez le client poser ses questions avant de le conseiller. Confirmez son choix avec ses propres mots.",
+        "Avez-vous annoncé l’écart de prix avant la décision ?",
+      ],
+      [
+        "La relève",
+        "Un client attend un adaptateur de prêt. La réceptionniste sait où chercher, mais son service se termine avant l’ouverture du local à matériel.",
+        "Transmettez la promesse",
+        "Notez la demande, la prochaine action et l’heure de réponse convenue. Demandez à la personne qui prend la relève de reformuler la suite. Gardez cette note dans l’outil interne de l’hôtel.",
+        "Qui préviendra le client si l’adaptateur manque ?",
+      ],
+    ],
+    card: [
+      "Fiche de relève",
+      "Avant de quitter le comptoir, confrontez une demande en cours aux informations que verra votre collègue.",
+      "Le besoin immédiat du client",
+      "Le choix confirmé par le client",
+      "La personne qui donnera des nouvelles",
+      "Clôturez la demande une fois la réponse transmise. Si une difficulté revient souvent, discutez-en à la prochaine réunion.",
+    ],
+  },
+} satisfies Volume

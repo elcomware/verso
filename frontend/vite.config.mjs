@@ -36,10 +36,11 @@ export default defineConfig(({ command, mode }) => {
   // Only the development server can preview a stricter selection. Packaging
   // always uses the tracked decisions, even in a shell left over from a trial.
   const trial = command === 'serve' ? loadEnv(mode, process.cwd(), 'STUDIO_').STUDIO_DISABLED_FEATURES : ''
-  const { disabled } = planned(trial)
+  const { disabled, planAccess } = planned(trial)
   const cards = command === 'build' ? cardPreviews() : []
   return {
     define: {
+      __VERSO_PLAN_ACCESS__: JSON.stringify(planAccess),
       __STUDIO_RELEASE__: JSON.stringify(disabled.join(',')),
       __STUDIO_CARDS__: JSON.stringify(Object.fromEntries(cards.map(card => [card.id, card.meta]))),
     },
@@ -53,6 +54,7 @@ export default defineConfig(({ command, mode }) => {
         enforce: 'post',
         generateBundle(_, bundle) {
           this.emitFile({ type: 'asset', fileName: 'features.json', source: JSON.stringify({disabled}) })
+          this.emitFile({ type: 'asset', fileName: 'plan-access.json', source: JSON.stringify(planAccess) })
           for (const { fileName, source } of cards) this.emitFile({ type: 'asset', fileName, source })
           const html = bundle['index.html']
           if (!html || html.type !== 'asset') throw Error('Missing Studio entry point.')

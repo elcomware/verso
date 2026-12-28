@@ -27,7 +27,7 @@ func TestStrictReleaseManifest(t *testing.T) {
 }
 
 func TestDisabledModules(t *testing.T) {
-	set, err := Read(manifest(`{"disabled":["articles","video","ai","packs","plans","planner","google","teams"]}`))
+	set, err := Read(manifest(`{"disabled":["articles","video","ai","packs","plans","planner","google","teams","agent"]}`))
 	if err != nil {
 		t.Fatal(err)
 	}

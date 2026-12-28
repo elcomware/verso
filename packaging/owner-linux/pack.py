@@ -12,11 +12,13 @@ assert revision in ('', '-R2', '-R3', '-R4', '-R5', '-R6')
 outfile = work / f"Verso-{version}-Linux-x64{revision}.zip"
 assert not outfile.exists() and not (work / "extracted").exists()
 modules = json.loads((src / "features.json").read_text())
-assert set(modules) == set("video articles ai packs plans google drive planner teams".split())
+assert isinstance(modules.pop("planAccess"), dict)
+assert set(modules) == set("video articles ai packs plans google drive planner teams agent".split())
 assert all(value is True for value in modules.values())
 assert json.loads((dist / 'features.json').read_text()) == {'disabled':[]}
 def command(*args):
     return subprocess.check_output(args, cwd=src, text=True, env={**os.environ,"CGO_ENABLED":"0"}).strip()
+assert not command('node', 'packaging/release.mjs')
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 def marker(file):

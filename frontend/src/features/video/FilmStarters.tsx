@@ -1,6 +1,5 @@
 import { GalleryBar, GalleryFilter, GalleryReset } from '../../pro/CreationModes'
 import { usePolicy } from '../../Policy'
-import { features } from '../release'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Download, Languages, Pause, Play } from 'lucide-react'
 import type { Locale, Project } from '../../model'
@@ -260,7 +259,7 @@ function FilmCard({
 }
 
 export function FilmStarters(props: Open) {
-  return features.video ? <VideoTemplates {...props} /> : null
+  return usePolicy().enabled('video') ? <VideoTemplates {...props} /> : null
 }
 const genres:Record<Starter,string> = {
   tip:'tutorial', crop:'tutorial', testimonial:'story', film:'story',

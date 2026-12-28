@@ -4,21 +4,21 @@
 
 **No destination is cleared for a live pilot.** No test-account owner, provider grant, spending authority or live receipt has been recorded for any route below. Account descriptions are the identities the pilot would need. They are not provisioned accounts. This review used public documentation and local fixtures. It submitted no applications, connected no accounts and published nothing.
 
-The planner lists eleven destinations. Four have optional single-image adapters. The other seven prepare a manual handoff. Keep credentials unset during private testing. A Studio plan, a connected badge or a simulated receipt does not establish provider approval.
+The planner lists eleven destinations. Four have optional single-image adapters. The other seven prepare a manual handoff. Keep credentials unset during private testing. A Verso plan, a connected badge or a simulated receipt does not establish provider approval.
 
 ## Before enabling one destination
 
 - [ ] **Identify the publisher.** Record the legal organisation or individual, the public handle and immutable account or Page ID, the operator, the approving owner and the date their permission expires. A person administering a company Page needs separate authorisation to publish as the company.
 - [ ] **Verify the service.** Match the app, API version, access tier, account roles, granted scopes, expiry and revocation path against the applicable route below. Recheck the linked provider references and actual console limits on the pilot date. Record review or business verification requirements. Leave the route off if a required grant is missing.
 - [ ] **Approve cost.** Log the actual tariff, currency, cap and budget owner. A manual export makes no provider API calls. Local fixtures incur no provider charges. Where the references give quotas without a price, mark the provider fee **unconfirmed** until checked for the specific account. Allow separately for hosting, storage, bandwidth and any instance or account fees. No advertising or subscription spend is authorised.
-- [ ] **Isolate the worker.** Use one trusted, awake Go host and one queue per pilot. Project sync does not move scheduled jobs. In shared-account mode only the configured [publisher account](account-host.md) may access installation credentials. Keep other profiles manual. Verify workspace isolation before any team rollout. Keep secrets outside Studio projects, builds, screenshots and the repository.
+- [ ] **Isolate the worker.** Use one trusted, awake Go host and one queue per pilot. Project sync does not move scheduled jobs. In shared-account mode only the configured [publisher account](account-host.md) may access installation credentials. Keep other profiles manual. Verify workspace isolation before any team rollout. Keep secrets outside Verso projects, builds, screenshots and the repository.
 - [ ] **Approve each send.** Check the account, exact creative, rights to publish the media, caption, alt text, audience, local time, IANA zone and UTC time. Automatic posts require explicit account consent and, with licensing enabled, verified Ultimate access or its legacy equivalent at scheduling and dispatch. Use a harmless original image. The four adapters are designed for public posting and offer no private test switch.
 - [ ] **Prove the outcome.** Only after separate pilot approval, compare the remote author, content and publish time with the approved snapshot and store the provider receipt. A manual confirmation records the operator's declaration. For a timeout or unknown status, stop and inspect the provider before any new job or manual post. Record the finding. For throttling, observe the provider's reset time and require fresh approval. The private host supports [operator-initiated receipt checks and account cooldowns](publishing.md#checking-an-uncertain-post). It never replays an uncertain post automatically.
 - [ ] **Close the pilot.** Cancel outstanding jobs, revoke the test grant, remove the configuration and verify the connection is gone after restart. Record the outcome, reviewer and next review date. Recheck on any role, grant, plan, API version or pricing change.
 
 ## Optional automatic routes
 
-Studio currently submits one JPEG or PNG per destination, up to 8 MiB, 16 megapixels and 8,192 pixels on either side. Apply the lower of Studio and provider limits. Scheduled video, carousels and PDF posts require a separate implementation. Consult the [configuration guide](publishing.md) for environment variables and the [queue rules](../internal/publishing/core/queue.go) for the current dispatch checks.
+Verso currently submits one JPEG or PNG per destination, up to 8 MiB, 16 megapixels and 8,192 pixels on either side. Apply the lower of Verso and provider limits. Scheduled video, carousels and PDF posts require a separate implementation. Consult the [configuration guide](publishing.md) for environment variables and the [queue rules](../internal/publishing/core/queue.go) for the current dispatch checks.
 
 ### Mastodon
 
@@ -29,7 +29,7 @@ Studio currently submits one JPEG or PNG per destination, up to 8 MiB, 16 megapi
 ### Bluesky
 
 - **Identity and test.** Use a dedicated authorised individual or brand profile hosted by Bluesky. Record both handle and DID. The adapter uses the hosted entry point and checks the handle at login. A custom personal data server needs separate validation.
-- **Grant and evidence.** Use a revocable [app password](https://bsky.network/docs/bluesky-api/) for that profile. The pilot creates a session, uploads the image and creates a feed record. Match the resulting record URI to the expected DID. Keep the first test image below 1,000,000 bytes because the [post guide](https://bsky.network/docs/about-bluesky-content/posts/) gives different limits in its example and prose. Studio rejects automatic images above 2,000,000 bytes.
+- **Grant and evidence.** Use a revocable [app password](https://bsky.network/docs/bluesky-api/) for that profile. The pilot creates a session, uploads the image and creates a feed record. Match the resulting record URI to the expected DID. Keep the first test image below 1,000,000 bytes because the [post guide](https://bsky.network/docs/about-bluesky-content/posts/) gives different limits in its example and prose. Verso rejects automatic images above 2,000,000 bytes.
 - **Budget and quota.** Provider fee unconfirmed. The worker opens a session per delivery, so check the [hosted session limits](https://bsky.network/docs/rate-limits/) first. The published limits are 30 sessions per five minutes and 300 per day per account. Record creation also consumes three points against 5,000 hourly and 35,000 daily points shared with other writes.
 
 ### LinkedIn
@@ -46,7 +46,7 @@ Studio currently submits one JPEG or PNG per destination, up to 8 MiB, 16 megapi
 
 ## Manual handoff routes
 
-These routes require a person with native posting rights to select the destination and finish in the service. Studio requests no API permissions for them. The API requirements and costs below describe a possible later integration. They do not grant access now. Use an unpublished native preview or draft where supported. Stop before posting unless the exact audience and send have been approved.
+These routes require a person with native posting rights to select the destination and finish in the service. Verso requests no API permissions for them. The API requirements and costs below describe a possible later integration. They do not grant access now. Use an unpublished native preview or draft where supported. Stop before posting unless the exact audience and send have been approved.
 
 | Destination | Identity and proposed test setup | Future access, cost and limits |
 | --- | --- | --- |
@@ -72,13 +72,13 @@ Keep a private record per service and identity. Duplicate the record for persona
 
 Offline verification uses `go test -count=1 -tags server ./internal/publishing/...`. [Scheduled fixture tests](../internal/publishing/schedule_test.go) cover all four adapters with no live accounts. [Provider tests](../internal/publishing/publishing_test.go) and the [LinkedIn](../internal/publishing/linkedin_test.go) and [Facebook](../internal/publishing/facebook_test.go) cases check receipts and failures. [Reliability tests](../internal/publishing/reliability_test.go) cover local cooldowns, review after timeouts and duplicate prevention under EW-069. Provider access, automated eligibility checks, account connection, native device acceptance and live approval remain separate work under EW-066, EW-067, EW-070, EW-073 and EW-075.
 
-## Scheduled receipt rehearsal · 26 December 2026
+## Scheduled receipt checks
 
 Run `go test -race -tags server ./internal/publishing -run TestScheduledTeamReceipt -count=1`. The test starts each route independently with a disposable queue, test clock and an in-process HTTP transport. The transport cannot reach the network.
 
-| Fixture | What was verified | Remaining approval |
+| Fixture | Required simulation | Remaining approval |
 | --- | --- | --- |
 | LinkedIn organisation | Approved revision, account, role, media and scheduled time, then a simulated post receipt and a separate lost-response case. | No authorised organisation or provider receipt. |
 | Facebook Page | Matching Page and content role, exact PNG, caption and consent, then a simulated Page receipt and a photo-only response. | No authorised Page or provider receipt. |
 
-Both routes held an ambiguous write for an independent read. A mismatched read left it unresolved. A matching read recorded the receipt without a second upload. The numeric IDs in the test are fictitious and cannot be used for account configuration.
+Both routes must hold an ambiguous write for an independent read. A mismatched read must leave it unresolved. A matching read must record the receipt without a second upload. The numeric IDs in the test are fictitious and cannot be used for account configuration.

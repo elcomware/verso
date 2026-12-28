@@ -1,4 +1,3 @@
-import { features } from '../release'
 import { useEffect, useMemo, useState } from 'react'
 import { LockKeyhole, ChevronRight, AlertTriangle } from 'lucide-react'
 import type { Project, Format, Locale } from '../../model'
@@ -269,7 +268,7 @@ function PrivateStudio({
               <button disabled={busy || !allowed || rights.pages < 3} onClick={() => use('series')}>
                 {t('Use carousel', 'Carrousel')}
               </button>
-              {features.video && <button disabled={busy || !allowed || rights.pages < 3} onClick={() => use('film')}>
+              {rights.enabled('video') && <button disabled={busy || !allowed || rights.pages < 3} onClick={() => use('film')}>
                 {t('Video', 'Vidéo')} · 14 s
               </button>}
             </div>

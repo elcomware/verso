@@ -1,4 +1,3 @@
-import { features } from '../features/release'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -155,7 +154,7 @@ function Browser({
         .catch((e) => {
           if (live) report(message(e))
         })
-    if (features.packs && picker)
+    if (rights.enabled('packs') && picker)
       library()
         .then((data) => {
           if (live) setPacks(installed(data.packs))
@@ -165,7 +164,7 @@ function Browser({
       live = false
     }
   }, [workspace])
-  const all = [...included, ...local, ...(!features.packs ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
+  const all = [...included, ...local, ...(!rights.enabled('packs') ? [] : x ? installed(x.kits.data.packs) : packArt), ...backgrounds]
   const current = pref.collections.find((g) => g.id === group) ?? pref.collections[0]
   const matches = all.filter(
     (a) =>
@@ -386,7 +385,7 @@ function Browser({
       const {outputFormat}=await import('./recordingProject')
       return use(await generatedImage(item),layer,outputFormat(item))
     }
-    if(!features.video || !x)return
+    if(!rights.enabled('video') || !x)return
     if(item.engine.kind!=='video'&&!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
     const {newMovie}=await import('./recordingProject')
     x.newVideo(await newMovie(item,x.p.locale,x.kits.data.brand??undefined))
@@ -762,7 +761,7 @@ function Browser({
         <button className="ml-online" aria-current={online ? 'page' : undefined} onClick={openOnline}>
           <Globe size={16} /> {picker ? (fr ? 'Trouver des images' : 'Find free images') : fr ? 'Rechercher des médias' : 'Find media'}
         </button>
-        {features.ai && <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
+        {rights.enabled('ai') && <button aria-current={mode?'page':undefined} onClick={()=>generateFrom(query)}>
           <Component size={16}/>{fr?'Générer':'Generate'}
         </button>}
         {tabs.map((name) => (
@@ -785,14 +784,14 @@ function Browser({
           {notice}
         </p>
       )}
-      {features.ai && mode ? (
+      {rights.enabled('ai') && mode ? (
         <Generate fr={fr} mode={mode} change={view} scope={picker?'picker':'home'}
           initial={creativePrompt} initialKind={medium} insert={insertResult}
           saveImage={async item=>{await addAssets([await generatedImage(item)])}}/>
       ) : online && !rights.enabled('assets.online') ? (
         <OnlineMediaNotice inline close={() => setOnline(false)} onOffline={() => reset('On device')} />
       ) : online ? (<>
-        {features.video && !picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
+        {rights.enabled('video') && !picker&&<div className="gen"><div className="gen-head"><div className="gen-types">
           {(['image','video','audio'] as const).map((v,n)=><button key={v} aria-pressed={v===medium} onClick={()=>showMedium(v)}>
             {[fr?'Images':'Images',fr?'Vidéo':'Video','Audio'][n]}
           </button>)}
@@ -800,7 +799,7 @@ function Browser({
         {medium!=='image'?<RecordingSearch key={medium} kind={medium} insert={insertResult} fr={fr} initial={query} generate={generateFrom}/>:<Stock
           inline
           initialQuery={query}
-          onGenerate={features.ai ? generateFrom : undefined}
+          onGenerate={rights.enabled('ai') ? generateFrom : undefined}
           saveOnly={!picker}
           onPick={stockPhoto}
           close={() => setOnline(false)}
@@ -873,7 +872,7 @@ function Browser({
                 </button>
               </div>
             )}
-            {features.packs && tab === 'Backgrounds' && x && (
+            {rights.enabled('packs') && tab === 'Backgrounds' && x && (
               <div className="sx ml-groups">
                 <h3>Backgrounds</h3>
                 {gap}
@@ -1102,7 +1101,7 @@ function Browser({
                 </div>
               </>
             )}
-            {features.packs && modal === 'packs' && x && (
+            {rights.enabled('packs') && modal === 'packs' && x && (
               <PackPanel
                 kits={x.kits}
                 notify={x.notify}

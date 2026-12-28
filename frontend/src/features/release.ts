@@ -1,5 +1,5 @@
 /** Build input only. Entitlements and account permissions remain independent. */
-export const modules = ['video','articles','ai','packs','plans','google','drive','planner','teams'] as const
+export const modules = ['video','articles','ai','packs','plans','google','drive','planner','teams','agent'] as const
 type Module = typeof modules[number]
 export function release(csv = '') {
   const disabled: Module[] = []

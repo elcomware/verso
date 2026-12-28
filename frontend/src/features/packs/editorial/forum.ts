@@ -1,0 +1,118 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#30294E","#F8F0DE","#FF8A5A","#BFB2E8"],
+    font: 'sans', style: 'modern', align: 'left',
+    art: [
+      ["ellipse", 1, 11, 41, 34, 24],
+      ["ellipse", 3, 55, 41, 34, 24],
+      ["ellipse", 3, 11, 63, 34, 24],
+      ["ellipse", 2, 55, 63, 34, 24],
+      ["box", 0, 24, 50, 8, 6],
+      ["box", 0, 68, 50, 8, 6],
+      ["box", 0, 24, 72, 8, 6],
+      ["box", 0, 68, 72, 8, 6],
+      ["box", 0, 25, 59, 50, 10],
+      ["box", 1, 37, 63, 26, 1],
+    ],
+  },
+  en: {
+    story: [
+      "The question in the last row",
+      "A conference moderator put a stack of blank cards near the exit. The best question of the afternoon arrived without a name.",
+      "Three speakers had described promising projects. The first audience question was about funding. So was the second. At the back of the room a volunteer collected a card with a single line in blue ink.",
+      "A different invitation",
+      "“What did you stop doing to make time for this?” The moderator gave each speaker a moment to think. One had dropped a weekly meeting. Another had handed a report to a colleague who was already collecting the figures.",
+      "A useful question can change the story a speaker came prepared to tell.",
+      "The organisers kept the cards for the closing session. They grouped the remaining questions by topic and invited each table to choose one to take back to work.",
+    ],
+    guide: [
+      "Around the table",
+      "Hosting a conversation with room for disagreement",
+      "Make a roundtable easier to join and easier to remember. Prepare a question people can answer from experience, keep time in view and leave a clear record of what remains open.",
+      "Imagine eight people and forty minutes. Two guests have met before. Three have prepared slides. One person wants to ask for help. Your first decision as host is what everyone might reasonably leave the room knowing.",
+      "An honest difference of opinion can be a useful result.",
+    ],
+    lessons: [
+      [
+        "The invitation",
+        "A topic like “the future of learning” can carry an entire conference. At a small table it helps to ask for one decision a guest has recently made.",
+        "Send a concrete question",
+        "Try “Which classroom routine did you change this year, and what happened next?” Invite a short story and give guests time to prepare it. Explain whether any comments will be shared outside the room.",
+        "Can someone answer without preparing a presentation?",
+      ],
+      [
+        "The first round",
+        "A long opening contribution quietly sets a rule for everyone else. Demonstrate the length you want by offering a brief example yourself.",
+        "Keep time visible",
+        "Allow a minute for each opening story and make passing easy. Give everyone a card for a question. Before inviting second contributions, read two cards that point in different directions.",
+        "Whose question has yet to be heard?",
+      ],
+      [
+        "The record",
+        "A neat summary can hide genuine disagreement. Two participants may describe the same change and draw opposite conclusions about whether to keep it.",
+        "Read back the difference",
+        "Write the two interpretations on separate lines. Ask each speaker to correct the account. Invite the group to name one observation that would help them understand the difference. Agree how any notes can be circulated.",
+        "Have the speakers agreed to the wording?",
+      ],
+    ],
+    card: [
+      "Host’s card",
+      "Keep this page beside the clock. Reserve the final five minutes for checking the record and agreeing who will receive it.",
+      "One question drawn from experience",
+      "A turn for everyone who wants it",
+      "A fair account of the disagreement",
+      "If a question remains open, record it exactly. Ask for a volunteer to bring an example to the next gathering.",
+    ],
+  },
+  fr: {
+    story: [
+      "La question du dernier rang",
+      "Une pile de fiches attendait près de la sortie. La question la plus marquante de l’après-midi est arrivée sans signature.",
+      "Trois intervenants avaient présenté des projets prometteurs. La première question du public portait sur le financement. La deuxième aussi. Au fond de la salle, une bénévole a ramassé une fiche qui portait une seule ligne à l’encre bleue.",
+      "Une autre invitation",
+      "« Qu’avez-vous cessé de faire pour trouver le temps ? » Après un instant de réflexion, l’un a évoqué une réunion hebdomadaire supprimée. Une autre avait confié un rapport au collègue qui rassemblait déjà les chiffres.",
+      "Une bonne question peut changer le récit qu’un intervenant avait préparé.",
+      "Les organisateurs ont gardé les fiches pour la clôture. Ils ont regroupé les questions par thème et invité chaque table à en choisir une à rapporter au travail.",
+    ],
+    guide: [
+      "Autour de la table",
+      "Animer un échange qui accueille le désaccord",
+      "Préparez une question à laquelle chacun peut répondre par son expérience, gardez un œil sur le temps et conservez une trace fidèle des questions ouvertes.",
+      "Imaginez huit personnes et quarante minutes. Deux se connaissent déjà. Trois ont préparé des diapositives. Une personne vient demander de l’aide. Que peut raisonnablement espérer apprendre chaque invité avant de quitter la salle ? C’est votre première décision.",
+      "Un désaccord bien compris peut être un résultat précieux.",
+    ],
+    lessons: [
+      [
+        "L’invitation",
+        "« L’avenir de l’éducation » peut nourrir tout un congrès. Autour d’une table, il est plus facile de partir d’une décision récente.",
+        "Envoyez une question concrète",
+        "Essayez « Quelle habitude de classe avez-vous changée cette année et avec quel résultat ? ». Demandez un court récit et laissez du temps pour le préparer. Précisez si les propos seront diffusés hors de la salle.",
+        "Peut-on répondre sans préparer un exposé ?",
+      ],
+      [
+        "Le premier tour",
+        "Une longue première intervention fixe une règle tacite. Donnez vous-même un bref exemple de la durée souhaitée.",
+        "Rendez le temps visible",
+        "Prévoyez une minute par récit et laissez la possibilité de passer son tour. Distribuez une fiche pour les questions. Avant un deuxième tour, lisez deux fiches qui ouvrent des pistes différentes.",
+        "Quelle question reste à entendre ?",
+      ],
+      [
+        "La trace écrite",
+        "Un résumé trop lisse peut effacer un vrai désaccord. Deux personnes décrivent parfois le même changement et tirent des conclusions opposées sur la suite.",
+        "Relisez les deux avis",
+        "Notez chaque interprétation sur une ligne. Demandez aux intervenants de rectifier le texte. Quelle observation aiderait à comprendre la divergence ? Convenez des modalités de diffusion des notes.",
+        "Les intervenants approuvent-ils la formulation ?",
+      ],
+    ],
+    card: [
+      "Fiche d’animation",
+      "Gardez cette page près de l’horloge. Réservez les cinq dernières minutes à la relecture et au choix des destinataires.",
+      "Une question issue de l’expérience",
+      "Un tour pour chaque volontaire",
+      "Un récit fidèle du désaccord",
+      "Notez les questions ouvertes mot pour mot. Qui pourrait apporter un exemple à la prochaine rencontre ?",
+    ],
+  },
+} satisfies Volume

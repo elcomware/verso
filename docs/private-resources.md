@@ -1,6 +1,6 @@
 # Private resources and legacy projects
 
-## Scope of this checkpoint
+## Access and scope
 
 The account host embeds six bilingual series in its private catalogue. Each opens in the shared editor as a cover, carousel or silent video. The announcement, three service stories, case study and process graphic use the reviewed palette and type pairing. Case study fields invite an authorised user to supply cleared examples. Do not treat sample copy as approved client claims. Brand artwork stays outside client builds. New documents are neutral even for eligible users.
 

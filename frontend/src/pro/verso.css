@@ -87,10 +87,6 @@
 :root .ss.s-shell:not(.ws-compact) .ss-body:is(.ss-creating,.ss-home) {padding-inline:clamp(20px,2.1vw,38px)}
 :root .ss.s-shell .ss-body:is(.ss-creating,.ss-home) h1 {font-size:clamp(24px,2.15vw,34px);letter-spacing:-.045em}
 .ss .sh-top .slabel {margin-bottom:5px;color:var(--sv-muted)}
-:root[data-theme] .ss .sh-hero {background:var(--sv-promo);border-color:var(--sv-line)}
-.ss .sh-hero .sh-blurb,.ss .sh-blurb .sh-info {color:var(--sv-muted)}
-.ss .sh-hero .sh-blurb .slabel {color:var(--sv-accent)}
-.ss .sh-next {background:var(--sv-field)}
 .ss .sh-home .ws-client-bar {padding-block:8px;border-color:var(--sv-line);margin-block:8px 0}
 .ss .sh-home .ws-client-bar button.ws-current-client>svg:first-child {background:var(--sv-soft);color:var(--sv-accent)}
 @container (max-width:530px) {

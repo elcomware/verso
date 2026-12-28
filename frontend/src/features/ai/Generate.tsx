@@ -1,4 +1,4 @@
-import { features } from '../release'
+import { usePolicy } from '../../Policy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
@@ -22,7 +22,7 @@ type Props={
   saveImage?:(item:Creation)=>Promise<void>
 }
 export function Generate(props: Props) {
-  return features.ai ? <CreationStudio {...props} /> : null
+  return usePolicy().enabled('ai') ? <CreationStudio {...props} /> : null
 }
 
 function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveImage}:Props){
@@ -31,7 +31,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [models,list]=useState<Engine[]>([])
   const [problem,report]=useState('')
   const [warning,warn]=useState('')
-  const imageOnly = scope === 'picker' || !features.video
+  const video = usePolicy().enabled('video')
+  const imageOnly = scope === 'picker' || !video
   const [kind,type]=useState<Kind>(imageOnly ? 'image' : initialKind??'image')
   const [choice,choose]=useState('')
   const [rows,show]=useState<Creation[]>([])

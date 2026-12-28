@@ -1,7 +1,6 @@
 import { useNarrowTools } from '../../editor/useNarrowTools'
 import { Group as RibbonGroup } from '../../editor/Workflow'
 import { Captions as CaptionIcon } from 'lucide-react'
-import { features } from '../release'
 import { Generate, type Mode } from '../ai/Generate'
 import { credited } from '../../pro/recordingProject'
 import type { Creation } from '../ai/generation'
@@ -133,7 +132,7 @@ function Slider({
   )
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
-  return features.video ? <VideoStudio {...x} /> : null
+  return usePolicy().enabled('video') ? <VideoStudio {...x} /> : null
 }
 
 function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
@@ -829,7 +828,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             )}
             {dialog !== 'Project media' && <b>Media</b>}
             <span />
-            {features.ai && <Tool title={fr?'Générer':'Generate'} icon={Component} active={bin==='Generate'} run={()=>{
+            {rights.enabled('ai') && <Tool title={fr?'Générer':'Generate'} icon={Component} active={bin==='Generate'} run={()=>{
               play(false)
               setGeneration('generate')
               switchBin('Generate')

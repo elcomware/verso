@@ -1,6 +1,6 @@
 # EW-071 · Recovery of scheduled Instagram carousels
 
-Instagram is still a **manual handoff** in the app. These developer checks run the [existing rehearsal](instagram-rehearsal.md) against a disposable SQLite database. They use plain generated JPEGs and simulated provider responses. The queue has no HTTP route, real publisher registration or connection to Studio's live delivery tables.
+Instagram is still a **manual handoff** in the app. These developer checks run the [existing rehearsal](instagram-rehearsal.md) against a disposable SQLite database. They use plain generated JPEGs and simulated provider responses. The queue has no HTTP route, real publisher registration or connection to Verso's live delivery tables.
 
 ## Local scheduling
 

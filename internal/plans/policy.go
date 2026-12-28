@@ -47,6 +47,7 @@ var industry = map[string]Tier{
 	"Field to table": Free, "The ritual": Max, "Inside the studio": Mini, "Field report": Free,
 	"Learning together": Mini, "Open house": Ultimate, "Summit series": Free,
 	"Trail journal": Mini, "Design practice": Max, "Product pulse": Mini,
+	"Sunday fellowship": Free, "Business briefing": Mini,
 }
 var limits = map[string]int{"pages": 20, "projects": 100000, "queue": 10000, "export.pages": 20}
 var currency = regexp.MustCompile("^[A-Z]{3}$")

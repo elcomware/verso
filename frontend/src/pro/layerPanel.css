@@ -79,12 +79,6 @@
 .pe-root.pe-root .pe-layers:has(.pe-commands) .pe-cover {
   padding: 12px 15px;
 }
-.pe-root .pe-folder-lock {
-  color: var(--em);
-  font-size: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--el);
-}
 .pe-root.pe-root .pe-image-tools button.pe-btn {
   width: auto;
   padding: 0 8px;

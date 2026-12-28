@@ -218,8 +218,7 @@
 }
 
 .ss .g-pair,
-.ss .g-select,
-.ss .g-search {
+.ss .g-select {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -237,15 +236,13 @@
   padding: 0;
   width: 42px;
 }
-.ss .g-select,
-.ss .g-search {
+.ss .g-select {
   position: relative;
   min-width: 0;
   flex: 1;
 }
 .ss .g-select > svg,
-.ss .g-select > img,
-.ss .g-search > svg {
+.ss .g-select > img {
   position: absolute;
   left: 13px;
   pointer-events: none;
@@ -260,8 +257,7 @@
   right: 12px;
   width: 15px;
 }
-.ss .guided .g-select select,
-.ss .guided .g-search input:not([type='checkbox']) {
+.ss .guided .g-select select {
   width: 100%;
   height: 42px;
   font: 14px Inter;
@@ -269,9 +265,6 @@
   appearance: none;
   text-overflow: ellipsis;
   cursor: pointer;
-}
-.ss .guided .g-search input:not([type='checkbox']) {
-  cursor: text;
 }
 .ss .guided .g-select img + select {
   padding-left: 45px;

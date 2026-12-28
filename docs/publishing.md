@@ -1,4 +1,6 @@
-# Publishing in the private alpha
+# Publishing in Verso
+
+For each single-image adapter, test immediate and scheduled delivery with a simulated account and no network writes. Exercise cancellation, missing consent, manual fallback and independent per-account results. Only an authorised live test with a verified remote receipt can establish provider delivery. See the [current holds](launch-review.md).
 
 Use the planner to send a single image with a caption and alt text now or at a specified time. The host keeps an immutable copy of the approved media and text for each destination. Changing a project or deleting a draft leaves its deliveries intact. To change a queued delivery, cancel it and approve a replacement.
 
@@ -45,7 +47,7 @@ Keep credentials and grants unset during development. The [access checklist](pub
 
 The Go host reads an operator-maintained JSON array at admission, dispatch and immediately before the final provider write. This is a record of individually reviewed rights. It cannot discover provider changes by itself. After a revocation, remove the record immediately and cancel its pending jobs. Keep the file outside projects and bundles, restrict write access to the trusted operator and replace the file atomically. Missing, unreadable, oversized (over 64 KiB), expired or ambiguous evidence disables automatic delivery. Do not include credentials.
 
-Each record requires `channel`, `account`, `subject`, `role`, `permissions` (an array), `approved` (boolean), `expiresAt` (RFC 3339), `mediaTypes` (permitted JPEG or PNG MIME strings), `maxBytes` and `maxPixels`. Record the earlier of owner and provider expiry. Use positive media caps verified for that account. Studio also enforces its own limits and the adapter limits. Only set `approved` after checking the app, provider permissions and owner approval. The Bluesky operations and LinkedIn image ownership entry below record reviewed capabilities. They are internal labels, separate from OAuth scope requests.
+Each record requires `channel`, `account`, `subject`, `role`, `permissions` (an array), `approved` (boolean), `expiresAt` (RFC 3339), `mediaTypes` (permitted JPEG or PNG MIME strings), `maxBytes` and `maxPixels`. Record the earlier of owner and provider expiry. Use positive media caps verified for that account. Verso also enforces its own limits and the adapter limits. Only set `approved` after checking the app, provider permissions and owner approval. The Bluesky operations and LinkedIn image ownership entry below record reviewed capabilities. They are internal labels, separate from OAuth scope requests.
 
 | Route | Account and immutable subject | Role | Required permissions |
 | --- | --- | --- | --- |
@@ -73,7 +75,7 @@ Configure one managed Facebook Page per host. Confirm the numeric Page ID shown 
 
 The Go worker checks that the Page token resolves to the approved Page ID and exposes a Page category. If that check fails, the worker sends no image. At the scheduled time, it sends one JPEG or PNG, its caption and any alt text directly to the Page photos endpoint. The host handles timekeeping. The adapter requires both a photo ID and a matching Page post ID to report publication. For a missing or unexpected receipt, check the Page before scheduling another attempt. The integration tests use simulated responses. Verify permissions, image, caption, alt text and receipt on an authorised test Page before relying on this pilot.
 
-**EW-072 private evidence, 27 December 2026.** Run `go test -count=1 -race -tags server ./internal/publishing -run 'TestScheduledTeamReceipt/facebook|TestFacebookScheduledRefusal|TestFacebookPage'`. The Page test uses a disposable SQLite file and an in-process transport. It checks the reviewed revision and exact image, caption, alt text and audience. A simulated Page post ID survives restart. A photo-only result stays uncertain until a matching read succeeds. The test refuses a different Page and a personal profile. If the content role, scope, expiry, consent, media permission or plan changes while the Page identity is being checked, the worker records the refusal without creating a write attempt. A separate Instagram poll cannot take the Facebook job.
+**Local Page checks.** Run `go test -count=1 -race -tags server ./internal/publishing -run 'TestScheduledTeamReceipt/facebook|TestFacebookScheduledRefusal|TestFacebookPage'`. The Page test uses a disposable SQLite file and an in-process transport. It checks the reviewed revision and exact image, caption, alt text and audience. A simulated Page post ID survives restart. A photo-only result stays uncertain until a matching read succeeds. The test refuses a different Page and a personal profile. If the content role, scope, expiry, consent, media permission or plan changes while the Page identity is being checked, the worker records the refusal without creating a write attempt. A separate Instagram poll cannot take the Facebook job.
 
 ## Moving a scheduled post
 
@@ -111,7 +113,7 @@ On HTTP 429 the worker records the refusal and pauses that account on that servi
 
 ## Checking an uncertain post
 
-Before the public write, Studio records the provider identity, attempt time and any pre-uploaded media ID. A timeout during that write, an ambiguous response, a reused receipt or an interrupted sending claim holds the affected creative. While unresolved, the queue blocks new automatic attempts and manual handoffs for the same content and destination at any time. Manual entries have no named account, so this check covers the entire channel. Other matching pending approvals are cancelled on an unknown result. They will not run silently after a successful review.
+Before the public write, Verso records the provider identity, attempt time and any pre-uploaded media ID. A timeout during that write, an ambiguous response, a reused receipt or an interrupted sending claim holds the affected creative. While unresolved, the queue blocks new automatic attempts and manual handoffs for the same content and destination at any time. Manual entries have no named account, so this check covers the entire channel. Other matching pending approvals are cancelled on an unknown result. They will not run silently after a successful review.
 
 The private host offers an operator-initiated check through its local API. Open Planner → Actions → Check provider receipt, or use Queue in the editor. After identifying a candidate on the original account and independently checking its media, supply the exact account, candidate ID and confirmation to `POST /api/deliveries/{id}/reconcile`.
 

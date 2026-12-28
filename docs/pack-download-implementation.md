@@ -1,6 +1,6 @@
 # Optional pack files in the private build
 
-The [design brief](media-pack-downloads.md) remains a release checklist. This build enables local preview and installation on the Go host. There is no new commercial checkout or external content download service.
+The Go host supports local preview and installation. Keep sales and external downloads off pending the [pack checks](pack-review.md) and [release decision](launch-review.md).
 
 ## Try it locally
 
@@ -32,7 +32,7 @@ For a separately sold release set `purchaseOnly` to true in the signed catalogue
 
 The device records selected files in its own SQLite index, including items still waiting for their first chunk. After interruption, reopen the same release in the same workspace and resume. Sign in separately on another installation to restore verified access and select what to download there. A refund restricts new use without rewriting existing designs. Real sandbox and physical device validation remain open.
 
-## Evidence and remaining checks
+## Verification
 
 Run `go test -race -tags server ./internal/packmedia` and `bash packaging/acceptance.sh pack-media` after building the frontend and host. The Go tests include a generated temporary signing identity and local artwork. The browser test covers four widths, pause and resume after reload, a saved photo, protected removal and signed-out recovery. The existing `pack-store`, `pack-offers` and `pack-recovery` suites cover the bundled collection and simulated annual flows.
 

@@ -17,118 +17,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ss .sh-pair {
-  margin-top: 33px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.86fr) minmax(0, 1fr);
-  gap: 25px;
-}
-.ss .sh-hero,
-.ss .sh-next {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  height: 350px;
-  min-width: 0;
-  overflow: hidden;
-}
-.ss .sh-hero {
-  position: relative;
-  background: linear-gradient(110deg, #f5f1e9 26%, #e7e1d6 100%);
-  border-color: #eae5db;
-  container-type: inline-size;
-}
-.ss .sh-blurb {
-  position: absolute;
-  left: 4.43%;
-  top: 47px;
-  width: 42%;
-  z-index: 1;
-  color: #555451;
-  font-size: 15px;
-}
-.ss .sh-blurb > .slabel {
-  color: #a64324;
-}
-.ss .sh-blurb h2 {
-  font: 700 clamp(27px, 5.16cqw, 42px)/1.1 DM;
-  letter-spacing: -0.058em;
-  color: var(--ink);
-  margin: 16px 0 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ss .sh-blurb > span {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ss .sh-info {
-  margin: 27px 0 6px;
-  font-size: 13px;
-  color: #66645e;
-  flex-wrap: wrap;
-}
-.ss .sh-info i {
-  width: 1px;
-  height: 20px;
-  background: #dfdcd3;
-}
-.ss .sh-blurb small {
-  font-size: 13px;
-}
-.ss .sh-action {
-  margin-top: 36px;
-}
-.ss button.sh-fan {
-  display: block;
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 57%;
-  height: 100%;
-  padding: 0;
-  transition: transform 0.2s;
-}
-.ss button.sh-fan:hover:enabled {
-  transform: translateY(-4px);
-  background: none;
-}
-.sh-fan > div {
-  position: absolute;
-  overflow: hidden;
-  border-radius: 2px;
-  box-shadow:
-    0 18px 32px #291f1b24,
-    0 3px 9px #261c1918;
-}
-.sh-fan > div.fan-1 {
-  width: 41.8%;
-  aspect-ratio: 194/241;
-  left: 0;
-  top: 21%;
-  transform: rotate(-10deg);
-}
-.sh-fan > div.fan-2 {
-  width: 43.55%;
-  aspect-ratio: 202/252;
-  left: 43%;
-  top: 18.4%;
-  transform: rotate(10deg);
-}
-.sh-fan > div.fan-0 {
-  width: 49.78%;
-  aspect-ratio: 231/289;
-  left: 18.9%;
-  top: 8.4%;
-  transform: rotate(-2deg);
-}
-.sh-fan > div.solo {
-  left: 24%;
-  transform: rotate(-4deg);
-}
-.ss .sh-fan canvas,
 .ss .sh-cover canvas,
 .ss .sh-sheet canvas,
 .ss .sh-pages canvas {
@@ -138,76 +26,6 @@
   object-fit: contain;
   background: #e4e4e2;
 }
-.ss .sh-fan canvas {
-  object-fit: cover;
-}
-.ss .sh-next {
-  padding: 24px 25px 0;
-}
-.ss .sh-next h2 {
-  font: 700 20px Inter;
-  letter-spacing: -0.025em;
-}
-.ss button.sh-link {
-  font: 700 13px Inter;
-  letter-spacing: -0.01em;
-  gap: 7px;
-}
-.ss button.sh-link svg {
-  height: 15px;
-  width: 15px;
-}
-.ss .sh-next > .sx {
-  margin-bottom: 14px;
-}
-.ss button.sh-job {
-  width: 100%;
-  height: 85px;
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  text-align: left;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-}
-.ss button.sh-job:last-child {
-  border-bottom: 0;
-}
-.ss .sh-thumb {
-  position: relative;
-  width: 50px;
-  height: 57px;
-  display: grid;
-  place-items: center;
-  background: #efefee;
-  border-radius: 5px;
-}
-.sh-thumb > img {
-  width: 100%;
-  height: 57px;
-  object-fit: cover;
-  border-radius: 5px;
-}
-.ss .sh-thumb .particle {
-  position: absolute;
-  right: -2px;
-  bottom: -1px;
-  box-shadow: 0 0 0 2px #fff;
-}
-.ss .sh-thumb .particle svg {
-  width: 14px;
-  height: 14px;
-}
-.ss .sh-job > span {
-  flex: 1;
-  min-width: 0;
-}
-.ss .sh-job > svg {
-  width: 16px;
-  color: #858587;
-}
-.ss .sh-job b,
-.ss .sh-job small,
 .ss .sh-open b,
 .ss .sh-open small {
   display: block;
@@ -215,26 +33,6 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.ss .sh-job b {
-  letter-spacing: -0.025em;
-}
-.ss .sh-job small {
-  font-size: 12.5px;
-  margin-top: 6px;
-}
-.ss .sh-recent {
-  margin-top: 40px;
-}
-.ss .sh-recent h2 {
-  font-size: 24px;
-}
-.ss .sh-cards {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 21px;
-}
-.ss .sh-card,
 .ss .sh-tile {
   position: relative;
   min-width: 0;
@@ -293,27 +91,6 @@
 }
 .ss .sh-templates .sh-top .sb[aria-pressed='true'] {
   background: #eeefec;
-}
-.ss .sh-tabs {
-  display: flex;
-  align-items: stretch;
-  gap: 26px;
-  margin: 17px 0 26px;
-  border-bottom: 1px solid var(--line);
-  overflow: auto;
-}
-.ss .sh-tabs button {
-  color: var(--sub);
-  font: 500 14px DM;
-  height: 46px;
-  border-radius: 0;
-  letter-spacing: -0.012em;
-  position: relative;
-}
-.ss .sh-tabs button[aria-pressed='true'] {
-  font-weight: 700;
-  color: var(--ink);
-  box-shadow: inset 0 -2px var(--ink);
 }
 .ss .sh-body {
   display: grid;
@@ -486,10 +263,6 @@
   width: 100%;
   height: 43px;
 }
-.ss .sh-cross {
-  margin: 32px 0 12px;
-  flex-wrap: wrap;
-}
 .ss .sh-empty {
   display: grid;
   gap: 16px;
@@ -508,21 +281,6 @@
   object-fit: contain;
 }
 @container (max-width:1120px) {
-  .ss .sh-pair {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-  .ss .sh-next {
-    padding: 20px 16px 0;
-  }
-  .ss .sh-job {
-    gap: 10px;
-  }
-  .ss .sh-info {
-    gap: 6px;
-  }
-  .ss .sh-info i {
-    display: none;
-  }
   .ss .sh-body {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: 24px;
@@ -545,16 +303,6 @@
   }
 }
 @container (max-width:850px) {
-  .ss .sh-pair {
-    grid-template-columns: 1fr;
-  }
-  .ss .sh-next {
-    height: auto;
-    padding-bottom: 12px;
-  }
-  .ss .sh-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .ss .sh-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -587,45 +335,6 @@
   }
 }
 @container (max-width:540px) {
-  .ss .sh-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 11px;
-  }
-  .ss .sh-recent h2 {
-    font-size: 19px;
-  }
-  .ss .sh-hero {
-    height: 272px;
-  }
-  .ss .sh-blurb {
-    top: 32px;
-    width: 54%;
-  }
-  .ss .sh-blurb h2 {
-    font-size: 22px;
-  }
-  .ss .sh-blurb > span,
-  .ss .sh-info {
-    font-size: 12px;
-  }
-  .ss .sh-info {
-    margin-top: 15px;
-  }
-  .ss .sh-action {
-    margin-top: 21px;
-  }
-  .ss .sh-fan > div.fan-0 {
-    top: 26%;
-    width: 63%;
-    left: 31%;
-  }
-  .ss .sh-fan > div.fan-2 {
-    top: 22%;
-    left: 53%;
-  }
-  .ss .sh-fan > div.fan-1 {
-    display: none;
-  }
   .ss .sh-templates .sh-top h1 {
     width: 100%;
   }
@@ -635,60 +344,9 @@
   .ss .sh-top .sb {
     padding: 0 12px;
   }
-  .ss .sh-tabs {
-    gap: 16px;
-  }
   .ss .sh-pagination {
     gap: 9px;
   }
-}
-@container (max-width:720px) {
-  .ss .sh-hero .sh-info {
-    font-size: 12px;
-  }
-  .ss .sh-hero .sh-fan > div.fan-0 {
-    top: 16%;
-  }
-  .ss .sh-hero .sh-fan > div.fan-1 {
-    top: 25%;
-  }
-  .ss .sh-hero .sh-fan > div.fan-2 {
-    top: 21%;
-  }
-}
-@container (max-width:510px) {
-  .ss .sh-hero .sh-fan > div.fan-0 {
-    top: 24%;
-  }
-  .ss .sh-action .sb {
-    padding: 0 10px;
-    gap: 4px;
-  }
-  .ss .sh-action {
-    gap: 4px;
-  }
-}
-
-.ss .sx.sh-tabs {
-  gap: 26px;
-}
-.ss .sx.sh-tabs button {
-  font: 500 14px DM;
-  color: var(--sub);
-}
-.ss .sx.sh-tabs button[aria-pressed='true'] {
-  color: var(--ink);
-  font-weight: 700;
-}
-.ss .sx button.sh-link {
-  font: 700 13px Inter;
-}
-.ss .sh-info {
-  gap: 10px;
-}
-.ss .sh-hero .sh-info {
-  display: flex;
-  gap: 9px;
 }
 .ss .sh-top button.sb svg,
 .ss .sh-find button.sb svg {
@@ -699,154 +357,14 @@
   width: 15px;
   height: 15px;
 }
-@container (max-width:540px) {
-  .ss .sx.sh-tabs {
-    gap: 16px;
-  }
-  .ss .sh-next > .sx {
-    gap: 6px;
-  }
-  .ss .sh-next > .sx > small {
-    font-size: 11px;
-  }
-}
-
-.ss .sh-quick {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 25px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.ss .sh-quick button {
-  min-height: 72px;
-  border-radius: 0;
-  position: relative;
-  gap: 14px;
-  text-align: left;
-  padding: 10px 17px;
-  justify-content: flex-start;
-  min-width: 0;
-}
-.ss .sh-quick button + button:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 20%;
-  bottom: 20%;
-  border-left: 1px solid var(--line);
-}
-.ss .sh-quick button:focus-visible {
-  outline-offset: -3px;
-}
-.ss .sh-quick svg {
-  width: 24px;
-  height: 24px;
-  color: #a6442d;
-  stroke-width: 1.65;
-}
-.ss .sh-quick button:nth-child(2) svg {
-  color: #416059;
-}
-.ss .sh-quick button:nth-child(3) svg {
-  color: #876131;
-}
-.ss .sh-quick button:nth-child(4) svg {
-  color: #325884;
-}
-.ss .sh-quick span {
-  min-width: 0;
-}
-.ss .sh-quick b,
-.ss .sh-quick small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ss .sh-quick b {
-  font: 700 16px DM;
-  letter-spacing: -0.035em;
-}
-.ss .sh-quick small {
-  margin-top: 2px;
-  color: #66676d;
-  font: 12px Inter;
-}
-.ss .sh-quick + .sh-pair {
-  margin-top: 22px;
-}
-.ss .sh-start {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  padding: 25px;
-  gap: 17px;
-}
-.ss .sh-start .sx {
-  flex-wrap: wrap;
-}
-.ss .sh-next .sh-empty {
-  color: var(--sub);
-  margin-top: 20px;
-}
-.ss .sh-recent[hidden] {
-  display: none;
-}
 .ss .sh-details .sh-online {
   width: 100%;
   margin-top: 8px;
   min-height: 36px;
 }
-@container (max-width:940px) {
-  .ss .sh-quick button {
-    padding: 10px 12px;
-    gap: 9px;
-  }
-  .ss .sh-quick b {
-    font-size: 14px;
-  }
-  .ss .sh-quick small {
-    font-size: 11px;
-    white-space: normal;
-  }
-  .ss .sh-quick svg {
-    width: 21px;
-  }
-}
-@container (max-width:710px) {
-  .ss .sh-quick {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 18px;
-  }
-  .ss .sh-quick button {
-    min-height: 58px;
-  }
-  .ss .sh-quick button:nth-child(3):before {
-    display: none;
-  }
-  .ss .sh-quick button:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-}
-@container (max-width:460px) {
-  .ss .sh-quick button {
-    padding: 9px;
-    gap: 7px;
-    white-space: normal;
-    min-height: 54px;
-  }
-  .ss .sh-quick small {
-    display: none;
-  }
-  .ss .sh-quick svg {
-    width: 19px;
-  }
-}
 
 /* Preserve the full cover at every desktop width, including ultrawide displays. */
 @media (min-width:1101px) {
-  .ss button.sh-fan {width:min(57%,460px)}
   .ss .ss-body > :is(.sh-home,.sh-templates) {max-width:1600px;margin-inline:auto}
   .ss .sh-details {
     --proof-height:clamp(148px,calc(100dvh - 580px),356px);
@@ -857,16 +375,6 @@
 }
 @media (min-width:1101px) and (max-height:820px) {
   .ss.s-shell .ss-body:is(.ss-home,.ss-templates,.ss-quick,.ss-info) {padding:20px 26px}
-  .ss .sh-hero,.ss .sh-next {height:280px}
-  .ss .sh-hero .sh-blurb {top:24px}
-  .ss .sh-hero .sh-action {margin-top:23px}
-  .ss button.sh-fan {width:min(57%,363px)}
-  .ss .sh-next {padding-top:16px}
-  .ss button.sh-job {height:67px}
-  .ss .sh-next > .sx {margin-bottom:8px}
-  .ss .sh-quick {margin-top:16px}
-  .ss .sh-quick button {min-height:62px}
-  .ss .sh-pair, .ss .sh-recent {margin-top:20px}
   .ss .sh-details {padding:12px 15px}
   .ss .sh-details button.sh-sheet {margin-top:10px}
   .ss .sh-details .sh-pages {margin:6px 0 8px}

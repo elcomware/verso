@@ -255,7 +255,7 @@ body:has(.ew-planner[open]) { overflow: hidden; }
   border-color: var(--ep-rule);
   color: var(--ep-ink);
 }
-.ew-planner .ep-options :is(.sp-inline button, .sp-targets button, .sp-days button) { border-color: var(--ep-rule); }
+.ew-planner .ep-options :is( .sp-targets button, .sp-days button) { border-color: var(--ep-rule); }
 .ew-planner .ep-options :is(.sp-targets, .sp-days) button[aria-pressed=true] {
   color: var(--sv-accent);
   border-color: currentColor;

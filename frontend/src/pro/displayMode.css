@@ -125,12 +125,6 @@
   background: #cbf3e6;
   color: #192624;
 }
-:root[data-theme='dark'] .ss .sh-hero {
-  background: linear-gradient(110deg,#2f302f 26%,#433e35);
-}
-:root[data-theme='dark'] .ss .sh-info i {
-  background: var(--dm-line);
-}
 :root[data-theme='dark'] .pe-root:not(.pm-root) .pe-product img[src="/studio.svg"],
 :root[data-theme='dark'] .smark > img[src="/studio.svg"] {
   filter: none;
@@ -164,12 +158,8 @@
 :root[data-theme='light'] .pe-root.pm-root .pe-product img[src="/studio.svg"] {
   filter: none;
 }
-:root[data-theme='light'] .pe-root.pm-root :is(.pm-monitor, .pe-head .pe-mode, .pm-scroll) {
+:root[data-theme='light'] .pe-root.pm-root :is(.pm-monitor, .pm-scroll) {
   background: #eaedee;
-}
-:root[data-theme='light'] .pe-root.pm-root .pe-head .pe-mode button[aria-pressed='true'] {
-  background: white;
-  box-shadow: 0 1px 2px #13171d1a;
 }
 :root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-title {
   background: #eee9ff;

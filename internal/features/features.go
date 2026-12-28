@@ -25,11 +25,12 @@ const (
 	Drive
 	Planner
 	Teams
+	Agent
 )
 
 var modules = map[string]Module{
 	"video": Video, "articles": Articles, "ai": AI, "packs": Packs, "plans": Plans,
-	"google": Google, "drive": Drive, "planner": Planner, "teams": Teams,
+	"google": Google, "drive": Drive, "planner": Planner, "teams": Teams, "agent": Agent,
 }
 
 // A zero Set retains the behaviour of builds predating the manifest.

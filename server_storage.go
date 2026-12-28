@@ -85,7 +85,11 @@ func projectStage(dataDir string, db *sql.DB) (http.Handler, func(), error) {
 		return nil, nil, err
 	}
 	flags = flags.Without(omittedArticles | omittedPlanner | omittedPacks | features.Google | features.Drive | features.AI | features.Plans)
-	build := release{Set: flags}
+	rules, err := plans.ReadBuild(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	build := release{Set: flags, build: rules}
 	dir := filepath.Join(dataDir, "postgres-stage")
 	if !allowPreview || db == nil || dataDir == "" || !flags.Enabled(features.Teams) || !flags.Enabled(features.Planner) {
 		return nil, nil, errStageConfig
@@ -173,13 +177,14 @@ func (b release) stageWorkspace(path string, pool *sql.DB, identity string) (htt
 	if err = kit.Mount(mux, db); err != nil {
 		return nil, nil, err
 	}
-	if err = b.mountArticles(mux, db, nil); err != nil {
+	source := func(context.Context) plans.Rules { return b.build.Apply(plans.Free, nil) }
+	if err = b.mountArticles(mux, db, source); err != nil {
 		return nil, nil, err
 	}
 	if err = b.mountCatalog(mux); err != nil {
 		return nil, nil, err
 	}
-	if err = b.mountPacks(mux, db, path, nil); err != nil {
+	if err = b.mountPacks(mux, db, path, source); err != nil {
 		return nil, nil, err
 	}
 	stop, err := b.mountPlanner(mux, db, func(context.Context) bool { return false }, false, nil)

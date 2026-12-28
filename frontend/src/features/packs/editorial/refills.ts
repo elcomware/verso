@@ -1,0 +1,117 @@
+import type { Volume } from './types.ts'
+
+export default {
+  jacket: {
+    palette: ["#F3DED5","#613446","#AC5741","#C49B76"],
+    font: 'serif', style: 'classic', align: 'center',
+    art: [
+      ["ellipse", 3, 24, 41, 52, 37],
+      ["ellipse", 0, 30, 45, 40, 29],
+      ["box", 1, 41, 43, 18, 7],
+      ["box", 2, 45, 50, 10, 4],
+      ["ellipse", 1, 33, 52, 34, 21],
+      ["box", 1, 33, 63, 34, 20],
+      ["box", 0, 37, 62, 26, 13],
+      ["ellipse", 2, 46, 65, 8, 6],
+      ["rule", 1, 8, 84, 84, 1],
+    ],
+  },
+  en: {
+    story: [
+      "A bottle with two names",
+      "A refill counter found a curious difference between the name on the bottle and the name customers remembered.",
+      "The label read “Evening Grove”. Almost everyone who brought it back asked for “the orange one”. That worked until the shop introduced a second orange label.",
+      "A small experiment",
+      "The team laid the two bottles side by side and covered the illustrations. The names appeared in delicate letters tucked under a large botanical drawing. From across the counter both names disappeared.",
+      "Colour is a helpful clue until the collection grows.",
+      "The next paper proof paired the full name with a short description of the scent. Staff tried reading the labels from the customer’s side of the counter. The botanical drawings stayed, a little smaller.",
+    ],
+    guide: [
+      "The refill shelf",
+      "A visual guide to a clearer return visit",
+      "Help a returning customer identify a favourite product and understand what happens at the refill counter. Test the display with a familiar bottle and a first-time visitor.",
+      "A brand team may know a collection by heart. A customer might remember a shape, the colour of a cap or the time of day they use a product. Collect these descriptions for a week and compare them with the names on your shelf.",
+      "Start with what people remember.",
+    ],
+    lessons: [
+      [
+        "The name",
+        "A familiar bottle is a useful starting point for a conversation. A label that uses only a collection name leaves the customer to ask which version they bought.",
+        "Pair two bottles",
+        "Place similar products next to each other. Point to the product name, its form and its size. Ask a colleague to identify both from a written description without mentioning colour.",
+        "Can someone distinguish the two in a monochrome photograph?",
+      ],
+      [
+        "The counter",
+        "A person carrying an empty bottle is looking for a first step. If the only sign at eye level describes the brand story, the visitor has to interrupt a conversation to find the right place.",
+        "Read the signs in order",
+        "Walk from the entrance to the counter. Write the first instruction you see. Compare it with what staff actually ask a customer to do. Use the same verb in both places.",
+        "Is it clear whom to ask about eligible containers?",
+      ],
+      [
+        "The next visit",
+        "The easiest time to explain a return is when the customer has the bottle in hand. A short take-home card helps if someone else makes the next trip.",
+        "Draft a reminder",
+        "Write the exact product name, the return location and where to check current availability. Hand the card to someone who missed the conversation and ask them to describe the next visit.",
+        "Would the card still make sense next month?",
+      ],
+    ],
+    card: [
+      "Display review",
+      "Use this card whenever the collection changes. Check the labels on the shelf and the names used at the counter together.",
+      "Distinct names on similar bottles",
+      "One visible first instruction",
+      "A way to check availability",
+      "Keep the description customers use most often in the team’s notes. It may earn a place on the next display.",
+    ],
+  },
+  fr: {
+    story: [
+      "Le flacon aux deux noms",
+      "Au comptoir des recharges, le nom imprimé sur le flacon différait de celui que retenaient les clients.",
+      "Sur l’étiquette, on lisait « Jardin du soir ». Presque tous les clients rapportant le flacon demandaient « celui en orange ». Tout allait bien jusqu’à l’arrivée d’une seconde étiquette orange.",
+      "Un petit essai",
+      "L’équipe a posé les deux flacons côte à côte et caché les illustrations. Les noms figuraient en caractères fins sous un grand dessin botanique. De l’autre côté du comptoir, ils disparaissaient tous les deux.",
+      "La couleur aide à se repérer jusqu’au jour où la gamme s’élargit.",
+      "Sur l’épreuve suivante, le nom complet côtoyait une courte description du parfum. Le personnel a relu les étiquettes du côté des clients. Les dessins botaniques sont restés, un peu plus petits.",
+    ],
+    guide: [
+      "Le rayon des recharges",
+      "Préparer le retour en boutique",
+      "Aidez le client à retrouver son produit et à comprendre le fonctionnement du comptoir. Testez le parcours avec un flacon familier et une personne qui découvre la boutique.",
+      "L’équipe connaît parfois la collection par cœur. Le client se souvient plutôt d’une forme, de la couleur d’un bouchon ou du moment où il utilise le produit. Recueillez ces descriptions pendant une semaine et comparez-les aux noms en rayon.",
+      "Partez de ce que les gens retiennent.",
+    ],
+    lessons: [
+      [
+        "Le nom",
+        "Un flacon familier facilite la conversation. Si l’étiquette indique seulement le nom de la collection, il reste à demander quelle version on a achetée.",
+        "Comparez deux flacons",
+        "Rapprochez deux produits similaires. Montrez le nom, la forme et la contenance. Demandez à un collègue de les reconnaître à partir de descriptions écrites sans mention de couleur.",
+        "Les distingue-t-on sur une photo en noir et blanc ?",
+      ],
+      [
+        "Le comptoir",
+        "Avec un flacon vide en main, on cherche d’abord la marche à suivre. Si le seul panneau visible raconte l’histoire de la marque, il faut interrompre une conversation pour trouver sa place.",
+        "Lisez les panneaux dans l’ordre",
+        "Depuis l’entrée, rejoignez le comptoir. Notez la première consigne visible. Comparez-la à la demande réelle du personnel. Utilisez le même verbe dans les deux cas.",
+        "À qui demander quels contenants sont acceptés ?",
+      ],
+      [
+        "Le prochain passage",
+        "Le moment où le client tient le flacon est propice pour expliquer le retour. Une fiche courte servira si une autre personne se déplace la prochaine fois.",
+        "Préparez un aide-mémoire",
+        "Inscrivez le nom exact du produit, le lieu de retour et le moyen de vérifier les disponibilités. Confiez la fiche à une personne absente de la conversation et demandez-lui de décrire la prochaine visite.",
+        "La fiche restera-t-elle claire le mois prochain ?",
+      ],
+    ],
+    card: [
+      "Revue du rayon",
+      "À chaque évolution de la gamme, vérifiez ensemble les noms en rayon et ceux employés au comptoir.",
+      "Des noms distincts sur les flacons similaires",
+      "Une première consigne visible",
+      "Un moyen de vérifier les stocks",
+      "Gardez dans les notes de l’équipe la description la plus fréquente des clients. Elle trouvera peut-être sa place sur le prochain présentoir.",
+    ],
+  },
+} satisfies Volume

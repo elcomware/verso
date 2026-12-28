@@ -126,8 +126,6 @@ export function articleIssue(blocks: Block[], fr: boolean, book=false): string {
   return ''
 }
 
-export const articleLines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)
-
 function escape(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&#34;').replaceAll("'", '&#39;')

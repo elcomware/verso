@@ -1,12 +1,12 @@
 # Private PostgreSQL restore rehearsal · EW-050
 
-The opt-in Linux test mounts Studio's Go project API over the PostgreSQL adapter. The host selects an authenticated workspace key for each store. Each query includes that workspace. Project IDs can be reused by another workspace without reading or deleting its drafts. Revision checks protect updates and deletes.
+The opt-in Linux test mounts Verso's Go project API over the PostgreSQL adapter. The host selects an authenticated workspace key for each store. Each query includes that workspace. Project IDs can be reused by another workspace without reading or deleting its drafts. Revision checks protect updates and deletes.
 
 The existing durable SQLite planner keeps the private job snapshots and PNGs. The rehearsal starts the planner with provider connections and automatic publishing disabled. PostgreSQL runs on a temporary loopback port with a fresh password. The test uses disposable databases and creates no real accounts or social connections.
 
 ## Reproduce
 
-Use a non-root Linux account with the Go version required by the repository, PostgreSQL server and client tools on PATH, and one allowed CPU. The run below used the PostgreSQL 16.2 binaries from an isolated pgserver 0.1.4 installation. The driver is pinned in a temporary copy of the module files so ordinary Studio builds acquire no PostgreSQL dependency.
+Use a non-root Linux account with the Go version required by the repository, PostgreSQL server and client tools on PATH, and one allowed CPU. The run below used the PostgreSQL 16.2 binaries from an isolated pgserver 0.1.4 installation. The driver is pinned in a temporary copy of the module files so ordinary Verso builds acquire no PostgreSQL dependency.
 
 Run from the repository root. Change CPU 0 if the machine has a different allowed CPU set.
 
@@ -25,20 +25,6 @@ go test -c -modfile="$work/pg.mod" -tags server,postgres_integration \
   GOMAXPROCS=1 GOMEMLIMIT=128MiB taskset -c 0 "$work/probe" -test.v -test.timeout=45s
 )
 ```
-
-## Observations on Linux x64 · 27 December 2026
-
-The final run finished in 2.38 seconds. The Go host and test client shared one process, using 0.439 CPU seconds and 21,188 KiB peak resident memory. PostgreSQL and utility processes are excluded from those two figures. CPU affinity applied to the test and its children. The 128 MiB Go memory target is soft. PostgreSQL used 16 MiB shared buffers and at most 12 connections.
-
-| Measured storage | Bytes |
-| --- | ---: |
-| Restored project table including indexes | 65,536 |
-| PostgreSQL custom-format dump | 3,124 |
-| Closed SQLite queue including media | 552,960 |
-
-The test saved 25 bilingual drafts, revised one, rejected stale updates and a stale deletion, then checked an independent personal draft with the same ID. With writes stopped it took a PostgreSQL dump and copied the closed, checkpointed queue. Deleting an original draft left the recovered copy intact. The restored HTTP service returned matching documents, 25 queued manual reminders and identical PNGs. Cancelling one reminder survived another host restart.
-
-The normal startup path still uses SQLite. This test exercises a private composition of real HTTP handlers. It does not establish production readiness, an online atomic backup across databases, performance under concurrent users, storage of large original files, or total host resource consumption. Keep constrained staging open until those deployment checks can be performed. Never replay restored live jobs without reconciling their receipts.
 
 ## Isolated server option · EW-050 remains in review
 
@@ -64,16 +50,6 @@ GOPROXY=off go mod download -modfile="$work/pg.mod" github.com/lib/pq
 GOPROXY=off CGO_ENABLED=0 go build -modfile="$work/pg.mod" \
   -tags server,postgres_integration -o "$work/stage" .
 STUDIO_PROJECT_PG_SOCKET=/var/run/postgresql \
-STUDIO_PROJECT_PG_DATABASE=sivora_rehearsal \
+STUDIO_PROJECT_PG_DATABASE=verso_rehearsal \
   "$work/stage" -port 7981 -data "$work/profile" -project-store=postgres
 ```
-
-### Offline checks on 27 December 2026
-
-```bash
-GOPROXY=off go test -tags server .
-GOPROXY=off go test -race -tags server -count=3 \
-  -run 'Test(ProjectStage|ServerStorage|WebProjectLifecycle|DefaultServerStorage)' .
-```
-
-The server tests passed using the actual PostgreSQL project adapter over a private in-memory SQLite SQL stand-in. They covered distinct profile roots and a client sharing the same project ID, stale workspace refusal, cross-origin refusal, revision conflicts, restart, manual queue and PNG persistence, project-store outage, rejection of an unrelated database and unchanged SQLite defaults. The stand-in is test-only. The PostgreSQL tools and cached driver were unavailable here. The new driver-enabled server still needs a real PostgreSQL run, constrained host measurements including database and disk use, and recovery with the paired stores. Earlier restore measurements above refer to the standalone adapter rehearsal.

@@ -234,7 +234,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
   function toggle(a: Original) {
     check(old => old.includes(a.id) ? old.filter(k => k !== a.id) : [...old, a.id])
   }
-  const openButton = (a: Original) => (features.video || a.mime==='image/jpeg') && <button className="sb dark" disabled={!!busy || !pack.canUse || !editable ||
+  const openButton = (a: Original) => (rights.enabled('video') || a.mime==='image/jpeg') && <button className="sb dark" disabled={!!busy || !pack.canUse || !editable ||
     (a.mime==='audio/wav' && !rights.enabled('video.audio'))} onClick={() => use(a)}>
     <ArrowRight />{a.mime==='image/jpeg' ? t('Use in post','Créer une publication') : t('Use in Video','Créer une vidéo')}
   </button>

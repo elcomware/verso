@@ -19,6 +19,22 @@ func (b release) mountPacks(mux *http.ServeMux, db *sql.DB, dir string, source p
 	if !b.Enabled(features.Packs) {
 		return nil
 	}
+	if b.build.Restricts("packs") {
+		media := http.NewServeMux()
+		if err := packmedia.Mount(media, db, dir, source); err != nil {
+			return err
+		}
+		guard := func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/api/pack-media/remove" && (source == nil || source(r.Context())["packs"] != 1) {
+				http.Error(w, `{"error":"licence"}`, http.StatusForbidden)
+				return
+			}
+			media.ServeHTTP(w, r)
+		}
+		mux.HandleFunc("/api/pack-media", guard)
+		mux.HandleFunc("/api/pack-media/", guard)
+		return nil
+	}
 	return packmedia.Mount(mux, db, dir, source)
 }
 

@@ -1,4 +1,4 @@
-# One Studio account across devices
+# One Verso account across devices
 
 On an installed desktop or phone without an account server, choose guest access or [Google sign-in](google-account.md) when the build supports it. The selected personal profile reopens from local SQLite for offline editing. With separate consent, [Drive sync](workspace-storage.md#drive-and-unfinished-work) can carry selected drafts between those installations. The Google-only [local browser trial](google-account.md#test-web-sign-in-before-hosting) can run before any public hosting.
 
@@ -10,7 +10,7 @@ The first eligible Google login creates the account. Link a verified annual lice
 
 ## One person, three signed-in installations
 
-The Go account service defaults to three concurrent installation sessions per verified account. This applies to accounts signed in through that service. The host operator can change it with `-devices`. Each separate installation profile or private web preview process uses one slot. Reopening an installed client reuses its saved session. Multiple tabs in the same preview share one session. This is a Studio account limit. It does not configure Freemius activation quotas, identify physical hardware, or license multiple people.
+The Go account service defaults to three concurrent installation sessions per verified account. This applies to accounts signed in through that service. The host operator can change it with `-devices`. Each separate installation profile or private web preview process uses one slot. Reopening an installed client reuses its saved session. Multiple tabs in the same preview share one session. This is a Verso account limit. It does not configure Freemius activation quotas, identify physical hardware, or license multiple people.
 
 Account shows the number of occupied slots. A fourth sign-in reports the device limit. Sign out on an existing device or use **Sign out other devices** from a remaining signed-in device and confirm. Start a new Google sign-in on the replacement device. Server revocation invalidates the old sessions. Disconnected installations learn of the change at their next check. Local files remain in each installation's account profile. If sign-out cannot reach the service, the slot remains occupied until remote release or expiry. Lowering a limit blocks new sign-ins until usage drops below the new limit. Existing sessions expire after 30 days.
 
@@ -39,7 +39,7 @@ Open **Version history** on a synced project to view older saved versions. **Res
 
 ### Sharing selected pages privately
 
-On the private account pilot, both people need their own verified Studio accounts. The creator enables sync and saves the project, then opens **Project options → Sync project → Share selected pages**. Enter the existing reviewer's Studio email, choose up to four pages and set the expiry to one hour, one day or one week. The invitation appears inside Studio. This flow sends no email.
+On the private account pilot, both people need their own verified Verso accounts. The creator enables sync and saves the project, then opens **Project options → Sync project → Share selected pages**. Enter the existing reviewer's Verso email, choose up to four pages and set the expiry to one hour, one day or one week. The invitation appears inside Verso. This flow sends no email.
 
 **Projects → Shared with me** lists received invitations and lets the creator revoke access. Each preview is a flattened JPEG up to 640 pixels on its longest edge. The separate download choice starts off on each page. If enabled and the owner's current plan permits JPEG export, it allows a full-size rendered JPEG. Layers, project files and original recordings stay private. Private account-brand projects cannot be shared here.
 
@@ -51,7 +51,7 @@ After enabling document sync, reopen **Sync project → Video and audio files**.
 
 Uploads resume at the first missing 256 KiB piece. A second project in the same account can reuse an identical verified original after sending its first piece. Identical pieces share storage only within that account. The logical quota still counts each project separately. Removing the last reference releases the stored bytes. Choose Restore again after an interruption. When IndexedDB has space, the client keeps one partial download per account and server on this device, including across reloads. Retrying requires a fresh metadata request. The project, slot, hash, size and type must match. The last piece is always fetched again. The full file is verified before installation. The cache clears after verification or a checksum mismatch. Another restore can evict the partial file and an abandoned transfer can remain on this device until eviction. An authenticated account, an opted-in local copy and the current acknowledged cloud revision are required. The private test host reserves at most 1 GiB per account for originals. Individual limits are 200 MB for video and 50 MiB per audio track. Pausing keeps the remote files. Deleting the synced project removes its stored pieces. Unused originals and partial uploads currently stay until project deletion. Replacing a different original or mix in the same slot is refused. Keep both versions separately. Offline editing and manual relinking still work.
 
-If an upload stops, reconnect and choose **Upload** again. A storage warning means the host refused to reserve room for the new original. Keep the local file and free account space before retrying. If the service closes access, Studio stops sending originals and changes after the refusal. Verify your account before reconnecting. A local save does not establish that the account received an update.
+If an upload stops, reconnect and choose **Upload** again. A storage warning means the host refused to reserve room for the new original. Keep the local file and free account space before retrying. If the service closes access, Verso stops sending originals and changes after the refusal. Verify your account before reconnecting. A local save does not establish that the account received an update.
 
 Local verification uses `STUDIO_TEST_SOURCES=1` with the accounts browser suite and ffmpeg. It transfers generated test footage and noise between isolated browser profiles. The Go integration fixture uses the native request adapter, simulates Android, Linux and web, loses an acknowledgement, replays a piece and verifies deletion. Physical devices and a reachable external service remain untested.
 
@@ -66,7 +66,7 @@ Direct peer transfer is a possible optimisation for large files when both device
 One option for a future private test is an existing OCI instance behind a [private Cloudflare Tunnel route](https://developers.cloudflare.com/tunnel/concepts/) for enrolled devices. Use a registered Google callback, trusted HTTPS and independent backups. Keep development hosts and local client previews on loopback. No service has been deployed.
 
 - [OCI Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) lists 2 Arm OCPUs, 12 GB RAM and 200 GB total block storage including boot disks. Deduct other projects, boot disks, logs, database overhead, temporary space and backup needs first. Idle compute may be reclaimed. Verify restores before relying on it.
-- [Cloudflare Zero Trust](https://www.cloudflare.com/plans/) lists 50 free seats for a small private team. Customer accounts belong to Studio. The private access layer would be for the pilot.
+- [Cloudflare Zero Trust](https://www.cloudflare.com/plans/) lists 50 free seats for a small private team. Customer accounts belong to Verso. The private access layer would be for the pilot.
 - [R2 Standard](https://developers.cloudflare.com/r2/pricing/) includes 10 GB-month plus operation allowances. At 200 MB per video that is roughly 50 full-size originals for one month with no other usage. Ten accounts each using the full 1 GiB pilot quota would exceed 10 decimal GB. Moving originals to object storage needs a new adapter, total storage and request caps, cleanup, backups and monitoring. No R2 account or bucket is required for the existing pilot.
 
 ## Try it locally
@@ -116,7 +116,7 @@ Use JSON objects up to 4096 bytes for these POSTs. Sign-in starts without a bear
 
 Status includes `devicesUsed`, `deviceLimit`, `projectSync`, `accountId`, `email`, `sessionExpiresAt`, `tier`, `configured`, `sandbox`, `activated` and optional `expiresAt`, `checkout` or `error`. Only the verified tier controls access. Responses use 400 for malformed input, 401 for failed proof or expired sessions, 409 for conflicting links, 422 for ineligible purchases, 423 for a full device allowance, 429 for throttling and 503 for unavailable dependencies.
 
-Use the Google callback in the initiating Studio window. It expires after five minutes. The service keeps pending requests in memory. Restarting cancels them. Persistent account data includes the Google subject, billing email, account ID, session digests, device labels, session expiries and verified licence links. Sessions expire after 30 days.
+Use the Google callback in the initiating Verso window. It expires after five minutes. The service keeps pending requests in memory. Restarting cancels them. Persistent account data includes the Google subject, billing email, account ID, session digests, device labels, session expiries and verified licence links. Sessions expire after 30 days.
 
 ## Verification before release
 

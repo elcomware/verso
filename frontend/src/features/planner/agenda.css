@@ -9,13 +9,11 @@
 .ag-foot,
 .ag-layout,
 .ag-section,
-.ag-user,
 .ag-bottom,
 .ag-preview-head,
 .ag-summary,
 .ag-actions,
 .ag-job,
-.ag-post .ag-reactions,
 .ag-switch,
 .ag-notice {
   display: flex;
@@ -23,9 +21,7 @@
   gap: 10px;
 }
 .ss .agenda strong,
-.ss .ag-bottom strong,
-.ss .ag-caption strong,
-.ss .ag-user strong {
+.ss .ag-bottom strong {
   font-weight: 700;
   letter-spacing: -0.025em;
 }
@@ -288,7 +284,6 @@
 .ag-name strong,
 .ag-name span,
 .ag-channel span:last-child,
-.ag-user strong,
 .ag-bottom > span > * {
   overflow: hidden;
   white-space: nowrap;
@@ -365,26 +360,6 @@
   color: #202124;
   overflow: hidden;
 }
-.ag-user {
-  height: 55px;
-  padding: 0 13px;
-  font-size: 13px;
-}
-.ag-user > span:first-child {
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-  background: #ca4225;
-  color: white;
-  font: 11px/1 Display;
-  letter-spacing: -0.06em;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.ag-user > .particle {
-  margin-left: auto;
-}
 .ag-frame {
   width: 100%;
   aspect-ratio: 4/5;
@@ -425,51 +400,6 @@
 .ag-frame .ag-next {
   right: 12px;
 }
-.ag-post .ag-reactions {
-  height: 43px;
-  justify-content: space-between;
-  padding: 0 13px;
-  position: relative;
-}
-.ag-reactions span {
-  display: flex;
-  gap: 13px;
-}
-.ag-reactions div {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 0;
-}
-.ss .ag-reactions button {
-  width: 10px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-}
-.ag-reactions button:before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ddd;
-}
-.ag-reactions button[aria-pressed='true']:before {
-  background: #2977ec;
-}
-.ag-caption {
-  font-size: 13px;
-  line-height: 1.5;
-  padding: 0 14px 15px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  max-height: 114px;
-  overflow: auto;
-}
-.ag-frame + .ag-caption {
-  padding-top: 14px;
-}
 .ag-bottom {
   padding-top: 19px;
   border-top: 1px solid var(--line);
@@ -487,9 +417,6 @@
 }
 .ag-large .ag-bottom {
   margin-top: 18px;
-}
-.ag-large .ag-caption {
-  max-height: none;
 }
 .ag-actions,
 .ag-summary {
@@ -741,9 +668,6 @@
 @media (max-height: 835px) and (min-width: 940px) {
   .ag-preview { gap: 10px; padding-block: 10px; }
   .ag-preview .ag-post { width: min(100%, max(200px, calc((100dvh - 400px) * .8))); }
-  .ag-preview .ag-user { height: 42px; }
-  .ag-preview .ag-caption { max-height: 74px; }
-  .ag-preview .ag-reactions { height: 36px; }
   .ag-preview .ag-bottom { padding-top: 10px; }
 }
 @media (max-width: 1024px), (pointer: coarse) {

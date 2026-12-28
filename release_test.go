@@ -86,3 +86,32 @@ func TestStudioReleaseLeavesDisabledStoresUntouched(t *testing.T) {
 		t.Fatal("guest design lost")
 	}
 }
+
+func TestPlanBuildProtectsLocalWrites(t *testing.T) {
+	files := fstest.MapFS{
+		"features.json":    &fstest.MapFile{Data: []byte(`{"disabled":[]}`)},
+		"plan-access.json": &fstest.MapFile{Data: []byte(`{"agent":["max","ultimate"],"books":["max","ultimate"],"ai":[],"packs":["ultimate"],"assets.online":["mini"]}`)},
+	}
+	h, stop, err := studioRelease(t.TempDir(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	request := func(method, path, body string, want int) {
+		t.Helper()
+		r := httptest.NewRequest(method, "/api/"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("%s %s got %d want %d: %s", method, path, w.Code, want, w.Body.String())
+		}
+	}
+	request("GET", "billing", "", 200)
+	request("GET", "media/sources", "", 403)
+	request("GET", "media/generation/providers", "", 403)
+	request("GET", "pack-media", "", 403)
+	request("PUT", "articles/book", `{"id":"book","title":"Guide","kind":"book","locale":"en","cms":"manual","zone":"Africa/Lome","blocks":[{"id":"p","kind":"paragraph","text":"Intro"}]}`, 403)
+	request("PUT", "articles/post", `{"id":"post","title":"Post","kind":"article","locale":"en","cms":"manual","zone":"Africa/Lome","blocks":[{"id":"p","kind":"paragraph","text":"Intro"}]}`, 200)
+	request("GET", "articles/post", "", 200)
+}

@@ -267,12 +267,10 @@
   font-weight: 400;
   text-transform: none;
 }
-.quick-add,
 .layer-list {
   border-top: 1px solid var(--rule);
   padding-top: 14px;
 }
-.quick-add > .eyebrow,
 .layer-list > .eyebrow {
   margin-bottom: 10px;
 }
@@ -429,9 +427,6 @@
   .context-bar {
     gap: 2px;
     padding: 0 4px;
-  }
-  .toolbar .guide-toggle {
-    display: none;
   }
 }
 @media (max-width: 760px) {

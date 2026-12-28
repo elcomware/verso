@@ -1,3 +1,4 @@
+import { usePolicy } from '../../Policy'
 import { features } from '../release'
 import { useState } from 'react'
 import { CalendarPlus, Clipboard, Download, FileCode, Copy, BookOpen, Printer, FileDown } from 'lucide-react'
@@ -17,6 +18,9 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
   const [fallback, setFallback] = useState(false)
   const [payload, setPayload] = useState('')
   const [busy, setBusy] = useState(false)
+  const rights = usePolicy()
+  const canPDF = rights.exportable('pdf',1)
+  const canZIP = rights.exportable('zip',1)
   const book = a.kind === 'book'
   const cover=a.layout?.cover
   const paper=a.layout?.paper||'A4'
@@ -58,6 +62,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
     }
   }
   async function save(kind: 'calendar' | 'book' | 'zip' | 'cover' | 'coverPDF' | 'print') {
+    if ((kind === 'print' || kind === 'coverPDF') && !canPDF) return
+    if ((kind === 'zip' || (kind === 'book' && native)) && !canZIP) return
     setBusy(true)
     say('')
     try {
@@ -214,7 +220,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       )}
       {book&&<div className="bk-file-set">
         <strong>{t('Interior','Intérieur')}</strong>
-        {native?<p>{t('For a PDF, extract book.html from the offline ZIP and print it from your browser.',
+        {!canPDF ? <p>PDF · {rights.exportPlans('pdf',1)}</p> : native && !canZIP ?
+          <p>ZIP · {rights.exportPlans('zip',1)}</p> : native?<p>{t('For a PDF, extract book.html from the offline ZIP and print it from your browser.',
           'Pour un PDF, extrayez book.html du ZIP et imprimez-le depuis votre navigateur.')}</p>:
         <button type="button" className="ar-primary" onClick={()=>save('print')} disabled={busy||!!error}>
         <Printer size={15}/>{t('Print or save pages as PDF','Imprimer ou enregistrer les pages en PDF')}
@@ -222,7 +229,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       </div>}
       {book&&dimensions&&<div className="bk-file-set">
         <strong>{t('Cover spread','Couverture dépliée')} · {dimensions.width} × {dimensions.height} mm</strong>
-        <button type="button" onClick={()=>save('coverPDF')} disabled={busy}>
+        <button type="button" onClick={()=>save('coverPDF')} disabled={busy || !canPDF}>
           <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
         </button>
         {!native&&<button onClick={()=>save('cover')} disabled={busy}>
@@ -233,7 +240,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       <div className={book?'bk-file-set':undefined} style={!book?{display:'contents'}:undefined}>
       <div className="bk-reading-file">
       {book&&<strong>{t('Reading copy','Exemplaire de lecture')}</strong>}
-      <button onClick={() => save('book')} disabled={busy || !!error}>
+      <button onClick={() => save('book')} disabled={busy || !!error || (native && !canZIP)}>
         <BookOpen size={15} />
         {native ? t('Offline book ZIP', 'Livre hors ligne ZIP') : t('Download offline book', 'Télécharger le livre hors ligne')}
       </button>
@@ -260,7 +267,8 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           {t('Save the draft before exporting the ZIP.', 'Enregistrez le brouillon avant d’exporter le ZIP.')}
         </p>
       )}
-      <button onClick={() => save('zip')} disabled={busy || !!error || invalidSite || changed}>
+      {!canZIP && <p>ZIP · {rights.exportPlans('zip',1)}</p>}
+      <button onClick={() => save('zip')} disabled={!canZIP || busy || !!error || invalidSite || changed}>
         <Download size={15} />
         {book ? t('Export book ZIP', 'Exporter le livre ZIP') : t('Export article ZIP', 'Exporter l’article ZIP')}
       </button>

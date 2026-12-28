@@ -23,8 +23,8 @@ The image column follows each collection’s configured image pool. An individua
 | Trail journal | pack.Trail journal | valley.jpg, haven.jpg, catch.jpg | Hold |
 | Design practice | pack.Design practice | facade.jpg, chair.jpg, haven.jpg | Hold |
 | Product pulse | pack.Product pulse | technologyArt.ts | Hold |
-| Sunday fellowship | pack.Summit series | facade.jpg, valley.jpg, haven.jpg | Hold |
-| Business briefing | pack.Product pulse | chair.jpg, facade.jpg, catch.jpg | Hold |
+| Sunday fellowship | pack.Sunday fellowship | facade.jpg, valley.jpg, haven.jpg | Hold |
+| Business briefing | pack.Business briefing | chair.jpg, facade.jpg, catch.jpg | Hold |
 | Coastal editorial | Free sample | haven.jpg, valley.jpg, catch.jpg, haven.jpg | Hold |
 
 ## Local source files
@@ -78,6 +78,36 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46` |
 | `node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `2908b60721776f651b0b9908182b34189d618fae6d1c5b08bb81a91bb7204f6b` |
 | `node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2` | [studio-variable-OFL.txt](../frontend/public/fonts/studio-variable-OFL.txt) | `c30bc6cc905be1746eb304524379c51ce0469e18e65ff848a4ed0826b8bfc88e` |
+| `src/features/packs/plates/architecture-world.jpg` | Generated editorial image · private review | `f9bdba482097f156e949ff0ddeb7e440e0d8ef46669b87bda370c4bdd492d9cf` |
+| `src/features/packs/plates/architecture.jpg` | Generated editorial image · private review | `75d63fd70a766767c6768e5ee0001cf16d4fbcb3d6af87abae3b423a059b70c0` |
+| `src/features/packs/plates/commerce-world.jpg` | Generated editorial image · private review | `638d4c071289b7d1c1c9769af77f0fd73927cbf1f3c4fd3dabfdca5774ec02c6` |
+| `src/features/packs/plates/commerce.jpg` | Generated editorial image · private review | `8ddaaa7e207ad635662befa56f83eadaa220c5443126c1e424e322076f91fb0f` |
+| `src/features/packs/plates/craft-world.jpg` | Generated editorial image · private review | `a99c42374f7ed57a1633b1939d43061f1219ef6f1fb75f093589a15000e83d43` |
+| `src/features/packs/plates/craft.jpg` | Generated editorial image · private review | `d168c084c8179ab1ce05c8b07bc9531ff3a404dd8856770e47369c8b3abde18b` |
+| `src/features/packs/plates/education-world.jpg` | Generated editorial image · private review | `2c60b2daf854709da98b191ed2623e03ea009b82b97f0cf9cfbbe5a4d0f97853` |
+| `src/features/packs/plates/education.jpg` | Generated editorial image · private review | `8b00f9dc5ed3d37dff2518ba3b704e1ebd4b4f3af7eb47f826df619911255c49` |
+| `src/features/packs/plates/enterprise-world.jpg` | Generated editorial image · private review | `9223c1b05212471b51a56aaebc59aa2d4d1cc670ac645da00659aec893d93856` |
+| `src/features/packs/plates/enterprise.jpg` | Generated editorial image · private review | `285b7938a7cfec463fea770463f99734ccd0f6eda99de074c46e0b02eb2001b1` |
+| `src/features/packs/plates/faith-world.jpg` | Generated editorial image · private review | `6244325ea8fd1d49f49e8718a37cd6a8cee9d4553395770a6c0674165a4729a8` |
+| `src/features/packs/plates/faith.jpg` | Generated editorial image · private review | `30bd1bfd047bb04d8020d738f861655e46a8e9ca575d4d6bd8e2fe06e8955105` |
+| `src/features/packs/plates/hotel-world.jpg` | Generated editorial image · private review | `cccc5efec3e1ac0af4de81342266a2da51bbc680372ab9093dad24ddf0d96d81` |
+| `src/features/packs/plates/hotel.jpg` | Generated editorial image · private review | `95fdccca22167174eb994f1021cc59d2157316f867ab553869e248d4e1fec3f8` |
+| `src/features/packs/plates/ngo-world.jpg` | Generated editorial image · private review | `18eb3d91c520026a540e0eeab603f693d58d7ebf227f4a4089110a06425b4799` |
+| `src/features/packs/plates/ngo.jpg` | Generated editorial image · private review | `ce43ff7deeda9df1b787fc8d64c03e2464cd096b5d678097422fb72381b64670` |
+| `src/features/packs/plates/property-world.jpg` | Generated editorial image · private review | `9ac05494656cc6172a3fca9957d8e994dd7605e03d88bbc3d05b21d5e2b5ce42` |
+| `src/features/packs/plates/property.jpg` | Generated editorial image · private review | `2dc2d1eba190218e4051a234dc89a90abc2083a8feac8da483e0b724454ac7b0` |
+| `src/features/packs/plates/restaurant-world.jpg` | Generated editorial image · private review | `3757e3991cfcaa76a45e38e4cc61bae756f6f6509c227d5d3e3cd8b90156f7a0` |
+| `src/features/packs/plates/restaurant.jpg` | Generated editorial image · private review | `b5d9c7e5524edc430d9bf203faed78449416248a12728a74cd5da1d27942f067` |
+| `src/features/packs/plates/school-world.jpg` | Generated editorial image · private review | `3121b902ce0dc83f56e4cd4f76c85764fc4b45cb5401d297e1c01702a1843cce` |
+| `src/features/packs/plates/school.jpg` | Generated editorial image · private review | `fe23d455c79aa7a69498673618347b37b58f9e2824821dca6731cdad17d02c15` |
+| `src/features/packs/plates/skincare-world.jpg` | Generated editorial image · private review | `aae0fda023cc3ab71f5c0589b675ac9a8933990ff316feef1de6f9add6ff263f` |
+| `src/features/packs/plates/skincare.jpg` | Generated editorial image · private review | `2b4ce63a36dd68a46b818490ab1dd4a2dbae5ebc1969104af8e976c672b8d63b` |
+| `src/features/packs/plates/software-world.jpg` | Generated editorial image · private review | `4aeb8cc0882441d8c8664cc71d59de9b22c8fec6417bf61a0484bec054ea6760` |
+| `src/features/packs/plates/software.jpg` | Generated editorial image · private review | `dc88f8e8286572400ed93562dd8f7dafba7343d3744600824b14be617e627ce2` |
+| `src/features/packs/plates/summit-world.jpg` | Generated editorial image · private review | `83c0463568aacfa09e23ba6c7c4972d3cc7dcc77d9144284d8c64d42003d2f11` |
+| `src/features/packs/plates/summit.jpg` | Generated editorial image · private review | `9f5d8516802a09cd0311e13899d93214f6af3768cc83f148cc22dd9650680dc9` |
+| `src/features/packs/plates/travel-world.jpg` | Generated editorial image · private review | `d2497a403b04739a45508d6501f5faaf044b23a599e7a93e495298f26d0d9db2` |
+| `src/features/packs/plates/travel.jpg` | Generated editorial image · private review | `8db406861e7c73f66de289618aea0580e1fb146a1998c381027bc64c6590a1b4` |
 | `src/pro/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
 | `../packaging/video-samples.py` | Original silent clip generator | `f0c0e781f0bf46381518f85a10ab224678230d40c8bb32ca1211fd9e4424f7f5` |
 | `src/features/video/samples/crossing.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `0f1ec9e691f0cfcc6358c5cc5df8fc2b8d921e9557bc415d5946a1b4a71c6a63` |

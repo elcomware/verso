@@ -87,11 +87,12 @@ def check_access_checklist(adapters, checklist):
 
 def check_sources():
     """Fail on unreviewed destinations, enabled adapter families or launch decisions."""
-    board = json.loads(read('docs/backlog.json'))
-    same('Build targets', board['targets'], SURFACES)
-    stories = {s['id']: s for s in board['stories']}
+    targets = json.loads(read('packaging/checkout-targets.json'))
+    same('Build targets', targets['targets'], SURFACES)
+    work = read('docs/open-work.md')
     for key in ('EW-075', 'EW-090'):
-        if key not in stories or stories[key]['status'] == 'Done':
+        states = re.findall(r'^\| ' + key + r' \| ([^|]+) \|', work, re.M)
+        if len(states) != 1 or states[0] not in ('Pending', 'Active', 'Review', 'Blocked'):
             raise ValueError(f'Reconcile {key} with the current hold decisions')
     queue = read('internal/publishing/core/queue.go')
     planner = re.findall(r'\{ID:\s*"([^"]+)",\s*Name:\s*"([^"]+)"', queue)
@@ -120,7 +121,7 @@ def render():
     adapters = check_sources()
     rows = [f"""# Launch review · EW-075 and EW-090
 
-**Hold public release and all live publishing.** This register records private engineering evidence as of {REVIEWED}. Every row below remains on hold. The Scrum owner for both decisions is the product owner. No individual operator, authorising account owner or monthly reviewer is recorded.
+**Hold public release and all live publishing.** This register records private engineering evidence as of {REVIEWED}. Every row below remains on hold. The product owner makes both decisions. No individual operator, authorising account owner or monthly reviewer is recorded.
 
 **Next rule check for every destination and platform is {NEXT}.** This proposed deadline follows the [access checklist](publishing-readiness.md) dated 2026-12-26. Recheck earlier if permissions, identity, prices, app versions or platform policies change. A named reviewer and recurring assignment are still missing.
 
@@ -136,7 +137,7 @@ def render():
 
 ## Social destinations
 
-The planner lists {len(CHANNELS)} destinations. The {len(adapters)} optional single-image adapters can post publicly if independently configured. Keep credentials and grants unset. A saved handle, Google login, Studio plan or enabled feature never authorises a post. The manual steps below stop at a local export or preview. For an uncertain previous attempt, stop and reconcile it before any manual handoff or retry.
+The planner lists {len(CHANNELS)} destinations. The {len(adapters)} optional single-image adapters can post publicly if independently configured. Keep credentials and grants unset. A saved handle, Google login, Verso plan or enabled feature never authorises a post. The manual steps below stop at a local export or preview. For an uncertain previous attempt, stop and reconcile it before any manual handoff or retry.
 
 | Destination | Route on hold | Identity and access to verify | Cost to verify | Missing receipt evidence | Manual fallback |
 | --- | --- | --- | --- | --- | --- |"""]
@@ -157,7 +158,7 @@ The same owner, consent, cost and pilot holds apply. Site access, hosting or API
     rows.append("""
 ## Release surfaces
 
-Keep private builds undistributed. Paid checkout, store sales and public deployment remain off. Each surface needs its own build ID, verification record, owner decision and rollback check. See [the engineering handover](HANDOVER.md), [native builds](native.md) and [previous alpha evidence](alpha10-verification.md).
+Keep private builds undistributed. Paid checkout, store sales and public deployment remain off. Each surface needs its own build ID, verification record, owner decision and rollback check. See [the engineering handover](HANDOVER.md), [native builds](native.md) and [open checks](open-work.md).
 
 | Surface | Decision | Existing evidence or implementation | Outstanding gates |
 | --- | --- | --- | --- |""")
@@ -172,7 +173,7 @@ Keep private builds undistributed. Paid checkout, store sales and public deploym
 
 ## Reproduce the engineering check
 
-Run from the repository root. The generator reads local sources only. It checks the planner, configured adapter families, design presets, article destinations, Scrum targets and outstanding decisions. It cannot inspect provider consoles, actual server configuration or evidence outside the repository.
+Run from the repository root. The generator reads local sources only. It checks the planner, configured adapter families, design presets, article destinations, checkout targets and outstanding decisions. It cannot inspect provider consoles, actual server configuration or evidence outside the repository.
 
 ```sh
 python3 packaging/launch-review.py --check

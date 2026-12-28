@@ -1,6 +1,5 @@
 /* The editor keeps the same document, selection and history across rotations.
    Keep chrome outside the artwork when a finger is the pointing device. */
-.pe-root .pe-format-short,
 .pe-root.pm-root .pm-controls button.pm-adjust {
   display: none;
 }
@@ -425,12 +424,6 @@
   .pe-root .pe-work .pe-tools .pe-format b {
     display: none;
   }
-  .pe-root .pe-work .pe-tools .pe-format-short {
-    display: block;
-    font: 600 13px DM;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -565,9 +558,6 @@
   .pe-root.pe-root .pe-work .pe-layers .pe-lang {
     height: 46px;
   }
-  .pe-root.pe-root .pe-popup .pe-mobile-action {
-    display: inline-flex;
-  }
   .pe-root.pe-root.pe-writing .pe-work :is(.pe-pages, .pe-rail) {
     display: none;
   }
@@ -678,7 +668,7 @@
   .pe-root.pe-root:not(.pm-root) .pe-work .pe-rail {
     height: 90px;
   }
-  .pe-root.pe-root .pe-work :is(.pe-layers, .pe-inspect, .pe-dismiss) {
+  .pe-root.pe-root .pe-work :is(.pe-layers, .pe-inspect) {
     bottom: 90px;
   }
   .pe-root.pe-root .pe-centre > .pe-text-tools:not(.pe-image-tools) {
@@ -709,7 +699,7 @@
   .pe-root.pe-root.pe-writing .pe-work :is(.pe-tools, .pe-rail, .pe-pages) {
     display: none;
   }
-  .pe-root.pe-root.pe-writing .pe-work :is(.pe-layers, .pe-inspect, .pe-dismiss) {
+  .pe-root.pe-root.pe-writing .pe-work :is(.pe-layers, .pe-inspect) {
     bottom: 0;
   }
 }
@@ -902,9 +892,6 @@
   .pe-root.pm-root .pe-rail :is([title='Brand'], [title='Split'], [title='Help & shortcuts'], span) {
     display: none;
   }
-  .pe-root.pm-root .pe-popup .pe-mobile-action {
-    display: inline-flex;
-  }
   .pe-root.pm-root .pm-options {
     grid-row: 3;
     grid-column: 2;
@@ -934,9 +921,6 @@
   }
   .pe-root.pm-root .pm-monitor .pe-tools .pe-format b {
     display: none;
-  }
-  .pe-root.pm-root .pm-monitor .pe-format .pe-format-short {
-    display: block;
   }
   .pe-root.pm-root .pm-monitor .pe-tools .pe-format {
     overflow: hidden;
@@ -990,14 +974,7 @@
     gap: 4px;
   }
 }
-
-.pe-root.pm-root .pe-popup button.pm-open-library {
-  display: none;
-}
 @media (max-width: 1100px) {
-  .pe-root.pm-root .pe-popup button.pm-open-library {
-    display: flex;
-  }
   .pe-root.pm-root .pm-bin.pm-library-open {
     display: flex;
     position: absolute;

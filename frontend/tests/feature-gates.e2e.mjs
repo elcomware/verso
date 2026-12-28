@@ -1,5 +1,5 @@
 // Opt-in only. Use a separate checkout and rebuild the host after Vite.
-// In that checkout only, set each root features.json value to false.
+// In that checkout only, set each root module switch to false, leaving planAccess intact.
 // npm --prefix frontend run build
 // bash packaging/build-server.sh
 // bash packaging/acceptance.sh feature-gates
@@ -10,7 +10,7 @@ import { mkdir } from 'node:fs/promises'
 const origin = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const output = process.env.STUDIO_RESULTS || 'test-results/feature-gates'
 await mkdir(output, { recursive: true })
-const disabled = ['ai', 'articles', 'drive', 'google', 'packs', 'planner', 'plans', 'teams', 'video']
+const disabled = ['agent', 'ai', 'articles', 'drive', 'google', 'packs', 'planner', 'plans', 'teams', 'video']
 const browser = await chromium.launch({ executablePath: process.env.STUDIO_BROWSER || undefined })
 const context = await browser.newContext({
   locale: 'en-GB', viewport: { width: 1366, height: 900 }, serviceWorkers: 'block',
@@ -35,7 +35,7 @@ const absent = async (screen, names, area = page) => {
     if (buttons.includes(name)) errors.add(screen + ' exposed ' + name)
   }
 }
-const nav = ['Planner', 'Pack store', 'Plans', 'Connected accounts', 'Video templates', 'Articles', 'Books']
+const nav = ['Content wizard', 'Planner', 'Pack store', 'Plans', 'Connected accounts', 'Video templates', 'Articles', 'Books']
 const shot = (name) => page.screenshot({ path: output + '/' + name + '.png' })
 page.on('pageerror', (error) => errors.add(error.message))
 page.on('response', (res) => {

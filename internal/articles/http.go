@@ -46,6 +46,7 @@ var (
 	siteError     = &problem{400, "site", "Enter a public HTTPS site address without a login, parameters or fragment."}
 	approvalError = &problem{400, "approval", "Provide the name of the person approving the article."}
 	receiptError  = &problem{400, "receipt", "Provide an HTTPS link on the article website or leave the link empty."}
+	editorDenied  = &problem{403, "editor_access", "This plan does not include this writing format."}
 	access        = &problem{403, "access", "Check manual scheduling and queue capacity for this plan."}
 	missing       = &problem{404, "missing", "Article not found."}
 	conflict      = &problem{409, "conflict", "The article or its status changed. Reload before continuing."}
@@ -55,9 +56,10 @@ var (
 )
 
 type handler struct {
-	db    *sql.DB
-	now   func() time.Time
-	rules plans.Source
+	enforceEditor bool
+	db            *sql.DB
+	now           func() time.Time
+	rules         plans.Source
 }
 
 // Mount wires an unlocked local preview. A configured installation should
@@ -65,7 +67,13 @@ type handler struct {
 func Mount(mux *http.ServeMux, db *sql.DB) error { return MountPolicy(mux, db, nil) }
 
 func MountPolicy(mux *http.ServeMux, db *sql.DB, source plans.Source) error {
-	return (&handler{db: db, now: time.Now, rules: source}).mount(mux)
+	return MountEditors(mux, db, source, false)
+}
+
+// MountEditors checks restricted formats before admitting writes. Reading,
+// deleting or cancelling existing work stays available after a plan change.
+func MountEditors(mux *http.ServeMux, db *sql.DB, source plans.Source, enforce bool) error {
+	return (&handler{db: db, now: time.Now, rules: source, enforceEditor: enforce}).mount(mux)
 }
 
 func (h *handler) mount(mux *http.ServeMux) error {
@@ -248,7 +256,7 @@ func (h *handler) mutate(action string) http.HandlerFunc {
 func (h *handler) update(ctx context.Context, id, action string, next article, d decision) (article, error) {
 	admit := action == "submit" || action == "approve"
 	var rules plans.Rules
-	if admit && h.rules != nil {
+	if (admit || h.enforceEditor && action == "save") && h.rules != nil {
 		rules = h.rules(ctx)
 	}
 	tx, err := h.db.BeginTx(ctx, nil)
@@ -288,6 +296,15 @@ func (h *handler) update(ctx context.Context, id, action string, next article, d
 		next = current
 		if err = next.change(action, d, now); err != nil {
 			return article{}, err
+		}
+	}
+	if h.enforceEditor && (admit || action == "save") {
+		format := "articles"
+		if next.Kind == "book" {
+			format = "books"
+		}
+		if rules[format] != 1 {
+			return article{}, editorDenied
 		}
 	}
 	if admit && h.rules != nil {

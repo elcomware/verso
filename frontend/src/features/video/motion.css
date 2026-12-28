@@ -19,19 +19,6 @@
   border-radius:21%;
   outline:1px solid #9fddbf50;
 }
-.pe-root.pm-root .pe-head .pe-mode {
-  background: #141518;
-}
-.pe-root.pm-root .pe-head .pe-mode button {
-  color: var(--em);
-}
-.pe-root.pm-root .pe-head .pe-mode button[aria-pressed='false']:hover {
-  background: var(--ef);
-}
-.pe-root.pm-root .pe-head .pe-mode button[aria-pressed='true'] {
-  color: var(--ei);
-  background: #42454c;
-}
 .pe-root.pm-root :is(.pe-head, .pe-work, .pm-timeline) :is(button, input, select, textarea, .pm-ruler):focus-visible {
   outline: 2px solid #96c7ff;
   outline-offset: -2px;
@@ -203,12 +190,6 @@
   background: #141518;
   display: flex;
   flex-direction: column;
-}
-.pm-root .pe-tt {
-  font: bold 18px Inter;
-  text-shadow:
-    1px 1px #fd2350,
-    -1px -1px #25f4ee;
 }
 .pm-root .pm-screen {
   flex: auto;
@@ -720,9 +701,6 @@
   .pm-root .pm-options .pm-slider input {
     min-width: 0;
     flex: 1;
-  }
-  .pm-root.pm-root .pm-rail {
-    height: 54px;
   }
   .pm-root .pm-timeline {
     height: clamp(158px, 27dvh, 228px);

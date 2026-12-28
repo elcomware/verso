@@ -49,15 +49,25 @@ func Mount(mux *http.ServeMux, db *sql.DB) error {
 // MountWithAccess also provides a server-side check for premium operations.
 // The function shares the routes' verification cache and never trusts UI flags.
 func MountWithAccess(mux *http.ServeMux, db *sql.DB) (func(context.Context) bool, error) {
+	tier, err := MountWithTier(mux, db)
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) bool { return tier(ctx).CanPublish() }, nil
+}
+
+// MountWithTier returns the verified tier, sharing the existing refresh cache.
+// Neither checkout navigation nor the editor preview changes this decision.
+func MountWithTier(mux *http.ServeMux, db *sql.DB) (func(context.Context) plans.Tier, error) {
 	s, err := register(mux, db, nil)
 	if err != nil {
 		return nil, err
 	}
-	return func(ctx context.Context) bool {
+	return func(ctx context.Context) plans.Tier {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.refresh(ctx)
-		return s.status().Tier.CanPublish()
+		return s.status().Tier.Public()
 	}, nil
 }
 

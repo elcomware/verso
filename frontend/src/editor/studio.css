@@ -152,7 +152,6 @@
 }
 @media(max-height:500px){.pe-root.sv-flow .sv-panes {height:28px}}
 
-
 /* Balance tool surfaces across stages, including the native video controls. */
 :root[data-theme] .pe-root.sv-workspace > :is(.pe-head, .pe-work, .pm-timeline) {
   --ei:var(--sv-ink);--ep:var(--sv-panel);--el:var(--sv-line);--em:var(--sv-muted);
@@ -185,7 +184,6 @@
  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools .sv-end .ss-command-find {width:29px;padding:0;min-width:0}
 }
 @media(max-width:680px) {
- .pe-root.sv-workspace .pe-popup .pe-mobile-action {display:flex}
  .pe-root.sv-workspace.sv-visual:not(.pm-root)>.sv-tools .sv-band .sv-group-actions button.pe-btn[title] .sv-mini-name {max-width:100%}
 }
 @media(max-width:380px) {

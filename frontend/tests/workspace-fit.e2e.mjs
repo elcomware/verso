@@ -42,7 +42,7 @@ async function check(screen, width, main) {
   const issues = await page.evaluate(() => {
     const report = []
     const nav = '.ss-header,.new-head,.new-modes,.ml-tabs,.s-tabs,.bv-tabs,.ag-switch,.pk-shelves,.ws-dock,.launch-head'
-    const panes = 'html,body,.s-shell,.ws-stage,.ss-body,.sh-find,.ag-week,.ag-day,.ag-layout,.ag-start,.ag-main,.pack-store,.ws-help-actions'
+    const panes = 'html,body,.s-shell,.ws-stage,.ss-body,.sh-find,.ag-week,.ag-day,.ag-layout,.ag-start,.ag-main,.pack-store,.sv-help'
     const body = document.querySelector('.ss-body')
     if (body && body.scrollTop > 1) report.push('did not return to top')
     // Check the surrounding panes, not intentionally scrollable example and preview carousels.
@@ -53,7 +53,20 @@ async function check(screen, width, main) {
       if (node.matches('.ag-day') && node.scrollHeight > node.clientHeight + 2)
         report.push(['planner day clipped', node.scrollHeight - node.clientHeight])
     }
-    for (const el of document.querySelectorAll(':is(' + nav + ') button,.ws-help-actions button,.ws-trash button,.ag-start button')) {
+    // Native selects do not expose clipped option text through scrollWidth.
+    for (const select of document.querySelectorAll('.ws-project .ws-controls select')) {
+      if (!select.offsetWidth || !select.selectedOptions.length) continue
+      const probe = select.cloneNode(false)
+      probe.append(select.selectedOptions[0].cloneNode(true))
+      probe.style.cssText = 'position:absolute; visibility:hidden; width:max-content; max-width:none'
+      select.after(probe)
+      const needed = probe.offsetWidth
+      probe.remove()
+      if (select.offsetWidth < needed) report.push([select.getAttribute('aria-label'), 'clipped option', needed - select.offsetWidth])
+    }
+    // Closed help topics can retain child geometry even though only their summaries accept clicks.
+    const help = '.sv-help summary,.sv-help details[open] button,.sv-help .ws-empty button'
+    for (const el of document.querySelectorAll(':is(' + nav + ') button,' + help + ',.ws-trash button,.ag-start button')) {
       const box = el.getBoundingClientRect()
       if (!box.width || !box.height || el.disabled || getComputedStyle(el).visibility === 'hidden') continue
       const id = el.innerText || el.title || el.getAttribute('aria-label')

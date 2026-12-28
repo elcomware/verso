@@ -72,17 +72,6 @@
   background: #e9e9e6;
   color: #171817;
 }
-.ss button.snav.s-fav {
-  font-size: 14px;
-  height: 37px;
-  gap: 11px;
-}
-.s-fav img {
-  width: 21px;
-  height: 21px;
-  object-fit: cover;
-  border-radius: 4px;
-}
 .ss-side .slabel {
   margin: 27px 20px 3px 28px;
   min-height: 38px;
@@ -914,12 +903,4 @@
   font: 400 14px/1.5 DM, sans-serif;
   color: var(--sub);
   margin-block: 12px;
-}
-
-.ss .ws-help-actions {
-  flex-wrap: wrap;
-  margin-block: 20px;
-}
-@media (max-width: 420px) {
-  .ss .ws-help-actions .sb { flex: 1 0 100%; }
 }

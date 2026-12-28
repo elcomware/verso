@@ -7,8 +7,7 @@ dialog.billing .section {background:#fff;z-index:2}
 dialog.billing .section > button {min-width:40px;min-height:40px}
 @media (max-width:1024px) {
   .ss .ss-body:not(.ss-home) {padding-inline: clamp(15px,3.5vw,30px);padding-top:22px}
-  .ss .ss-body .s-tabs button, .ss .ss-body .bv-tabs button,
-  .ss .ss-body .sh-tabs button, .ss .ss-body .ml-tabs button {min-height:42px}
+  .ss .ss-body .s-tabs button, .ss .ss-body .bv-tabs button, .ss .ss-body .ml-tabs button {min-height:42px}
   .ss .ss-body button.sb, .ss .ss-body select {min-height:40px}
   .ss .ss-create .s-tabs {display:none}
   .ss .ss-create .create-category {display:flex;align-items:center;gap:12px;font:600 14px DM;margin:15px 0 0}
@@ -30,9 +29,6 @@ dialog.billing .section > button {min-width:40px;min-height:40px}
   .ss .ss-body .s-cards > button b {white-space:normal}
 }
 @media (min-width:740px) and (max-width:1024px) {
-  .ss .ss-body .guided .g-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:9px}
-  .ss .ss-body .guided .g-filters .g-search {grid-column:1/-1;width:100%}
-  .ss .ss-body .guided .g-filters .g-select {max-width:none;min-width:0}
   .ss .ss-body .guided .g-grid {grid-template-columns:minmax(0,1fr) minmax(294px,43%);gap:17px}
   .ss .guided .g-preview {position:sticky;top:0;min-width:0;padding:12px}
   .ss .guided .g-left {gap:16px}
@@ -48,28 +44,20 @@ dialog.billing .section > button {min-width:40px;min-height:40px}
   .ss .ss-header > button.ws-crumb, .ss .ss-header > b ~ b,
   .ss .ss-header > b + svg {display:none}
   .ss .ss-header > b {min-width:0}
-  .ss .ss-body.ss-brand .bv-tabs, .ss .ss-body.ss-templates .sh-tabs,
-  .ss .ss-body.ss-settings .s-tabs, .ss .ss-body.ss-projects .s-tabs,
-  .ss .ss-body .guided .g-tabs {
+  .ss .ss-body.ss-brand .bv-tabs, .ss .ss-body.ss-settings .s-tabs, .ss .ss-body.ss-projects .s-tabs {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
     gap:4px;border:0;padding:4px;border-radius:10px;background:#f2f3f1;margin:14px 0 18px;
   }
-  .ss .ss-body .guided .g-tabs button,
-  .ss .ss-body :is(.bv-tabs,.sh-tabs,.s-tabs) button {
+  .ss .ss-body :is(.bv-tabs,.s-tabs) button {
     display:flex;min-height:38px;height:auto;padding:7px 4px;
     text-align:center;white-space:normal;align-items:center;justify-content:center;
     font:500 13px/1.15 DM,sans-serif;word-break:normal;min-width:0;
     border-radius:7px;box-shadow:none;border:0;color:#4b504f;
   }
-  .ss .ss-body .guided .g-tabs button[aria-current],
-  .ss .ss-body :is(.bv-tabs,.sh-tabs,.s-tabs) button:is(.sel,[aria-current],[aria-pressed="true"]) {
+  .ss .ss-body :is(.bv-tabs,.s-tabs) button:is(.sel,[aria-current],[aria-pressed="true"]) {
     background:white;box-shadow:0 1px 3px #0001;color:#151817;
     border:0;font-weight:700;
   }
-  .ss .ss-body .guided .g-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .ss .guided .g-filters > .g-search {grid-column:1/-1;width:100%}
-  .ss .guided .g-filters .g-select {max-width:none;min-width:0}
-  .ss .guided .g-filters > button.sb {grid-column:1/-1;justify-content:flex-start}
   .ss .guided .g-title button.sb {gap:5px;padding-inline:8px;font-size:13px}
   .ss .guided .g-title button.sb svg {width:15px}
   .ss .guided .g-title button.g-quick-preview {margin-right:auto}
@@ -80,7 +68,6 @@ dialog.billing .section > button {min-width:40px;min-height:40px}
   .ss .guided .g-paper {height:auto;min-height:210px;padding:12px 0}
   .ss .ss-body .guided .g-preview .g-bottom button.sb {flex:1}
   .ss .ss-body .guided .g-intro {gap:8px}
-  .ss .ss-body .guided .g-filters input[type="search"] {font-size:15px}
   .ss dialog[open] {padding:15px;max-height:94dvh}
   .ss dialog[open]:has(.stock-picker),dialog.billing.dialog[open] {
     position:fixed;inset:auto 0 0;margin:0 auto;width:100vw!important;max-width:100vw!important;
@@ -107,7 +94,7 @@ dialog.billing .section > button {min-width:40px;min-height:40px}
 @media (max-height:520px) and (min-width:600px) {
   .ss .ss-body:not(.ss-home) {padding:13px 20px 54px}
   .ss .ss-body h1 {font-size:26px}
-  .ss .ss-body :is(.bv-tabs,.sh-tabs,.s-tabs,.g-tabs) {margin-block:8px 12px}
+  .ss .ss-body :is(.bv-tabs,.s-tabs) {margin-block:8px 12px}
   .ss .guided .g-preview {position:static}
   .ss dialog[open],dialog.billing.dialog[open] {max-height:97dvh;padding:12px 18px}
 }

@@ -1,4 +1,3 @@
-.ew-planner .sp-inline,
 .ew-planner .sp-accounts {
   display: flex;
   align-items: center;
@@ -9,23 +8,12 @@
   justify-content: space-between;
   gap: 7px;
 }
-.ew-planner .sp-inline button {
-  min-height: 36px;
-  min-width: 36px;
-  border: 1px solid #dedfdf;
-  padding: 8px;
-}
-.ew-planner .sp-tools,
 .ew-planner .sp-dates {
   display: grid;
   gap: 9px;
   font-size: 13px;
 }
-.ew-planner .sp-tools {
-  margin-top: -8px;
-}
-.ew-planner .sp-rich,
-.ew-planner .sp-copy {
+.ew-planner .sp-rich {
   background: #fafbf9;
   border: 1px solid #e5e6e3;
   padding: 12px;
@@ -35,11 +23,6 @@
   max-height: 145px;
   overflow: auto;
   user-select: text;
-}
-.ew-planner .sp-copy {
-  font-weight: 400;
-  background: white;
-  margin-top: 8px;
 }
 .ew-planner .sp-repeat {
   display: grid;
@@ -143,9 +126,5 @@
   }
   .ew-planner .sp-repeat {
     grid-template-columns: 1fr;
-  }
-  .ew-planner .sp-inline button {
-    min-width: 42px;
-    min-height: 42px;
   }
 }

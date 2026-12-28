@@ -1,0 +1,136 @@
+package plans
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"maps"
+	"slices"
+	"strings"
+)
+
+// Build contains only explicit allow lists. Unlisted decisions are delegated
+// to the verified owner policy (or the standalone defaults).
+type Build map[string][]Tier
+
+var scopes = []string{"agent", "articles", "books", "video", "ai", "packs"}
+var switches = strings.Fields("tool.graphics tool.templates assets.online collection.editorial control.background control.size video.captions video.audio export.jpg export.webp export.zip export.pdf export.mp4")
+
+func knownKey(k string) bool {
+	if name, ok := strings.CutPrefix(k, "pack."); ok {
+		_, known := industry[name]
+		return known
+	}
+	return slices.Contains(scopes, k) || slices.Contains(switches, k)
+}
+
+// ReadBuild accepts the canonical Vite output only. An absent file supports
+// older embedded clients and fixtures. Release packaging checks exact bytes.
+func ReadBuild(root fs.FS) (Build, error) {
+	data, err := fs.ReadFile(root, "plan-access.json")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	invalid := errors.New("invalid Verso plan-access.json")
+	d := json.NewDecoder(bytes.NewReader(data))
+	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
+		return nil, invalid
+	}
+	b := Build{}
+	for d.More() {
+		tok, err := d.Token()
+		k, ok := tok.(string)
+		if err != nil || !ok || !knownKey(k) || b[k] != nil {
+			return nil, invalid
+		}
+		var list []Tier
+		if err := d.Decode(&list); err != nil || list == nil {
+			return nil, invalid
+		}
+		for i, t := range list {
+			if !slices.Contains(tiers, t) || slices.Contains(list[:i], t) {
+				return nil, invalid
+			}
+		}
+		if k == "pack.Studio collection" && !slices.Contains(list, Free) {
+			return nil, invalid
+		}
+		b[k] = list
+	}
+	if tok, err := d.Token(); err != nil || tok != json.Delim('}') || d.Decode(new(any)) != io.EOF {
+		return nil, invalid
+	}
+	return b, nil
+}
+
+// Allows reports only the release ceiling. A listing still requires a
+// verified account, and a download requires the matching release grant.
+func (b Build) Allows(t Tier, key string) bool {
+	list, ok := b[key]
+	return !ok || slices.Contains(list, t.Public())
+}
+
+// Restricts allows unrestricted editor saves to stay local, even offline.
+func (b Build) Restricts(keys ...string) bool {
+	for _, k := range keys {
+		if v, ok := b[k]; ok && len(v) < len(tiers) {
+			return true
+		}
+	}
+	return false
+}
+
+// ExpandLegacyPacks only migrates historical rows that predate both packs.
+// Draft validation still requires independent switches on every new plan.
+func (r Rules) ExpandLegacyPacks() {
+	_, a := r["pack.Sunday fellowship"]
+	_, b := r["pack.Business briefing"]
+	if r != nil && !a && !b {
+		r["pack.Sunday fellowship"] = r["pack.Summit series"]
+		r["pack.Business briefing"] = r["pack.Product pulse"]
+	}
+}
+
+// Apply intersects an authenticated row with the release. Only standalone
+// installations pass nil. Failed account lookups must return no rules.
+func (b Build) Apply(t Tier, account Rules) Rules {
+	t = t.Public()
+	if !slices.Contains(tiers, t) {
+		return nil
+	}
+	r := maps.Clone(account)
+	if account == nil {
+		r = Default().Matrix[t]
+	} else {
+		r.ExpandLegacyPacks()
+	}
+	for _, k := range scopes {
+		if _, ok := r[k]; !ok {
+			r[k] = 1
+		}
+	}
+	for k, list := range b {
+		if !slices.Contains(list, t) {
+			r[k] = 0
+		} else if account == nil {
+			r[k] = 1
+		}
+	}
+	for k := range r {
+		if strings.HasPrefix(k, "pack.") && r["packs"] != 1 {
+			r[k] = 0
+		}
+		if key, ok := strings.CutPrefix(k, "download:"); ok {
+			pack, _, _ := strings.Cut(key, ":")
+			if r["packs"] != 1 || r[pack] != 1 {
+				delete(r, k)
+			}
+		}
+	}
+	return r
+}

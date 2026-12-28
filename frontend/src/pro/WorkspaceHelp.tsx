@@ -3,7 +3,7 @@ import { ArrowUpRight, CalendarDays, ChevronDown, FilePenLine, Film, FolderClose
   Images, Keyboard, LayoutTemplate, Search, Settings2, Trash2, type LucideIcon } from 'lucide-react'
 import type { Nav } from './types'
 import type { Modes } from './CreationModes'
-import { features } from '../features/release'
+import { usePolicy } from '../Policy'
 
 type Guide = [LucideIcon, string, string, string, () => void]
 export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
@@ -36,7 +36,7 @@ export function WorkspaceHelp({go, build, images, modes, schedule, fr}:{
         'Ouvrez le profil en bas du menu pour gérer le compte. Sélectionnez votre espace pour changer d’organisation. Réglez le thème, la langue et le fuseau horaire dans les préférences.'),
       t('Open settings','Ouvrir les paramètres'),()=>go('settings')],
   ]
-  if(features.video) guides.splice(3,0,[Film,t('Edit a video','Monter une vidéo'),
+  if(usePolicy().enabled('video')) guides.splice(3,0,[Film,t('Edit a video','Monter une vidéo'),
     t('Start a blank video in Write, switch to Video and import footage or choose Samples. Add a clip, trim it in Cut and choose Text for timed captions. Use Export to save the movie.',
       'Créez une vidéo vierge, passez à Vidéo et importez un fichier ou choisissez un exemple. Coupez le plan et ajoutez des sous-titres depuis Texte. Exportez le film.'),
     t('Browse videos','Voir les vidéos'),()=>go('videos')])

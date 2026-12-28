@@ -24,15 +24,8 @@
 .studio-articles .bk-preview iframe {display:block;width:100%;height:max(480px,79dvh);border:0}
 .studio-articles.ss .ar-columns[data-cover=true] .ar-story,
 .studio-articles.ss .ar-columns .ar-story:has(.bk-preview) {padding:14px}
-.studio-articles.ss .ar-columns[data-kind=book] .ar-tools {flex-wrap:wrap;gap:6px}
-.studio-articles.ss .ar-columns[data-kind=book] .ar-tools > div {max-width:100%;flex-wrap:wrap}
 @media (min-width:1101px){
   .studio-articles.ss .ar-columns.pe-work[data-cover=true] {grid-template-columns:var(--ss-panel-inspector,292px) 10px minmax(0,1fr)}
-}
-@media (max-width:560px) {
-  .studio-articles.ss .ar-columns[data-kind=book] .ar-tools button {font-size:12px;padding-inline:7px}
-  .studio-articles.ss .ar-columns[data-kind=book] .ar-tools button svg {display:none}
-  .studio-articles.ss .ar-columns[data-kind=book] .ar-tools > span {display:none}
 }
 .ss-writing .wr-cover[data-art=true] {padding:10px;background:#eef0ec;align-items:center;box-shadow:none!important}
 .ss-writing .wr-cover[data-art=true]::after {display:none}

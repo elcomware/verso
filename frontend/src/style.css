@@ -133,20 +133,6 @@ small {
   height: 48px;
   object-fit: contain;
 }
-.projectTitle {
-  background: none;
-  color: #f1f3f8;
-  border: none;
-  border-left: 1px solid #455166;
-  padding: 7px 15px;
-  width: clamp(165px, 19vw, 340px);
-  min-width: 40px;
-  text-overflow: ellipsis;
-}
-.projectTitle:hover,
-.projectTitle:focus {
-  background: #ffffff13;
-}
 .top .state {
   font-size: 11px;
   font-weight: 400;
@@ -381,7 +367,6 @@ h2 {
   text-align: left;
 }
 .mobile,
-.scrim,
 .compact {
   display: none;
 }
@@ -491,8 +476,7 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
 }
 .focus > nav,
-.focus > aside,
-.focus > .scrim {
+.focus > aside {
   display: none !important;
 }
 .shade {
@@ -540,9 +524,6 @@ h2 {
   }
   .identity {
     padding-right: 6px;
-  }
-  .projectTitle {
-    width: 28vw;
   }
   .compact {
     display: block;
@@ -599,14 +580,6 @@ h2 {
   .mobile {
     display: flex;
   }
-  .scrim,
-  .scrim:hover:enabled {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: #121b286e;
-    z-index: 4;
-  }
   .top {
     gap: 2px;
     padding: 0 8px;
@@ -621,12 +594,6 @@ h2 {
   .identity img {
     width: 34px;
     height: 34px;
-  }
-  .projectTitle {
-    padding: 6px;
-    font-size: 12px;
-    flex: auto;
-    border: 0;
   }
   .schedule span,
   .toolbar span,
@@ -701,11 +668,6 @@ h2 {
   min-width: 55px;
   align-self: stretch;
 }
-.native .projectTitle {
-  width: clamp(105px, 16vw, 310px);
-  user-select: text;
-  -webkit-user-select: text;
-}
 .native .state {
   max-width: 14%;
   max-height: 54px;
@@ -777,9 +739,6 @@ h2 {
 }
 .studio .identity {
   letter-spacing: -0.28px;
-}
-.studio .projectTitle {
-  font-size: 13px;
 }
 .studio .gold,
 .studio .schedule {
@@ -866,12 +825,6 @@ h2 {
 .studio .bottom {
   gap: 5px;
 }
-.bottom .zoom-readout {
-  font-variant-numeric: tabular-nums;
-  padding-right: 12px;
-  margin-right: 6px;
-  border-right: 1px solid var(--rule);
-}
 .studio .ink-row button {
   border-radius: 50%;
 }
@@ -888,11 +841,6 @@ h2 {
   }
   .studio .work {
     grid-template-rows: 46px minmax(0, 1fr) 80px;
-  }
-}
-@media (max-width: 1200px) {
-  .bottom .zoom-readout {
-    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -941,11 +889,6 @@ h2 {
 }
 .studio .work .toolbar {
   background: white;
-}
-@media (min-width: 1051px) {
-  .studio > nav .compact-tool {
-    display: none;
-  }
 }
 @media (max-width: 760px) {
   .studio .identity svg {

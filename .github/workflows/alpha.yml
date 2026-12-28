@@ -3,7 +3,7 @@ name: Test and package Verso
 on:
   push:
     branches: [main]
-    paths-ignore: ["README.md", "docs/*.md", "docs/*.pdf", "docs/*.xlsx", "docs/backlog.json"]
+    paths-ignore: ["README.md", "docs/*.md"]
     tags: ['v*']
   workflow_dispatch:
 
@@ -78,8 +78,10 @@ jobs:
           npm ci
           npm test
           npm run build
-      - name: Check Scrum decisions against workbook
-        run: python3 packaging/scrum.py --check
+      - name: Verify release holds and local documentation links
+        run: |
+          python3 packaging/launch-review.py --check
+          python3 packaging/check-docs.py
       - name: Verify modules and test Go services
         run: |
           go mod verify

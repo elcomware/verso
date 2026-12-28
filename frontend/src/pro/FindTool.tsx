@@ -109,7 +109,7 @@ export default function FindTool({
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const name = useId()
-  const { can, fr } = usePolicy()
+  const { can, fr, enabled } = usePolicy()
   const label=(text:string)=>workspaceLabel(text,fr)
   const q = clean(query)
   const words = q.split(/\s+/)
@@ -146,7 +146,7 @@ export default function FindTool({
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
   tool('New content', Plus, 'create', 'create new design templates starters post graphic')
-  tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
+  if(enabled('agent')) tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
     'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')
   if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
   tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
@@ -154,11 +154,11 @@ export default function FindTool({
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning')
   if (features.articles && can('projects.read')) {
-    tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
-    tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
+    if(enabled('articles')) tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
+    if(enabled('books')) tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
   }
-  if (features.video) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
-  if (features.packs) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
+  if (enabled('video')) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
+  if (enabled('packs')) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')
   if (features.planner) tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
   tool('My projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
@@ -179,7 +179,7 @@ export default function FindTool({
       run: () => show(project.id),
     })
   }
-  for (const [id, title, topic, , key] of gallery.filter(([, , category]) => features.video || category !== 'Video'))
+  for (const [id, title, topic, , key] of gallery.filter(([, , category]) => enabled('tool.templates') && (enabled('video') || category !== 'Video')))
     entries.push({
       group: 'Templates',
       title,

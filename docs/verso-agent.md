@@ -99,35 +99,16 @@ One local brief per workspace holds independent variants. A new brief replaces p
 
 Local AI would require an installed compatible model, sufficient resources and user opt-in. Connected AI would need an approved account, provider, model, declared price and request-specific consent. A future adapter must issue fresh request identifiers and consume each approval once. The policy function cannot download, send or bill.
 
-See the [Scrum track](wizard-sprint.md) for open work and verification commands.
+Review the [open writing and wizard checks](open-work.md#verso-agent-and-writing) and [language reference](writing-reference.md).
 
-## R6 owner test · 28 December 2026
-
-See [R6 verification](verso-r6-verification.md) for the isolated Linux build, cross-version data checks and measured performance. The operator may continue testing R5 separately.
-
-## Earlier screen review
-
-The latest [grammar reference](writing-reference.md) covers the current rules, test corpus and performance run. The review uses a private development build ahead of R5. The 201 frontend tests include 52 focused wizard checks. All 130 browser suites passed across the integration run and targeted reruns. The 34-suite second pass included all ten initial failures. The seven wizard and spelling suites ran again after wrapping the longest French suggestion at 320, 390, 768 and 1,380 pixels.
-
-A disposable Linux GTK session displayed “The school send a checklist.” and applied “sends” on acceptance. With 18 Chromium review cycles, closed-state counts stayed at two documents, 1,031 nodes and 590 listeners. JS heap rose from 8,457,764 to 8,825,996 bytes. One recent dialog and canvas remained reachable. The drag regression test covered a transient preview, cancellation, full-size commit, undo, redo and deferred save. Extended device tests remain open.
-
-## Previous checkpoint · 27 December 2026
-
-The working branch is ahead of the private R5 owner archive. The archive SHA-256 remains the value in [the R5 record](verso-r5-verification.md). No release, purchase, invitation, account connection, upload of content to an AI provider, scheduling or public posting was part of this check.
-
-- 181 frontend tests passed, including 47 focused on the agent, its adapters and the dictionaries. Strict TypeScript checks passed both inside the application and in the isolated package.
-- All 121 pre-existing browser suites passed in the integration sweep. The six new suites cover visual drafts, documents, responsive layout, lifecycle, spelling and styled corrections. The wizard layout matrix covers five steps, nine viewport sizes, two interface languages and two themes.
-- The native GTK session used a disposable Linux profile and virtual display. F7 offered English “work” and French “développement”. A French post reached Design with editable text. These are local smoke tests, not physical-device certification.
-- During one Chromium lifecycle run after warm-up, the closed state retained 2 documents, 1,789 nodes and 642 listeners across 18 preview reopen cycles. JS heap rose from 7,405,708 to 7,759,508 bytes. One recent detached dialog and canvas stayed reachable. That count did not increase. Total process memory, long sessions and physical-device drag latency remain open.
-- The production build has 124,339 English and 450,038 French entries. The frontend checks exercise missing-file recovery and reopening the offline editor with networking disabled. They compare the expanded French source to the shipped index and verify the expected licences.
-- Server, pure Go, commercial-tag, race and vet checks passed locally. The existing asset review continues to withhold distribution. No external provider or live commercial test was used.
+## Verify locally
 
 To reproduce the editor checks after installing the pinned frontend dependencies and the project’s test browser, run the following in a clean checkout.
 
 ```sh
 npm --prefix frontend test
 npm --prefix frontend run build
-go build -tags server -o bin/verso-server .
+bash packaging/build-server.sh
 bash packaging/acceptance.sh wizard wizard-fit wizard-documents wizard-lifecycle spelling spelling-rich grammar-context browser-drafts
-python3 packaging/scrum.py --check
+python3 packaging/check-docs.py
 ```

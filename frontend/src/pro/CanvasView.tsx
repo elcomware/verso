@@ -348,7 +348,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
         </Tool>
         {x.windows}
       </div>
-      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
+      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={rights.enabled('video') && !!x.motion}
         onChange={next=>{
           pauseNotes?.()
           if(next==='design') x.canvas()
@@ -619,6 +619,7 @@ export function Inspector({
   change: (d: Partial<Page>) => void
   hide: () => void
 }) {
+  const rights = usePolicy()
   const it = a.item,
     { w, h } = a.scene,
     [pw, ph] = formatInfo(x.p.format)
@@ -899,7 +900,7 @@ export function Inspector({
             </Tool>
           </div>
         </Section>
-        {features.video && <Section title="Animation">
+        {rights.enabled('video') && <Section title="Animation">
           {pg.timing?.source ? (
             <div className="pe-num">
               Clip duration <b>{pg.duration.toFixed(1)} s</b>

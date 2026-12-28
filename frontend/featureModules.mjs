@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 // Keep the signatures of hooks that the shell must call on every render.
 const none = name => 'export const ' + name + ' = () => null'
 const adapters = {
+  agent: { Wizard: 'export default () => null' },
   articles: { Articles: none('Board'), WritingGallery: none('WritingGallery') },
   drive: {
     DriveBackups: none('DriveBackups') + '; export function useDriveBackups() {}',
@@ -39,14 +40,15 @@ const shared = {
   video: ['audioMix','clipPreview','motion','motionAudio','useMotionAudio'],
   planner: ['socialSchedule'],
   teams: ['organisationSwitch'],
-  plans: ['Billing','billing','plans'],
+  plans: ['Billing','billing','plans','buildAccess'],
 }
 const base = fileURLToPath(new URL('./src/features/', import.meta.url))
 export function featureModules(disabled) {
   const blocked = new Map()
   const prefix = '\0studio:absent:'
+  if (disabled.includes('articles')) blocked.set(resolve(base,'packs','editorial'), none('packDocument'))
   for (const key of disabled) {
-    for (const [name, code] of Object.entries(adapters[key])) blocked.set(resolve(base,key,name),code)
+    for (const [name, code] of Object.entries(adapters[key])) blocked.set(resolve(base,key === 'agent' ? 'wizard' : key,name),code)
   }
   return {
     name: 'studio-feature-boundaries',

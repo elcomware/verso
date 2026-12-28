@@ -38,7 +38,7 @@ The plan records language, format, text role, reader, register, purpose and opti
 
 ## Language and context
 
-The [new clause fixtures](../frontend/tests/wizard-clauses.test.mjs) exercise questions, modifiers, negative statements, grammatical agreement, dialogue and protected text. For example, the English question “Why do the editor keeps this version?” needs two changes, to “Why does the editor keep this version?” An accented name or a quoted exception should not shift the replacement range. Check ranges against the original UTF-16 string.
+The [new clause fixtures](../frontend/tests/unit/wizard-clauses.test.mjs) exercise questions, modifiers, negative statements, grammatical agreement, dialogue and protected text. For example, the English question “Why do the editor keeps this version?” needs two changes, to “Why does the editor keep this version?” An accented name or a quoted exception should not shift the replacement range. Check ranges against the original UTF-16 string.
 
 The offline sentence bank now uses alternative actions tied to reader roles. The browser checked 1,800 sets per language against the shipped 124,339 English and 450,038 French forms. Each language produced 396 distinct lines. This is coverage of a controlled word bank. It is not an accuracy estimate for free-form prose.
 
@@ -46,7 +46,7 @@ On Linux x64, Node 24.24.0, the integration run imported the module in 101.36 ms
 
 ## Editorial rules
 
-The English table now covers 172 noun pairs and the French table covers 211. The [additional test corpus](../frontend/tests/wizard-auxiliaries.test.mjs) exercises auxiliaries, participles, elision, article choice, questions and subject agreement. For example, “They have went home.” becomes “They have gone home.” The editor proposes changes one at a time. A quotation, a proper name and a word with more than one possible grammatical role need different treatment. Cases outside the supported patterns can pass without comment.
+The English table now covers 172 noun pairs and the French table covers 211. The [additional test corpus](../frontend/tests/unit/wizard-auxiliaries.test.mjs) exercises auxiliaries, participles, elision, article choice, questions and subject agreement. For example, “They have went home.” becomes “They have gone home.” The editor proposes changes one at a time. A quotation, a proper name and a word with more than one possible grammatical role need different treatment. Cases outside the supported patterns can pass without comment.
 
 Each language has 900 closing-line tests using the actual packaged dictionary, combining nine topics and an unknown control with five audience inputs, three purposes, three registers and two seeds. They produce 170 distinct lines in each language. The checks require all three alternatives and reject any output that the same grammar engine flags. This tests consistency. Measuring accuracy on unfamiliar prose still needs an independent corpus.
 

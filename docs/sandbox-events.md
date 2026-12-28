@@ -18,6 +18,6 @@ The account host handles `POST /v1/freemius/sandbox/{product_id}` only for expli
 
 ## Verification
 
-Run `go test -race -tags server -run TestSandboxEvent ./internal/accounts`. The fixtures cover disabled and production settings, invalid signatures and altered bytes, conflicting objects, mixed environments, independent product IDs, retries after an outage, receipt replay after a host restart, concurrent delivery during refresh, delayed reversals, subscription cancellation, renewal, expiry, refunds and pack revocation.
+Run `go test -race -tags server -run TestSandboxEvent ./internal/adapters/accounts`. The fixtures cover disabled and production settings, invalid signatures and altered bytes, conflicting objects, mixed environments, independent product IDs, retries after an outage, receipt replay after a host restart, concurrent delivery during refresh, delayed reversals, subscription cancellation, renewal, expiry, refunds and pack revocation.
 
 An authorised end-to-end sandbox delivery remains outstanding. Check actual provider payloads and retries before considering external use. No real transaction or physical-device acceptance is implied by these fixtures.

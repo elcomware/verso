@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { modules, release } from '../frontend/src/features/release.ts'
+import { modules, release } from '../frontend/src/app/release.ts'
 
 import { compileAccess } from '../frontend/src/features/plans/buildAccess.ts'
 

@@ -1,5 +1,5 @@
-import { blankPage, createProject, type Project } from '../../model.ts'
-import { defaults } from '../../timing.ts'
+import { blankPage, createProject, type Project } from '../projects/model.ts'
+import { defaults } from '../animation/timing.ts'
 import type { Article } from './articlePlan.ts'
 
 // This is an editable, independent trailer. Never copy CMS destinations,

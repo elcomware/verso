@@ -20,4 +20,4 @@ The sender can revoke access under **Projects → Shared with me**. Expiry, a ne
 
 ## Verification
 
-Build the browser client, account service and private loopback host. Run the Go tests in internal/accounts, internal/accountbridge and internal/projectsync, then run `bash packaging/acceptance.sh organisations workspace-actions`. The organisations suite uses a local Google fixture and isolated profiles. It covers two installations, two organisations with the same project ID, invitations, selected-page reviews and removal. No social provider, real email delivery, external storage or hardware is used.
+Build the browser client, account service and private loopback host. Run the Go tests in internal/adapters/accounts, internal/adapters/accountbridge and internal/ports/projectsync, then run `bash packaging/acceptance.sh organisations workspace-actions`. The organisations suite uses a local Google fixture and isolated profiles. It covers two installations, two organisations with the same project ID, invitations, selected-page reviews and removal. No social provider, real email delivery, external storage or hardware is used.

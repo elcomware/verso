@@ -1,4 +1,4 @@
-import { Group,Command } from '../../editor/Workflow'
+import { Group,Command } from '../editor/Workflow'
 import { BookBlockTools } from './BookTools'
 import { bookStructure, type BookLayout, partNames } from './bookDesign.ts'
 import { createPortal } from 'react-dom'
@@ -14,10 +14,10 @@ import {
   Table2, Trash2, Underline, Undo2, Unlink, type LucideIcon,
 } from 'lucide-react'
 import { articleKinds, articleLimit, bookLimit, articleURL, makeBlock, mediaKinds, textKinds, type Block } from './articleText.ts'
-import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../../richStyle.ts'
+import { applyRichStyle, changeRichCase, reviseRichText, type RichStyle, type LetterCase } from '../typography/richStyle.ts'
 import { labels, EquationEdit, MediaEdit, Reader, TableEdit } from './ArticleElements'
 import { cursor, RichField, selectText, type SelectionRange } from './RichField'
-import { StudioHelp } from '../../pro/StudioHelp'
+import { StudioHelp } from '../workspace/StudioHelp'
 import './articleBody.css'
 
 export type BodyCommands = { insertImage:()=>void }

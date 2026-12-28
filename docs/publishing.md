@@ -75,7 +75,7 @@ Configure one managed Facebook Page per host. Confirm the numeric Page ID shown 
 
 The Go worker checks that the Page token resolves to the approved Page ID and exposes a Page category. If that check fails, the worker sends no image. At the scheduled time, it sends one JPEG or PNG, its caption and any alt text directly to the Page photos endpoint. The host handles timekeeping. The adapter requires both a photo ID and a matching Page post ID to report publication. For a missing or unexpected receipt, check the Page before scheduling another attempt. The integration tests use simulated responses. Verify permissions, image, caption, alt text and receipt on an authorised test Page before relying on this pilot.
 
-**Local Page checks.** Run `go test -count=1 -race -tags server ./internal/publishing -run 'TestScheduledTeamReceipt/facebook|TestFacebookScheduledRefusal|TestFacebookPage'`. The Page test uses a disposable SQLite file and an in-process transport. It checks the reviewed revision and exact image, caption, alt text and audience. A simulated Page post ID survives restart. A photo-only result stays uncertain until a matching read succeeds. The test refuses a different Page and a personal profile. If the content role, scope, expiry, consent, media permission or plan changes while the Page identity is being checked, the worker records the refusal without creating a write attempt. A separate Instagram poll cannot take the Facebook job.
+**Local Page checks.** Run `go test -count=1 -race -tags server ./internal/adapters/publishing -run 'TestScheduledTeamReceipt/facebook|TestFacebookScheduledRefusal|TestFacebookPage'`. The Page test uses a disposable SQLite file and an in-process transport. It checks the reviewed revision and exact image, caption, alt text and audience. A simulated Page post ID survives restart. A photo-only result stays uncertain until a matching read succeeds. The test refuses a different Page and a personal profile. If the content role, scope, expiry, consent, media permission or plan changes while the Page identity is being checked, the worker records the refusal without creating a write attempt. A separate Instagram poll cannot take the Facebook job.
 
 ## Moving a scheduled post
 
@@ -152,7 +152,7 @@ Use `auto: false` for manual delivery. For automatic posting, the explicit autho
 
 ## Verification
 
-Run `go test -tags server ./internal/publishing/...`. The suite covers approval checks, exact media and text, SQLite restart, simultaneous claims, cancellation, missed times, provider receipts, rate limits and unconfirmed requests. For a live acceptance test, record the approved destination, scheduled UTC time, observed posting time and matching provider receipt. Never record app passwords or tokens.
+Run `go test -tags server ./internal/adapters/publishing/...`. The suite covers approval checks, exact media and text, SQLite restart, simultaneous claims, cancellation, missed times, provider receipts, rate limits and unconfirmed requests. For a live acceptance test, record the approved destination, scheduled UTC time, observed posting time and matching provider receipt. Never record app passwords or tokens.
 
 Provider references include [Mastodon accounts](https://docs.joinmastodon.org/methods/accounts/), [media](https://docs.joinmastodon.org/methods/media/), [statuses](https://docs.joinmastodon.org/methods/statuses/) and [Bluesky posts](https://docs.bsky.app/docs/advanced-guides/posts).
 

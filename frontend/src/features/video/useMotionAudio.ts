@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import type { Page } from '../../model'
+import type { Page } from '../projects/model'
 import { slots, level, readMix, trackSegment, type Mix, type Slot, type Segment } from './audioMix'
 import {
   clipSegments,

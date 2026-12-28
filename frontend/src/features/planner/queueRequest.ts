@@ -1,4 +1,4 @@
-import { studioFetch } from '../../platform'
+import { studioFetch } from '../../adapters/platform'
 import { QueueError } from './queueMessages'
 
 export async function queueRequest<T>(path: string, init: RequestInit = {}): Promise<T> {

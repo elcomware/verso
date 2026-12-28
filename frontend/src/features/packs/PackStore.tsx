@@ -1,5 +1,5 @@
 import { buildAccess, inBuild } from '../plans/buildAccess'
-import { features } from '../release'
+import { features } from '../../app/release'
 import { SectorResources } from './SectorResources'
 import type { Article } from '../articles/articlePlan'
 
@@ -7,7 +7,7 @@ import { PackMovie } from './PackMovie'
 import { categories, findStyle, requestedView, tagLine, viewName, type PackView } from './packDiscovery'
 import { PackRecovery } from './PackRecovery'
 import { Organisation } from '../teams/Organisation'
-import { usePolicy } from '../../Policy'
+import { usePolicy } from '../../app/Policy'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -20,12 +20,12 @@ import {
   LockKeyhole,
   Search,
 } from 'lucide-react'
-import { campaigns, campaignProject, campaignVideo } from '../../pro/Campaigns'
-import { formatInfo, type Format, type Locale, type Project } from '../../model'
-import { mix } from '../../brand'
+import { campaigns, campaignProject, campaignVideo } from '../catalog/Campaigns'
+import { formatInfo, type Format, type Locale, type Project } from '../projects/model'
+import { mix } from '../brand/brand'
 import { plans, type Plan } from '../plans/plans'
-import { Preview } from '../../Preview'
-import { Dialog } from '../../pro/UI'
+import { Preview } from '../rendering/Preview'
+import { Dialog } from '../../ui/UI'
 import {
   canUse,
   packs,
@@ -34,7 +34,7 @@ import {
   packProject,
   type PackAsset,
   type Collection,
-} from '../../pro/guidedProjects'
+} from '../catalog/guidedProjects'
 import { PackDownloads, PackNavigation, type PackMode } from './PackDownloads'
 import { PackOffers } from './PackOffers'
 import './packStore.css'

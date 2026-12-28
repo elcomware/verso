@@ -1,5 +1,5 @@
-import { frameCount } from '../../timing'
-import type { Locale } from '../../model'
+import { frameCount } from '../animation/timing'
+import type { Locale } from '../projects/model'
 
 function waitFor(
   video: HTMLVideoElement,

@@ -8,7 +8,7 @@ Run the [example](../frontend/src/verso-agent/example.mjs) from the repository r
 
 ```sh
 node frontend/src/verso-agent/example.mjs
-node --test frontend/tests/wizard-contract.test.mjs
+node --test frontend/tests/feature/wizard-contract.test.mjs
 ```
 
 The contract test copies the package to a fresh directory and runs a separate caller twice. Both outputs must match. The package type check uses the editor’s installed compiler with ES2022 types only.
@@ -75,7 +75,7 @@ Keep [the data types](../frontend/src/verso-agent/types.ts) readable by old fixt
 
 ## How the word bank works
 
-[The build](../frontend/dictionaries.mjs) expands the pinned British and US English SCOWL packages and French Grammalecte 7.5 with Hunspell Reader. It normalises case and apostrophes, sorts folded lookup keys, removes duplicates and adds a few public editing terms. Accented spellings remain explicit. French elisions such as “l’école” can be checked without storing every prefix. The app opens one compressed language index on demand. Its cache releases its reference after a minute of inactivity. An open review still owns its index.
+[The build](../frontend/tooling/dictionaries.mjs) expands the pinned British and US English SCOWL packages and French Grammalecte 7.5 with Hunspell Reader. It normalises case and apostrophes, sorts folded lookup keys, removes duplicates and adds a few public editing terms. Accented spellings remain explicit. French elisions such as “l’école” can be checked without storing every prefix. The app opens one compressed language index on demand. Its cache releases its reference after a minute of inactivity. An open review still owns its index.
 
 The **Dictionary licences** and **Sources** links include the [British](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en-GB) and [US English](https://github.com/wooorm/dictionaries/tree/main/dictionaries/en) notices. [French data](https://github.com/wooorm/dictionaries/tree/main/dictionaries/fr) and the expanded French list carry [MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/). The local archive contains the original dictionaries, affix files, expanded French list, supplement and notices.
 
@@ -91,7 +91,7 @@ Focus a writing field and press **F7** or use the spelling button. Choose one re
 
 The [point library](../frontend/src/verso-agent/points.ts) distinguishes facts, products, services, problems, preferred terms and previous publications. Use Settings → Writing to save for review or approve. A pending or revoked entry cannot become a suggestion. Selecting an approved entry adds just its language and wording to the brief. When another tab withdraws approval, the wizard checks the saved state again. Existing authored paragraphs remain intact. A legacy R6 record is accepted only in its original unlabelled shape.
 
-The [browser exercise](../frontend/tests/wizard-library.e2e.mjs) checks explicit selection, source isolation, withdrawal, concurrent changes and resuming in both languages. The [draft exercise](../frontend/tests/wizard.e2e.mjs) rewrites one section, moves it, types into its neighbour and then reverses those operations. A new edit after undo clears redo. History is bounded to 12 steps.
+The [browser exercise](../frontend/tests/e2e/wizard-library.e2e.mjs) checks explicit selection, source isolation, withdrawal, concurrent changes and resuming in both languages. The [draft exercise](../frontend/tests/e2e/wizard.e2e.mjs) rewrites one section, moves it, types into its neighbour and then reverses those operations. A new edit after undo clears redo. History is bounded to 12 steps.
 
 ## What remains separate
 

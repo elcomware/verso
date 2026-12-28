@@ -6,7 +6,7 @@ import {
 import { CategoryField, categoryLabel, usePointFilters } from '../spelling/PointFields'
 import { affectedLocks, libraryPoints, maxPoints, pointKey, replacePoints, selectPoint, suggestions, unavailablePoints,
   type Point } from '../../verso-agent/index.ts'
-import { platforms } from '../../model'
+import { platforms } from '../projects/model'
 import { versoAgent, formats, analyse, headings, angles, vote,
   type Sentence, type Campaign, type Angle, type Brief, type Kind, type HeadingOptions } from '../../verso-agent/index.ts'
 

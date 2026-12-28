@@ -57,7 +57,7 @@ adb install -r bin/verso.apk
 
 One phone APK includes armeabi-v7a and arm64-v8a. The pinned Wails template is adapted to compile a 32-bit Go ARMv7 library with the Android NDK as well as the ARM64 library. The package excludes the emulator architecture. The private `[android-alpha]` checkpoint on main builds only the Android native target alongside source verification. It checks the signature, application identity, permissions, alignment and Wails version in both native libraries. It records the SHA-256 digest and keeps the APK only in an unpublished private draft to avoid duplicate Actions storage. Wails uses a development signing key when no release credentials are configured. Different ephemeral CI runners can produce incompatible signatures. Back up projects before uninstalling an earlier test build. Android uses `com.elcomware.socialstudio` as its application ID. The generated Java namespace stays compatible with Wails JNI. The custom file provider grants the chosen receiving app temporary read access to the shared export.
 
-Before testing a phone package, build the loopback server and run `go test -tags server -run TestAndroidStartupAssets .` and `bash packaging/acceptance.sh android`. Wails resolves the entry point to `/index.html`. A redirect leaves the Android loader with no document.
+Before testing a phone package, build the loopback server and run `go test -tags server -run TestAndroidStartupAssets ./internal/adapters/host` and `bash packaging/acceptance.sh android`. Wails resolves the entry point to `/index.html`. A redirect leaves the Android loader with no document.
 
 ### iOS simulator and device
 

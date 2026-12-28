@@ -9,12 +9,13 @@ import (
 	"time"
 
 	"github.com/elcomware/verso/internal/application"
-	"github.com/elcomware/verso/internal/project"
+	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/ports"
 )
 
 // Encoding on write avoids sharing pointers with the caller or test assertions.
 type memoryStore struct {
-	application.Store
+	ports.ProjectStore
 	data []byte
 }
 
@@ -47,7 +48,7 @@ func TestVersionedRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	clock := time.Date(2026, 12, 26, 0, 0, 0, 0, time.UTC)
 	m := &memoryStore{}
-	var studio application.Projects = application.Studio{Repo: m, Now: func() time.Time { return clock }}
+	var studio ports.Projects = application.Studio{Repo: m, Now: func() time.Time { return clock }}
 	p := project.Project{Schema: 1, ID: "one", Name: "Field notes", Locale: "fr", Format: "portrait",
 		Pages: []project.Page{{ID: "a", Zoom: 100, Size: 60, Align: "left", Logo: "none", Accent: "silver", Duration: 5,
 			EN: project.Copy{Title: "First"}, FR: project.Copy{Title: "Première"}}}}

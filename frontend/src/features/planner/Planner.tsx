@@ -1,7 +1,7 @@
 import { queueRequest as request } from './queueRequest'
 import { queueMessage } from './queueMessages'
-import { features } from '../release'
-import { usePolicy } from '../../Policy'
+import { features } from '../../app/release'
+import { usePolicy } from '../../app/Policy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -25,23 +25,23 @@ import {
   type SocialNetwork,
   type Target,
 } from './ConnectedAccounts'
-import { CaptionField } from '../../editor/CaptionField'
-import { matchingStyles } from '../../editor/captionEdit'
+import { CaptionField } from '../publishing/CaptionField'
+import { matchingStyles } from '../publishing/captionEdit'
 import { issue, RepeatControls } from './ScheduleTools'
-import { SocialPost } from '../../editor/SocialPost'
-import { StyledCaption } from '../../StyledCaption'
+import { SocialPost } from '../publishing/SocialPost'
+import { StyledCaption } from '../publishing/StyledCaption'
 import {
   type Piece,
   expandSchedule,
   initialRule,
   wallInZone,
 } from './socialSchedule'
-import { saveBlob, organisationZone } from '../../platform'
-import { id as newId, type Locale } from '../../model'
-import { channelFor, type PostCaptions } from '../../postCopy'
-import { WritingCount } from '../../pro/PostCopy'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { ProviderMark } from '../../pro/ProviderMark'
+import { saveBlob, organisationZone } from '../../adapters/platform'
+import { id as newId, type Locale } from '../projects/model'
+import { channelFor, type PostCaptions } from '../publishing/copy'
+import { WritingCount } from '../publishing/PostCopy'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { ProviderMark } from '../../ui/ProviderMark'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { PlannerReview } from './PlannerReview'
 import { DeliveryApproval, type Approval, type ApprovalSource, type Audience } from './DeliveryApproval'

@@ -1,8 +1,8 @@
 import { AnnualButton } from '../packs/PackOffers'
-import { packs, canUse } from '../../pro/guidedProjects'
-import { policy, usePolicy } from '../../Policy'
+import { packs, canUse } from '../catalog/guidedProjects'
+import { policy, usePolicy } from '../../app/Policy'
 import { Check, FileImage, GalleryHorizontalEnd, Clapperboard, CalendarClock } from 'lucide-react'
-import { features as modules } from '../release'
+import { features as modules } from '../../app/release'
 import { plans, type Plan } from './plans'
 import './plans.css'
 

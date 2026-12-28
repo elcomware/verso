@@ -1,7 +1,7 @@
 import type { PrintBlock } from './bookDesign.ts'
-import { validRichStyle, type RichRun } from '../../richStyle.ts'
+import { validRichStyle, type RichRun } from '../typography/richStyle.ts'
 import { displayMath } from './articleMath.ts'
-import { id } from '../../model.ts'
+import { id } from '../projects/model.ts'
 
 export type BlockGroup = { id: string; name: string }
 export type Block = {

@@ -1,8 +1,8 @@
-import { blankPage, createProject, type Locale, type Project, type Format } from '../../model'
-import type { Layer } from '../../layers'
-import { diagram } from '../../pro/diagrams'
-import { fitArtwork } from '../../pro/artFit'
-import { type Collection } from '../../pro/guidedProjects'
+import { blankPage, createProject, type Locale, type Project, type Format } from '../projects/model'
+import type { Layer } from '../layers/layers'
+import { diagram } from '../catalog/diagrams'
+import { fitArtwork } from '../catalog/artFit'
+import { type Collection } from '../catalog/guidedProjects'
 import { packFrench } from './packFrench'
 
 type Section = {

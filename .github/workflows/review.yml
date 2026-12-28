@@ -43,6 +43,6 @@ jobs:
           ../bin/verso-server -data "$RUNNER_TEMP/verso-tests" &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
-          node tests/window.e2e.mjs
-          node tests/layouts.e2e.mjs
-          node tests/studio.e2e.mjs
+          node tests/e2e/window.e2e.mjs
+          node tests/e2e/layouts.e2e.mjs
+          node tests/e2e/studio.e2e.mjs

@@ -1,4 +1,4 @@
-import type { Locale } from '../../model'
+import type { Locale } from '../projects/model'
 
 // Only the UI and demonstration posts are translated. Saved titles, captions,
 // handles, account IDs and provider receipts always represent the original work.

@@ -28,7 +28,7 @@ Studio, key, x, run, search, until = [helpers[k] for k in ("Studio", "key", "x",
 def seed(profile, server):
     # Use the product model and the guest API, never alter the database directly.
     body = run("node", "--input-type=module", "-e", """
-      import {createProject} from './frontend/src/model.ts'
+      import {createProject} from './frontend/src/features/projects/model.ts'
       const p = createProject()
       p.format = 'story'
       p.pages[0].duration = 15

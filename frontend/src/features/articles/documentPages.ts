@@ -1,4 +1,4 @@
-import { id } from '../../model.ts'
+import { id } from '../projects/model.ts'
 import { makeBlock, type Block, type BlockGroup } from './articleText.ts'
 import { folio, type bookStructure, type PrintBlock } from './bookDesign.ts'
 

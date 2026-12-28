@@ -1,0 +1,80 @@
+import type { Handoff } from '../ports/host.ts'
+import { desktop, invoke, native } from './wails.ts'
+import { base64 } from './blob.ts'
+
+// Base64 plus the JSON envelope stays below the Wails 512 KiB chunk threshold.
+const chunkSize = 360 * 1024
+
+export async function saveBlob(blob: Blob, filename: string): Promise<Handoff> {
+  if (!native) {
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    return 'saved'
+  }
+  if (!(await invoke<boolean>('Begin', filename, blob.size))) return 'cancelled'
+  try {
+    for (let offset = 0; offset < blob.size; offset += chunkSize) {
+      const data = await base64(blob.slice(offset, offset + chunkSize))
+      await invoke<void>('Append', offset, data)
+    }
+    return await invoke<Handoff>('Finish')
+  } catch (error) {
+    await invoke<void>('Abort').catch(() => undefined)
+    throw error
+  }
+}
+
+export async function desktopVideoAvailable() {
+  return desktop && await invoke<boolean>('DesktopVideoAvailable').catch(() => false)
+}
+
+// Desktop-only fallback. The Go bridge owns the save picker and destination.
+// Await every chunk and frame to bound memory and keep cancellation ordered.
+export async function encodeDesktopVideo(
+  name: string, width: number, height: number, frames: number, fps: number,
+  render: (send: (index: number, png: Blob) => Promise<void>) => Promise<void>,
+  signal?: AbortSignal,
+  audio?: { channels: number; blocks: Iterable<Blob> },
+): Promise<Handoff> {
+  if (!desktop) throw Error('The desktop encoder is unavailable.')
+  if (signal?.aborted) return 'cancelled'
+  const started = audio
+    ? await invoke<boolean>('BeginVideoWithAudio', name, width, height, frames, fps, audio.channels)
+    : await invoke<boolean>('BeginVideo', name, width, height, frames, fps)
+  if (!started) return 'cancelled'
+  let finished = false
+  try {
+    if (audio) {
+      let offset = 0
+      for (const block of audio.blocks) {
+        signal?.throwIfAborted()
+        await invoke<void>('AppendVideoAudio', offset, await base64(block))
+        offset += block.size
+      }
+    }
+    await render(async (index, png) => {
+      for (let start = 0; start < png.size; start += chunkSize) {
+        signal?.throwIfAborted()
+        const data = await base64(png.slice(start, start + chunkSize))
+        await invoke<void>('AppendVideo', index, start, data)
+      }
+      signal?.throwIfAborted()
+      await invoke<void>('CommitFrame', index)
+    })
+    signal?.throwIfAborted()
+    await invoke<void>('FinishVideo')
+    finished = true
+    return 'saved'
+  } catch (error) {
+    if (signal?.aborted) return 'cancelled'
+    throw error
+  } finally {
+    if (!finished) await invoke<void>('AbortVideo').catch(() => undefined)
+  }
+}

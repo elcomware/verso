@@ -19,9 +19,9 @@ cp go.sum "$work/pg.sum"
 go mod edit -modfile="$work/pg.mod" -require=github.com/lib/pq@v1.10.9
 go mod download -modfile="$work/pg.mod" github.com/lib/pq
 go test -c -modfile="$work/pg.mod" -tags server,postgres_integration \
-  -o "$work/probe" ./internal/adapters/postgres
+  -o "$work/probe" ./internal/infrastructure/database/postgres
 (
-  cd internal/adapters/postgres
+  cd internal/infrastructure/database/postgres
   GOMAXPROCS=1 GOMEMLIMIT=128MiB taskset -c 0 "$work/probe" -test.v -test.timeout=45s
 )
 ```

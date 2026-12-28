@@ -3,7 +3,7 @@ import {
   ArrowDown, ArrowUp, BookPlus, ChevronDown, ChevronRight, ChevronUp, ChevronsDownUp,
   ChevronsUpDown, FilePlus2, Folder, Group, Heading2, Heading3, ListTree, MoreHorizontal, Plus, Search, Text, X,
 } from 'lucide-react'
-import { plain } from '../../editor/SidePanels'
+import { plain } from '../editor/SidePanels'
 import { labels } from './ArticleElements'
 import { partNames, type bookStructure } from './bookDesign.ts'
 import type { Block } from './articleText.ts'

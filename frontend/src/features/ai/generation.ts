@@ -1,8 +1,8 @@
-import { studioFetch } from '../../platform'
-import { id } from '../../model'
+import { studioFetch } from '../../adapters/platform'
+import { id } from '../projects/model'
 
-import { decodeFile, type Engine, type Creation } from '../../pro/recordingLibrary'
-export * from '../../pro/recordingLibrary'
+import { decodeFile, type Engine, type Creation } from '../media/recordingLibrary'
+export * from '../media/recordingLibrary'
 const api='/api/media/generation/'
 export async function engines() {
   const res=await studioFetch(api+'engines',{cache:'no-store'})

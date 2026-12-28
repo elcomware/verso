@@ -1,7 +1,7 @@
-import { id } from '../../model'
-import { localNamespace } from '../../platform'
-import { storage, type Asset } from '../../pro/mediaStore'
-import { prepareImage, sameImage } from '../../pro/mediaFiles'
+import { id } from '../projects/model'
+import { localNamespace } from '../../adapters/platform'
+import { storage, type Asset } from '../media/mediaStore'
+import { prepareImage, sameImage } from '../media/mediaFiles'
 import { localOriginalName } from './driveDraft'
 
 export type DrivePhoto = { id: string; name: string; preview?: string; file: File }

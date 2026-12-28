@@ -1,8 +1,8 @@
-import { blankPage, createProject, type Copy, type Locale, type Page, type Project } from '../../model'
-import type { Field, Layer } from '../../layers'
-import { defaults } from '../../timing'
-import { stock } from '../../pro/Art'
-import { buildDesign, jpegSource } from '../../pro/catalog'
+import { blankPage, createProject, type Copy, type Locale, type Page, type Project } from '../projects/model'
+import type { Field, Layer } from '../layers/layers'
+import { defaults } from '../animation/timing'
+import { stock } from '../catalog/Art'
+import { buildDesign, jpegSource } from '../catalog/catalog'
 
 // Every scene is a normal, editable page. The closing action is the last
 // headline so touching Text in Video takes the user straight to that copy.

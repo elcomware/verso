@@ -1,6 +1,6 @@
 # User-owned Google Drive copies
 
-The [Drive adapter](../internal/drive/client.go) supports explicit uploads and restores for a signed-in Verso user. Project saves stay local unless the user chooses a transfer. This adapter performs no background sync, account registration, checkout, sharing, publication or deletion. It has been exercised only with an in-memory HTTP fixture.
+The [Drive adapter](../internal/infrastructure/google/drive/client.go) supports explicit uploads and restores for a signed-in Verso user. Project saves stay local unless the user chooses a transfer. This adapter performs no background sync, account registration, checkout, sharing, publication or deletion. It has been exercised only with an in-memory HTTP fixture.
 
 ## Host integration
 
@@ -37,6 +37,6 @@ Map `ErrInvalid`, `ErrDenied`, `ErrMissing`, `ErrConflict`, `ErrTooLarge` and `E
 
 ## Verification
 
-Run `go test -race ./internal/drive` and `go vet ./internal/drive`. The fixture checks folder creation, pagination, moves, duplicate names, stale updates, immutable copies, byte integrity, caps and separation across Google identities, Verso accounts and organisations. It uses no real credentials or external requests. Live consent, provider interoperability, target-device storage and multi-device races still require authorised tests.
+Run `go test -race ./internal/infrastructure/google/drive` and `go vet ./internal/infrastructure/google/drive`. The fixture checks folder creation, pagination, moves, duplicate names, stale updates, immutable copies, byte integrity, caps and separation across Google identities, Verso accounts and organisations. It uses no real credentials or external requests. Live consent, provider interoperability, target-device storage and multi-device races still require authorised tests.
 
 See Google’s reference for [file access](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [private application properties](https://developers.google.com/workspace/drive/api/guides/properties), [resumable uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads) and [metadata updates](https://developers.google.com/workspace/drive/api/reference/rest/v3/files/update).

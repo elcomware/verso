@@ -1,11 +1,11 @@
-import { features } from '../release'
+import { features } from '../../app/release'
 import { useMemo, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { brandLocked, neutral, validBrand, withBrand, type Brand } from '../../brand'
-import type { Format, Locale, Page } from '../../model'
-import { studioFetch } from '../../platform'
-import { usePolicy } from '../../Policy'
-import { Preview } from '../../Preview'
+import { brandLocked, neutral, validBrand, withBrand, type Brand } from '../brand/brand'
+import type { Format, Locale, Page } from '../projects/model'
+import { studioFetch } from '../../adapters/platform'
+import { usePolicy } from '../../app/Policy'
+import { Preview } from '../rendering/Preview'
 import './kitReleases.css'
 
 type Summary = { version: number; name: string }

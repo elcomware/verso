@@ -14,10 +14,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Network } from '../../pro/UI'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { desktop, native, studioFetch } from '../../platform'
-import { usePolicy } from '../../Policy'
+import { Network } from '../../ui/UI'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { desktop, openDesktopURL, native, studioFetch } from '../../adapters/platform'
+import { usePolicy } from '../../app/Policy'
 import './connectedAccounts.css'
 
 export type Target = { id: string; channel: string; name: string; handle: string; kind: string }
@@ -79,7 +79,7 @@ function ProfileLink({ profile, fr }: { profile: Target; fr: boolean }) {
       onClick={event => {
         if (!desktop) return
         event.preventDefault()
-        void import('@wailsio/runtime').then(({ Browser }) => Browser.OpenURL(url)).catch(() => {
+        void openDesktopURL(url).catch(() => {
           window.prompt(fr ? 'Copiez cette adresse dans votre navigateur' : 'Copy this address into your browser', url)
         })
       }}>

@@ -1,6 +1,6 @@
 import { makeBlock, textKinds, type Block } from './articleText.ts'
 import { pinLabels } from './documentPages.ts'
-import type { RichRun } from '../../richStyle.ts'
+import type { RichRun } from '../typography/richStyle.ts'
 
 type Range = {from:number; to:number}
 export type FlowEdit = {start:number; count:number; insert:Block[]; index:number; offset:number}

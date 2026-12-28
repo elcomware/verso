@@ -2,7 +2,7 @@
 
 ## Offline rehearsal
 
-Run `go test -tags server ./internal/publishing -run '^TestLinkedInSet' -count=1` from the repository root. The test uses a temporary SQLite workspace, a controlled clock and an in-memory HTTP transport. Only the test supplies the transport required by the image-set adapter. No network, provider account, token or OAuth setup is needed.
+Run `go test -tags server ./internal/adapters/publishing -run '^TestLinkedInSet' -count=1` from the repository root. The test uses a temporary SQLite workspace, a controlled clock and an in-memory HTTP transport. Only the test supplies the transport required by the image-set adapter. No network, provider account, token or OAuth setup is needed.
 
 The fixture schedules three images for one organisation an hour ahead and restarts the worker on the same private database. It verifies that nothing happens one millisecond before the deadline and that the due job creates one simulated post. The order and alternative text on that post must match the reviewed files. The simulated response contains a provider receipt.
 

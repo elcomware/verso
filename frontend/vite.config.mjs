@@ -1,7 +1,7 @@
-import { dictionaryAssets } from './dictionaries.mjs'
-import { audioAssets } from './audioAssets.mjs'
+import { dictionaryAssets } from './tooling/dictionaries.mjs'
+import { audioAssets } from './tooling/audioAssets.mjs'
 import { planned } from '../packaging/release.mjs'
-import { featureModules } from './featureModules.mjs'
+import { featureModules } from './tooling/featureModules.mjs'
 import { defineConfig, loadEnv } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -75,7 +75,7 @@ export default defineConfig(({ command, mode }) => {
           const version = createHash('sha256').update(shell).update(JSON.stringify(assets))
           for (const path of publicFiles) version.update(readFileSync(resolve('public', path)))
           for (const path of dictionaries) version.update(bundle[path].source)
-          const worker = readFileSync(resolve('src/offline/worker.js'), 'utf8')
+          const worker = readFileSync(resolve('src/adapters/offline/worker.js'), 'utf8')
             .replace('__STUDIO_ASSETS__', JSON.stringify(assets))
             .replace('__STUDIO_VERSION__', version.digest('hex').slice(0, 20))
           this.emitFile({ type: 'asset', fileName: 'offline/studio.html', source: shell })

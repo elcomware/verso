@@ -1,12 +1,12 @@
-import { accountText } from '../../accountMessages'
-import { features } from '../release'
-import { closeOtherReviews } from '../../pro/reviewPreviews'
+import { accountText } from '../accounts/accountMessages'
+import { features } from '../../app/release'
+import { closeOtherReviews } from '../review/reviewPreviews'
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
-import { studioFetch, localSpaceState, projectSyncState, native, desktop, openCheckout, validCheckout } from '../../platform'
+import { studioFetch, localSpaceState, projectSyncState, native, desktop, openCheckout, validCheckout } from '../../adapters/platform'
 import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
-import { usePolicy } from '../../Policy'
+import { usePolicy } from '../../app/Policy'
 import { PlanList } from './PlanList'
 import { GoogleAccount } from '../google/GoogleAccount'
 import { inBuild } from './buildAccess'
@@ -16,10 +16,10 @@ export type Status = {
   googleOnly?: boolean
   localGoogle?: boolean
   localWorkspaces?: boolean
-  localOrganisation?: import('../../workspaceAccess').Organisation
+  localOrganisation?: import('../accounts/workspaceAccess').Organisation
   localProfile?: { id: string; email: string }
   organisationId?: string
-  workspace?: import('../../workspaceAccess').WorkspaceGrant
+  workspace?: import('../accounts/workspaceAccess').WorkspaceGrant
   accountId?: string
   deviceLimit?: number
   devicesUsed?: number

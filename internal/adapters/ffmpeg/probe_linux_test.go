@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/domain/video"
+	"github.com/elcomware/verso/internal/ports"
 )
 
 // Run in its own test process. Read Linux process high-water marks after the
@@ -38,9 +39,9 @@ func TestDesktopRestart(t *testing.T) {
 func measureDesktop(t *testing.T, count int) {
 	t.Helper()
 	const width, height, fps = 1080, 1920, 30
-	spec := application.VideoSpec{Width: width, Height: height, Frames: count, FPS: fps}
+	spec := video.Spec{Width: width, Height: height, Frames: count, FPS: fps}
 	filename := filepath.Join(t.TempDir(), "portrait.mp4")
-	var encoder application.VideoEncoder = Encoder{Destination: filename}
+	var encoder ports.VideoEncoder = Encoder{Destination: filename}
 	peak := func(who int) int64 {
 		var usage syscall.Rusage
 		if err := syscall.Getrusage(who, &usage); err != nil {
@@ -60,7 +61,7 @@ func measureDesktop(t *testing.T, count int) {
 		verifyCancellation(t, ctx, encoder, spec, filename, count/2)
 	}
 	start := time.Now()
-	if err := encoder.Encode(ctx, spec, testFrame); err != nil {
+	if err := encoder.Encode(ctx, spec, testFrame, nil); err != nil {
 		t.Fatal(err)
 	}
 	elapsed := time.Since(start)
@@ -149,7 +150,7 @@ func measureDesktop(t *testing.T, count int) {
 	}
 }
 
-func verifyCancellation(t *testing.T, ctx context.Context, encoder application.VideoEncoder, spec application.VideoSpec, filename string, afterFrames int) {
+func verifyCancellation(t *testing.T, ctx context.Context, encoder ports.VideoEncoder, spec video.Spec, filename string, afterFrames int) {
 	t.Helper()
 	// A cancelled overwrite must leave the existing file intact.
 	before, err := os.ReadFile(filename)
@@ -168,7 +169,7 @@ func verifyCancellation(t *testing.T, ctx context.Context, encoder application.V
 			return nil
 		}
 		return testFrame(ctx, i, rgba)
-	})
+	}, nil)
 	delay := time.Since(cancelled)
 	if !errors.Is(err, context.Canceled) || calls != afterFrames+1 || delay > 5*time.Second {
 		t.Fatalf("cancellation %v after %d callbacks in %s", err, calls, delay)

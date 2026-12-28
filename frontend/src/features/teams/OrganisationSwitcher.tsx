@@ -15,10 +15,10 @@ import {
   Users,
 } from 'lucide-react'
 import type { Status } from '../plans/Billing'
-import { workspaceAccess, type Organisation } from '../../workspaceAccess'
-import { studioFetch } from '../../platform'
-import { closeOtherReviews } from '../../pro/reviewPreviews'
-import { Dialog } from '../../pro/UI'
+import { workspaceAccess, type Organisation } from '../accounts/workspaceAccess'
+import { studioFetch } from '../../adapters/platform'
+import { closeOtherReviews } from '../review/reviewPreviews'
+import { Dialog } from '../../ui/UI'
 import './organisationSwitch.css'
 
 type Member = { email: string; role: string; pending?: boolean }

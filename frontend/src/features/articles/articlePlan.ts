@@ -1,6 +1,6 @@
 import { validBookLayout, validPrint, type BookLayout } from './bookDesign.ts'
 import { expandSchedule, initialRule, wallInZone } from '../planner/socialSchedule.ts'
-import { id } from '../../model.ts'
+import { id } from '../projects/model.ts'
 import { validGroups, articleLimit, bookLimit, makeBlock, articleKinds, articleURL, articleIssue, type Block } from './articleText.ts'
 
 export type ArticleKind = 'article' | 'book'

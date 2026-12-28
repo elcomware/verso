@@ -37,6 +37,6 @@ The owner delegated this design choice for the private Elcomware pack. Use the o
 
 These are raster originals. Switch to the mark if a horizontal logo would be too small. Omit the placement if neither fits. Request a larger original before enlarging beyond the source dimensions. Do not typeset a replacement logo.
 
-Use [the organisation palette](../internal/accounts/organisation.json) with ink for body text, paper for light backgrounds and gold for accents on dark surfaces. Reserve Montserrat Bold for headings and the wordmark style. Use Inter Regular and Bold for text and interface labels. [The font register](asset-review.md) identifies the exact files, checksums and both OFL notices.
+Use [the organisation palette](../internal/adapters/accounts/organisation.json) with ink for body text, paper for light backgrounds and gold for accents on dark surfaces. Reserve Montserrat Bold for headings and the wordmark style. Use Inter Regular and Bold for text and interface labels. [The font register](asset-review.md) identifies the exact files, checksums and both OFL notices.
 
 Describe the offer in editable copy when relevant, for example “Technology designed and built for the way you work.” It stays separate from the logo so a post about hardware, software or design can speak directly to its audience. This decision does not authorise redistribution of the private artwork. New customer projects stay neutral.

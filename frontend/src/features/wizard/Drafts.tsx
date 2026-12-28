@@ -4,7 +4,7 @@ import { maxCount,check,build,size,source,defaults,type Variant } from '../../ve
 import { Heading,names,type Panel } from './Brief'
 import { versoAgent, type Context, type Section } from '../../verso-agent/index.ts'
 import { useSavedWords } from '../spelling/preferences'
-import { platforms } from '../../model'
+import { platforms } from '../projects/model'
 
 export type DraftProps=Panel&{workspace:string;proofing:boolean;setProofing:(on:boolean)=>void;fr:boolean;pages:number;notice:(s:string)=>void}
 export function FormatStrip({s,change,t}:Panel){

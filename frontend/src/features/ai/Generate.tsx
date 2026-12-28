@@ -1,4 +1,4 @@
-import { usePolicy } from '../../Policy'
+import { usePolicy } from '../../app/Policy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, AudioLines, Check, ChevronRight, Clapperboard, HardDrive, History, Image as ImageIcon, Layers, LoaderCircle, Mic, Plus, Component, Trash2, Workflow } from 'lucide-react'
 import { builtins, engines, generate, labelFor, library, type Engine, type Creation, type OnInsert, type Kind } from './generation'
@@ -7,7 +7,7 @@ import { ProviderBrief } from './ProviderBrief'
 import { providers, webId } from './providerChoices'
 import './generation.css'
 
-import { PreviewFile } from '../../pro/PreviewFile'
+import { PreviewFile } from '../creation/PreviewFile'
 const icons={image:ImageIcon,video:Clapperboard,audio:AudioLines,voice:Mic}
 const kinds=Object.keys(icons) as Kind[]
 export type Mode='generate'|'providers'|'history'

@@ -1,6 +1,6 @@
-import { importProject, type Project } from '../../model.ts'
-import { stack } from '../../layers.ts'
-import { browserDraftAllowed } from '../../offline/storage.ts'
+import { importProject, type Project } from '../projects/model.ts'
+import { stack } from '../layers/layers.ts'
+import { browserDraftAllowed } from '../../adapters/offline/storage.ts'
 
 export const draftMime = 'application/json'
 export const draftLimit = 16 << 20

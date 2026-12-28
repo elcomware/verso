@@ -1,9 +1,9 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, History, RotateCcw, Settings2, X } from 'lucide-react'
-import { families } from '../../model'
+import { families } from '../projects/model'
 import { plans, type Matrix } from './plans'
-import { studioFetch } from '../../platform'
+import { studioFetch } from '../../adapters/platform'
 import './planAdmin.css'
 
 type Offer = { product: number; plan: number; price: number; annualMinor: number; currency: string }

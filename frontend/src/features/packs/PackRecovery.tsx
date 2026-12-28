@@ -1,4 +1,4 @@
-import { usePolicy } from '../../Policy'
+import { usePolicy } from '../../app/Policy'
 
 const reasons = {
   refund: ['Refund reported', 'Remboursement signalé'],

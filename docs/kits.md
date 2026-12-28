@@ -63,7 +63,7 @@ To remove the default while keeping packs, read the library, set `brand` to `nul
 
 Errors return a JSON `error` string. HTTP 400 indicates invalid data, 413 indicates size overflow, 415 indicates the wrong content type and 500 indicates a local storage error. Back up the full GET response before replacing an installation. The library does not automatically sync between installations.
 
-Run `go test -race ./internal/kit` to check persistence, resets, invalid formats, damaged images, dimension limits and rejection of oversized writes.
+Run `go test -race ./internal/adapters/kit` to check persistence, resets, invalid formats, damaged images, dimension limits and rejection of oversized writes.
 
 ## Approved kit versions
 

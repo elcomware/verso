@@ -1,9 +1,9 @@
-import type { PaintMark } from '../../watermark'
-import { frameClock, layersAt } from '../../timing'
-import { captionProblem, drawCaptions } from '../../captions'
-import { formatInfo, type Project } from '../../model'
-import { paint, renderBlob } from '../../render'
-import { desktop, encodeDesktopVideo } from '../../platform'
+import type { PaintMark } from '../export/watermark'
+import { frameClock, layersAt } from '../animation/timing'
+import { captionProblem, drawCaptions } from '../animation/captions'
+import { formatInfo, type Project } from '../projects/model'
+import { paint, renderBlob } from '../rendering/render'
+import { desktop, encodeDesktopVideo } from '../../adapters/platform'
 
 const messages = {
   en: {

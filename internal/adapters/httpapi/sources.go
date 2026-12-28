@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/elcomware/verso/internal/project"
-	"github.com/elcomware/verso/internal/projectsync"
+	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
-func mountSources(mux *http.ServeMux, s *projectsync.Service) {
+func mountSources(mux *http.ServeMux, s projectsync.Synchronizer) {
 	mux.HandleFunc("/api/project-sources/{id}/{slot}/{index}", func(w http.ResponseWriter, r *http.Request) {
 		index, err := strconv.Atoi(r.PathValue("index"))
 		if err != nil || r.URL.RawQuery != "" || r.Method != "GET" && r.Method != "PUT" {

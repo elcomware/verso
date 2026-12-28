@@ -18,7 +18,7 @@ The planner lists eleven destinations. Four have optional single-image adapters.
 
 ## Optional automatic routes
 
-Verso currently submits one JPEG or PNG per destination, up to 8 MiB, 16 megapixels and 8,192 pixels on either side. Apply the lower of Verso and provider limits. Scheduled video, carousels and PDF posts require a separate implementation. Consult the [configuration guide](publishing.md) for environment variables and the [queue rules](../internal/publishing/core/queue.go) for the current dispatch checks.
+Verso currently submits one JPEG or PNG per destination, up to 8 MiB, 16 megapixels and 8,192 pixels on either side. Apply the lower of Verso and provider limits. Scheduled video, carousels and PDF posts require a separate implementation. Consult the [configuration guide](publishing.md) for environment variables and the [queue rules](../internal/domain/publishing/queue.go) for the current dispatch checks.
 
 ### Mastodon
 
@@ -70,11 +70,11 @@ Keep a private record per service and identity. Duplicate the record for persona
 | Result | Fixture, native preview, manual confirmation or provider receipt, remote identity match, unresolved issues, revocation check |
 | Decision | Keep manual or approve the named route, reviewer, decision date and next review |
 
-Offline verification uses `go test -count=1 -tags server ./internal/publishing/...`. [Scheduled fixture tests](../internal/publishing/schedule_test.go) cover all four adapters with no live accounts. [Provider tests](../internal/publishing/publishing_test.go) and the [LinkedIn](../internal/publishing/linkedin_test.go) and [Facebook](../internal/publishing/facebook_test.go) cases check receipts and failures. [Reliability tests](../internal/publishing/reliability_test.go) cover local cooldowns, review after timeouts and duplicate prevention under EW-069. Provider access, automated eligibility checks, account connection, native device acceptance and live approval remain separate work under EW-066, EW-067, EW-070, EW-073 and EW-075.
+Offline verification uses `go test -count=1 -tags server ./internal/adapters/publishing/...`. [Scheduled fixture tests](../internal/adapters/publishing/schedule_test.go) cover all four adapters with no live accounts. [Provider tests](../internal/adapters/publishing/publishing_test.go) and the [LinkedIn](../internal/adapters/publishing/linkedin_test.go) and [Facebook](../internal/adapters/publishing/facebook_test.go) cases check receipts and failures. [Reliability tests](../internal/adapters/publishing/reliability_test.go) cover local cooldowns, review after timeouts and duplicate prevention under EW-069. Provider access, automated eligibility checks, account connection, native device acceptance and live approval remain separate work under EW-066, EW-067, EW-070, EW-073 and EW-075.
 
 ## Scheduled receipt checks
 
-Run `go test -race -tags server ./internal/publishing -run TestScheduledTeamReceipt -count=1`. The test starts each route independently with a disposable queue, test clock and an in-process HTTP transport. The transport cannot reach the network.
+Run `go test -race -tags server ./internal/adapters/publishing -run TestScheduledTeamReceipt -count=1`. The test starts each route independently with a disposable queue, test clock and an in-process HTTP transport. The transport cannot reach the network.
 
 | Fixture | Required simulation | Remaining approval |
 | --- | --- | --- |

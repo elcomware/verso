@@ -108,27 +108,27 @@ The private Elcomware pack and any distributed encoder require their own approva
 | `src/features/packs/plates/summit.jpg` | Generated editorial image · private review | `9f5d8516802a09cd0311e13899d93214f6af3768cc83f148cc22dd9650680dc9` |
 | `src/features/packs/plates/travel-world.jpg` | Generated editorial image · private review | `d2497a403b04739a45508d6501f5faaf044b23a599e7a93e495298f26d0d9db2` |
 | `src/features/packs/plates/travel.jpg` | Generated editorial image · private review | `8db406861e7c73f66de289618aea0580e1fb146a1998c381027bc64c6590a1b4` |
-| `src/pro/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
+| `src/features/catalog/technologyArt.ts` | Generated dashboard drawing | `59351fe1bad5bf47dadac4a74b1a2dcc610a7fbfb541d04dc9ed79320edc1363` |
 | `../packaging/video-samples.py` | Original silent clip generator | `f0c0e781f0bf46381518f85a10ab224678230d40c8bb32ca1211fd9e4424f7f5` |
 | `src/features/video/samples/crossing.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `0f1ec9e691f0cfcc6358c5cc5df8fc2b8d921e9557bc415d5946a1b4a71c6a63` |
 | `src/features/video/samples/orbit.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `45bc773f7563478ee2226dbdd1dadcde59e29b8c67801714a6440102645a56fc` |
 | `src/features/video/samples/relay.ts` | Original silent MP4 · [generator](../packaging/video-samples.py) | `f3485923c24c485a8616c7302936c07cd90ceb2cb784c7a5a284bf82904a03f0` |
-| `src/pro/marks/bluesky.svg` | Interface mark | `8dbb105da9c40ea99e165f7eb0be49c616d87b6be43510851df58500116c432f` |
-| `src/pro/marks/drive.svg` | Interface mark | `1a8134c0aff57dcaffef7d6c9baab7587fdcd8d999f2c3b45e9647a196b7237e` |
-| `src/pro/marks/facebook.png` | Interface mark | `4665b963cbe0d74bf03f5120ae003dc6d3dd565440cf5f66b334e888af9138c8` |
-| `src/pro/marks/google.svg` | Interface mark | `a60266dab17c1c00981c7077fa025aa84c92782e0657ca2f78b7f70cbb8d5a56` |
-| `src/pro/marks/instagram.png` | Interface mark | `44a93d273c92f7869e3322debe54e5bac40618c91aca7242ad9756bcda9c18a1` |
-| `src/pro/marks/linkedin.svg` | Interface mark | `e14ad9c44fe2388edfd215688583a79a1c27148116191b5e73a85d96b5edc673` |
-| `src/pro/marks/mastodon.svg` | Interface mark | `e6fa1009ba95f1d100fe7da1c1186d0a308a3d112193edb09ef07ed641fee920` |
-| `src/pro/marks/threads.png` | Interface mark | `be64d6dae8c4f9e8e185acff11bab5af9ed9bce8967b5e5b786349e0f20a3012` |
-| `src/photographs/catch.jpg` | Catalogue photograph | `2d87770b4ce917f9d63aaeb79b69ebcb75424967c12a9a8f5d515f4c03cce2a4` |
-| `src/photographs/chair.jpg` | Catalogue photograph | `4a6d87ba0e42a567fb86ea3d30816a98e9676dda5150fbb60b93f887a4e8298b` |
-| `src/photographs/clay.jpg` | Catalogue photograph | `507473502d0924e6c310efba11fb044bd239aeb744627f18d41c7b4287a0bc24` |
-| `src/photographs/essence.jpg` | Catalogue photograph | `4381135260ee6d32484ea588e3124edcb35610065eb0fc955163bf2a375b3c81` |
-| `src/photographs/facade.jpg` | Catalogue photograph | `d20a9f14989365c04f6efb9ee23ceffdf41a00449dfdcba280d0543b902a4c42` |
-| `src/photographs/haven.jpg` | Catalogue photograph | `46de13625892169a52d2793769c2003535eb57275eebd8d3f94c3daefb6aef3b` |
-| `src/photographs/speaker.jpg` | Catalogue photograph | `040c670d4468aa98426c03dd81d4ad3c22d0c0d5aba0a7ae0859d700da228619` |
-| `src/photographs/valley.jpg` | Catalogue photograph | `fd75ca563444ba5d63027dd87a5c7b05fe78f3e8dd90170697e4ba1ca30a2843` |
+| `src/ui/marks/bluesky.svg` | Interface mark | `8dbb105da9c40ea99e165f7eb0be49c616d87b6be43510851df58500116c432f` |
+| `src/ui/marks/drive.svg` | Interface mark | `1a8134c0aff57dcaffef7d6c9baab7587fdcd8d999f2c3b45e9647a196b7237e` |
+| `src/ui/marks/facebook.png` | Interface mark | `4665b963cbe0d74bf03f5120ae003dc6d3dd565440cf5f66b334e888af9138c8` |
+| `src/ui/marks/google.svg` | Interface mark | `a60266dab17c1c00981c7077fa025aa84c92782e0657ca2f78b7f70cbb8d5a56` |
+| `src/ui/marks/instagram.png` | Interface mark | `44a93d273c92f7869e3322debe54e5bac40618c91aca7242ad9756bcda9c18a1` |
+| `src/ui/marks/linkedin.svg` | Interface mark | `e14ad9c44fe2388edfd215688583a79a1c27148116191b5e73a85d96b5edc673` |
+| `src/ui/marks/mastodon.svg` | Interface mark | `e6fa1009ba95f1d100fe7da1c1186d0a308a3d112193edb09ef07ed641fee920` |
+| `src/ui/marks/threads.png` | Interface mark | `be64d6dae8c4f9e8e185acff11bab5af9ed9bce8967b5e5b786349e0f20a3012` |
+| `src/features/media/photographs/catch.jpg` | Catalogue photograph | `2d87770b4ce917f9d63aaeb79b69ebcb75424967c12a9a8f5d515f4c03cce2a4` |
+| `src/features/media/photographs/chair.jpg` | Catalogue photograph | `4a6d87ba0e42a567fb86ea3d30816a98e9676dda5150fbb60b93f887a4e8298b` |
+| `src/features/media/photographs/clay.jpg` | Catalogue photograph | `507473502d0924e6c310efba11fb044bd239aeb744627f18d41c7b4287a0bc24` |
+| `src/features/media/photographs/essence.jpg` | Catalogue photograph | `4381135260ee6d32484ea588e3124edcb35610065eb0fc955163bf2a375b3c81` |
+| `src/features/media/photographs/facade.jpg` | Catalogue photograph | `d20a9f14989365c04f6efb9ee23ceffdf41a00449dfdcba280d0543b902a4c42` |
+| `src/features/media/photographs/haven.jpg` | Catalogue photograph | `46de13625892169a52d2793769c2003535eb57275eebd8d3f94c3daefb6aef3b` |
+| `src/features/media/photographs/speaker.jpg` | Catalogue photograph | `040c670d4468aa98426c03dd81d4ad3c22d0c0d5aba0a7ae0859d700da228619` |
+| `src/features/media/photographs/valley.jpg` | Catalogue photograph | `fd75ca563444ba5d63027dd87a5c7b05fe78f3e8dd90170697e4ba1ca30a2843` |
 
-After building the full editor, run `node frontend/assetReview.mjs --check` from the repository root.
+After building the full editor, run `node frontend/tooling/assetReview.mjs --check` from the repository root.
 Use `--write` to refresh after inspecting a deliberate asset change. Regeneration leaves all holds in place.

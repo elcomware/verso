@@ -36,6 +36,6 @@ for suite in "$@"; do
       kill -0 "$pid"
       ;;
   esac
-  ( cd frontend && STUDIO_RESULTS="$results/$suite" node "tests/$suite.e2e.mjs" )
+  ( cd frontend && STUDIO_RESULTS="$results/$suite" node "tests/e2e/$suite.e2e.mjs" )
   cleanup
 done

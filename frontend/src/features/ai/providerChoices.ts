@@ -73,7 +73,7 @@ export async function verifyImport(file: File, kind: Kind, fr: boolean) {
   if (!output(kind).types.includes(file.type) || !file.size || file.size > 16 * 1024 * 1024)
     throw Error()
   if (kind === 'image') {
-    const { prepareImage } = await import('../../pro/mediaFiles')
+    const { prepareImage } = await import('../media/mediaFiles')
     const asset = await prepareImage(file)
     if (asset.original.type !== file.type) throw Error()
   } else if (kind === 'video') {

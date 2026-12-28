@@ -34,6 +34,23 @@ Desktop edit p95 returned to the range of the R5 controls. The R6 rerun before c
 
 The drag path now moves the grip without laying out the entire preview. It isolates guides and defers autosaves during active movement. The minimums remain below target. Process RSS includes a large browser baseline. No canvas elements remained after returning home, but desktop RSS rose relative to R6. Do not infer that the entire editor uses less memory from the poster, thumbnail and buffer changes. Capture a native trace on representative hardware before closing EW-041.
 
+### Check after the architecture changes
+
+Measured in separate Linux Chromium 158 sessions with GPU acceleration disabled and other test runners idle. The phone column uses a 2× emulated viewport. Each run edits text 100 times, drags ten times and checks the exported PNG and all ten PDF pages. A separate fresh session reopens the project ten times.
+
+| Measurement | 1440 × 950 | 360 × 806 |
+| --- | ---: | ---: |
+| Edit p95 | 29.0 ms | 23.2 ms |
+| Drag median | 60.0 fps | 53.1 fps |
+| Drag minimum | 60.0 fps | 43.6 fps |
+| Passes below 50 fps | 0 of 10 | 3 of 10 |
+| Verified PNG | 217 ms | 216 ms |
+| Verified ten-page PDF | 586 ms | 537 ms |
+| Browser process tree RSS 10 seconds after reopening | 530.0 MB | 511.4 MB |
+| Canvases left on Home | 0 | 0 |
+
+The phone minimum still misses the drag target. The reopen measurement includes the browser and its renderer processes and uses a different interval from the 60-second idle target. Keep the native memory and drag checks open.
+
 Repeat with the production frontend and loopback server. Use fresh profiles for performance, performance-reopen, performance-home and wizard-performance with STUDIO_BENCH_LAYOUT set to laptop and phone, one layout at a time. Keep other test runners idle for timing.
 
 ## Linux owner control · 28 December 2026

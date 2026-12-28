@@ -12,14 +12,15 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/domain/video"
+	"github.com/elcomware/verso/internal/ports"
 )
 
 // Only the desktop host binds this stream. One in-flight PNG is reused across
 // calls. The encoder owns its raw frame and cannot publish until FinishVideo.
 type videoJob struct {
 	mu                  sync.Mutex // serialise inbound chunks without blocking cancellation
-	spec                application.VideoSpec
+	spec                video.Spec
 	next, audioOffset   int
 	png                 []byte
 	cancel              context.CancelFunc
@@ -31,19 +32,23 @@ type videoJob struct {
 var errVideo = errors.New("invalid or incomplete desktop video frame")
 var errNoVideo = errors.New("no desktop video export is running")
 
-func (e *Exporter) BeginVideo(name string, spec application.VideoSpec, encoder func(string) application.VideoEncoder) (bool, error) {
+func (e *Exporter) BeginVideo(name string, spec video.Spec, encoder func(string) ports.VideoEncoder) (bool, error) {
 	return e.beginVideo(name, spec, 0, encoder)
 }
 
-func (e *Exporter) BeginVideoWithAudio(name string, spec application.VideoSpec, channels int, encoder func(string) application.VideoEncoder) (bool, error) {
-	if channels != 1 && channels != 2 {
+func (e *Exporter) BeginVideoWithAudio(name string, spec video.Spec, channels int, encoder func(string) ports.VideoEncoder) (bool, error) {
+	if channels == 0 {
 		return false, errVideo
 	}
 	return e.beginVideo(name, spec, channels, encoder)
 }
 
-func (e *Exporter) beginVideo(name string, spec application.VideoSpec, channels int, encoder func(string) application.VideoEncoder) (bool, error) {
-	if e.Share != nil || encoder == nil || spec.Audio != nil || !spec.Valid() || !strings.EqualFold(filepath.Ext(name), ".mp4") {
+func (e *Exporter) beginVideo(name string, spec video.Spec, channels int, encoder func(string) ports.VideoEncoder) (bool, error) {
+	if spec.AudioChannels != 0 {
+		return false, errVideo
+	}
+	spec.AudioChannels = channels
+	if e.Share != nil || encoder == nil || !spec.Valid() || !strings.EqualFold(filepath.Ext(name), ".mp4") {
 		return false, errors.New("invalid desktop video export")
 	}
 	e.mu.Lock()
@@ -55,8 +60,9 @@ func (e *Exporter) beginVideo(name string, spec application.VideoSpec, channels 
 	// An abort or shutdown during selection must not start FFmpeg later.
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &videoJob{cancel: cancel, payload: make(chan []byte), ready: make(chan struct{}), finish: make(chan struct{})}
+	var audio ports.ReadPCM
 	if channels != 0 {
-		spec.Audio = &application.PCMSource{Channels: channels, Read: j.read}
+		audio = j.read
 	}
 	j.spec = spec
 	j.mu.Lock()
@@ -82,7 +88,7 @@ func (e *Exporter) beginVideo(name string, spec application.VideoSpec, channels 
 	j.done = make(chan struct{})
 	e.mu.Unlock()
 	go func() {
-		j.err = encoder(target).Encode(ctx, spec, j.render)
+		j.err = encoder(target).Encode(ctx, spec, j.render, audio)
 		close(j.done)
 	}()
 	// The encoder must request the first audio block or frame before returning.
@@ -155,7 +161,7 @@ func (j *videoJob) render(ctx context.Context, index int, rgba []byte) error {
 	return nil
 }
 
-func decodeFrame(data []byte, s application.VideoSpec, rgba []byte) error {
+func decodeFrame(data []byte, s video.Spec, rgba []byte) error {
 	cfg, err := png.DecodeConfig(bytes.NewReader(data))
 	if err != nil || cfg.Width != s.Width || cfg.Height != s.Height || len(rgba) != s.Width*s.Height*4 {
 		return errVideo
@@ -213,11 +219,11 @@ func videoChunk(data string, remaining int) ([]byte, error) {
 
 func (e *Exporter) AppendVideoAudio(offset int, data string) error {
 	return e.videoStep(func(j *videoJob) error {
-		if j.spec.Audio == nil || offset != j.audioOffset {
+		if j.spec.AudioChannels == 0 || offset != j.audioOffset {
 			return errVideo
 		}
 		raw, err := videoChunk(data, j.spec.PCMBytes()-offset)
-		if err != nil || len(raw)%(2*j.spec.Audio.Channels) != 0 {
+		if err != nil || len(raw)%(2*j.spec.AudioChannels) != 0 {
 			return errVideo
 		}
 		if err := j.send(raw); err != nil {

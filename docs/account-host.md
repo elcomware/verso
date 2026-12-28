@@ -63,7 +63,7 @@ The Go client calls the authenticated account service. `GET /v1/projects` lists 
 
 ## Verification
 
-Run `go test -race -tags server . ./internal/accountbridge ./internal/publishing` and `go test -tags server,commercial . ./internal/accountbridge`. The integration suite uses a real local account service with in-memory SQLite, a fake inbox and a test subscription provider. No external mail, payments or social sends occur.
+Run `go test -race -tags server ./internal/adapters/host ./internal/adapters/accountbridge ./internal/adapters/publishing` and `go test -tags server,commercial ./internal/adapters/host ./internal/adapters/accountbridge`. The integration suite uses a real local account service with in-memory SQLite, a fake inbox and a test subscription provider. No external mail, payments or social sends occur.
 
 ## Versioned workspace contract for signed-in installations
 
@@ -80,4 +80,4 @@ The browser host and native request bridge share a private JSON API. Read the in
 
 The adapter reuses the project, media, history and publishing services with their existing limits. The ID in a request never opens another profile. A client must discard stale work after a workspace change. Keep offline saves on the local project route. Queue contents remain installation-specific. The pilot currently enrols the account owner only. Team membership administration, remote job hosting and shared editing are separate work.
 
-Run `go test -tags server -race -run 'TestSignedWorkspaceContract|TestWorkspaceAllowedActions' . ./internal/accountbridge`. The same operations run over net/http and the Wails request adapter in desktop and mobile configurations. These are simulated clients.
+Run `go test -tags server -race -run 'TestSignedWorkspaceContract|TestWorkspaceAllowedActions' ./internal/adapters/host ./internal/adapters/accountbridge`. The same operations run over net/http and the Wails request adapter in desktop and mobile configurations. These are simulated clients.

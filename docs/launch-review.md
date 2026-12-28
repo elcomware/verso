@@ -69,7 +69,7 @@ Run from the repository root. The generator reads local sources only. It checks 
 
 ```sh
 python3 packaging/launch-review.py --check
-go test -tags server ./internal/publishing/... ./internal/articles
+go test -tags server ./internal/adapters/publishing/... ./internal/adapters/articles ./internal/domain/articles ./internal/application/editorial ./internal/infrastructure/database/publishing
 ```
 
 After a source or policy change, review the evidence in [the generator](../packaging/launch-review.py), update its dated decisions, regenerate with `python3 packaging/launch-review.py` and review the diff. Regeneration does not renew the deadline or authorise release.

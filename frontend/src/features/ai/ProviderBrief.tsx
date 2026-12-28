@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, ExternalLink, FileUp, Plus } from 'lucide-react'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { desktop, localNamespace, native } from '../../platform'
-import { id } from '../../model'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { desktop, openDesktopURL, localNamespace, native } from '../../adapters/platform'
+import { id } from '../projects/model'
 import type { Creation, Kind } from './generation'
 import { output, verifyImport, webId, type Provider } from './providerChoices'
 import { shapes } from './localMaterials'
@@ -16,7 +16,7 @@ function Site({ url, children, fr }: {url: string; children: ReactNode; fr: bool
     onClick={event => {
       if (!desktop) return
       event.preventDefault()
-      void import('@wailsio/runtime').then(({Browser}) => Browser.OpenURL(url)).catch(fallback)
+      void openDesktopURL(url).catch(fallback)
     }}>
     {children}<ExternalLink/>
   </a>

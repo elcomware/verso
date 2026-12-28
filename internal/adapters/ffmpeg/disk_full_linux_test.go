@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/domain/video"
 )
 
 // Inject a partial second write at the stream boundary. Never fill a volume
@@ -32,7 +32,7 @@ func (w *limitedFrameWriter) Write(frame []byte) (int, error) {
 }
 
 func TestVideoStreamENOSPC(t *testing.T) {
-	spec := application.VideoSpec{Width: 128, Height: 128, FPS: 30, Frames: 3}
+	spec := video.Spec{Width: 128, Height: 128, FPS: 30, Frames: 3}
 	size := spec.Width * spec.Height * 4
 	calls := 0
 	render := func(_ context.Context, i int, _ []byte) error {
@@ -72,10 +72,11 @@ func TestEncoderStagingENOSPC(t *testing.T) {
 		}
 		t.Setenv("PATH", bin)
 	}
-	spec := application.VideoSpec{Width: 128, Height: 128, FPS: 30, Frames: 3}
-	pcm := make([]byte, application.PCMSampleRate/spec.FPS*2)
+	spec := video.Spec{Width: 128, Height: 128, FPS: 30, Frames: 3}
+	pcm := make([]byte, video.PCMSampleRate/spec.FPS*2)
 	reads := 0
-	spec.Audio = &application.PCMSource{Channels: 1, Read: func(context.Context) ([]byte, error) {
+	spec.AudioChannels = 1
+	read := func(context.Context) ([]byte, error) {
 		reads++
 		if reads == 1 {
 			return pcm, nil
@@ -90,12 +91,12 @@ func TestEncoderStagingENOSPC(t *testing.T) {
 		if err != nil || info.Size() != int64(len(pcm)) {
 			t.Fatalf("first PCM block: %v %v", info, err)
 		}
-		video, err := filepath.Glob(filepath.Join(dir, ".studio-mp4-*"))
-		if err != nil || len(video) != 1 {
-			t.Fatalf("MP4 staging: %v %v", video, err)
+		staged, err := filepath.Glob(filepath.Join(dir, ".studio-mp4-*"))
+		if err != nil || len(staged) != 1 {
+			t.Fatalf("MP4 staging: %v %v", staged, err)
 		}
 		return nil, syscall.ENOSPC
-	}}
+	}
 	check := func(keep bool) {
 		t.Helper()
 		entries, err := os.ReadDir(dir)
@@ -107,7 +108,7 @@ func TestEncoderStagingENOSPC(t *testing.T) {
 			t.Fatalf("unexpected destination after export, keep=%v, err=%v", keep, err)
 		}
 	}
-	err := encoder.Encode(t.Context(), spec, func(context.Context, int, []byte) error { t.Fatal("rendered after failed audio staging"); return nil })
+	err := encoder.Encode(t.Context(), spec, func(context.Context, int, []byte) error { t.Fatal("rendered after failed audio staging"); return nil }, read)
 	if !errors.Is(err, syscall.ENOSPC) || reads != 2 {
 		t.Fatalf("staging error = %v, reads = %d", err, reads)
 	}
@@ -117,7 +118,7 @@ func TestEncoderStagingENOSPC(t *testing.T) {
 	}
 
 	// Repeat with a live child and fail after it accepts the first frame.
-	spec.Audio.Read = func(context.Context) ([]byte, error) { return pcm, nil }
+	read = func(context.Context) ([]byte, error) { return pcm, nil }
 	render := func(_ context.Context, i int, frame []byte) error {
 		for j := 3; j < len(frame); j += 4 {
 			frame[j] = 255
@@ -129,12 +130,12 @@ func TestEncoderStagingENOSPC(t *testing.T) {
 			return syscall.ENOSPC
 		}
 		return render(ctx, i, frame)
-	})
+	}, read)
 	if !errors.Is(err, syscall.ENOSPC) {
 		t.Fatalf("mid-export error = %v", err)
 	}
 	check(true)
-	if err := encoder.Encode(t.Context(), spec, render); err != nil {
+	if err := encoder.Encode(t.Context(), spec, render, read); err != nil {
 		t.Fatal(err)
 	}
 	check(false)

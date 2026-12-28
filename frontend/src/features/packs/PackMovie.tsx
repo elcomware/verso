@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
-import type { Project } from '../../model'
-import { campaignVideo } from '../../pro/Campaigns'
+import type { Project } from '../projects/model'
+import { campaignVideo } from '../catalog/Campaigns'
 import { renderer } from '../video/motion'
 
 // Use the editor's timeline directly. No clip download, export job or external requests.

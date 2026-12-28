@@ -46,6 +46,6 @@ Pixabay is off by default. Review the [API documentation](https://pixabay.com/ap
 
 ## Verification
 
-Run `go test -race ./internal/media/...` for offline provider fixtures, filtering, native transfer, attribution, isolation, media bounds and error handling. Use `STUDIO_TEST_IMAGE_SOURCE=openverse go test -count=1 -run TestOnlineImage -v ./internal/media` for one explicit live search and import. That check uses real provider quota. It neither stores a library item nor publishes a post.
+Run `go test -race ./internal/adapters/media/...` for offline provider fixtures, filtering, native transfer, attribution, isolation, media bounds and error handling. Use `STUDIO_TEST_IMAGE_SOURCE=openverse go test -count=1 -run TestOnlineImage -v ./internal/adapters/media` for one explicit live search and import. That check uses real provider quota. It neither stores a library item nor publishes a post.
 
 Pixabay verification used simulated responses for query filters, attribution, selected JPEG import, cache reuse, expiration, concurrent requests and quota handling. A live Pixabay check still requires an authorised key. Set `STUDIO_TEST_IMAGE_SOURCE=pixabay` in the same command for a single manual trial.

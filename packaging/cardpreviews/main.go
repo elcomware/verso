@@ -62,8 +62,8 @@ func makePreview(file string) (preview, error) {
 func main() {
 	result := map[string]preview{}
 	for dir, names := range map[string][]string{
-		"public/studio":   {"hero", "arch", "veil", "audio", "petal", "jazz", "run"},
-		"src/photographs": {"clay", "haven", "catch", "essence", "speaker", "chair", "valley", "facade"},
+		"public/studio":                  {"hero", "arch", "veil", "audio", "petal", "jazz", "run"},
+		"src/features/media/photographs": {"clay", "haven", "catch", "essence", "speaker", "chair", "valley", "facade"},
 	} {
 		for _, name := range names {
 			file := filepath.Join(dir, name+".jpg")

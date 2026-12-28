@@ -32,7 +32,7 @@ Consumer OAuth, registered callbacks, protected credential storage and provider-
 Run the following against an isolated loopback server with no social credentials. The browser suites need a freshly built frontend and host.
 
 ```sh
-go test -tags server ./internal/publishing/...
-node --test frontend/tests/socialSchedule.test.mjs
+go test -tags server ./internal/adapters/publishing/...
+node --test frontend/tests/unit/socialSchedule.test.mjs
 bash packaging/acceptance.sh social-profiles planner delivery-approval review-inbox touch-approval
 ```

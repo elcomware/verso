@@ -94,24 +94,24 @@ def check_sources():
         states = re.findall(r'^\| ' + key + r' \| ([^|]+) \|', work, re.M)
         if len(states) != 1 or states[0] not in ('Pending', 'Active', 'Review', 'Blocked'):
             raise ValueError(f'Reconcile {key} with the current hold decisions')
-    queue = read('internal/publishing/core/queue.go')
+    queue = read('internal/domain/publishing/queue.go')
     planner = re.findall(r'\{ID:\s*"([^"]+)",\s*Name:\s*"([^"]+)"', queue)
     same('Planner', planner, [(key, row[0]) for key, row in CHANNELS.items()])
-    providers = read('internal/publishing/providers.go')
+    providers = read('internal/adapters/publishing/providers.go')
     adapters = re.findall(r'out\["([^"]+)"\]\s*=', providers)
     same('Single-image adapters', adapters, ['mastodon', 'bluesky', 'linkedin', 'facebook'])
-    model = read('frontend/src/model.ts')
+    model = read('frontend/src/features/projects/model.ts')
     platforms = re.search(r'export const platforms\s*=\s*\[(.*?)\]', model, re.S)
     presets = re.findall(r"['\"]([^'\"]+)['\"]", platforms[1]) if platforms else []
     same('Design presets', presets, [row[0].removesuffix(' Status') for row in CHANNELS.values()] + ['Snapchat', 'Other'])
-    article = read('internal/articles/article.go')
+    article = read('internal/domain/articles/article.go')
     # The book guard accepts manual handoff only. Audit that boundary separately
     # from the three article routes, including any unrecognised comparisons.
     article_routes, count = re.subn(r'a\.Kind == "book" && \(complete \|\| a\.CMS != "manual"', '', article)
     if count != 1:
         raise ValueError('Review the manual-only book guard')
     same('Article destinations', re.findall(r'a\.CMS\s*!=\s*"([^"]+)"', article_routes), CMS)
-    eligibility = read('internal/publishing/core/eligibility.go')
+    eligibility = read('internal/domain/publishing/eligibility.go')
     same('Grant rules', re.findall(r'case\s+"([^"]+)":', eligibility), adapters)
     check_access_checklist(adapters, read('docs/publishing-readiness.md'))
     return set(adapters)
@@ -177,7 +177,7 @@ Run from the repository root. The generator reads local sources only. It checks 
 
 ```sh
 python3 packaging/launch-review.py --check
-go test -tags server ./internal/publishing/... ./internal/articles
+go test -tags server ./internal/adapters/publishing/... ./internal/adapters/articles ./internal/domain/articles ./internal/application/editorial ./internal/infrastructure/database/publishing
 ```
 
 After a source or policy change, review the evidence in [the generator](../packaging/launch-review.py), update its dated decisions, regenerate with `python3 packaging/launch-review.py` and review the diff. Regeneration does not renew the deadline or authorise release.

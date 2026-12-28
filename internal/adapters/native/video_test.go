@@ -18,12 +18,13 @@ import (
 	"testing"
 
 	"github.com/elcomware/verso/internal/adapters/ffmpeg"
-	"github.com/elcomware/verso/internal/application"
+	"github.com/elcomware/verso/internal/domain/video"
+	"github.com/elcomware/verso/internal/ports"
 )
 
-type frameSink func(context.Context, application.VideoSpec, application.RenderFrame) error
+type frameSink func(context.Context, video.Spec, ports.RenderFrame) error
 
-func (f frameSink) Encode(ctx context.Context, s application.VideoSpec, render application.RenderFrame) error {
+func (f frameSink) Encode(ctx context.Context, s video.Spec, render ports.RenderFrame, _ ports.ReadPCM) error {
 	return f(ctx, s, render)
 }
 
@@ -54,14 +55,14 @@ func feed(t *testing.T, e *Exporter, i int, b []byte) {
 func TestVideoProtocol(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "out.mp4")
-	spec := application.VideoSpec{Width: 128, Height: 128, Frames: 2, FPS: 24}
+	spec := video.Spec{Width: 128, Height: 128, Frames: 2, FPS: 24}
 	red := pngBytes(t, 128, color.NRGBA{R: 255, A: 255})
 	encode := base64.StdEncoding.EncodeToString
 	e := &Exporter{Choose: func(name string) (string, error) { return dest, nil }}
 	defer e.Abort()
 	var pixels []byte
-	sink := func(string) application.VideoEncoder {
-		return frameSink(func(ctx context.Context, s application.VideoSpec, render application.RenderFrame) error {
+	sink := func(string) ports.VideoEncoder {
+		return frameSink(func(ctx context.Context, s video.Spec, render ports.RenderFrame) error {
 			rgba := make([]byte, s.Width*s.Height*4)
 			for i := 0; i < s.Frames; i++ {
 				if err := render(ctx, i, rgba); err != nil {
@@ -83,7 +84,7 @@ func TestVideoProtocol(t *testing.T) {
 			t.Fatal("invalid name", name)
 		}
 	}
-	if ok, err := e.BeginVideo("out.mp4", application.VideoSpec{}, sink); err == nil || ok {
+	if ok, err := e.BeginVideo("out.mp4", video.Spec{}, sink); err == nil || ok {
 		t.Fatal("invalid spec")
 	}
 	for _, op := range []func() error{
@@ -145,8 +146,8 @@ func TestVideoProtocol(t *testing.T) {
 
 func TestAbortWhileEncoderBusy(t *testing.T) {
 	entered := make(chan struct{})
-	encoder := func(string) application.VideoEncoder {
-		return frameSink(func(ctx context.Context, s application.VideoSpec, render application.RenderFrame) error {
+	encoder := func(string) ports.VideoEncoder {
+		return frameSink(func(ctx context.Context, s video.Spec, render ports.RenderFrame) error {
 			if err := render(ctx, 0, make([]byte, s.Width*s.Height*4)); err != nil {
 				return err
 			}
@@ -158,7 +159,7 @@ func TestAbortWhileEncoderBusy(t *testing.T) {
 	dest := filepath.Join(t.TempDir(), "out.mp4")
 	e := &Exporter{Choose: func(string) (string, error) { return dest, nil }}
 	defer e.Abort()
-	if ok, err := e.BeginVideo("clip.mp4", application.VideoSpec{Width: 128, Height: 128, Frames: 2, FPS: 30}, encoder); !ok || err != nil {
+	if ok, err := e.BeginVideo("clip.mp4", video.Spec{Width: 128, Height: 128, Frames: 2, FPS: 30}, encoder); !ok || err != nil {
 		t.Fatal(err)
 	}
 	data := base64.StdEncoding.EncodeToString(pngBytes(t, 128, color.NRGBA{A: 255}))
@@ -188,8 +189,8 @@ func TestVideoFFmpeg(t *testing.T) {
 	colors := [][]byte{pngBytes(t, 128, color.NRGBA{R: 255, A: 255}), pngBytes(t, 128, color.NRGBA{B: 255, A: 255})}
 	begin := func() {
 		t.Helper()
-		ok, err := e.BeginVideo("movie.mp4", application.VideoSpec{Width: 128, Height: 128, FPS: 24, Frames: 2},
-			func(path string) application.VideoEncoder { return ffmpeg.Encoder{Destination: path} })
+		ok, err := e.BeginVideo("movie.mp4", video.Spec{Width: 128, Height: 128, FPS: 24, Frames: 2},
+			func(path string) ports.VideoEncoder { return ffmpeg.Encoder{Destination: path} })
 		if err != nil || !ok {
 			t.Fatal(ok, err)
 		}
@@ -251,8 +252,8 @@ func TestAbortWhilePickingVideo(t *testing.T) {
 	}}
 	result := make(chan bool)
 	go func() {
-		ok, err := e.BeginVideo("trial.mp4", application.VideoSpec{Width: 128, Height: 128, Frames: 1, FPS: 24},
-			func(path string) application.VideoEncoder {
+		ok, err := e.BeginVideo("trial.mp4", video.Spec{Width: 128, Height: 128, Frames: 1, FPS: 24},
+			func(path string) ports.VideoEncoder {
 				t.Error("late picker started an export")
 				return ffmpeg.Encoder{Destination: path}
 			})

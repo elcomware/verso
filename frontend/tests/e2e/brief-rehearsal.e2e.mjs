@@ -1,0 +1,178 @@
+// EW-089. Run once per language on a fresh, isolated local server.
+// A scripted rehearsal does not measure a new operator's unassisted completion.
+import assert from 'node:assert/strict'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { PDFDocument } from 'pdf-lib'
+
+const fr = process.env.STUDIO_BRIEF_LOCALE === 'fr'
+const t = (en, french) => fr ? french : en
+const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
+const out = process.env.STUDIO_RESULTS || 'test-results/brief-rehearsal'
+await mkdir(out, {recursive:true})
+const browser = await chromium.launch({ executablePath:process.env.STUDIO_BROWSER || undefined })
+const page = await browser.newPage({viewport:{width:1600,height:1000}, timezoneId:'Africa/Lome',
+  permissions:['clipboard-read','clipboard-write'], serviceWorkers:'block'})
+const api = async key => (await page.request.get(url + '/api/' + key)).json()
+const button = (name,root=page) => root.getByRole('button',{name,exact:true})
+const click = (name,root=page) => button(name,root).first().click()
+const shot = name => page.screenshot({path:out + '/' + name + '.png'})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+await page.route('**/*', r => r.request().url().startsWith(url+'/') ? r.continue() : r.abort())
+page.setDefaultTimeout(11000)
+const guide = await readFile(new URL('../../../docs/studio-quickstart'+t('','-fr')+'.md',import.meta.url),'utf8')
+const lines = guide.split('```text')[1].split('```')[0].trim().split('\n').map(line=>line.trim())
+assert.equal(lines.length,4)
+const title=t('Open studio in Lomé','Portes ouvertes à Lomé')
+const caption=t('Open studio in Lomé. Saturday at 09:00. Free entry.','Portes ouvertes à Lomé. Samedi à 9 h. Entrée gratuite.')
+const profiles=[['Verso','@studio_demo'],[t('Partner','Partenaire'),'@partner_demo']]
+const planner=page.locator('dialog.ew-planner')
+const accounts=page.locator('dialog.social-accounts')
+const field=(name,root=page)=>root.getByLabel(name,{exact:true})
+const downloads=async (name,root=page)=>{
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:30000}),click(name,root)])
+  return readFile(await file.path())
+}
+try {
+  assert.deepEqual(await api('projects'),[])
+  assert.deepEqual(await api('deliveries'),[])
+  assert.ok((await api('channels')).every(c=>!c.connected))
+  await page.goto(url+'/#projects')
+  await click('New content',page.locator('.ws-project'))
+  await click('Infographic')
+  await click('Build from text')
+  assert.equal(await button('Steps').first().getAttribute('aria-pressed'),'true')
+  await field('Heading').fill(title)
+  await click('Paste list')
+  await field('Pasted lines').fill(lines.join('\n'))
+  await click('Use lines')
+  await click('Choose cover photo')
+  await page.locator('.g-thumbs button').nth(3).click()
+  await click('Create 5 pages')
+  await click('Open in editor')
+  await page.locator('.pe-board canvas').first().waitFor()
+  if(fr) await page.locator('.pe-lang select').selectOption('fr')
+  await click('Save project')
+  await page.waitForFunction(async locale=>{
+    const list=await (await fetch('/api/projects')).json()
+    return list.length===1 && (await (await fetch('/api/projects/'+list[0].id)).json()).locale===locale
+  },t('en','fr'))
+  const [row]=await api('projects')
+  const doc=await api('projects/'+row.id)
+  assert.equal(doc.name,title)
+  assert.equal(doc.pages.length,5)
+  for(const [i,line] of lines.entries()){
+    const [headline,detail]=line.split(' | ')
+    assert.equal(doc.pages[i+1][doc.locale].title,headline)
+    assert.ok(JSON.stringify(doc.pages[i+1][doc.locale]).includes(detail))
+  }
+  await click('My projects')
+  await page.getByText(title,{exact:true}).first().click()
+  await page.locator('.pe-board canvas').first().waitFor()
+  assert.equal(await page.locator('.pe-lang select').inputValue(),doc.locale)
+  await click('Export')
+  await page.getByRole('button',{name:/^PDF document/}).click()
+  const pdf=await downloads('Save PDF')
+  assert.equal((await PDFDocument.load(pdf)).getPageCount(),5)
+  await writeFile(out+'/brief.pdf',pdf)
+  console.log('Five pages saved, reopened and exported.')
+  await page.keyboard.press('Escape')
+  await click('Project options')
+  await click('Schedule post')
+  await click(t('Connected accounts','Comptes associés'),planner)
+  for(const [display,handle] of profiles) {
+    await click(t('Add profile','Ajouter un profil'),accounts)
+    assert.equal(await accounts.locator('form select').first().inputValue(),'organisation')
+    await field(t('Display name','Nom affiché'),accounts).fill(display)
+    await field(t('Public handle or ID','Identifiant public'),accounts).fill(handle)
+    await click(t('Save profile','Enregistrer le profil'),accounts)
+    await accounts.locator('.sc-profile').filter({hasText:handle}).waitFor()
+  }
+  await click(t('Close accounts','Fermer les comptes'),accounts)
+  const target=handle=>planner.locator('.sp-targets button').filter({hasText:handle})
+  await target(profiles[0][1]).click()
+  await planner.locator('.ep-preview textarea').fill(t('Workshop invitation','Invitation à l’atelier'))
+  const writing=planner.locator('.ep-options > .ep-label textarea')
+  await writing.fill(caption)
+  await writing.press('Home')
+  await page.keyboard.down('Shift')
+  for(let i=0;i<=caption.indexOf('.');i++) await writing.press('ArrowRight')
+  await page.keyboard.up('Shift')
+  await click(t('Bold','Gras'),planner)
+  assert.equal(await planner.locator('.sp-rich strong').textContent(),title+'.')
+  await click('Now',planner)
+  await click('Add to queue',planner)
+  const rows=planner.locator('.ep-delivery')
+  const due=rows.first()
+  await due.waitFor()
+  const [manual]=await api('deliveries')
+  assert.equal(manual.auto,false)
+  assert.equal(manual.status,'manual')
+  assert.equal((await downloads('Caption',due)).toString(),caption)
+  assert.equal((await downloads('Image',due)).toString('base64'),(await api('deliveries/'+manual.id+'/media')).image.split(',')[1])
+  await click(t('Copy formatted caption','Copier le texte enrichi'),due)
+  await page.waitForFunction(async text=>await navigator.clipboard.readText()===text,caption)
+  const html=await page.evaluate(async()=>{
+    const [item]=await navigator.clipboard.read()
+    return (await item.getType('text/html')).text()
+  })
+  assert.ok(html.includes('<strong>'+title+'.</strong>'))
+  await click('Cancel delivery',due)
+  await click('Confirm cancellation',due)
+  await due.getByText('Cancelled',{exact:true}).waitFor()
+  console.log('Immediate manual reminder checked and cancelled.')
+  await click('Compose',planner)
+  for(const [,handle] of profiles){
+    if(await target(handle).getAttribute('aria-pressed')!=='true') await target(handle).click()
+  }
+  assert.equal(await planner.locator('.sp-rich').innerText(),caption)
+  await click('Schedule',planner)
+  const date=new Date()
+  date.setUTCDate(date.getUTCDate()+((8-date.getUTCDay())%7||7))
+  const first=date.toISOString().slice(0,10)
+  await planner.locator('.ep-date input').fill(first+'T09:00')
+  await planner.getByLabel(t('Frequency','Fréquence')).selectOption('weekly')
+  await planner.getByLabel(t('Posts per account','Publications par compte')).fill('2')
+  await planner.getByText('4 '+t('individual approvals','validations individuelles')).waitFor()
+  await click(t('Prepare for review','Préparer la validation'),planner)
+  await rows.nth(4).waitFor()
+  console.log('Prepared four manual reviews.')
+  const awaiting=(await api('deliveries')).filter(d=>d.status==='awaiting')
+  assert.equal(awaiting.length,4)
+  date.setUTCDate(date.getUTCDate()+7)
+  const second=date.toISOString().slice(0,10)
+  const record=(handle,day)=>rows.filter({hasText:handle}).filter({has:page.locator('time[datetime^="'+day+'"]')})
+  for(const [,handle] of profiles){
+    for(const day of [first,second]){
+      const job=awaiting.find(j=>j.target.handle===handle&&j.localTime===day+'T09:00')
+      assert.ok(job&&!job.auto&&job.timeZone==='Africa/Lome'&&job.caption===caption)
+      const row=record(handle,day)
+      await click(t('Review saved output','Examiner le contenu enregistré'),row)
+      const review=row.locator('.delivery-approval')
+      await review.locator('img').waitFor()
+      await review.getByLabel(t('Your name','Votre nom')).fill('Test Owner')
+      await review.getByRole('checkbox').check()
+      await click(t('Approve delivery','Approuver l’envoi'),review)
+      await row.locator('.ep-queued').waitFor()
+    }
+  }
+  assert.equal((await api('deliveries')).filter(d=>d.status==='queued'&&!d.auto).length,4)
+  await shot('approved')
+  for(const [,handle] of profiles){
+    const row=record(handle,first)
+    await click(t('Cancel from here','Annuler à partir d’ici'),row)
+    await click(t('Confirm series cancellation','Confirmer la série'),row)
+    await record(handle,second).locator('.ep-cancelled').waitFor()
+  }
+  const jobs=await api('deliveries')
+  assert.equal(jobs.length,5)
+  assert.ok(jobs.every(d=>d.status==='cancelled'&&!d.auto&&!d.receipt))
+  assert.equal((await api('deliveries/due')).due,0)
+  assert.deepEqual(errors,[])
+  console.log('Four separate manual approvals, two series cancelled. No due reminders or sends.')
+} catch(e) {
+  console.error((await page.locator('body').innerText()).slice(-1100))
+  await shot('error')
+  throw e
+} finally { await browser.close() }

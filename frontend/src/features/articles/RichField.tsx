@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { richCSS, reviseRichText } from '../../richStyle.ts'
+import { richCSS, reviseRichText } from '../typography/richStyle.ts'
 import { richParts, type Block } from './articleText.ts'
 import { blockStyle } from './ArticleElements'
 

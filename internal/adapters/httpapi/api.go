@@ -3,13 +3,14 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
-	"github.com/elcomware/verso/internal/application"
-	"github.com/elcomware/verso/internal/project"
-	"github.com/elcomware/verso/internal/projectsync"
 	"io"
 	"mime"
 	"net/http"
 	"strconv"
+
+	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/ports"
+	"github.com/elcomware/verso/internal/ports/projectsync"
 )
 
 func reply(w http.ResponseWriter, value any, e error) {
@@ -38,7 +39,7 @@ func reply(w http.ResponseWriter, value any, e error) {
 	}
 	json.NewEncoder(w).Encode(value)
 }
-func Mount(mux *http.ServeMux, service application.Projects, syncer *projectsync.Service) {
+func Mount(mux *http.ServeMux, service ports.Projects, syncer projectsync.Synchronizer) {
 	sync := func(w http.ResponseWriter, r *http.Request, id string) {
 		if syncer != nil {
 			w.Header().Set("X-Studio-Sync", string(syncer.Sync(r.Context(), id, false)))

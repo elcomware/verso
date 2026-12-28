@@ -5,7 +5,7 @@
 Use Go 1.26.x with FFmpeg and ffprobe available locally. The test selects libx264, two encoder threads, the veryfast preset and CRF 20. Run the opt-in measurement alone to isolate child memory. The test uses a temporary directory and removes its outputs.
 
 ```sh
-CGO_ENABLED=0 go test -count=1 ./internal/application ./internal/adapters/ffmpeg
+CGO_ENABLED=0 go test -count=1 ./internal/domain/video ./internal/adapters/ffmpeg
 STUDIO_FFMPEG_TEST=1 CGO_ENABLED=0 go test -count=1 -run '^TestDesktopProbe$' -v ./internal/adapters/ffmpeg
 STUDIO_FFMPEG_TEST=1 CGO_ENABLED=0 go test -count=1 -run '^TestDesktopRestart$' -v ./internal/adapters/ffmpeg
 ```

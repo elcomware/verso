@@ -22,7 +22,7 @@ if [[ -n "${STUDIO_GOOGLE_DESKTOP_CLIENT_ID:-}" ]]; then
     echo "Invalid public desktop OAuth client ID" >&2
     exit 2
   fi
-  link_flags+=" -X github.com/elcomware/verso/internal/nativegoogle.clientRegistration=$STUDIO_GOOGLE_DESKTOP_CLIENT_ID"
+  link_flags+=" -X github.com/elcomware/verso/internal/infrastructure/google/nativegoogle.clientRegistration=$STUDIO_GOOGLE_DESKTOP_CLIENT_ID"
 fi
 release_tag=""
 case "${STUDIO_COMMERCIAL:-false}" in

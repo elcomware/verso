@@ -33,15 +33,9 @@ Follow the [native guide](docs/native.md) for desktop, mobile and browser tests.
 
 ## Code map
 
-| Package | Responsibility |
-| --- | --- |
-| `internal/project` | Versioned domain model and validation |
-| `internal/application` | Project operations, repository contract and injected clock |
-| `internal/adapters` | SQLite, local HTTP, Wails bridge and export handoff |
-| `internal/kit` | Device library, default brand and pack validation |
-| `internal/billing` | Optional Freemius licence checks, protected key storage and direct checkout catalogue |
-| `internal/publishing/core` | Delivery rules, immutable approval, publisher and storage ports |
-| `internal/publishing` | SQL queue, HTTP handlers, worker and provider adapters |
-| `frontend/src` | Shared editor, renderer, export pipeline, planner and window controls |
-| `main.go`, `native.go`, `server.go` | Composition root and host selection |
-| `packaging` | Platform assets, build targets and native smoke test |
+See the [architecture and test guide](docs/architecture.md) for the dependency rules, provider settings and test commands.
+
+- The editor starts in `main.go` and the separate account service starts in `cmd/accounts/main.go`.
+- `internal/domain` holds rules. `internal/application` runs use cases through the interfaces in `internal/ports`. The process starts through `internal/bootstrap`, with host and integration code in `internal/adapters` and provider factories in `internal/infrastructure`.
+- `frontend/src/app` composes the shell. `frontend/src/features` groups editor and workspace capabilities. `frontend/src/verso-agent` owns the offline writing engine.
+- `frontend/tests` separates unit, feature and end-to-end suites. Build tooling lives under `frontend/tooling` and platform packaging under `packaging`.

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { GalleryBar, GalleryFilter, GalleryReset } from '../../pro/CreationModes'
+import { GalleryBar, GalleryFilter, GalleryReset } from '../creation/CreationModes'
 import { BookOpen, ChevronRight, FileText, FolderOpen, Languages, RotateCcw } from 'lucide-react'
 import { bookStarters } from './bookStarters'
 import { bookCoverSVG } from './bookCover'
-import { usePolicy } from '../../Policy'
-import { studioFetch } from '../../platform'
+import { usePolicy } from '../../app/Policy'
+import { studioFetch } from '../../adapters/platform'
 import { newArticle, type ArticleRow } from './articlePlan'
 import { Board, type Props, type Pick, type Kind } from './Articles'
 

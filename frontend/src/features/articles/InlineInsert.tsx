@@ -4,7 +4,7 @@ import {
   AudioLines, FilePlus2, Heading2, Heading3, ImagePlus, List, ListOrdered, MessageSquareQuote,
   Minus, MousePointerClick, Pilcrow, Quote, Search, Sigma, Table2, Video, X,
 } from 'lucide-react'
-import { plain } from '../../editor/SidePanels'
+import { plain } from '../editor/SidePanels'
 import { articleKinds, type Block } from './articleText.ts'
 import { labels } from './ArticleElements'
 

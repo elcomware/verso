@@ -2,9 +2,9 @@ import { agendaMessages, type AgendaKey, type AgendaText } from './agendaMessage
 import { queueRequest as read } from './queueRequest'
 import { queueThumbnail } from './queueThumbnail'
 import { queueMessage } from './queueMessages'
-import { features } from '../release'
-import { SocialPost } from '../../editor/SocialPost'
-import { StyledCaption } from '../../StyledCaption'
+import { features } from '../../app/release'
+import { SocialPost } from '../publishing/SocialPost'
+import { StyledCaption } from '../publishing/StyledCaption'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
@@ -32,19 +32,19 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import { id as newId, type Summary, type Locale } from '../../model'
+import { id as newId, type Summary, type Locale } from '../projects/model'
 import { ConnectedAccounts, identityAvailable, type SocialNetwork, type Target } from './ConnectedAccounts'
-import { saveBlob, organisationZone } from '../../platform'
+import { saveBlob, organisationZone } from '../../adapters/platform'
 import { checkQueueReceipt, retryTime, suggestedTime } from './plannerReceipt'
 import { DeliveryApproval, type Approval } from './DeliveryApproval'
 import { PlannerReview } from './PlannerReview'
-import { Art, covers } from '../../pro/Art'
-import { Dialog, Network } from '../../pro/UI'
-import { StudioHelp } from '../../pro/StudioHelp'
-import { usePolicy } from '../../Policy'
+import { Art, covers } from '../catalog/Art'
+import { Dialog, Network } from '../../ui/UI'
+import { StudioHelp } from '../workspace/StudioHelp'
+import { usePolicy } from '../../app/Policy'
 import { Board } from '../articles/Articles'
 import type { ArticleRow } from '../articles/articlePlan'
-import { ReviewInbox } from '../../pro/ReviewInbox'
+import { ReviewInbox } from '../review/ReviewInbox'
 import './agenda.css'
 
 type Props = {

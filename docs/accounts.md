@@ -120,7 +120,7 @@ Use the Google callback in the initiating Verso window. It expires after five mi
 
 ## Verification before release
 
-Run `go test -race ./internal/accounts ./cmd/accounts` for simulated Google sessions, device limits, provider reconciliation, licence isolation and checkout gating. Before rollout verify registered Google clients, real devices, a sandbox purchase, restoration, expiry, revocation and renewal. Confirm privacy, retention, provider limits and store purchase rules before distribution.
+Run `go test -race ./internal/adapters/accounts ./internal/adapters/accounthost` for simulated Google sessions, device limits, provider reconciliation, licence isolation and checkout gating. Before rollout verify registered Google clients, real devices, a sandbox purchase, restoration, expiry, revocation and renewal. Confirm privacy, retention, provider limits and store purchase rules before distribution.
 
 ### Temporary preview storage
 

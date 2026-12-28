@@ -1,28 +1,18 @@
-// Package application owns both ports. Adapters implement these contracts.
+// Package application coordinates project use cases through the domain and ports.
 package application
 
 import (
 	"context"
-	"github.com/elcomware/verso/internal/project"
 	"time"
+
+	"github.com/elcomware/verso/internal/domain/project"
+	"github.com/elcomware/verso/internal/ports"
 )
 
-type Projects interface {
-	List(context.Context) ([]project.Summary, error)
-	Load(context.Context, string) (project.Project, error)
-	Save(context.Context, project.Project) (project.Summary, error)
-	Delete(context.Context, string, int64) error
-}
+var _ ports.Projects = Studio{}
 
-// Store atomically replaces the expected revision or returns ErrConflict.
-type Store interface {
-	All(context.Context) ([]project.Summary, error)
-	Get(context.Context, string) (project.Project, error)
-	Put(context.Context, project.Project, int64) error
-	Remove(context.Context, string, int64) error
-}
 type Studio struct {
-	Repo Store
+	Repo ports.ProjectStore
 	Now  func() time.Time
 }
 

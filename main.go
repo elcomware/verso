@@ -19,6 +19,7 @@ import (
 	"github.com/elcomware/verso/internal/adapters/sqlite"
 	"github.com/elcomware/verso/internal/application"
 	"github.com/elcomware/verso/internal/billing"
+	"github.com/elcomware/verso/internal/diagnostics"
 	"github.com/elcomware/verso/internal/features"
 	"github.com/elcomware/verso/internal/kit"
 	"github.com/elcomware/verso/internal/media"
@@ -36,11 +37,15 @@ var accountURL string
 const mobile = runtime.GOOS == "ios" || runtime.GOOS == "android"
 
 func studioHandler(dataDir string) (http.Handler, func(), error) {
+	return embeddedStudio(dataDir, nil)
+}
+
+func embeddedStudio(dataDir string, d *diagnostics.Log) (http.Handler, func(), error) {
 	root, err := fs.Sub(bundle, "frontend/dist")
 	if err != nil {
 		return nil, nil, err
 	}
-	return studioRelease(dataDir, root)
+	return startRelease(dataDir, root, d)
 }
 
 // A release can remove a provider, but cannot turn a private workspace
@@ -49,6 +54,8 @@ type release struct {
 	features.Set
 	restrictedGuest bool
 	direct          *deviceLicense
+	deviceRoot      string
+	diagnostics     *diagnostics.Log
 }
 
 // The verified installation belongs to this device. Client data stores never
@@ -83,6 +90,10 @@ func (b release) licensedWorkspaces(c accountbridge.Config) (http.Handler, func(
 }
 
 func studioRelease(dataDir string, root fs.FS) (http.Handler, func(), error) {
+	return startRelease(dataDir, root, nil)
+}
+
+func startRelease(dataDir string, root fs.FS, d *diagnostics.Log) (http.Handler, func(), error) {
 	flags, err := features.Read(root)
 	if err != nil {
 		return nil, nil, err
@@ -93,7 +104,7 @@ func studioRelease(dataDir string, root fs.FS) (http.Handler, func(), error) {
 	if !media.GenerationBuilt {
 		flags = flags.Without(features.AI)
 	}
-	build := release{Set: flags}
+	build := release{Set: flags, deviceRoot: dataDir, diagnostics: d}
 	endpoint := strings.TrimSpace(os.Getenv("STUDIO_ACCOUNT_URL"))
 	if endpoint == "" {
 		endpoint = accountURL
@@ -220,6 +231,12 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		return nil, nil, err
 	}
 	mux.Handle("/api/", http.NotFoundHandler())
+	// Only the original personal device store may manage diagnostics. Signed-in
+	// profiles and local client stores have separate roots and no such routes.
+	if b.diagnostics != nil && dataDir == b.deviceRoot && source == nil && cloud == nil && !b.restrictedGuest {
+		leave := b.diagnostics.Mount(mux)
+		return b.diagnostics.Observe(mux), func() { leave(); stop(); repo.DB.Close() }, nil
+	}
 	return mux, func() { stop(); repo.DB.Close() }, nil
 }
 

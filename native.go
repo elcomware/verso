@@ -13,9 +13,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"sync/atomic"
 
 	"github.com/elcomware/verso/internal/adapters/native"
+	"github.com/elcomware/verso/internal/diagnostics"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -29,10 +31,19 @@ type Bridge struct {
 	api    http.Handler
 	output native.Exporter
 	guard  atomic.Bool
+	logs   *diagnostics.Log
 }
 
 func (b *Bridge) Request(ctx context.Context, method, path, body string, headers map[string]string) (native.Reply, error) {
-	return native.Dispatch(ctx, b.api, method, path, body, headers)
+	reply, err := native.Dispatch(b.logs.IPC(ctx), b.api, method, path, body, headers)
+	return reply, b.failure(diagnostics.DispatchFailed, err)
+}
+
+func (b *Bridge) failure(code diagnostics.Code, err error) error {
+	if err != nil && !errors.Is(err, context.Canceled) {
+		b.logs.Record(code)
+	}
+	return err
 }
 
 // Open a configured Google authorisation in the mobile system browser.
@@ -44,10 +55,18 @@ func (b *Bridge) OpenGoogle(address string) error {
 	application.Mobile.OpenURL(address)
 	return nil
 }
-func (b *Bridge) Begin(name string, size int64) (bool, error) { return b.output.Begin(name, size) }
-func (b *Bridge) Append(offset int64, chunk string) error     { return b.output.Append(offset, chunk) }
-func (b *Bridge) Finish() (string, error)                     { return b.output.Finish() }
-func (b *Bridge) Abort()                                      { b.output.Abort() }
+func (b *Bridge) Begin(name string, size int64) (bool, error) {
+	ok, err := b.output.Begin(name, size)
+	return ok, b.failure(diagnostics.ExportOpenFailed, err)
+}
+func (b *Bridge) Append(offset int64, chunk string) error {
+	return b.failure(diagnostics.ExportWriteFailed, b.output.Append(offset, chunk))
+}
+func (b *Bridge) Finish() (string, error) {
+	out, err := b.output.Finish()
+	return out, b.failure(diagnostics.ExportFinishFailed, err)
+}
+func (b *Bridge) Abort() { b.output.Abort() }
 
 // The webview arms this hook only after its save handler is listening.
 func (b *Bridge) SetCloseGuard(active bool) { b.guard.Store(active) }
@@ -102,18 +121,26 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler, closeStore, err := studioHandler(dir)
+	logs := diagnostics.Native(dir, os.Getenv("STUDIO_DIAGNOSTICS_ORIGIN"))
+	defer logs.End()
+	handler, closeStore, err := embeddedStudio(dir, logs)
 	if err != nil {
+		logs.Record(diagnostics.StorageFailed)
+		logs.Close()
 		log.Fatal(err)
 	}
-	bridge := &Bridge{api: handler}
+	bridge := &Bridge{api: handler, logs: logs}
+	shutdown := sync.OnceFunc(func() { bridge.Abort(); closeStore() })
+	defer shutdown()
 	app := application.New(application.Options{
 		Name:                        "Verso",
 		Description:                 "Offline social design and export",
 		Icon:                        icon,
 		Assets:                      application.AssetOptions{Handler: handler},
 		Services:                    []application.Service{application.NewService(bridge)},
-		OnShutdown:                  func() { bridge.Abort(); closeStore() },
+		OnShutdown:                  shutdown,
+		PostShutdown:                logs.Close,
+		PanicHandler:                func(*application.PanicDetails) { logs.Record(diagnostics.Panic) },
 		Mac:                         application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		Linux:                       application.LinuxOptions{ApplicationID: "com.elcomware.socialstudio"},
 		IOS:                         application.IOSOptions{DisableBounce: true, EnableInlineMediaPlayback: true, DisableLinkPreview: true},
@@ -136,7 +163,11 @@ func main() {
 			return app.Dialog.SaveFile().SetFilename(name).AddFilter("Export", "*"+filepath.Ext(name)).AttachToWindow(window).PromptForSingleSelection()
 		}
 	}
+	logs.Record(diagnostics.Ready)
 	if err := app.Run(); err != nil {
+		logs.Record(diagnostics.RunFailed)
+		shutdown()
+		logs.Close()
 		log.Fatal(err)
 	}
 }

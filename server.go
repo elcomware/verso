@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"github.com/elcomware/verso/internal/diagnostics"
 )
 
 func main() {
@@ -26,18 +28,28 @@ func main() {
 	port := flag.Int("port", 7891, "local HTTP port")
 	store := flag.String("project-store", "sqlite", "project storage (sqlite or postgres for isolated staging)")
 	flag.Parse()
-	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
-	if err != nil {
+	if err := runServer(*data, *store, *port); err != nil {
 		log.Fatal(err)
 	}
-	defer listener.Close()
-	h, stop, err := serverStorage(*data, *store)
+}
+
+func runServer(data, store string, port int) error {
+	logs := diagnostics.Server(data)
+	defer logs.End()
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		log.Fatal(err)
+		logs.Record(diagnostics.ListenFailed)
+		return err
+	}
+	defer listener.Close()
+	h, stop, err := serverStorage(data, store)
+	if err != nil {
+		logs.Record(diagnostics.StorageFailed)
+		return err
 	}
 	defer stop()
 	addr := listener.Addr().String()
-	srv := &http.Server{Addr: addr, Handler: localHandler(h, listener.Addr().(*net.TCPAddr).Port), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: localHandler(logs.Observe(h), listener.Addr().(*net.TCPAddr).Port), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	stopped := make(chan struct{})
@@ -47,16 +59,21 @@ func main() {
 		c, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
 		if err := srv.Shutdown(c); err != nil {
+			logs.Record(diagnostics.ShutdownFailed)
 			_ = srv.Close()
 		}
 	}()
+	logs.Record(diagnostics.Ready)
 	log.Printf("Elcomware Verso  •  http://%s", addr)
 	if e := srv.Serve(listener); e != nil && !errors.Is(e, http.ErrServerClosed) {
-		log.Print(e)
-		os.Exit(1)
+		logs.Record(diagnostics.RunFailed)
+		cancel()
+		<-stopped
+		return e
 	}
 	// Serve returns when the listener closes. Drain requests before stopping the queue and database.
 	<-stopped
+	return nil
 }
 func localHandler(next http.Handler, port int) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

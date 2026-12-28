@@ -8,6 +8,14 @@ Preserve the Verso folded V, seven New content formats, four stages, left outlin
 
 The original recovery branch is `handoff/alpha12-canvas-video-20261227`. Retain the [earlier Linux evidence](alpha12-linux-verification.md), [SS4 record](alpha12-verification.md) and [reference adaptations](FROM-STUDIORA.md). Keep the owner kit separate. Use small private commits with `[skip ci]`. Leave external services, invitations, commercial tests, release workflows, distribution and merging on hold pending specific approval.
 
+## Second review after R5
+
+Use [the agent guide](verso-agent.md) and [the updated wizard track](wizard-sprint.md) for the current proofing contract and evidence. R5 stays unchanged. Home and Planner use the same searchable, sortable release queue. My projects is the library. Every blank format starts in Write. Media library owns free media search. The stage dock can float vertically or horizontally.
+
+For books, Pages presents matter, parts, chapters, sections and editorial pages. Structure presents layers on the current page. Groups support four levels. Removing a chapter or section keeps its text. Editorial breaks and physical print pagination can differ. Cover templates live under Style. Placement, ISBN-13 checking and barcode generation work locally. The generated PDF decoded at 150 and 300 dpi. Physical print and ISBN assignment remain outside those checks.
+
+Repeat `bash packaging/acceptance.sh schedule-browser galleries workspace-fit document-structure writing-flow article-bilingual document-inspector cover-authoring stage-dock grammar-context spelling-rich` on a disposable profile. The baseline audit still has 41 open stories. Physical devices, connected services and distribution require their own evidence.
+
 ## After R5 · Verso Agent
 
 Keep R5 as the owner control. The development branch adds **New content → Content wizard**, the standalone [agent contract and example](verso-agent.md), and offline English and French spelling through F7. Read the [grammar and context notes](writing-reference.md). Review the [45-story wizard track](wizard-sprint.md) separately from the original 135 stories. Do not count device or provider eligibility tests as working model adapters. The content wizard cannot queue, publish, download a model or authorise a charge. Online media search remains a separate user action.

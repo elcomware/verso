@@ -4,7 +4,7 @@
 
 ## Try the current rules
 
-**New content → Content wizard → Drafts** offers a suggestion for some clear subject–verb mismatches. For example, type “Les écoles vérifie les nouvelles demandes.” in a post paragraph. Choosing “vérifient” changes just that occurrence. The paragraph locks and the previous draft can be restored. **Keep original** leaves the text untouched. The F7 dictionary remains a separate current-paragraph tool.
+**New content → Content wizard → Drafts** offers a suggestion for some clear subject–verb mismatches. For example, type “Les écoles vérifie les nouvelles demandes.” in a post paragraph. Choosing “vérifient” changes just that occurrence. The paragraph locks and the previous draft can be restored. **Keep original** leaves the text untouched. Use **Next suggestion** to review the other findings. Clear **Writing suggestions** to pause live checks for this session. In a paragraph, F7 opens a manual review with separate spelling and agreement controls.
 
 The same brief can require very different endings. Use “School admissions” as the subject. Change the audience and request a closing line in Formats.
 
@@ -28,11 +28,30 @@ const findings = agent.reviewSentence('Les écoles vérifie les nouvelles demand
 console.log(plan.rule, findings)
 ```
 
-The plan records language, format, location, reader, register and purpose. A short label in a diagram or an intentionally incomplete headline is exempt from paragraph agreement checks. A video paragraph is identified as spoken copy. Its full speech-specific checks remain future work.
+The plan records language, format, text role, reader, register, purpose and optionally the destination. Pass the current destination as the fourth argument to `context`. Pass a list of terms to protect as the third argument to `reviewSentence`. The host supplies saved vocabulary for the current workspace and language.
 
-Subject and verb tables are indexed once per language. An edit checks the changed paragraph against the applicable table. The returned finding contains a rule identifier, the original spelling, a suggestion, a short explanation and UTF-16 offsets into the exact source. Persist only a correction the author accepts. Recompute findings after any edit. No submitted text is sent to a provider.
+## How the rules work
 
-**Limits.** This first reference recognises selected present-tense pairs with a simple subject at a sentence boundary. It cannot identify every name, quotation, noun used as a verb or complex construction. It can miss an error or flag correct wording. It does not check a whole book, establish facts, infer a brand’s preferred vocabulary or perform general French gender agreement. The user controls each replacement.
+1. [Inflection tables](../frontend/src/verso-agent/inflection.ts) group approved word forms by number, person, gender and tense. A surface form points back to its paradigm. English includes irregular plurals and auxiliary forms. French includes selected present, imperfect and future forms.
+2. [Grammar](../frontend/src/verso-agent/grammar.ts) masks links, quoted passages and code. It identifies a limited set of subjects at sentence boundaries and looks up compatible forms. French adjective checks require known gender. The rule for “Les écoles était ouvertes” proposes “étaient” and keeps the imperfect tense.
+3. [Editorial context](../frontend/src/verso-agent/reference.ts) distinguishes a caption from a heading, label or spoken line. A mixed audience falls back to neutral wording. With a LinkedIn carousel, “Swipe left” can become “Go to the next page”. This advice disappears on Instagram. Style changes stay optional.
+4. [Sentence construction](../frontend/src/verso-agent/sentences.ts) picks a verb and object for the reader, purpose and topic. It validates the finished words against the local dictionary. A formal family guide can start with “Veuillez vérifier votre dossier”. Declining the topic match disables topic-specific wording.
+5. The editor displays non-overlapping UTF-16 offsets, source text, category, suggestion and explanation. It rechecks changed text and replaces only the accepted span. Rich text uses the editor’s history. Captions have their own undo control.
+
+## Local measurements
+
+Run `node --expose-gc frontend/experiments/grammar.mjs` on Node 24. The following run used Linux x64 and Node 24.24.0. The timer covers the rule engine in isolation. Plain TypeScript import took 107 ms and the first check took 10.7 ms.
+
+| Language | Characters | Timed calls | Median | 95th percentile |
+| --- | ---: | ---: | ---: | ---: |
+| English | 84 | 3,000 | 0.017 ms | 0.052 ms |
+| French | 98 | 3,000 | 0.021 ms | 0.045 ms |
+| English | 14,952 | 250 | 3.223 ms | 5.197 ms |
+| French | 14,994 | 250 | 2.690 ms | 3.773 ms |
+
+The Node process peaked at 107,400 KiB RSS. The measured heap difference after garbage collection was 5,187 KiB, including imports, the TypeScript loader and test harness. These synthetic results exclude rendering and the spellchecking dictionaries. The [fixtures](../frontend/tests/wizard-grammar.test.mjs) cover 53 corrections, their corrected versions and 40 unchanged examples. No extra suggestions appeared on those controls. This measures only the curated cases.
+
+**Limits.** A paragraph over 16,000 UTF-16 units is skipped. The vocabulary is deliberately bounded. A novel construction, ambiguous noun, quoted passage or unfamiliar name may lead to a missed or incorrect suggestion. The agent cannot validate facts or infer an organisation’s vocabulary. The author decides whether to accept each change. Long-duration memory and input latency on other devices still need testing.
 
 ## Open resources to evaluate
 

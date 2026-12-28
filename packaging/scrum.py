@@ -163,7 +163,7 @@ def wizard_markdown():
     lines.extend([
         '## Repeating the checks', '',
         'From the repository root, run `node --test frontend/tests/wizard-*.test.mjs` for the current suites. '
-        'After building the editor and local server, run `bash packaging/acceptance.sh wizard wizard-documents wizard-fit wizard-lifecycle spelling spelling-rich` '
+        'After building the editor and local server, run `bash packaging/acceptance.sh wizard wizard-documents wizard-fit wizard-lifecycle spelling spelling-rich grammar-context` '
         'with a disposable workspace. The browser checks cover visual formats, long documents, responsive layouts, draft recovery, both dictionaries and rich text corrections.', '',
         '## Updating the board', '',
         'Edit `wizardSprint` in [backlog.json](backlog.json). Record `evidence` for Review, Blocked and Done. '

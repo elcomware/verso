@@ -6,7 +6,7 @@ The first release covers No AI. Local AI and Connected AI are optional follow-up
 
 | Stories | Backlog | Active | Review | Blocked | Done |
 | --- | --- | --- | --- | --- | --- |
-| 45 | 5 | 8 | 21 | 0 | 11 |
+| 45 | 4 | 8 | 20 | 0 | 13 |
 
 ## Intended operating modes
 
@@ -177,10 +177,10 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 | CW-39 | Check other writing surfaces | Review | CW-37 | Inventory all author-facing text fields, including wizard inputs, titles, generated drafts, canvas text, video captions and publishing copy. Use the document language. Verify suggestion, ignore, manual correction and cancellation. Never silently rewrite or regenerate approved text. |
 | CW-40 | Keep a private workspace dictionary | Review | CW-37 | Let the author add, inspect and remove names and specialist terms, choose language and disable checking. Isolate preferences and exceptions by workspace. Test switch, sign-out, reset and unavailable storage. Keep private words and document text out of provider requests and default exports. |
 | CW-41 | Use a bilingual word bank for sentences | Done | CW-34, CW-37 | Let Verso Agent draw on approved English and French vocabulary for sentence patterns. Check context, language and editorial role before choosing a word. Test deterministic alternatives, unchanged locked wording, preserved facts and a safe fallback for an unknown term. |
-| CW-42 | Add separate inflection and grammar rules | Active | CW-38, CW-39, CW-41 | Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences. |
-| CW-43 | Choose rules by editorial context | Review | CW-41, CW-42 | Use the audience, purpose, language, register, format and text role to select relevant rules. Distinguish headline fragments, prose, spoken lines and labels. Test ambiguous audiences, brand vocabulary and a safe fallback. |
+| CW-42 | Add separate inflection and grammar rules | Done | CW-38, CW-39, CW-41 | Evaluate plurals, verb forms, French gender and agreement with independent language fixtures. Keep spelling, inflection and grammar findings distinct. Explain each suggestion and leave changes to the author. Check ambiguous and already-correct sentences. |
+| CW-43 | Choose rules by editorial context | Done | CW-41, CW-42 | Use the audience, purpose, language, register, format and text role to select relevant rules. Distinguish headline fragments, prose, spoken lines and labels. Test ambiguous audiences, brand vocabulary and a safe fallback. |
 | CW-44 | Compare open grammar and style resources | Done | CW-34 | Separate bilingual sentence formation, proofreading and editorial context. Record the sources, licence questions, local results and next integration decision without shipping an optional library. |
-| CW-45 | Verify grammar at editing speed | Backlog | CW-42, CW-43, CW-44 | Evaluate broader local proofreading against curated English and French text. Measure cold start, peak memory, per-edit latency and false positives across supported devices. Invalidate stale results and exercise opt-out, corrections and undo on each writing surface. Verify component redistribution terms before bundling. |
+| CW-45 | Verify grammar at editing speed | Active | CW-42, CW-43, CW-44 | Evaluate broader local proofreading against curated English and French text. Measure cold start, peak memory, per-edit latency and false positives across supported devices. Invalidate stale results and exercise opt-out, corrections and undo on each writing surface. Verify component redistribution terms before bundling. |
 
 **CW-36** The built app served matching licence notices and a source archive with US English, British English and French dictionaries, affix rules, licences and package metadata. The expanded French source matched every indexed spelling. Check each installer on a separate machine before distribution.
 
@@ -194,15 +194,17 @@ Dependencies identify the inputs to each story. Related work can proceed in para
 
 **CW-41** Verso Agent produced three closing lines per set across 84 combinations of language, topic, purpose and seed using the packaged word lists. Tests covered an unfamiliar topic, rejected missing forms and preserved facts. Requesting alternatives left the existing closing line intact until the author selected a replacement. Run `node --test frontend/tests/wizard-spelling.test.mjs` and the `spelling` browser check.
 
-**CW-42** Subject and present-tense verb agreement now runs in wizard paragraphs. Tests cover EN/FR, suggestions, explicit acceptance, keeping the source, undo and non-prose exclusions. Broader grammar and ambiguous agreement remain open.
+**CW-42** The bilingual test set checks 53 corrections, their corrected versions and 40 controls. It distinguishes inflection, grammar, style and dictionary findings. The wizard, captions and F7 tests exercise approval, dismissal and undo, including bold text in articles and books. The rules cover a bounded vocabulary. Run `node --test frontend/tests/wizard-grammar.test.mjs` and the `grammar-context`, `spelling` and `spelling-rich` browser suites.
 
-**CW-43** A public context call records the applicable rule key. Admissions closing lines change for families and staff in both languages. Headings and diagram labels skip prose checks. Extend register, speech, brand and destination rules.
+**CW-43** A context key combines language, reader, purpose, register, format, text role and optional destination. Tests cover a mixed audience, protected words, formal phrasing, spoken copy, excluded fragments and a LinkedIn carousel direction that disappears on Instagram. Changing the tone clears outdated suggestions. Run `node --test frontend/tests/wizard-{grammar,reference}.test.mjs` and the `grammar-context` browser suite.
 
 **CW-44** The [writing reference](writing-reference.md) covers six projects and the isolated jsRealB 5.6.0 experiment. The 16 synthetic cases ran locally. The external package is excluded from the product. Run the documented optional benchmark with the independently obtained 5.6.0 file.
 
+**CW-45** The [local reference](writing-reference.md) records x64 Node timings, process memory, corpus size and exclusions. Chromium verified individual acceptance, dismissal, stale destination changes, opt-out and rich text undo. The Linux GTK smoke test verified a correction. Device coverage, long sessions and error rates on unfamiliar text remain open.
+
 ## Repeating the checks
 
-From the repository root, run `node --test frontend/tests/wizard-*.test.mjs` for the current suites. After building the editor and local server, run `bash packaging/acceptance.sh wizard wizard-documents wizard-fit wizard-lifecycle spelling spelling-rich` with a disposable workspace. The browser checks cover visual formats, long documents, responsive layouts, draft recovery, both dictionaries and rich text corrections.
+From the repository root, run `node --test frontend/tests/wizard-*.test.mjs` for the current suites. After building the editor and local server, run `bash packaging/acceptance.sh wizard wizard-documents wizard-fit wizard-lifecycle spelling spelling-rich grammar-context` with a disposable workspace. The browser checks cover visual formats, long documents, responsive layouts, draft recovery, both dictionaries and rich text corrections.
 
 ## Updating the board
 

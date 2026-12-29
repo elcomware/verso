@@ -118,6 +118,7 @@ import { type Layer, update, revise } from '../layers/layers'
 import { type Page, formatInfo, clonePage, blankPage } from '../projects/model'
 import { paint } from '../rendering/render'
 import { frameBuffer, interactionScale } from './frameBuffer'
+import { glyph } from '../../ui/glyph'
 import { Preview } from '../rendering/Preview'
 import { browserDrafts, projectSaveMessage, subscribeToSync, syncForProject } from '../../adapters/platform'
 import '../editor/editors.css'
@@ -172,7 +173,7 @@ export function Tool({
       className={'pe-btn ' + kind}
       onClick={run}
     >
-      {Icon && <Icon />}
+      {Icon && glyph(Icon)}
       {children}
     </button>
   )

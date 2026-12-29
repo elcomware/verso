@@ -4,6 +4,7 @@ import {
   Film, Send, type LucideIcon,
 } from 'lucide-react'
 import { useHints } from './OutlineBar'
+import { glyph } from '../../ui/glyph'
 import { StageDock } from './StageDock'
 import './workflow.css'
 import './stageDock.css'
@@ -49,7 +50,7 @@ export function Command({icon:Icon,label,title,active,disabled,onClick,onMouseDo
 }) {
   return <button type="button" className="sv-command" data-access={access} title={title||label} aria-label={label}
     aria-pressed={active} disabled={disabled} onMouseDown={onMouseDown} onClick={onClick}>
-    <Icon aria-hidden/><span>{label}</span>
+    {glyph(Icon)}<span>{label}</span>
   </button>
 }
 
@@ -77,11 +78,19 @@ export function Ribbon({name,fr,children,end,className=''}:{
     const node=bar.current!
     if(folded) return
     refresh()
+    // Watch the strip itself. Typing renders the same commands again, and
+    // measuring on every render would force a layout for each keystroke.
     const observer=new ResizeObserver(refresh)
-    observer.observe(node)
-    for (const child of node.children) observer.observe(child)
-    return ()=>observer.disconnect()
-  },[folded,fr,children])
+    const watch=()=>{
+      observer.disconnect()
+      observer.observe(node)
+      for (const child of node.children) observer.observe(child)
+    }
+    watch()
+    const groups=new MutationObserver(()=>{ watch(); refresh() })
+    groups.observe(node,{childList:true})
+    return ()=>{ observer.disconnect(); groups.disconnect() }
+  },[folded,fr])
   useEffect(()=>{
     const el=bar.current!
     const wheel=(e:WheelEvent)=>{

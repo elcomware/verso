@@ -10,6 +10,7 @@ import type { Page } from '../projects/model'
 import type { Item } from '../rendering/scene'
 import { GroupHeading } from '../layers/GroupControls'
 import { useHints } from './OutlineBar'
+import { glyph } from '../../ui/glyph'
 import './outlineRows.css'
 
 const icons = { element: Shapes, text: Type, brand: ScanLine, line: Minus, ellipse: Circle, box: Square, image: Image }
@@ -196,7 +197,6 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
   }
 
   function leaf({ l, raw }: Item) {
-    const Icon = icons[l.kind]
     const name = layerTitle(l, raw) || l.kind
     const layerName = l.name?.trim()
     const namedText = l.kind === 'text' && layerName && layerName !== name ? layerName : undefined
@@ -220,14 +220,14 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
           a.selectMember(l.id)
           done(l)
         }}>
-        {l.photo ? <img src={l.photo} alt="" draggable={false} /> : <Icon />}<span>{name}</span>
+        {l.photo ? <img src={l.photo} alt="" draggable={false} /> : glyph(icons[l.kind])}<span>{name}</span>
         {placeholder&&<small aria-hidden="true" className="pm-placeholder">{t('Empty','Vide')}</small>}
       </button>
       <button type="button" className="pe-btn" data-access="layer.lock" title={lock} aria-label={lock} onClick={() => change(update(page, l, { locked: !l.locked }))}>
-        {l.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
+        {glyph(l.locked ? LockKeyhole : LockKeyholeOpen)}
       </button>
       <button type="button" className="pe-btn" data-access="layer.visibility" title={hide} aria-label={hide}
-        onClick={() => change(update(page, l, { hidden: !l.hidden }))}>{l.hidden ? <EyeOff /> : <Eye />}</button>
+        onClick={() => change(update(page, l, { hidden: !l.hidden }))}>{glyph(l.hidden ? EyeOff : Eye)}</button>
     </div>
   }
   function rows(list: Item[], parent = ''): ReactNode {
@@ -236,7 +236,7 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
         if (!label || items.length < 2) return items.map(leaf)
         return <details key={'template-' + items[0].l.id} open className="pe-group">
           <summary title={t('Expand or collapse ', 'Développer ou réduire ') + label}>
-            <ChevronRight /><Group /><span>{label}</span>
+            {glyph(ChevronRight)}{glyph(Group)}<span>{label}</span>
           </summary>{items.map(leaf)}
         </details>
       }
@@ -252,7 +252,7 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
               e.currentTarget.closest('details')!.open = e.key === 'ArrowRight'
             }
           }}>
-          <ChevronRight />
+          {glyph(ChevronRight)}
           <GroupHeading a={a} layer={folder} layout={layouts.get(key)} select={() => { a.selectGroup(folder.id, key); done() }} />
         </summary>
         {rows(items, key)}
@@ -277,7 +277,7 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
       {moves.map(([key,Icon,title,enabled]) => <button type="button" key={key} disabled={locked || !enabled}
         data-access="layer.order" aria-label={title} aria-keyshortcuts={'Alt+' + key} onClick={() => arrow(key)}
         title={title + ' · Alt+' + ({ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→'})[key]}>
-        <Icon aria-hidden/>
+        {glyph(Icon)}
       </button>)}
       <select data-access="action.editor.move_into" aria-label={t('Move into','Déplacer vers')} title={t('Choose a parent', 'Choisir le parent')}
         disabled={!allowed.length} value=":choose" onChange={e => move(source, e.target.value)}>

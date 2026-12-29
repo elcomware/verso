@@ -49,6 +49,13 @@ try {
     ['Violet Grid','carousel',5,'Violet Grid'],
     ['Coral Noir','carousel',4,'Coral Noir'],
     ['Indigo Wave','carousel',5,'Violet Grid'],
+    ['Signal Stripe','carousel',5,undefined],
+    ['Lilac Arc','carousel',5,undefined],
+    ['Garden Grid','carousel',5,undefined],
+    ['Citrus Studio','carousel',3,'Violet Grid'],
+    ['Night Current','carousel',5,undefined],
+    ['Fieldwork Atlas','carousel',5,undefined],
+    ['Dusk Sessions','carousel',5,undefined],
     ['Step by step','infographic',1,undefined],
     ['Process map','diagram',1,'Process Studio'],
     ['Doodle animation','video',1,undefined],
@@ -81,6 +88,7 @@ try {
     const doc=await saved(()=>button('Open a copy').click())
     assert.equal(doc.contentType,kind)
     assert.equal(doc.pages.length,pages)
+    if(kind==='carousel')assert.equal(doc.format,['Garden Grid','Fieldwork Atlas'].includes(title)?'portrait':'square')
     for(const pg of doc.pages) {
       if(title==='From the First Line'&&pg.timing.source){assert.ok(pg.picture.startsWith('data:image/jpeg;base64,'));continue}
       if(title==='The Last Beam'){
@@ -144,7 +152,7 @@ try {
   await gate.getByRole('button',{name:'View plans'}).waitFor()
   assert.match(await gate.innerText(),/Mini, Max, Ultimate/)
   assert.deepEqual(errors,[])
-  console.log('Creative library passed. Ten templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
+  console.log('Creative library passed. Seventeen templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {
   await browser.close()
 }

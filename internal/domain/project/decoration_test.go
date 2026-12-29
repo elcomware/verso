@@ -12,9 +12,10 @@ func TestNativeDecorationRoundTrip(t *testing.T) {
 	for _, name := range []string{
 		"grid", "footer", "capsule", "panel", "halftone", "halftoneFine", "halftoneBand", "halftoneShort",
 		"lowerDiagonal", "diagonalField", "taperedEdge", "wave", "swell", "halfDisc",
+		"pinstripe", "pennant", "arc", "spark", "ticket", "rosette", "rail", "port", "echo", "current",
 	} {
 		layer := Layer{ID: name, Kind: "box", Decoration: &name, Emphasis: Emphasis{Ink: "#073f85"}}
-		if name == "capsule" || name == "panel" {
+		if name == "capsule" || name == "panel" || name == "current" {
 			layer.ElementPaper = "#42903a"
 		}
 		layers = append(layers, layer)

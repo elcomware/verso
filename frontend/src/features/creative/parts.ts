@@ -1,11 +1,12 @@
-import type { Layer } from '../layers/layers.ts'
+import type { Decoration, Layer } from '../layers/layers.ts'
 import { formatInfo, id, type Format } from '../projects/model.ts'
 import type { Pack } from './access.ts'
 import { over } from '../brand/templatePalette.ts'
-import { contrast, type Brand } from '../brand/brand.ts'
+import { contrast, mix, neutral, type Brand } from '../brand/brand.ts'
 type Pair=readonly [string,string]
 export type Part={key:string; title:Pair; pack?:Pack; color:string; aspect:number; number?:number}
 const navy='#0b0928', violet='#5139d6', coral='#ff4059', paper='#ffffff'
+const standard={...neutral,ink:navy,paper}
 export const parts:Part[]=[
   {key:'number',title:['Number badge','Numéro'],color:violet,aspect:1.4,number:1},
   {key:'frame',title:['Outline frame','Cadre'],color:navy,aspect:1.45},
@@ -24,6 +25,16 @@ export const parts:Part[]=[
   {key:'soundwave',title:['Voice mark','Onde vocale'],color:'#ffbb14',aspect:1.25,pack:'Violet Grid'},
   {key:'sequence',title:['Connected steps','Étapes reliées'],color:violet,aspect:4,pack:'Process Studio',number:3},
   {key:'marker',title:['Milestone','Jalon'],color:'#116350',aspect:1.4,pack:'Process Studio',number:4},
+  {key:'pinstripe',title:['Vertical stripes','Rayures verticales'],color:'#513482',aspect:1},
+  {key:'pennant',title:['Numbered pennant','Fanion numéroté'],color:'#dfec36',aspect:.84,number:1},
+  {key:'arc',title:['Double arc','Double arc'],color:'#483984',aspect:3},
+  {key:'spark',title:['Asterisk','Astérisque'],color:'#826ac5',aspect:1},
+  {key:'ticket',title:['Scalloped ticket','Billet festonné'],color:'#5cdd49',aspect:.9},
+  {key:'rosette',title:['Rosette','Rosace'],color:'#21ba57',aspect:1},
+  {key:'rail',title:['Folded page tab','Onglet de page plié'],color:'#44cd45',aspect:10,number:1},
+  {key:'port',title:['Rounded photo panel','Panneau photo arrondi'],color:'#accc38',aspect:1.18},
+  {key:'current',title:['Flowing gradient','Vague en dégradé'],color:'#552e92',aspect:4},
+  {key:'echo',title:['Concentric rings','Anneaux concentriques'],color:'#9f60b8',aspect:1},
 ]
 // A recipe is materialised as ordinary editable shapes with independent IDs.
 export function badgeShape(key:string,box:Pick<Layer,'x'|'y'|'w'|'h'>,ink:string,cornerRadius=18):Layer {
@@ -47,7 +58,7 @@ export function buildPart(part:Part,format:Format,fr:boolean,value=part.number??
   const amount=Number.isFinite(value)?Math.max(0,Math.min(part.key==='discount'||part.key==='offer'?100:999,Math.round(value))):1
   const n=numberLabel(amount), light=b?over(ink,b):contrast(ink,paper)>=3?paper:navy
   const layers:Layer[]=[]
-  function unit(l:Layer,name:string) {layers.push({...l,name,libraryPack:part.pack})}
+  function unit(l:Layer,name:string) {layers.push(part.pack?{...l,name,libraryPack:part.pack}:{...l,name})}
   function box(x:number,y:number,dx:number,dy:number,color:string,r=0,stroke=0){
     const l=badgeShape(id(),{x:(x0+w*x)/1080,y:(y0+h*y)/height,w:Math.max(.01,dx*w/1080),h:Math.max(.001,dy*h/height)},color,r)
     if(stroke)Object.assign(l,{strokeInk:color,strokeWidth:stroke,outlineOnly:true})
@@ -59,6 +70,9 @@ export function buildPart(part:Part,format:Format,fr:boolean,value=part.number??
   }
   function icon(elementId:number,x:number,y:number,b:number,d:number,color:string){
     unit({id:id(),kind:'element',elementId,ink:color,x:(x0+x*w)/1080,y:(y0+y*h)/height,w:b*w/1080,h:d*h/height},'Vector')
+  }
+  function contour(name:Decoration,props:Partial<Layer>={}){
+    unit({...badgeShape(id(),{x:x0/1080,y:y0/height,w:w/1080,h:h/height},ink,0),decoration:name,...props},part.title[Number(fr)])
   }
   switch(part.key){
     case 'number': box(0,0,1,1,ink,20);words([n,n],.5,.19,n.length===3?.57:.62,light);break
@@ -88,7 +102,37 @@ export function buildPart(part:Part,format:Format,fr:boolean,value=part.number??
       box(.741,.35,.09,.288,ink,50);box(.89,.35,.09,.288,ink,50);break
     case 'wave':
     case 'swell':
-      unit({...badgeShape(id(),{x:x0/1080,y:y0/height,w:w/1080,h:h/height},ink,0),decoration:part.key},part.title[Number(fr)])
+    case 'pinstripe':
+    case 'spark':
+    case 'ticket':
+    case 'rosette':
+    case 'port':
+    case 'echo':
+      contour(part.key)
+      break
+    case 'pennant':
+      contour('pennant')
+      words([n,n],.5,n.length===3?.27:.2,n.length===3?.31:.46,over(ink,b??standard),.8)
+      break
+    case 'arc':
+      contour('arc',{opacity:.15})
+      contour('arc',{y:(y0+h*.38)/height,h:h*.62/height})
+      layers[0].name=fr?'Arc clair':'Pale arc'
+      layers[1].name=fr?'Arc plein':'Solid arc'
+      break
+    case 'rail': {
+      const tab=b?over(ink,b):contrast(ink,'#105738')>=3?'#105738':light
+      box(0,.24,1,.76,ink)
+      contour('rail',{ink:mix(tab,'#000000',.48),x:(x0+.396*w)/1080,w:.208*w/1080,h:.248*h/height})
+      box(.42,0,.16,1,tab)
+      words([n,n],.5,n.length===3?.315:.26,n.length===3?.37:.48,over(tab,b??standard),.147)
+      layers[0].name=fr?'Bandeau':'Footer band'
+      layers[1].name=fr?'Plis':'Folds'
+      layers[2].name=fr?'Onglet':'Page tab'
+      break
+    }
+    case 'current':
+      contour('current',{elementPaper:b?mix(ink,over(ink,b),.48):colour?mix(ink,paper,.48):'#bb4e9f'})
       break
     case 'orbit':
       box(0,0,1,1,ink,50,.38)

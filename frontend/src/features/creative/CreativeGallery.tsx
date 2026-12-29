@@ -13,7 +13,7 @@ import { entitled,layerAccessKeys,blockedLayerKey,canReuseLayers,requireLayers }
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { templateColours } from '../brand/templatePalette'
 import { useCovers } from './CarouselPreview'
-import { isCarousel, openCollection } from './collections'
+import { carousels, collectionAccess, isCarousel, openCollection } from './collections'
 import { normalise } from './photos'
 import { libraryTemplates, templateSample, type Key, type Kind, type Template } from './templateLibrary'
 export { libraryTemplates } from './templateLibrary'
@@ -23,7 +23,6 @@ const keywords:Partial<Record<Key,string>>={
   firstline:'documentary design creative process carousel Speakwell sous-titres documentaire montage',
   beam:'3D animation lighthouse robots phare film cinéma',
   moon:'doodle teacher music voiceover lune école',
-  indigo:'learn English language learning study education apprendre anglais langue cours',
 }
 const types:Record<Kind,[string,string]>={
   all:['Templates','Modèles'],poster:['Posters','Affiches'],carousel:['Carousel','Carrousel'],infographic:['Infographic','Infographie'],
@@ -92,7 +91,7 @@ type Props={openDraft?:(p:Project)=>Promise<void>;blank?:()=>void;kind:Kind;open
 export default function CreativeGallery({kind,open,openDraft,video,plan,builder,blank}:Props) {
   const rights=usePolicy(),{fr}=rights,i=Number(fr),t=(a:string,b:string)=>fr?b:a
   const {enabled,brand}=useTemplateColours()
-  const palette=enabled?brand:null, cover=useCovers()
+  const palette=enabled?brand:null, cover=useCovers(kind==='carousel'||kind==='all')
   const {switchSource,ideas}=useContext(GalleryContext)
   const detail=useRef<HTMLElement>(null)
   const [query,search]=useState(''),[selected,select]=useState<Key>(()=>{
@@ -108,10 +107,13 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const [filter,setFilter]=useState('all')
   const groups=[['all',t('All videos','Toutes les vidéos')],['explainer',t('Explainers','Vidéos explicatives')],['doodle',t('Doodles','Dessins animés')],['film',t('Short films','Courts métrages')]]
   const section=(e:Template)=>e.key==='beam'||e.key==='firstline'?'film':e.key==='doodle'?'doodle':'explainer'
-  const list=libraryTemplates.filter(e=>(kind==='all'||kind===e.kind)&&(!e.pack||features.packs)&&
+  const term=normalise(query)
+  const matches=libraryTemplates.filter(e=>(kind==='all'||kind===e.kind)&&(!e.pack||features.packs)&&
     (e.kind!=='video'||features.video) &&
     (kind!=='video'||filter==='all'||filter===section(e))&&
-    normalise([e.kind==='video'?section(e):'',keywords[e.key]??'',...e.name,...types[e.kind],e.pack??''].join(' ')).includes(normalise(query)))
+    normalise([e.kind==='video'?section(e):'',isCarousel(e.key)?carousels[e.key].keywords:keywords[e.key]??'',...e.name,...types[e.kind],e.pack??''].join(' ')).includes(term))
+  const exact=term&&matches.find(e=>e.name.some(title=>normalise(title)===term))
+  const list=exact?[exact]:matches
   const choice=list.find(e=>e.key===selected)??list[0]
   const album=choice?.key
   const samples=useMemo(()=>{
@@ -133,18 +135,20 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   // Only the real copy can load recordings, original photos or editable layers.
   function rule(e:Template,r=rights){
     const key='template.'+e.key
+    if(isCarousel(e.key))return collectionAccess(e.key).find(k=>!r.enabled(k))??key
     if(!r.enabled(key))return key
     if(e.key==='firstline'&&!r.enabled('video.clips'))return 'video.clips'
     if(e.key==='beam'&&!r.enabled('video.stage'))return 'video.stage'
     if(!r.enabled('tool.templates'))return 'tool.templates'
     if(e.kind==='video'&&!r.enabled('video'))return 'video'
-    return !isCarousel(e.key)?blockedLayerKey(samples[e.key].pages.flatMap(p=>p.layers??[]),r)??key:key
+    return blockedLayerKey(samples[e.key].pages.flatMap(p=>p.layers??[]),r)??key
   }
   const locked=(e:Template)=>!rights.enabled(rule(e))||!entitled(e.pack,rights)
   function requirements(e:Template) {
+    if(isCarousel(e.key))return collectionAccess(e.key)
     return ['template.'+e.key,...(e.key==='beam'?['video.stage']:e.key==='firstline'?['video.clips']:[]),'tool.templates','tool.graphics',...(e.kind==='video'?['video']:[]),
       ...(e.pack?['pack.'+e.pack]:[]),
-      ...(isCarousel(e.key)?[]:layerAccessKeys(samples[e.key].pages.flatMap(p=>p.layers??[])))]
+      ...layerAccessKeys(samples[e.key].pages.flatMap(p=>p.layers??[]))]
   }
   async function launch(e:Template){
     if(!rights.requireAccess(rule(e)))return

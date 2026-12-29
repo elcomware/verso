@@ -3,19 +3,23 @@ import { legibleTint, over, templateColours } from '../brand/templatePalette'
 import { fitArtwork } from '../catalog/artFit'
 import { catalogue, materialise } from '../creative/catalogue'
 import { flow } from '../creative/flow'
-import { ideaPalette, topics, usesIndigoWave, type Brief, type Pair } from '../creative/ideaTopics'
+import { ideaPalette, topics, usesIndigoWave, type Brief, type Pair, type Topic } from '../creative/ideaTopics'
 import { badgeShape,numberLabel,partBounds } from '../creative/parts'
 import { photos, type Photo } from '../creative/photos'
 import type { Layer, Decoration } from '../layers/layers'
 import { blankPage, createProject, id, type Format, type Project } from '../projects/model'
 import { compose } from '../rendering/scene'
 import { portrait } from './people'
+import { editionIdea } from '../creative/editions'
+import { carousels } from '../creative/collections'
+import { stories } from '../creative/editionCopy'
+import { suggestion, type Layout, type Family } from './carouselSuggestions'
 
 const assets=new Map(catalogue.map(e=>[e.key,e]))
 const faces={editorial:'Manrope',modern:'SpaceGrotesk',bold:'Narrow',vintage:'Fraunces'} as const
 const layouts:Pair[]=[['Field notes','Carnet'],['Violet Grid','Violet Grid'],['Coral Noir','Coral Noir'],['Connected steps','Étapes reliées']]
 const maps:Pair[]=[['Process','Processus'],['Grid','Quadrillage'],['Halftone','Demi-teinte'],['Cards','Cartes']]
-export type Idea={project:Project;palette:Brand;title:Pair;photo?:Photo}
+export type Idea={project:Project;palette:Brand;title:Pair;photo?:Photo;family?:Family}
 
 function decoration(decoration:Decoration,ink:string,x:number,y:number,w:number,h:number,opacity=1):Layer {
   const violet=decoration==='grid'||decoration==='footer'
@@ -23,8 +27,8 @@ function decoration(decoration:Decoration,ink:string,x:number,y:number,w:number,
     name:decoration,libraryPack:violet?'Violet Grid':'Coral Noir'}
 }
 
-function social(brief:Brief,palette:Brand,slot:number,edition:number,wave:boolean,photo?:Photo):Project {
-  const {locale,style}=brief,fr=locale==='fr',topic=topics[brief.topic]
+function social(brief:Brief,palette:Brand,slot:number,edition:number,wave:boolean,topic:Topic,photo?:Photo):Project {
+  const {locale,style}=brief,fr=locale==='fr'
   const poster=brief.kind==='poster',format:Format=poster?'portrait':'square',k=poster?.8:1
   const {paper,ink,accent}=palette, dark=slot===2||wave, bg=dark?ink:paper,fg=over(bg,palette)
   const strong=legibleTint(accent,bg,palette,3),tint=mix(bg,accent,.135)
@@ -183,8 +187,19 @@ function explain(brief:Brief,palette:Brand,slot:number,edition:number){
   return doc
 }
 
-export function libraryIdea(brief:Brief,slot:number,edition:number,brand?:Brand|null):Idea{
+export function libraryIdea(brief:Brief,slot:number,edition:number,brand?:Brand|null,
+  layout:Layout='mix',topic:Topic=topics[brief.topic]):Idea{
   const palette=ideaPalette(brief,slot,edition,brand)
+  if(brief.kind==='carousel'){
+    const recipe=suggestion(layout,brief.style,slot,edition)
+    if(recipe){
+      const {key,variant}=recipe,name=carousels[key].name
+      const colours=!brand&&layout!=='mix'&&slot===0?{...stories[key].brand,name:'Verso'}:palette
+      const project=editionIdea(key,topic,colours,brief.locale,variant)
+      project.name=topic.title[Number(brief.locale==='fr')]
+      return {project,palette:colours,family:key,title:layout==='mix'?[name,name]:['Variation '+(variant+1),'Variante '+(variant+1)]}
+    }
+  }
   if(brief.kind==='diagram'||brief.kind==='infographic')return {
     project:explain(brief,palette,slot,edition),title:maps[slot],palette,
   }
@@ -196,5 +211,5 @@ export function libraryIdea(brief:Brief,slot:number,edition:number,brand?:Brand|
     if(!photo)throw Error("Missing library photograph")
   }
   const wave=usesIndigoWave(brief,slot,edition)
-  return {project:social(brief,palette,slot,edition,wave,photo),title:wave?['Indigo Wave','Indigo Wave']:layouts[slot],palette,photo}
+  return {project:social(brief,palette,slot,edition,wave,topic,photo),title:wave?['Indigo Wave','Indigo Wave']:layouts[slot],palette,photo}
 }

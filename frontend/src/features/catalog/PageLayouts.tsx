@@ -8,7 +8,7 @@ import { accessLabel, blockedLayerKey, canReuseLayers, entitled, layerAccessKeys
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { pageColours } from '../brand/templatePalette'
 import { useCovers } from '../creative/CarouselPreview'
-import { isCarousel, openCollection, type CarouselKey } from '../creative/collections'
+import { carousels, collectionAccess, isCarousel, openCollection, type CarouselKey } from '../creative/collections'
 import { libraryTemplates, templateSample } from '../creative/templateLibrary'
 import { normalise } from '../creative/photos'
 import { makePage, templates, projectContentTypes, type Locale, type Page, type ProjectContentType } from '../projects/model'
@@ -47,7 +47,7 @@ function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean)
     const title=name[Number(fr)],keywords=name.join(' ')
     if(isCarousel(key)){
       groups.push({title,choices:Array.from({length:template.pages},(_,index)=>({
-        rule:'template.'+key,label:'Page '+(index+1),keywords,pack,album:key,index,
+        rule:'template.'+key,label:'Page '+(index+1),keywords:keywords+' '+carousels[key].keywords,pack,album:key,index,
       }))})
     }else if(key==='infographic'){
       groups.push({title,choices:[2,3,4,5].map(n=>{
@@ -98,10 +98,12 @@ export function PageLayouts(props:Props) {
   const shown=groups.map(group=>({...group,choices:group.choices.filter(c=>
     normalise(c.keywords+' '+c.label).includes(query))})).filter(group=>group.choices.length)
 
-  const rule=(c:Choice,r=rights)=>!r.enabled(c.rule)||!('page' in c)?c.rule:blockedLayerKey(c.page.layers??[],r)??c.rule
-  const requirements=(c:Choice)=>[c.rule,'tool.templates',...(c.pack?['pack.'+c.pack]:[]),
-    ...(kind==='video'?['video']:[]),...('page' in c?
-      ['background.'+c.page.style,...(c.page.layers?['tool.graphics',...layerAccessKeys(c.page.layers)]:[])]:['tool.graphics'])]
+  const rule=(c:Choice,r=rights)=>'album' in c
+    ?collectionAccess(c.album).find(key=>!r.enabled(key))??c.rule
+    :!r.enabled(c.rule)?c.rule:blockedLayerKey(c.page.layers??[],r)??c.rule
+  const requirements=(c:Choice)=>'album' in c?collectionAccess(c.album):[
+    c.rule,'tool.templates',...(c.pack?['pack.'+c.pack]:[]),...(kind==='video'?['video']:[]),
+    'background.'+c.page.style,...(c.page.layers?['tool.graphics',...layerAccessKeys(c.page.layers)]:[])]
   async function choose(c:Choice) {
     if(!rights.requireAccess(rule(c)))return
     if(!entitled(c.pack,rights))return props.plan()
@@ -112,7 +114,7 @@ export function PageLayouts(props:Props) {
       if('album' in c){
         const doc=await openCollection(c.album,rights,()=>active.current.rights)
         const slide=doc?.pages[c.index]
-        if(slide)page=fitPageTemplate(enabled&&brand?pageColours(slide,brand):slide,'square',format,duration)
+        if(doc&&slide)page=fitPageTemplate(enabled&&brand?pageColours(slide,brand):slide,doc.format,format,duration)
       }else page=c.page
       if(!mounted.current)return
       const {rights:now,props:latest}=active.current

@@ -1,4 +1,4 @@
-import type { Layer } from './layers.ts'
+import { allowsCentreTint, type Layer } from './layers.ts'
 import { pigments, recolour } from './elements/elementPalette.ts'
 import { shadeInk } from './properties.ts'
 import { strokeColour, textureColour } from './shape.ts'
@@ -10,7 +10,7 @@ type Sample = {l: Layer; ink: string}
 type Address = {id:string; field:Channel; pigment?:string; lang?:Locale; run?:number}
 export type Swatch = {hex?:string; targets:Address[]}
 
-export const hasCentre = (l:Layer) => l.decoration==='capsule' || l.decoration==='panel'
+export const hasCentre = (l:Layer) => allowsCentreTint(l.decoration)
 
 // Keep empty background controls for a single layer. Only actual pigments
 // appear in a group's palette. Images and logos retain their own colours.

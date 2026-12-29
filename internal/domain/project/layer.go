@@ -227,10 +227,11 @@ func (p Page) validLayers() bool {
 				return false
 			}
 			switch *l.Decoration {
-			case "capsule", "panel":
+			case "capsule", "panel", "current":
 				centreTint = true
 			case "grid", "footer", "halftone", "halftoneFine", "halftoneBand", "halftoneShort",
-				"lowerDiagonal", "diagonalField", "taperedEdge", "wave", "swell", "halfDisc":
+				"lowerDiagonal", "diagonalField", "taperedEdge", "wave", "swell", "halfDisc",
+				"pinstripe", "pennant", "arc", "spark", "ticket", "rosette", "rail", "port", "echo":
 			default:
 				return false
 			}

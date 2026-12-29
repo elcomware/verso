@@ -45,10 +45,27 @@ export function pageColours(page:Page,b:Brand):Page {
   const edge=layers.some(l=>l.id==='taperedEdge')
   const disc=layers.some(l=>l.id==='coral-disc')
   const now=processPalette(b),old=previous&&processPalette(previous)
+  const edition=layers.some(l=>l.id.startsWith('ed-'))
+  const tab=(kit:Brand)=>over(kit.accent,kit)
+  // Keep type attached to the correct surface even if two old colours match.
+  // Explicit edits that no longer match the previous role keep their colour.
+  function editionInk(id:string,kit:Brand) {
+    const role=id.split('-')[1]
+    if(role==='tab')return over(tab(kit),kit)
+    if(role==='mark'||role==='tabbase')return tab(kit)
+    if(role==='fold')return mix(tab(kit),'#000000',.48)
+    const field=role?.match(/^(on|tint)(ink|paper|accent)$/)
+    if(!field)return
+    const face=kit[field[2] as 'ink'|'paper'|'accent']
+    return field[1]==='on'?over(face,kit):legibleTint(kit.accent,face,kit)
+  }
   const accentText=over(b.accent,b)
   const panel=mix(b.ink,b.accent,.33)
   const pairs=new Map<string,string>()
   function add(from:string|undefined,to:string){if(from)pairs.set(from.toLowerCase(),to)}
+  if(edition&&previous){
+    for(const strength of [.48,.86])add(mix(previous.ink,previous.accent,strength),mix(b.ink,b.accent,strength))
+  }
   if(indigo){
     add('#393984',b.ink);add('#171550',b.ink);add('#ffffff',b.paper);add('#ffbb14',b.accent)
     const derived=(kit:Brand)=>[mix(kit.ink,'#000000',.14),mix(kit.ink,kit.paper,.13),
@@ -92,6 +109,10 @@ export function pageColours(page:Page,b:Brand):Page {
       Object.entries(l.elementPalette).map(([source,hex])=>[source,map(hex)]))
     if(l.ink){
       const id=l.id
+      if(edition&&previous&&id.startsWith('ed-')){
+        const expected=editionInk(id,previous)
+        if(expected)next.ink=l.ink.toLowerCase()===expected.toLowerCase()?editionInk(id,b):l.ink
+      }
       if(indigo&&l.kind==='text'){
         // Repeated palettes can collapse several pigments to a single ink.
         // Keep the lettering tied to its surface, preserving custom swatches.
@@ -132,7 +153,8 @@ export function pageColours(page:Page,b:Brand):Page {
     if(l.runs){
       const runs={...l.runs}
       for(const lang of ['en','fr'] as const)if(runs[lang])runs[lang]=runs[lang]!.map(s=>({
-        ...s,...(s.ink?{ink:map(s.ink)}:{}),...(s.highlight?{highlight:map(s.highlight)}:{})
+        ...s,...(s.ink?{ink:edition&&previous&&l.id.startsWith('ed-onink-')&&s.ink===legibleTint(previous.accent,previous.ink,previous)
+          ?legibleTint(b.accent,b.ink,b):map(s.ink)}:{}),...(s.highlight?{highlight:map(s.highlight)}:{})
       }))
       next.runs=runs
     }

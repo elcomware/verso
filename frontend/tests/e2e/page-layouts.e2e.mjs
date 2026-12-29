@@ -78,7 +78,13 @@ try {
   await tap('Templates')
   await check('video')
   assert.equal(await dialog.getAttribute('aria-label'),'Scene templates')
-  assert.equal(await dialog.locator('.tile').filter({hasText:/^Scene /}).count(),12)
+  // The three editable title/credit cards from the documentary appear
+  // alongside the full 3D and Moon sequences. Source clips stay in their film.
+  const scenes=dialog.locator('.tile').filter({hasText:/^Scene /})
+  assert.equal(await scenes.count(),43)
+  for(const [title,count] of [['From the First Line',3],['The Last Beam',28],[moon,12]]){
+    assert.equal(await dialog.locator('.page-layouts > section').filter({has:page.getByRole('heading',{name:title,exact:true})}).locator('.tile').count(),count)
+  }
   await dialog.screenshot({path:out+'/video.png'})
   await tap('Doodle animation',dialog)
   await dialog.waitFor({state:'hidden'})

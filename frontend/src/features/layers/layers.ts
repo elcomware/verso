@@ -18,8 +18,10 @@ export const libraryPacks = [...packNames, ...Object.keys(componentPacks) as (ke
 export const decorations = [
   'grid', 'footer', 'capsule', 'panel', 'halftone', 'halftoneFine', 'halftoneBand', 'halftoneShort',
   'lowerDiagonal', 'diagonalField', 'taperedEdge', 'wave', 'swell', 'halfDisc',
+  'pinstripe', 'pennant', 'arc', 'spark', 'ticket', 'rosette', 'rail', 'port', 'current', 'echo',
 ] as const
 export type Decoration = typeof decorations[number]
+export const allowsCentreTint = (name?:Decoration) => name==='capsule' || name==='panel' || name==='current'
 export type Layer = Emphasis & LayerProperties & {
   decoration?: Decoration
   // Fractions of a scene. Still images always retain the complete composition.
@@ -199,9 +201,8 @@ export function validLayers(p: Page) {
     if (l.decoration !== undefined && (l.kind !== 'box' || !decorations.includes(l.decoration) ||
       l.photoShade !== undefined || l.cropX !== undefined || l.cropY !== undefined || l.zoom !== undefined ||
       'd' in l || 'paths' in l || 'svg' in l || 'gradient' in l)) return false
-    const centreTint = l.decoration === 'capsule' || l.decoration === 'panel'
     if (l.elementPaper !== undefined && (
-      (l.kind !== 'element' && !centreTint) || typeof l.elementPaper !== 'string' || !okInk(l.elementPaper)
+      (l.kind !== 'element' && !allowsCentreTint(l.decoration)) || typeof l.elementPaper !== 'string' || !okInk(l.elementPaper)
     )) return false
     if (l.kind === 'element') {
       // The saved ID selects a bundled path set. Never interpret project-supplied geometry.

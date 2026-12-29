@@ -54,3 +54,22 @@
   .ss .vi-controls label:first-child {flex-basis:100%}
   .ss .vi-controls .sb {flex:1 0 44%;justify-content:center}
 }
+.ss .vi-actions b {min-width:0;overflow-wrap:anywhere}
+.ss .vi-options[data-carousel=true] button {display:grid;grid-template-rows:1fr auto;align-items:center}
+.ss .vi-options[data-carousel=true] canvas {min-width:0}
+.ss .vi-copy {display:grid;gap:16px;padding:18px;color:var(--sv-ink)}
+.ss .vi-copy label {display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.ss .vi-copy :is(input,textarea) {
+  width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;
+  font:400 15px/1.4 DM,sans-serif;color:var(--sv-ink);background:var(--sv-field);padding:8px 10px
+}
+.ss .vi-copy textarea {resize:vertical}
+.ss .vi-pages {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ss .vi-pages .sb {justify-content:center;padding:6px}
+.ss .vi-pages .sb[aria-pressed=true] {border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.ss .vi-copy-actions {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.ss .vi-copy-actions .sb {max-width:100%;white-space:normal}
+
+@container collection (min-width:861px) {
+  .ss .vi-actions .sv-preview-actions {width:auto;gap:16px}
+}

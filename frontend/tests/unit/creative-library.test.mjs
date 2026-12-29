@@ -22,7 +22,7 @@ function rights(plan, overrides = {}) {
 test('catalogue keys are unique and every recipe yields valid editable layers for every preset', () => {
   assert.equal(new Set(catalogue.map(e => e.key)).size, catalogue.length)
   assert.equal(new Set(fonts.map(f => f.id)).size, fonts.length)
-  for (const [kind, count] of [['vector', 244], ['pattern', 15], ['component', 17]])
+  for (const [kind, count] of [['vector', 244], ['pattern', 15], ['component', 27]])
     assert.equal(catalogue.filter(e => e.kind === kind).length, count)
   const owner = rights('Ultimate')
   for (const format of Object.keys(formats)) {

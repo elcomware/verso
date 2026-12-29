@@ -133,6 +133,14 @@ export function performanceAt(stage:Stage,time:number,span:number){
   }
   const p=play(stage,t,duration)
   const words=delivery(stage,t,duration,p)
+  // Extending a cut holds its final pose and camera. A replacement voice
+  // can run longer, so keep sampling just the lips on the unheld clock.
+  const voiceTime=(stage.takeStart??0)+Math.max(0,Math.min(time,span))
+  if(voiceTime>duration){
+    const end=Math.max(duration,(stage.takeStart??0)+span)
+    const lips=delivery(stage,voiceTime,end,play(stage,voiceTime,end))
+    for(const key of ['jaw','round','wide','teeth','seal'] as const)words[key]=lips[key]
+  }
   const {feet,x,z,yaw,ahead,step,effort,speed,available}=steps(stage,t,duration)
   const narrow=stage.pipModel==='maya'
   const walking=stage.pip==='walk'||stage.pip==='turn'

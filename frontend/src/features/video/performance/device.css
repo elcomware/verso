@@ -6,19 +6,22 @@
 .pm-root button.pv-device:is([data-state=slow],[data-state=unknown],[data-state=unavailable]){
   color:#522f00;background:#fbe8b8;
 }
-.pv-device-tip {
-  position:fixed;inset:auto max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) auto;
-  z-index:1100;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;
-  box-sizing:border-box;width:min(358px,calc(100vw - 32px));max-height:56dvh;overflow:auto;
-  padding:14px 10px 12px 14px;background:#173331;color:#f6f9f5;border-radius:10px;
-  border:1px solid #55807d;box-shadow:0 6px 26px #00181333;font:400 13px/1.5 DM,sans-serif;
+.pm-root .vm-band{flex-wrap:wrap}
+.pm-root .pv-device-tip{
+  display:flex;flex:0 0 100%;gap:6px;align-items:center;justify-content:center;
+  box-sizing:border-box;min-width:0;color:#503611;background:#fcf0ce;border-radius:5px;
 }
-.pv-device-tip>svg{color:#ffd192;margin-top:2px}
-.pv-device-tip button {
-  display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;background:none;
-  color:#a0edce;font:600 13px DM,sans-serif;border:none;padding:4px 0;min-height:28px;text-decoration:underline;
+.pm-root .pv-device-tip button{
+  display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  background:transparent;color:inherit;border:none;padding:3px 6px;min-height:27px;
+  text-align:left;font:500 12px/1.3 DM,sans-serif
 }
-.pv-device-tip>button{min-width:28px;color:inherit}
+.pm-root .pv-device-tip button strong{text-decoration:underline}
+.pm-root .pv-device-tip button:last-child{min-width:28px}
+@container (max-width:400px){
+  .pm-root .pv-device-tip button{font-size:11px;padding:2px 4px}
+  .pm-root .pv-device-tip strong{display:none}
+}
 .ss .pv-device-body {
   display:grid;gap:18px;max-height:calc(86dvh - 66px);overflow:auto;box-sizing:border-box;
   padding:16px 20px 20px;color:var(--sv-ink);font:400 14px/1.45 DM,sans-serif;

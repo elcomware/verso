@@ -2,7 +2,7 @@ import { localFaces, observeFonts } from '../typography/localFonts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { paintSize } from './fitArtwork'
 import { pattern } from './render'
-import { formatInfo, type Page, type Locale, type Format } from '../projects/model'
+import { formatInfo, type Page, type Project, type Locale, type Format } from '../projects/model'
 export function Preview({
   p,
   format = 'portrait',
@@ -13,6 +13,7 @@ export function Preview({
   description,
   lazy = false,
   defer = false,
+  video,
 }: {
   p: Page
   format?: Format
@@ -23,6 +24,7 @@ export function Preview({
   description?: string
   lazy?: boolean
   defer?: boolean
+  video?: Project
 }) {
   const faces = useSyncExternalStore(observeFonts, localFaces)
   const r = useRef<HTMLCanvasElement>(null)
@@ -69,7 +71,10 @@ export function Preview({
     function refresh() {
       delete canvas.dataset.rendered
       const tmp = document.createElement('canvas')
-      paintSize(tmp, p, format, lang, factor, fitFrom)
+      const frame=video && p.timing?.stage
+        ? import('../video/stage3d/thumbnail').then(({stageThumbnail})=>live ? stageThumbnail(tmp,video,p,factor,faces) : undefined)
+        : paintSize(tmp, p, format, lang, factor, fitFrom)
+      frame
         .then(() => {
           if (live) {
             canvas.width = tmp.width
@@ -90,7 +95,7 @@ export function Preview({
       clearTimeout(pending)
       live = false
     }
-  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer, fitFrom])
+  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer, fitFrom, video?.id])
   return <canvas ref={r} role={description ? 'img' : undefined}
     lang={description ? lang : undefined} aria-label={description} />
 }

@@ -76,3 +76,14 @@ export function direct(stage: Stage, performance: Performance): Stage {
   }
   return next
 }
+
+// A fallback label for untitled scenes. It follows cast edits without
+// inserting a title or any other visible layer into the project.
+export function stageLabel(stage:Stage,fr:boolean){
+  const names=visibleCast(stage).map(slot=>{
+    const model=cast(stage,slot)
+    const name=model==='robot'?slot:model
+    return name[0].toUpperCase()+name.slice(1)
+  })
+  return names.join(' & ') || (fr?'Scène 3D':'3D stage')
+}

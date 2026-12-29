@@ -61,7 +61,7 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
 
 // All poses and physical events are a pure function of scene time. Seeking,
 // scrubbing, previewing and exporting therefore use the same shot.
-export function renderStage(ctx:CanvasRenderingContext2D,w:number,h:number,stage:Stage,time:number,duration:number,detail=1){
+export function renderStage(ctx:CanvasRenderingContext2D,w:number,h:number,stage:Stage,time:number,duration:number,detail=1,cpuPreview=false){
   if(!(w>0&&h>0))return
   const d=Math.max(.001,duration),t=Math.max(0,Math.min(d,time)),c=shot(stage,t,d,w/h)
   const world=new World(c,w/h,h*detail),power=beaconPower(stage,t,d)
@@ -79,7 +79,7 @@ export function renderStage(ctx:CanvasRenderingContext2D,w:number,h:number,stage
   const lights=stage.setting==='studio'?studio(ctx,w,h,stage,c,world):sky(ctx,w,h,stage,t,c,power)
   // Reduce only the mesh pass. The sky, lighting effects and all editor
   // text stay at monitor resolution without another intermediate canvas.
-  renderMeshes(ctx,w,h,c,world,lights,detail)
+  renderMeshes(ctx,w,h,c,world,lights,detail,cpuPreview)
   finish(ctx,w,h,stage,t,c,world,lights)
   ctx.restore()
 }

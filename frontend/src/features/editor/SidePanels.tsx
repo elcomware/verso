@@ -1,3 +1,4 @@
+import { stageLabel } from '../video/stage3d/characterDirection'
 import { usePolicy } from '../../app/Policy'
 import { PanelDock, usePosition } from './PanelDock'
 import { OutlineBar, type useOutlineSections } from './OutlineBar'
@@ -85,12 +86,12 @@ export function PageOutline({x, select, move, sections, end}: {
       if (!title || needle || filter) {
         const layers=stack(page).filter(l=>!l.hidden)
         if (filter) {
-          const type=page.timing?.source ? 'video' : page.picture || layers.some(l=>l.kind==='image') ? 'photo' : 'art'
+          const type=page.timing?.source || page.timing?.stage ? 'video' : page.picture || layers.some(l=>l.kind==='image') ? 'photo' : 'art'
           if (filter!==type) return
         }
         if (!title || needle) {
           const words=layers.filter(l=>l.kind==='text').map(l=>content(page,l,p.locale).trim()).filter(Boolean)
-          title=title || words[0] || (unit+' '+(n+1))
+          title=title || words[0] || (page.timing?.stage ? stageLabel(page.timing.stage,fr) : unit+' '+(n+1))
           if (needle && !plain([unit,n+1,title,...words].join(' ')).includes(needle)) return
         }
       }
@@ -135,7 +136,7 @@ export function PageOutline({x, select, move, sections, end}: {
             if(requireAccess('page.order'))move(n,n+(e.key==='ArrowUp'?-1:1))
           }}>
           <small>{String(n+1).padStart(2,'0')}</small>
-          {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08}/></div>}
+          {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08} video={p} lazy defer/></div>}
           <span>{title}</span>{video&&<small>{page.duration}s</small>}
         </button>)}
         {!list.length && <button type="button" onClick={()=>{search('');setFilter('')}}>

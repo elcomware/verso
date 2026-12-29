@@ -14,11 +14,11 @@ export function useVideoDevice(mode:VideoMode,fps=24) {
   useEffect(()=>{
     if(mode==='edit'||sample) return
     const request=new AbortController()
-    void checkPreview(mode,request.signal).then(result=>{
+    void checkPreview(mode,request.signal,undefined,fps).then(result=>{
       if(!request.signal.aborted) setReports(existing=>({...existing,[mode]:result}))
     })
     return ()=>request.abort()
-  },[mode,sample])
+  },[mode,sample,fps])
 
   const status=assessPreview(mode,sample,fps)
   const blocked=status==='unavailable'
@@ -29,7 +29,10 @@ export function useVideoDevice(mode:VideoMode,fps=24) {
     setChoice(existing=>({...existing,[mode]:undefined}))
   }
   function setLight(value:boolean){setChoice(existing=>({...existing,[mode]:value}))}
-  return {mode,status,light,blocked,checking,sample,fps,retry,setLight}
+  const stageSample=reports['3d']
+  const stageLight=choice['3d']??(stageSample ? assessPreview('3d',stageSample,fps)!=='ready' : mode==='3d')
+  const cpuPreview=stageLight && stageSample?.kind==='timed' && !!stageSample.cpuMs && stageSample.cpuMs<stageSample.ms*.8
+  return {mode,status,light,blocked,checking,sample,fps,retry,setLight,stageLight,cpuPreview}
 }
 
 type Device=ReturnType<typeof useVideoDevice>
@@ -74,20 +77,22 @@ export function VideoDevice({device,fr}:{device:Device;fr:boolean}) {
   return <>
     <button type="button" className="pv-device" title={label} aria-label={label}
       data-state={status} aria-haspopup="dialog" onClick={()=>show(true)}>{icon}</button>
-    {notice&&createPortal(<div className="pv-device-tip" role="status">
-      {icon}
-      <div><b>{name} · {state}</b>
-        {light&&<div>{t('Light preview enabled. Export quality is unchanged.','Aperçu allégé activé. La qualité de l’export reste inchangée.')}</div>}
-        <button type="button" onClick={()=>show(true)}>{t('View requirements','Voir les prérequis')}</button>
-      </div>
+    {notice&&<div className="pv-device-tip" role="status">
+      <button type="button" onClick={()=>show(true)} title={t('View requirements','Voir les prérequis')}>
+        <span>{state}{light&&t(' · Light preview on',' · Aperçu allégé')}</span>
+        <strong>{t('Details','Détails')}</strong>
+      </button>
       <button type="button" aria-label={close} onClick={dismiss}><X size={16}/></button>
-    </div>,document.body)}
+    </div>}
     {open&&createPortal(<Dialog title={title} width={458} close={dismiss} closeLabel={close}>
       <div className="pv-device-body">
         <section aria-live="polite">
           <strong>{icon} {name} · {state}</strong>
           {sample?.kind==='timed'&&<p>{sample.width} × {sample.height} · {Math.max(1,Math.round(sample.ms))} {t('ms per frame','ms par image')}</p>}
           {!checking&&<p>{advice}</p>}
+          {mode==='3d'&&device.cpuPreview&&sample?.kind==='timed'&&sample.cpuMs&&<p>
+            {t('Using the faster processor preview','Aperçu plus rapide sur le processeur')} · {Math.max(1,Math.round(sample.cpuMs))} {t('ms per frame','ms par image')}
+          </p>}
         </section>
         <dl>
           <dt>{t('Minimum','Minimum')}</dt>

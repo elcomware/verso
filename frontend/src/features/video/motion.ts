@@ -196,6 +196,7 @@ export function renderer(sequential = false) {
     factor: number,
     preview?: HTMLVideoElement,
     stageScale = factor,
+    cpuPreview = false,
   ) {
     let overflow = false
     const title = isPreset(m.effect) && m.effect !== 'Still'
@@ -214,7 +215,7 @@ export function renderer(sequential = false) {
         await fonts
         const [width,height]=formatInfo(p.format)
         resetFrame(target,width*factor,height*factor)
-        renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor))
+        renderStage(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,Math.min(1,stageScale/factor),cpuPreview)
       }else await Promise.all([videoFrame(raw, p, g, time, m, factor, preview), fonts])
       if (!m.overlay || (time >= m.overlay.start && time < m.overlay.end)) {
         const scene = compose(g, p.format, p.locale),
@@ -245,7 +246,7 @@ export function renderer(sequential = false) {
   // Cross-dissolve from the last frame of the preceding cut, without changing
   // scene lengths or the audio clock. Cache the outgoing still while scrubbing.
   const outgoing = document.createElement('canvas')
-  let cached: { page: Page; format: string; locale: string; factor: number; stageScale: number } | undefined
+  let cached: { page: Page; format: string; locale: string; factor: number; stageScale: number; cpuPreview: boolean } | undefined
   async function draw(
     dst: HTMLCanvasElement,
     p: Project,
@@ -255,6 +256,7 @@ export function renderer(sequential = false) {
     factor = 1,
     preview?: HTMLVideoElement,
     stageScale = factor,
+    cpuPreview = false,
   ) {
     const fps = m.fps ?? 30
     const frame = Math.max(0, Math.min(frameCount(g.duration, fps) - 1, Math.floor(time * fps + 1e-8))) / fps
@@ -264,7 +266,7 @@ export function renderer(sequential = false) {
         cached?.page !== prev ||
         cached.format !== p.format ||
         cached.locale !== p.locale ||
-        cached.factor !== factor ||
+        cached.factor !== factor || cached.cpuPreview !== cpuPreview ||
         // A drop in playback detail does not invalidate a sharper frozen
         // frame. Upgrades (including pause) still refresh a coarse stage.
         cached.stageScale < stageScale
@@ -280,17 +282,17 @@ export function renderer(sequential = false) {
             prior,
             factor,
             undefined,
-            stageScale,
+            stageScale, cpuPreview,
           )
         } catch (error) {
           if (error instanceof MissingClip)
             throw Error('Relink the preceding video to preview the dissolve.')
           throw error
         }
-        cached = prev.layers?.some(l=>l.motion?.voiceoverAnchorId)?undefined:{ page: prev, format: p.format, locale: p.locale, factor, stageScale }
+        cached = prev.layers?.some(l=>l.motion?.voiceoverAnchorId)?undefined:{ page: prev, format: p.format, locale: p.locale, factor, stageScale, cpuPreview }
       }
     }
-    const overflow = await drawCut(dst, p, g, frame, m, factor, preview, stageScale)
+    const overflow = await drawCut(dst, p, g, frame, m, factor, preview, stageScale, cpuPreview)
     if (prev && m.dissolve) {
       const ctx = dst.getContext('2d')!
       ctx.filter = 'none'

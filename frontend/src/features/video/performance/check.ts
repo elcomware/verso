@@ -1,7 +1,7 @@
 // A preview test, never a claim about export speed or a hardware fingerprint.
 export type VideoMode = 'edit'|'doodle'|'animate'|'3d'
 export type DeviceSample =
-  | {kind:'timed'; width:number; height:number; ms:number}
+  | {kind:'timed'; width:number; height:number; ms:number; cpuMs?:number}
   | {kind:'unknown'|'unavailable'}
 
 export function assessPreview(mode:VideoMode, sample:DeviceSample|undefined, fps:number) {
@@ -56,14 +56,14 @@ function draw2D(c:CanvasRenderingContext2D, doodle:boolean, time:number) {
 
 const stageSample=async()=>{
   const {renderStage}=await import('../stage3d')
-  return (c:CanvasRenderingContext2D,t:number)=>renderStage(c,512,288,
-    {setting:'workshop',camera:'pair',move:'dolly',pip:'wave',nori:'look'},t,5)
+  return (c:CanvasRenderingContext2D,t:number,cpu=false)=>renderStage(c,512,288,
+    {setting:'workshop',camera:'pair',move:'dolly',pip:'wave',nori:'look'},t,5,1,cpu)
 }
 
 // Yield between small frames. One warm-up excludes fonts and shader setup.
 // Never allocate another WebGL context just to detect a driver. The stage
 // itself uses the same fallback as a normal project on this device.
-export async function checkPreview(mode:Exclude<VideoMode,'edit'>,signal:AbortSignal,loadStage=stageSample):Promise<DeviceSample> {
+export async function checkPreview(mode:Exclude<VideoMode,'edit'>,signal:AbortSignal,loadStage=stageSample,fps=30):Promise<DeviceSample> {
   const stage=mode==='3d'
   const canvas=document.createElement('canvas')
   const width=canvas.width=stage?512:640, height=canvas.height=stage?288:360
@@ -87,7 +87,24 @@ export async function checkPreview(mode:Exclude<VideoMode,'edit'>,signal:AbortSi
     }
     times.sort((a,b)=>a-b)
     const middle=(times.length-1)/2
-    return {kind:'timed',width,height,ms:(times[Math.floor(middle)]+times[Math.ceil(middle)])/2}
+    const ms=(times[Math.floor(middle)]+times[Math.ceil(middle)])/2
+    const result:DeviceSample={kind:'timed',width,height,ms}
+    // Software WebGL can be slower than Verso's own small rasteriser.
+    // Compare the same shot locally only if the usual path has missed budget.
+    if(stage && loadStage===stageSample && ms>1000/fps && !signal.aborted){
+      const samples:number[]=[]
+      for(let i=0;i<3;i++){
+        if(!await paintTurn(signal))return result
+        const before=performance.now()
+        draw(ctx,1+i/24,true)
+        ctx.getImageData(width/2,height/2,1,1)
+        const elapsed=performance.now()-before
+        if(elapsed>150)break
+        if(i)samples.push(elapsed)
+      }
+      if(samples.length===2)result.cpuMs=Math.max(...samples)
+    }
+    return result
   } catch {
     return {kind:'unknown'}
   } finally {

@@ -1,3 +1,4 @@
+import { stageLabel } from './stage3d/characterDirection'
 import { StudioModes, StageStart } from './StudioModes'
 import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
 import { useVideoDevice } from './performance/VideoDevice'
@@ -125,7 +126,7 @@ const pic = (g: Page) => stack(g).find((l) => l.kind === 'image')?.photo || g.pi
 const describe = (g: Page, n: number) =>
   String(n + 1).padStart(2, '0') +
   ' • ' +
-  (g.edition === 'film' ? ['Coast', 'Silk', 'Terrace'][n] || 'Scene' : g.background?.name || 'Scene')
+  (g.timing?.stage ? stageLabel(g.timing.stage,false) : g.edition === 'film' ? ['Coast', 'Silk', 'Terrace'][n] || 'Scene' : g.background?.name || 'Scene')
 function Slider({
   access,
   label,
@@ -274,7 +275,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const emptyScene = pg.style === 12 && pg.logo === 'none' && !pg.picture && !m.source && !m.stage &&
     !pg.layers?.length && !pg.containers?.length && !pg.background && !pg.artwork && !pg.fill &&
     !pg.copyOverrides && fields.every(key => !pg.en[key] && !pg.fr[key])
-  const useEmptyScene = emptyScene && !m.keys.length && m.effect === defaults.effect &&
+  const useEmptyScene = emptyScene && !m.keys.length && (m.effect === defaults.effect || m.effect === 'None') &&
     !m.overlay && m.speed === 1 && m.start === 0
   const [missing, setMissing] = useState('')
   const [revision, reloaded] = useState(0)
@@ -499,9 +500,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         if (!live || !canvas.current) return
         try {
           const stageScale = Math.min(stageBudget.scale(h,monitorScale,stagePlaying),
-            stagePlaying && device.light ? 270/h : 1)
+            stagePlaying && device.stageLight ? 270/h : 1)
           const start = stagePlaying ? performance.now() : 0
-          await engine.draw(canvas.current, p, pg, offset, m, monitorScale, preview.video, stageScale)
+          await engine.draw(canvas.current, p, pg, offset, m, monitorScale, preview.video, stageScale, stagePlaying && device.cpuPreview)
           if (stagePlaying) stageBudget.sample(start,performance.now(),fps,Math.round(h*stageScale))
           if (live) setMissing('')
         } catch (error) {
@@ -527,7 +528,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, stagePlaying, monitorScale, device.blocked, device.light, fps])
+  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, stagePlaying, monitorScale, device.blocked, device.light, device.stageLight, device.cpuPreview, fps])
   function toggle(from?: number, reviewed=false) {
     if(device.blocked)return notify(unavailable)
     if (playing) {
@@ -799,7 +800,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     () => new Map(p.pages.map((g) => [g.id, sceneTitle(pageForSize(g, p.format), p.locale)])),
     [p.pages, p.locale, p.format],
   )
-  const title = (g: Page) => titles.get(g.id) || g[p.locale].alt || ''
+  const title = (g: Page) => titles.get(g.id) || g[p.locale].alt || (g.timing?.stage?stageLabel(g.timing.stage,fr):'')
   const match = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase())
   const stockMedia = builtIns.filter(match)
   const samples = matchingClips(fr, match)
@@ -2170,7 +2171,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     }}
                   >
                     {n===i&&videoHandles}
-                    <Preview p={g} format={p.format} lang={p.locale} scale={0.08} />
+                    <Preview p={g} format={p.format} lang={p.locale} scale={0.08} video={p} lazy defer />
                     {g.timing?.clipGain ? <Volume2 /> : null}
                     <span className="pm-scene-info">
                       <b className="pm-scene-title">{title(g)||(fr?'Sans titre':'No title')}</b>

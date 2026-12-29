@@ -225,8 +225,8 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
   ctx.drawImage(canvas,0,0,w,h)
 }
 let gpu:ReturnType<typeof pipeline>|undefined
-export function renderMeshes(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1){
-  if(h<=200)return raster(ctx,w,h,c,scene,l,detail)
+export function renderMeshes(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1,cpuPreview=false){
+  if(cpuPreview||h<=200)return raster(ctx,w,h,c,scene,l,detail)
   if(gpu===undefined){
     try{gpu=pipeline()}catch{gpu=null}
   }

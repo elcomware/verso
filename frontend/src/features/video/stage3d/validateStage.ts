@@ -22,23 +22,37 @@ export const stageOptions={
   action:['idle','walk','point','reach','fix','wave','worry','cheer','look','hide'],
 } as const
 type Options=typeof stageOptions
-export type Action=Options['action'][number]
+export type Action=Options['action'][number]|'turn'
+export const presenterStyles=['body','illustration'] as const
+export type CastStyle=typeof presenterStyles[number]
 export const presenterActions=['point','reach','idle','look','wave'] as const satisfies readonly Action[]
+export const bodyActions=['walk','turn','idle','wave','point'] as const satisfies readonly Action[]
+// Saved solo scenes from before the full-body rig have no style marker.
+export function actionsForPresenter(style?:CastStyle):readonly Action[]{
+  return style==='body'?bodyActions:presenterActions
+}
 export const presenterCameras=['wide','pair','pip'] as const
 export const presenterMoves=['still','dolly','pull'] as const
 export type Stage={
   [K in Exclude<keyof Options,'action'|'setting'>]?: Options[K][number]
 } & {
   setting?:Options['setting'][number]|'illustrated'
-  pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
+  castStyle?:CastStyle;pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
   seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
 }
 
 export function validStage(input:unknown):input is Stage {
   if(!input||typeof input!=='object'||Array.isArray(input))return false
+  const s=input as Stage
   for(const [key,value] of Object.entries(input)){
     // Illustrated scenes share performance data but are never a 3D set.
     if(key==='setting'&&value==='illustrated')continue
+    if(key==='castStyle'){
+      if(!s.pipLook?.edition||!presenterStyles.some(style=>style===value))return false
+      continue
+    }
+    // The extra turn action belongs only to the full-body presenter.
+    if(key==='pip'&&s.castStyle==='body'&&value==='turn')continue
     if(key==='pipLook'||key==='noriLook'){
       if(!validLook(value))return false
     }else if(key==='speechCurve'||key==='speechShape'){
@@ -55,13 +69,12 @@ export function validStage(input:unknown):input is Stage {
       if(!options.includes(value))return false
     }
   }
-  const s=input as Stage
   if(s.speechShape&&s.speechShape.length!==s.speechCurve?.length)return false
   if(s.noriLook?.edition)return false
   if(s.pipLook?.edition){
     if(s.pipModel!==presenterModels[s.pipLook.edition]||s.noriModel!=='hidden'||
       (s.setting!=='studio'&&s.setting!=='illustrated')||s.speaker==='both'||s.speaker==='nori'||
-      !presenterActions.some(v=>v===(s.pip??'idle'))||
+      !actionsForPresenter(s.castStyle).includes(s.pip??'idle')||
       !presenterCameras.some(v=>v===(s.camera??'pair'))||
       !presenterMoves.some(v=>v===(s.move??'still')))return false
   }

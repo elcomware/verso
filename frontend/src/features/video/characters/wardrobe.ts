@@ -44,7 +44,8 @@ export function wear(stage:Stage,id:Slot,c:Character):Stage{
     const next=stage.pipLook?.edition?{...stage}:setCast(stage,'nori','hidden')
     if(!stage.pipLook?.edition){
       next.setting=stage.setting==='illustrated'?'illustrated':'studio'
-      next.pip='point';next.camera='pair';next.move='dolly';next.speaker='pip'
+      next.castStyle='body'
+      next.pip='walk';next.camera='wide';next.move='still';next.speaker='pip'
     }
     return {...next,pipModel:c.model,pipLook:{...c.look},pipSkin:c.skin,pipOutfit:c.outfit}
   }

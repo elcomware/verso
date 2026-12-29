@@ -193,4 +193,4 @@ export class World {
     if(alpha>.002)this.flares.push({p:point(f,p),r,color,alpha})
   }
 }
-export type Lights={sun:V;sky:V;lamp:V;power:number;mist:V}
+export type Lights={sun:V;sky:V;lamp:V;power:number;mist:V;finish?:'ink'|'portrait'}

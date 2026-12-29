@@ -1,5 +1,5 @@
-import { presenterActions, presenterCameras, presenterMoves, stageOptions, type Stage } from './validateStage'
-import { cameraAvailable, cast, direct, outfits, performances, setCast, skinTones, slots, visibleCast, type Slot } from './characterDirection'
+import { actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
+import { cameraAvailable, cast, direct, outfits, performances, setCast, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { sceneVoices, voiceCurve, type VoiceInput } from './voiceCurve'
 import { slotLabel } from '../audioMix'
 import './stageControls.css'
@@ -45,6 +45,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const illustrated = stage.setting==='illustrated'
   const studio = stage.setting==='studio'||illustrated
   const edition = stage.pipLook?.edition
+  const body = stage.castStyle==='body'
   const coast = stage.setting==='coast'
   const name=(id:Slot)=>{
     const model=cast(stage,id)
@@ -97,13 +98,20 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
           available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
           choose={value=>change(setCast(stage,id,value))}/>}
-        {edition?<Choice label={'Action · '+actor} items={presenterActions}
-          names={[edition==='ada'?t('Draw a planet','Dessiner une planète'):t('Magic book','Livre magique'),
-            t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
-          value={stage.pip??'idle'} choose={pip=>change({...stage,pip})}/>:
+        {edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
+          names={[t('Full body rig','Corps animé'),t('Prop artwork','Illustration')]}
+          value={stage.castStyle??'illustration'} choose={style=>change(setPresenterStyle(stage,style))}/>:
           model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
           items={stageOptions.action} names={fr?french.action:stageOptions.action.map(capitalise)}
           value={stage[id]??'idle'} choose={value=>change({...stage,[id]:value})} available={v=>v!=='hide'}/>}
+        {edition&&<Choice label={'Action · '+actor} items={actionsForPresenter(stage.castStyle)}
+          names={body
+            ?[t('Walk and turn','Marcher et tourner'),t('Turn around','Faire un tour'),t('Stand and talk','Parler debout'),
+              t('Greet','Saluer'),t('Explain and point','Expliquer et montrer')]
+            :[edition==='ada'?t('Draw a planet','Dessiner une planète'):t('Magic book','Livre magique'),
+              t('Explain','Expliquer'),t('Relax','Se détendre'),t('Read','Lire'),t('Greet','Saluer')]}
+          value={stage.pip??'idle'} choose={pip=>change(pip==='walk'||pip==='turn'
+            ?{...stage,pip,camera:'wide'}:{...stage,pip})}/>}
       </div>
       {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra">
         <summary>{t('Appearance','Apparence')} · {actor}

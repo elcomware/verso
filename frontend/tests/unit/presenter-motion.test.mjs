@@ -7,10 +7,13 @@ import {voiceCurve} from '../../src/features/video/stage3d/voiceCurve.ts'
 import {trackSegment} from '../../src/features/video/audioMix.ts'
 import {defaults,splitTiming} from '../../src/features/animation/timing.ts'
 import {presenters,wear} from '../../src/features/video/characters/wardrobe.ts'
+import {setPresenterStyle} from '../../src/features/video/stage3d/characterDirection.ts'
+
+const withProps=(stage,person)=>setPresenterStyle(wear(stage,'pip',person),'illustration')
 
 test('presenter replay, seeking, speech gaps and blinks use the project clock',()=>{
   for(const actor of presenters){
-    const s=wear({setting:'studio',speechCurve:'0ff00',speechShape:'0a802',talkFrom:1,talkUntil:5},'pip',actor)
+    const s=withProps({setting:'studio',speechCurve:'0ff00',speechShape:'0a802',talkFrom:1,talkUntil:5},actor)
     assert.ok(validStage(s))
     assert.equal(play(s,.1,9).jaw,0)
     assert.ok(play(s,.95,9).blink>.94)
@@ -55,7 +58,7 @@ test('wrist constraint keeps bones connected and constant length',()=>{
 test('presenter sleeves keep a visible forearm and follow the two prop contacts',()=>{
   for(const person of presenters){
     for(const pip of ['idle','reach','point','look','wave']){
-      const stage={...wear({setting:'studio'},'pip',person),pip,speechCurve:'f0d080f4'.repeat(34)}
+      const stage={...withProps({setting:'studio'},person),pip,speechCurve:'f0d080f4'.repeat(34)}
       const length=person.look.edition==='ada'?264:279
       for(let frame=0;frame<=270;frame++){
         const p=play(stage,frame/30,9)
@@ -86,7 +89,7 @@ test('presenter sleeves keep a visible forearm and follow the two prop contacts'
 })
 
 test('a single syllable moves the mouth without jerking the arms',()=>{
-  const s=wear({setting:'studio',speechCurve:'0'.repeat(30)+'f'+'0'.repeat(30)},'pip',presenters[0])
+  const s=withProps({setting:'studio',speechCurve:'0'.repeat(30)+'f'+'0'.repeat(30)},presenters[0])
   const central=play(s,1,2)
   assert.ok(central.jaw>.3)
   assert.ok(central.beat<.12)

@@ -55,6 +55,7 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
   const blocked=(message:string)=>{warn(message);return false}
   const saved=library.some(c=>same(c,person))
   const premium=!!person.look.edition
+  const castStyle=stage.pipLook?.edition?stage.castStyle??'illustration':'body'
   const needsSolo=premium&&visibleCast(stage).includes('nori')
   const preview=person.look.name
   function clear(){ask(undefined);warn('')}
@@ -121,11 +122,12 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
     {list.map((c,i)=><button type="button" key={keyOf(c)} aria-pressed={same(c,person)}
       className="ch-card" aria-label={c.look.name} onClick={()=>pick(c)}>
       <span style={{background:['#d7eae1','#ffe9c8','#f6d6c8','#d4e2f4','#ebdef6','#f7e1cd'][i%6]}}>
-        <Portrait person={c} tile/>
+        <Portrait person={c} fr={fr} tile three={stage.setting!=='illustrated'} castStyle={castStyle}/>
         {same(c,person)&&<Check/>}
       </span>
       <strong>{c.look.name}</strong>
-      {list===presenters&&<small>{c.look.edition==='ada'?t('Tablet and pen','Tablette et stylet'):t('Magic book','Livre magique')}</small>}
+      {list===presenters&&<small>{castStyle==='body'?t('Walk and turn','Marcher et tourner'):
+        c.look.edition==='ada'?t('Tablet and pen','Tablette et stylet'):t('Magic book','Livre magique')}</small>}
     </button>)}
   </div>
   const swap=(newSlot:Slot)=>{
@@ -146,11 +148,14 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
     <div className="ch-columns">
       <div className="ch-figure">
         <div className="ch-canvas">
-          <Portrait person={person} motion={motion} close={close} blank={blank} three={stage.setting!=='illustrated'}/>
+          <Portrait person={person} fr={fr} motion={motion} close={close} blank={blank} three={stage.setting!=='illustrated'} castStyle={castStyle}/>
         </div>
         <div className="ch-buttons">
           <button type="button" onClick={()=>zoom(!close)}><UserRound/>{close?t('Full body','En pied'):t('Face','Visage')}</button>
-          <button type="button" onClick={()=>play(!motion)}>{motion?<Pause/>:<Play/>}
+          <button type="button" onClick={()=>{
+            if(!motion&&premium&&castStyle==='body')zoom(false)
+            play(!motion)
+          }}>{motion?<Pause/>:<Play/>}
             {motion?t('Pause','Pause'):premium?t('Try the action','Voir l’action'):t('Try a wave','Saluer')}</button>
         </div>
       </div>

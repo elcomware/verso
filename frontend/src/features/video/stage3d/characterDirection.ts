@@ -1,4 +1,4 @@
-import type { Stage } from './validateStage.ts'
+import { actionsForPresenter, type CastStyle, type Stage } from './validateStage.ts'
 
 // Shared by the inspector swatches and the rendered mesh materials.
 export const skinTones = {deep:0x9e5136, warm:0xd58455, light:0xf6b78c}
@@ -28,11 +28,27 @@ export function cameraAvailable(stage: Stage, camera: NonNullable<Stage['camera'
 export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
   const next: Stage = { ...stage, [`${slot}Model`]: model }
   delete next[`${slot}Look`]
+  if(slot==='pip'){
+    delete next.castStyle
+    if(next.pip==='turn')next.pip='idle'
+  }
   if (next[slot] === 'hide') next[slot] = 'idle'
   if (model === 'hidden') {
     if (stage.camera === slot) next.camera = 'pair'
     if (stage.speaker === slot) next.speaker = 'none'
     if (stage.speaker === 'both') next.speaker = visibleCast(next)[0] ?? 'none'
+  }
+  return next
+}
+
+// Keep the voice timing, camera and wardrobe. Replace only actions the
+// destination cannot play, framing both feet for a new walk.
+export function setPresenterStyle(stage:Stage,castStyle:CastStyle):Stage {
+  if(!stage.pipLook?.edition)return stage
+  const next={...stage,castStyle}
+  if(!actionsForPresenter(castStyle).includes(stage.pip??'idle')){
+    next.pip=castStyle==='body'?'walk':'point'
+    if(next.pip==='walk')next.camera='wide'
   }
   return next
 }

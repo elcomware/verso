@@ -13,6 +13,10 @@ const wardrobe=new Map<string,Costume>()
 export async function renderPremium(c:Pen,w:number,h:number,stage:Stage,time:number,duration:number,portrait=false){
   const actor=characterAt(stage,'pip'),id=actor?.look.edition
   if(!actor||!id||!w||!h)return
+  if(stage.castStyle==='body'){
+    const {renderBody}=await import('../native/render')
+    return renderBody(c,w,h,stage,actor,time,duration,portrait)
+  }
   const {body,grip,room}=await loadSet(id)
   const key=JSON.stringify([actor.skin,actor.outfit,{...actor.look,name:''}])
   let parts=wardrobe.get(key)

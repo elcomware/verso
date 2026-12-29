@@ -38,6 +38,10 @@
   padding-top:8px;
   border-top:1px solid var(--el,var(--sv-line));
 }
+.stage3d-controls .stage3d-role > .stage3d-pair > label:nth-child(3) {
+  grid-column:1 / -1;
+  overflow-wrap:anywhere;
+}
 .stage3d-controls .stage3d-extra { margin:3px 0 0; }
 .stage3d-controls .stage3d-extra > summary {
   cursor:pointer;

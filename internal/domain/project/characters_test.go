@@ -22,7 +22,7 @@ func TestCharacterLibraryRoundTrip(t *testing.T) {
 	cut := &Timing{Effect: "Still", Phase: "In", Ease: "Linear", Seconds: .8, Scale: 100, Speed: 1, Keys: []ScaleKey{}, Stage: &Stage{Setting: "studio", PipModel: "maya", NoriModel: "leo"}}
 	doc.Pages[0].Timing = cut
 	raw, err := json.Marshal(doc)
-	if err != nil || bytes.Contains(raw, []byte(`"characters"`)) || bytes.Contains(raw, []byte(`"pipLook"`)) || bytes.Contains(raw, []byte(`"noriLook"`)) {
+	if err != nil || bytes.Contains(raw, []byte(`"characters"`)) || bytes.Contains(raw, []byte(`"pipLook"`)) || bytes.Contains(raw, []byte(`"noriLook"`)) || bytes.Contains(raw, []byte(`"castStyle"`)) {
 		t.Fatal("old stages must not gain props")
 	}
 
@@ -53,6 +53,40 @@ func TestCharacterLibraryRoundTrip(t *testing.T) {
 		copy.Characters = nil
 		if copy.Validate() != nil || copy.Pages[0].Timing.Stage.PipLook != a.Look {
 			t.Fatal("a saved scene must render independently of the library")
+		}
+	}
+}
+
+func TestPresenterStyle(t *testing.T) {
+	for edition, model := range map[string]string{"ada": "maya", "eli": "leo"} {
+		c := performer("Teacher")
+		c.Model, c.Look.Edition = model, edition
+		c.Look.Top, c.Look.Bottom, c.Look.Shoes = "hoodie", "jeans", "boots"
+		for _, setting := range []string{"studio", "illustrated"} {
+			for _, style := range []string{"", "illustration", "body"} {
+				s := Stage{Setting: setting, CastStyle: style, PipModel: model, PipLook: c.Look,
+					NoriModel: "hidden", Camera: "wide", Move: "still", Speaker: "pip", SpeechCurve: "09a", SpeechShape: "0b7"}
+				for _, action := range []string{"walk", "turn", "idle", "point", "wave", "look", "reach", "fix"} {
+					s.Pip = action
+					want := action == "idle" || action == "point" || action == "wave" ||
+						style == "body" && (action == "turn" || action == "walk") ||
+						style != "body" && (action == "look" || action == "reach")
+					raw, err := json.Marshal(s)
+					var roundTrip Stage
+					if err != nil || json.Unmarshal(raw, &roundTrip) != nil || s != roundTrip || roundTrip.valid() != want {
+						t.Fatalf("unexpected stage after round trip %s %s %s %s", edition, setting, style, action)
+					}
+				}
+				s.Pip, s.CastStyle = "idle", "unknown"
+				if s.valid() {
+					t.Fatal("accepted an unknown presenter style")
+				}
+			}
+		}
+	}
+	for _, bad := range []Stage{{CastStyle: "body"}, {CastStyle: "illustration"}, {Pip: "turn"}, {Nori: "turn"}} {
+		if bad.valid() {
+			t.Fatal("presenter controls leaked into a Classic scene")
 		}
 	}
 }

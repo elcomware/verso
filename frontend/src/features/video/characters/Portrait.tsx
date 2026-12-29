@@ -1,20 +1,26 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { drawPerson } from '../guide/castArt'
 import { humanPose } from '../stage3d/human'
 import { livePreview } from '../guide/livePreview'
 import { wear } from './wardrobe'
 import type { Character } from './parts'
+import type { CastStyle } from '../stage3d/validateStage'
 
-type Props={person:Character;tile?:boolean;blank?:boolean;three?:boolean;motion?:boolean;close?:boolean}
-export const Portrait=memo(function Portrait({person,tile,blank,three,motion,close}:Props){
+type Props={person:Character;tile?:boolean;blank?:boolean;three?:boolean;motion?:boolean;close?:boolean;castStyle?:CastStyle;fr:boolean}
+export const Portrait=memo(function Portrait({person,tile,blank,three,motion,close,castStyle='body',fr}:Props){
   const ref=useRef<HTMLCanvasElement>(null)
+  const [failed,setFailed]=useState(false)
   useEffect(()=>{
+    setFailed(false)
     const c=ref.current!
     const ctx=c.getContext('2d')!
     const stage=wear({setting:'studio',camera:close?'pip':'pair',palette:'day',noriModel:'hidden',pip:motion?'wave':'idle',pipMood:'calm'},'pip',person)
     if(person.look.edition){
+      stage.setting=three?'studio':'illustrated'
+      stage.castStyle=castStyle
       stage.camera=close||tile?'pip':'wide'
-      stage.move='still';stage.speaker='none';stage.pip=motion?'point':'idle'
+      stage.move='still';stage.speaker='none'
+      stage.pip=!motion?'idle':castStyle==='body'?'walk':'point'
     }
     let active=true
     const [w,h]=tile?[206,168]:[560,730]
@@ -45,8 +51,16 @@ export const Portrait=memo(function Portrait({person,tile,blank,three,motion,clo
         if(!active)return false
         renderStage(ctx,c.width,c.height,stage,time,6)
       }else flat(time)
-    },()=>{if(active)flat(.15)})
+    },()=>{
+      if(!active)return
+      // Never show a Classic stand-in for a body the creator did not pick.
+      if(person.look.edition)setFailed(true)
+      else flat(.15)
+    })
     return ()=>{active=false;stop()}
-  },[person,tile,blank,three,motion,close])
-  return <canvas ref={ref} aria-hidden="true"/>
+  },[person,tile,blank,three,motion,close,castStyle])
+  return <>
+    <canvas ref={ref} aria-hidden="true" style={failed?{display:'none'}:undefined}/>
+    {failed&&<b role="status">{fr?'Aperçu indisponible':'Preview unavailable'}</b>}
+  </>
 })

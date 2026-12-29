@@ -25,6 +25,7 @@ const fs=`#version 300 es
 precision highp float;
 uniform vec3 eye, sun, sky, lamp, mist;
 uniform float power;
+uniform int portrait;
 in vec3 world,N,local;
 flat in vec4 base;
 out vec4 frag;
@@ -55,6 +56,19 @@ void main(){
     col=mix(col,base.rgb,min(1.,base.w));
     col+=max(base.w-1.,0.)*vec3(.7,.42,.15);
   }
+  if(portrait==1){
+    // Two broad painted tones. Keep narrow ink edges tied to the curved
+    // silhouette, even when a limb passes behind the body.
+    float facing=abs(dot(n,v));
+    float wash=smoothstep(.01,.23,dot(n,l));
+    vec3 paint=base.rgb*mix(vec3(.62,.56,.61),vec3(1.04,1.,.98),wash);
+    col=mix(col,paint,.64);
+    col=mix(vec3(.093,.054,.068),col,.18+.82*smoothstep(.025,.185,facing));
+  }else if(portrait==2){
+    vec3 bounce=vec3(1.0,.81,.54)*smoothstep(.36,.88,dot(n,b))*rim;
+    col+=bounce*(.065+.19*base.g);
+    col*=.975+.045*max(0.,dot(v,n));
+  }
   col=mix(col,mist,smoothstep(9.,42.,length(eye-world))*.62);
   frag=vec4(col,1.);
 }`
@@ -69,6 +83,12 @@ function pipeline(){
   const canvas=document.createElement('canvas')
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true})
   if(!gl)return null
+  // CPU-backed GL can cost more than our small z-buffer on previews.
+  // Only inspect this once per context. Full-resolution output retains
+  // the shader and antialiasing when they are available.
+  const rendererInfo=gl.getExtension('WEBGL_debug_renderer_info')
+  const emulated=rendererInfo&&/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+    gl.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL))
   // Lost contexts invalidate every program and VAO. Draw via the CPU until
   // the browser can recover, then build the pipeline again on the next shot.
   canvas.addEventListener('webglcontextlost', event=>event.preventDefault())
@@ -86,7 +106,7 @@ function pipeline(){
   // bufferData copies its input. Reuse one growing upload array across
   // all instance batches instead of allocating a typed array for each draw.
   let instances=new Float32Array(0)
-  const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist'].map(k=>[k,gl.getUniformLocation(program,k)]))
+  const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist','portrait'].map(k=>[k,gl.getUniformLocation(program,k)]))
   function geometry({vertices,indices}:Mesh,dynamic=false){
     const vao=gl!.createVertexArray()!
     gl!.bindVertexArray(vao)
@@ -109,7 +129,7 @@ function pipeline(){
     return {vao,stream,surface,count:indices.length}
   }
   return (ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1)=>{
-    if(gl.isContextLost())return false
+    if(gl.isContextLost()||(emulated&&l.finish&&h<=540))return false
     const scale=Math.min(detail,Math.sqrt(4000000/(w*h)))
     const width=Math.ceil(w*scale),height=Math.ceil(h*scale)
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
@@ -121,6 +141,7 @@ function pipeline(){
     const uniforms={eye:c.eye,right:mul(c.right,2*c.zoom*h/w),up:mul(c.up,2*c.zoom),front:c.front,sun,sky,lamp,mist}
     for(const [key,value] of Object.entries(uniforms))gl.uniform3fv(locations[key],value)
     gl.uniform1f(locations.power,power)
+    gl.uniform1i(locations.portrait,l.finish==='ink'?1:l.finish==='portrait'?2:0)
     for(const [kind,batch] of scene.draws()){
       if(!batch.length)continue
       if(kind==='shadow'){
@@ -210,7 +231,13 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
         const ambient=.46+.18*ny*len
         for(let k=0;k<3;k++){
           const intensity=l.sky[k]*ambient+l.sun[k]*diffuse+power*(k===0?1.45:k===1?.87:.31)
-          verts[i+3+k]=255*batch[base+12+k]*(intensity+(1-intensity)*Math.min(1,shine))
+          let lighting=intensity+(1-intensity)*Math.min(1,shine)
+          if(l.finish==='ink'){
+            const wash=Math.min(1,diffuse*6)
+            const facing=Math.min(1,Math.abs(nx*c.front[0]+ny*c.front[1]+nz*c.front[2])*len*5.8)
+            lighting=(.36*lighting+.64*(.6+.41*wash))*(.40+.6*facing)
+          }
+          verts[i+3+k]=255*batch[base+12+k]*lighting
         }
       }
       for(let tri=0;tri<indices.length;tri+=3){

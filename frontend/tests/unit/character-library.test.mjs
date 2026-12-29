@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createProject, importProject } from '../../src/features/projects/model.ts'
 import { validStage } from '../../src/features/video/stage3d/validateStage.ts'
-import { setCast,stageLabel } from '../../src/features/video/stage3d/characterDirection.ts'
+import { setCast,setPresenterStyle,stageLabel } from '../../src/features/video/stage3d/characterDirection.ts'
 import { defaults } from '../../src/features/animation/timing.ts'
 import { getSceneAccess } from '../../src/features/animation/motionAccess.ts'
 import { characterAt,presenters,starters,wear,shelf,remember } from '../../src/features/video/characters/wardrobe.ts'
@@ -66,17 +66,23 @@ test('presenter editions survive modular changes, timeline edits and project tra
       const scene=wear({...original,pip:'walk',camera:'nori',move:'orbit',speaker:'both',noriModel:'leo'},'nori',c)
       assert.ok(validStage(scene))
       assert.equal(scene.noriModel,'hidden')
-      assert.equal(scene.pip,'point')
-      assert.equal(scene.camera,'pair')
+      assert.equal(scene.castStyle,'body')
+      assert.equal(scene.pip,'walk')
+      assert.equal(scene.camera,'wide')
+      assert.equal(scene.move,'still')
       assert.equal(scene.speaker,'pip')
       assert.equal(scene.speechCurve,'0f01')
       assert.deepEqual(characterAt(scene,'pip'),c)
-      const shot=wear({...scene,pip:'reach',move:'pull',camera:'wide',speaker:'none'},'pip',person)
-      assert.equal(shot.pip,'reach')
+      const shot=wear({...scene,pip:'turn',move:'pull',camera:'wide',speaker:'none'},'pip',person)
+      assert.equal(shot.pip,'turn')
       assert.equal(shot.camera,'wide')
       assert.equal(shot.move,'pull')
       assert.equal(shot.speaker,'none')
-      assert.ok(!wear(shot,'pip',starters[1]).pipLook.edition)
+      const classic=wear(shot,'pip',starters[1])
+      assert.ok(!classic.pipLook.edition)
+      assert.ok(validStage(classic))
+      assert.equal(classic.pip,'idle')
+      assert.ok(!Object.hasOwn(classic,'castStyle'))
     }
   }
   const p=createProject()
@@ -85,6 +91,47 @@ test('presenter editions survive modular changes, timeline edits and project tra
   const copy=importProject(JSON.stringify(p))
   assert.deepEqual(copy.characters,presenters)
   assert.deepEqual(copy.pages[0].timing.stage,p.pages[0].timing.stage)
+})
+test('full body direction and illustrated props are independent and portable for both people',()=>{
+  for(const person of presenters){
+    for(const setting of ['studio','illustrated']){
+      const body=wear({...original,setting,speechShape:'0761',talkFrom:.2,talkUntil:2.5},'pip',person)
+      const art=setPresenterStyle(body,'illustration')
+      assert.ok(validStage(art))
+      assert.equal(art.pip,'point')
+      assert.equal(body.pip,'walk')
+      const legacy={...art,pip:'reach',move:'dolly',camera:'pair'}
+      delete legacy.castStyle
+      const same=wear(legacy,'pip',person)
+      assert.deepEqual(same,legacy)
+      assert.ok(!Object.hasOwn(same,'castStyle'))
+      for(const stage of [art,legacy,body]){
+        for(const pip of ['walk','turn','wave','idle','point','reach','look','hide']){
+          const actions=stage===body?['walk','turn','wave','idle','point']:['wave','idle','point','reach','look']
+          const scene={...stage,pip}
+          assert.equal(validStage(scene),actions.includes(pip))
+          if(!actions.includes(pip))continue
+          const project=createProject()
+          project.pages[0].duration=4
+          project.pages[0].timing={...defaults,stage:scene}
+          const reload=importProject(JSON.stringify(project))
+          assert.deepEqual(reload.pages[0].timing.stage,scene)
+          const switched=setPresenterStyle(scene,stage===body?'illustration':'body')
+          assert.ok(validStage(switched))
+          for(const key of ['pipLook','speaker','speechCurve','speechShape','talkFrom','talkUntil','move']){
+            assert.deepEqual(switched[key],scene[key])
+          }
+          if(['wave','idle','point'].includes(pip))assert.equal(switched.pip,pip)
+        }
+      }
+      assert.ok(!validStage({...body,nori:'turn'}))
+      for(const castStyle of ['bad',3,null,''])assert.ok(!validStage({...body,castStyle}))
+      assert.equal(setPresenterStyle(original,'body'),original)
+      assert.ok(!validStage({...original,castStyle:'body'}))
+      assert.ok(!validStage({...original,castStyle:'illustration'}))
+      assert.ok(!validStage({...original,pip:'turn'}))
+    }
+  }
 })
 test('presenter wardrobes and direction allow only supported combinations',()=>{
   const ada=presenters[0]

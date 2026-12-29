@@ -57,7 +57,9 @@ async function preview(network, caption) {
   await button(board, 'Social preview').click()
   await board.locator('.sv-social[data-network="' + network.toLowerCase() + '"]').waitFor()
   assert.equal(await field(board, 'Preview network').inputValue(), network.toLowerCase())
-  assert.equal(await field(board, 'Post text').inputValue(), caption)
+  const group = board.locator('details.sv-fold > summary[aria-label="Post text"]')
+  if (!(await group.evaluate(node => node.parentElement.open))) await group.click()
+  assert.equal(await board.getByRole('textbox', { name: 'Post text', exact: true }).inputValue(), caption)
   await checkSizes(board, '.ar-scroll,.ar-story,.wr-social-view,.sv-social,.wr-social-caption')
 }
 

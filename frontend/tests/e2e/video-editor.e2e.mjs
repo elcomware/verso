@@ -162,8 +162,11 @@ try {
     await page.setViewportSize({ width, height })
     await settle()
     for (const selector of ['.pm-clip', '.pm-screen canvas']) {
-      // The centre of a blank frame now holds the new-scene shortcuts.
-      await el(selector).first().tap(selector==='.pm-screen canvas'?{position:{x:5,y:5}}:{})
+      // A blank frame holds the new-scene shortcuts. Tap the space beside
+      // them, which must behave like tapping the frame itself.
+      const start=el('.pm-screen .pm-start-scene')
+      if(selector==='.pm-screen canvas'&&await start.isVisible())await start.tap({position:{x:3,y:3}})
+      else await el(selector).first().tap()
       assert.ok(await el('.pm-root').isVisible())
       assert.equal(await page.getByRole('dialog').count(), 0)
       assert.equal(await el('.pm-sheet-open').count(), 0)

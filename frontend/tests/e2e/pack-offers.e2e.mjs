@@ -199,7 +199,7 @@ try {
         annualMode: true,
         redeem: ['mini', 'pack.Product pulse'],
         matrix: { free: { 'pack.Product pulse': 0, pages: 5 } },
-        packs: { 'pack.Product pulse': new Date(Date.now() + 3500).toISOString() },
+        packs: { 'pack.Product pulse': new Date(Date.now() + 9000).toISOString() },
       },
     })
   })
@@ -213,14 +213,19 @@ try {
   await page.locator('.plan-current').getByText('Free', { exact: true }).waitFor()
   await page.getByTitle('Close plan').click()
   await page.goto(app + '/?license_id=100&plan_id=13#packs')
-  // A single grant covers both editions. It must expire on both cards
-  // without granting access to any additional collection or tier.
-  const badges = ['Product pulse', 'Business briefing'].map(name =>
-    page.getByRole('button', {name: 'Preview ' + name, exact: true}).getByText('Annual licence', {exact: true}))
-  await Promise.all(badges.map(b => b.waitFor()))
-  assert.equal(await page.getByText('Annual licence', { exact: true }).count(), 2)
-  await Promise.all(badges.map(b => b.waitFor({state: 'detached'})))
-  assert.equal(await page.getByText('Annual licence', { exact: true }).count(), 0)
+  // The grant covers its own pack, never another collection or tier, and
+  // must lock an open pack again when it expires.
+  const status = page.locator('.creative-view .sv-preview-plan')
+  const licensed = status.getByText('Licensed', { exact: true })
+  await page.getByRole('button', { name: 'Preview Campus life', exact: true }).click()
+  await status.locator('svg[aria-label="Locked"]').waitFor()
+  assert.equal(await licensed.count(), 0)
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Preview Product pulse', exact: true }).click()
+  await licensed.waitFor()
+  await licensed.waitFor({ state: 'detached', timeout: 12000 })
+  await status.locator('svg[aria-label="Locked"]').waitFor()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.goto(app + '/?fr=1#canvas')
   await page.locator('.pe-lang select').selectOption('fr')
   await page.evaluate(() => (location.hash = 'settings'))

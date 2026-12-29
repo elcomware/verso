@@ -20,7 +20,7 @@ async function exercise(tier){
   async function locked(item,title,keyboard=false){
     await item.waitFor()
     assert.ok(await item.evaluate(el=>el.hasAttribute('data-plan-locked')),title+' lock icon')
-    if(keyboard)await item.press('Enter')
+    if(keyboard)await item.evaluate(el=>{(el.matches('button')?el:el.querySelector('button')??el).focus()}).then(()=>page.keyboard.press('Enter'))
     else await item.click()
     await notice.waitFor()
     assert.equal(await notice.locator('h2').innerText(),title)
@@ -33,15 +33,17 @@ async function exercise(tier){
   try{
     await page.goto(url+'/#videos')
     await loc('#active-plan').filter({hasText:tier}).waitFor()
-    const doodle=access('template.doodle',loc('.cg-library'))
-    const moon=access('template.moon',loc('.cg-library'))
+    // Cards stay open for previewing. The plan guard covers opening a copy.
+    const film=key=>loc('.cg-card[data-template="'+key+'"]')
+    const copy=key=>access('template.'+key,loc('.cg-selected'))
+    await film('doodle').click()
     if(ultimate){
-      await doodle.click()
       await button(loc('.cg-selected'),'Open a copy').click()
       await loc('.pm-root').waitFor()
     }else{
-      await locked(doodle,'Doodle animation',true)
-      await locked(moon,'The Moon That Almost Missed Class')
+      await locked(copy('doodle'),'Doodle animation',true)
+      await film('moon').click()
+      await locked(copy('moon'),'The Moon That Almost Missed Class')
       assert.equal(await loc('.pm-root').count(),0)
     }
     await page.goto(url+'/#posters')

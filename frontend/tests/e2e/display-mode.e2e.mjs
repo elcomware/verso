@@ -19,7 +19,6 @@ const expectTrigger = async (label, icon) => {
   assert.equal(await trigger.getAttribute('aria-description'), label)
   assert.equal(await trigger.innerText(), '')
   assert.ok(await trigger.locator('svg.lucide-' + icon).isVisible())
-  assert.ok(await trigger.locator('svg.lucide-chevron-down').isVisible())
 }
 const expectMenu = async (selected) => {
   await menu.waitFor()

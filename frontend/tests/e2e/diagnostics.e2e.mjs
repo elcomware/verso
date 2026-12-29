@@ -36,7 +36,7 @@ const fixture = await build({
   },
   bundle: true, write: false, format: 'iife', outfile: 'fixture.js', jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
-  external: ['/fonts/*'],
+  external: ['/fonts/*', '/verso-inverse.svg'],
   plugins: [{
     name: 'diagnostic-test-device',
     setup(b) {

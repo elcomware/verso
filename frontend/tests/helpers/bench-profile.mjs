@@ -11,6 +11,9 @@ assert.ok(['phone', 'laptop'].includes(layout))
 export const phone = layout === 'phone'
 const viewport = phone ? { width: 360, height: 806 } : { width: 1440, height: 950 }
 const deviceScaleFactor = phone ? 2 : 1
+// Optional slow processor simulation, such as 4 for a quarter of the speed.
+const cpuSlowdown = Number(process.env.STUDIO_BENCH_CPU || 1)
+assert.ok(cpuSlowdown >= 1 && cpuSlowdown <= 20)
 const args = ['--disable-gpu', '--disable-accelerated-video-encode']
 
 export const rounded = (n) => Math.round(n * 10) / 10
@@ -25,6 +28,10 @@ export async function measure(run) {
       viewport, hasTouch: phone, isMobile: phone, deviceScaleFactor, acceptDownloads: true,
       serviceWorkers: 'block',
     })
+    if (cpuSlowdown > 1) {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuSlowdown })
+    }
     const errors = []
     page.setDefaultTimeout(25000)
     page.on('pageerror', (e) => errors.push(e.message))
@@ -83,7 +90,7 @@ export async function rss(browser) {
 
 export async function write(name, result) {
   const report = {
-    layout, viewport, deviceScaleFactor, browser: result.browser, args,
+    layout, cpuSlowdown, viewport, deviceScaleFactor, browser: result.browser, args,
     platform: platform(), osRelease: release(), arch: arch(), parallelism: availableParallelism(),
     ...result,
   }

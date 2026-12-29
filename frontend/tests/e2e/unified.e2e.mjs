@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { seedDesign } from '../helpers/bundled-design.mjs'
 
 const base = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/unified'
@@ -60,6 +61,7 @@ async function free(scope) {
   await panel.waitFor({ state: 'detached' })
 }
 try {
+  const design = await seedDesign(page, base, 'coast')
   await page.goto(base + '/#home')
   const home = page.locator('.sh-home')
   await home.waitFor()
@@ -69,8 +71,8 @@ try {
   await button('Find media').click()
   await page.getByLabel('Search images',{exact:true}).waitFor()
   await button('On device').click()
-  await button('New content').first().click()
-  await button('Use template').click()
+  await button('My projects', page.locator('.ss-side')).click()
+  await page.locator('.ws-open').filter({ hasText: design.name }).click()
   await stillEditing('canvas')
   await button('Media',rail).click()
   await free(page.locator('.sv-gallery'))
@@ -133,7 +135,9 @@ try {
   await free(rail)
   await button('Back to canvas').click()
   await stillEditing('canvas')
-  await free(rail)
+  // Phones keep the image search inside Media.
+  await button('Media', rail).click()
+  await free(page.locator('.sv-gallery'))
   await page.setViewportSize({ width: 1440, height: 900 })
   await button('My projects', editor).click()
   await route('projects')

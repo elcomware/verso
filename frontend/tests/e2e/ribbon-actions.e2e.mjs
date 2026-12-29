@@ -115,7 +115,7 @@ async function inventory(stage) {
     const actions=await menu.locator(':scope > div > button:visible').allInnerTexts()
     assert.deepEqual(actions,stage==='design'?
       ['Text styles','Graphics','Reuse','Backgrounds','Templates','Creative library','Brand','Rulers','Grid','Help & shortcuts']:
-      ['New scene','Templates','Animate layers','Voiceover','Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
+      ['Project uploads','Upload audio','New scene','Templates','Animate layers','Voiceover','Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
     assert.deepEqual(actions.filter(name=>visible.includes(name)),[],'No duplicated compact command')
     report[stage].overflow=actions
     if(stage==='design'){
@@ -232,7 +232,8 @@ async function tools() {
   const entries=await finder.locator('.ss-commands button').allInnerTexts()
   assert.equal(new Set(entries).size,entries.length,'Duplicate command in tool search')
   report[mode].finderInventory=entries
-  const paletteOnly=mode==='video'?['New scene','Animate layers','Voiceover','Captions','Import video','Safe area','Change platform and size']:
+  const paletteOnly=mode==='video'?['Edit video','Doodle','2D animation','3D studio','New scene','Animated lesson','Photo movie','2D character',
+    'Animate layers','Voiceover','Captions','Import video','Upload audio','Project uploads','Safe area','Change platform and size']:
     ['New page','Copy this page','See all pages','Find free images','Media library','Used in this design','My elements',
       'Change platform and size','Safe area','Rulers','Grid','Fit canvas','Focus canvas','Inspector']
   const firstShortcut=labels[mode].indexOf(mode==='design'?'New page':'Import footage')
@@ -258,6 +259,28 @@ async function tools() {
     await picker.setFiles([])
     await settle()
     assert.equal(await loc('.pm-clip').count(),count)
+    for (const [name, panel] of [['Doodle','Motion settings'],['2D animation','Motion settings'],
+      ['3D studio','Stage settings'],['Edit video','Video settings']]) {
+      await find(name)
+      await loc('.pm-tabs').getByRole('button',{name:panel,exact:true}).waitFor()
+      assert.equal(await button(name==='Edit video'?'Edit':name).getAttribute('aria-pressed'),'true')
+    }
+    for (const name of ['Animated lesson','Photo movie','Project uploads']) {
+      await find(name)
+      await dialog(name).waitFor()
+      await dismiss(dialog(name))
+    }
+    const audio=page.waitForEvent('filechooser')
+    await find('Upload audio')
+    assert.match(await (await audio).element().getAttribute('accept'),/audio/)
+    await find('2D character')
+    const cast=dialog('2D character')
+    if (await cast.isVisible()) await dismiss(cast)
+    else {
+      assert.equal(await button('2D animation').getAttribute('aria-pressed'),'true')
+      await press('Control+z')
+      await find('Edit video')
+    }
     await find('Captions')
     await dialog('Timed captions').waitFor()
     await dismiss(dialog('Timed captions'))

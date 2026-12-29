@@ -9,16 +9,14 @@ export const GalleryContext = createContext({
   ideas: false, switchSource: (_: string) => {},
 })
 
-export function SourceSwitch({value, change, ideas, editorial, industries}: {
-  value:string; change:(key:string)=>void; ideas:boolean; editorial?:boolean; industries?:boolean
+export function SourceSwitch({value, change, ideas}: {
+  value:string; change:(key:string)=>void; ideas:boolean
 }) {
   const {fr}=usePolicy()
-  if (!ideas && !editorial && !industries) return null
+  if (!ideas) return null
   return <div className="sv-library-switch" role="group" aria-label={fr?'Type de modèle':'Template type'}>
     {[['visual',fr?'Visuels':'Visuals'],
-      ...(ideas?[['ideas',fr?'Idées de création':'Design ideas']]:[]),
-      ...(editorial?[['editorial',fr?'Modèles éditoriaux':'Editorial layouts']]:[]),
-      ...(industries?[['industry',fr?'Secteurs':'Industries']]:[])].map(([id,name])=>
+      ['ideas',fr?'Idées de création':'Design ideas']].map(([id,name])=>
       <button type="button" key={id} aria-pressed={value===id}
         onClick={()=>{if(value!==id)change(id)}}>{name}</button>)}
   </div>

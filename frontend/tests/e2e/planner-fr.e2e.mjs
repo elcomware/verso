@@ -64,15 +64,8 @@ try {
   await page.setViewportSize({ width: 320, height: 680 })
   await page.evaluate(() => { location.hash = 'planner' })
   await see('Planning')
-  await see('Formes du littoral')
   await fits(board)
-  await board.locator('.ag-pick').first().tap()
-  await see('Aperçu de la publication', sheet)
-  await sheet.getByText(/La soie, l’air marin/).waitFor()
-  await tap('Page suivante', sheet)
-  await tap('Page précédente', sheet)
-  await fits(sheet)
-  await tap('Fermer', sheet)
+  assert.equal(await board.locator('.ag-pick').count(), 0, 'An empty schedule shows no sample posts')
   await tap('Paramètres de publication')
   await see('Comptes associés', sheet)
   await tap('Fermer', sheet)
@@ -125,7 +118,7 @@ try {
     ['DELETE', '/api/deliveries/' + deliveries[0].id],
   ])
   assert.deepEqual(errors, [])
-  console.log('French touch planner passed. Demo, local time, filters, rescheduling, mismatched receipt and cancellation verified.')
+  console.log('French touch planner passed. Empty state, local time, filters, rescheduling, mismatched receipt and cancellation verified.')
 } finally {
   await browser.close()
 }

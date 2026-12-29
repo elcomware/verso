@@ -45,8 +45,9 @@ async function checkIdentity(page, workspace, profile, rename = false) {
     await button(page, 'Save changes').click()
   }
   await settings.getByText(workspace, { exact: true }).waitFor()
-  await button(settings, 'Account menu').click()
-  await button(settings, 'Account settings').click()
+  // The profile menu sits in the title bar, outside the settings panel.
+  await button(page, 'Account menu').click()
+  await button(page, 'Account settings').click()
   if (rename) {
     await button(settings, 'Edit profile').click()
     await page.getByLabel('Display name', { exact: true }).fill(profile)
@@ -842,9 +843,12 @@ async function testPolicy(page, host, accounts, ownerID) {
   await button(notice,'Go back').click()
   await notice.waitFor({ state: 'detached' })
   await route(page, 'media')
+  // The Media workspace explains the lock in place instead of in a dialog.
   await page.locator('.ml-tabs .ml-online').click()
-  await checkNotice()
-  await button(notice,'Go back').click()
+  const inlineNotice = page.locator('.sk-plan')
+  await inlineNotice.getByText(/Mini, Max, Ultimate/).waitFor()
+  assert.equal(await page.locator('.stock-picker').count(), 0)
+  await button(inlineNotice, 'Browse this device').click()
   await page.locator('.ml-tabs button[aria-current="page"]').filter({ hasText: 'On device' }).waitFor()
   await route(page, 'canvas')
   await button(page.locator('.pe-rail'), 'Media').click()

@@ -64,6 +64,8 @@ async function insert() {
   await button('Choose image').click()
   await tool('Select group Photo & list').click()
   const group = area('.pe-group-inspector')
+  // Property groups start closed.
+  await group.getByRole('button', { name: /^Position & size/ }).click()
   for (const [label, value] of [['Width', 864], ['X', 108], ['Y', 316]]) {
     const input = field(label, group)
     await input.fill(String(value))

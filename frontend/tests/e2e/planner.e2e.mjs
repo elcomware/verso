@@ -67,7 +67,7 @@ try {
   assert.equal((await download('Image')).toString('base64'), (await media(facebook)).split(',')[1])
   assert.equal((await api('deliveries/due')).due, 1)
   await page.keyboard.press('Escape')
-  await page.getByTitle('Open due reminders').filter({ hasText: '1 due' }).waitFor()
+  await page.locator('.pe-due').filter({ hasText: /^1$/ }).waitFor()
   await schedule()
   await click('View queue', dialog)
   await click('I posted this', fb)

@@ -32,11 +32,10 @@ try {
   await dialog.waitFor()
   assert.equal(await dialog.getByRole('button',{name:/examples when empty/}).count(),0)
   await button('Close',dialog).click()
-  await button('View sample schedule').click()
-  await home.locator('.ag-sample').waitFor()
-  assert.deepEqual(await queue(), [], 'The sample view must never create deliveries')
-  await home.locator('.ag-sample').click()
-  await home.getByText('No releases scheduled').waitFor()
+  // The bundled sample schedule is retired. An empty workspace stays empty.
+  assert.equal(await home.getByRole('button',{name:'View sample schedule'}).count(), 0)
+  assert.equal(await home.locator('.ag-sample').count(), 0)
+  assert.deepEqual(await queue(), [])
 
   const photo = async file => 'data:image/jpeg;base64,' + (await readFile('public/studio/' + file + '.jpg')).toString('base64')
   const images = await Promise.all(['hero','audio','veil'].map(photo))

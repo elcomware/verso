@@ -100,6 +100,7 @@ async function enable(page) {
 }
 
 async function changeArtwork(page, pattern, expected) {
+  if (page.viewportSize().width < 600) await click(page, 'More')
   await click(page, 'Backgrounds')
   await click(page, 'Soft')
   const write = page.waitForResponse(
@@ -273,6 +274,8 @@ try {
   await launch(service, 'central', undefined, central.port)
   role('owner')
   await changeArtwork(desktop.page, 'Halo', 'synced')
+  // The app rechecks the account on focus. The desktop saw the outage.
+  await desktop.page.evaluate(() => window.dispatchEvent(new Event('focus')))
   const accountCopy = await desktop.api(path)
   assert.equal(accountCopy.pages[0].style, 15)
   const desktopImage = await preview(desktop.page)

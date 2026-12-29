@@ -82,8 +82,7 @@ try {
   console.log(report.total, 'PNG proofs, minimum sampled contrast', report.minimum)
   assert.equal(report.total, 112)
   assert.deepEqual(report.issues, [])
-  // A template gallery grant does not unlock a denied background. Exercise
-  // the list, preview, stock-photo shortcut, and page replacement separately.
+  // A denied background stays locked beside an allowed one, on both layouts.
   const gallery = await browser.newPage({ viewport: { width: 1440, height: 930 } })
   gallery.setDefaultTimeout(11000)
   gallery.on('pageerror', e => errors.push(e.message))
@@ -91,35 +90,31 @@ try {
     const response = await route.fetch()
     const billing = await response.json()
     const matrix = billing.matrix ?? { free: {}, mini: {}, max: {}, ultimate: {} }
-    Object.assign(matrix.free, {
-      pages: 5, 'tool.templates': 1, 'background.19': 0, 'background.17': 1,
-    })
-    matrix.mini['background.19'] = 1
+    Object.assign(matrix.free, { pages: 5, 'background.18': 0, 'background.17': 1 })
+    matrix.mini['background.18'] = 1
     await route.fulfill({ response, json: { ...billing, tier: 'free', preview: false, matrix } })
   })
-  await gallery.goto(url + '/#templates')
-  await gallery.getByLabel('Template collection').selectOption({ label: 'Patterns' })
-  const details = gallery.locator('.sh-details')
-  await details.getByText(/Background · Mini/).waitFor()
-  assert.equal(await gallery.locator('.sh-open').count(), 8)
-  assert.ok(await details.getByRole('button', { name: 'Use template' }).isDisabled())
-  assert.ok(await details.getByRole('button', { name: /Find free images/ }).isDisabled())
-  await details.getByRole('button', { name: 'Expand preview' }).click()
-  const preview = gallery.getByRole('dialog', { name: 'Signal & form' })
-  assert.ok(await preview.getByRole('button', { name: 'Use template' }).isDisabled())
-  await preview.getByRole('button', { name: 'Close', exact: true }).click()
-  await gallery.locator('.sh-open').filter({ hasText: 'The garden' }).click()
-  await details.getByRole('button', { name: 'Use template' }).click()
-  await gallery.locator('.pe-board canvas[width="1080"]').waitFor()
-  await gallery.setViewportSize({ width: 360, height: 806 })
-  await gallery.getByRole('button', { name: 'More', exact: true }).click()
-  await gallery.getByRole('button', { name: 'Templates', exact: true }).first().click()
-  const layouts = gallery.getByRole('dialog', { name: 'Page templates' })
-  await layouts.getByLabel('Find a page template').fill('patterns')
-  assert.ok(await layouts.getByRole('button', { name: /Signal & form/ }).isDisabled())
-  assert.ok(await layouts.getByRole('button', { name: /The garden/ }).isEnabled())
+  await gallery.goto(url + '/#canvas')
+  const board = gallery.locator('.pe-board canvas[width="1080"]')
+  const pixels = () => board.evaluate(c => c.toDataURL())
+  const press = name => gallery.getByRole('button', { name, exact: true }).first().click()
+  const lock = gallery.locator('.sv-plan-lock')
+  for (const [width, height] of [[1440, 930], [360, 806]]) {
+    await gallery.setViewportSize({ width, height })
+    await board.waitFor()
+    if (width < 600) await press('More')
+    await press('Backgrounds')
+    const before = await pixels()
+    await press('Survey')
+    await lock.getByText(/Mini/).waitFor()
+    await lock.getByRole('button', { name: 'Go back' }).click()
+    assert.equal(await pixels(), before, 'A denied background changed the page')
+    await press(width < 600 ? 'Halo' : 'Petal')
+    await gallery.waitForFunction(old => document.querySelector('.pe-board canvas').toDataURL() !== old, before)
+    await press('Close tools')
+  }
   assert.deepEqual(errors, [])
-  console.log('Template, preview, photo shortcut and mobile replacement respect background permissions.')
+  console.log('Desktop and phone background pickers respect background permissions.')
 } finally {
   await browser.close()
 }

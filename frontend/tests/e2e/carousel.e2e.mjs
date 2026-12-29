@@ -114,9 +114,9 @@ try {
   }
   // Reordering a different page must preserve the active page by identity.
   const rendered = async tile => {
-    const canvas = tile.locator('canvas[data-rendered]')
-    await canvas.waitFor()
-    return (await canvas.getAttribute('data-rendered')).split(':')[0]
+    const thumbnail = tile.locator('img[data-rendered]')
+    await thumbnail.waitFor()
+    return (await thumbnail.getAttribute('data-rendered')).split(':')[0]
   }
   const selectedID = await rendered(active)
   const draggedID = await rendered(tool('Page 2'))

@@ -14,6 +14,7 @@ export function Preview({
   lazy = false,
   defer = false,
   video,
+  still = false,
 }: {
   p: Page
   format?: Format
@@ -25,14 +26,19 @@ export function Preview({
   lazy?: boolean
   defer?: boolean
   video?: Project
+  /** Show an image. A canvas is its own compositor layer, which slows every
+   * drag beside a strip of page thumbnails. */
+  still?: boolean
 }) {
   const faces = useSyncExternalStore(observeFonts, localFaces)
-  const r = useRef<HTMLCanvasElement>(null)
+  const r = useRef<HTMLCanvasElement & HTMLImageElement>(null)
+  const url = useRef('')
   useEffect(() => {
     // Release the detached bitmap immediately, even if a pending paint retains it.
     const mounted = r.current
     return () => {
-      if (mounted) mounted.width = 0
+      if (mounted instanceof HTMLCanvasElement) mounted.width = 0
+      URL.revokeObjectURL(url.current)
     }
   }, [])
   // Offscreen pages keep the same fixed CSS tile and accessible button,
@@ -50,7 +56,10 @@ export function Preview({
     const canvas = r.current!
     if (lazy && !nearby) {
       delete canvas.dataset.rendered
-      canvas.width = 0
+      if (still) {
+        canvas.removeAttribute('src')
+        URL.revokeObjectURL(url.current)
+      } else canvas.width = 0
       return
     }
     let live = true
@@ -75,8 +84,15 @@ export function Preview({
         ? import('../video/stage3d/thumbnail').then(({stageThumbnail})=>live ? stageThumbnail(tmp,video,p,factor,faces) : undefined)
         : paintSize(tmp, p, format, lang, factor, fitFrom)
       frame
-        .then(() => {
-          if (live) {
+        .then(async () => {
+          if (live && still) {
+            const blob = await new Promise<Blob | null>(done => tmp.toBlob(done))
+            if (!live || !blob) return
+            const last = url.current
+            canvas.src = url.current = URL.createObjectURL(blob)
+            await canvas.decode().finally(() => URL.revokeObjectURL(last))
+            if (live) canvas.dataset.rendered = p.id + ':' + lang
+          } else if (live) {
             canvas.width = tmp.width
             canvas.height = tmp.height
             canvas.getContext('2d')!.drawImage(tmp, 0, 0)
@@ -95,7 +111,8 @@ export function Preview({
       clearTimeout(pending)
       live = false
     }
-  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer, fitFrom, video?.id])
+  }, [p, lang, format, blank, scale, faces, lazy, nearby, defer, fitFrom, video?.id, still])
+  if (still) return <img ref={r} alt={description ?? ''} lang={description ? lang : undefined} draggable={false} />
   return <canvas ref={r} role={description ? 'img' : undefined}
     lang={description ? lang : undefined} aria-label={description} />
 }

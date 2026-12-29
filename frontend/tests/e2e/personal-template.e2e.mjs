@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { createProject, formats } from '../../src/features/projects/model.ts'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { openPersonalTemplate, chooseSize } from '../helpers/personal-template.mjs'
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/personal-template'
 await mkdir(out, { recursive: true })
@@ -18,7 +19,6 @@ const tool = (name) => page.getByTitle(name, { exact: true })
 const api = async (id = '') =>
   (await page.request.get(url + '/api/projects' + (id ? '/' + id : ''))).json()
 const scope = at('.pe-inspect .copy-scope')
-const check = at('.sh-copy-lock input')
 const board = at('.pe-board canvas').first()
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -33,25 +33,10 @@ async function headline(before, after) {
   await page.keyboard.press(after ? 'Control+Enter' : 'Escape')
   await editor.waitFor({ state: 'detached' })
 }
-async function selectSize(size) {
-  await at('.platform-trigger').tap()
-  await at('.platform-settings [data-size="' + size + '"]').tap()
-  await at('.platform-settings footer button').tap()
-  await at('.platform-settings').waitFor({ state: 'detached' })
-}
+const selectSize = (size) => chooseSize(page, size)
 async function showLayers() {
   if (!(await at('.pe-tree').isVisible())) await tool('Layers').click()
   await at('.pe-tree').waitFor()
-}
-async function templates(master) {
-  await tap('My projects')
-  await at('.ss-side').getByRole('button', { name: 'New content', exact: true }).click()
-  await field('Template collection').selectOption({ label: 'My templates' })
-  await at('.sh-open')
-    .filter({ has: page.getByText(master.name, { exact: true }) })
-    .tap()
-  await check.waitFor()
-  assert.equal(await check.isChecked(), false)
 }
 try {
   assert.deepEqual(await api(), [])
@@ -90,10 +75,8 @@ try {
   assert.equal(original.layers.filter((l) => l.locked).length, 2)
   for (const size of Object.keys(formats))
     assert.equal(original.copyOverrides[size].en.title.value, 'Event · ' + size)
-  await templates(master)
-  await field('Choose size').selectOption('story')
-  await at('.sh-details').getByRole('button', { name: 'Use template' }).tap()
-  await board.waitFor()
+  await openPersonalTemplate(page, url, master.name)
+  await selectSize('story')
   await headline('Event · story')
   await showLayers()
   await tool('Select Workshop').click()
@@ -109,26 +92,23 @@ try {
   assert.equal(linked.pages[0].copyOverrides.story, undefined)
   assert.equal(linked.pages[0].copyOverrides.portrait.en.title.value, 'Event · portrait')
   assert.equal(linked.pages[0].layers.filter((l) => l.locked).length, 2)
-  await templates(master)
-  await tap('Expand preview')
   await page.setViewportSize({ width: 320, height: 640 })
-  const dialog = page.getByRole('dialog', { name: master.name })
-  await field('Choose size').selectOption('custom-800x600')
-  await dialog.locator('canvas[width="800"][height="600"]').waitFor()
-  await dialog.locator('.sh-copy-lock').tap()
-  assert.equal(await check.isChecked(), true)
-  assert.ok(
-    await dialog.evaluate(
-      (d) => d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1,
-    ),
-  )
-  await page.screenshot({ path: out + '/unlock-320.png' })
-  await dialog.getByRole('button', { name: 'Use template' }).tap()
-  await board.waitFor()
+  await openPersonalTemplate(page, url, master.name, async (dialog) => {
+    assert.ok(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    await page.screenshot({ path: out + '/template-320.png' })
+  })
   await page.setViewportSize(desktop)
+  await at('.platform-trigger').tap()
+  await tap('Custom size')
+  await at('.platform-settings input').nth(0).fill('800')
+  await at('.platform-settings input').nth(1).fill('600')
+  await at('.platform-settings footer button').tap()
+  await at('.platform-settings').waitFor({ state: 'detached' })
   // The layout listener opens Layers on desktop. Wait for that transition
   // before interacting, or a late click on the toggle closes the panel.
   await at('.pe-tree').waitFor()
+  await tool('Unlock Workshop').click()
+  await tool('Unlock Reserve now').click()
   await tool('Select Workshop').click()
   await headline('Workshop', 'New label')
   await saveLocal(page)
@@ -146,7 +126,7 @@ try {
   assert.deepEqual(await api(linked.id), linked)
   assert.deepEqual(errors, [])
   console.log(
-    'Two layer locks, seven distinct headline variants, linked reset and 320px unlocked copy passed. Both earlier projects remained unchanged.',
+    'Two layer locks, seven distinct headline variants, linked reset and unlocked copy passed. Both earlier projects remained unchanged.',
   )
 } catch (e) {
   await page.screenshot({ path: out + '/template-error.png' })

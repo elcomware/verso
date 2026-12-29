@@ -102,7 +102,8 @@ try {
   await page.screenshot({ path: out + '/timeline.png' })
   await page.keyboard.press('Escape')
   await byText('Back to canvas').click()
-  await title('Page 3').dragTo(title('Page 1'))
+  const thumb = name => page.locator('.pe-pages,.pe-strip').getByTitle(name, { exact: true })
+  await thumb('Page 3').dragTo(thumb('Page 1'))
   await saveLocal(page)
   const after = await doc()
   assert.deepEqual(

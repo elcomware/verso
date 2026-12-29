@@ -221,7 +221,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   return <div className="gen" ref={view}>
     {warning&&<div className="gen-help" role="status">{warning}</div>}
     {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} close={()=>browse(false)}
-      changed={()=>refresh(n=>n+1)} choose={voice=>{browse(false);choose(voice);parent('');report('');say('')}}/>:<>
+      changed={()=>refresh(n=>n+1)} choose={(voice,stay)=>{if(!stay)browse(false);choose(voice);parent('');report('');say('')}}/>:<>
     <div className="gen-head">
       {mode==='generate'?<div className="gen-types">
         {kinds.filter(k=>!imageOnly||k==='image').map(k=>{

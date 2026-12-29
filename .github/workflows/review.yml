@@ -6,10 +6,12 @@ permissions:
 concurrency:
   group: review-${{ github.ref }}
   cancel-in-progress: true
+# Set the repository variable CI_RUNNER to verso-ci to use the owner's server.
+# Without it, GitHub's paid runner is used. See docs/ci-runner.md.
 jobs:
   verify:
     name: Test editor and plain Go services
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +45,12 @@ jobs:
       - name: Check layouts and user flows on a clean database
         working-directory: frontend
         run: |
-          npx playwright install --with-deps chromium
+          # setup-runner.sh already installed these libraries on the owner's server.
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            npx playwright install chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
           ../bin/verso-server -data "$RUNNER_TEMP/verso-tests" &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
@@ -56,8 +63,10 @@ jobs:
         env:
           STUDIO_PORT: '7892'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           export STUDIO_BROWSER="$(command -v google-chrome)"
           bash packaging/checks/acceptance.sh \
             accounts pack-store pack-offers personal-template responsive \

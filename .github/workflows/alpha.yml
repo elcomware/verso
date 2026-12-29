@@ -14,10 +14,13 @@ concurrency:
   group: studio-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# CI_RUNNER moves the checks to the owner's server. PACKAGE_RUNNER moves the Linux,
+# Windows and Android packages and needs an x86-64 server. Apple packages always use
+# GitHub's macOS runner. See docs/ci-runner.md.
 jobs:
   draft:
     name: Select package destination
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     outputs:
       id: ${{ steps.destination.outputs.id }}
       targets: ${{ steps.platforms.outputs.targets }}
@@ -25,17 +28,18 @@ jobs:
       - name: Choose native platforms
         id: platforms
         env:
+          PACKAGE_RUNNER: ${{ vars.PACKAGE_RUNNER || 'ubuntu-24.04' }}
           ANDROID_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[android-alpha]') }}
           LINUX_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[linux-alpha]') }}
         run: |
           targets='[
-            {"target":"linux","runner":"ubuntu-24.04","output":"bin/verso-linux-amd64.tar.gz"},
-            {"target":"windows","runner":"ubuntu-24.04","output":"bin/verso.exe"},
+            {"target":"linux","runner":"linux-host","output":"bin/verso-linux-amd64.tar.gz"},
+            {"target":"windows","runner":"linux-host","output":"bin/verso.exe"},
             {"target":"macos","runner":"macos-15","output":"bin/verso-macos.zip"},
-            {"target":"android","runner":"ubuntu-24.04","output":"bin/verso.apk"},
+            {"target":"android","runner":"linux-host","output":"bin/verso.apk"},
             {"target":"ios","runner":"macos-15","output":"bin/verso-ios-simulator.zip"}
           ]'
-          echo "targets=$(jq -c 'if env.ANDROID_ONLY == "true" then map(select(.target == "android")) elif env.LINUX_ONLY == "true" then map(select(.target == "linux")) else . end' <<< "$targets")" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -c 'map(if .runner == "linux-host" then .runner = env.PACKAGE_RUNNER else . end) | if env.ANDROID_ONLY == "true" then map(select(.target == "android")) elif env.LINUX_ONLY == "true" then map(select(.target == "linux")) else . end' <<< "$targets")" >> "$GITHUB_OUTPUT"
       - name: Create an unpublished test draft only for an explicit alpha checkpoint
         id: destination
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.repository.private && (contains(github.event.head_commit.message, '[alpha]') || contains(github.event.head_commit.message, '[linux-alpha]') || contains(github.event.head_commit.message, '[android-alpha]'))
@@ -58,8 +62,8 @@ jobs:
     permissions:
       contents: write
     name: Verify source and build local web server
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
@@ -92,8 +96,10 @@ jobs:
       - name: Build server
         run: |
           mkdir -p bin
-          bash packaging/build/server.sh
+          # Pin the package architecture, then restore a server this machine can run.
+          GOARCH=amd64 bash packaging/build/server.sh
           tar -C bin -czf verso-server-linux-amd64.tar.gz verso-server
+          [[ "$(go env GOARCH)" == amd64 ]] || bash packaging/build/server.sh
       - name: Exercise phone touch, local save and PNG export with a simulated Android bridge
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[android-alpha]')
         run: |
@@ -102,8 +108,10 @@ jobs:
       - name: Exercise Linux creator and publishing workflows
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[linux-alpha]')
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           export STUDIO_BROWSER="$(command -v google-chrome)"
           bash packaging/checks/acceptance.sh
       - name: Save server test package
@@ -168,19 +176,22 @@ jobs:
       - name: Verify the Linux editor can save through Wails
         if: matrix.target == 'linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-1 libwebkitgtk-6.0-4 xvfb xauth dbus-x11
-          # On Ubuntu 24.04, WebKit needs a user namespace to start its sandbox.
-          # Scope the runner profile to this exact executable.
-          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; then
-            cat > "$RUNNER_TEMP/studio-webkit" <<EOF
+          # setup-runner.sh prepares the libraries and WebKit profile on the owner's server.
+          if [[ "$RUNNER_ENVIRONMENT" != self-hosted ]]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libgtk-4-1 libwebkitgtk-6.0-4 xvfb xauth dbus-x11
+            # On Ubuntu 24.04, WebKit needs a user namespace to start its sandbox.
+            # Scope the runner profile to this exact executable.
+            if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; then
+              cat > "$RUNNER_TEMP/studio-webkit" <<EOF
           abi <abi/4.0>,
           include <tunables/global>
           profile studio-webkit "$PWD/bin/verso" flags=(unconfined) {
               userns,
           }
           EOF
-            sudo apparmor_parser -r "$RUNNER_TEMP/studio-webkit"
+              sudo apparmor_parser -r "$RUNNER_TEMP/studio-webkit"
+            fi
           fi
           GTK_A11Y=none xvfb-run -a dbus-run-session -- python3 packaging/checks/smoke.py bin/verso
       - name: Preserve executable mode

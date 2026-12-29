@@ -222,3 +222,17 @@
 @container (max-width:605px){
   .gen .gen-directory{grid-template-columns:1fr}
 }
+
+.gen .gen-voices .gen-types{display:flex;gap:9px}
+.gen .gen-voice{display:flex;align-items:center;gap:12px;min-width:0}
+.gen .gen-voice>span{flex:1;min-width:0}
+.gen.gen button.gen-play{flex:none;width:41px;padding:0}
+.gen .gen-voices progress{width:100%;accent-color:var(--gen-active)}
+.gen .gen-voices small svg{width:14px;height:14px;vertical-align:-2px}
+.gen .gen-voices form{display:flex;flex-direction:column;gap:12px}
+.gen.gen .gen-voices input[type=password]{
+  width:100%;min-height:41px;padding:9px 13px;border:1px solid var(--gen-border);border-radius:8px;
+  background:var(--gen-bg);color:var(--gen-ink);font:14px/1.55 Inter,sans-serif;
+}
+.gen .gen-voices a{color:var(--gen-active)}
+.gen .gen-voices a svg{margin-left:3px}

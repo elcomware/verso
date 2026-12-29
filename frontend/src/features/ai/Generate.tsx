@@ -6,6 +6,8 @@ import { builtins, engines, generate, labelFor, library, type Engine, type Creat
 import { palettes, shapes, sounds, specification } from './localMaterials'
 import { ProviderBrief } from './ProviderBrief'
 import { providers, webId } from './providerChoices'
+import { VoiceLibrary } from './VoiceLibrary'
+import { onlineId, onlineState, problemText } from './voices'
 import './generation.css'
 
 import { PreviewFile } from '../creation/PreviewFile'
@@ -39,6 +41,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const t=(en:string,frText:string)=>fr?frText:en
   const names={image:'Image',video:t('Video','Vidéo'),audio:'Audio',voice:t('Voice','Voix')}
   const [models,list]=useState<Engine[]>([])
+  const [online,connect]=useState<Engine[]>([])
+  const [browsing,browse]=useState(false)
   const [problem,report]=useState('')
   const [warning,warn]=useState('')
   const video = usePolicy().enabled('video')
@@ -61,12 +65,13 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [reload,refresh]=useState(0)
   const controller=useRef<AbortController|null>(null)
   const view=useRef<HTMLDivElement>(null)
-  const available=[...builtins(fr),...models].filter(m=>m.kind===kind)
+  const available=[...builtins(fr),...models,...online].filter(m=>m.kind===kind)
   const directory=providers(fr)
   const websites=directory.filter(p=>p.kinds.includes(kind))
   const website=websites.find(p=>webId(p, kind)===choice)
   const engine=available.find(v=>v.id===choice)??(!choice?available[0]:undefined)
   const builtin=engine?.id.startsWith('local.')
+  const remote=!!engine?.id.startsWith(onlineId)
   const shown=rows.filter(row=>(mode==='history'||(row.engine.kind===kind&&(!website||row.engine.id===choice)))&&(!imageOnly||row.engine.kind==='image'))
   const item=shown.find(c=>c.id===picked)??shown[0]
   const storageError=t('Cannot store more results. Remove unused history or free device space.','Stockage insuffisant. Supprimez des résultats inutiles ou libérez de l’espace.')
@@ -84,10 +89,19 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     }).catch(()=>{if(live)warn(t('Model service unavailable. Local Verso tools and saved history still work.','Service indisponible. Les outils Verso et l’historique restent accessibles.'))})
     return ()=>{live=false}
   },[reload])
+  // The premium account is contacted only once Voice is open.
+  useEffect(()=>{
+    if(kind!=='voice'||imageOnly)return
+    let live=true
+    onlineState().then(account=>{
+      if(live)connect(account.voices.map(v=>({id:onlineId+v.id,kind:'voice',provider:'ElevenLabs',model:v.name,format:'MP3',licence:account.licence??''})))
+    }).catch(()=>{if(live)connect([])})
+    return ()=>{live=false}
+  },[reload,kind,imageOnly])
   useEffect(()=>{review(false);remove('');say('')},[item?.id,mode])
   useEffect(()=>{confirm(false)},[engine?.id,prompt,kind,mode])
   const chooseKind=(next:Kind)=>{
-    choose('');type(next);parent('');pick('');report('');number(1)
+    browse(false);choose('');type(next);parent('');pick('');report('');number(1)
   }
   function preview(c:Creation){
     pick(c.id)
@@ -134,7 +148,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     }catch(error){
       const code=error instanceof Error?error.message:''
       if(job.signal.aborted)say(t('Stopped waiting. A local engine may finish a queued task independently.','Attente arrêtée. Un moteur local peut terminer une tâche en cours.'))
-      else report(code==='storage'?storageError:code==='busy'?t('Another local job is running.','Une autre tâche est en cours.'):code==='codec'?t('H.264 is unavailable at this size.','H.264 indisponible pour ce format.'):t('Generation failed. Check the engine, output format and available storage. Your settings are unchanged.','Échec de la création. Vérifiez le moteur, le format et le stockage. Vos réglages sont conservés.'))
+      else report(code==='storage'?storageError:code==='busy'?t('Another local job is running.','Une autre tâche est en cours.'):problemText(code,fr)?problemText(code,fr)!:code==='codec'?t('H.264 is unavailable at this size.','H.264 indisponible pour ce format.'):t('Generation failed. Check the engine, output format and available storage. Your settings are unchanged.','Échec de la création. Vérifiez le moteur, le format et le stockage. Vos réglages sont conservés.'))
     }finally{
       if(controller.current===job)controller.current=null
       wait('')
@@ -193,14 +207,15 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
           <div><strong>{model.provider} · {model.model}</strong><small>{names[model.kind]} · {model.format} · {model.licence}</small></div>
           {(!imageOnly||model.kind==='image')&&<button onClick={()=>{chooseKind(model.kind);choose(model.id);change('generate')}}>{t('Select','Choisir')}<ChevronRight/></button>}
         </div>)}
-        <small>{t('To enable local AI, install ComfyUI or Piper on the private Verso host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Verso, then refresh. Models are downloaded separately.','Pour utiliser l’IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Verso, puis actualisez. Les modèles sont installés séparément.')}</small>
+        <small>{t('Voices install from Voice → Browse and download voices. To add another local AI, install ComfyUI or Piper on the private Verso host and configure STUDIO_LOCAL_ENGINES with a reviewed local workflow or voice. Restart Verso, then refresh. Models are downloaded separately.','Les voix s’installent depuis Voix → Parcourir et télécharger des voix. Pour une autre IA locale, installez ComfyUI ou Piper sur l’hôte privé et configurez STUDIO_LOCAL_ENGINES avec un flux local ou une voix vérifiés. Redémarrez Verso, puis actualisez. Les modèles sont installés séparément.')}</small>
         <button onClick={()=>refresh(reload+1)}>{t('Refresh engines','Actualiser les moteurs')}</button>
       </div>
     </div>
   )
   return <div className="gen" ref={view}>
     {warning&&<div className="gen-help" role="status">{warning}</div>}
-    {mode==='providers'?options:<>
+    {mode==='providers'?options:mode==='generate'&&kind==='voice'&&browsing?<VoiceLibrary fr={fr} close={()=>browse(false)}
+      changed={()=>refresh(n=>n+1)} choose={voice=>{browse(false);choose(voice);parent('');report('');say('')}}/>:<>
     <div className="gen-head">
       {mode==='generate'?<div className="gen-types">
         {kinds.filter(k=>!imageOnly||k==='image').map(k=>{
@@ -220,14 +235,18 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
         <label>{t('Provider & model','Fournisseur et modèle')}
           <select data-access="action.ai.provider_model" value={website?choice:engine?.id||''} disabled={!!busy} onChange={e=>{choose(e.target.value);parent('');report('');say('')}}>
             {!engine&&!website&&<option value="" disabled>{t('Select a provider','Choisir un fournisseur')}</option>}
-            {!!available.length&&<optgroup label={t('On this device','Sur cet appareil')}>
-              {available.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
+            {available.some(v=>!v.id.startsWith(onlineId))&&<optgroup label={t('On this device','Sur cet appareil')}>
+              {available.filter(v=>!v.id.startsWith(onlineId)).map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
+            </optgroup>}
+            {kind==='voice'&&!!online.length&&<optgroup label={t('Your ElevenLabs account · online','Votre compte ElevenLabs · en ligne')}>
+              {online.map(v=><option key={v.id} value={v.id}>{v.provider} · {v.model}</option>)}
             </optgroup>}
             <optgroup label={t('Your own account · website','Votre compte · site web')}>
               {websites.map(p=><option key={p.id} value={webId(p,kind)}>{p.name} · {t('website','site web')}</option>)}
             </optgroup>
           </select>
         </label>
+        {kind==='voice'&&<button disabled={!!busy} onClick={()=>browse(true)}><Mic/>{t('Browse and download voices','Parcourir et télécharger des voix')}</button>}
         {website?<ProviderBrief key={choice+source} fr={fr} kind={kind} provider={website} busy={busy}
           text={prompt[kind]} edit={value=>edit({...prompt,[kind]:value})}
           source={source} save={saveImport}/>:engine?<>
@@ -251,15 +270,16 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
               <textarea value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
             </label>
             <label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
-              {t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}
+              {remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
+                t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}
             </label>
           </>}
-          <div className="gen-line"><small>{t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
+          <div className="gen-line"><small>{remote?t('Online · billed by ElevenLabs','En ligne · facturé par ElevenLabs'):t('No provider fee · Local only','Sans frais de fournisseur · Local')}</small>
             {busy?<button className="gen-main" role="status" disabled>{busy}</button>:
               <button data-access="ai" className="gen-main" disabled={!builtin&&(!confirmed||!prompt[kind].trim())} onClick={create}><Component/>{t('Generate','Générer')}{builtin&&kind==='image'?' '+count:''}</button>}
           </div>
           {controller.current&&<button onClick={()=>controller.current?.abort()}>{t('Stop waiting','Arrêter l’attente')}</button>}
-        </>:<div className="gen-help">{t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}
+        </>:<div className="gen-help">{kind==='voice'?t('Download a natural English or French voice, or connect ElevenLabs. No terminal needed.','Téléchargez une voix naturelle en français ou en anglais, ou connectez ElevenLabs. Aucun terminal requis.'):t('Select a website above or open AI providers to set up a local model.','Choisissez un site ou ouvrez Fournisseurs IA pour configurer un modèle local.')}</div>}
       </div>:<div className="gen-controls">
         <div className="gen-title"><strong>{t('History','Historique')}</strong><small>{shown.length} / 40</small></div>
         {shown.map(c=><button key={c.id} disabled={!!busy} className="gen-history" aria-pressed={c.id===item?.id} onClick={()=>preview(c)}>

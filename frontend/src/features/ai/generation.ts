@@ -43,7 +43,7 @@ async function localModel(engine:Engine,prompt:string,signal:AbortSignal){
         delivered=true
         return decodeFile(result.data,result.type,engine.kind)
       }
-      if(result.state!=='running')throw Error()
+      if(result.state!=='running')throw Error(result.problem||'')
       await wait(1000)
     }
     throw Error()

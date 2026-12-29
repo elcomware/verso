@@ -62,4 +62,4 @@ jobs:
           bash packaging/checks/acceptance.sh \
             accounts pack-store pack-offers personal-template responsive \
             character-library illustrated-cast guided-video photo-movie video-modes \
-            stage-film timeline-edit audio-tracks drive-complete editor-roundtrip
+            stage-film timeline-edit audio-tracks drive-complete editor-roundtrip voices

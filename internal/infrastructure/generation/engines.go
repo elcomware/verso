@@ -94,6 +94,9 @@ func graph(e engine, prompt string) (map[string]node, error) {
 }
 
 func runEngine(ctx context.Context, e engine, prompt string) (result, error) {
+	if e.speak != nil {
+		return e.speak(ctx, prompt)
+	}
 	if e.Provider == "Piper" {
 		dir, err := os.MkdirTemp("", "studio-voice-*")
 		if err != nil {
@@ -220,6 +223,9 @@ func validate(kind string, data []byte) (result, error) {
 		case bytes.HasPrefix(data, []byte("fLaC")):
 			typ = "audio/flac"
 		case typ == "audio/mpeg" || typ == "audio/ogg":
+		case len(data) > 2 && data[0] == 0xff && data[1]&0xe6 == 0xe2:
+			// An MP3 that starts with a frame, without the ID3 header.
+			typ = "audio/mpeg"
 		default:
 			return result{}, invalid
 		}

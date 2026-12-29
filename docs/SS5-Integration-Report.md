@@ -263,3 +263,12 @@ At a quarter of the processor speed:
 ## Areas likely to conflict
 
 The integration role will next work on drag cost in the editor shell: `Canvas.tsx`, `dragPreview.ts`, and the editor style sheets. Please keep large moves in these files to separate commits, and note them here. `MotionView.tsx` and `CanvasView.tsx` will not be split without agreeing it first.
+
+## Voices inside Verso, 29 December 2026
+
+Frankline asked the integration role to finish the voice work that the development agent had started. No voice code had been pushed, so this is new work on `main`.
+
+- **Use this instead of the Verso-Voice.py installer.** Voice → Browse and download voices covers samples, download, removal and offline speech. See [local media](local-media.md#voices). `STUDIO_LOCAL_ENGINES` still works.
+- **Lessac is research-only.** The SS7 handover says the maths film narration used the Piper Lessac voice. Re-record it with a listed voice before any commercial or public use.
+- **Overlap with `ss6/character-performance`:** none in `features/ai` or `infrastructure/generation`. That branch is not merged yet.
+- **Not built:** narrating a whole script scene by scene. `video/cueRecording.ts` on the SS6 branch is the natural place to join the two.

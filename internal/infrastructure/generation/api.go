@@ -32,6 +32,7 @@ type descriptor struct {
 	Model    string `json:"model"`
 	Licence  string `json:"licence"`
 	Format   string `json:"format"`
+	Language string `json:"language,omitempty"`
 }
 type engine struct {
 	descriptor
@@ -41,11 +42,15 @@ type engine struct {
 	Output    string          `json:"output,omitempty"`
 	VoiceFile string          `json:"voiceFile,omitempty"`
 	Program   string          `json:"program,omitempty"`
+	// Set for voices Verso manages itself. It cannot come from a configuration.
+	speak func(context.Context, string) (result, error)
 }
 type result struct {
 	Data  []byte `json:"data,omitempty"`
 	Type  string `json:"type,omitempty"`
 	State string `json:"state"`
+	// Why an online request was refused: key, credits, plan, busy or offline.
+	Problem string `json:"problem,omitempty"`
 }
 type job struct {
 	id     string
@@ -119,7 +124,10 @@ func load(path string) []engine {
 }
 func Mount(mux *http.ServeMux) {
 	path := os.Getenv("STUDIO_LOCAL_ENGINES")
-	mount(mux, load(path), path != "", runEngine)
+	installed, online := deviceVoices(), deviceOnline()
+	installed.mount(mux)
+	online.mount(mux)
+	mountWith(mux, load(path), path != "", runEngine, installed.engines, online.engine)
 }
 func reply(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -128,13 +136,19 @@ func reply(w http.ResponseWriter, status int, data any) {
 	_ = json.NewEncoder(w).Encode(data)
 }
 func mount(mux *http.ServeMux, engines []engine, configured bool, run runner) {
+	mountWith(mux, engines, configured, run, func() []engine { return nil }, func(string) (engine, bool) { return engine{}, false })
+}
+
+// Configured engines are fixed at start. Voices installed from the editor and
+// the online account can change while Verso runs, so look them up each time.
+func mountWith(mux *http.ServeMux, engines []engine, configured bool, run runner, installed func() []engine, online func(string) (engine, bool)) {
 	host := &service{run: run}
-	items := make([]descriptor, 0, len(engines))
-	for _, e := range engines {
-		items = append(items, e.descriptor)
-	}
 	mux.HandleFunc("GET "+prefix+"engines", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, 200, map[string]any{"engines": items, "configurationError": configured && len(items) == 0})
+		items := make([]descriptor, 0, len(engines))
+		for _, e := range append(installed(), engines...) {
+			items = append(items, e.descriptor)
+		}
+		reply(w, 200, map[string]any{"engines": items, "configurationError": configured && len(engines) == 0})
 	})
 	mux.HandleFunc("POST "+prefix+"render", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -149,7 +163,11 @@ func mount(mux *http.ServeMux, engines []engine, configured bool, run runner) {
 			reply(w, 400, nil)
 			return
 		}
-		for _, e := range engines {
+		choices := append(installed(), engines...)
+		if e, ok := online(req.Engine); ok {
+			choices = append(choices, e)
+		}
+		for _, e := range choices {
 			if e.ID != req.Engine {
 				continue
 			}
@@ -199,6 +217,9 @@ func (s *service) render(j *job, ctx context.Context, e engine, prompt string) {
 	answer, err := s.run(ctx, e, prompt)
 	if err != nil || ctx.Err() != nil {
 		answer = result{State: "failed"}
+		if r, ok := err.(refusal); ok {
+			answer.Problem = string(r)
+		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

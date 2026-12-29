@@ -1,26 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Copy, ExternalLink, FileUp, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Copy, FileUp, Plus } from 'lucide-react'
 import { StudioHelp } from '../workspace/StudioHelp'
-import { desktop, openDesktopURL, localNamespace, native } from '../../adapters/platform'
+import { localNamespace } from '../../adapters/platform'
+import { Site } from './Site'
 import { id } from '../projects/model'
 import type { Creation, Kind } from './generation'
 import { output, verifyImport, webId, type Provider } from './providerChoices'
 import { shapes } from './localMaterials'
-
-function Site({ url, children, fr }: {url: string; children: ReactNode; fr: boolean}) {
-  const fallback = () => window.prompt(fr ? 'Copiez cette adresse dans votre navigateur' : 'Copy this address into your browser', url)
-  // The mobile bridge only supports the registered Google sign-in route.
-  // Keep users in control of their external browser instead of replacing Verso.
-  if (native && !desktop) return <button onClick={fallback}>{children}<ExternalLink/></button>
-  return <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-    onClick={event => {
-      if (!desktop) return
-      event.preventDefault()
-      void openDesktopURL(url).catch(fallback)
-    }}>
-    {children}<ExternalLink/>
-  </a>
-}
 
 type Props = {
   fr: boolean

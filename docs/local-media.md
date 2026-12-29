@@ -4,9 +4,28 @@ Open **Media library → Generate** for on-device cut-paper graphics, animated M
 
 **History** stores results and prompts in this workspace's local profile. The limit is 40 files or 128 MiB per workspace, with no automatic sync or eviction. Removing an item leaves existing project copies and provider data in place. **Refine** starts a new result with editable settings, without uploading the original. Review rights and credits before inserting. Existing audio tracks must be removed intentionally before adding another of the same kind.
 
+## Voices
+
+Open **Media library → Generate → Voice → Browse and download voices**. No terminal or configuration file is needed.
+
+**Offline voices.** Listen to a sample, then download. Verso fetches the speech engine once and only the chosen voices, checks every file against a fixed checksum, and resumes an interrupted download. Voices then speak on the computer without the internet. They live in the `verso/voices` folder of the user's configuration directory, or in `STUDIO_VOICE_DIR`, and are shared by the workspaces on that computer. Windows, macOS and Linux only; phones are not supported.
+
+| Voices | Language | Licence |
+| --- | --- | --- |
+| Kokoro: nine English voices and Siwis | American and British English, French | Apache 2.0 |
+| Piper: Siwis | French | CC BY 4.0, credit required |
+| Piper: Jessica and Pierre | French | CC BY-SA 4.0, credit required |
+| Piper: Cori | British English | Public domain recordings |
+
+Do not add the Piper **Lessac** voices. Their recordings are licensed for [research only](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html), which rules out commercial work. The French **Tom** voice is AGPL and is left out too. Check the model card before adding any voice to `voice_catalog.go`.
+
+The engine is [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 1.13.8 (Apache 2.0). It contains espeak-ng pronunciation code under GPL-3.0, so Verso does not bundle it: the user downloads it and Verso runs it as a separate program. Version 2 removed espeak-ng and with it French, so keep 1.13.8 until there is a replacement.
+
+**Premium online voices.** A user can connect their own [ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) account with an API key. Each recording sends the approved script to ElevenLabs and uses that account's credits. Verso has no shared key and no pooled credits. The key is saved in a private file beside the voices, is never returned to the editor and is deleted by **Disconnect**. The free ElevenLabs plan is for personal use with credit; commercial use needs a paid plan.
+
 ## Optional operator configuration
 
-Leave `STUDIO_LOCAL_ENGINES` unset to disable AI providers. Configure only on a trusted private Verso host under the user's control. Configured engines use the host's own compute and are available across the workspaces it serves. There is no account-based metering. Do not configure an Elcomware-funded or shared paid service. Remote adapters are disabled pending verified personal billing, consent, provider approvals and protected storage.
+Leave `STUDIO_LOCAL_ENGINES` unset to disable AI providers. Configure only on a trusted private Verso host under the user's control. Configured engines use the host's own compute and are available across the workspaces it serves. There is no account-based metering. Do not configure an Elcomware-funded or shared paid service. Other remote adapters stay disabled. The ElevenLabs connection above uses only the user's own account.
 
 1. Install and license a local engine, model and any voice separately. Verso includes no model weights. Use an offline host with networking disabled for the engine except local loopback. Check each workflow and the provenance, restrictions and attribution rules of every model before enabling it.
 2. Create a private JSON file outside your repository and exported projects. Set `STUDIO_LOCAL_ENGINES` to its absolute path before starting Verso. Restart Verso when the file changes. The entire list is rejected if a configuration is invalid. Use at most 24 unique IDs of 1–60 letters, digits, underscores or hyphens.

@@ -10,7 +10,7 @@ Open **Media library → Generate → AI providers**. The account choices also a
 4. Sign in there, paste only what you intend to share, choose a model and check the final price and privacy settings. Any generation, token deduction or purchase happens there. The website may keep inputs and outputs under its own terms.
 5. Download the result and use **Choose result file** in the same Verso workspace. Preview the local file, enter any credit to include, confirm the rights for your intended use, then choose **Import result**. Check rights again before insertion. **Refine** starts another version and preserves the earlier result.
 
-The Verso app does not submit a hosted inference request or receive an API key, password or provider session. There are no pooled credits or automatic retries. If a provider is unavailable or over quota, choose another one explicitly. The [optional local models](local-media.md) still run through the existing operator-configured route. The local procedural tools require no AI service.
+Apart from the optional ElevenLabs voice connection described in [local media](local-media.md#voices), the Verso app does not submit a hosted inference request or receive an API key, password or provider session. There are no pooled credits or automatic retries. If a provider is unavailable or over quota, choose another one explicitly. The [optional local models](local-media.md) still run through the existing operator-configured route. The local procedural tools require no AI service.
 
 ## Provider access
 

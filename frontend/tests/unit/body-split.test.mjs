@@ -91,11 +91,28 @@ test('a longer replacement voice continues past the last frame of a trimmed take
 })
 
 test('source metadata is exclusive to full bodies and articulation symbols are bounded',()=>{
-  for(const bad of [{takeStart:2},{takeDuration:0},{takeStart:4,takeDuration:3},{takeStart:-1,takeDuration:3},
+  for(const bad of [{takeStart:2},{takeDuration:0},{takeStart:86401,takeDuration:3},{takeStart:-1,takeDuration:3},
     {takeDuration:Infinity},{takeDuration:'5'},{voiceStart:-1},{voiceStart:86401},
     {speechArticulation:'0123457'},{speechArticulation:'012345f'},{speechArticulation:'012345'}]){
     assert.equal(validStage({...original,...bad}),false)
   }
   assert.equal(validStage({voiceStart:0,talkUntil:2}),false)
   assert.equal(validStage({takeDuration:9}),false)
+})
+
+test('cutting a held final pose keeps the body and the voice on one clock',()=>{
+  // A scene stretched past its take holds the last pose. The second half of
+  // a cut in that hold starts past the end of the take.
+  for(const voice of [{talkUntil:9},matchVoice(original,{talkFrom:.5,talkUntil:2.6,speechCurve:'1f7',speechShape:'804',speechArticulation:'563'})]){
+    const [,b]=splitTiming(take({...original,...voice}),7.4,9)
+    const long=4.1
+    for(const at of [1.2,2.3]){
+      const [left,right]=splitTiming(b.timing,at,long)
+      assert.ok(validTiming(right.timing,right.duration))
+      for(const t of [0,.4,1.6])assert.deepEqual(
+        performanceAt(right.timing.stage,t,right.duration),performanceAt(b.timing.stage,at+t,long))
+      for(const t of [0,at])assert.deepEqual(
+        performanceAt(left.timing.stage,t,left.duration),performanceAt(b.timing.stage,t,long))
+    }
+  }
 })

@@ -151,7 +151,9 @@ export function trim(
 // slicing its curves would also lose the lead-in to the next mouth shape.
 function takeSegment(stage:Stage,offset:number,total:number):Stage{
   const takeDuration=stage.takeDuration??total
-  const takeStart=Math.min(takeDuration,(stage.takeStart??0)+offset)
+  // A cut inside a held final pose starts past the end of the take. Keep that
+  // offset: body and voice share it, and clamping one would move the arms.
+  const takeStart=Math.min(86400,(stage.takeStart??0)+offset)
   const voiceStart=Math.min(86400,(stage.voiceStart??0)+offset)
   const talkUntil=stage.talkUntil??Math.max(total,stage.talkFrom??0)
   return {...stage,takeStart,takeDuration,voiceStart,talkUntil}

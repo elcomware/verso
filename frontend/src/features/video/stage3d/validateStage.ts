@@ -85,7 +85,7 @@ export function validStage(input:unknown):input is Stage {
   if(s.speechShape&&s.speechShape.length!==s.speechCurve?.length)return false
   if(s.speechArticulation&&s.speechArticulation.length!==s.speechCurve?.length)return false
   if(s.takeStart!==undefined&&s.takeDuration===undefined)return false
-  if(s.takeDuration!==undefined&&(s.takeDuration<=0||(s.takeStart??0)>s.takeDuration))return false
+  if(s.takeDuration!==undefined&&s.takeDuration<=0)return false
   if(s.voiceStart!==undefined&&s.talkUntil===undefined)return false
   if(solo(s.noriLook))return false
   if(s.pipLook?.finish&&s.castStyle!=='body')return false

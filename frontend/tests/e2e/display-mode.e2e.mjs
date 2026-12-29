@@ -39,7 +39,7 @@ const expectMode = async (mode, theme) => {
 const snap = (name) => page.screenshot({ path: out + '/' + name + '.png' })
 const contrast = async (field, dark) => {
   const { fg, bg } = await field.first().evaluate(async (node) => {
-    await Promise.allSettled(node.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished))
+    await Promise.allSettled((node.closest('.pm-clip')??node).getAnimations({subtree:true}).filter((a) => a instanceof CSSTransition).map((a) => a.finished))
     const luminance = (color) => {
       const [r, g, b] = color.match(/[\d.]+/g).map((v) => +v / 255)
         .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
@@ -110,12 +110,12 @@ try {
   await button('System').click()
   await expectMode('system', 'light')
   await open('motion')
-  await page.waitForSelector('.pm-title')
-  await contrast(page.locator('.pm-title'), false)
+  await page.waitForSelector('.pm-clip .pm-scene-title')
+  await contrast(page.locator('.pm-clip .pm-scene-title'), false)
   await snap('motion-light')
   await page.emulateMedia({ colorScheme: 'dark' })
   await expectMode('system', 'dark')
-  await contrast(page.locator('.pm-title'), true)
+  await contrast(page.locator('.pm-clip .pm-scene-title'), true)
   await open('canvas')
   const board = page.locator('.pe-board canvas').first()
   await board.waitFor()

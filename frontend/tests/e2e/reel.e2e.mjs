@@ -1,3 +1,4 @@
+import { startFilmGallery, importFilm } from '../helpers/film-gallery.mjs'
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -10,8 +11,10 @@ page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(12000)
 const button = name => page.getByRole('button',{name,exact:true}).first()
 const clip = page.locator('.fs-reel video')
+let vite
 try {
-  await page.goto(base+'/#videos')
+  vite = await startFilmGallery()
+  await page.goto(vite.resolvedUrls.local[0] + 'tests/fixtures/film-gallery.html')
   await button('Motion studies').click()
   await page.locator('[data-starter="reel"] canvas[data-rendered]').waitFor()
   assert.equal(await page.locator('.fs-gallery video').count(),0)
@@ -27,16 +30,15 @@ try {
   await button('Pause preview').click()
   await button('Close').click()
   await clip.waitFor({state:'detached'})
-  await button('Use template').click()
-  await page.locator('.pm-root').waitFor()
+  await importFilm(page, base, () => button('Use template').click())
   assert.equal(await page.locator('.pm-clip').count(),3)
-  await page.locator('.pm-title').last().click()
+  await page.locator('.pm-clip').last().click()
   await button('Text settings').click()
   await openVideoGroups(page, 'Text content')
   await page.getByLabel('Scene text',{exact:true}).fill('The final crossing')
   await saveLocal(page)
   const list=await (await page.request.get(base+'/api/projects')).json()
-  const saved=list.find(row=>row.name==='Motion studies')
+  const saved=list.find(row=>row.name==='Motion studies (copy)')
   assert.ok(saved)
   const doc=await (await page.request.get(base+'/api/projects/'+saved.id)).json()
   assert.equal(doc.videoProject,true)
@@ -51,7 +53,10 @@ try {
   await page.locator('.ws-open').filter({hasText:saved.name}).first().click()
   await page.locator('.pm-root').waitFor()
   assert.equal(await page.locator('.pm-clip').count(),3)
-  assert.match(await page.locator('.pm-title').last().textContent(),/final crossing/)
+  assert.match(await page.locator('.pm-clip .pm-scene-title').last().textContent(),/final crossing/)
   assert.deepEqual(errors,[])
   console.log('Video gallery preview, source change, three editable MP4 clips and reopen passed.')
-} finally { await browser.close() }
+} finally {
+  await vite?.close()
+  await browser.close()
+}

@@ -1,5 +1,6 @@
 // New profile, no pre-filled JSON or editor API calls. Walk the visible workflow.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { addAudio } from '../helpers/audio-tracks.mjs'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
@@ -43,6 +44,7 @@ try{
   await click('Fit animation',dialog)
   await click('Play')
   await click('Pause')
+  await page.getByRole('slider',{name:'Timeline playhead'}).press('Home')
   await click('Voiceover')
   await page.getByLabel('Import audio file',{exact:true}).setInputFiles(wav)
   await page.getByLabel(/I own this recording/).check()
@@ -54,14 +56,18 @@ try{
   await dialog.getByRole('button',{name:/Extend video/}).click()
   await click('Audio settings')
   await page.locator('.pm-mixer').getByText(/Included in MP4/).waitFor()
-  await click('Soundtrack')
-  await openVideoGroups(page, 'Audio source')
-  await click('Background music')
-  await click('Use music')
+  await addAudio(page,'Music')
+  await click('Use music',page.locator('.pm-recording').filter({hasText:'Moon · Instrumental'}))
   await openVideoGroups(page, 'Track timing')
   await click('Trim music to video')
   await page.locator('.pm-mixer').getByText(/Included in MP4/).waitFor()
-  assert.match(await page.locator('.pm-sound').innerText(),/Instrumental.*Private recording/)
+  const music=page.locator('.pm-sound[data-slot="soundtrack"]')
+  const voice=page.locator('.pm-sound[data-slot="voice"]')
+  assert.equal(await page.locator('.pm-sound').count(),2)
+  assert.match(await music.innerText(),/Instrumental/)
+  assert.match(await voice.innerText(),/Private recording/)
+  const [one,two]=await Promise.all([music.boundingBox(),voice.boundingBox()])
+  assert.ok(one.y+one.height<=two.y || two.y+two.height<=one.y, 'Music and narration have separate lanes')
   await shot('06-tracks')
   await click('Export')
   const save=button('Save MP4',page.locator('.export-design'))

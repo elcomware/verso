@@ -1,6 +1,7 @@
 // Run after the frontend build. This launches two isolated Studio installations
 // and one real account service. The Google exchange stays on loopback.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { addAudio, editAudio } from '../helpers/audio-tracks.mjs'
 import { googleHost, registerInstallation, googleLogin, signInButton } from '../fixtures/google-fixture.mjs'
 import assert from 'node:assert/strict'
 import { noiseTrack } from '../helpers/local-motion.mjs'
@@ -291,8 +292,9 @@ async function testProjectHandoff(desktop, phone) {
     await route(phone, 'motion')
     await phone.locator('input[type=file][aria-label="Import clip"]').setInputFiles(clip)
     await phone.locator('.pm-clip').nth(1).waitFor({ state: 'attached' })
+    await button(phone, 'Audio settings').click()
     for (const [i, file] of [audio, voice].entries()) {
-      if (i) await button(mixer(phone), 'Voice').click()
+      await addAudio(phone, i ? 'Voiceover' : 'Music')
       await phone.locator('input[accept="audio/*"]').setInputFiles(file)
       await openVideoGroups(phone, 'Audio source', 'Volume & playback', 'Track timing')
       await permission(phone).waitFor()
@@ -341,11 +343,11 @@ async function testProjectHandoff(desktop, phone) {
     await openConsent(phone)
     await panel.locator('.source-tools summary').click()
     await button(panel, 'Upload voice').click()
-    await panel.getByText(/Confirm permission in Audio → Voice/).waitFor()
+    await panel.getByText(/Confirm permission in Audio → Voiceover/).waitFor()
     assert.equal(audioRequests.length, 0)
     await button(panel, 'Close sync settings').click()
     await button(phone, 'Audio settings').click()
-    await button(mixer(phone), 'Voice').click()
+    await editAudio(phone, 'Voiceover')
     await openVideoGroups(phone, 'Audio source')
     await permission(phone).check()
     await button(phone, 'Done').first().click()
@@ -422,10 +424,10 @@ async function testProjectHandoff(desktop, phone) {
     console.log(
       'Interrupted download resumed after reload with fresh metadata and no repeated first piece.',
     )
-    await desktop.getByText('Studio.wav', { exact: true }).first().waitFor({ state: 'attached' })
+    await desktop.locator('.pm-sound').filter({ hasText: 'Verso.wav' }).nth(1).waitFor({ state: 'attached' })
     await button(desktop, 'Audio settings').click()
-    for (const [i, slot] of ['Soundtrack', 'Voice'].entries()) {
-      await button(mixer(desktop), slot).click()
+    for (const [i, slot] of ['Music', 'Voiceover'].entries()) {
+      await editAudio(desktop, slot)
       await openVideoGroups(desktop, 'Audio source', 'Volume & playback', 'Track timing')
       assert.ok(await permission(desktop).isChecked())
       for (const [name, value] of Object.entries(controls[i]))
@@ -465,7 +467,7 @@ async function testProjectHandoff(desktop, phone) {
   if (media) {
     await route(phone, 'motion')
     await button(phone, 'Audio settings').click()
-    await button(mixer(phone), 'Voice').click()
+    await editAudio(phone, 'Voiceover')
     await openVideoGroups(phone, 'Audio source')
     await permission(phone).uncheck()
     await button(phone, 'Done').first().click()
@@ -510,7 +512,7 @@ async function testProjectHandoff(desktop, phone) {
     await phone.locator(".pe-board").waitFor()
     await route(phone, 'motion')
     await button(phone, 'Audio settings').click()
-    await button(mixer(phone), 'Voice').click()
+    await editAudio(phone, 'Voiceover')
     await openVideoGroups(phone, 'Audio source', 'Volume & playback')
     await permission(phone).waitFor()
     assert.equal(await permission(phone).isChecked(), false)
@@ -824,7 +826,7 @@ async function testGuestClientAudio(accounts, studio) {
     await openVideoGroups(page, 'Clip timing')
     await label('Clip length').fill(String(6 + n))
     await first('Audio settings').click()
-    await openVideoGroups(page, 'Audio source')
+    await addAudio(page, 'Music')
     await page.locator('.pm-mixer button:enabled').filter({ hasText: 'Import audio' }).waitFor()
     assert.equal(await page.locator('.pm-permission').count(), 0)
     await label('Import audio file').setInputFiles({ name: file(n), mimeType: 'audio/wav', buffer: noiseTrack(n) })
@@ -845,7 +847,8 @@ async function testGuestClientAudio(accounts, studio) {
     await page.goto(url + '/?verify=' + n + '#motion')
     await clips.nth(n).and(page.locator('[aria-pressed=true]')).waitFor()
     await first('Audio settings').click()
-    await page.locator('.pm-mixer').getByText(file(n), { exact: true }).waitFor()
+    await editAudio(page, 'Music')
+    await page.locator('.pm-sound[data-slot="soundtrack"]').filter({ hasText: file(n) }).waitFor()
     await openVideoGroups(page, 'Volume & playback')
     assert.equal(await label('Volume').inputValue(), String(30 + n * 10))
   }

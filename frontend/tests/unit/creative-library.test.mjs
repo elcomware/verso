@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalogue, fonts, instantiate } from '../../src/features/creative/catalogue.ts'
 import { accessLabel, canReuseLayers, eligible, entitled } from '../../src/features/creative/access.ts'
+import { pageTemplateKind, fitPageTemplate } from '../../src/features/catalog/pageTemplate.ts'
+import { doodleStarter } from '../../src/features/creative/explainers.ts'
 import { approach, flow } from '../../src/features/creative/flow.ts'
 import { blankPage, formats, importProject } from '../../src/features/projects/model.ts'
 import { validLayers } from '../../src/features/layers/layers.ts'
@@ -134,4 +136,29 @@ test('explainer reveals connectors before the next symbol and removes focus ring
   assert.deepEqual(symbols(end), [approach[0].symbol, 23, approach[1].symbol, 23, approach[2].symbol])
   assert.equal(rings(end).length, 0)
   assert.equal(page.layers.some(l => l.hidden), false)
+})
+
+test('Page templates follow the project kind and the active video stage', () => {
+  const single = {pages:[blankPage()]}
+  for(const contentType of ['video','carousel','poster','diagram','infographic']){
+    assert.equal(pageTemplateKind({...single,contentType},false,true),contentType)
+    assert.equal(pageTemplateKind({...single,contentType},true,true),'video')
+  }
+  assert.equal(pageTemplateKind(single,false,true),'poster')
+  assert.equal(pageTemplateKind({pages:[blankPage(),blankPage()]},false,true),'carousel')
+  assert.equal(pageTemplateKind({...single,videoProject:true},false,true),'video')
+  assert.equal(pageTemplateKind({...single,contentType:'video'},true,false),'poster')
+})
+
+test('A landscape scene fits each canvas and keeps its final animation in a short scene', () => {
+  const source=doodleStarter('en').pages[0]
+  const original=structuredClone(source)
+  for(const format of Object.keys(formats)){
+    const page=fitPageTemplate(source,'landscape',format,3)
+    assert.ok(validLayers(page),format)
+    for(const {motion} of page.layers){
+      assert.ok(motion.startTime+motion.drawDuration<=3000)
+    }
+  }
+  assert.deepEqual(source,original)
 })

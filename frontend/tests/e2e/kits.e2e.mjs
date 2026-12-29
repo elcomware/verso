@@ -92,6 +92,7 @@ try {
   )
   await page.screenshot({ path: out + '/brand.png' })
   await tool('Templates').click()
+  await page.getByLabel('Template category').selectOption('carousel')
   await page.getByRole('button',{name:/Violet Grid · Page 1 ·/}).click()
   await save()
   const applied = (await project(original)).pages[0]

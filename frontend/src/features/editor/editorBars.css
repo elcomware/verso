@@ -74,3 +74,17 @@
     padding-inline:4px;gap:4px;font-size:11px
   }
 }
+
+/* Scene templates and Audio must both remain in reach on laptop displays. */
+@media(min-width:1201px) and (max-width:1600px) {
+  .pe-root.sv-workspace.sv-visual.pm-root>.sv-tools .sv-end :is(.ss-command-find kbd,.ss-command-find span) {display:none}
+  .pe-root.sv-workspace.pm-root .sv-ribbon .sv-group {padding-inline:5px}
+  .pe-root.sv-workspace.pm-root .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {
+    padding-inline:clamp(2px,calc(1.6vw - 17.5px),7px);gap:4px;font-size:11.5px
+  }
+}
+@media(min-width:1201px) and (max-width:1310px) {
+  .pe-root.sv-workspace.pm-root .sv-ribbon .sv-band .sv-group-actions button.pe-btn[title] {gap:3px;font-size:11px}
+  .pe-root.sv-workspace.sv-visual.pm-root>.sv-tools .sv-group-actions .pe-btn .sv-long-name {display:none}
+  .pe-root.sv-workspace.sv-visual.pm-root>.sv-tools .sv-group-actions .pe-btn .sv-mini-name {display:block}
+}

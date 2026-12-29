@@ -152,7 +152,6 @@ export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) 
   })
   const [max,limit]=useState(600)
   const grip=useRef<HTMLDivElement>(null)
-  const drag=useRef<{pointer:number;start:number;size:number}|null>(null)
   useLayoutEffect(()=>{
     const node=grip.current!, work=node.closest<HTMLElement>('.pe-work')!
     const update=()=>limit(Math.max(min, vertical ? Math.min(inspector?480:400,Math.floor((work.clientWidth-440)*(inspector?.54:.46))) : Math.min(320,Math.floor(work.clientHeight*.4))))
@@ -174,22 +173,38 @@ export function Grip({side,fr}:{side:'outline'|'inspector'|'pages';fr:boolean}) 
   }
   const label=inspector?(fr?'Redimensionner l’inspecteur':'Resize the inspector'):vertical?
     (fr?'Redimensionner le plan des pages':'Resize the page outline'):(fr?'Redimensionner les pages et la structure':'Resize pages and structure')
-  return <div ref={grip} tabIndex={0} role="separator" className={'ss-grip ss-grip-'+side} title={label}
-    aria-label={label} aria-orientation={vertical?'vertical':'horizontal'} aria-valuemin={min} aria-valuemax={max} aria-valuenow={size}
-    onDoubleClick={()=>change(standard)}
-    onKeyDown={e=>{
+  const divider=useDivider({vertical,reverse:inspector,size,min,max,change,reset:()=>change(standard)})
+  return <div ref={grip} {...divider} className={'ss-grip ss-grip-'+side} title={label} aria-label={label}/>
+}
+
+// A divider can resize its preceding (outline) or following (inspector,
+// timeline) panel. Use the same drag, keyboard and reset gestures for both.
+export function useDivider({vertical=false,reverse=false,size,min,max,change,reset}:{
+  vertical?:boolean;reverse?:boolean;size:number;min:number;max:number
+  change:(size:number)=>void;reset:()=>void
+}) {
+  const drag=useRef<{pointer:number;start:number;size:number}|null>(null)
+  const sign=reverse?-1:1
+  return {
+    tabIndex:0,role:'separator','aria-orientation':vertical?'vertical':'horizontal',
+    'aria-valuemin':min,'aria-valuemax':max,'aria-valuenow':size,
+    onDoubleClick:reset,
+    onKeyDown(e:React.KeyboardEvent<HTMLDivElement>){
       const delta=e.key===(vertical?'ArrowLeft':'ArrowUp')?-1:e.key===(vertical?'ArrowRight':'ArrowDown')?1:0
-      if(!delta && !['Home','End','Enter'].includes(e.key)) return
+      if(!delta && !['Home','End','Enter'].includes(e.key))return
       e.preventDefault();e.stopPropagation()
-      change(delta ? size+delta*(inspector?-1:1)*(e.shiftKey?40:12) : e.key==='Home'?min:e.key==='End'?max:standard)
-    }}
-    onPointerDown={e=>{
-      if(e.button!==0)return
+      if(e.key==='Enter') reset()
+      else change(delta ? size+delta*sign*(e.shiftKey?40:12) : e.key==='Home'?min:max)
+    },
+    onPointerDown(e:React.PointerEvent<HTMLDivElement>){
+      if(e.button!==0||!e.isPrimary)return
       e.currentTarget.setPointerCapture(e.pointerId)
       drag.current={pointer:e.pointerId,start:vertical?e.clientX:e.clientY,size}
-    }}
-    onPointerMove={e=>{
+    },
+    onPointerMove(e:React.PointerEvent<HTMLDivElement>){
       const d=drag.current
-      if(d?.pointer===e.pointerId)change(d.size+((vertical?e.clientX:e.clientY)-d.start)*(inspector?-1:1))
-    }} onLostPointerCapture={()=>{drag.current=null}}/>
+      if(d?.pointer===e.pointerId)change(d.size+((vertical?e.clientX:e.clientY)-d.start)*sign)
+    },
+    onLostPointerCapture(){drag.current=null}
+  } as const
 }

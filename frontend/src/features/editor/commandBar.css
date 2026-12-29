@@ -79,7 +79,6 @@
   }
 }
 @media(min-width:1101px) and (max-height:610px) {
-  .pe-root.pm-root:not(.pm-full) .pm-timeline {min-height:128px;height:29dvh}
   .pe-root.pm-root .pm-screen {margin:4px 0}
   .pe-root.pm-root .pm-controls {height:40px}
   .pe-root.pe-root > .pe-work > .pe-rail {height:38px;padding-block:2px}

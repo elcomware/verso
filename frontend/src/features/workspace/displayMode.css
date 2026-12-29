@@ -161,14 +161,6 @@
 :root[data-theme='light'] .pe-root.pm-root :is(.pm-monitor, .pm-scroll) {
   background: #eaedee;
 }
-:root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-title {
-  background: #eee9ff;
-  color: #3f2b6c;
-  border-left-color: #7954ba;
-}
-:root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-title[aria-pressed='true'] {
-  background: #d9ccf8;
-}
 :root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-clip {
   background-color: #f4f6f7;
   border-color: #d1d7dc;
@@ -176,10 +168,6 @@
 :root[data-theme='light'] .pe-root.pm-root .pm-line button.pm-clip[aria-pressed='true'] {
   background-color: #ffefe5;
   border-color: var(--pm-accent);
-}
-:root[data-theme='light'] .pe-root.pm-root button.pm-sound {
-  color: var(--pm-mint);
-  background: var(--pm-green);
 }
 :root[data-theme='light'] .pe-root.pm-root .pm-line button:hover {
   filter: brightness(0.96);

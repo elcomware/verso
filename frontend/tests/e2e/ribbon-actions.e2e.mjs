@@ -26,7 +26,7 @@ const labels={
   design:['Templates','Text','Text styles','Shapes','Elements','Layouts','Graphics','Creative library','Reuse',
     'Media','Backgrounds','Brand','Layers',
     'New page','Copy this page','See all pages','Find a tool','Help & shortcuts'],
-  video:['Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
+  video:['Templates','Media library','Find free images','Browse project media','Text','Audio','Effects','Split','Brand',
     'Import footage','Browse sample clips','Animate layers','Voiceover','Edit captions','Find a tool','Help & shortcuts'],
   publish:['Image','Carousel','PDF','MP4','Backup','Platform & size','Caption','Schedule post'],
 }
@@ -113,7 +113,7 @@ async function inventory(stage) {
     const actions=await menu.locator(':scope > div > button:visible').allInnerTexts()
     assert.deepEqual(actions,stage==='design'?
       ['Text styles','Graphics','Reuse','Backgrounds','Templates','Creative library','Brand','Rulers','Grid','Help & shortcuts']:
-      ['New scene','Animate layers','Voiceover','Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
+      ['New scene','Templates','Animate layers','Voiceover','Sample clips','Adjust colour','Edit captions','Help & shortcuts'])
     assert.deepEqual(actions.filter(name=>visible.includes(name)),[],'No duplicated compact command')
     report[stage].overflow=actions
     if(stage==='design'){
@@ -415,6 +415,7 @@ try {
 
   await edit('video')
   await tools()
+  await opens('Templates','Scene templates')
   assert.equal(await command('More').count(),0)
   await click('Animate layers')
   await button('Layer animation').waitFor()

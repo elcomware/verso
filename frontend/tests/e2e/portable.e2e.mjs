@@ -1,5 +1,7 @@
 // Two separate browser profiles. Only the local test host is reachable.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { addAudio } from '../helpers/audio-tracks.mjs'
+import { noiseTrack } from '../helpers/local-motion.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
@@ -69,10 +71,16 @@ try {
   await openVideoGroups(page, 'Clip timing')
   await page.getByLabel('Trim start', { exact: true }).waitFor()
   await click(page, 'Duplicate clip')
-  await click(page, 'Audio')
-  await openVideoGroups(page, 'Audio source')
+  await click(page, 'Audio settings')
+  await addAudio(page, 'Music')
+  const audio = { name: 'Underlay.wav', mimeType: 'audio/wav', buffer: noiseTrack(6) }
+  await page.getByLabel('Import audio file', { exact: true }).setInputFiles(audio)
+  await page.getByLabel(/I own this recording/).check()
+  await addAudio(page, 'Sound effects')
   await click(page, 'Shoreline ambience')
-  await page.getByText('Shoreline.wav', { exact: true }).first().waitFor()
+  await page.locator('.pm-sound[data-slot="effects"]').filter({ hasText: 'Shoreline.wav' }).waitFor()
+  await openVideoGroups(page, 'Volume & playback')
+  await page.getByLabel('Volume', { exact: true }).fill('35')
   await saveLocal(page, false)
   const [row] = await api(page)
   const original = await api(page, row.id)
@@ -80,12 +88,17 @@ try {
   const files = unzipSync(archive)
   const paths = Object.keys(files)
   assert.equal(paths.filter((p) => p.startsWith('media/video-')).length, 1)
-  assert.equal(paths.length, 5)
+  assert.equal(paths.length, 6)
   const clip = paths.find((p) => p.startsWith('media/video-'))
   assert.deepEqual(Buffer.from(files[clip]), await readFile(source))
-  assert.ok(files['media/audio'].length > 1000)
+  assert.deepEqual(Buffer.from(files['media/audio']), audio.buffer)
+  assert.ok(files['media/effects'].length > 1000)
   const manifest = JSON.parse(Buffer.from(files['manifest.json']))
   assert.ok(manifest.fonts.includes('Inter') && manifest.mix)
+  assert.equal(manifest.tracks.effects.gain, 0.35)
+  assert.notEqual(manifest.mix.gain, manifest.tracks.effects.gain)
+  const names = info => info.files.filter(file => file.type.startsWith('audio/')).map(file => file.name).sort()
+  assert.deepEqual(names(manifest), ['Shoreline.wav', audio.name])
   await page.close()
   page = await profile()
   await page.goto(url + '/#projects')
@@ -121,10 +134,14 @@ try {
   const restored = unzipSync(await backup(page))
   assert.deepEqual(restored[clip], files[clip])
   assert.deepEqual(restored['media/audio'], files['media/audio'])
-  assert.deepEqual(JSON.parse(Buffer.from(restored['manifest.json'])).mix, manifest.mix)
+  assert.deepEqual(restored['media/effects'], files['media/effects'])
+  const second = JSON.parse(Buffer.from(restored['manifest.json']))
+  assert.deepEqual(second.mix, manifest.mix)
+  assert.deepEqual(second.tracks, manifest.tracks)
+  assert.deepEqual(names(second), names(manifest))
   assert.deepEqual(errors, [])
   console.log(
-    'Fresh profile restored two cuts from one video, soundtrack, mix and pages. Invalid path and damaged source rejected.',
+    'Fresh profile restored two cuts from one video, music, sound effects, names, mix and pages. Invalid path and damaged source rejected.',
   )
 } catch (e) {
   console.log((await page.locator('body').innerText()).slice(-520))

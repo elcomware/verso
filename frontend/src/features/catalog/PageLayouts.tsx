@@ -1,88 +1,153 @@
-import { useEffect, useRef, useState } from 'react'
-import { FilePlus2, LockKeyhole } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { FilePlus2, LockKeyhole, Search } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
-import { accessLabel, canReuseLayers, entitled } from '../creative/access'
+import { features } from '../../app/release'
+import { accessLabel, canReuseLayers, entitled, type Pack } from '../creative/access'
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { pageColours } from '../brand/templatePalette'
 import { useCovers } from '../creative/CarouselPreview'
-import { carousels, carouselKeys, openCollection, type CarouselKey } from '../creative/collections'
-import { formatInfo, layoutFormat, type Format } from '../projects/formats'
-import type { Page } from '../projects/model'
+import { isCarousel, openCollection, type CarouselKey } from '../creative/collections'
+import { libraryTemplates, templateSample } from '../creative/templateLibrary'
+import { normalise } from '../creative/photos'
+import { makePage, templates, projectContentTypes, type Locale, type Page, type ProjectContentType } from '../projects/model'
+import { Preview } from '../rendering/Preview'
+import type { Format } from '../projects/formats'
 import { validLayers } from '../layers/layers'
+import { diagram, entries, kinds, frenchKinds } from './diagrams'
+import { fitPageTemplate } from './pageTemplate'
 import './pageLayouts.css'
 
-// Fit the original square into the current page, preserving the physical
-// aspect ratio of badges, photo frames and all editable text.
-function fit(page: Page, format: Format): Page {
-  const [w,h]=formatInfo(format)
-  if (w===h) return page
-  const sx=Math.min(1,h/w), sy=Math.min(1,w/h)
-  const scale=Math.min(1,1.08*h/w)
-  const banner=layoutFormat(format)==='cover'
-  return {...page,layers:page.layers?.map(l=>({
-    ...l,
-    x:(1-sx)/2+(l.x??0)*sx, y:(1-sy)/2+(l.y??0)*sy,
-    w:l.w===undefined?undefined:Math.max(.01,l.w*sx),
-    h:l.h===undefined?undefined:Math.max(.001,l.h*sy),
-    size:l.size===undefined?undefined:Math.max(8,Math.min(400,l.size*sx/(l.field==='title' && banner ? .36 : scale))),
-    tracking:l.tracking===undefined?undefined:l.tracking*sx,
-  }))}
+type Props = {
+  kind:ProjectContentType; format:Format; locale:Locale; duration:number
+  blank:()=>void; apply:(page:Page)=>void; plan:()=>void
+}
+type Choice = {
+  label:string; keywords:string; pack?:Pack
+} & ({album:CarouselKey; index:number}|{page:Page; format:Format})
+type Group = {title:string; choices:Choice[]}
+const names={
+  video:['Video scenes','Scènes vidéo'],poster:['Posts & posters','Affiches'],
+  carousel:['Carousel slides','Carrousels'],diagram:['Diagrams','Diagrammes'],
+  infographic:['Infographics','Infographies'],
+}
+const posterNames=['Annonce','Le mot du fondateur','Liste de contrôle web','Impact en chiffres','Marque à la une','Lancer une discussion']
+
+function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean):Group[] {
+  const groups:Group[]=[]
+  if(kind==='poster'){
+    return [{title:'',choices:templates.map(({name},i)=>({
+      label:fr?posterNames[i]:name,keywords:name+' '+posterNames[i],page:makePage(i),format,
+    }))}]
+  }
+  for(const template of libraryTemplates){
+    const {key,name,pack}=template
+    if(template.kind!==kind||pack&&!features.packs)continue
+    const title=name[Number(fr)],keywords=name.join(' ')
+    if(isCarousel(key)){
+      groups.push({title,choices:Array.from({length:template.pages},(_,index)=>({
+        label:'Page '+(index+1),keywords,pack,album:key,index,
+      }))})
+    }else if(key==='infographic'){
+      groups.push({title,choices:[2,3,4,5].map(n=>{
+        const doc=templateSample(key,locale,n)
+        return {label:n+(fr?' étapes':' steps'),keywords,page:doc.pages[0],format:doc.format}
+      })})
+    }else{
+      const doc=templateSample(key,locale)
+      groups.push({title:doc.pages.length>1?title:'',choices:doc.pages.map((page,i)=>({
+        label:doc.pages.length>1?(fr?'Scène ':'Scene ')+(i+1):title,
+        keywords:keywords+' '+page.en.title+' '+page.fr.title,pack,page,format:doc.format,
+      }))})
+    }
+  }
+  if(kind==='diagram'){
+    groups.push({title:'',choices:kinds.slice(1,10).map((name,i)=>{
+      const n=i+1
+      const doc=diagram(n,(locale==='fr'?frenchKinds:kinds)[n],entries(n,locale==='fr'),new Date().getMonth(),undefined,locale)
+      return {label:fr?frenchKinds[n]:name,keywords:name+' '+frenchKinds[n],page:doc.pages[0],format:doc.format}
+    })})
+  }
+  // Show single-page templates together before multi-scene collections.
+  const singles=groups.filter(group=>!group.title).flatMap(group=>group.choices)
+  return [...(singles.length?[{title:'',choices:singles}]:[]),...groups.filter(group=>group.title)]
 }
 
-type Props = { format:Format; blank:()=>void; apply:(page:Page)=>void; plan:()=>void }
-
 export function PageLayouts(props:Props) {
-  const rights=usePolicy(), cover=useCovers()
+  const rights=usePolicy(), {fr}=rights
   const {enabled,brand}=useTemplateColours()
-  const t=(en:string,fr:string)=>rights.fr?fr:en
+  const t=(en:string,french:string)=>fr?french:en
   const active=useRef({rights,props})
   active.current={rights,props}
   const [waiting,wait]=useState(false)
   const [failed,error]=useState(false)
+  const [kind,category]=useState(props.kind)
+  const cover=useCovers(kind==='carousel')
+  const [term,search]=useState('')
   const mounted=useRef(false)
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
-  const writable=rights.can('projects.write')
-  async function choose(key:CarouselKey,i:number) {
-    const book=carousels[key]
-    if(!entitled(book.pack,rights)) return props.plan()
+  const writable=rights.can('projects.write')&&rights.enabled('tool.templates')
+  const {locale,format,duration}=props
+  const groups=useMemo(()=>layouts(kind,locale,format,fr).map(group=>({...group,
+    choices:group.choices.map(c=>'album' in c?c:{...c,page:fitPageTemplate(
+      enabled&&brand?pageColours(c.page,brand):c.page,c.format,format,duration)}),
+  })),[kind,locale,format,duration,fr,enabled,brand])
+  const query=normalise(term)
+  const shown=groups.map(group=>({...group,choices:group.choices.filter(c=>
+    normalise(c.keywords+' '+c.label).includes(query))})).filter(group=>group.choices.length)
+
+  async function choose(c:Choice) {
+    if(!entitled(c.pack,rights))return props.plan()
     wait(true)
     error(false)
     try {
-      const doc=await openCollection(key,rights,()=>active.current.rights)
-      if(!mounted.current) return
+      let page:Page|undefined
+      if('album' in c){
+        const doc=await openCollection(c.album,rights,()=>active.current.rights)
+        const slide=doc?.pages[c.index]
+        if(slide)page=fitPageTemplate(enabled&&brand?pageColours(slide,brand):slide,'square',format,duration)
+      }else page=c.page
+      if(!mounted.current)return
       const {rights:now,props:latest}=active.current
-      if(!entitled(book.pack,now)) return latest.plan()
-      const page=doc?.pages[i]
-      if(!page || !now.enabled('tool.templates') || !now.can('assets.read') ||
-        !canReuseLayers(page.layers??[],now)) return error(true)
-      const fitted=fit(enabled&&brand?pageColours(page,brand):page,latest.format)
-      if(!validLayers(fitted)) return error(true)
-      latest.apply(fitted)
-    } catch { if(mounted.current) error(true) }
-    finally { if(mounted.current) wait(false) }
+      if(!entitled(c.pack,now)||kind==='video'&&!now.enabled('video'))return latest.plan()
+      if(!page||!now.enabled('tool.templates')||!now.can('assets.read')||!now.can('projects.write')||
+        page.layers&&!canReuseLayers(page.layers,now)||!validLayers(page))return error(true)
+      latest.apply(page)
+    }catch{if(mounted.current)error(true)}
+    finally{if(mounted.current)wait(false)}
   }
   return <div className="page-layouts">
+    <div className="layout-options">
+      <select aria-label={t('Template category','Catégorie de modèles')} value={kind} disabled={waiting}
+        onChange={e=>{category(e.target.value as ProjectContentType);search('');error(false)}}>
+        {projectContentTypes.filter(k=>k!=='video'||rights.enabled('video')).map(k=>
+          <option key={k} value={k}>{names[k][Number(fr)]}</option>)}
+      </select>
+      <button type="button" className="lineBtn" disabled={!writable||waiting} onClick={props.blank}>
+        <FilePlus2/>{t('Blank canvas','Page vierge')}
+      </button>
+    </div>
+    <label className="layout-search"><Search aria-hidden/>
+      <input type="search" value={term} onChange={e=>search(e.target.value)}
+        aria-label={t('Find a page template','Rechercher un modèle de page')}
+        placeholder={t('Search this category','Rechercher dans la catégorie')}/>
+    </label>
     <BrandChoice compact/>
-    <button type="button" className="lineBtn" disabled={!writable||waiting} onClick={props.blank}>
-      <FilePlus2/>{t('Blank canvas','Page vierge')}
-    </button>
     {waiting&&<p role="status">{t('Preparing page…','Préparation de la page…')}</p>}
     {failed&&<p role="alert">{t('This page could not be added.','Impossible d’ajouter cette page.')}</p>}
-    {carouselKeys.map(key=>{
-      const book=carousels[key]
-      const locked=!entitled(book.pack,rights)
-      return <section key={key}>
-        <h3 className="eyebrow">{book.name}</h3>
-        {locked&&<p><LockKeyhole size={13}/> {accessLabel(book.pack,rights)}</p>}
-        <div className="gallery">{Array.from({length:book.pages},(_,i)=>
-          <button type="button" key={i} className="tile" disabled={waiting||!writable}
-            aria-label={book.name+' · Page '+(i+1)+' · '+accessLabel(book.pack,rights)}
-            onClick={()=>void choose(key,i)}>
-            {cover(key,i,.18)}
-            <span>Page {i+1}</span>
-          </button>)}
-        </div>
-      </section>
-    })}
+    {!shown.length&&<p role="status">{t('No matching templates.','Aucun modèle correspondant.')}</p>}
+    {shown.map(({title,choices},i)=><section key={kind+i}>
+      {title&&<h3 className="eyebrow">{title}</h3>}
+      <div className="gallery">{choices.map(c=>{
+        const locked=!entitled(c.pack,rights)
+        const label=[title,c.label,c.pack?accessLabel(c.pack,rights):''].filter(Boolean).join(' · ')
+        return <button type="button" key={c.label} className="tile" disabled={waiting||!writable||!rights.can('assets.read')}
+          aria-label={label} onClick={()=>void choose(c)}>
+          {'album' in c?cover(c.album,c.index,.18):
+            <Preview p={c.page} format={format} lang={locale} scale={.22} lazy/>}
+          <span>{c.label}</span>
+          {locked&&<small><LockKeyhole size={12}/> {accessLabel(c.pack,rights)}</small>}
+        </button>
+      })}</div>
+    </section>)}
   </div>
 }

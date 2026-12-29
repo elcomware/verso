@@ -27,7 +27,7 @@ register a previous starter project as a new template.
    this design list or the workspace's local My elements store. The latter
    uses IndexedDB and is scoped to the browser profile and active workspace.
 5. For a carousel, register the page recipe and previews in `collections.ts`,
-   `CreativeGallery.tsx` and `PageLayouts.tsx`. All three use native page
+   `templateLibrary.ts` and `PageLayouts.tsx`. All three use native page
    JSON with references to media. Use native editable shapes for grid lines,
    halftones, curved edges, gradients and other decoration. Only the replaceable
    photos and portrait placeholder use image slots. Exclude screenshot marks.
@@ -144,6 +144,15 @@ percentages of the shorter edge. Shadow offsets and blur use the 1080-unit
 reference canvas. Entrance delay and duration use milliseconds within the
 layer's scene window. Frame progress is transient and never saved.
 
+## Replacing a page or scene
+
+**Templates** starts in the current project's category. You can switch
+between posts and posters, carousel slides, infographics, diagrams and
+video scenes. Search applies to the selected category. In Video, selecting
+a scene template replaces only the current scene's visuals. Verso keeps
+the scene duration, caption cues, project audio and other scenes in place.
+Use **Undo** to restore the previous visuals.
+
 ## Video starters and reusable recordings
 
 Open **New content → Video**. **Blank video** starts with an empty scene.
@@ -163,11 +172,37 @@ hand movements. The original film remains the visual reference.
 | Material | Where to find it | What is stored |
 | --- | --- | --- |
 | Thirteen drawings | Design → Elements, or Video → Draw an illustration. Search for Room Four. | Shared vector IDs 232–244, editable palette and motion on each layer |
-| Finished English voiceover | Audio → Voice → Voiceovers | Recording reference `moon.voice.1`, independent volume, offset, fades and trims |
-| Instrumental score | Audio → Soundtrack → Background music | Recording reference `moon.score.1`, reusable without the voiceover |
+| Finished English voiceover | Add audio → Voiceover → Use voiceover | Recording reference `moon.voice.1`, independent volume, offset, fades and trims |
+| Instrumental score | Add audio → Music → Use music | Recording reference `moon.score.1`, reusable without the voiceover |
 | User recording | Import audio → Save to My audio | Device and workspace scoped recording, retained until unpinned and no longer referenced by a track |
 | Portable project | Export → Portable backup | Editable document, original recordings and mix controls in one `.ewstudio` archive |
 | Editable JSON | Export → Editable project | Document and artwork references only. Transfer audio using the portable backup. |
+
+Drag the divider above the playback controls up or down to resize the
+timeline. Scene thumbnails and waveforms scale with it. Horizontal zoom
+and playback time stay in place. Scroll through larger mixes below the
+pinned scene cards. The device remembers the height. Double-click the
+divider to return to automatic sizing. With the divider focused, use
+**↑** or **↓** to adjust, **Shift** for larger steps, **Home** or **End**
+for the limits and **Enter** to reset.
+
+The timeline shows a waveform for each recording. Double-click a scene
+card to edit its title. Select a waveform to open that recording in
+**Audio**. The speaker on its row toggles mute for playback and export.
+**Audio source** lets you hear the original file, save it for reuse or
+replace it. Use **Volume & playback** and **Track timing** to edit the mix.
+
+Choose **Add audio** to layer recordings. You can add four tracks each of
+**Music**, **Voiceover** and **Sound effects**. Effects start at the
+playhead when it is inside the video. Music and voiceovers start at zero.
+Change **Start at playhead** before adding or edit **Start at** afterwards.
+
+Use the bin beside a track in the Audio inspector and confirm **Remove
+track**. This removes that recording from the current project, including
+when it came with a template. The original Moon recordings and files
+saved to **My audio** stay available. To move all tracks to another device,
+use a portable backup. The existing account source transfer supports only
+the primary music and voiceover tracks.
 
 The private preview bundles the two original, edited recordings from the
 Moon production. The instrumental already dips during spoken passages.
@@ -182,7 +217,7 @@ in IndexedDB. Personal imports use content hashes within the local workspace
 when Web Crypto is available. Without it they receive random per-import keys.
 Removing a bookmark leaves linked projects intact. Older local recordings
 remain readable. Portable restores treat the supplied audio as local media
-and can show a generic track name. The receiving app needs the matching
+and keep the filenames when available. The receiving app needs the matching
 vector catalogue and supporting layer schema.
 
 ## First-use verification before Carousel 3
@@ -203,7 +238,7 @@ vector catalogue and supporting layer schema.
    new doodle and confirm the original mix stays unchanged. Restore a
    portable backup in a fresh profile and compare the scenes and media.
 
-Browser coverage lives in the `video-first-use`, `moon-film`, `group-drawing`,
+Browser coverage lives in the `timeline-resize`, `audio-tracks`, `video-first-use`, `moon-film`, `group-drawing`,
 `video-object-motion`, `video-editor`, `motion-audio`, `mp4-preflight` and
 `h264-export` acceptance suites. These tests establish functionality.
 Observe first-time users finding the tools without hints to assess ease of use.

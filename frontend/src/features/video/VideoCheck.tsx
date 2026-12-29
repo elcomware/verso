@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motionIssues } from '../animation/fitMotion'
 import type { Project } from '../projects/model'
-import { slots } from './audioMix'
+import { slots, slotLabel } from './audioMix'
 import type { VideoPreflight } from './encode'
 import { audioIssues } from './timelineSafety'
 import './videoCheck.css'
@@ -87,7 +87,7 @@ export function VideoCheck({ video, fr, busy, edit }: {
       const heard = Math.min(span, Math.max(0, result.duration - track.start))
       const cut = cuts.find(c => c.slot === slot)
       return <div key={slot} className="video-track">
-        <span title={track.name}>{slot === 'voice' ? t('Voiceover', 'Voix off') : t('Soundtrack', 'Bande-son')} · {track.name}</span>
+        <span title={track.name}>{slotLabel(slot,fr)} · {track.name}</span>
         <span>{track.muted || !track.gain ? t('Muted', 'Muet') : cut
           ? seconds(heard) + ' / ' + seconds(span) + ' · ' + seconds(cut.loss) + t(' cut', ' coupées')
           : seconds(heard)}</span>

@@ -1,5 +1,6 @@
 // Bundled renderer and simulated Wails transport. Native encoding has separate tests.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { addAudio } from '../helpers/audio-tracks.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -135,12 +136,11 @@ try {
     assert.equal(await dialog.getByRole('button',{name:/^MP4/}).getAttribute('aria-pressed'),'true')
   }
   await button('Audio settings').click()
-  for (const [i,title] of ['Soundtrack','Voice'].entries()) {
-    await button(title).click()
+  for (const [i,title] of ['Music','Voiceover'].entries()) {
+    await addAudio(page, title)
     const pan=i?'c0=0*c0|c1=c0':'c0=c0|c1=0*c0'
     const buffer=execFileSync('ffmpeg',['-v','error','-f','lavfi','-i',
       'anoisesrc=amplitude=0.5:sample_rate=48000:duration=1.5:seed=61,pan=stereo|'+pan,'-f','wav','-'])
-    await openVideoGroups(page, 'Audio source')
     await field('Import audio file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer})
     const rights=page.getByRole('checkbox',{name:/I own this recording/})
     await rights.waitFor()

@@ -54,6 +54,7 @@ try {
   assert.equal(await headline.inputValue(), 'Designed for\nyour team.')
   await click('Duplicate page')
   await click('Templates')
+  await page.getByLabel('Template category').selectOption('carousel')
   await page.getByRole('button', { name: /^Indigo Wave · Page 1 ·/ }).click()
   await $('.platform-trigger').click()
   await page.getByLabel('Design platform').selectOption('LinkedIn')

@@ -1,4 +1,4 @@
-// EW-040. Exercise the shipping gallery, then inspect the same scene model
+// EW-040. Exercise the original gallery, then inspect the same scene model
 // used by the monitor and MP4 exporter, including French line breaks.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
 import assert from 'node:assert/strict'
@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { saveLocal } from '../helpers/save-local.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { startFilmGallery, importFilm } from '../helpers/film-gallery.mjs'
 const url = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
 const out = process.env.STUDIO_RESULTS || 'test-results/film-starters'
 await mkdir(out, { recursive: true })
@@ -24,8 +24,7 @@ const at = (s) => page.locator(s)
 const button = (name) => page.getByRole('button', { name, exact: true }).first()
 const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' })
 try {
-  vite = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
-  await vite.listen()
+  vite = await startFilmGallery()
   await page.route('**/check-film.html', (route) =>
     route.fulfill({
       body: '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/src/app/shell.css">',
@@ -100,9 +99,7 @@ try {
   })
   await writeFile(out + '/frames.jpg', Buffer.from(report.proof.split(',')[1], 'base64'))
   console.log(report.checked, 'bilingual scene checks', report.problems)
-  await vite.close()
-  vite = undefined
-  await page.goto(url + '/#videos')
+  await page.goto(vite.resolvedUrls.local[0] + 'tests/fixtures/film-gallery.html')
   await at('.fs-gallery .sh-tile canvas[data-rendered]').nth(7).waitFor()
   const keys=()=>at('.fs-gallery [data-starter]').evaluateAll(tiles=>tiles.map(t=>t.dataset.starter))
   const pageOne=await keys()
@@ -157,21 +154,20 @@ try {
   const data = await readFile(await file.path())
   assert.equal(data.readUInt32BE(16), 1080)
   assert.equal(data.readUInt32BE(20), 1920)
-  await page.getByRole('dialog').getByRole('button',{name:'Use template'}).tap()
-  await at('.pm-root').waitFor()
+  await importFilm(page, url, () => page.getByRole('dialog').getByRole('button',{name:'Use template'}).tap())
   assert.equal(await at('.pm-clip').count(), 3)
-  await at('.pm-title').last().tap()
+  await at('.pm-clip').last().tap()
   await button('Text settings').tap()
   await openVideoGroups(page, 'Contenu du texte')
   const field = page.getByLabel('Scene text', { exact: true })
   assert.match(await field.inputValue(), /À vous/)
   await field.fill('Rendez-vous demain')
-  assert.match(await at('.pm-title').last().textContent(), /demain/)
+  assert.match(await at('.pm-clip .pm-scene-title').last().textContent(), /demain/)
   await button('Undo').tap()
   assert.match(await field.inputValue(), /À vous/)
   await saveLocal(page)
   const list = await (await page.request.get(url + '/api/projects')).json()
-  const saved = list.find((p) => p.name === 'Premières lueurs')
+  const saved = list.find((p) => p.name === 'Premières lueurs (copy)')
   assert.ok(saved)
   const loaded = await (await page.request.get(url + '/api/projects/' + saved.id)).json()
   assert.equal(loaded.videoProject, true)
@@ -180,7 +176,7 @@ try {
   await at('.ws-open').filter({ hasText: saved.name }).first().tap()
   await at('.pm-root').waitFor()
   assert.equal(await at('.pm-clip').count(), 3)
-  assert.match(await at('.pm-title').last().textContent(), /À vous/)
+  assert.match(await at('.pm-clip .pm-scene-title').last().textContent(), /À vous/)
   console.log('Saved videoProject flag and Projects → Video reopen passed.')
   if (process.env.STUDIO_FILM_EXPORT === '1') {
     await button('Export').tap()

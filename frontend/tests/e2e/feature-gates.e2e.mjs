@@ -140,7 +140,7 @@ try {
     // Some aliases canonicalise the URL, so explicitly open the original hash.
     await visit(hash, target)
     await absent('Hash ' + hash, [...nav, 'Blank video'])
-    if (await page.locator('.ss-videos, .ss-planner, .ss-packs, .pm-title, .ss-writing, .studio-articles').count())
+    if (await page.locator('.ss-videos, .ss-planner, .ss-packs, .pm-root, .ss-writing, .studio-articles').count())
       errors.add('Reached disabled route ' + hash)
   }
   assert.deepEqual([...errors], [])

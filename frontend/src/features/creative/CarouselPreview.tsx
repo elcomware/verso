@@ -8,13 +8,13 @@ import { canOpenCollection, openCollection, slideCover, type CarouselKey } from 
 
 // The gallery and page picker share one decoded source per album. A locked
 // collection uses its public cover and never asks for the original artwork.
-function useAlbum(album:CarouselKey) {
+function useAlbum(album:CarouselKey,visible:boolean) {
   const {enabled,brand}=useTemplateColours()
   const rights=usePolicy()
   const current=useRef(rights);current.current=rights
   // The light thumbnails show English copy. Render the editable French
   // original for authorised creators even with brand colours switched off.
-  const active=(enabled||rights.fr)&&canOpenCollection(album,rights)
+  const active=visible&&(enabled||rights.fr)&&canOpenCollection(album,rights)
   const [source,set]=useState<Project>()
   useEffect(()=>{
     let live=true
@@ -27,9 +27,9 @@ function useAlbum(album:CarouselKey) {
   return useMemo(()=>active&&source?.locale===locale?templateColours(source,enabled?brand:null):undefined,
     [active,source,locale,enabled,brand])
 }
-export function useCovers(){
+export function useCovers(visible=true){
   const albums:Record<CarouselKey,Project|undefined>={
-    violet:useAlbum('violet'),coral:useAlbum('coral'),indigo:useAlbum('indigo'),
+    violet:useAlbum('violet',visible),coral:useAlbum('coral',visible),indigo:useAlbum('indigo',visible),
   }
   return function cover(key:CarouselKey,page:number,scale=.25,alt=''){
     const doc=albums[key]

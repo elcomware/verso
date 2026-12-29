@@ -6,10 +6,13 @@ import { clipKey, saveClip } from './motion'
 import type { Muxer, ArrayBufferTarget } from 'mp4-muxer'
 
 import {
+  audioKind,
   mixBlocks,
   mixRate as rate,
   pcmBlocks,
+  primarySlots,
   readMix,
+  slotLabel,
   slots,
   trackSegment,
   type Mix,
@@ -23,10 +26,9 @@ const generated = new WeakSet<File>()
 
 // Leave legacy guest IDs intact. An account may have the same project ID as
 // another local profile, but must never inherit that profile's soundtrack.
-function trackKey(id: string, slot: Slot) {
-  const scope = localNamespace()
+function trackKey(id: string, slot: Slot, scope = localNamespace()) {
   const key = scope === profileKeys.device ? id : scope + ':' + id
-  return slot === 'voice' ? 'voice:' + key : key
+  return slot === 'soundtrack' ? key : slot + ':' + key
 }
 const limit = 50 * 1024 * 1024
 const pending = new Map<string, Promise<unknown>>()
@@ -72,6 +74,26 @@ function transaction<T>(
     }
   })
 }
+// Scan keys once. Empty lanes need neither a separate database connection
+// nor a decoded buffer. Return partial records too, so loadTrack can flag
+// missing media instead of silently exporting a different mix.
+export async function storedSlots(project: string) {
+  const scope = localNamespace()
+  const keys = slots.map(slot => trackKey(project, slot, scope))
+  await Promise.allSettled(keys.map(key => pending.get(key)))
+  const found = new Set<Slot>()
+  await transaction<void>('readonly', store => {
+    keys.forEach((key, i) => {
+      for (const prefix of ['file:', 'controls:']) {
+        const req = store.getKey(prefix + key)
+        req.onsuccess = () => { if (req.result !== undefined) found.add(slots[i]) }
+      }
+    })
+  })
+  if (scope !== localNamespace()) throw Error('Workspace changed. Reopen your project.')
+  return slots.filter(slot => found.has(slot))
+}
+
 export async function decodeTrack(file: File) {
   if (!file.size || file.size > limit) throw Error('Use a non-empty audio file up to 50 MB.')
   const context = new OfflineAudioContext(2, 1, rate)
@@ -84,13 +106,13 @@ export async function decodeTrack(file: File) {
 }
 // The original and controls are committed atomically. Capture the workspace
 // before any decode or queue wait, including the rollback for portable imports.
-function writeTrack(project: string, file: File, slot: Slot, restore?: StoredMix) {
+function writeTrack(project: string, file: File, slot: Slot, restore?: StoredMix, start = 0) {
   const key = trackKey(project, slot), scope = localNamespace()
   return ordered(key, async () => {
     const buffer = await decodeTrack(file)
     const ref = await fileRef(file,scope)
     const controls = readMix(
-      restore ?? { gain: ref.builtin ? 1 : 0.7, muted: false, approved: !!builtinId(file) || generated.has(file) },
+      restore ?? { gain: ref.builtin ? 1 : 0.7, muted: false, approved: !!builtinId(file) || generated.has(file), start },
       buffer.duration,
     )
     await transaction<void>('readwrite', (store) => {
@@ -101,8 +123,8 @@ function writeTrack(project: string, file: File, slot: Slot, restore?: StoredMix
     return { sound: { file, buffer, ...controls }, undo: () => removeTrack(key,scope) }
   })
 }
-export async function importTrack(project: string, file: File, slot: Slot = 'soundtrack') {
-  return (await writeTrack(project, file, slot)).sound
+export async function importTrack(project: string, file: File, slot: Slot = 'soundtrack', start = 0) {
+  return (await writeTrack(project, file, slot, undefined, start)).sound
 }
 export async function restoreTrack(
   project: string,
@@ -174,8 +196,8 @@ export function requireApproval(track: Soundtrack, slot: Slot, fr = false) {
   if (track.approved) return
   throw Error(
     fr
-      ? 'Confirmez vos droits dans Audio → ' + (slot === 'voice' ? 'Voix' : 'Bande-son') + ' avant l’export.'
-      : 'Confirm permission in Audio → ' + (slot === 'voice' ? 'Voice' : 'Soundtrack') + ' before exporting.',
+      ? 'Confirmez vos droits dans Audio → ' + slotLabel(slot, true) + ' avant l’export.'
+      : 'Confirm permission in Audio → ' + slotLabel(slot, false) + ' before exporting.',
   )
 }
 
@@ -286,7 +308,8 @@ export async function prepareTrack(
       throw Error(fr ? 'L’espace a changé. Rouvrez le projet.' : 'Workspace changed. Reopen your project.')
   }
   const segments = clipSegments(pages, await decodeClips(project, clipSources(pages)))
-  for (const slot of slots) {
+  verifyScope()
+  for (const slot of await storedSlots(project)) {
     verifyScope()
     const sound = await loadTrack(project, slot)
     verifyScope()
@@ -416,7 +439,7 @@ export async function rememberAudio(sound:Soundtrack,slot:Slot) {
   if(!id || scope!==localNamespace())throw Error('Select a local recording.')
   return transaction<void>('readwrite',store=>{
     const get=store.get(id)
-    get.onsuccess=()=>store.put({...get.result??{blob:file,duration:buffer.duration,refs:0},name:file.name,saved:slot},id)
+    get.onsuccess=()=>store.put({...get.result??{blob:file,duration:buffer.duration,refs:0},name:file.name,saved:audioKind(slot)},id)
   })
 }
 export function forgetAudio(id:string){
@@ -433,7 +456,7 @@ export function forgetAudio(id:string){
 // Only called for a fresh project. No gallery preview writes to the audio store.
 export async function attachMoonAudio(project:string) {
   const scope=localNamespace()
-  const tracks=await Promise.all(slots.map(async slot=>{
+  const tracks=await Promise.all(primarySlots.map(async slot=>{
     const file=await studioFile(builtinIDs[slot])
     const buffer=await decodeTrack(file)
     const mix=readMix({gain:1,muted:false,approved:true},buffer.duration)
@@ -442,13 +465,10 @@ export async function attachMoonAudio(project:string) {
   if(scope!==localNamespace())throw Error('Workspace changed.')
   await transaction<void>('readwrite',store=>{
     for (const {slot,ref,mix} of tracks) {
-      const key=trackKey(project,slot)
+      const key=trackKey(project,slot,scope)
       store.add(ref,'file:'+key)
       store.add(mix,'controls:'+key)
     }
   })
-  return ()=>Promise.all(slots.map(slot=>{
-    const base=scope===profileKeys.device?project:scope+':'+project
-    return removeTrack(slot==='voice'?'voice:'+base:base,scope)
-  }))
+  return ()=>Promise.all(primarySlots.map(slot=>removeTrack(trackKey(project,slot,scope),scope)))
 }

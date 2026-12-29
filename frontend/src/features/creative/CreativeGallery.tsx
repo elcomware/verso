@@ -7,31 +7,16 @@ import { GalleryBar } from '../creation/CreationModes'
 import { Preview } from '../rendering/Preview'
 import { AnnualButton } from '../packs/PackOffers'
 import { id, type Project } from '../projects/model'
-import { entitled,accessLabel,canReuseLayers,type CollectionName } from './access'
+import { entitled,accessLabel,canReuseLayers } from './access'
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { templateColours } from '../brand/templatePalette'
 import { useCovers } from './CarouselPreview'
-import { carousels, carouselKeys, isCarousel, openCollection, type CarouselKey } from './collections'
+import { isCarousel, openCollection } from './collections'
 import { normalise } from './photos'
-import { flow, approach, type Step } from './flow'
-import {doodleStarter,moonFilm} from './explainers'
-import enCaptions from '../video/moon/en.srt?raw'
+import { libraryTemplates, templateSample, type Key, type Kind, type Template } from './templateLibrary'
+export { libraryTemplates } from './templateLibrary'
 import './gallery.css'
 
-type Key=CarouselKey|'moon'|'doodle'|'infographic'|'diagram'|'video'
-type Kind='all'|'carousel'|'poster'|'infographic'|'diagram'|'video'|'article'|'book'
-type Template={key:Key;kind:Kind;name:[string,string];pages:number;pack?:CollectionName;preview?:boolean}
-export const libraryTemplates:Template[]=[
-  ...carouselKeys.map((key):Template=>{
-    const {name,pack,pages,preview}=carousels[key]
-    return {key,kind:'carousel',name:[name,name],pages,pack,preview}
-  }),
-  {key:'infographic',kind:'infographic',name:['Step by step','Étape par étape'],pages:1},
-  {key:'diagram',kind:'diagram',name:['Process map','Schéma du processus'],pages:1,pack:'Process Studio'},
-  {key:'doodle',kind:'video',name:['Doodle animation','Animation dessinée'],pages:1},
-  {key:'moon',kind:'video',name:['The Moon That Almost Missed Class','La Lune a failli rater la classe'],pages:12},
-  {key:'video',kind:'video',name:['Draw a process','Dessiner le processus'],pages:1,pack:'Process Studio'},
-]
 const keywords:Partial<Record<Key,string>>={
   moon:'doodle teacher music voiceover lune école',
   indigo:'learn English language learning study education apprendre anglais langue cours',
@@ -40,10 +25,6 @@ const types:Record<Kind,[string,string]>={
   all:['Templates','Modèles'],poster:['Posters','Affiches'],carousel:['Carousel','Carrousel'],infographic:['Infographic','Infographie'],
   diagram:['Diagram','Diagramme'],video:['Video','Vidéo'],article:['Article','Article'],book:['Book','Livre'],
 }
-const extra:Step[]=[
-  {label:['Review','Évaluer'],note:['Check the results with the team.','Vérifiez les résultats avec l’équipe.'],symbol:87},
-  {label:['Refine','Affiner'],note:['Use feedback to improve the next version.','Améliorez la prochaine version grâce aux retours.'],symbol:112}
-]
 function Film({project,scene}:{project:Project;scene:number}) {
   const ref=useRef<HTMLCanvasElement>(null),[running,play]=useState(false)
   const fr=project.locale==='fr'
@@ -104,10 +85,8 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const choice=list.find(e=>e.key===selected)??list[0]
   const album=choice?.key
   const samples=useMemo(()=>{
-    const steps=[...approach,...extra].slice(0,count)
-    const make=(kind:'infographic'|'diagram'|'video')=>templateColours(flow(kind,fr?'fr':'en',steps),palette)
-    const locale=fr?'fr':'en'
-    return {doodle:templateColours(doodleStarter(locale),palette),moon:templateColours(moonFilm(locale,enCaptions),palette),infographic:make('infographic'),diagram:make('diagram'),video:make('video')}
+    const make=(key:Parameters<typeof templateSample>[0])=>templateColours(templateSample(key,fr?'fr':'en',count),palette)
+    return {doodle:make('doodle'),moon:make('moon'),infographic:make('infographic'),diagram:make('diagram'),video:make('video')}
   },[fr,count,palette])
   function sample(e:Template,large=false){
     const key=e.key

@@ -1,5 +1,7 @@
+import { TimelineGrip } from './TimelineGrip'
 import { builtinId } from './soundLibrary'
 import { drawGroup } from '../animation/groupDrawing'
+import { AudioIcon, kinds, ProjectTracks, TrackNames, TrackLanes } from './AudioTracks'
 import { AudioLibrary } from './AudioLibrary'
 import { audioIssues, extendVideo } from './timelineSafety'
 import { motionIssues, fitAnimations, extendAnimations, startDrawing } from '../animation/fitMotion'
@@ -45,6 +47,7 @@ import {
   Minus,
   MousePointer2,
   Music2,
+  LayoutTemplate,
   Pause,
   Play,
   Plus,
@@ -89,8 +92,7 @@ import './motion.css'
 import { useClipPreview } from './useClipPreview'
 import { releaseVideo } from './clipPreview'
 import { useMotionAudio } from './useMotionAudio'
-import { shoreline } from './motionAudio'
-import { slots, level, trackSegment } from './audioMix'
+import { audioKind, slotLabel, slots, type Slot, type AudioKind } from './audioMix'
 import './motionAudio.css'
 import '../editor/responsiveEditor.css'
 import './motionCuts.css'
@@ -99,6 +101,7 @@ import { ObjectTimeline } from './ObjectTimeline'
 import { MotionText, sceneTitle } from './MotionText'
 import { Preview } from '../rendering/Preview'
 import './motionStudio.css'
+import './audioTracks.css'
 
 const builtIns = ['hero', 'veil', 'arch', 'petal', 'audio', 'run']
 const timer = (t: number) =>
@@ -254,10 +257,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const narrow = useNarrowTools(true)
   const sections = useOutlineSections(narrow==='phone'||narrow==='landscape','pages')
   const searchLabel=fr?'Rechercher un calque':'Search scene layers'
-  const slotName = (name: typeof slot) =>
-    name === 'voice' ? (fr ? 'Voix' : 'Voice') : fr ? 'Bande-son' : 'Soundtrack'
-  const voice = slot === 'voice'
-  const trackName = sound?.file.name || (voice ? (fr?'Ajouter une voix':'Add narration') : (fr?'Ajouter un son':'Add audio'))
+  const slotName = (key:Slot)=>slotLabel(key,fr)
+  const kind=audioKind(slot)
+  const voice=kind==='voice'
+  const [deleting,confirmRemove]=useState<Slot>()
+  const [atCursor,fromCursor]=useState(false)
+  const audioEnabled=rights.enabled('video.audio')
   const muted = sound?.muted ?? false,
     gain = sound?.gain ?? 0.7
   const crop = m.crop || { x: 0.5, y: 0.5, zoom: 1 }
@@ -306,33 +311,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     return track?[[key,{...track,duration:track.buffer.duration}]]:[]
   })),duration),[tracks,duration])
   const loss=cutsAudio.find(issue=>issue.slot===slot)
-  const activeTracks=slots.filter(key=>tracks[key])
-  const trackSummary=activeTracks.map(key=>slotName(key)+' · '+tracks[key]!.file.name+
-    ((tracks[key]!.muted||!tracks[key]!.gain)?(fr?' (muet)':' (muted)'):'')).join('   /   ')||trackName
+  const activeTracks=slots.filter(key=>tracks[key]||soundtrack.problems[key])
+  const availableSlot=(category?:AudioKind)=>slots.find(key=>!activeTracks.includes(key)&&(!category||audioKind(key)===category))
   const requested=useRef<number|undefined>(undefined)
   const draw=rights.can('assets.read')&&rights.can('projects.write')&&rights.enabled('tool.graphics')
     ?()=>{play(false);show('Illustrations')}:undefined
   const drawLabel=fr?'Dessiner une illustration':'Draw an illustration'
   const starts = cuts.map((cut) => cut.start)
   const { fps, count } = cuts[i]
-  const wave = useMemo(() => {
-    if (!sound) return ''
-    const cut = trackSegment(sound, duration)
-    if (!cut) return ''
-    const data = sound.buffer.getChannelData(0)
-    const rate = sound.buffer.sampleRate
-    return Array.from({ length: 400 }, (_, j) => {
-      let peak = 0
-      const begin = Math.max(cut.at, (j * duration) / 400)
-      const end = Math.min(cut.end, ((j + 1) * duration) / 400)
-      for (let t = begin; t < end; t += 12 / rate) {
-        const sample = data[Math.floor((cut.source + t - cut.at) * rate)] ?? 0
-        peak = Math.max(peak, Math.abs(sample) * level(cut, t))
-      }
-      return peak
-    }).map((v,k) => 'M' + k * 2 + ' ' + (20 - v * 20) + 'v' + Math.max(1, v * 40)).join('')
-  }, [sound?.buffer, sound?.start, sound?.trimStart, sound?.trimEnd, sound?.fadeIn, sound?.fadeOut, duration])
   const [time, T] = useState(starts[i])
+  const startAt=atCursor&&time<duration?time:0
   const offset = limit(time - starts[i], 0, pg.duration)
   // Show the finished drawing on insertion. Play replays from its start until
   // the user deliberately moves the playhead.
@@ -572,8 +560,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   async function generated(c:Creation){
     if(c.engine.kind==='audio'||c.engine.kind==='voice'){
       if(!rights.enabled('video.audio'))throw Error('Audio · '+rights.unlock('video.audio'))
-      const target=c.engine.kind==='voice'?'voice':'soundtrack'
-      if(tracks[target])throw Error(fr?'Retirez la piste actuelle avant de la remplacer.':'Remove the existing track before replacing it.')
+      const target=availableSlot(c.engine.kind==='voice'?'voice':'soundtrack')
+      if(!target)throw Error(fr?'Les quatre pistes de ce type sont utilisées.':'All four tracks of this type are in use.')
       if(!await choose(c.file,target))throw Error(fr?'Ce son est indisponible.':'Cannot add this track.')
       if(c.credit)edit({pages:p.pages.map((g,n)=>n===i?credited(g,c.credit):g)})
       open('Audio','pm-audio-source')
@@ -591,7 +579,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       if (file.type.startsWith('audio/')) {
         if(!rights.enabled('video.audio'))return notify('Audio · '+rights.unlock('video.audio'))
         play(false)
-        await choose(file)
+        const target=availableSlot(tab==='Audio'?kind:'soundtrack')??availableSlot()
+        if(!target)return notify(fr?'Les 12 pistes sont utilisées.':'All 12 tracks are in use.')
+        await choose(file,target)
         open('Audio','pm-audio-source')
         return
       }
@@ -664,42 +654,58 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     switchBin('Samples')
     show('Project media')
   }
-  const audio = () => {
+  function editTrack(key:Slot) {
+    show('')
+    selectSlot(key)
+    open('Audio',tracks[key]?'pm-audio-level':'pm-audio-source')
+  }
+  function addTrack(category?:AudioKind) {
+    const target=availableSlot(category)
+    if(!target || busy)return
+    show('')
+    selectSlot(target)
+    fromCursor(audioKind(target)==='effects'&&time<duration)
+    open('Audio','pm-audio-source')
+    requestAnimationFrame(()=>{if(options.current)options.current.scrollTop=0})
+  }
+  function audio() {
+    show('')
+    if(!busy&&!activeTracks.length)return addTrack()
+    open('Audio')
+  }
+  async function chooseAudio(file:File,target:Slot) {
+    if(!audioEnabled||busy)return false
     play(false)
-    open('Audio',activeTracks.length?'pm-audio-level':'pm-audio-source')
-    if(!sound&&activeTracks.length)selectSlot(activeTracks[0])
+    const start=tracks[target]?Math.min(tracks[target]!.start,Math.max(0,duration-.1)):startAt
+    const added=await choose(file,target,start)
+    if(added)open('Audio','pm-audio-source')
+    return added
+  }
+  async function removeAudio(target:Slot){
+    if(!audioEnabled||busy)return
+    play(false)
+    const removed=await choose(undefined,target)
+    confirmRemove(undefined)
+    if(!removed)return
+    const next=activeTracks.find(key=>key!==target)
+    selectSlot(slot!==target&&sound?slot:next??'soundtrack')
+    fromCursor(false)
+    if(!next)open('Audio','pm-audio-source')
+  }
+  const trackControls={
+    fr, active:activeTracks, selected:slot, tracks, edit:editTrack, add:()=>addTrack(),
+    busy, full:activeTracks.length===slots.length,
   }
   const narrationLabel = fr ? 'Voix off' : 'Voiceover'
   const animateLabel = fr ? 'Animer les calques' : 'Animate layers'
-  const editNarration = () => { show(''); selectSlot('voice'); open('Audio','pm-audio-source') }
+  const editNarration = () => {
+    show('')
+    selectSlot('voice')
+    fromCursor(false)
+    open('Audio','pm-audio-source')
+  }
   const animateLayers = () => { show(''); open('Animate') }
   const design = () => { play(false); x.canvas() }
-  const addSurf = () => {
-    if(!rights.enabled('video.audio'))return notify('Audio · '+rights.unlock('video.audio'))
-    play(false)
-    show('')
-    open('Audio','pm-audio-source')
-    void choose(shoreline())
-  }
-  const audioActions = (
-    <>
-      <button
-        disabled={busy}
-        onClick={() => {
-          play(false)
-          show('')
-          audioInput.current?.click()
-        }}
-      >
-        <Upload />
-        {voice ? (fr ? 'Importer une voix off' : 'Import audio for voiceover') : (fr ? 'Importer un son' : 'Import audio')}
-      </button>
-      {!voice && <button disabled={busy} onClick={addSurf}>
-        <AudioLines />
-        {fr ? 'Ambiance marine' : 'Shoreline ambience'}
-      </button>}
-    </>
-  )
   const audioStatus = busy
     ? fr ? 'Chargement…' : 'Loading track…'
     : failure
@@ -714,7 +720,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               ? fr ? 'Hors du montage' : 'Outside timeline'
               : fr ? 'Incluse dans le MP4' : 'Included in MP4'
         : voice ? (fr ? 'Importer un enregistrement' : 'Import a recording') :
-          (fr ? 'Ajouter une bande-son ou une voix' : 'Add a soundtrack or voiceover')
+          (fr ? 'Choisir un son' : 'Choose audio')
   const longer=useMemo(()=>cutsAudio.length?extendVideo(p,Math.max(...cutsAudio.map(t=>t.end)),rights.pages):null,
     [p,cutsAudio,rights.pages])
   const extendTrack=longer&&<button type="button" onClick={()=>{play(false);show('');edit({pages:longer.pages})}}>
@@ -795,7 +801,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   useEffect(()=>{
     if(narrow==='full' && dialog==='Clip tools') show('')
   },[narrow,dialog])
+  const templates=()=>{play(false);show('');x.openTool('Templates')}
   const actions: RailAction[] = [
+    ...(narrow==='full'?[['Templates',LayoutTemplate,templates] as RailAction]:[]),
     ['Media', Images, () => browseImages(false), 'Media library'],
     ['Free images', Globe2, () => browseImages(true), 'Find free images'],
     [
@@ -810,7 +818,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
       'Browse project media',
     ],
     ['Text', Type, () => emptyScene ? editHeading() : open('Text')],
-    ['Audio', AudioLines, () => {selectSlot('soundtrack'); open('Audio')}],
+    ['Audio', AudioLines, audio],
     ['Effects', Spline, () => open('Motion')],
     ['Split', Scissors, split],
     [
@@ -838,9 +846,11 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   // Follow the playhead during playback while leaving paused timelines free to pan.
   useEffect(() => {
     const el = timeline.current
-    if (!playing || !el || rowWidth <= el.clientWidth) return
+    if (!playing || !el) return
+    const visible=el.clientWidth-(el.querySelector('.pm-names')?.clientWidth??0)
+    if(rowWidth<=visible)return
     const left = (rowWidth * time) / duration
-    if (left < el.scrollLeft || left > el.scrollLeft + el.clientWidth - 40) el.scrollLeft = left - 24
+    if (left < el.scrollLeft || left > el.scrollLeft + visible - 40) el.scrollLeft = left - 24
   }, [time, playing, rowWidth, duration])
   const keyNow = m.keys.findIndex((k) => Math.abs(k.time - offset) < 0.05)
   function keyFrame() {
@@ -923,7 +933,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         type="file"
         accept="audio/*"
         onChange={(e) => {
-          if (e.target.files?.[0]) void source(e.target.files[0])
+          if (e.target.files?.[0]) void chooseAudio(e.target.files[0],slot)
           e.target.value = ''
         }}
       />
@@ -950,6 +960,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             return results
           }}
           extra={[
+            ...(narrow==='full'?[]:[['Templates',LayoutTemplate,templates] as RailAction]),
             [newSceneLabel, Plus, newScene],
             [animateLabel, Spline, animateLayers],
             [narrationLabel, Mic, editNarration],
@@ -1069,16 +1080,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                   </button>
                 ))}
           </div></>}
-          <button className="pm-audio" onClick={audio}>
+          {audioEnabled&&<button className="pm-audio" onClick={audio}>
             <AudioLines />
-            <span>
-              {activeTracks.length?activeTracks.map(key=><small key={key} title={tracks[key]!.file.name}>
-                {slotName(key)} · {tracks[key]!.file.name}{(tracks[key]!.muted||!tracks[key]!.gain)?(fr?' (muet)':' (muted)'):''}
-              </small>):trackName}
-              {(!activeTracks.length||loss||!sound?.approved)&&<small>{audioStatus}</small>}
+            <span>{activeTracks.length?(fr?'Pistes audio':'Audio tracks')+' · '+activeTracks.length:(fr?'Ajouter un son':'Add audio')}
+              <small>{activeTracks.length?kinds.filter(type=>activeTracks.some(k=>audioKind(k)===type)).map(slotName).join(' · '):audioStatus}</small>
             </span>
-            <Plus />
-          </button>
+            {activeTracks.length?<ChevronRight/>:<Plus/>}
+          </button>}
           </>}
         </div>
         <Grip side="outline" fr={fr}/>
@@ -1362,31 +1370,29 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             </div>
           ) : tab === 'Audio' ? (
             <div className="pe-section pm-cuts pm-mixer pm-folds">
-              <div className="pm-action-pair" role="group" aria-label={fr ? 'Piste à modifier' : 'Track to edit'}>
-                {slots.map((name) => (
-                  <button
-                    key={name}
-                    aria-pressed={slot === name}
-                    aria-label={slotName(name)}
-                    onClick={() => { play(false); selectSlot(name) }}
-                  >
-                    {tracks[name] && (tracks[name]?.muted ? <VolumeX /> : <Volume2 />)}
-                    {slotName(name)}
-                  </button>
-                ))}
-              </div>
+              <ProjectTracks {...trackControls} remove={key=>{play(false);confirmRemove(key)}}/>
+              {!sound&&!failure&&!busy&&<div className="pm-audio-types" role="group" aria-label={fr?'Type de son':'Audio type'}>
+                {kinds.map(key=><button key={key} type="button" aria-pressed={kind===key} data-kind={key}
+                  disabled={!availableSlot(key)} onClick={()=>addTrack(key)}>
+                  <AudioIcon slot={key}/>{slotName(key)}
+                </button>)}
+              </div>}
               {sound && <div className="pm-track-name">
-                <b>{sound.file.name}</b>
-                <small>{timer(sound.buffer.duration)} · {audioStatus}</small>
+                <b>{slotName(slot)} · {timer(sound.buffer.duration)}</b>
+                <small role="status">{audioStatus}</small>
               </div>}
               {failure && <small role="alert">{failure}</small>}
-              <InspectorFold className="pm-audio-source" icon={voice?Mic:Music2}
-                title={fr?'Source audio':'Audio source'} summary={slotName(slot)}
+              <InspectorFold className="pm-audio-source" icon={voice?Mic:kind==='effects'?AudioLines:Music2}
+                title={fr?'Source audio':'Audio source'} summary={sound? sound.file.name:slotName(slot)}
                 onToggle={e=>{
                   if(!e.currentTarget.open)e.currentTarget.querySelectorAll('audio').forEach(player=>player.pause())
                 }}>
-                <AudioLibrary key={slot} slot={slot} busy={busy} sound={sound} choose={choose} stop={()=>play(false)} playing={playing} fr={fr}/>
-                {audioActions}
+                {!sound&&time>0&&time<duration&&<label className="pm-at-cursor">
+                  <input type="checkbox" checked={atCursor} onChange={e=>fromCursor(e.target.checked)}/>
+                  {fr?'Démarrer au curseur':'Start at playhead'} · {timer(time)}
+                </label>}
+                <AudioLibrary key={slot} slot={slot} busy={busy} sound={sound} choose={chooseAudio}
+                  pick={()=>audioInput.current?.click()} stop={()=>play(false)} playing={playing} fr={fr}/>
                 {sound && (builtinId(sound.file)?<small>{fr?'Enregistrement inclus dans Verso':'Recording included with Verso'}</small>:
                   <label className="pm-permission">
                     <input
@@ -1398,22 +1404,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       ? 'Je possède cet enregistrement ou je suis autorisé à l’utiliser.'
                       : 'I own this recording or have permission to use it.'}
                   </label>)}
-                {(sound || failure) && (
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      play(false)
-                      void choose()
-                    }}
-                  >
-                    {fr ? 'Retirer la piste' : 'Remove audio'}
-                  </button>
-                )}
-                <small>
-                  {fr
-                    ? 'Les deux pistes sont enregistrées ici. Utilisez la sauvegarde portable pour les transférer ensemble.'
-                    : 'Both tracks are saved locally. Use a portable backup to move the full mix.'}
-                </small>
+                <small>{fr?'Les pistes sont conservées sur cet appareil. La sauvegarde portable inclut les originaux.':
+                  'Tracks are saved on this device. Portable backups include the original recordings.'}</small>
               </InspectorFold>
               {sound && <>
                 <InspectorFold icon={muted?VolumeX:Volume2} className="pm-audio-level"
@@ -1441,7 +1433,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     {extendTrack}
                     {sound.start<duration&&<button type="button" onClick={()=>{
                       play(false);mix({trimEnd:sound.buffer.duration-sound.trimStart-(duration-sound.start)})
-                    }}>{fr?'Raccourcir à la durée de la vidéo':voice?'Trim voice to video':'Trim music to video'}</button>}
+                    }}>{fr?'Raccourcir à la durée de la vidéo':voice?'Trim voice to video':kind==='effects'?'Trim effect to video':'Trim music to video'}</button>}
                   </div>}
                   {mixTiming?.map(([key, label, max]) => (
                     <Slider key={key} label={label} n={sound[key]} min={0} max={Math.max(0, max)}
@@ -1713,6 +1705,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
       </div>
       <div className="pm-timeline">
+        {!full&&<TimelineGrip fr={fr} tracks={activeTracks.length}/>}
         <div className={'pm-controls' + (timelineTools ? ' pm-adjusting' : '')}>
           <div className="pe-row">
             <Tool
@@ -1753,13 +1746,6 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           </div>
           <div className="pe-row">
             <Tool title="Repeat" icon={Repeat2} active={repeat} run={() => loop(!repeat)} />
-            <Tool
-              title={muted ? 'Unmute track' : 'Mute track for preview and export'}
-              disabled={!sound}
-              active={muted}
-              icon={muted ? VolumeX : Volume2}
-              run={() => mix({ muted: !muted })}
-            />
             <Tool title="Zoom out" icon={Minus} run={() => Z(Math.max(1, zoom - 0.25))} />
             <input
               type="range"
@@ -1789,26 +1775,13 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           />
         </div>
         <div className="pm-tracks">
-          <div className="pm-names">
-            <b>Timeline</b>
-            <span>
-              <Type />
-              Titles
-            </span>
-            <span>
-              <Film />
-              Video
-            </span>
-            <span>
-              <Music2 />
-              Audio
-            </span>
-          </div>
           <div className="pm-scroll" ref={timeline}>
+            <TrackNames {...trackControls} enabled={audioEnabled}
+              mute={key=>mix({muted:!tracks[key]?.muted},key)}/>
             <div
               className="pm-rows"
               ref={rows}
-              style={{ width: zoom * 100 + '%', '--scene-count': p.pages.length } as React.CSSProperties}
+              style={{ '--timeline-zoom':zoom, '--scene-count': p.pages.length } as React.CSSProperties}
             >
               <div
                 className="pm-ruler"
@@ -1856,23 +1829,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               <div className="pm-line">
                 {p.pages.map((g, n) => (
                   <button
-                    className="pm-title"
-                    aria-pressed={n === i}
-                    onClick={() => seek(starts[n])}
-                    style={{ width: (100 * g.duration) / duration + '%' }}
-                    key={g.id}
-                    title={(fr?'Double-cliquer pour modifier le titre · ':'Double-click to edit title · ') + describe(g, n)}
-                    onDoubleClick={editHeading}
-                  >
-                    <Type />
-                    {title(g) || 'No title'}
-                  </button>
-                ))}
-              </div>
-              <div className="pm-line">
-                {p.pages.map((g, n) => (
-                  <button
                     className="pm-clip"
+                    title={describe(g,n)+' · '+(title(g)||'')+' · '+(fr?'Double-cliquer pour modifier le titre':'Double-click to edit title')}
+                    onDoubleClick={editHeading}
                     key={g.id}
                     aria-pressed={n === i}
                     style={{
@@ -1886,31 +1845,33 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                     }}
                   >
                     <Preview p={g} format={p.format} lang={p.locale} scale={0.08} />
-                    {g.timing?.clipGain ? <Volume2 /> : <Film />}
-                    <span>
-                      {describe(g, n)} · {g.duration} s
+                    {g.timing?.clipGain ? <Volume2 /> : null}
+                    <span className="pm-scene-info">
+                      <b className="pm-scene-title">{title(g)||(fr?'Sans titre':'No title')}</b>
+                      <small>{String(n+1).padStart(2,'0')} · {g.duration} s</small>
                     </span>
                   </button>
                 ))}
               </div>
-              <button className="pm-sound" title={trackSummary} onClick={audio}>
-                <AudioLines />
-                {trackSummary}
-                {wave.length > 0 && (
-                  <svg style={{ opacity: muted ? 0.3 : 1 }} viewBox="0 0 800 40" preserveAspectRatio="none">
-                    <path
-                      d={wave}
-                      stroke="#20816f"
-                      fill="none"
-                    />
-                  </svg>
-                )}
-              </button>
+              <TrackLanes {...trackControls} enabled={audioEnabled} show={tab==='Audio'} duration={duration}/>
               <div className="pm-head" style={{ left: (time / duration) * 100 + '%' }} />
             </div>
           </div>
         </div>
       </div>
+      {deleting&&<Popup title={fr?'Retirer la piste ?':'Remove track?'} close={()=>confirmRemove(undefined)}>
+        <div className="pm-remove-audio">
+          <b>{slotName(deleting)} · {tracks[deleting]?.file.name}</b>
+          <p>{fr?'Retirer cette piste du projet ? Les autres pistes et les sons de la bibliothèque seront conservés.':
+            'Remove this track from the project? Other tracks and library recordings will stay available.'}</p>
+          <div>
+            <button type="button" disabled={busy} onClick={()=>confirmRemove(undefined)}>{fr?'Annuler':'Cancel'}</button>
+            <button type="button" disabled={busy} onClick={()=>void removeAudio(deleting)}>
+              <Trash2/>{fr?'Retirer la piste':'Remove track'}
+            </button>
+          </div>
+        </div>
+      </Popup>}
       {dialog==='Timing'?reviewTiming():dialog==='Illustrations'&&draw?(
         <Popup title={drawLabel} close={()=>show('')}>
           <div className="pm-draw-gallery">
@@ -1943,15 +1904,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 <b>{fr?'Première animation':'Your first animation'}</b>
                 <p>{fr?'Créez une scène. Choisissez Dessiner une illustration et recherchez « lune ». Choisissez le dessin, puis lancez la lecture.':'Choose New scene, then Draw an illustration. Search for “moon”, choose the drawing and press Play.'}</p>
                 <p>{fr?'Sélectionnez un calque et choisissez Animer pour régler la main et la durée. Pour plusieurs calques, choisissez le groupe entier.':'Select a layer and choose Animate to change the hand or timing. Select a group to draw its parts in sequence.'}</p>
-                <p>{fr?'Dans Audio, choisissez une musique de fond et une voix enregistrée. Vérifiez les durées, puis exportez le MP4. Une sauvegarde portable inclut les originaux.':'In Audio, choose Background music or a recorded voiceover. Check the timing, then export MP4. A portable backup keeps the original recordings.'}</p>
+                <p>{fr?'Choisissez Ajouter un son pour la musique, les voix off ou les effets sonores. Sélectionnez une piste pour la modifier ou utilisez sa corbeille pour la retirer. Une sauvegarde portable inclut les originaux.':'Choose Add audio for music, voiceover or sound effects. Select a waveform to edit that track. Use the bin beside its name to remove it. A portable backup keeps the original recordings.'}</p>
                 <details>
                   <summary>{fr?'Raccourcis de montage':'Editing shortcuts'}</summary>
-                  <p>{fr?'Double-cliquez sur un titre pour le modifier. Espace lance ou arrête la lecture. Sur la règle, utilisez les flèches pour passer d’une image à l’autre, ou Page haut et Page bas pour avancer par seconde.':'Double-click a title to edit it. Space plays or pauses. On the ruler, arrow keys move by one frame and Page Up or Page Down by one second. Use the diamond to set a zoom keyframe.'}</p>
+                  <p>{fr?'Double-cliquez sur une scène pour modifier son titre. Espace lance ou arrête la lecture. Sur la règle, utilisez les flèches pour passer d’une image à l’autre, ou Page haut et Page bas pour avancer par seconde.':'Double-click a scene to edit its title. Space plays or pauses. On the ruler, arrow keys move by one frame and Page Up or Page Down by one second. Use the diamond to set a zoom keyframe.'}</p>
                 </details>
               </>
             ) : (
               <>
                 <button type="button" onClick={newScene}><Plus/>{newSceneLabel}</button>
+                <button type="button" onClick={templates}><LayoutTemplate/>{fr?'Modèles':'Templates'}</button>
                 <button type="button" onClick={animateLayers}><Spline/>{animateLabel}</button>
                 {rights.enabled('video.audio') && <button type="button" onClick={editNarration}><Mic/>{narrationLabel}</button>}
                 <button type="button" onClick={showSamples}>

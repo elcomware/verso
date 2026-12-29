@@ -9,7 +9,7 @@ import { addCredit, copyForSize } from '../features/projects/copyVariants'
 import { PostCopy } from '../features/publishing/PostCopy'
 import { needsMark, legacyMark, markNotice } from '../features/brand/legacyMarks'
 import { editorialNotice, reflowEditorial } from '../features/catalog/EditorialData'
-import { PageLayouts } from '../features/catalog/PageLayouts'
+import { pageTemplateKind } from '../features/catalog/pageTemplate'
 import { withoutMotif } from '../features/backgrounds/motifLayers'
 import { BackgroundStudio, PhotoAdjustments } from '../features/backgrounds/BackgroundStudio'
 import { useVideoCheck, VideoCheck } from '../features/video/VideoCheck'
@@ -81,6 +81,7 @@ import '../features/editor/properties.css'
 import { Manuscript, Publication } from '../features/editor/ProjectFlow'
 import { Spellcheck } from '../features/spelling/Spellcheck'
 
+const PageLayouts = React.lazy(()=>import('../features/catalog/PageLayouts').then(m=>({default:m.PageLayouts})))
 const types = [
   ['png', 'PNG', 'Current page'],
   ['jpg', 'JPEG', 'Current page'],
@@ -217,6 +218,7 @@ function EditorStudio({ access, can }: {
     return target
   }
   const view = allowedView(route)
+  const templateKind=pageTemplateKind(p,view==='motion',rights.enabled('video'))
   const dueCount = useDueReminders(features.planner && ready && can('jobs.read') && can('jobs.write') && !modal && ['canvas','write','publish','motion'].includes(view))
   const restricted = (format:string)=>!rights.exportable(format === 'ewstudio' ? 'json' : format,p.pages.length)
   const workspace = localNamespace()
@@ -288,8 +290,8 @@ function EditorStudio({ access, can }: {
   }, [drawer, tool, target, p, collection])
   const selectTool = (t: Tool) => {
     if(t==='Templates'&&!rights.enabled('tool.templates'))return plan('Template gallery · '+rights.unlock('tool.templates'))
+    if (t === 'Resize'||t === 'Templates') tell('')
     if (t === 'Resize') {
-      tell('')
       setTarget({ platform: targetOf(p), format: p.format })
     }
     choose(t)
@@ -558,8 +560,10 @@ function EditorStudio({ access, can }: {
         )
       case 'Templates':
         return (
-          <PageLayouts key={pg.id} format={p.format} plan={()=>plan()}
-            blank={()=>applyPage(blankPage(kits.data.brand ?? neutral))} apply={applyPage} />
+          <React.Suspense fallback={<small role="status">{rights.fr?'Chargement…':'Loading…'}</small>}>
+            <PageLayouts key={pg.id} kind={templateKind} format={p.format} locale={p.locale} duration={pg.duration}
+              plan={()=>plan()} blank={()=>applyPage(blankPage(kits.data.brand ?? neutral))} apply={applyPage} />
+          </React.Suspense>
         )
       case 'Backgrounds':
         return (
@@ -933,6 +937,7 @@ function EditorStudio({ access, can }: {
       {drawer && !pick && (
         <ToolDrawer
           tool={tool}
+          scene={templateKind==='video'}
           close={() => open(false)}
           back={() => selectTool('Backgrounds')}
           page={i + 1}

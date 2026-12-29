@@ -17,6 +17,7 @@ const titles: Record<Tool, string> = {
 
 export function ToolDrawer({
   tool,
+  scene,
   close,
   back,
   children,
@@ -24,6 +25,7 @@ export function ToolDrawer({
   message,
 }: {
   tool: Tool
+  scene?:boolean
   close: () => void
   back: () => void
   children: ReactNode
@@ -32,7 +34,8 @@ export function ToolDrawer({
 }) {
   const ref = useModalFocus()
   const { fr } = usePolicy()
-  const title = tool === 'Templates' && fr ? 'Modèles de page' : titles[tool] || tool
+  const title = tool === 'Templates' && scene ? (fr?'Modèles de scène':'Scene templates')
+    : tool === 'Templates' && fr ? 'Modèles de page' : titles[tool] || tool
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = 0
   }, [tool])
@@ -67,7 +70,9 @@ export function ToolDrawer({
       </header>
       <div className="tool-body">
         {tool === 'Templates' && (
-          <small>{fr ? `Remplacez uniquement la page ${page}. Vous pouvez annuler ce changement.`
+          <small className="layout-target">{scene ? (fr ? `Remplacez le visuel de la scène ${page}. La durée et les pistes audio restent inchangées.`
+            : `Replace the visuals in scene ${page}. Duration and audio tracks stay unchanged.`)
+            : fr ? `Remplacez uniquement la page ${page}. Vous pouvez annuler ce changement.`
             : `Replace page ${page} only. You can undo this change.`}</small>
         )}
         {children}

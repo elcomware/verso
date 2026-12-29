@@ -1,4 +1,4 @@
-import type { Slot } from './audioMix'
+import type { AudioKind, PrimarySlot } from './audioMix'
 import { localNamespace } from '../../adapters/platform'
 
 // Only the application can create a bundled reference. Projects cannot supply URLs.
@@ -7,7 +7,7 @@ export const studioSounds = {
   'moon.score.1': { slot:'soundtrack', name:'Moon · Instrumental', url:new URL('./moon/score.mp3', import.meta.url).href },
 } as const
 export type Recording = keyof typeof studioSounds
-export const builtinIDs: Record<Slot,Recording> = {voice:'moon.voice.1',soundtrack:'moon.score.1'}
+export const builtinIDs: Record<PrimarySlot,Recording> = {voice:'moon.voice.1',soundtrack:'moon.score.1'}
 const trusted = new WeakMap<File, Recording>()
 export const builtinId=(file:File)=>trusted.get(file)
 export async function studioFile(ref:Recording) {
@@ -19,7 +19,7 @@ export async function studioFile(ref:Recording) {
   trusted.set(file, ref)
   return file
 }
-export type PrivateAudio = { blob:Blob; name:string; refs:number; saved?:Slot; duration:number }
+export type PrivateAudio = { blob:Blob; name:string; refs:number; saved?:AudioKind; duration:number }
 export type TrackFile = { name:string; asset?:string; builtin?:Recording; blob?:Blob }
 export const prefix=(scope=localNamespace())=>'library:'+encodeURIComponent(scope)+':'
 export async function fileRef(file:File, scope:string):Promise<TrackFile> {

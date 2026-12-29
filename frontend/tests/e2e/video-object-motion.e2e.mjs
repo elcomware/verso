@@ -120,7 +120,7 @@ try {
   assert.equal(await page.locator('.pm-clip').count(), count + 2, 'First import fills the empty scene')
   await input.setInputFiles(file)
   await page.locator('.pm-clip').nth(count + 2).waitFor()
-  await page.locator('.pm-title').nth(count).dblclick()
+  await page.locator('.pm-clip').nth(count).dblclick()
   assert.equal(await label('Scene text').inputValue(), 'Welcome to the team')
 } catch (error) {
   console.error((await page.locator('body').innerText()).slice(-1350))

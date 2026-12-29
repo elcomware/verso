@@ -1,6 +1,25 @@
 // Shared timing and gain math for the preview graph and the MP4 encoder.
-export const slots = ['soundtrack', 'voice'] as const
-export type Slot = (typeof slots)[number]
+// Keep the original two keys stable for old projects and the Moon starter.
+export const primarySlots = ['soundtrack', 'voice'] as const
+export type PrimarySlot = (typeof primarySlots)[number]
+export type AudioKind = PrimarySlot | 'effects'
+export type Slot = AudioKind | `${AudioKind}-${2 | 3 | 4}`
+export const slots: readonly Slot[] = [
+  ...primarySlots, 'effects',
+  'soundtrack-2', 'voice-2', 'effects-2',
+  'soundtrack-3', 'voice-3', 'effects-3',
+  'soundtrack-4', 'voice-4', 'effects-4',
+]
+export const audioKind = (slot: Slot) => slot.split('-')[0] as AudioKind
+const labels = {
+  soundtrack: ['Music', 'Musique'],
+  voice: ['Voiceover', 'Voix off'],
+  effects: ['Sound effects', 'Effets sonores'],
+}
+export function slotLabel(slot: Slot, fr: boolean) {
+  const number = slot.split('-')[1]
+  return labels[audioKind(slot)][fr ? 1 : 0] + (number ? ' ' + number : '')
+}
 export type Mix = {
   gain: number
   muted: boolean

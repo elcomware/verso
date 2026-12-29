@@ -64,13 +64,12 @@ const checkMotionPalette = async () => {
     const failures = []
     for (const selector of [
       '.pe-head', '.pm-controls', '.pm-scroll', '.pm-bin', '.pm-options',
-      '.pm-ruler small', '.pm-title', '.pm-clip', '.pm-sound',
+      '.pm-ruler small', '.pm-clip .pm-scene-title', '.pm-clip', '.pm-sound',
       '.pm-tabs button', '.pm-text textarea', '.pm-text .copy-scope', '.pm-options-close',
       '.pm-bin input[type=search]',
     ]) {
       for (const node of document.querySelectorAll(selector)) {
         if (!node.getClientRects().length) continue
-        if (node.matches('.pm-title') && getComputedStyle(node).borderRadius !== '0px') failures.push('Rounded title line')
         let parent = node
         while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') {
           parent = parent.parentElement
@@ -106,14 +105,16 @@ try {
   await el('.pm-bin input[type=search]').fill('no matching clip')
   await tap('No matches · Clear search')
   assert.equal(await el('.pm-assets button').count(), 2)
+  assert.equal(await el('.pm-timeline .pm-title').count(), 0, 'No duplicate title row')
+  assert.equal(await el('.pm-clip .pm-scene-title').count(), 2, 'One title on each scene card')
   await el('.pm-assets button').first().tap()
-  await el('.pm-title').last().tap()
+  await el('.pm-clip').last().tap()
   assert.equal(await el('.pm-clip').last().getAttribute('aria-pressed'), 'true')
   await tap('Text')
   await openVideoGroups(page, 'Text content')
   const before = await label('Scene text').inputValue()
   await label('Scene text').fill('Studio journal')
-  assert.equal(await el('.pm-title').last().textContent(), 'Studio journal')
+  assert.equal(await el('.pm-clip .pm-scene-title').last().textContent(), 'Studio journal')
   await tap('Undo')
   assert.equal(await label('Scene text').inputValue(), before)
   await tap('Redo')
@@ -160,7 +161,7 @@ try {
   ]) {
     await page.setViewportSize({ width, height })
     await settle()
-    for (const selector of ['.pm-title', '.pm-clip', '.pm-screen canvas']) {
+    for (const selector of ['.pm-clip', '.pm-screen canvas']) {
       // The centre of a blank frame now holds the new-scene shortcuts.
       await el(selector).first().tap(selector==='.pm-screen canvas'?{position:{x:5,y:5}}:{})
       assert.ok(await el('.pm-root').isVisible())
@@ -213,7 +214,7 @@ try {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.waitForSelector('html[data-theme=dark]')
   await tap('Video editor')
-  await el('.pm-title').first().waitFor()
+  await el('.pm-clip').first().waitFor()
   await checkMotionPalette()
   assert.deepEqual(errors, [])
   console.log(

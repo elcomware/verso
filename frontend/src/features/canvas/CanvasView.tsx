@@ -220,6 +220,7 @@ const commandFrench: Record<string,string> = {
   Rulers:'Règles', Grid:'Grille', 'Safe area':'Zone de sécurité', 'Fit canvas':'Ajuster à la fenêtre', 'Focus canvas':'Plein écran',
 }
 const commandAliases:Record<string,string>={
+  Audio:'music narration recording sound effects track son musique piste voix',
   Shapes:'rectangle ellipse square circle line carré cercle trait',
   Graphics:'chart graph diagram bar progress infographic graphique diagramme',
   Layouts:'group container grid column row groupe grille colonne ligne',
@@ -279,7 +280,7 @@ export function Rail({
   }
   const video=items.some(([name])=>name==='Clips')
   const groups = video ? [
-    [fr?'Sources':'Sources',['Media','Free images','Clips']],
+    [fr?'Sources':'Sources',['Templates','Media','Free images','Clips']],
     [fr?'Montage':'Edit',['Text','Audio','Effects','Split']],
     [fr?'Projet':'Project',['Brand','More']],
   ] as const : [

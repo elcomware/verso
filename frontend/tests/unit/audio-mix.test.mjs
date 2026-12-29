@@ -5,7 +5,57 @@ import { tmpdir } from 'node:os'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { build } from 'vite'
 import { audioAssets } from '../../tooling/audioAssets.mjs'
-import { level, readMix, trackSegment } from '../../src/features/video/audioMix.ts'
+import {
+  audioKind, level, mixBlocks, mixRate, pcmBlocks, primarySlots, readMix, slotLabel, slots, trackSegment,
+} from '../../src/features/video/audioMix.ts'
+import { audioIssues } from '../../src/features/video/timelineSafety.ts'
+
+test('The Moon keeps its two original slots and every additional lane has a distinct label', () => {
+  assert.deepEqual(primarySlots, ['soundtrack', 'voice'])
+  assert.equal(slots.length, 12)
+  for (const kind of ['soundtrack', 'voice', 'effects']) {
+    assert.deepEqual(slots.filter(slot => audioKind(slot) === kind),
+      [kind, kind + '-2', kind + '-3', kind + '-4'])
+  }
+  for (const fr of [true, false]) {
+    assert.equal(new Set(slots.map(slot => slotLabel(slot, fr))).size, slots.length)
+  }
+  assert.equal(slotLabel('effects-2', false), 'Sound effects 2')
+  assert.equal(slotLabel('voice-3', true), 'Voix off 3')
+  assert.equal(slotLabel('soundtrack', false), 'Music')
+})
+
+test('Cut warnings identify the affected layer and ignore muted layers across all three kinds', () => {
+  const track = { ...readMix({ gain: 1, muted: false }, 6), duration: 6 }
+  const tracks = {
+    voice: track,
+    'voice-2': { ...track, start: 4, trimStart: 2 },
+    'effects-4': { ...track, start: 5, trimEnd: 2 },
+    'effects-3': { ...track, start: 3, muted: true },
+    'soundtrack-2': { ...track, start: 2, gain: 0 },
+  }
+  assert.deepEqual(audioIssues(tracks, 6), [
+    { slot: 'voice-2', loss: 2, end: 8 },
+    { slot: 'effects-4', loss: 3, end: 9 },
+  ])
+})
+
+test('Overlapping lanes preserve separate offsets and levels in browser and desktop mixes', async () => {
+  // Eight constant samples isolate gain and offset math across block boundaries.
+  const samples = new Float32Array(8).fill(1)
+  const buffer = { duration: 8 / mixRate, numberOfChannels: 1, getChannelData: () => samples }
+  const cut = (gain, first, last) => trackSegment({
+    buffer,
+    ...readMix({ gain, muted: false, start: first / mixRate, trimEnd: (8 - last + first) / mixRate }, buffer.duration),
+  }, buffer.duration)
+  const segments = [cut(.125, 0, 8), cut(.25, 2, 6), cut(.5, 3, 5), cut(.25, 4, 6)]
+  const expected = [.125, .125, .375, .875, 1, .625, .125, .125]
+  const floats = [...mixBlocks(segments, 1, 8, 3)].flatMap(block => [...block.plane])
+  assert.deepEqual(floats, expected)
+  const [pcm] = [...pcmBlocks(segments, 1, buffer.duration)]
+  const view = new DataView(await pcm.arrayBuffer())
+  assert.deepEqual(expected.map((_, i) => view.getInt16(2 * i, true)), expected.map(v => Math.round(v * 32767)))
+})
 
 test('Legacy controls remain editable and unknown sources require permission', () => {
   const legacy = { gain: 0.5, muted: false }

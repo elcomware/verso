@@ -1,6 +1,5 @@
 // Cross responsive boundaries with the same open draft and inspect the real
 // panels. Additional suites exercise authoring, export and keyboard controls.
-import { useWritingTemplate } from '../helpers/writing-gallery.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -41,11 +40,15 @@ async function check(view) {
         if(!['.pm-controls','.pm-scroll'].includes(selector)&&el.scrollWidth>el.clientWidth+1) issues.push(selector+' overflows '+(el.scrollWidth-el.clientWidth))
       }
       if(video) {
-        // A zoomable strip deliberately extends horizontally inside the scroller.
+        // Zoom can extend a scene horizontally. Stacked tracks may also
+        // scroll vertically but must remain reachable in the scroll area.
         const scroller=document.querySelector('.pm-scroll')
-        for(const track of document.querySelectorAll('.pm-tracks .pm-line, .pm-sound')) {
+        for(const track of document.querySelectorAll('.pm-tracks .pm-line, .pm-sound, .pm-empty-audio')) {
           const b=track.getBoundingClientRect(), parent=scroller.getBoundingClientRect()
-          if(b.height<14||b.bottom>parent.bottom+1||b.top<parent.top-1)issues.push('clipped track')
+          const top=b.top-parent.top-scroller.clientTop+scroller.scrollTop
+          if(b.height<14||top< -1||top+b.height>scroller.scrollHeight+1||
+            (scroller.scrollHeight>scroller.clientHeight+1&&!['auto','scroll'].includes(getComputedStyle(scroller).overflowY)))
+            issues.push('clipped track')
         }
       }
       if(video && innerHeight>530 && document.querySelector('.pm-timeline').offsetHeight>194)issues.push('timeline too tall')
@@ -75,8 +78,9 @@ async function check(view) {
   console.log(view,sizes.length,'layouts checked',errors.length,'issues so far')
 }
 try {
-  await page.goto(base+'/#projects')
-  await page.locator('.ws-project .ws-open').first().click()
+  await page.goto(base+'/#create')
+  await button('Blank post').click()
+  await page.locator('.sv-modes [data-stage=design]').click()
   await loc('.pe-board canvas[width="1080"]').waitFor()
   await check('canvas')
   await button('Video editor').click()
@@ -85,7 +89,7 @@ try {
   for(const kind of ['article','book']) {
     await page.goto(base+'/#'+kind+'s')
     await page.reload()
-    await useWritingTemplate(page, kind==='book'?'Field guide':'Feature story')
+    await button('New '+kind).click()
     await loc('.ar-story').waitFor()
     await check(kind)
     await button('Close '+kind+'s').click()

@@ -117,7 +117,7 @@ try {
   await format('story')
   await headline('Atelier court')
   await at('.sv-modes [data-stage=video]').tap()
-  await at('.pm-title').first().tap()
+  await at('.pm-clip').first().tap()
   await tap('Text settings')
   await openVideoGroups(page, 'Contenu du texte')
   assert.equal(await field('Scene text').inputValue(), 'Atelier court')

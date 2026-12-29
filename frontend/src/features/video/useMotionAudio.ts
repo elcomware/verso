@@ -9,6 +9,7 @@ import {
   importTrack,
   loadTrack,
   saveMix,
+  storedSlots,
   type Soundtrack,
 } from './motionAudio'
 
@@ -31,6 +32,7 @@ export function useMotionAudio(
   const [decoding, loading] = useState(false)
   const assetList = JSON.stringify([...clipSources(pages)].sort())
   const revision = useRef(0)
+  const mixEdits = useRef(new Map<Slot, symbol>())
   const silence = () => {
     for (const node of voices.current) {
       node.stop()
@@ -75,41 +77,47 @@ export function useMotionAudio(
     setTracks({})
     problem({})
     wait(true)
-    const present=new Set<Slot>()
-    void Promise.all(
-      slots.map(async (target) => {
-        try {
-          const value = await loadTrack(project, target)
-          if(value)present.add(target)
-          if (version === revision.current) setTracks((prev) => ({ ...prev, [target]: value }))
-        } catch (e) {
-          if (version === revision.current) warn(e, target)
-        }
-      }),
-    ).finally(() => {
-      if (version===revision.current && present.has('voice')&&!present.has('soundtrack'))selectSlot('voice')
+    async function load() {
+      const present = await storedSlots(project)
+      if (version !== revision.current) return
+      if (present.length) selectSlot(present[0])
+      // Decode at most two files at once, even with every lane populated.
+      for (let i = 0; i < present.length; i += 2) {
+        if (version !== revision.current) return
+        await Promise.all(present.slice(i, i + 2).map(async target => {
+          try {
+            const value = await loadTrack(project, target)
+            if (version === revision.current) setTracks(prev => ({ ...prev, [target]: value }))
+          } catch (e) {
+            if (version === revision.current) warn(e, target)
+          }
+        }))
+      }
+    }
+    void load().catch(e => {
+      if (version === revision.current) warn(e, 'soundtrack')
+    }).finally(() => {
       if (version === revision.current) wait(false)
     })
     return () => {
       revision.current++
+      mixEdits.current.clear()
       silence()
       void context.current?.close().catch(() => {})
       context.current = null
     }
   }, [project, reload])
-  function set(value?: Soundtrack) {
-    setTracks((prev) => ({ ...prev, [slot]: value }))
-  }
-  async function choose(file?: File, target: Slot = slot) {
+  async function choose(file?: File, target: Slot = slot, start = 0) {
     if (busy) return false
     const version = ++revision.current
     silence()
     wait(true)
     try {
       const next = file
-        ? await importTrack(project, file, target)
+        ? await importTrack(project, file, target, start)
         : await discardTrack(project, target).then(() => undefined)
       if (version === revision.current) {
+        mixEdits.current.delete(target)
         setTracks(prev=>({...prev,[target]:next}))
         if(target!==slot)selectSlot(target)
         problem((prev) => ({ ...prev, [target]: '' }))
@@ -117,8 +125,9 @@ export function useMotionAudio(
       }
     } catch (e) {
       if (version === revision.current) {
-        // An invalid replacement cannot change the stored file or stop its export.
-        if (file && tracks[target]) notify(e instanceof Error ? e.message : 'Could not load this track.')
+        // An unsuccessful import leaves storage unchanged. It must not create
+        // a phantom lane or block export of the remaining tracks.
+        if (file) notify(e instanceof Error ? e.message : 'Could not load this track.')
         else warn(e, target)
       }
     } finally {
@@ -126,20 +135,25 @@ export function useMotionAudio(
     }
     return false
   }
-  function mix(change: Partial<Mix>) {
-    if (!sound || busy) return
-    const controls = readMix({ ...sound, ...change }, sound.buffer.duration)
-    const version = ++revision.current
-    set({ ...sound, ...controls })
-    void saveMix(project, controls, slot)
+  function mix(change: Partial<Mix>, target: Slot = slot) {
+    const track = tracks[target]
+    if (!track || busy) return
+    const controls = readMix({ ...track, ...change }, track.buffer.duration)
+    // A quick mute on another lane must not mask a failed save on this one.
+    const version = Symbol()
+    mixEdits.current.set(target, version)
+    const latest = () => mixEdits.current.get(target) === version
+    const set = (value?: Soundtrack) => setTracks(prev => ({ ...prev, [target]: value }))
+    set({ ...track, ...controls })
+    void saveMix(project, controls, target)
       .then(() => {
-        if (version === revision.current) problem((prev) => ({ ...prev, [slot]: '' }))
+        if (latest()) problem(prev => ({ ...prev, [target]: '' }))
       })
       .catch(async (e) => {
-        if (version !== revision.current) return
-        warn(e, slot)
-        const old = await loadTrack(project, slot).catch(() => undefined)
-        if (version === revision.current) set(old)
+        if (!latest()) return
+        warn(e, target)
+        const old = await loadTrack(project, target).catch(() => undefined)
+        if (latest()) set(old)
       })
   }
   useEffect(() => {
@@ -152,7 +166,7 @@ export function useMotionAudio(
   // resets the audio clock, so transitions do not repeat the preceding audio.
   function start(offset: number) {
     silence()
-    if (!tracks.soundtrack && !tracks.voice && !buffers.size) return undefined
+    if (!slots.some(key => tracks[key]) && !buffers.size) return undefined
     try {
       const c = context.current ?? new AudioContext()
       context.current = c
@@ -211,7 +225,8 @@ export function useMotionAudio(
     selectSlot,
     busy: busy || decoding,
     failure: problems[slot],
-    anyFailure: problems.soundtrack || problems.voice,
+    problems,
+    anyFailure: slots.map(key => problems[key]).find(Boolean),
     clipFailure,
     choose,
     mix,

@@ -1,5 +1,6 @@
 // Run through the isolated acceptance profile. No synthetic tracks or mock decoders.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { addAudio, editAudio } from '../helpers/audio-tracks.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
@@ -47,8 +48,9 @@ async function documentByName(name) {
   return (await p.request.get(url+'/api/projects/'+saved.id)).json()
 }
 async function track(label,filename) {
-  await button(label,mixer).click()
-  await mixer.getByText(filename,{exact:true}).first().waitFor()
+  await editAudio(p,label)
+  const lane=label==='Music'?'soundtrack':'voice'
+  await p.locator('.pm-sound[data-slot="'+lane+'"]').filter({hasText:filename}).waitFor()
   await openVideoGroups(p, 'Volume & playback')
   await gain.waitFor()
 }
@@ -95,10 +97,10 @@ try {
   assert.equal(await timeline.getAttribute('aria-valuemax'),'10800')
   await button('Audio settings').click()
   await mixer.getByRole('group',{name:'Track to edit'}).waitFor()
-  await track('Voice',voice)
-  await track('Soundtrack',soundtrack)
+  await track('Voiceover',voice)
+  await track('Music',soundtrack)
   await gain.fill('32')
-  await track('Voice',voice)
+  await track('Voiceover',voice)
   await gain.fill('87')
   await shot('project-audio')
   await saveLocal(p)
@@ -117,9 +119,9 @@ try {
   // Returning from Design remounts the audio mixer. Wait for both tracks
   // to decode before asking the monitor to start its shared audio clock.
   await button('Audio settings').click()
-  await track('Voice',voice)
+  await track('Voiceover',voice)
   assert.equal(await gain.inputValue(),'87')
-  await track('Soundtrack',soundtrack)
+  await track('Music',soundtrack)
   assert.equal(await gain.inputValue(),'32')
   await clips.last().click()
   assert.equal(await clips.last().getAttribute('aria-pressed'),'true')
@@ -134,9 +136,9 @@ try {
   await shot('last-scene')
   await p.reload()
   await button('Audio settings').click()
-  await track('Voice',voice)
+  await track('Voiceover',voice)
   assert.equal(await gain.inputValue(),'87')
-  await track('Soundtrack',soundtrack)
+  await track('Music',soundtrack)
   assert.equal(await gain.inputValue(),'32')
   await selectTemplate('Doodles',starter)
   await rendered('.cg-film canvas')
@@ -144,7 +146,8 @@ try {
   assert.equal(await timeline.getAttribute('aria-valuemax'),'540')
   await button('Audio settings').click()
   await mixer.waitFor()
-  assert.ok(!(await mixer.innerText()).includes('Moon ·'),'The new starter inherited the previous mix')
+  await p.locator('.pm-empty-audio:enabled').waitFor()
+  assert.equal(await p.locator('.pm-sound').count(),0,'The new starter inherited the previous mix')
   await saveLocal(p)
   const doodle=await documentByName(starter)
   assert.notEqual(doodle.id,film.id)
@@ -155,17 +158,16 @@ try {
   await shot('doodle-starter')
   // Reuse both original library recordings on a separate project. Their
   // edit boundaries and levels must not leak back to the three-minute film.
-  for(const [slot,browse,add,name,trim] of [
-    ['Soundtrack','Background music','Use music',soundtrack,'Trim music to video'],
-    ['Voice','Voiceovers','Use voiceover',voice,'Trim voice to video'],
+  await timeline.press('Home')
+  for(const [slot,add,name,trim] of [
+    ['Music','Use music',soundtrack,'Trim music to video'],
+    ['Voiceover','Use voiceover',voice,'Trim voice to video'],
   ]) {
-    await button(slot,mixer).click()
-    await openVideoGroups(p, 'Audio source')
-    await button(browse,mixer).click()
+    await addAudio(p,slot)
     const demo=mixer.locator('.pm-recording audio').first()
     await demo.waitFor()
     assert.equal(await demo.getAttribute('aria-label'),name.slice(0,-4))
-    if(slot==='Soundtrack')await shot('reuse-music')
+    if(slot==='Music')await shot('reuse-music')
     await button(add,mixer).click()
     await track(slot,name)
     await openVideoGroups(p, 'Track timing')
@@ -176,11 +178,11 @@ try {
   await button('My projects').click()
   await p.locator('.ws-open').filter({hasText:moon}).first().click()
   await button('Audio settings').click()
-  await track('Voice',voice)
+  await track('Voiceover',voice)
   assert.equal(await gain.inputValue(),'87')
   await openVideoGroups(p, 'Track timing')
   assert.equal(await mixer.getByLabel('Trim from end',{exact:true}).inputValue(),'0')
-  await track('Soundtrack',soundtrack)
+  await track('Music',soundtrack)
   assert.equal(await gain.inputValue(),'32')
   await openVideoGroups(p, 'Track timing')
   assert.equal(await mixer.getByLabel('Trim from end',{exact:true}).inputValue(),'0')

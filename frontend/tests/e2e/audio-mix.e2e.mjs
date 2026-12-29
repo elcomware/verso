@@ -1,6 +1,7 @@
 // Private synthetic stereo noise, never music. The AAC bridge is test-only.
 // WebCodecs in Linux Chromium often exposes Opus encoding but no AAC encoder.
 import { openVideoGroups } from '../helpers/video-folds.mjs'
+import { addAudio, editAudio } from '../helpers/audio-tracks.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -140,9 +141,8 @@ try {
   await adjust('Clip length', 3)
   await click('Audio settings')
   for (let i = 0; i < 2; i++) {
-    const title = i ? 'Voice' : 'Soundtrack'
-    await click(title)
-    await openVideoGroups(page, 'Audio source')
+    const title = i ? 'Voiceover' : 'Music'
+    await addAudio(page, title)
     await field('Import audio file').setInputFiles(recordings[i])
     await permission.waitFor()
     assert.equal(await permission.isChecked(), false)
@@ -175,10 +175,11 @@ try {
   await saveLocal(page, false)
   await page.reload()
   await click('Audio settings')
+  await editAudio(page, 'Music')
   await openVideoGroups(page, 'Audio source', 'Volume & playback')
   await permission.waitFor()
   assert.equal(await field('Volume').inputValue(), '80')
-  await click('Voice')
+  await editAudio(page, 'Voiceover')
   await openVideoGroups(page, 'Volume & playback', 'Track timing')
   assert.equal(await field('Volume').inputValue(), '40')
   assert.equal(await field('Start at').inputValue(), '0.5')
@@ -237,9 +238,10 @@ try {
   // Exercise the installed codec path separately, without the fixture.
   await page.reload()
   await click('Audio settings')
+  await editAudio(page, 'Music')
   await openVideoGroups(page, 'Audio source')
   await permission.waitFor()
-  await click('Voice')
+  await editAudio(page, 'Voiceover')
   await openVideoGroups(page, 'Volume & playback')
   await click('Mute for preview & export')
   await chooseFormat(/MP4 motion/)
@@ -255,7 +257,7 @@ try {
   assert.ok(left > 100 * 24000 && right < left * 0.05, JSON.stringify({ left, right }))
   await page.setViewportSize({ width: 360, height: 806 })
   await click('Audio settings')
-  await click('Voice')
+  await editAudio(page, 'Voiceover')
   await openVideoGroups(page, 'Track timing')
   await field('Fade out').scrollIntoViewIfNeeded()
   const panel = page.locator('.pm-options')

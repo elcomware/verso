@@ -1,3 +1,4 @@
+import { addAudio, editAudio } from './audio-tracks.mjs'
 import { openVideoGroups } from './video-folds.mjs'
 // Use the production app for all edits. Only provision the duplicate project
 // IDs over the guest API, because an ordinary import intentionally changes IDs.
@@ -72,7 +73,8 @@ export async function localMotion(page, url) {
   const verify = async (n) => {
     await clips.nth(expectedPage[n]).and(page.locator('[aria-pressed=true]')).waitFor()
     await button('Audio settings').click()
-    await page.locator('.pm-mixer').getByText(audio(n), { exact: true }).waitFor()
+    await editAudio(page, 'Music')
+    await page.locator('.pm-sound[data-slot="soundtrack"]').filter({ hasText: audio(n) }).waitFor()
     await openVideoGroups(page, 'Volume & playback', 'Track timing')
     assert.equal(await label('Volume').inputValue(), String(35 + n * 10))
     assert.equal(await label('Start at').inputValue(), String(n + 1))
@@ -124,7 +126,7 @@ export async function localMotion(page, url) {
     await openVideoGroups(page, 'Clip timing')
     await label('Clip length').fill(String(n + 6))
     await button('Audio settings').click()
-    await openVideoGroups(page, 'Audio source')
+    await addAudio(page, 'Music')
     await page.locator('.pm-mixer button:enabled').filter({ hasText: 'Import audio' }).waitFor()
     assert.equal(await page.locator('.pm-permission').count(), 0)
     const buffer = noiseTrack(n)

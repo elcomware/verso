@@ -35,9 +35,24 @@ export function delivery(stage:Stage,t:number,duration:number,p:Pose){
       }
     }
   }
-  const seal=smooth((closed/mass-.12)/.58)
+  // Coarticulation can average a single closure between vowels almost
+  // completely away. Give each explicit contact a 40 ms hold with a
+  // slight lead and a smooth approach/release, independent of frame rate.
+  // Silence still uses the wider average, so a quiet bin can't force a pop.
+  const centre=t-from+.012
+  const first=Math.max(0,Math.ceil((centre-.12)*step))
+  const last=Math.min(track.length-1,Math.floor((centre+.12)*step))
+  let seal=smooth((closed/mass-.12)/.58)
+  for(let i=first;step>0&&i<=last;i++){
+    if(track[i]==='1'){
+      const distance=Math.abs(i/step-centre)
+      seal=Math.max(seal,1-smooth((distance-.020)/.100))
+    }
+  }
   const s=hiss/mass,e=wide/mass,o=round/mass
-  const jaw=bound(p.jaw*(.84+.26*open/mass-.43*s-.26*e)+.12*s)
+  // The heavier jaw responds to the phrase, while the lips can touch
+  // briefly without the chin jumping all the way back to rest.
+  const jaw=bound(p.jaw*(.84+.26*open/mass-.43*s-.26*e)+.12*s)*(1-.61*closed/mass)
   return {...base,seal,jaw,round:bound(.59*o+.35*p.round)*(1-seal),
     wide:bound(.85*e+.42*s+.15*jaw)*(1-seal),teeth:bound(.39*jaw+.48*e+.79*s)*(1-seal)}
 }

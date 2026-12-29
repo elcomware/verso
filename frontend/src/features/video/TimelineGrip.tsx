@@ -69,5 +69,5 @@ export function TimelineGrip({fr,tracks}:{fr:boolean;tracks:number}) {
   const label=fr?'Redimensionner la timeline':'Resize timeline'
   const hint=fr?'Glisser pour redimensionner. Double-cliquer pour rétablir la taille automatique.':
     'Drag to resize the timeline. Double-click for automatic height.'
-  return <div ref={grip} {...divider} className="pm-timeline-resizer" aria-label={label} title={hint}/>
+  return <div ref={grip} {...divider} className="pm-timeline-resizer" data-access="video.resize" aria-label={label} title={hint}/>
 }

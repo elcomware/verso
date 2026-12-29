@@ -40,16 +40,19 @@ function measureText() {
 export function VisualObjects({page,format,lang,insert}: {
   page:Page; format:Format; lang:Locale; insert:(layers:Layer[])=>void
 }) {
+  const rights=usePolicy()
   const [error, warn]=useState('')
   const fr=lang==='fr'
   function add(name:Graphic) {
+    const libraryItem='graphic.'+name
+    if(!rights.requireAccess(libraryItem))return
     try {
       const layers=graphicLayers(name,graphicDefaults(name,lang),graphicStyle(page),format,measureText())
       const limit=graphicLimit(page,layers.length)
       if(limit) return warn(fr?`Ce graphique nécessite ${layers.length} calques. La limite est de 64 par page.`:limit)
       warn('')
       if(fr) for(const layer of layers) layer.folderName=presets[name][1]
-      insert(layers)
+      insert(layers.map(l=>({...l,libraryItem})))
     } catch {
       warn(fr?'Ce graphique ne tient pas dans ce format.':'This graphic does not fit this format.')
     }
@@ -57,7 +60,7 @@ export function VisualObjects({page,format,lang,insert}: {
   return <div className="vo-picker">
     {graphicNames.map(name=>{
       const [Icon,french]=presets[name]
-      return <button type="button" key={name} onClick={()=>add(name)}>
+      return <button type="button" key={name} data-access={'graphic.'+name} onClick={()=>add(name)}>
         <Icon aria-hidden/>{fr?french:name}
       </button>
     })}
@@ -127,7 +130,7 @@ function Properties({selection,page,locked,change}: {
         </select>
       </label>
       <label>Accent
-        <input type="color" aria-label={t('Accent colour','Couleur d’accent')} value={draft.accent}
+        <input data-access="action.editor.accent_colour" type="color" aria-label={t('Accent colour','Couleur d’accent')} value={draft.accent}
           onChange={e=>set({...draft,accent:e.target.value})}/>
       </label>
     </div>

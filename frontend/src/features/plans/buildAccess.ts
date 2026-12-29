@@ -1,12 +1,18 @@
+import entries from '../../../../internal/domain/plans/catalogue.json' with {type:'json'}
 import type { Matrix, Plan } from './plans.ts'
 
 export const scoped = ['agent','video','articles','books','ai','packs'] as const
+export function packMinimum(name:string):Plan {
+  const row=entries.find(item=>item.key==='pack.'+name)
+  if(!row)throw Error('Unregistered pack: '+name)
+  return row.minimum as Plan
+}
 // Component packs use the same policy and annual licences as industry packs.
 // They supply reusable parts, so they do not require industry campaigns.
 export const componentPacks = {
-  'Violet Grid': 'Mini',
-  'Coral Noir': 'Max',
-  'Process Studio': 'Ultimate',
+  'Violet Grid': packMinimum('Violet Grid'),
+  'Coral Noir': packMinimum('Coral Noir'),
+  'Process Studio': packMinimum('Process Studio'),
 } as const satisfies Record<string, Plan>
 
 export const packNames = [
@@ -79,7 +85,7 @@ export function editorMatrix(matrix:Matrix|undefined,access=buildAccess) {
   for(const [tier,row] of Object.entries(matrix)){
     const effective={...row}
     for(const [key,parent] of Object.entries(parents))effective[key]??=row[parent]??0
-    for(const key of scoped)effective[key]??=1
+    for(const key of scoped)if(key!=='articles')effective[key]??=1
     for(const [key,allowed] of Object.entries(access))if(!allowed.includes(tier))effective[key]=0
     result[tier]=effective
   }

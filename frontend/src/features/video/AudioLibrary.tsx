@@ -23,7 +23,7 @@ function Ambience({label,disabled,use}:{label:string;disabled:boolean;use:(file:
   const [file]=useState(shoreline)
   return <>
     <PrivatePlayer blob={file} name={label}/>
-    <button type="button" disabled={disabled} onClick={()=>use(file)}>{label}</button>
+    <button type="button" disabled={disabled} data-access="audio.shoreline" onClick={()=>use(file)}>{label}</button>
   </>
 }
 
@@ -55,15 +55,15 @@ export function AudioLibrary({slot,sound,busy,fr,playing,stop,choose,pick}:Props
     {sound&&<>
       <b>{sound.file.name}</b>
       <PrivatePlayer blob={sound.file} name={t('Listen to original','Écouter l’original')}/>
-      <button type="button" disabled={disabled} aria-expanded={replacing} onClick={()=>{pause();replace(!replacing)}}>
+      <button type="button" disabled={disabled} data-access="audio.replace" aria-expanded={replacing} onClick={()=>{pause();replace(!replacing)}}>
         <RefreshCw/>{replacing?t('Cancel replacement','Annuler le remplacement'):t('Replace audio','Remplacer le son')}
       </button>
       {!builtinId(sound.file)&&<button type="button" disabled={disabled}
-        onClick={()=>void run(async()=>{await rememberAudio(sound,slot);await refresh();toggle(true)})}>
+        data-access="audio.save" onClick={()=>void run(async()=>{await rememberAudio(sound,slot);await refresh();toggle(true)})}>
         <Bookmark/>{t('Save to My audio','Enregistrer dans mes enregistrements')}</button>}
     </>}
     {(!sound||replacing)&&<>
-      <button type="button" className="pm-import-audio" disabled={disabled} onClick={()=>{stop();pause();pick()}}>
+      <button type="button" data-access="audio.import" className="pm-import-audio" disabled={disabled} onClick={()=>{stop();pause();pick()}}>
         <Upload/>{kind==='voice'?t('Import audio for voiceover','Importer une voix off'):t('Import audio','Importer un son')}
       </button>
       <div className="pm-recording">
@@ -71,11 +71,11 @@ export function AudioLibrary({slot,sound,busy,fr,playing,stop,choose,pick}:Props
         <small>{t('Included with Verso','Inclus dans Verso')} · {entry?'3 min':'32 s'}</small>
         {entry&&ref?<>
           <audio controls preload="none" src={entry.url} aria-label={entry.name}/>
-          <button type="button" disabled={disabled} onClick={()=>void run(async()=>add(await studioFile(ref)))}>{useLabel}</button>
+          <button type="button" disabled={disabled} data-access={'audio.'+ref} onClick={()=>void run(async()=>add(await studioFile(ref)))}>{useLabel}</button>
         </>:<Ambience label={t('Shoreline ambience','Ambiance marine')} disabled={disabled} use={file=>void run(()=>add(file))}/>}
       </div>
     </>}
-    <button type="button" disabled={saving} aria-expanded={open} onClick={()=>{
+    <button type="button" disabled={saving} data-access="audio.library" aria-expanded={open} onClick={()=>{
       toggle(!open)
       if(!open)void run(refresh)
     }}><FolderOpen/>{t('My audio','Mes enregistrements')}</button>
@@ -85,8 +85,8 @@ export function AudioLibrary({slot,sound,busy,fr,playing,stop,choose,pick}:Props
       {items.map(item=><div key={item.id} className="pm-recording">
         <b>{item.name}</b>
         <PrivatePlayer blob={item.blob} name={item.name}/>
-        <button type="button" disabled={disabled} onClick={()=>void run(()=>add(new File([item.blob],item.name,{type:item.blob.type})))}>{useLabel}</button>
-        <button type="button" disabled={disabled} onClick={()=>void run(async()=>{await forgetAudio(item.id);await refresh()})}>
+        <button type="button" disabled={disabled} data-access="audio.library" onClick={()=>void run(()=>add(new File([item.blob],item.name,{type:item.blob.type})))}>{useLabel}</button>
+        <button type="button" disabled={disabled} data-access="audio.library" onClick={()=>void run(async()=>{await forgetAudio(item.id);await refresh()})}>
           {t('Remove from My audio','Retirer de mes enregistrements')}</button>
       </div>)}
     </>}

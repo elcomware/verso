@@ -725,7 +725,7 @@ function PlannerDialog({
             Post planner
           </h2>
           <nav aria-label="Planner views">
-            <button
+            <button data-access="action.planner.compose"
               type="button"
               disabled={busy}
               aria-pressed={!showQueue}
@@ -733,7 +733,7 @@ function PlannerDialog({
             >
               Compose
             </button>
-            <button type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
+            <button data-access="action.planner.queue" type="button" disabled={busy} aria-pressed={showQueue} onClick={() => switchView(true)}>
               Queue
               {!!queue?.length && <span>{queue.length}</span>}
             </button>
@@ -763,7 +763,7 @@ function PlannerDialog({
             <Clock3 size={16} />
             {due.length === 1 ? 'One manual post is due' : due.length + ' manual posts are due'}
             {!showQueue && (
-              <button type="button" disabled={busy} onClick={() => switchView(true)}>
+              <button data-access="action.planner.view_queue" type="button" disabled={busy} onClick={() => switchView(true)}>
                 View queue
               </button>
             )}
@@ -814,7 +814,7 @@ function PlannerDialog({
                 <Inbox size={38} strokeWidth={1.4} />
                 <h3>Your queue is empty</h3>
                 <p>Choose destinations for this page to add your first post.</p>
-                <button type="button" className="ep-primary" onClick={() => switchView(false)}>
+                <button data-access="action.planner.compose_a_post" type="button" className="ep-primary" onClick={() => switchView(false)}>
                   Compose a post
                 </button>
               </div>
@@ -1049,7 +1049,7 @@ function PlannerDialog({
                             </button>
                           )}
                           {!waiting && item.caption && (
-                            <button
+                            <button data-access="action.planner.caption"
                               type="button"
                               className="ep-plain"
                               disabled={busy}
@@ -1105,13 +1105,13 @@ function PlannerDialog({
                 <div className="ep-preview-tools">
                   <label>
                     <span>{fr ? 'Aperçu' : 'Preview'}</span>
-                    <select ref={previewPicker} aria-label={fr ? 'Destination de l’aperçu' : 'Preview destination'}
+                    <select data-access="action.planner.preview_destination" ref={previewPicker} aria-label={fr ? 'Destination de l’aperçu' : 'Preview destination'}
                       value={shown?.id ?? ''} disabled={busy || !choices.length}
                       onChange={(event) => view(event.target.value)}>
                       {choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </label>
-                  <button type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
+                  <button data-access="action.planner.edit_caption" type="button" className="ep-plain" disabled={busy} onClick={editCaption}>
                     {fr ? 'Modifier la légende' : 'Edit caption'}
                   </button>
                 </div>
@@ -1177,7 +1177,7 @@ function PlannerDialog({
                     <span className="ep-note">
                       {fr ? 'Comptes de cet espace' : 'Accounts in this workspace'}
                     </span>
-                    <button className="ep-plain" type="button" onClick={() => accounts(true)}>
+                    <button data-access="publish.profiles" className="ep-plain" type="button" onClick={() => accounts(true)}>
                       {fr ? 'Comptes associés' : 'Connected accounts'}
                     </button>
                   </div>
@@ -1200,7 +1200,7 @@ function PlannerDialog({
                             key={channel.id}
                             type="button"
                             aria-pressed={checked}
-                            disabled={!rights.enabled('network.' + (channel.network || channel.id))}
+                            data-access={'network.' + (channel.network || channel.id)}
                             onClick={() => toggle(channel)}
                             title={channel.connected ? channel.account : 'Manual handoff'}
                           >
@@ -1222,7 +1222,7 @@ function PlannerDialog({
                           <button
                             key={c.id}
                             type="button"
-                            disabled={!rights.enabled('network.' + c.network)}
+                            data-access={'network.' + c.network}
                             aria-pressed={selection.includes(c.id)}
                             onClick={() => toggle(c)}
                           >
@@ -1320,7 +1320,7 @@ function PlannerDialog({
                               </label>
                               {variant.image ? (
                                 <div>
-                                  <button
+                                  <button data-access="action.planner.use_original_image"
                                     type="button"
                                     onClick={() =>
                                       updateVariant(key, {
@@ -1383,7 +1383,7 @@ function PlannerDialog({
                     </StudioHelp>
                   </div>
                   <div className="ep-segment">
-                    <button
+                    <button data-access="action.planner.now"
                       type="button"
                       disabled={busy}
                       aria-pressed={!later}
@@ -1396,7 +1396,7 @@ function PlannerDialog({
                     </button>
                     <button
                       type="button"
-                      disabled={busy || !rights.enabled('publish.schedule')}
+                      disabled={busy} data-access="publish.schedule"
                       aria-pressed={later}
                       onClick={() => {
                         setLater(true)
@@ -1458,7 +1458,7 @@ function PlannerDialog({
                   <fieldset className="ep-approval" disabled={busy}>
                     <legend>Automatic publishing</legend>
                     {connected.map((channel) => (
-                      <label key={channel.id}>
+                      <label key={channel.id} data-access={variants[channel.id]?.when||later?'publish.automatic':'publish.now'}>
                         <input
                           type="checkbox"
                           disabled={!permitsAuto(channel.id) || (needsApproval && audience === 'limited')}
@@ -1493,7 +1493,7 @@ function PlannerDialog({
                   <fieldset className="ep-approval" disabled={busy}>
                     <legend>{fr ? 'Validation locale' : 'Local review'}</legend>
                     <label>
-                      <input
+                      <input data-access="action.planner.require_named_approval_before_delivery"
                         type="checkbox"
                         disabled={series}
                         checked={needsApproval}
@@ -1510,7 +1510,7 @@ function PlannerDialog({
                       <>
                         <label>
                           {fr ? 'Public visé' : 'Audience'}
-                          <select
+                          <select data-access="action.planner.audience"
                             value={automatic.length ? 'public' : audience}
                             disabled={!!automatic.length}
                             onChange={(e) => {
@@ -1544,7 +1544,7 @@ function PlannerDialog({
             </div>
             <footer className="ep-footer">
               <span>{counts || (fr ? 'Choisissez une destination' : 'Select at least one destination')}</span>
-              <button className="ep-preview-jump" type="button" disabled={busy || !shown} onClick={() => {
+              <button data-access="tool.preview" className="ep-preview-jump" type="button" disabled={busy || !shown} onClick={() => {
                 previewPicker.current?.focus({ preventScroll: true })
                 previewPicker.current?.scrollIntoView({ block: 'center' })
               }}>{fr ? 'Aperçu' : 'Preview'}</button>

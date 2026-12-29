@@ -150,8 +150,8 @@ func (b *bridge) enterLocal(db *sql.DB, root, id string) error {
 	if b.device == nil {
 		rules = b.remote.decisionsFor(session{}, false, "", b.config.Build)
 	} else {
-		connected = b.device.connections && o == nil
-		rules = deviceRules(b.device.profile, b.config.Build)
+		connected = b.device.connections && b.device.profile.ID == "" && o == nil
+		rules = b.config.deviceRules(b.device.profile)
 	}
 	api, stop, err := b.config.Open(spaceRoot(root, o), connected, rules, nil)
 	if err != nil {

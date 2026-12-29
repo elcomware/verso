@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookmarkPlus, ChevronLeft, ChevronRight, Funnel, LockKeyhole, Plus, Search, Trash2, X } from 'lucide-react'
 import { localNamespace } from '../../adapters/platform'
 import { usePolicy } from '../../app/Policy'
-import { accessLabel, canReuseLayers, entitled, type Rights } from '../creative/access'
+import { accessLabel, blockedLayerKey, canReuseLayers, requireLayers, entitled, type Rights } from '../creative/access'
 import { capturePart, placePart, validPart } from './personalParts'
 import { listParts, loadPart, savePart, deletePart, type PartKey } from './partStore'
 import { pageForSize } from '../projects/copyVariants'
@@ -134,6 +134,7 @@ function Browser({ project, page, fr, apply, scope }: LocalProps) {
     } finally { wait(false) }
   }
   function reuse(part: UsedPart) {
+    if(!requireLayers(part.items.map(it=>it.l),rights))return
     const pasted = reusePart(source, scene, part.key, page, layers => canReuseLayers(layers, rights))
     if (!pasted) return setError(true)
     apply(pasted.layers,pasted.selection,pasted.folder,'containers' in pasted?pasted.containers:undefined)
@@ -141,7 +142,7 @@ function Browser({ project, page, fr, apply, scope }: LocalProps) {
   if (editing) return <div className="ve-used ve-used-save">
     <Sample page={source} scene={scene} items={editing.items}/>
     <label>{t('Element name', 'Nom de l’élément')}
-      <input autoFocus maxLength={60} value={name} disabled={busy} onChange={e => rename(e.target.value)}
+      <input data-access="action.layers.element_name" autoFocus maxLength={60} value={name} disabled={busy} onChange={e => rename(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); void save() }
           if (e.key === 'Escape') { e.stopPropagation(); select(''); notify('') }
@@ -165,7 +166,7 @@ function Browser({ project, page, fr, apply, scope }: LocalProps) {
       </select>
       <label className="ve-used-filter" data-active={!!activeFilter}>
         <Funnel aria-hidden/>
-        <select aria-label={t('Filter by type','Filtrer par type')} value={activeFilter || ''}
+        <select data-access="action.layers.filter_by_type" aria-label={t('Filter by type','Filtrer par type')} value={activeFilter || ''}
           title={filterLabel || t('Filter by type','Filtrer par type')}
           onChange={e => {refine(e.target.value); move(0); notify(''); setError(false)}}>
           <option value="">{t('All types','Tous les types')}</option>
@@ -190,7 +191,8 @@ function Browser({ project, page, fr, apply, scope }: LocalProps) {
           : part.items.length > room ? t('Not enough space', 'Place insuffisante') : ''
         const detail = part.folder ? part.items.length + t(' layers', ' calques') : type(part)
         return <div key={source.id + ':' + part.key} className="ve-used-card">
-          <button type="button" disabled={!!reason}
+          <button type="button" data-access={blockedLayerKey(part.items.map(it=>it.l),rights)}
+            disabled={part.locked||!locked&&!!reason}
             aria-label={t('Add ', 'Ajouter ') + label + ' · ' + (reason || detail)}
             title={label + ' · ' + (reason || detail)} onClick={() => reuse(part)}>
             <Sample page={source} scene={scene} items={part.items}/>
@@ -242,13 +244,14 @@ function LocalCard({ scope, entry, fr, project, page, apply, remove, fail }: Loc
     : count + stack(page).length > 64 ? t('Not enough space', 'Place insuffisante') : ''
   function add() {
     if (!sample || scope !== localNamespace()) return fail()
+    if(!requireLayers(sample.source.layers!,rights))return
     const result = placePart(sample.scene, page, project.format, layers => canReuseLayers(layers, rights))
     if (!result) return fail()
     apply(result.layers, result.selection, result.folder)
   }
   const label = t('Remove from My elements', 'Retirer de Mes éléments')
   return <div className="ve-used-card">
-    <button type="button" onClick={add} disabled={!!detail} aria-label={t('Add ', 'Ajouter ') + name + (detail ? ' · ' + detail : '')} title={name}>
+    <button type="button" onClick={add} data-access={sample?blockedLayerKey(sample.source.layers!,rights):undefined} disabled={!locked&&!!detail} aria-label={t('Add ', 'Ajouter ') + name + (detail ? ' · ' + detail : '')} title={name}>
       {sample ? <Sample page={sample.source} scene={sample.scene}/> : <span aria-hidden/>}
       <span>{name}</span>
       <small>{locked ? <LockKeyhole size={12}/> : !detail && <Plus size={13}/>}

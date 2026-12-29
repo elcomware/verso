@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, LockKeyhole, RefreshCw } from 'lucide-react'
 import { useTemplateColours } from '../brand/TemplateColours'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { accessLabel, canReuseLayers, entitled, type Rights } from '../creative/access'
+import { accessLabel, blockedLayerKey, canReuseLayers, entitled, type Rights } from '../creative/access'
 import { formats, interpret, styles, topics, type Brief, type Kind } from '../creative/ideaTopics'
 import type { Project, Locale } from '../projects/model'
 import { Preview } from '../rendering/Preview'
@@ -18,8 +18,12 @@ export type { Kind } from '../creative/ideaTopics'
 type Props={reset?:()=>void;fixed?:Kind;query:string;locale:Locale;open:(p:Project)=>void;plan:()=>void}
 
 const layersOf=(idea:Idea)=>idea.project.pages.flatMap(p=>p.layers??[])
+function blocked(idea:Idea,rights:Rights){
+  if(idea.photo&&!rights.enabled('photo.'+idea.photo.id))return 'photo.'+idea.photo.id
+  return blockedLayerKey(layersOf(idea),rights)
+}
 function canOpen(idea:Idea,rights:Rights,video:boolean){
-  return rights.enabled('packs')&&rights.enabled('tool.templates')&&rights.can('assets.read')&&
+  return !blocked(idea,rights)&&rights.enabled('packs')&&rights.enabled('tool.templates')&&rights.can('assets.read')&&
     idea.project.pages.length<=rights.pages&&(!video||rights.enabled('video'))&&canReuseLayers(layersOf(idea),rights)
 }
 
@@ -78,7 +82,7 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
       // Only unlock an original after checking the exact packs used on this card.
       if(idea.photo){
         const src=await idea.photo.load()
-        for(const p of copy.pages)for(const l of p.layers??[])if(l.kind==='image')l.photo=src
+        for(const p of copy.pages)for(const l of p.layers??[])if(l.kind==='image'){l.photo=src;l.libraryItem='photo.'+idea.photo.id}
       }
       if(opening!==active.current)return
       if(!canOpen(idea,latest.current,video))return plan()
@@ -89,22 +93,22 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
   return <section className="vi-ideas" aria-label={t('Design ideas','Idées de création')}>
     <div className="vi-controls" onChange={()=>{if(query)reset?.()}}>
       <label>{t('Topic','Sujet')}
-        <select value={topic} onChange={e=>update({...req,topic:e.target.value as Brief['topic']})}>
+        <select data-access="action.composition.topic" value={topic} onChange={e=>update({...req,topic:e.target.value as Brief['topic']})}>
           {Object.entries(topics).map(([key,value])=><option key={key} value={key}>{value.label[index]}</option>)}
         </select>
       </label>
       {!fixed&&<label>Format
-        <select value={kind} onChange={e=>update({...req,kind:e.target.value as Kind})}>
+        <select data-access="action.composition.format" value={kind} onChange={e=>update({...req,kind:e.target.value as Kind})}>
           {Object.entries(formats).filter(([k])=>supports(k as Kind)).map(([value,label])=><option key={value} value={value}>{label[index]}</option>)}
         </select>
       </label>}
       <label>Style
-        <select value={style} onChange={e=>update({...req,style:e.target.value as Brief['style']})}>
+        <select data-access="action.composition.style" value={style} onChange={e=>update({...req,style:e.target.value as Brief['style']})}>
           {Object.entries(styles).map(([value,label])=><option key={value} value={value}>{label[index]}</option>)}
         </select>
       </label>
       {kind==='poster'&&<label>{t('Artwork','Illustration')}
-        <select value={artwork} onChange={e=>update({...req,artwork:e.target.value as Brief['artwork']})}>
+        <select data-access="action.composition.artwork" value={artwork} onChange={e=>update({...req,artwork:e.target.value as Brief['artwork']})}>
           <option value="shapes">{t('Library graphics','Éléments graphiques')}</option>
           <option value="people">{t('Illustrated people','Personnages illustrés')}</option>
           <option value="photo">{t('Photography','Photographie')}</option>
@@ -134,12 +138,12 @@ export default function Ideas({reset,fixed,query,locale,open,plan}:Props) {
           <button className="sb" aria-label={t('Next slide','Page suivante')} disabled={page>=doc.pages.length-1} onClick={()=>go(page+1)}><ChevronRight size={16}/></button>
         </div>}
         {canOpen(current,rights,video)?<button disabled={busy} className="sb dark" onClick={()=>void launch(current)}>{t('Open a copy','Ouvrir une copie')}</button>:
-          !features.plans?<span>{t('Preview only','Aperçu uniquement')}</span>:<button className="sb" onClick={plan}><LockKeyhole size={14}/>{t('View plans','Voir les offres')}</button>}
+          !features.plans?<span>{t('Preview only','Aperçu uniquement')}</span>:<button className="sb" data-access={blocked(current,rights)} onClick={plan}><LockKeyhole size={14}/>{t('View plans','Voir les offres')}</button>}
       </div>
       {locked(current).map(key=><p key={key}>{key} · {accessLabel(key,rights)}</p>)}
       {issue&&<p role="alert">{issue}</p>}
       <div className="vi-options">
-        {ready.map((idea,slot)=><button type="button" key={idea.project.id} disabled={busy}
+        {ready.map((idea,slot)=><button type="button" key={idea.project.id} data-access={blocked(idea,rights)} disabled={busy}
           aria-pressed={selected===slot} onClick={()=>{choose(slot);say('')}}>
           <Preview p={idea.project.pages[page]??idea.project.pages[0]} format={idea.project.format} lang={idea.project.locale} scale={.42}/>
           <span>{locked(idea).length>0&&<LockKeyhole size={14} aria-label={t('Locked','Verrouillé')}/>}<b>{idea.title[index]}</b>

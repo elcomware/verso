@@ -106,13 +106,16 @@ func (b Build) Apply(t Tier, account Rules) Rules {
 	}
 	r := maps.Clone(account)
 	if account == nil {
-		r = Default().Matrix[t]
+		r = maps.Clone(defaults[t])
 	} else {
+		// The remote account is authoritative. Do not turn missing server
+		// decisions into grants. Older authorities omitted these six module
+		// switches, which were previously controlled only by release builds.
 		r.ExpandLegacyPacks()
-	}
-	for _, k := range scopes {
-		if _, ok := r[k]; !ok {
-			r[k] = 1
+		for _, key := range scopes {
+			if _, found := r[key]; !found {
+				r[key] = defaults[t][key]
+			}
 		}
 	}
 	for k, list := range b {

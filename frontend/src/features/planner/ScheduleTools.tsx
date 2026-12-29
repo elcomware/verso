@@ -51,7 +51,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
     <fieldset className="sp-repeat" disabled={busy}>
       <label>
         {t('Time zone', 'Fuseau horaire')}
-        <select value={zone} onChange={(e) => changeZone(e.target.value)}>
+        <select data-access="publish.schedule" value={zone} onChange={(e) => changeZone(e.target.value)}>
           {[...new Set([zone, ...zones])].map((z) => (
             <option key={z}>{z}</option>
           ))}
@@ -59,7 +59,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
       </label>
       <label>
         {t('Frequency', 'Fréquence')}
-        <select
+        <select data-access="publish.schedule"
           value={rule.frequency}
           onChange={(e) => update({ frequency: e.target.value as RepeatRule['frequency'], fold: '' })}
         >
@@ -102,7 +102,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
                 rule.frequency
               ]
             }
-            <input
+            <input data-access="publish.schedule"
               type="number"
               min={1}
               max={12}
@@ -113,7 +113,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
           </label>
           <label>
             {t('Posts per account', 'Publications par compte')}
-            <input
+            <input data-access="action.planner.posts_per_account"
               type="number"
               min={2}
               max={31}
@@ -127,7 +127,7 @@ export function RepeatControls({ fr, busy, zone, changeZone, rule, setRule, when
       {(preview.error === 'fold' || rule.fold) && (
         <label className="sp-wide">
           {t('Repeated clock time', 'Heure répétée')}
-          <select
+          <select data-access="action.planner.repeated_clock_time"
             value={rule.fold}
             onChange={(e) => update({ fold: e.target.value as RepeatRule['fold'] })}
           >

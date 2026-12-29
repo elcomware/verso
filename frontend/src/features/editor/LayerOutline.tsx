@@ -1,3 +1,4 @@
+import { usePolicy } from '../../app/Policy'
 import { useLayoutEffect, useMemo, useRef, type DragEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Eye, EyeOff, Group, Image, LockKeyhole, LockKeyholeOpen, Minus, ScanLine, Shapes, Square, Type } from 'lucide-react'
 import type { useCanvas } from '../canvas/Canvas'
@@ -59,6 +60,7 @@ type Props = {
 export function LayerTree({ a, page, change, search, done, scene }: Props) {
   const t = (en: string, fr: string) => a.fr ? fr : en
   const root = useRef<HTMLDivElement>(null)
+  const {requireAccess}=usePolicy()
   const { events: { onKeyDown: dismissHint, ...hints }, tooltip } = useHints()
   const layers = stack(page)
   // Keep long, grouped designs scannable on first open. The selected
@@ -137,6 +139,7 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
   }, [active, query, parent, index, a.z, page.id])
 
   function move(from: MoveSource, target: string) {
+    if(!requireAccess('layer.order'))return
     const next = moveContainer(page, from, target)
     if (!next) return
     change(next)
@@ -220,10 +223,10 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
         {l.photo ? <img src={l.photo} alt="" draggable={false} /> : <Icon />}<span>{name}</span>
         {placeholder&&<small aria-hidden="true" className="pm-placeholder">{t('Empty','Vide')}</small>}
       </button>
-      <button type="button" className="pe-btn" title={lock} aria-label={lock} onClick={() => change(update(page, l, { locked: !l.locked }))}>
+      <button type="button" className="pe-btn" data-access="layer.lock" title={lock} aria-label={lock} onClick={() => change(update(page, l, { locked: !l.locked }))}>
         {l.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
       </button>
-      <button type="button" className="pe-btn" title={hide} aria-label={hide}
+      <button type="button" className="pe-btn" data-access="layer.visibility" title={hide} aria-label={hide}
         onClick={() => change(update(page, l, { hidden: !l.hidden }))}>{l.hidden ? <EyeOff /> : <Eye />}</button>
     </div>
   }
@@ -272,11 +275,11 @@ export function LayerTree({ a, page, change, search, done, scene }: Props) {
     {rows(items)}
     {moving && <div className="ss-move-layer" role="group" aria-label={t('Move selection','Déplacer la sélection')}>
       {moves.map(([key,Icon,title,enabled]) => <button type="button" key={key} disabled={locked || !enabled}
-        aria-label={title} aria-keyshortcuts={'Alt+' + key} onClick={() => arrow(key)}
+        data-access="layer.order" aria-label={title} aria-keyshortcuts={'Alt+' + key} onClick={() => arrow(key)}
         title={title + ' · Alt+' + ({ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→'})[key]}>
         <Icon aria-hidden/>
       </button>)}
-      <select aria-label={t('Move into','Déplacer vers')} title={t('Choose a parent', 'Choisir le parent')}
+      <select data-access="action.editor.move_into" aria-label={t('Move into','Déplacer vers')} title={t('Choose a parent', 'Choisir le parent')}
         disabled={!allowed.length} value=":choose" onChange={e => move(source, e.target.value)}>
         <option value=":choose" disabled>{t('Move into','Déplacer vers')}</option>
         {allowed.map(([key, label]) => <option key={key} value={key}>{label}</option>)}

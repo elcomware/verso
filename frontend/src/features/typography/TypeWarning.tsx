@@ -22,7 +22,7 @@ export function TypeWarning({ scene, inspect }: { scene: Scene; inspect: (id: st
     .filter(Boolean)
     .join(' · ')
   return (
-    <button
+    <button data-access="action.typography.inspect_text_layer"
       type="button"
       className="pe-alert type-warning"
       title={fr ? 'Inspecter le texte' : 'Inspect text layer'}

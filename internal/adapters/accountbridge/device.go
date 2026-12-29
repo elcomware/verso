@@ -1,6 +1,7 @@
 package accountbridge
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -125,7 +126,7 @@ func (p deviceProfile) store(dir string) error {
 	return err
 }
 
-// Local is used only for unprovisioned installations. A trusted private web
+// Local supports installations without an account server. A trusted private web
 // server retains its original guest handlers and uses the hosted flow separately.
 func Local(c Config) (http.Handler, func(), error) {
 	if c.Open == nil || c.Directory == "" || c.Origin != "" || c.PublisherID != "" {
@@ -177,16 +178,35 @@ func newDevice(c Config, begin func(bool) (string, consent, error)) (http.Handle
 	if begin == nil && p.ID == "" {
 		return Standalone(c, true)
 	}
-	b := &bridge{config: c, device: &deviceAccess{begin: begin}}
+	b := &bridge{config: c, device: &deviceAccess{begin: begin, connections: c.directDesktop()}}
 	if err := b.selectDevice(p); err != nil {
 		return nil, nil, err
 	}
 	return b, b.close, nil
 }
 
-func deviceRules(p deviceProfile, build plans.Build) plans.Source {
+func (c Config) directDesktop() bool {
+	return c.InstallationTier != nil && !c.Mobile && c.Features.Enabled(features.Plans) &&
+		(c.Device == "linux" || c.Device == "darwin" || c.Device == "windows")
+}
+
+func (c Config) localTier(ctx context.Context) plans.Tier {
+	if c.directDesktop() {
+		if tier := c.InstallationTier(ctx); tier.Paid() {
+			return tier.Public()
+		}
+	}
+	return plans.Free
+}
+
+func (c Config) deviceRules(p deviceProfile) plans.Source {
 	if p.ID != "" {
-		return func(context.Context) plans.Rules { return build.Apply(plans.Free, nil) }
+		return func(ctx context.Context) plans.Rules {
+			r := c.Build.Apply(c.localTier(ctx), nil)
+			// A local Google identity never carries a publisher grant.
+			r["publish.automatic"], r["publish.now"] = 0, 0
+			return r
+		}
 	}
 	return nil
 }
@@ -200,7 +220,7 @@ func (b *bridge) selectDevice(p deviceProfile) error {
 	if err != nil {
 		return err
 	}
-	api, stop, err := b.config.Open(spaceRoot(dir, local), b.device.connections && local == nil, deviceRules(p, b.config.Build), nil)
+	api, stop, err := b.config.Open(spaceRoot(dir, local), b.device.connections && p.ID == "" && local == nil, b.config.deviceRules(p), nil)
 	if err != nil {
 		return err
 	}
@@ -218,21 +238,54 @@ func (b *bridge) selectDevice(p deviceProfile) error {
 	return nil
 }
 
-func (b *bridge) deviceReport(w http.ResponseWriter) {
+func (b *bridge) deviceReport(w http.ResponseWriter, ctx context.Context) {
 	if b.localEnabled() {
 		b.localHeader(w)
 	}
 	d := b.device
 	out := map[string]any{
 		"localGoogle": true, "accountEnabled": false, "signedIn": false,
-		"tier": "free", "configured": false, "device": b.config.Device,
-		"preview": !b.config.Commercial && d.profile.ID == "",
+		"tier": b.config.localTier(ctx), "configured": b.config.directDesktop(), "device": b.config.Device,
+		"preview": !b.config.directDesktop() && !b.config.Commercial && d.profile.ID == "",
 	}
 	if d.profile.ID != "" {
 		out["localProfile"] = d.profile
 	}
 	w.Header().Set(workspaceHeader, b.active.generation)
 	reply(w, 200, out)
+}
+
+// Direct licensing owns its existing billing API for all profiles. Append
+// only local session metadata so switching profiles or refreshing a licence
+// never loses the identity that isolates this device's project storage.
+type billingResponse struct {
+	bytes.Buffer
+	header http.Header
+	code   int
+}
+
+func (r *billingResponse) Header() http.Header  { return r.header }
+func (r *billingResponse) WriteHeader(code int) { r.code = code }
+
+func (b *bridge) deviceBilling(w http.ResponseWriter, r *http.Request) {
+	v := &billingResponse{header: make(http.Header), code: 200}
+	b.active.api.ServeHTTP(v, r)
+	var report map[string]json.RawMessage
+	if json.Unmarshal(v.Bytes(), &report) != nil || report == nil {
+		fail(w, 503)
+		return
+	}
+	if b.localEnabled() {
+		b.localHeader(w)
+	}
+	report["localGoogle"] = json.RawMessage("true")
+	report["accountEnabled"] = json.RawMessage("false")
+	report["signedIn"] = json.RawMessage("false")
+	report["device"], _ = json.Marshal(b.config.Device)
+	if b.device.profile.ID != "" {
+		report["localProfile"], _ = json.Marshal(b.device.profile)
+	}
+	reply(w, v.code, report)
 }
 
 func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
@@ -243,8 +296,12 @@ func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	case b.config.directDesktop() && ((path == "/api/billing" && r.Method == "GET") ||
+		((path == "/api/billing/activate" || path == "/api/billing/deactivate") && r.Method == "POST")):
+		b.deviceBilling(w, r)
+		return
 	case path == "/api/billing" && r.Method == "GET":
-		b.deviceReport(w)
+		b.deviceReport(w, r.Context())
 		return
 	case path == "/api/drive" || strings.HasPrefix(path, "/api/drive/"):
 		b.driveAPI(w, r)
@@ -264,7 +321,8 @@ func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 	if path == googlePrefix+"status" && r.Method == "GET" {
 		reply(w, 200, map[string]bool{
 			"enabled": d.begin != nil, "local": true,
-			"linked": d.profile.ID != "", "drive": d.linked(),
+			// Consent can still be disconnected after a subscription expires.
+			"linked": d.profile.ID != "", "drive": d.linked() && b.config.Features.Enabled(features.Drive),
 		})
 		return
 	}
@@ -287,7 +345,7 @@ func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		nativegoogle.SignedOut()
-		b.deviceReport(w)
+		b.deviceReport(w, r.Context())
 		return
 	case googlePrefix + "cancel":
 		d.cancel()
@@ -300,7 +358,7 @@ func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400)
 			return
 		}
-		if drive && !b.config.Features.Enabled(features.Drive) {
+		if drive && !b.localDriveAllowed(r.Context()) {
 			fail(w, 403)
 			return
 		}
@@ -326,7 +384,7 @@ func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]any{"url": address, "native": address == ""})
 		return
 	case googlePrefix + "finish":
-		b.finishDevice(w)
+		b.finishDevice(w, r.Context())
 		return
 	default:
 		http.NotFound(w, r)
@@ -335,7 +393,7 @@ func (b *bridge) deviceAPI(w http.ResponseWriter, r *http.Request) {
 	reply(w, 200, map[string]bool{"ok": true})
 }
 
-func (b *bridge) finishDevice(w http.ResponseWriter) {
+func (b *bridge) finishDevice(w http.ResponseWriter, ctx context.Context) {
 	d := b.device
 	if d.pending == nil {
 		fail(w, 409)
@@ -354,7 +412,7 @@ func (b *bridge) finishDevice(w http.ResponseWriter) {
 	}
 	profile := deviceProfile{ID: profileID(id.Subject), Email: id.Email}
 	if wantDrive {
-		if d.profile.ID != profile.ID || !id.ExpiresAt.After(time.Now()) {
+		if d.profile.ID != profile.ID || !id.ExpiresAt.After(time.Now()) || !b.localDriveAllowed(ctx) {
 			fail(w, 403)
 			return
 		}
@@ -380,5 +438,5 @@ func (b *bridge) finishDevice(w http.ResponseWriter) {
 		fail(w, 500)
 		return
 	}
-	b.deviceReport(w)
+	b.deviceReport(w, ctx)
 }

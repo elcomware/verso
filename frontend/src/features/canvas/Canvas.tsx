@@ -1,3 +1,5 @@
+import { usePolicy } from '../../app/Policy'
+import { requireLayers } from '../creative/access'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import React, { useEffect, useState, useRef, useLayoutEffect } from 'react'
 import {
@@ -93,6 +95,7 @@ type MarkKey = 'bold' | 'italic' | 'underline'
 const emptyRange: RangePair = [0, 0]
 
 export function useCanvas({ p, lang, platform, format, change, cancelEdit, closePanel, notify, inactive, board, onPreviewStart }: Args) {
+  const rights=usePolicy()
   const [fontRevision, refresh] = useState(0)
   const localFaces = useLocalFaces()
   const [selection, pick] = useState(''),
@@ -353,6 +356,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const formatKey = (key: MarkKey) => apply({ [key]: !active(key) })
   const remaining = 64 - stack(p).length
   function insertLayers(added: Layer[], label: string, target?: Layer): boolean {
+    if (!requireLayers(added,rights))return false
     if (!added.length || added.length > remaining) {
       notify(fr ? 'La page peut contenir 64 calques au maximum.' : 'A page can contain up to 64 layers.')
       return false
@@ -394,11 +398,13 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   }
   function add(kind: Layer['kind'], src?: string) {
     if (stack(p).length >= 64) return notify('This page already has 64 layers.')
+    const libraryItem=kind==='box'||kind==='ellipse'||kind==='line'?'shape.'+kind:undefined
+    if(libraryItem&&!rights.requireAccess(libraryItem))return
     const text = kind === 'text'
     const layer: Layer = {
       id: id(),
       kind,
-      name: labels[kind],
+      name: labels[kind],libraryItem,
       x: text ? 0.09 : 0.33,
       y: text ? 0.68 : 0.36,
       w: text ? 0.75 : 0.34,
@@ -775,7 +781,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
         {(['box', 'ellipse', 'line'] as const).map((k) => {
           const Icon = icons[k]
           return (
-            <button key={k} disabled={!remaining || group?.locked} title={'Add ' + labels[k].toLowerCase()} onClick={() => add(k)}>
+            <button key={k} data-access={'shape.'+k} disabled={!remaining || group?.locked} title={'Add ' + labels[k].toLowerCase()} onClick={() => add(k)}>
               <Icon />
               {fr&&k==='line'?'Ligne':labels[k]}
             </button>
@@ -869,7 +875,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
   const colour =
     item && l && l.kind !== 'brand' && l.kind !== 'image' ? (
       <label className="color" title="Colour">
-        <input
+        <input data-access="layer.ink"
           aria-label="Layer colour"
           type="color"
           value={ink.ink ?? item.ink}
@@ -976,10 +982,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
             {alignment}
             {l.kind !== 'text' && (
               <>
-                <button title="Lower layer" disabled={!z} onClick={() => reorder(-1)}>
+                <button data-access="action.canvas.lower_layer" title="Lower layer" disabled={!z} onClick={() => reorder(-1)}>
                   <ArrowDown />
                 </button>
-                <button
+                <button data-access="action.canvas.raise_layer"
                   title="Raise layer"
                   disabled={z === scene.items.length - 1}
                   onClick={() => reorder(1)}
@@ -1054,7 +1060,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
               </div>
               <label className="range">
                 Zoom · {Math.round((l.zoom ?? 1) * 100)}%
-                <input
+                <input data-access="action.canvas.image_zoom"
                   aria-label="Image zoom"
                   type="range"
                   min={100}
@@ -1063,7 +1069,7 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
                   onChange={(e) => patch({ zoom: Number(e.target.value) / 100 })}
                 />
               </label>
-              <button className="reset-layer" onClick={() => patch(resetCrop(item, w, h))}>
+              <button data-access="action.canvas.centre_and_fit_image" className="reset-layer" onClick={() => patch(resetCrop(item, w, h))}>
                 Centre and fit image
               </button>
             </>
@@ -1132,10 +1138,10 @@ export function useCanvas({ p, lang, platform, format, change, cancelEdit, close
           </div>
           {l.kind === 'text' && (
             <div className="layer-order">
-              <button title="Move down" disabled={!z} onClick={() => reorder(-1)}>
+              <button data-access="action.canvas.move_down" title="Move down" disabled={!z} onClick={() => reorder(-1)}>
                 <ArrowDown /> Lower
               </button>
-              <button title="Move up" disabled={z === scene.items.length - 1} onClick={() => reorder(1)}>
+              <button data-access="action.canvas.move_up" title="Move up" disabled={z === scene.items.length - 1} onClick={() => reorder(1)}>
                 <ArrowUp /> Raise
               </button>
             </div>

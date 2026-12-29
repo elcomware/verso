@@ -1,20 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { catalogue, fonts, instantiate } from '../../src/features/creative/catalogue.ts'
+import { catalogue, entryRule, fonts, instantiate } from '../../src/features/creative/catalogue.ts'
 import { accessLabel, canReuseLayers, eligible, entitled } from '../../src/features/creative/access.ts'
 import { pageTemplateKind, fitPageTemplate } from '../../src/features/catalog/pageTemplate.ts'
 import { doodleStarter } from '../../src/features/creative/explainers.ts'
 import { approach, flow } from '../../src/features/creative/flow.ts'
 import { blankPage, formats, importProject } from '../../src/features/projects/model.ts'
 import { validLayers } from '../../src/features/layers/layers.ts'
-import { plans, includesPlan } from '../../src/features/plans/plans.ts'
-import { permitted } from '../../src/features/plans/buildAccess.ts'
+import { plans } from '../../src/features/plans/plans.ts'
+import { allows, catalogue as rules } from '../../src/features/plans/catalogue.ts'
 import { frameClock, layersAt, validTiming } from '../../src/features/animation/timing.ts'
 
 function rights(plan, overrides = {}) {
   return {
     plan, fr: false, can: () => true, signedIn: false, licences: {},
-    enabled: (key, minimum = 'Free') => permitted(plan, key, includesPlan(plan, minimum)),
+    enabled: (key, minimum = 'Free') => allows(plan,key,undefined,undefined,minimum),
     ...overrides,
   }
 }
@@ -39,9 +39,9 @@ test('catalogue keys are unique and every recipe yields valid editable layers fo
 test('plan hints match insert and reuse permissions, including mixed selections', () => {
   const page = blankPage()
   const examples = [
-    ['Violet Grid', 'part/tab', ['Mini', 'Max', 'Ultimate']],
-    ['Coral Noir', 'part/discount', ['Max', 'Ultimate']],
-    ['Process Studio', 'part/sequence', ['Ultimate']],
+    ['Violet Grid', 'part/tab', plans],
+    ['Coral Noir', 'part/discount', plans],
+    ['Process Studio', 'part/sequence', plans],
   ]
   for (const plan of plans) {
     const user = rights(plan)
@@ -61,6 +61,31 @@ test('plan hints match insert and reuse permissions, including mixed selections'
   assert.equal(insert(rights('Ultimate', { enabled: key => key !== 'tool.graphics' })), undefined)
   assert.equal(instantiate('part/missing', 'square', page, rights('Ultimate')), undefined)
   assert.equal(entitled('Unlisted pack', rights('Ultimate')), false)
+})
+
+test('each asset can be locked separately or by its group, including after local reuse',()=>{
+  const page=blankPage()
+  const deny=key=>rights('Ultimate',{enabled:k=>allows('Ultimate',k,{ultimate:{[key]:0}})})
+  for(const entry of catalogue) {
+    const key=entryRule(entry)
+    assert.ok(rules.has(key),key)
+    const owner=rights('Ultimate')
+    const layers=instantiate(entry.key,'square',page,owner)
+    assert.equal(instantiate(entry.key,'square',page,deny(key)),undefined,key)
+    assert.equal(canReuseLayers(structuredClone(layers),deny(key)),false,key)
+    if(entry.pack) {
+      const pack=deny('pack.'+entry.pack)
+      assert.equal(instantiate(entry.key,'square',page,pack),undefined,key)
+      assert.equal(canReuseLayers(layers,pack),false,key)
+    }
+  }
+  for(const plan of plans){
+    const user=rights(plan)
+    assert.ok(instantiate('vector/2','square',page,user))
+    for(const key of ['vector/191','vector/232','vector/167']){
+      assert.equal(!!instantiate(key,'square',page,user),plan==='Ultimate',key)
+    }
+  }
 })
 
 test('hosted access follows the owner matrix and rechecks expiry even when the effective grant is cached', () => {

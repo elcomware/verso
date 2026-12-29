@@ -125,10 +125,10 @@ export function ProjectNotes({
   return (
     <section className="project-notes" lang={p.locale} aria-busy={busy}>
       <div role="group" aria-label={t('Note storage', 'Stockage des notes')} className="note-switch">
-        <button disabled={busy} aria-pressed={!personal} onClick={() => switchTab(false)}>
+        <button data-access="action.review.comments" disabled={busy} aria-pressed={!personal} onClick={() => switchTab(false)}>
           {t('Comments', 'Commentaires')} · {comments.filter((c) => c.state === 'open').length}
         </button>
-        <button disabled={busy} aria-pressed={personal} onClick={() => switchTab(true)}>
+        <button data-access="action.review.private_note" disabled={busy} aria-pressed={personal} onClick={() => switchTab(true)}>
           <LockKeyhole aria-hidden />
           {t('Private note', 'Note privée')}
         </button>
@@ -141,7 +141,7 @@ export function ProjectNotes({
               'Sur cet appareil uniquement, hors du projet et de ses sauvegardes.',
             )}
           </small>
-          <textarea
+          <textarea data-access="action.review.notes"
             aria-label="Notes"
             rows={5}
             maxLength={5000}
@@ -199,7 +199,7 @@ export function ProjectNotes({
                 {t('Time', 'Instant')}
               </button>
               {timed && (
-                <input
+                <input data-access="action.review.timestamp"
                   value={position}
                   disabled={busy}
                   aria-label={t('Timestamp', 'Horodatage')}
@@ -217,7 +217,7 @@ export function ProjectNotes({
                 {fr ? ' exclu.' : '.'}
               </small>
             )}
-            <textarea
+            <textarea data-access="action.review.review_comment"
               disabled={busy}
               value={text}
               rows={2}
@@ -231,7 +231,7 @@ export function ProjectNotes({
             />
             <div className="note-row">
               {anchor && <small>{pin(anchor.pageNumber - 1, anchor.moment?.atMs)}</small>}
-              <button
+              <button data-access="action.review.add_comment"
                 type="submit"
                 className="note-save"
                 disabled={!anchor || busy || !text.trim() || comments.length >= maxComments}

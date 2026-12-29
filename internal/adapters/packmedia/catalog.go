@@ -117,7 +117,7 @@ func (m manifest) valid() bool {
 		!strings.HasPrefix(m.Rule, "pack.") || !text(m.Rights, 600) || !text(m.RightsFr, 600) || m.MinEditor != 1 || !m.AllowDelivery || !m.AllowEditing || !m.AllowExports || !m.AllowProjectCopies || !m.PreviewCleared || len(m.Items) == 0 || len(m.Items) > 250 {
 		return false
 	}
-	if _, ok := plans.Default().Matrix[plans.Free][m.Rule]; !ok {
+	if !plans.KnownPack(strings.TrimPrefix(m.Rule, "pack.")) {
 		return false
 	}
 	seen := map[string]bool{}

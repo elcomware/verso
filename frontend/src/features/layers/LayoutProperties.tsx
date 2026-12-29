@@ -64,7 +64,7 @@ export function GridActions({page,format,settings,fr,commit,locked,warn}:Omit<Pr
         title={limit?(fr?'Maximum de trois lignes ou colonnes':'Maximum of three rows or columns'):name}
         disabled={locked||limit} onClick={()=>warn(apply({insert}))}><Icon aria-hidden/></button>
     })}
-    {settings.split&&<button type="button" className="pe-btn"
+    {settings.split&&<button data-access="action.layers.distribute_column_widths" type="button" className="pe-btn"
       title={fr?'Uniformiser les colonnes':'Distribute column widths'} disabled={locked||settings.firstWidth===50}
       onClick={()=>warn(apply({firstWidth:50}))}><AlignHorizontalSpaceBetween aria-hidden/></button>}
   </>
@@ -94,37 +94,37 @@ export function LayoutProperties(props:Props) {
     <div className="ss-layout-fields">
       {grid&&<>
         <label>{t('Grid columns','Colonnes')}
-          <select value={columns} onChange={e=>apply({columns:Number(e.target.value) as 2|3})}>
+          <select data-access="action.layers.grid_columns" value={columns} onChange={e=>apply({columns:Number(e.target.value) as 2|3})}>
             <option>2</option><option>3</option>
           </select>
         </label>
         <label>{t('Grid rows','Lignes')}
-          <select value={rows} onChange={e=>apply({rows:Number(e.target.value) as 1|2|3})}>
+          <select data-access="action.layers.grid_rows" value={rows} onChange={e=>apply({rows:Number(e.target.value) as 1|2|3})}>
             <option>1</option><option>2</option><option>3</option>
           </select>
         </label>
       </>}
       {split&&<label>{t('Column split','Répartition')}
-        <select value={firstWidth} onChange={e=>apply({firstWidth:Number(e.target.value) as 40|50|60})}>
+        <select data-access="action.layers.column_split" value={firstWidth} onChange={e=>apply({firstWidth:Number(e.target.value) as 40|50|60})}>
           {[40,50,60].map(n=><option key={n} value={n}>{n} / {100-n}</option>)}
         </select>
       </label>}
       {grid&&<label>{t('Cell alignment','Cellules')}
-        <select value={cell} onChange={e=>apply({cell:Number(e.target.value) as 0|.5|1})}>
+        <select data-access="action.layers.cell_alignment" value={cell} onChange={e=>apply({cell:Number(e.target.value) as 0|.5|1})}>
           <option value="0">{t('Start','Début')}</option>
           <option value="0.5">{t('Center','Centré')}</option>
           <option value="1">{t('End','Fin')}</option>
         </select>
       </label>}
       {list&&<label>{t('List style','Style de liste')}
-        <select value={marker??''} disabled={!marker} onChange={e=>apply({marker:e.target.value as LayoutChange['marker']})}>
+        <select data-access="action.layers.list_style" value={marker??''} disabled={!marker} onChange={e=>apply({marker:e.target.value as LayoutChange['marker']})}>
           {!marker&&<option value="">{t('Custom','Personnalisé')}</option>}
           <option value="number">01, 02, 03</option><option value="letter">A, B, C</option>
           <option value="bullet">{t('Bullets','Puces')}</option>
         </select>
       </label>}
       <label>{t('Text alignment','Texte')}
-        <select value={align??''} onChange={e=>apply({align:e.target.value as Layer['align']})}>
+        <select data-access="layer.align" value={align??''} onChange={e=>apply({align:e.target.value as Layer['align']})}>
           {!align&&<option value="" disabled>{t('Mixed','Mixte')}</option>}
           <option value="left">{t('Left','Gauche')}</option><option value="center">{t('Center','Centré')}</option>
           <option value="right">{t('Right','Droite')}</option>

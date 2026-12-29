@@ -1,19 +1,33 @@
-# Owner plan settings
+# Verso administrator settings
 
-The private account host owns the Free, Mini, Max and Ultimate columns. The [build configuration](plan-configuration.md) can further restrict those decisions. A plan decides access to a capability. The identity service still decides who holds that plan. No change here sells a subscription, links a licence or connects a publishing destination.
+The [plan catalogue](../internal/domain/plans/catalogue.json) supplies the initial rules for the editor and account service. The **Verso administrator** can change access for connected accounts. Buying Ultimate, owning a workspace or publishing content grants no administrative rights.
 
-## Operate on a private host
+## Initial access
 
-1. Sign the operator into the existing account service. Verify the operator's identity and look up their immutable account ID in the host's accounts table. Set `STUDIO_ACCOUNTS_PLAN_OWNER_ID` on **cmd/accounts** and restart that service. Leaving it unset disables administration. The publisher account setting does not confer this role.
-2. Open Settings → Account → Manage account → Manage plan settings. Edit the matrix, or switch to French with FR. The draft lives in this dialog. Reload discards it. A review request validates the entire draft on the server without changing customer access.
-3. Check changes, then explicitly confirm application to existing subscribers. Without this confirmation nothing is published. Publication applies at the next plan refresh, typically within a minute on a visible client. Concurrent updates require a reload. There is no automatic repricing or grandfathering.
-4. History shows the last 50 revisions. Restore loads a previous snapshot for review. Confirming it appends a revision with the operator ID, UTC time, source revision and changes. The database retains older snapshots.
+| Minimum plan | Features added |
+| --- | --- |
+| Free | Books, ordinary video editing and audio, account project sync, all built-in packs and the remaining tools subject to their parent rules |
+| Mini | Articles, the content wizard and Google Drive sync |
+| Max | MP4 export on supported devices |
+| Ultimate | Coloured artwork, illustrations and doodle animation |
+
+A child needs every parent in its chain. For example, a drawing hand inherits the doodle restriction. Disabling the video editor also blocks its audio and MP4 tools. Customers can see locked items and check which plans include them. Device capabilities, [release limits](plan-configuration.md), workspace rights, service configuration and publishing approvals still apply.
+
+## Publish a change
+
+1. Verify the administrator's immutable account ID in the account database. Set `STUDIO_ACCOUNTS_PLAN_OWNER_ID` on **cmd/accounts** and restart the service. Leaving it unset disables administration.
+2. Sign in to that account's personal workspace and open **Settings → Account → Manage account → Manage plan settings**. Search by feature or browse the categories. **Set minimum** selects that plan and all higher plans. Change individual boxes for exceptions. Check the parent group if a selected item still appears locked.
+3. Select **Review changes**. The server validates the draft. Reload discards unpublished edits. Review the effect on existing subscribers, confirm and select **Publish changes**. Concurrent edits require a reload.
+4. Connected web, desktop and mobile clients receive policy changes at their next plan check. A standalone installation uses the rules in its build. It needs an updated build to receive new defaults. Changes to access do not change subscription prices or charge customers.
+5. **History** shows the last 50 revisions. Restoring a snapshot loads a draft for review. Publishing it appends a revision with the administrator ID, UTC time, source revision and changes. The database retains older snapshots.
+
+Published policies preserve explicit choices when the catalogue grows. New keys use their initial rules, with the older pack exceptions below. Use the administrator screen to change an existing hosted policy. Configure [subscription checkout](freemius-adapter.md#subscription-checkout-by-plan) separately.
 
 ## Pack identities
 
 Every built-in pack has its own switch. Older snapshots load Sunday fellowship from Summit series and Business briefing from Product pulse. New revisions require both independent entries. Existing annual licences stay attached to their original product and signed revision.
 
-Fresh policies include Violet Grid on Mini, Max and Ultimate, Coral Noir on Max and Ultimate, and Process Studio on Ultimate. These three component packs have independent switches under **Plan settings → Packs**. When a host opens an older saved policy, those switches start off for all plans. The owner can review and publish the desired tiers. No previous industry purchase unlocks a component pack. The separate **Annual offers** screen lists each pack for optional mapping. A mapping alone does not enable checkout.
+Violet Grid, Coral Noir and Process Studio each have a switch under **Plan settings → Packs**. Fresh policies include all three on Free. A saved policy that predates all three starts with those switches off. The Verso administrator can review and publish the desired tiers. No previous industry purchase unlocks a component pack. The separate **Annual offers** screen lists each pack for optional mapping. A mapping alone does not enable checkout.
 
 ## Online media
 
@@ -21,13 +35,13 @@ The editor checks `assets.online` at every search entry, including the template 
 
 ## Boundaries
 
-- Background entries refer to persisted style IDs. Solid colour, existing document access and editable JSON backups stay available. Free retains at least five pages, PNG, manual sharing and a sample pack. Tier choices may be non-monotonic. Old Pro IDs read the Ultimate column.
+- Background entries refer to persisted style IDs. Solid colour, existing document access and editable JSON backups stay available. Free retains at least five pages, PNG, manual sharing and a sample pack. You can enable a feature for selected plans independently. Old Pro IDs read the Ultimate column.
 - Pages per export limits multipage output. The project quota applies to synced projects per account. Local drafts remain available. A downgrade cannot grow an oversized synced project, but edits that keep or reduce its length remain possible. Pending deliveries count queued, sending and unconfirmed manual entries per local queue.
 - New manual handoffs require network and manual access. Future handoffs also need scheduling. Automatic posting now and scheduled sends have separate decisions. A worker rechecks the current policy, verified session, publisher identity and provider account before sending. A cached editor grant never permits a send.
 - An interrupted signed-in session can retain editor rights for up to 15 minutes from the last successful check, bounded by licence and session expiry. Restarting offline returns to Free. Sign-out and profile changes discard the in-memory grant. An unconfigured private installation retains the original session previews. Standalone installations use built-in defaults and the explicit lists in the release.
-- Annual amounts use integer minor units and a three-letter currency code. The plan owner supplies numeric product, plan and price IDs. A product/plan pair cannot represent two offers. The account host does not send these mappings to normal clients. The mapping alone has no checkout or activation effect. Annual checkout requires a separate approved listing. A local simulator, build switch or price record cannot activate an account.
-- Editor-only tools and exports run locally. These controls cannot protect distributed assets from a modified client. Private resources require a separate authenticated delivery path. No account or publishing service was deployed.
+- Annual amounts use integer minor units and a three-letter currency code. The Verso administrator supplies numeric product, plan and price IDs. A product/plan pair cannot represent two offers. The account host does not send these mappings to normal clients. The mapping alone has no checkout or activation effect. Annual checkout requires a separate approved listing. A local simulator, build switch or price record cannot activate an account.
+- Editor-only tools and exports run locally. These controls cannot protect distributed assets from a modified client. Private resources require a separate authenticated delivery path. See the [payment adapter](freemius-adapter.md) for deployment settings.
 
 ## Reproduce
 
-Run `go test -race -tags server ./...`, `go test -tags server,commercial ./...`, and `go vet -tags server ./...`. Build the frontend and run `bash packaging/checks/acceptance.sh accounts` with a local Chromium executable. That suite creates temporary account and client databases, uses a local Google fixture, changes the owner role, checks the matrix at five widths, tests invalid drafts and publishes a fixture. It verifies editor controls and a manual queue refusal, then rolls back. The delivery tests use simulated publishers.
+Run `go test -race -tags server ./...`, `go test -tags server,commercial ./...`, and `go vet -tags server ./...`. Build the frontend and run `bash packaging/checks/acceptance.sh accounts access-catalogue plan-routes` with a local Chromium executable. The account suite creates temporary account and client databases, uses a local Google fixture, assigns the Verso administrator, checks the matrix at five widths, tests invalid drafts and publishes a fixture. It verifies editor controls and a manual queue refusal, then rolls back. The delivery tests use simulated publishers.

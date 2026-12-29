@@ -13,9 +13,9 @@ import (
 
 const omittedArticles features.Module = 0
 
-func (b release) mountArticles(mux *http.ServeMux, db *sql.DB, source plans.Source) error {
+func (b release) mountArticles(mux *http.ServeMux, db *sql.DB, source plans.Source, preview bool) error {
 	if !b.Enabled(features.Articles) {
 		return nil
 	}
-	return articles.MountEditors(mux, db, source, b.build.Restricts("articles", "books"))
+	return articles.MountEditors(mux, db, source, !preview || b.build.Restricts("articles", "books"))
 }

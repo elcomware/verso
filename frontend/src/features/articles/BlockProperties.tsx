@@ -33,7 +33,7 @@ export function BlockProperties({b,fr,n,patch,source,run,selection,mark}:Props) 
     <small>{t('The first row contains column headings.','La première ligne contient les titres des colonnes.')}</small>
   </InspectorFold>
   if(kind==='equation')return <InspectorFold icon={Sigma} title={t('Equation source','Source de l’équation')} summary={b.text}>
-    <label>{t('Formula','Formule')}<input spellCheck={false} maxLength={2048} value={b.text}
+    <label>{t('Formula','Formule')}<input data-access="action.articles.formula" spellCheck={false} maxLength={2048} value={b.text}
       onChange={e=>patch({text:e.target.value})}/></label>
   </InspectorFold>
   if(!textKinds.includes(kind))return null
@@ -44,17 +44,17 @@ export function BlockProperties({b,fr,n,patch,source,run,selection,mark}:Props) 
     <InspectorFold icon={AlignLeft} title={t('Block formatting','Format du bloc')} summary={align[b.align||'left']}>
       <div className="bk-pair">
         <label>{t('Block type','Type de bloc')}
-          <select value={kind} onChange={e=>patch({kind:e.target.value as Block['kind'],tone:undefined})}>
+          <select data-access="action.articles.block_type" value={kind} onChange={e=>patch({kind:e.target.value as Block['kind'],tone:undefined})}>
             {articleKinds.filter(k=>textKinds.includes(k)).map(k=><option key={k} value={k}>{labels[k][fr?1:0]}</option>)}
           </select>
         </label>
         <label>{t('Alignment','Alignement')}
-          <select value={b.align||'left'} onChange={e=>patch({align:e.target.value as Block['align']})}>
+          <select data-access="action.articles.alignment" value={b.align||'left'} onChange={e=>patch({align:e.target.value as Block['align']})}>
             {Object.entries(align).map(([value,name])=><option key={value} value={value}>{name}</option>)}
           </select>
         </label>
       </div>
-      {kind==='callout'&&<label>{t('Tone','Ton')}<select value={b.tone||'info'}
+      {kind==='callout'&&<label>{t('Tone','Ton')}<select data-access="action.articles.tone" value={b.tone||'info'}
         onChange={e=>patch({tone:e.target.value as Block['tone']})}>
         {['info','success','warning','note'].map((v,i)=><option key={v} value={v}>{(fr?['Info','Réussite','Attention','Note']:['Info','Success','Warning','Note'])[i]}</option>)}
       </select></label>}
@@ -67,13 +67,13 @@ export function BlockProperties({b,fr,n,patch,source,run,selection,mark}:Props) 
       </select></label>
       <div className="bk-pair">
         <label>{t('Font size','Taille du texte')}
-          <select value={b.size||''} onChange={e=>patch({size:Number(e.target.value)||undefined})}>
+          <select data-access="action.articles.font_size" value={b.size||''} onChange={e=>patch({size:Number(e.target.value)||undefined})}>
             <option value="">Auto · {size} px</option>
             {choices(blockSizes,b.size).map(v=><option key={v} value={v}>{v} px</option>)}
           </select>
         </label>
         <label>{t('Line height','Hauteur de ligne')}
-          <select value={b.leading||''} onChange={e=>patch({leading:Number(e.target.value)||undefined})}>
+          <select data-access="action.articles.line_height" value={b.leading||''} onChange={e=>patch({leading:Number(e.target.value)||undefined})}>
             <option value="">Auto</option>
             {choices(spacing,b.leading).map(v=><option key={v} value={v}>{v/100}</option>)}
           </select>
@@ -93,8 +93,8 @@ export function BlockProperties({b,fr,n,patch,source,run,selection,mark}:Props) 
           })}><Eraser/></button>
       </div>
       <div className="bk-pair">
-        <label>{t('Ink','Encre')}<input type="color" aria-label={t('Ink','Encre')} value={run?.ink||'#154b44'} disabled={!b.text} onChange={e=>mark({ink:e.target.value})}/></label>
-        <label>{t('Highlight','Surligner')}<input type="color" aria-label={t('Highlight','Surligner')} value={run?.highlight||'#ffe299'} disabled={!b.text} onChange={e=>mark({highlight:e.target.value})}/></label>
+        <label>{t('Ink','Encre')}<input data-access="action.articles.ink" type="color" aria-label={t('Ink','Encre')} value={run?.ink||'#154b44'} disabled={!b.text} onChange={e=>mark({ink:e.target.value})}/></label>
+        <label>{t('Highlight','Surligner')}<input data-access="action.articles.highlight" type="color" aria-label={t('Highlight','Surligner')} value={run?.highlight||'#ffe299'} disabled={!b.text} onChange={e=>mark({highlight:e.target.value})}/></label>
       </div>
       {!b.text&&<small>{t('Write a few words first.','Écrivez quelques mots.')}</small>}
     </InspectorFold>}

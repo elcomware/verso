@@ -12,6 +12,7 @@ import (
 
 	"github.com/elcomware/verso/internal/adapters/accounts"
 	"github.com/elcomware/verso/internal/domain/plans"
+	"github.com/elcomware/verso/internal/infrastructure/payments/gateways"
 )
 
 type googleWeb struct {
@@ -88,7 +89,7 @@ func googleSettings(local bool, path, listen string) (googleWeb, error) {
 		return googleWeb{}, errors.New("-google-local-test requires 127.0.0.1:7892 and STUDIO_FREEMIUS_SANDBOX=true")
 	}
 	if env("PLAN_OWNER_ID") != "" || env("PRIVATE_ARCHIVE") != "" || env("OFFER_DRAFTS") != "" || env("ANNUAL_SANDBOX") != "" || env("FREEMIUS_TOKEN") != "" ||
-		os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") != "" || os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID") != "" || plans.FreemiusIDs(os.Getenv) != (plans.IDs{}) {
+		os.Getenv(gateways.Environment) != "" || os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") != "" || os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID") != "" || plans.FreemiusIDs(os.Getenv) != (plans.IDs{}) {
 		return googleWeb{}, errors.New("remove payment and private operator settings before local Google testing")
 	}
 	if path != "" {

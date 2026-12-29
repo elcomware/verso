@@ -66,7 +66,7 @@ function Agreement({text,plan,apply,max,t,workspace}:{text:string;plan:Context;a
         <button onClick={()=>set({text,omitted,index:(n+1)%pending.length})}>{t('Next suggestion','Suggestion suivante')}</button></>}
     </div>
     <p lang={plan.language}>{fix.explanation}</p>
-    {updated.length<=max&&<button onClick={accept}>
+    {updated.length<=max&&<button data-access="action.wizard.replace" onClick={accept}>
       {t('Replace','Remplacer')} “{fix.original}” {t('with','par')} “{fix.suggestion}”</button>}
     <button onClick={()=>set({text,index:n,omitted:[...omitted,fix.from]})}>{t('Keep original','Conserver')}</button>
   </div>
@@ -143,7 +143,7 @@ export function Drafts(p:DraftProps){
         disabled={dirty} onClick={()=>restore(false)}><Undo2/></button>}
       {future.length>0&&<button title={t('Redo draft change','Rétablir la modification du brouillon')}
         disabled={dirty} onClick={()=>restore(true)}><Redo2/></button>}
-      {v&&<label className="cw-proof-toggle"><input type="checkbox" checked={p.proofing}
+      {v&&<label className="cw-proof-toggle"><input data-access="action.wizard.writing_suggestions" type="checkbox" checked={p.proofing}
         onChange={e=>p.setProofing(e.target.checked)}/>{t('Writing suggestions','Aide à la rédaction')}</label>}
       {v&&<small>{size(v.copy)} {t('words','mots')}{(kind==='carousel'||kind==='video')?' · '+(v.count+1)+' '+(kind==='video'?t('scenes','scènes'):t('pages','pages')):''}</small>}
     </div>

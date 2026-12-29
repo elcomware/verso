@@ -80,6 +80,7 @@ export function WritingGallery({kind,defaultLocale,header,hideGallery,...props}:
       clear={()=>{search('');filter('all')}}
       items={visible}
       identify={item=>String(item.n)}
+      access={item=>'template.'+kind+'.'+item.n}
       name={item=>item.name}
       summary={({draft})=>draft.title}
       thumbnail={item=><Thumbnail item={item}/>}
@@ -91,7 +92,7 @@ export function WritingGallery({kind,defaultLocale,header,hideGallery,...props}:
         {draft.blocks.filter(b=>b.kind!=='pagebreak').length} {t('editable blocks','blocs modifiables')}
       </small>}
       actions={({n},close)=>writable?
-        <button className="sb dark" type="button" onClick={()=>{close();open({template:n})}}>
+        <button className="sb dark" type="button" data-access={'template.'+kind+'.'+n} onClick={()=>{close();open({template:n})}}>
           {t('Use template','Utiliser le modèle')} <ArrowRight size={16}/>
         </button>:<small>{t('Preview only','Aperçu uniquement')}</small>}
     />}

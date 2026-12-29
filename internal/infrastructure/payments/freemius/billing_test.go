@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -349,5 +351,30 @@ func TestCheckoutOnlyForSelectedTier(t *testing.T) {
 	v := call(t, h, "", "", 200)
 	if v.Tier != plans.Free || v.CheckoutTier != plans.Max || v.Checkout != "https://checkout.freemius.com/product/23/plan/53/" {
 		t.Fatal("checkout must be for the configured offer without changing plan")
+	}
+}
+
+func TestTierCheckoutRequiresProductionBuild(t *testing.T) {
+	db, p := setup(t)
+	path := filepath.Join(t.TempDir(), "gateway.json")
+	if err := os.WriteFile(path, []byte(`{"max":{"provider":"freemius","product":23,"plan":53,"enabled":true}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("STUDIO_SUBSCRIPTION_GATEWAYS", path)
+	t.Setenv("STUDIO_FREEMIUS_MAX_PLAN_IDS", "53")
+	if _, _, err := settings(); err == nil {
+		t.Fatal("checkout in sandbox")
+	}
+	t.Setenv("STUDIO_FREEMIUS_SANDBOX", "false")
+	if !allowCheckout {
+		if _, _, err := settings(); err == nil {
+			t.Fatal("checkout in preview")
+		}
+		return
+	}
+	h, _ := newHandler(t, db, p)
+	v := call(t, h, "", "", 200)
+	if v.Tier != plans.Free || len(v.Checkouts) != 1 || v.Checkouts[plans.Max] != "https://checkout.freemius.com/product/23/plan/53/" {
+		t.Fatal("unexpected direct offer")
 	}
 }

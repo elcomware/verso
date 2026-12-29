@@ -1,3 +1,8 @@
+import coral from '../workspace/showcase/coral-1.jpg'
+import violet from '../workspace/showcase/violet-1.jpg'
+import { ArrowLeft } from 'lucide-react'
+import { welcomeTemplate } from './welcomeRoute'
+import { carousels, slideCover } from '../creative/collections'
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { useState } from 'react'
 import { accountText } from './accountMessages'
@@ -13,11 +18,14 @@ const noDraft = async () => {}
 export function AccountWelcome({
   access,
   guest,
+  web = false,
 }: {
   access: ReturnType<typeof useAccess>
   guest: () => void
+  web?: boolean
 }) {
   const { language, status } = access
+  const template = web && welcomeTemplate()
   const [signingIn, setSigningIn] = useState(false)
   const [error, warn] = useState('')
   const local = status.localWorkspaces && !status.localProfile && !status.signedIn &&
@@ -44,21 +52,31 @@ export function AccountWelcome({
       ? t('localWelcome')
       : t(temporary ? 'temporaryWelcome' : 'hostedWelcome')
   const busy = access.pending || signingIn
+  const heading = naming ? (fr ? 'Profil local' : 'Local profile') : signingIn ? t('signInGoogle')
+    : !web ? t('welcome') : google ? (fr ? 'Connexion ou inscription' : 'Sign in or sign up')
+    : (fr ? 'Commencer gratuitement' : 'Start for free')
   return (
     <div className="ss ss-welcome" lang={fr ? 'fr' : 'en'}>
       <header className="wel-top">
         <Mark />
         <span className="spacer ws-drag" />
+        {web && <button className="wel-back" disabled={busy} onClick={() => {
+          location.hash = template ? 'landing/templates' : 'landing'
+        }}><ArrowLeft size={16}/>{fr ? 'Retour au site' : 'Back to website'}</button>}
         {desktop && (
           <WindowControls fr={fr} host={desktopWindow} save={noDraft} busy={busy} warn={warn} />
         )}
       </header>
       <main className="wel-card">
         <section className="wel-form">
-          <h1>{naming ? (fr ? 'Profil local' : 'Local profile') : t(signingIn ? 'signInGoogle' : 'welcome')}</h1>
+          {template && <div className="wel-choice">
+            <img src={template==='coral'?coral:template==='violet'?violet:slideCover(template,0)} alt="" width="50" height="50"/>
+            <span>{carousels[template].name}<small>{fr ? 'Modèle sélectionné' : 'Selected template'}</small></span>
+          </div>}
+          <h1>{heading}</h1>
           {!signingIn && !naming && (
             <p>
-              {description}
+              {web && !google ? (fr ? 'La connexion est indisponible sur ce serveur. Vous pouvez continuer en tant qu’invité.' : 'Sign-in is unavailable on this server. You can still get started as a guest.') : description}
               {features.drive && google && ' ' + t(temporary ? 'driveOptional' : 'driveLater')}
             </p>
           )}

@@ -55,6 +55,7 @@ func TestLocalBuildAndHostedCeiling(t *testing.T) {
 		t.Fatal("unknown tier")
 	}
 	owner := Default().Matrix[Free]
+	owner[key] = 0
 	if b.Apply(Free, owner)[key] != 0 {
 		t.Fatal("release must not grant hosted pack")
 	}
@@ -120,9 +121,9 @@ func TestComponentPackDefaultsAndReleaseCeilings(t *testing.T) {
 		t.Fatal("adding a component pack must not publish a listing")
 	}
 	for key, allow := range map[string][4]int{
-		"pack.Violet Grid":    {0, 1, 1, 1},
-		"pack.Coral Noir":     {0, 0, 1, 1},
-		"pack.Process Studio": {0, 0, 0, 1},
+		"pack.Violet Grid":    {1, 1, 1, 1},
+		"pack.Coral Noir":     {1, 1, 1, 1},
+		"pack.Process Studio": {1, 1, 1, 1},
 	} {
 		for i, tier := range tiers {
 			if p.Matrix[tier][key] != allow[i] || Build(nil).Apply(tier, nil)[key] != allow[i] {
@@ -134,6 +135,7 @@ func TestComponentPackDefaultsAndReleaseCeilings(t *testing.T) {
 			t.Fatal("owner cannot map", key)
 		}
 		b, err := ParseBuild([]byte(`{"` + key + `":["free","max"]}`))
+		p.Matrix[Free][key] = 0
 		if err != nil || b.Apply(Free, p.Matrix[Free])[key] != 0 {
 			t.Fatal("build expanded hosted rights", key, err)
 		}

@@ -182,7 +182,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
         {reading?'…':inspector?(b.src?t('Replace image','Remplacer l’image'):t('Choose image','Choisir une image')):
           b.src?t('Replace photo','Remplacer la photo'):t('Choose photo','Choisir une photo')}</button>
       {!inspector&&<>
-        <button type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><ImageIcon/>{t('Featured image','Image à la une')}</button>
+        <button data-access="action.articles.featured_image" type="button" aria-pressed={!!b.featured} onClick={()=>patch({featured:!b.featured})}><ImageIcon/>{t('Featured image','Image à la une')}</button>
         {layouts}
       </>}
       {b.src && <button type="button" disabled={reading} onClick={()=>patch({src:undefined})}>
@@ -190,7 +190,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
     </div>
     {inspector&&<>
       <label>{imageLayout}{layouts}</label>
-      <label className="bk-toggle"><input type="checkbox" checked={!!b.featured} onChange={e=>patch({featured:e.target.checked})}/>
+      <label className="bk-toggle"><input data-access="action.articles.use_as_featured_image" type="checkbox" checked={!!b.featured} onChange={e=>patch({featured:e.target.checked})}/>
         {t('Use as featured image','Utiliser comme image à la une')}</label>
     </>}
     {failure&&<small role="alert">{t('Choose a JPEG, PNG or WebP up to 16 MiB.','Choisissez un JPEG, PNG ou WebP de 16 Mio maximum.')}</small>}
@@ -201,7 +201,7 @@ export function MediaEdit({b,fr,n,patch,inspector=false}:Props&{inspector?:boole
         onChange={e=>patch(button?{text:e.target.value}:{alt:e.target.value})}/></label>
     <label>{t('Public URL','URL publique')}{b.src && t(' (optional)',' (facultative)')}
       <input aria-label={inspector?undefined:title+' URL '+n} type="url" value={b.url||''} maxLength={2048} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>
-    {!button && <label>{t('Caption','Légende')}<input aria-label={inspector?undefined:t('Caption ','Légende ')+n} value={b.caption||''} maxLength={1000} onChange={e=>patch({caption:e.target.value})}/></label>}
+    {!button && <label>{t('Caption','Légende')}<input data-access="action.articles.caption" aria-label={inspector?undefined:t('Caption ','Légende ')+n} value={b.caption||''} maxLength={1000} onChange={e=>patch({caption:e.target.value})}/></label>}
     {!!b.url&&!articleURL(b.url)&&<small role="alert">{t('Use a public HTTPS address.','Utilisez une URL HTTPS publique.')}</small>}
   </div>
   if(!inspector)return <div className="ab-media">{picture}{details}</div>

@@ -66,6 +66,7 @@ type result struct {
 	Token           string                   `json:"token"`
 	AccountID       string                   `json:"accountId"`
 	Email           string                   `json:"email"`
+	Checkouts       map[plans.Tier]string    `json:"checkouts,omitempty"`
 	CheckoutTier    plans.Tier               `json:"checkoutTier"`
 	Tier            plans.Tier               `json:"tier"`
 	Activated       bool                     `json:"activated"`
@@ -121,7 +122,7 @@ func (r remote) call(ctx context.Context, path, token string, fields map[string]
 		return empty, 503
 	}
 	// Never relay raw errors, tokens, cookies, or unrecognised identity fields.
-	const limit = 64 << 10
+	const limit = plans.MaxPolicyBytes + (64 << 10)
 	payload, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	var v result
 	if err != nil || len(payload) > limit || json.Unmarshal(payload, &v) != nil {

@@ -178,7 +178,7 @@ export function BrandPanel({
           <Palette/>{fr?'Appliquer les couleurs':'Apply colours'}
         </button>
         {kits.data.brand&&<label className="kit-check">
-          <input type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
+          <input data-access="action.brand.use_saved_colours_for_new_templates" type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
           {fr?'Couleurs enregistrées par défaut pour les modèles':'Use saved colours for new templates'}
         </label>}
       </section>
@@ -205,7 +205,7 @@ export function BrandPanel({
       </div>
       <label className="field">
         Brand name
-        <input value={b.name} maxLength={80} onChange={(e) => edit({ name: e.target.value })} />
+        <input data-access="action.brand.brand_name" value={b.name} maxLength={80} onChange={(e) => edit({ name: e.target.value })} />
       </label>
       <div className="kit-actions">
         <label className="lineBtn">
@@ -252,7 +252,7 @@ export function BrandPanel({
         ))}
       </div>
       <details className="letter-paint">
-        <summary>{fr ? 'Couleurs personnalisées' : 'Custom brand colours'}</summary>
+        <summary data-access="action.brand.custom_brand_colours">{fr ? 'Couleurs personnalisées' : 'Custom brand colours'}</summary>
         {(['ink', 'paper', 'accent'] as const).map((key, index) =>
           <div key={key}>
             <b>{(fr ? ['Encre', 'Papier', 'Accent'] : ['Ink', 'Paper', 'Accent'])[index]}</b>
@@ -298,10 +298,10 @@ export function BrandPanel({
         Applies to new projects on this device. Your saved designs keep their colours, copy and logo.
       </small>
       <div className="kit-actions">
-        <button onClick={() => set(neutral)}>Neutral</button>
+        <button data-access="action.brand.neutral" onClick={() => set(neutral)}>Neutral</button>
         {kits.data.brand && (
           <>
-            <button title="Use saved default" onClick={() => set(kits.data.brand!)}>
+            <button data-access="action.brand.use_saved_default" title="Use saved default" onClick={() => set(kits.data.brand!)}>
               Load default
             </button>
             <button title="Clear default" disabled={kits.busy} onClick={() => void store(null)}>
@@ -314,7 +314,7 @@ export function BrandPanel({
         <label className="lineBtn">
           <Upload />
           Import kit
-          <input
+          <input data-access="action.brand.import_brand_kit"
             aria-label="Import brand kit"
             hidden
             type="file"
@@ -489,7 +489,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
       </div>
       <label className="field">
         Collection name
-        <input
+        <input data-access="action.brand.collection_name"
           placeholder="New collection"
           maxLength={80}
           value={name}
@@ -500,7 +500,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
         <label className="lineBtn">
           <Plus />
           Images
-          <input
+          <input data-access="action.brand.add_images_to_new_pack"
             type="file"
             aria-label="Add images to new pack"
             hidden
@@ -516,7 +516,7 @@ export function PackPanel({ kits, notify, apply }: { apply: (bg: Background) => 
         <label className="lineBtn">
           <Upload />
           Import pack
-          <input
+          <input data-access="action.brand.import_background_pack"
             type="file"
             aria-label="Import background pack"
             hidden

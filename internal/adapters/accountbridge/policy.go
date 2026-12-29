@@ -75,7 +75,7 @@ func (b *bridge) policy(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400)
 			return
 		}
-		body = http.MaxBytesReader(w, r.Body, 64<<10)
+		body = http.MaxBytesReader(w, r.Body, plans.MaxPolicyBytes)
 	}
 	req, err := http.NewRequestWithContext(r.Context(), r.Method, b.remote.origin+"/v1/policy", body)
 	if err != nil {
@@ -106,7 +106,7 @@ func (b *bridge) policy(w http.ResponseWriter, r *http.Request) {
 			} `json:"history,omitempty"`
 			Error string `json:"error,omitempty"`
 		}
-		if json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&data) != nil {
+		if json.NewDecoder(io.LimitReader(res.Body, 64<<20)).Decode(&data) != nil {
 			fail(w, 503)
 			return
 		}

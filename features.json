@@ -11,7 +11,7 @@
   "agent": true,
   "planAccess": {
     "agent": ["free", "mini", "max", "ultimate"],
-    "articles": ["free", "mini", "max", "ultimate"],
+    "articles": "policy",
     "books": ["free", "mini", "max", "ultimate"],
     "video": ["free", "mini", "max", "ultimate"],
     "ai": ["free", "mini", "max", "ultimate"],

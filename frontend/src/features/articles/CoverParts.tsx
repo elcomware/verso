@@ -32,7 +32,7 @@ export function CoverParts({cover,author,fr,side,current,choose,set}:PartProps) 
   const update=(v:Partial<Bounds>)=>set(key,{...b,...v})
   return <div className="bc-parts">
     <label className="bc-field"><span>{t('Cover part','Élément du modèle')}</span>
-      <select aria-label={t('Cover part','Élément du modèle')} value={key} onChange={e=>choose(e.target.value as Piece)}>
+      <select data-access="action.articles.cover_part" aria-label={t('Cover part','Élément du modèle')} value={key} onChange={e=>choose(e.target.value as Piece)}>
         {options.map(k=><option key={k} value={k}>{names[k]}</option>)}
       </select>
     </label>
@@ -57,7 +57,7 @@ export function CoverISBN({value,fr,save}:{value?:string;fr:boolean;save:(v?:str
   return <div className="bc-isbn">
     <label className="bc-field">
       <span>ISBN-13</span>
-      <input type="text" aria-label="ISBN-13" inputMode="numeric" placeholder="978 … / 979 …" maxLength={32}
+      <input data-access="action.articles.isbn_13" type="text" aria-label="ISBN-13" inputMode="numeric" placeholder="978 … / 979 …" maxLength={32}
         value={draft} aria-invalid={!!draft&&!code} aria-describedby="bc-isbn-note"
         onChange={e=>setDraft(e.target.value)}
         onKeyDown={e=>{

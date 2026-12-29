@@ -170,6 +170,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     if(result){change(result.patch);selectRange([from,result.end])}
   }
   function addPage(copy=false) {
+    if(!policy.requireAccess(copy?'page.copy':'page.add'))return
     if(p.pages.length>=policy.pages)return x.notify(t('Page limit reached','Limite de pages atteinte'))
     const pages=p.pages.slice()
     pages.splice(i+1,0,copy?clonePage(p.pages[i]):blankPage(page.brand))
@@ -177,6 +178,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     jump(i+1)
   }
   function insert(kind:WritingKind) {
+    if(!policy.requireAccess('block.'+kind))return
     menu(undefined)
     if(kind==='pagebreak')return addPage()
     const name=labels[kind][+fr]
@@ -244,7 +246,7 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
             </div>
           })}
           {!blocks(doc).length&&<button type="button" onClick={()=>{if(i===n)insert('paragraph');else jump(n)}}>{n===i?t('Add a paragraph','Ajouter un paragraphe'):t('Select this page','Sélectionner cette page')}</button>}
-          {n===i&&<button className="sv-add-block" type="button" onClick={e=>menu(e.currentTarget)}><Plus/>{t('Insert block','Insérer un bloc')}</button>}
+          {n===i&&<button data-access="tool.blocks" className="sv-add-block" type="button" onClick={e=>menu(e.currentTarget)}><Plus/>{t('Insert block','Insérer un bloc')}</button>}
           <footer>{words(doc)} {t('words','mots')} · {lang.toUpperCase()}</footer>
         </article>
       })}
@@ -254,25 +256,25 @@ export function Manuscript({x,plan,openDoc,brand}:ManuscriptProps) {
     <EditorHead x={x} preview={()=>dialog('preview')}/>
     <Ribbon name={t('Writing tools','Outils de rédaction')} fr={fr}>
       <Group label={t('Draft','Brouillon')}>
-        <Command label={t('Build from text','Créer à partir de texte')} icon={ClipboardType} onClick={()=>dialog('build')}/>
-        <Command label={t('New page','Nouvelle page')} icon={FilePlus2} onClick={()=>addPage()}/>
-        <Command label={t('Paragraph','Paragraphe')} icon={LetterText} onClick={()=>insert('paragraph')}/>
-        <Command label={t('Insert block','Insérer un bloc')} icon={Plus} onClick={e=>menu(e.currentTarget)}/>
+        <Command access="tool.fromText" label={t('Build from text','Créer à partir de texte')} icon={ClipboardType} onClick={()=>dialog('build')}/>
+        <Command access="page.add" label={t('New page','Nouvelle page')} icon={FilePlus2} onClick={()=>addPage()}/>
+        <Command access="block.paragraph" label={t('Paragraph','Paragraphe')} icon={LetterText} onClick={()=>insert('paragraph')}/>
+        <Command access="tool.blocks" label={t('Insert block','Insérer un bloc')} icon={Plus} onClick={e=>menu(e.currentTarget)}/>
       </Group>
       <Group label={t('Text','Texte')}>
         {([['bold',Bold,t('Bold','Gras')],['italic',Italic,t('Italic','Italique')],['underline',Underline,t('Underline','Souligner')],['strike',Strikethrough,t('Strike','Barrer')]] as const).map(([key,icon,name])=>
-          <Command key={key} label={name} disabled={blocked} icon={icon} active={style[key]??(key==='bold'&&layer?.field==='title')} onMouseDown={fp} onClick={()=>toggle(key)}/>)}
-        <Command label={t('Highlight','Surligner')} icon={Highlighter} disabled={blocked} active={!!style.highlight} onMouseDown={fp}
+          <Command key={key} access={'layer.'+key} label={name} disabled={blocked} icon={icon} active={style[key]??(key==='bold'&&layer?.field==='title')} onMouseDown={fp} onClick={()=>toggle(key)}/>)}
+        <Command access="layer.highlight" label={t('Highlight','Surligner')} icon={Highlighter} disabled={blocked} active={!!style.highlight} onMouseDown={fp}
           onClick={()=>emphasize({highlight:style.highlight?undefined:'#f7dd8e'})}/>
-        <Command label={t('Uppercase','Majuscules')} icon={CaseUpper} disabled={blocked} onMouseDown={fp} onClick={()=>casing('upper')}/>
-        <Command label={t('Lowercase','Minuscules')} icon={CaseLower} disabled={blocked} onMouseDown={fp} onClick={()=>casing('lower')}/>
+        <Command access="layer.uppercase" label={t('Uppercase','Majuscules')} icon={CaseUpper} disabled={blocked} onMouseDown={fp} onClick={()=>casing('upper')}/>
+        <Command access="layer.lowercase" label={t('Lowercase','Minuscules')} icon={CaseLower} disabled={blocked} onMouseDown={fp} onClick={()=>casing('lower')}/>
       </Group>
       <Group label={t('Document view','Affichage')}>
         {([['pages',NotebookText,t('Page','Page')],['continuous',Files,t('Continuous','En continu')],['source',CodeXml,t('Source','Source')]] as const).map(([mode,icon,name])=>
-          <Command key={mode} label={name} icon={icon} active={layout===mode} onClick={()=>{view(mode);jump(i)}}/>)}
+          <Command key={mode} access={'view.'+mode} label={name} icon={icon} active={layout===mode} onClick={()=>{view(mode);jump(i)}}/>)}
       </Group>
       <Group label={t('Pages','Pages')}>
-        <Command label={t('Duplicate','Dupliquer')} icon={CopyPlus} onClick={()=>addPage(true)}/>
+        <Command access="page.copy" label={t('Duplicate','Dupliquer')} icon={CopyPlus} onClick={()=>addPage(true)}/>
         <Command label={t('Delete','Supprimer')} icon={Trash2} disabled={p.pages.length<2} onClick={()=>dialog('delete')}/>
       </Group>
     </Ribbon>
@@ -490,16 +492,16 @@ export function Publication({x}:{x:EditorProps}) {
     <EditorHead x={x} preview={()=>review(true)}/>
     <Ribbon fr={fr} name={t('Publishing tools','Outils de publication')}>
       <Group label={t('Export','Exporter')}>
-        <Command label={t('Image','Image')} icon={Image} onClick={()=>x.exportAs?.('png')}/>
-        <Command label={t('Carousel','Carrousel')} icon={Images} onClick={()=>x.exportAs?.('zip')}/>
-        <Command label="PDF" icon={FileText} onClick={()=>x.exportAs?.('pdf')}/>
-        {video&&<Command label="MP4" icon={Film} onClick={()=>x.exportAs?.('mp4')}/>}
+        <Command label={t('Image','Image')} icon={Image} access="export.png" onClick={()=>x.exportAs?.('png')}/>
+        <Command label={t('Carousel','Carrousel')} icon={Images} access="export.zip" onClick={()=>x.exportAs?.('zip')}/>
+        <Command label="PDF" icon={FileText} access="export.pdf" onClick={()=>x.exportAs?.('pdf')}/>
+        {video&&<Command label="MP4" icon={Film} access="export.mp4" onClick={()=>x.exportAs?.('mp4')}/>}
         <Command label={t('Backup','Sauvegarde')} icon={Package} onClick={()=>x.exportAs?.('ewstudio')}/>
       </Group>
       <Group label={t('Delivery','Diffusion')}>
-        {rights.enabled('control.size')&&<Command label={t('Platform & size','Plateforme et taille')} icon={Settings2} onClick={()=>x.openTool('Resize')}/>}
-        <Command label={t('Caption','Légende')} icon={MessageSquareText} onClick={editCaption}/>
-        {x.queueAvailable&&!manual&&<Command label={t('Schedule post','Planifier')} icon={CalendarClock} onClick={openPlanner}/>}
+        {rights.enabled('control.size')&&<Command access="control.size" label={t('Platform & size','Plateforme et taille')} icon={Settings2} onClick={()=>x.openTool('Resize')}/>}
+        <Command access="action.editor.caption" label={t('Caption','Légende')} icon={MessageSquareText} onClick={editCaption}/>
+        {x.queueAvailable&&!manual&&<Command access="menu.planner" label={t('Schedule post','Planifier')} icon={CalendarClock} onClick={openPlanner}/>}
       </Group>
     </Ribbon>
     <MobilePanels fr={fr} panel={panel} show={show}/>
@@ -510,19 +512,19 @@ export function Publication({x}:{x:EditorProps}) {
         <article className="sv-delivery">
           <div className="svp-tools">
             <label><ProviderMark id={network} decorative/>
-              <select aria-label={t('Preview network','Réseau à prévisualiser')} value={network} onChange={e=>selectNetwork(e.target.value)}>
-                {channels.map(c=><option key={c.id} value={c.id}>{c.name}{c.id==='whatsapp'?' Status':''}</option>)}
+              <select data-access="action.editor.preview_network" aria-label={t('Preview network','Réseau à prévisualiser')} value={network} onChange={e=>selectNetwork(e.target.value)}>
+                {channels.map(c=><option data-access={'network.'+c.id} key={c.id} value={c.id}>{c.name}{c.id==='whatsapp'?' Status':''}</option>)}
               </select>
             </label>
             {selector}
-            <select aria-label={t('Post format','Format de publication')} value={mode} onChange={e=>{modeChange(e.target.value);turn(undefined)}}>
+            <select data-access="action.editor.post_format" aria-label={t('Post format','Format de publication')} value={mode} onChange={e=>{modeChange(e.target.value);turn(undefined)}}>
               <option value="page">{t('Single image','Image seule')}</option>
               {p.pages.length>1&&<option value="album">{t('Carousel','Carrousel')}</option>}
               {video&&<option value="movie">{t('Video','Vidéo')}</option>}
             </select>
             <div>
-              <button type="button" aria-pressed={!compact} title={t('Desktop preview','Aperçu ordinateur')} aria-label={t('Desktop preview','Aperçu ordinateur')} onClick={()=>device(false)}><Monitor/></button>
-              <button type="button" aria-pressed={compact} title={t('Phone preview','Aperçu téléphone')} aria-label={t('Phone preview','Aperçu téléphone')} onClick={()=>device(true)}><Smartphone/></button>
+              <button data-access="action.editor.desktop_preview" type="button" aria-pressed={!compact} title={t('Desktop preview','Aperçu ordinateur')} aria-label={t('Desktop preview','Aperçu ordinateur')} onClick={()=>device(false)}><Monitor/></button>
+              <button data-access="action.editor.phone_preview" type="button" aria-pressed={compact} title={t('Phone preview','Aperçu téléphone')} aria-label={t('Phone preview','Aperçu téléphone')} onClick={()=>device(true)}><Smartphone/></button>
               <button type="button" className="svp-fit" aria-pressed={fit} title={t('Fit post to window','Ajuster à la fenêtre')}
                 aria-label={t('Fit post to window','Ajuster à la fenêtre')} onClick={()=>fitPost(!fit)}><Scan/></button>
             </div>
@@ -534,9 +536,9 @@ export function Publication({x}:{x:EditorProps}) {
           <div className="svp-fitbox" ref={holder}>{!preview && post()}</div>
           <div className="sv-call">
             <button className="pe-btn outline" onClick={x.exportDesign}><Package/>{t('Export options','Options d’export')}</button>
-            {manual?<button className="pe-btn black" onClick={()=>x.exportAs?.(mode==='album'?'zip':mode==='movie'?'mp4':'png')}>
+            {manual?<button className="pe-btn black" data-access="publish.manual" onClick={()=>x.exportAs?.(mode==='album'?'zip':mode==='movie'?'mp4':'png')}>
               <Package/>{mode==='movie'?'MP4':mode==='album'?'ZIP':'PNG'} · {t('Manual post','Publication manuelle')}</button>:
-              x.queueAvailable&&<button className="pe-btn black" onClick={openPlanner}><CalendarClock/>{t('Publish or queue','Publier ou planifier')}</button>}
+              x.queueAvailable&&<button className="pe-btn black" data-access={'network.'+network} onClick={openPlanner}><CalendarClock/>{t('Publish or queue','Publier ou planifier')}</button>}
           </div>
           <small>{manual?t('Copy the caption and attach the exported media in the destination app.','Copiez la légende et joignez les fichiers dans l’application de destination.'):
             t('Planner uses the current page as a JPEG. Export the complete carousel or video for manual publishing.','Le planning utilise la page actuelle en JPEG. Exportez le carrousel complet ou la vidéo pour la publication manuelle.')}</small>
@@ -560,7 +562,7 @@ export function Publication({x}:{x:EditorProps}) {
         {(a.item||a.activeFolder)&&<section className="svp-selection">
           <strong>{a.group?.layer.folderName||a.item?.l.name||a.item?.raw||t('Group','Groupe')}</strong>
           <div>
-            {x.write&&<button type="button" className="sv-edit-mode" onClick={()=>openLayer(x.write!)}>
+            {x.write&&<button data-access="stage.write" type="button" className="sv-edit-mode" onClick={()=>openLayer(x.write!)}>
               {t('Edit in Write','Modifier dans Écrire')}</button>}
             <button type="button" className="sv-edit-mode" onClick={()=>openLayer(x.canvas)}>
               {t('Edit in Design','Modifier dans Création')}</button>

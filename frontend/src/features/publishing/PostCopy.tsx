@@ -88,7 +88,7 @@ export function PostCopy({ project, page, change, edit, notify, version, onVersi
   const versions = <>
     <label className="field">
       {fr ? 'Légende par réseau' : 'Caption version'} · {lang.toUpperCase()}
-      <select value={selected} onChange={(e) => select(e.currentTarget.value)}>
+      <select data-access="action.publishing.caption_version" value={selected} onChange={(e) => select(e.currentTarget.value)}>
         <option value="">{fr ? 'Légende de la page' : 'Page caption'}</option>
         {channels.map(({ id, name }) => (
           <option key={id} value={id}>

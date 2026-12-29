@@ -25,6 +25,7 @@ var (
 )
 
 type freemius struct {
+	checkouts    map[plans.Tier]string
 	checkout     string
 	client       *http.Client
 	product      int64

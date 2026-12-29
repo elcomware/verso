@@ -156,7 +156,7 @@ export function ProviderBrief({fr, kind, provider, busy, text, edit, source, sav
           kind === 'video' ? <video src={preview} controls playsInline/> : <audio src={preview} controls/>}
       </div>
       <label>{t('Model or credit to include', 'Modèle ou crédit à inclure')}
-        <input type="text" value={credit} maxLength={180} placeholder={t('Optional', 'Facultatif')}
+        <input data-access="action.ai.model_or_credit_to_include" type="text" value={credit} maxLength={180} placeholder={t('Optional', 'Facultatif')}
           disabled={!!busy} onChange={e => assign(e.target.value)}/>
       </label>
       <label className="gen-check">

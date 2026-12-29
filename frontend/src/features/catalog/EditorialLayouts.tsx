@@ -38,7 +38,7 @@ export function EditorialLayouts({
         .map((c) => ({ c, p: editorialPage(c, format, light) })),
     [matches, current, format, light],
   )
-  if (!cards.length || !rights.enabled('collection.editorial') || !rights.enabled('tool.templates'))
+  if (!cards.length)
     return null
   const fr = locale === 'fr'
   return (
@@ -48,7 +48,7 @@ export function EditorialLayouts({
           ? 'Chaque modèle comprend un visuel, une légende et un texte alternatif modifiables. Choisissez une page ou un carrousel complet.'
           : 'Each layout includes an editable graphic, caption and alt text. Choose one page or use a full carousel.'}</p> :
           <strong>{fr ? 'Campagnes' : 'Editorial layouts'}</strong>}
-        <select
+        <select data-access="action.catalog.editorial_category"
           aria-label={fr ? 'Type de campagne' : 'Editorial category'}
           value={current}
           onChange={(e) => select({ term, category: Number(e.target.value) })}
@@ -82,8 +82,8 @@ export function EditorialLayouts({
             <article key={c.id}>
               <button
                 type="button"
-                className="editorial-card"
-                onClick={() => apply(editorialPage(c, format, light))}
+                className="editorial-card" data-access={'template.editorial.'+c.id}
+                onClick={() => {if(rights.requireAccess('template.editorial.'+c.id))apply(editorialPage(c, format, light))}}
                 aria-label={(fr ? 'Utiliser ' : 'Use ') + copy.title + (note ? ' · ' + note : '')}
               >
                 <Preview p={p} format={format} lang={locale} />
@@ -95,13 +95,15 @@ export function EditorialLayouts({
                 <button
                   type="button"
                   className="editorial-series"
-                  onClick={() => createSeries(series.map((item) => editorialPage(item, format, light)))}
+                  data-access={series.map(v=>'template.editorial.'+v.id).find(key=>!rights.enabled(key))}
+                  onClick={() => {if(series.every(item=>rights.requireAccess('template.editorial.'+item.id)))
+                    createSeries(series.map(item=>editorialPage(item, format, light)))}}
                 >
                   {fr ? 'Utiliser le carrousel complet' : 'Use full carousel'} · {series.length}
                 </button>
               )}
               <details>
-                <summary>{fr ? 'Texte et description' : 'Caption & alt text'}</summary>
+                <summary data-access="action.catalog.caption_alt_text">{fr ? 'Texte et description' : 'Caption & alt text'}</summary>
                 <p>{copy.caption}</p>
                 <b>{fr ? 'Texte alternatif' : 'Alt text'}</b>
                 <p>{copy.alt}</p>

@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -263,5 +265,37 @@ func TestCheckoutTierMatchesConfiguredPlan(t *testing.T) {
 	v := f.login("alice@example.org", "Web")
 	if v.CheckoutTier != plans.Max || v.Checkout != "https://checkout.freemius.com/product/22/plan/7/" || v.Tier != plans.Free {
 		t.Fatal("a Max checkout must be labelled without authorizing the tier")
+	}
+}
+
+func TestSubscriptionGatewaysFollowDevice(t *testing.T) {
+	f := setup(t)
+	path := filepath.Join(t.TempDir(), "gateway.json")
+	const raw = `{"mini":{"provider":"freemius","product":22,"plan":7,"enabled":true},"max":{"provider":"freemius","product":22,"plan":8,"enabled":false}}`
+	if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+		t.Fatal(err)
+	}
+	provider, err := NewFreemiusPlans("22", plans.IDs{Mini: "7", Max: "8"}, "test-token", "8", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.s.provider = provider
+	if err = WithSubscriptionGateways(f.s, path); err != nil {
+		t.Fatal(err)
+	}
+	for _, device := range []string{"Web", "android", "ios"} {
+		login := f.login("alice@example.org", device)
+		for _, v := range []status{login, f.call("me", login.Token, "", 200)} {
+			if v.Tier != plans.Free || v.Activated {
+				t.Fatal("offer changed access")
+			}
+			if device == "Web" {
+				if len(v.Checkouts) != 1 || v.Checkouts[plans.Mini] != "https://checkout.freemius.com/product/22/plan/7/" || v.CheckoutTier != plans.Max {
+					t.Fatal("incorrect offer")
+				}
+			} else if len(v.Checkouts) != 0 || v.Checkout != "" || v.CheckoutTier != "" {
+				t.Fatal("mobile received direct checkout")
+			}
+		}
 	}
 }

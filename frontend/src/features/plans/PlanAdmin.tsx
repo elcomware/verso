@@ -1,3 +1,4 @@
+import { catalogue, pathTo } from './catalogue'
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, History, RotateCcw, Settings2, X } from 'lucide-react'
@@ -23,13 +24,19 @@ type State = {
   changes: string[]
 }
 const groups = [
-  ['Editor', 'Éditeur', 'tool', 'control', 'assets', 'collection', 'video'],
+  ['Editor', 'Éditeur', 'tool', 'control', 'assets', 'collection', 'agent','articles','books','wizard','videoRoot','ai','sync','stage','create','menu','artRoot','packs'],
+
   ['Limits', 'Limites', 'pages', 'queue', 'projects', 'export'],
   ['Publishing', 'Publication', 'publish', 'network'],
   ['Backgrounds', 'Fonds', 'background'],
   ['Packs', 'Packs', 'pack'],
   ['Annual offers', 'Offres annuelles'],
   ['History', 'Historique'],
+  ['Artwork', 'Illustrations', 'art','object','photo','component','pattern','portrait','preset','graphic','shape'],
+  ['Templates', 'Modèles','template'],
+  ['Video & audio','Vidéo et audio','video','motion','audio'],
+  ['Controls','Commandes','layer','view','page','block','action','option','format','editor','style','font','setting'],
+
 ]
 const names: Record<string, string[]> = {
   'tool.graphics': ['Insert graphics', 'Insérer des graphiques'],
@@ -78,6 +85,9 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
   const [restore, setRestore] = useState(0)
   const [confirmed, confirm] = useState(false)
   const [section, show] = useState(0)
+  const [query, search] = useState('')
+  const [offset, start] = useState(0)
+  const pageSize=32
   const [busy, wait] = useState(false)
   const [error, alert] = useState('')
   const [offer, select] = useState('mini')
@@ -145,7 +155,7 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
     if (group === 'background') return families[Number(item)]
     if (group === 'network') return networks[item] || item[0].toUpperCase() + item.slice(1)
     if (group === 'export') return item.toUpperCase()
-    return item || key
+    return catalogue.get(key)?.[fr?'fr':'en'] || item || key
   }
   function describe(change: string) {
     const parts = change.match(/^(free|mini|max|ultimate) · (.+)  (\d+) → (\d+)$/)
@@ -169,6 +179,27 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
   const selected = draft?.offers[offer]
   const suggested = state?.draftIDs?.[offer]
   const keys = Object.keys(draft?.matrix.free ?? {})
+  const normal=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  const term=normal(query.trim())
+  const groupFor=(k:string)=>{
+    if(k==='video'||k==='video.doodle'||k==='art.colour'||k==='art.illustrations')return 0
+    const i=groups.findIndex(g=>g.slice(2).includes(k.split('.')[0]))
+    return i===-1?10:i
+  }
+  const matches=keys.filter(k=>{
+    if(!term)return groupFor(k)===section
+    const r=catalogue.get(k)
+    return normal([k,label(k),r?.en,r?.fr].join(' ')).includes(term)
+  })
+  function minimum(key:string,value:string){
+    if(!draft||!value)return
+    const matrix={...draft.matrix}
+    for(const [i,p] of plans.entries()){
+      const tier=p.toLowerCase()
+      matrix[tier]={...matrix[tier],[key]:Number(i>=Number(value)-1)}
+    }
+    setDraft({...draft,matrix})
+  }
   function updateOffer(next?: Offer) {
     const offers = { ...draft!.offers }
     if (next) offers[offer] = next
@@ -202,7 +233,7 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
               key={i}
               aria-pressed={section === i}
               onClick={() => {
-                show(i)
+                search('');start(0);show(i)
                 alert('')
                 notify('')
               }}
@@ -213,7 +244,17 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
           ))}
         </nav>
       )}
-      <section inert={busy} key={preview ? 'review' : section}>
+      {!preview&&draft&&section!==5&&section!==6&&<div className="policy-search">
+        <input type="search" value={query} onChange={e=>{search(e.target.value);start(0)}}
+          aria-label={t('Search all permissions','Rechercher dans tous les droits')}
+          placeholder={t('Search all…','Rechercher…')}/>
+        <small>{matches.length?offset+1:0}–{Math.min(matches.length,offset+pageSize)} / {matches.length}</small>
+        {matches.length>pageSize&&<>
+          <button disabled={offset===0} aria-label={t('Previous','Précédent')} onClick={()=>start(offset-pageSize)}>‹</button>
+          <button disabled={offset+pageSize>=matches.length} aria-label={t('Next','Suivant')} onClick={()=>start(offset+pageSize)}>›</button>
+        </>}
+      </div>}
+      <section inert={busy} key={preview ? 'review' : section+'-'+offset}>
         {preview ? (
           <>
             <h3>
@@ -341,18 +382,26 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
             <table>
               <thead>
                 <tr>
-                  <th>{groups[section][fr ? 1 : 0]}</th>
+                  <th>{term?t('Results','Résultats'):groups[section][fr ? 1 : 0]}</th>
                   {plans.map((p) => (
                     <th key={p}>{p}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {keys
-                  .filter((k) => groups[section].slice(2).includes(k.split('.')[0]))
+                {matches.slice(offset,offset+pageSize)
                   .map((k) => (
                     <tr key={k}>
-                      <th scope="row">{label(k)}</th>
+                      <th scope="row"><span title={k}>{label(k)}</span>
+                        {catalogue.get(k)?.parent&&<small>{label(catalogue.get(k)!.parent!)}</small>}
+                        {!quotas[k]&&!['export.png','publish.manual','pack.Studio collection'].includes(k)&&
+                          <select className="policy-min" aria-label={t('Set minimum plan for ','Offre minimale pour ')+label(k)}
+                            value="" onChange={e=>minimum(k,e.target.value)}>
+                            <option value="" disabled>{t('Set minimum…','Minimum…')}</option>
+                            {plans.map((p,i)=><option key={p} value={i+1}>{p}</option>)}
+                            <option value="5">{t('None','Aucune')}</option>
+                          </select>}
+                      </th>
                       {plans.map((p) => {
                         const tier = p.toLowerCase(),
                           row = draft.matrix[tier],
@@ -377,6 +426,8 @@ export function PlanAdmin({ close, refresh }: { close: () => void; refresh: () =
                                   type="checkbox"
                                   aria-label={title}
                                   checked={value === 1}
+                                  title={pathTo(k).slice(1).filter(parent=>row[parent]===0).map(label).join(' · ')||title}
+                                  data-parent-blocked={pathTo(k).slice(1).some(parent=>row[parent]===0)||undefined}
                                   disabled={
                                     tier === 'free' &&
                                     ['export.png', 'publish.manual', 'pack.Studio collection'].includes(

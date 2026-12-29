@@ -123,7 +123,7 @@ export function Review(props:ReviewProps){
             {t('I can use this image and its credit.','Je peux utiliser cette image et son crédit.')}</label>
         </div>}
         <div className="cw-sources">
-          <button disabled={busy||pendingAsset} onClick={()=>{confirm(false);show('media')}}><ImagePlus/>{t('Media library','Médiathèque')}</button>
+          <button data-access="tool.media" disabled={busy||pendingAsset} onClick={()=>{confirm(false);show('media')}}><ImagePlus/>{t('Media library','Médiathèque')}</button>
           <button disabled={busy||pendingAsset} onClick={()=>{confirm(false);show('stock')}}><Search/>{t('Find free images','Images gratuites')}</button>
         </div>
         {!s.cover&&!!suggestions.length&&<div className="cw-row cw-suggestions"><small>{t('On device','Sur l’appareil')}</small>

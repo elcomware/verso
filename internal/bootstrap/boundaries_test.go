@@ -24,7 +24,7 @@ func TestDependencyDirection(t *testing.T) {
 		"infrastructure": "domain ports infrastructure",
 	}
 	portable := strings.Fields(`
- bytes context crypto/sha256 encoding/base64 encoding/hex encoding/json
+ bytes context crypto/sha256 embed encoding/base64 encoding/hex encoding/json
  errors fmt html image image/jpeg image/png io maps math net/url reflect
  regexp slices sort strconv strings sync time time/tzdata unicode unicode/utf16 unicode/utf8
  `)

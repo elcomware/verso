@@ -106,7 +106,11 @@ export function SectorResources({item,locale,back,open,write,allowed,plan}:Props
     return ()=>{active=false}
   },[item,kind,lang,format,dark,second,face,withImage])
   const {design,article,cover,error}=ready
-  const canOpen = permitted && (!design || (design.pages.length<=rights.pages &&
+  const resourceRule=(key:string)=>key==='pattern'?'pattern.'+item.name:'template.resource.'+item.name+'.'+key
+  const required=[resourceRule(kind),...(document?[kind==='book'?'books':'articles']:['tool.templates','tool.graphics']),
+    ...(kind==='video'?['video']:[])]
+  const denied=required.find(key=>!rights.enabled(key))
+  const canOpen = !denied && permitted && (!design || (design.pages.length<=rights.pages &&
     design.pages.every(p=>p.style===12||rights.enabled('background.'+p.style))))
   const choices=[['post','Magazine post','Publication magazine'],
     ['type','Type & illustration','Typographie et illustration'],['steps','Step-by-step infographic','Infographie par étapes'],
@@ -126,29 +130,31 @@ export function SectorResources({item,locale,back,open,write,allowed,plan}:Props
     <div className="pk-details pk-resources">
       {back&&<button className="sb" onClick={back}>{t('Back to pack','Retour au pack')}</button>}
       <strong>{t('Industry resources','Ressources sectorielles')}</strong>
-      <label>{t('Resource','Ressource')}<select value={kind} onChange={e=>{
+      <label>{t('Resource','Ressource')}<select data-access="action.packs.resource" value={kind} onChange={e=>{
         const value=e.target.value
         change(value)
         if(value==='post'||value==='type'){if(!post)tone(initial.dark)}
         else tone(false)
       }}>
-        {choices.map(([key,en,fr])=><option key={key} value={key}>{t(en,fr)}</option>)}</select></label>
+        {choices.map(([key,en,fr])=><option key={key} value={key} data-access={resourceRule(key)}>{t(en,fr)}</option>)}</select></label>
       <label>{t('Language','Langue')}<select value={lang} onChange={e=>setLang(e.target.value as Locale)}>
         <option value="en">English</option><option value="fr">Français</option></select></label>
-      {(graphic||kind==='pattern')&&<><label>{t('Canvas size','Taille')}<select disabled={!rights.enabled('control.size')} value={format} onChange={e=>size(e.target.value as Format)}>
+      {(graphic||kind==='pattern')&&<><label>{t('Canvas size','Taille')}<select data-access="action.packs.canvas_size" disabled={!rights.enabled('control.size')} value={format} onChange={e=>size(e.target.value as Format)}>
         {Object.entries(formats).map(([key,[w,h,label]])=><option key={key} value={key}>{label} · {w} × {h}</option>)}</select></label></>}
-      {(graphic||kind==='pattern'||kind==='campaign'||kind==='video')&&<><label>{t('Palette','Palette')}<select value={dark?'dark':'light'} onChange={e=>tone(e.target.value==='dark')}>
+      {(graphic||kind==='pattern'||kind==='campaign'||kind==='video')&&<><label>{t('Palette','Palette')}<select data-access="action.packs.palette" value={dark?'dark':'light'} onChange={e=>tone(e.target.value==='dark')}>
         <option value="light">{t('Light','Clair')}</option><option value="dark">{t('Dark','Sombre')}</option></select></label></>}
-      {kind==='book'&&<label>{t('Cover','Couverture')}<select value={face} onChange={e=>view(e.target.value as Face)}>
+      {kind==='book'&&<label>{t('Cover','Couverture')}<select data-access="action.packs.cover" value={face} onChange={e=>view(e.target.value as Face)}>
         <option value="front">{t('Front','Première')}</option><option value="spread">{t('Full cover','À plat')}</option>
         <option value="back">{t('Back','Quatrième')}</option></select></label>}
-      {kind==='article'&&<label><input type="checkbox" checked={withImage} onChange={e=>illustrate(e.target.checked)}/>
+      {kind==='article'&&<label><input data-access="action.packs.featured_image" type="checkbox" checked={withImage} onChange={e=>illustrate(e.target.checked)}/>
         {t('Featured image','Image à la une')}</label>}
-      {(kind==='post'||(kind==='article'&&withImage))&&<label>{t('Photograph','Photo')}<select value={second?'b':'a'} onChange={e=>alternate(e.target.value==='b')}>
+      {(kind==='post'||(kind==='article'&&withImage))&&<label>{t('Photograph','Photo')}<select data-access="action.packs.photograph" value={second?'b':'a'} onChange={e=>alternate(e.target.value==='b')}>
         <option value="a">{t('View 1','Vue 1')}</option><option value="b">{t('View 2','Vue 2')}</option></select></label>}
       {design && kind!=='video' && design.pages.length>1 && <label>{t('Page','Page')}<select value={slide} onChange={e=>go(Number(e.target.value))}>
         {design.pages.map((p,i)=><option key={i} value={i}>{i+1} · {p[lang].title}</option>)}</select></label>}
-      {canOpen?<button className="sb dark" disabled={!design&&!article} onClick={()=>{
+      {denied?<button className="sb" data-access={denied} onClick={()=>rights.requireAccess(denied)}>
+        {t('Open a copy','Ouvrir une copie')} · {rights.unlock(denied)}
+      </button>:canOpen?<button className="sb dark" disabled={!design&&!article} onClick={()=>{
         if(article)write(article)
         else if(design)open(kind==='video'?campaignVideo(design):design)
       }}>{t('Open a copy','Ouvrir une copie')}</button>:!allowed&&features.plans?

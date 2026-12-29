@@ -48,7 +48,7 @@ export function GroupAppearance({a,page,change,allowPanel}:Props){
   return <>
     {(panel||available)&&<GroupSection tab="Appearance" icon={Image} title={t('Background','Arrière-plan')}
       keywords="background colour picture photo image fond couleur radius round corners rayon coins" locked={locked}>
-      {!panel?<button type="button" className="pe-btn" onClick={add} disabled={stack(page).length>=64}>
+      {!panel?<button data-access="action.layers.add_background" type="button" className="pe-btn" onClick={add} disabled={stack(page).length>=64}>
         <Plus/>{t('Add background','Ajouter un fond')}</button>:<>
         {shape&&<>
           {!shape.l.outlineOnly&&<>
@@ -68,7 +68,7 @@ export function GroupAppearance({a,page,change,allowPanel}:Props){
               value={radiusOf(shape.l)} change={cornerRadius=>patch({cornerRadius})}/>
           </div>
         </>}
-        <button type="button" className="pe-btn" onClick={()=>a.selectMember(panel.l.id)}>
+        <button data-access="action.layers.edit_background_layer" type="button" className="pe-btn" onClick={()=>a.selectMember(panel.l.id)}>
           <Image/>{t('Edit background layer','Modifier le calque de fond')}
         </button>
       </>}
@@ -91,7 +91,7 @@ export function GroupAppearance({a,page,change,allowPanel}:Props){
       keywords="layer opacity transparency opacité transparence" locked={locked}>
       {mixed?<label className="ss-mixed-opacity">
         {t('Mixed values','Valeurs mixtes')}
-        <input type="number" min={0} max={100} placeholder="%" aria-label={t('Layer opacity','Opacité des calques')}
+        <input data-access="layer.opacity" type="number" min={0} max={100} placeholder="%" aria-label={t('Layer opacity','Opacité des calques')}
           onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
           onBlur={e=>{
             const n=e.currentTarget.valueAsNumber

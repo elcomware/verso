@@ -19,7 +19,7 @@ export default function Wizard(props:Props){
   const {x,team,zone}=props
   const rights=usePolicy()
   const [doc,edit]=useState<{doc:Pick;kind:'article'|'book'}>()
-  if (!rights.enabled('agent')) return null
+  if (!rights.enabled('wizard')) return null
   return doc?<Board key={doc.kind} workspace={team} zone={zone} fr={rights.fr}
     initial={doc.doc} kind={doc.kind} onMotion={rights.enabled('video')?x.newVideo:undefined} close={()=>edit(undefined)}/>:
     createPortal(<WorkspaceWizard {...props} edit={edit}/>,document.body)

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -14,6 +13,49 @@ import (
 
 	"github.com/elcomware/verso/internal/domain/plans"
 )
+
+// Revisions are append-only. Recheck the current version before every
+// operation, but never parse thousands of decisions for every audio chunk.
+// Only the immutable policy is shared. No account grant or role is cached.
+type policyRevision struct {
+	version int64
+	policy  plans.Policy
+}
+
+func (s *service) currentPolicy(ctx context.Context) (plans.Policy, int64, error) {
+	var head int64
+	if err := s.db.QueryRowContext(ctx, "SELECT MAX(version) FROM plan_revisions").Scan(&head); err != nil {
+		return plans.Policy{}, 0, err
+	}
+	if p := s.current.Load(); p != nil && p.version == head {
+		return p.policy, head, nil
+	}
+	policy, v, err := s.snapshot(ctx, head)
+	if err == nil {
+		s.current.Store(&policyRevision{v, policy})
+	}
+	return policy, v, err
+}
+
+// When all columns agree, no licence can affect the decision. Otherwise
+// verify the subscription for this specific operation, even during transfers.
+func (s *service) permits(ctx context.Context, user identity, key string) (bool, error) {
+	policy, _, err := s.currentPolicy(ctx)
+	if err != nil {
+		return false, err
+	}
+	base := policy.Matrix[plans.Free].Enabled(key)
+	for _, r := range policy.Matrix {
+		if r.Enabled(key) != base {
+			st, err := s.plan(ctx, user, "", "")
+			if err != nil {
+				return false, err
+			}
+			return st.Matrix[st.Tier.Public()].Enabled(key), nil
+		}
+	}
+	return base, nil
+}
 
 type revision struct {
 	Version   int64    `json:"version"`
@@ -32,21 +74,20 @@ type edit struct {
 
 func (s *service) snapshot(ctx context.Context, version int64) (plans.Policy, int64, error) {
 	var p plans.Policy
-	var raw string
-	err := s.db.QueryRowContext(ctx, "SELECT version,snapshot FROM plan_revisions WHERE version=? OR ?=0 ORDER BY version DESC LIMIT 1", version, version).Scan(&version, &raw)
+	var raw, actor string
+	err := s.db.QueryRowContext(ctx, "SELECT version,actor,snapshot FROM plan_revisions WHERE version=? OR ?=0 ORDER BY version DESC LIMIT 1", version, version).Scan(&version, &actor, &raw)
 	if err == nil {
 		err = json.Unmarshal([]byte(raw), &p)
 	}
 	if err == nil {
-		// Older immutable snapshots predate the six Studio plates. New
-		// drafts must still include explicit switches for every capability.
-		for _, rules := range p.Matrix {
-			rules.ExpandLegacyPacks()
-			if _, ok := rules["background.19"]; !ok && rules != nil {
-				for i := 19; i <= 24; i++ {
-					rules[fmt.Sprintf("background.%d", i)] = 1
-				}
-			}
+		// The old installation seed was never an owner decision. Adopt
+		// the new pack and publication defaults only for that system seed.
+		// No account revision, offer or customer purchase is rewritten.
+		if _, current := p.Matrix[plans.Free]["sync.google"]; !current && version == 1 && actor == "system" && len(p.Offers) == 0 {
+			p = plans.Default()
+		}
+		for tier, rules := range p.Matrix {
+			rules.Upgrade(tier)
 		}
 		err = p.Validate()
 	}
@@ -162,7 +203,7 @@ func (s *service) policy(w http.ResponseWriter, r *http.Request, u identity, fai
 		return
 	}
 	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, plans.MaxPolicyBytes))
 	d := json.NewDecoder(bytes.NewReader(raw))
 	first, _ := d.Token()
 	typed := json.NewDecoder(bytes.NewReader(raw))

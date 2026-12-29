@@ -11,6 +11,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/elcomware/verso/internal/domain/plans"
@@ -44,6 +45,8 @@ var (
 )
 
 type service struct {
+	checkouts    map[plans.Tier]string
+	current      atomic.Pointer[policyRevision]
 	projectStore projectsync.HostedProjects
 	history      projectsync.HostedHistory
 	sourceStore  projectsync.HostedSources
@@ -59,6 +62,7 @@ type service struct {
 	now          func() time.Time
 }
 type identity struct {
+	device           string
 	AccountID        string    `json:"accountId"`
 	Email            string    `json:"email"`
 	SessionExpiresAt time.Time `json:"sessionExpiresAt"`
@@ -76,6 +80,7 @@ type status struct {
 	Matrix      plans.Matrix             `json:"matrix"`
 	Version     int64                    `json:"policyVersion"`
 	Owner       bool                     `json:"planOwner,omitempty"`
+	Checkouts   map[plans.Tier]string    `json:"checkouts,omitempty"`
 	Checkout    string                   `json:"checkout,omitempty"`
 	identity
 	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
@@ -149,7 +154,7 @@ func randomHex(length int) string {
 func (s *service) createSession(ctx context.Context, tx *sql.Tx, email, device string) (status, error) {
 	var err error
 	now := s.now().UTC().Truncate(time.Second)
-	u := identity{Email: email, SessionExpiresAt: now.Add(30 * 24 * time.Hour)}
+	u := identity{device: device, Email: email, SessionExpiresAt: now.Add(30 * 24 * time.Hour)}
 	if err = tx.QueryRowContext(ctx, "SELECT id FROM accounts WHERE email=?", email).Scan(&u.AccountID); err != nil {
 		return status{}, err
 	}
@@ -194,7 +199,7 @@ func (s *service) authenticate(ctx context.Context, bearer string) (identity, []
 	hash := sha256.Sum256([]byte(token))
 	var u identity
 	var until int64
-	err := s.db.QueryRowContext(ctx, `SELECT a.id,a.email,d.until FROM sessions d JOIN accounts a ON a.id=d.account WHERE d.digest=? AND d.until>?`, hash[:], s.now().Unix()).Scan(&u.AccountID, &u.Email, &until)
+	err := s.db.QueryRowContext(ctx, `SELECT a.id,a.email,d.until,d.device FROM sessions d JOIN accounts a ON a.id=d.account WHERE d.digest=? AND d.until>?`, hash[:], s.now().Unix()).Scan(&u.AccountID, &u.Email, &until, &u.device)
 	if err == sql.ErrNoRows {
 		return identity{}, nil, errSession
 	}
@@ -206,7 +211,7 @@ func (s *service) plan(ctx context.Context, u identity, action, key string) (sta
 	return s.resolve(ctx, u, action, "", key)
 }
 func (s *service) resolve(ctx context.Context, u identity, action, offer, key string) (status, error) {
-	policy, version, loadErr := s.snapshot(ctx, 0)
+	policy, version, loadErr := s.currentPolicy(ctx)
 	if loadErr != nil {
 		return status{}, loadErr
 	}
@@ -243,8 +248,14 @@ func (s *service) resolve(ctx context.Context, u identity, action, offer, key st
 	}
 	st.Configured = true
 	st.Sandbox = p.Sandbox()
-	if c, ok := p.(interface{ Checkout() (string, plans.Tier) }); ok && !st.Sandbox {
-		st.Checkout, st.CheckoutTier = c.Checkout()
+	if !st.Sandbox && plans.DirectChannel(u.device) {
+		st.Checkouts = s.checkouts
+	}
+	// Older desktop clients reported "Desktop" instead of their OS name.
+	if !st.Sandbox && (plans.DirectChannel(u.device) || u.device == "Desktop") {
+		if c, ok := p.(interface{ Checkout() (string, plans.Tier) }); ok {
+			st.Checkout, st.CheckoutTier = c.Checkout()
+		}
 	}
 	if action == "deactivate" {
 		_, err := s.db.ExecContext(ctx, "DELETE FROM grants WHERE scope=? AND account=?", p.Scope(), u.AccountID)

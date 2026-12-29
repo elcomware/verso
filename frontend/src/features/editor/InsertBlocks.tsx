@@ -87,7 +87,9 @@ export function InsertBlocks({view, fr, page, format, group, media, insert}:Prop
   const room = 64 - stack(page).length
   const locked = !!group?.locked
   function place(kind:InsertKind, label:string) {
-    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}),label)
+    const libraryItem=(view==='text'?'preset.text.':'preset.layout.')+kind
+    if(!rights.requireAccess(libraryItem))return
+    const add=(photo?:string)=>insert(blockLayers(kind,page,format,photo,{fr}).map(l=>({...l,libraryItem})),label)
     if(kind==='aside'||kind==='feature'||kind==='briefing') media(add)
     else add()
   }
@@ -110,7 +112,7 @@ export function InsertBlocks({view, fr, page, format, group, media, insert}:Prop
     </Suspense>
   </div>
   if (view==='text') return <div className="ss-blocks ss-block-grid ss-block-type">
-    {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} disabled={locked || room<1}
+    {types.map(([kind,en,french])=><button key={kind} type="button" data-sample={kind} data-access={'preset.text.'+kind} disabled={locked || room<1}
       onClick={()=>place(kind,t(en,french))}>{t(en,french)}</button>)}
   </div>
   const sizes: Record<Layout, number> = {
@@ -118,7 +120,7 @@ export function InsertBlocks({view, fr, page, format, group, media, insert}:Prop
     article: 7, reading: 5, list: 9, aside: 5, feature: 5,
   }
   return <div className="ss-blocks ss-block-grid ss-block-layouts">
-    {layouts.map(([key,en,french])=><button type="button" key={key} aria-label={t(en,french)}
+    {layouts.map(([key,en,french])=><button type="button" key={key} data-access={'preset.layout.'+key} aria-label={t(en,french)}
       disabled={locked || room < sizes[key]} onClick={()=>place(key,t(en,french))}>
       <LayoutSample kind={key}/>
       <span>{t(en,french)}</span>

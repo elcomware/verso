@@ -32,6 +32,15 @@ func (l Listing) Base() string {
 	return fmt.Sprintf("https://checkout.freemius.com/product/%d/plan/%d/%scurrency/%s/?billing_cycle=12&", l.Product, l.Plan, quantity, strings.ToLower(l.Currency))
 }
 
+// DirectChannel excludes mobile stores and unknown distribution channels.
+func DirectChannel(channel string) bool {
+	switch channel {
+	case "Web", "linux", "windows", "darwin":
+		return true
+	}
+	return false
+}
+
 func (l Listing) Valid(key string) bool {
 	p := Default()
 	p.Offers[key] = l.Offer
@@ -42,9 +51,7 @@ func (l Listing) Valid(key string) bool {
 	if p.Validate() != nil || (pack && l.Devices != 0) || (!pack && (l.Devices < 1 || l.Devices > 1000)) {
 		return false
 	}
-	switch l.Channel {
-	case "Web", "linux", "windows", "darwin":
-	default:
+	if !DirectChannel(l.Channel) {
 		return false
 	}
 	switch l.Currency {

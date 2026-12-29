@@ -1,3 +1,4 @@
+import { usePolicy } from '../../app/Policy'
 import { blockIcons, BlockProperties, blockSizes, choices, defaultFontSize, spacing } from './BlockProperties'
 import { InspectorFold } from '../editor/InspectorFold'
 import { Group,Command } from '../editor/Workflow'
@@ -211,10 +212,12 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     change(next)
   }
   function convert(kind:Block['kind']) {
+    if(!rights.requireAccess('block.'+kind))return
     const b={...makeBlock(kind),id:item.id,print:item.print,groups:item.groups}
     commit({start:active,count:1,insert:[b],index:active,offset:0})
   }
   function insert(kind:Block['kind']) {
+    if(!rights.requireAccess('block.'+kind))return
     menu(null)
     if(item.kind==='paragraph'&&!item.text&&kind!=='pagebreak'&&!item.print?.role)convert(kind)
     else if(kind==='pagebreak'&&text)commit(splitText(blocks,active,range,true))
@@ -227,7 +230,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     menu(row.querySelector<HTMLElement>('.ab-field')||row)
   }
   function add(index:number,k:Block['kind'],copy?:Block) {
-    if (max) return
+    if (max||!rights.requireAccess('block.'+k)) return
     const block=makeBlock(k)
     const next=[...blocks]
     next.splice(index,0,copy?(copy.id===item?.id?withLabels({...copy,id:block.id,featured:undefined}):{...copy,id:block.id,featured:undefined}):
@@ -280,15 +283,16 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     document.addEventListener('selectionchange',capture)
     return ()=>document.removeEventListener('selectionchange',capture)
   },[active])
+  const rights=usePolicy()
   useImperativeHandle(commands,()=>({
     insertImage:()=>{if(!readOnly)add(active+1,'image')},
   }))
   if(readOnly) return <>{children}<Reader blocks={blocks} fr={fr} locale={locale}/></>
-  const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean)=>
-    <button key={label} type="button" title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
+  const button=(label:string,Icon:LucideIcon,click:()=>void,disabled=false,pressed?:boolean,access?:string)=>
+    <button key={label} type="button" data-access={access} title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
       onMouseDown={e=>e.preventDefault()} onClick={click}><Icon size={16}/></button>
-  const options=(values:Block['kind'][])=>values.map(k=><option key={k} value={k}>{blockName(k)}</option>)
-  const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max)
+  const options=(values:Block['kind'][])=>values.map(k=><option key={k} data-access={'block.'+k} value={k}>{blockName(k)}</option>)
+  const addIcon=(k:Block['kind'],icon:LucideIcon)=>button(t('Insert ','Insérer ')+blockName(k),icon,()=>add(active+1,k),max,undefined,'block.'+k)
   const defaultSize=defaultFontSize(item?.kind)
   const headline=intro==='title'
   const introLabel=headline?t('Headline','Titre'):t('Excerpt','Extrait')
@@ -336,7 +340,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     </div>,inspector)}
     {inspector && !item && !intro && createPortal(<div className="wr-empty">
       <p>{t('The page has no blocks.','Cette page ne contient aucun bloc.')}</p>
-      <button type="button" onClick={()=>add(0,'paragraph')}><Plus size={14}/>{t('Add paragraph','Ajouter un paragraphe')}</button>
+      <button data-access="block.paragraph" type="button" onClick={()=>add(0,'paragraph')}><Plus size={14}/>{t('Add paragraph','Ajouter un paragraphe')}</button>
     </div>,inspector)}
     {inspector&&item&&!intro&&createPortal(<div className="wr-selected" data-kind={item.kind}>
       <div className="wr-active-line">
@@ -349,8 +353,8 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
         source={source} run={existing} selection={range.from!==range.to} mark={delta=>mark(delta,false)}/>
       <InspectorFold title={t('Position','Position')} icon={ListTree} summary={(active+1)+' / '+blocks.length}>
         {item.kind!=='pagebreak'&&<div className="bk-pair">
-          <button type="button" disabled={!active} onClick={()=>move(active,active-1)}><ArrowUp/>{t('Move up','Monter')}</button>
-          <button type="button" disabled={active===blocks.length-1} onClick={()=>move(active,active+1)}><ArrowDown/>{t('Move down','Descendre')}</button>
+          <button data-access="action.articles.move_up" type="button" disabled={!active} onClick={()=>move(active,active-1)}><ArrowUp/>{t('Move up','Monter')}</button>
+          <button data-access="action.articles.move_down" type="button" disabled={active===blocks.length-1} onClick={()=>move(active,active+1)}><ArrowDown/>{t('Move down','Descendre')}</button>
         </div>}
         <button className="ar-danger" type="button" onClick={()=>{focus(active);ask(item.id)}}>
           <Trash2/>{t('Remove selection…','Supprimer la sélection…')}
@@ -361,23 +365,23 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
     </div>,inspector)}
     {ribbon&&createPortal(<div className="ab-ribbon">
       {design&&<Group label={t('Document typography','Typographie du document')}>
-        <Command label={t('Editorial','Éditorial')} icon={BookOpen} title={t('Serif with generous leading throughout','Police à empattements et interligne ample')} onClick={()=>typeset('serif',165)}/>
-        <Command label={t('Modern','Moderne')} icon={LetterText} title={t('Sans serif throughout','Police sans empattements')} onClick={()=>typeset('sans',150)}/>
-        <Command label="Compact" icon={Rows3} title={t('Sans serif with tight leading throughout','Police sans empattements et interligne serré')} onClick={()=>typeset('sans',125)}/>
+        <Command access="action.articles.serif_with_generous_leading_throughout" label={t('Editorial','Éditorial')} icon={BookOpen} title={t('Serif with generous leading throughout','Police à empattements et interligne ample')} onClick={()=>typeset('serif',165)}/>
+        <Command access="action.articles.sans_serif_throughout" label={t('Modern','Moderne')} icon={LetterText} title={t('Sans serif throughout','Police sans empattements')} onClick={()=>typeset('sans',150)}/>
+        <Command access="action.articles.sans_serif_with_tight_leading_throughout" label="Compact" icon={Rows3} title={t('Sans serif with tight leading throughout','Police sans empattements et interligne serré')} onClick={()=>typeset('sans',125)}/>
       </Group>}
       <Group label={t('Text','Texte')}>
       <div className="ab-controls" role="toolbar" aria-label={t('Typography','Typographie')}>
         {button(t('Undo body edit','Annuler la modification'),Undo2,()=>travel(true),!undo.current.length)}
         {button(t('Redo body edit','Rétablir la modification'),Redo2,()=>travel(false),!redo.current.length)}
         <i/>
-        <select aria-label={t('Block style','Style de bloc')} value={item?.kind||''} disabled={!text}
+        <select data-access="action.articles.block_style" aria-label={t('Block style','Style de bloc')} value={item?.kind||''} disabled={!text}
           onChange={e=>patch(item,{kind:e.target.value as Block['kind'],tone:undefined})}>
           {options(text?articleKinds.filter(k=>textKinds.includes(k)):item?[item.kind]:[])}</select>
-        <select disabled={!text} aria-label={t('Typeface','Police')} value={item?.font||''}
+        <select data-access="action.articles.typeface" disabled={!text} aria-label={t('Typeface','Police')} value={item?.font||''}
           onChange={e=>patch(item,{font:e.target.value as Block['font'] || undefined})}>
           <option value="">{t('Default','Défaut')}</option><option value="serif">Serif</option><option value="sans">Sans</option><option value="mono">Mono</option>
         </select>
-        <select disabled={!text} value={item?.size||defaultSize} aria-label={t('Block font size','Taille du bloc')}
+        <select data-access="action.articles.block_font_size" disabled={!text} value={item?.size||defaultSize} aria-label={t('Block font size','Taille du bloc')}
           onChange={e=>patch(item,{size:Number(e.target.value)})}>
           {choices(blockSizes,item?.size).map(n=><option key={n}>{n}</option>)}
         </select>
@@ -392,7 +396,7 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
               onChange={e=>mark({[k]:e.target.value})}/></label>
         })}
         {button(t('Clear formatting','Retirer les styles'),Eraser,()=>mark(clear),!text)}
-        <Command icon={CodeXml} label={t('Source','Source')} active={source} onClick={()=>raw(!source)}/>
+        <Command access="action.articles.source" icon={CodeXml} label={t('Source','Source')} active={source} onClick={()=>raw(!source)}/>
         <StudioHelp fr={fr} title={t('Formatting text','Mise en forme')}>
           {t('Select words to format them, or place the cursor in a block to style it all. Enter adds a new paragraph. Shift + Enter inserts a line. Choose Featured image on a photo to use it in the sharing preview.',
             'Sélectionnez les mots à modifier ou placez le curseur pour appliquer un style au bloc entier. Entrée ajoute un paragraphe et Maj + Entrée une ligne. Choisissez Image à la une pour le partage.')}
@@ -403,20 +407,20 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
       <div className="ab-controls" role="toolbar" aria-label={t('Layout and insert','Disposition et insertion')}>
         {([['left',AlignLeft,'Left','Gauche'],['center',AlignCenter,'Centre','Centre'],['right',AlignRight,'Right','Droite'],['justify',AlignJustify,'Justify','Justifier']] as const).map(([v,Icon,en,f])=>
           button(t(en,f),Icon,()=>patch(item,{align:v}),!text,(item?.align||'left')===v))}
-        <select disabled={!text} title={t('Line spacing','Interligne')} aria-label={t('Line spacing','Interligne')} value={item?.leading||''}
+        <select data-access="action.articles.line_spacing" disabled={!text} title={t('Line spacing','Interligne')} aria-label={t('Line spacing','Interligne')} value={item?.leading||''}
           onChange={e=>patch(item,{leading:Number(e.target.value)||undefined})}>
           <option value="">Auto</option>{choices(spacing,item?.leading).map(v=><option key={v} value={v}>{v/100}</option>)}
         </select>
         <i/>
         <label className="ab-case" title={t('Change case','Modifier la casse')}><CaseSensitive size={18}/>
-          <select disabled={!text} aria-label={t('Change case','Modifier la casse')} value="" onChange={e=>{
+          <select data-access="action.articles.change_case" disabled={!text} aria-label={t('Change case','Modifier la casse')} value="" onChange={e=>{
             const r=target(),changed=changeRichCase(item.text,item.runs||[],r.from,r.to,e.target.value as LetterCase)
             if(Array.from(changed.text).length<=16000) {
               patch(item,{text:changed.text,runs:changed.runs,rich:true});pending.current={index:active,r:{from:r.from,to:changed.to}}
             }
           }}><option value="" disabled>Aa</option><option value="upper">ABC</option><option value="lower">abc</option><option value="title">Abc Def</option></select>
         </label>
-        <select disabled={!text} aria-label={t('Selection size','Taille de la sélection')} value={existing?.scale||100}
+        <select data-access="action.articles.selection_size" disabled={!text} aria-label={t('Selection size','Taille de la sélection')} value={existing?.scale||100}
           onChange={e=>mark({scale:+e.target.value===100?undefined:+e.target.value})}>
           {[50,70,80,90,100,110,125,150,175,200,250,300].map(v=><option key={v} value={v}>{v}%</option>)}
         </select>
@@ -471,9 +475,9 @@ export function ArticleBody({commands,contents,inspect,header,ribbon,design,bloc
       </ArticleBlock>
     })}
     {page===sheets.length-1&&<div className="ab-add ab-controls">
-      <select aria-label={t('New block type','Type du nouveau bloc')} value={kind}
+      <select data-access="tool.blocks" aria-label={t('New block type','Type du nouveau bloc')} value={kind}
         onChange={e=>choose(e.target.value as Block['kind'])}>{options(articleKinds)}</select>
-      <button type="button" disabled={max} onClick={()=>add(blocks.length,kind)}><Plus/>{t('Add block','Ajouter un bloc')}</button>
+      <button data-access="tool.blocks" type="button" disabled={max} onClick={()=>add(blocks.length,kind)}><Plus/>{t('Add block','Ajouter un bloc')}</button>
       <small>{max?t(limit+' blocks used',limit+' blocs utilisés'):t('Enter for a paragraph · / to insert','Entrée pour écrire · / pour insérer')}</small>
     </div>}
     </section>)}

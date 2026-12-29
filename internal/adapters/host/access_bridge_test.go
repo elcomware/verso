@@ -144,6 +144,7 @@ func TestAccountBridgeAcrossDevicesAndWorkspaces(t *testing.T) {
 	if err = json.Unmarshal([]byte(logged), &user); err != nil || user.Tier != "free" || user.AccountID == "" {
 		t.Fatal("missing verified account")
 	}
+	desktop.call("PUT", "articles/locked", `{"id":"locked","revision":0,"title":"Locked feature","cms":"manual","blocks":[{"id":"intro","kind":"paragraph","text":"Monday"}]}`, routeStatus(omittedArticles == 0, 403))
 	if desktop.generation == guest {
 		t.Fatal("old generation still valid")
 	}

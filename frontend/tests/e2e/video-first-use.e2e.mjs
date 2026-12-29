@@ -20,7 +20,8 @@ const wav=out+'/Private recording.wav'
 execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','anoisesrc=duration=6:amplitude=0.04:sample_rate=48000:seed=123','-y',wav])
 try{
   await page.goto(url)
-  await click('Start designing')
+  await page.locator('.launch-copy .sb').click()
+  await page.locator('.wel-guest').click()
   await click('New content')
   await click('Video',page.getByRole('navigation',{name:'Start with'}))
   await click('Blank video')

@@ -89,6 +89,12 @@ func TestRemoteRechecksAndFailClosed(t *testing.T) {
 			return
 		}
 		v := result{Workspace: syncservice.Membership(user, "owner", true), AccountID: user, Email: "a@example.org", SessionExpiry: time.Now().Add(time.Hour), Tier: "pro", Configured: true, Activated: true}
+		// Preserve the historical owner decision here. Default publishing
+		// is now open, so expiry must be tested against a paid-only policy.
+		v.Matrix = plans.Default().Matrix
+		for _, tier := range []plans.Tier{plans.Free, plans.Mini, plans.Max} {
+			v.Matrix[tier]["publish.automatic"] = 0
+		}
 		switch state.Load() {
 		case 1:
 			v.Tier = "free"
@@ -274,5 +280,32 @@ func TestEditorLeaseBounds(t *testing.T) {
 	l.remember(v, now)
 	if l.offline(s, now).Activated {
 		t.Fatal("revocation ignored")
+	}
+}
+
+func TestTierCheckoutVisibility(t *testing.T) {
+	s := session{AccountID: strings.Repeat("a", 32), Email: "user@example.org", Token: "token", Expiry: time.Now().Add(time.Hour)}
+	const good = "https://checkout.freemius.com/product/22/plan/7/"
+	for _, tc := range []struct {
+		device                                   string
+		mobile, commercial, sandbox, guest, want bool
+	}{
+		{"Web", false, true, false, false, true}, {"windows", false, true, false, false, true},
+		{"linux", false, true, false, false, true}, {"darwin", false, true, false, false, true},
+		{"android", false, true, false, false, false}, {"ios", false, true, false, false, false},
+		{"Web", true, true, false, false, false}, {"Web", false, false, false, false, false},
+		{"Web", false, true, true, false, false}, {"Web", false, true, false, true, false},
+	} {
+		b := bridge{config: Config{Mobile: tc.mobile, Commercial: tc.commercial, Device: tc.device}, active: &workspace{session: s}}
+		if tc.guest {
+			b.active.session = session{}
+		}
+		w := httptest.NewRecorder()
+		b.report(w, result{Configured: true, Sandbox: tc.sandbox, Tier: plans.Free, AccountID: s.AccountID, Email: s.Email, SessionExpiry: s.Expiry,
+			Checkouts: map[plans.Tier]string{plans.Mini: good, plans.Max: good + "?a=b", plans.Ultimate: "https://example.org", plans.Free: good, plans.LegacyPro: good}}, "")
+		body := w.Body.String()
+		if strings.Contains(body, `"checkouts":{"mini":"`+good+`"}`) != tc.want || strings.Contains(body, `"checkouts"`) != tc.want {
+			t.Fatal(tc)
+		}
 	}
 }

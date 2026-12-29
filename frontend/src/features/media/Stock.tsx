@@ -190,6 +190,9 @@ function ImageSearch({
   onOffline,
   onGenerate,
 }: Props) {
+  const rights=usePolicy()
+  const current=useRef(rights)
+  current.current=rights
   const [sources, setSources] = useState<Source[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState(() => initialQuery.trim().slice(0, 100))
@@ -381,11 +384,13 @@ function ImageSearch({
       if (!abort.signal.aborted) setBusy('')
     }
   }
-  async function useIncluded(src: string, name: string) {
-    if (busy) return
+  async function useIncluded(src: string, name: string, key:string) {
+    if (busy||!rights.requireAccess(key)) return
     setBusy('import')
     try {
-      await onPick(await jpegSource(src), '', name)
+      const url=await jpegSource(src)
+      if(!current.current.requireAccess(key))return
+      await onPick(url, '', name)
       if (!inline) close()
     } catch {
       setError('Could not add this photo. Choose a different image.')
@@ -467,7 +472,7 @@ function ImageSearch({
           <div className="sk-sources" data-collapsed={collapsed} role="group" aria-label="Image sources">
             {sources.length > 0 && (
               <label className="sk-source sk-all">
-                <input
+                <input data-access="action.media.all_available_sources"
                   type="checkbox"
                   aria-label="All available sources"
                   ref={(el) => {
@@ -525,7 +530,7 @@ function ImageSearch({
             )}
           </button>
           <div className="sk-options">
-            <select
+            <select data-access="action.media.orientation"
               aria-label="Orientation"
               value={orientation}
               onChange={(e) => {
@@ -559,7 +564,7 @@ function ImageSearch({
       </form>
       <div className="sk-meta">
         <small>Search sends your words and filters to selected sources.</small>
-        {onGenerate&&query.trim()&&<button className="sb small" type="button" onClick={()=>onGenerate(query)}>Generate from this search</button>}
+        {onGenerate&&query.trim()&&<button data-access="ai" className="sb small" type="button" onClick={()=>onGenerate(query)}>Generate from this search</button>}
         {result && (
           <small role="status">
             {result.items.length} {result.items.length === 1 ? 'image' : 'images'} on page {result.page}
@@ -604,9 +609,9 @@ function ImageSearch({
           <small>Choose a built-in photo to keep working offline.</small>
           <div className="sk-ideas">
             {suggestions.map((photo) => (
-              <button key={photo.id} disabled={!!busy} type="button"
+              <button key={photo.id} data-access={'photo.studio-'+photo.id} disabled={!!busy} type="button"
                 aria-label={(saveOnly ? 'Save ' : 'Use ') + photo.name}
-                onClick={() => useIncluded(photo.src, photo.name)}>
+                onClick={() => useIncluded(photo.src, photo.name,'photo.studio-'+photo.id)}>
                 <img src={photo.src} alt="" /><strong>{photo.name}</strong>
               </button>
             ))}
@@ -712,7 +717,7 @@ function ImageSearch({
                     {copied ? <Check size={14} /> : <Copy size={14} />}
                   </button>
                 </div>
-                <textarea
+                <textarea data-access="action.media.photo_credit"
                   aria-label="Photo credit"
                   readOnly
                   rows={2}

@@ -11,7 +11,7 @@ type Transport={seek:(n:number)=>void;step:(n:number)=>void;toggle:()=>void}
 export function ScenePreview(props:Props) {
   const [open,set]=useState(false)
   return <>
-    <button className="vf-adjust" type="button" onClick={()=>set(true)}>
+    <button data-access="motion.enabled" className="vf-adjust" type="button" onClick={()=>set(true)}>
       <Clapperboard/>{props.fr?'Aperçu de l’animation':'Preview animation'}
     </button>
     {open&&<Player {...props} close={()=>set(false)}/>}

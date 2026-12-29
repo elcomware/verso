@@ -146,7 +146,9 @@ export function Tool({
   kind = '',
   hint,
   gallery,
+  access,
 }: {
+  access?:string
   title: string
   icon?: LucideIcon
   run: () => void
@@ -162,7 +164,7 @@ export function Tool({
       type="button"
       title={title}
       data-hint={hint}
-      data-gallery={gallery} aria-haspopup={gallery?'dialog':undefined}
+      data-access={access} data-gallery={gallery} aria-haspopup={gallery?'dialog':undefined}
       aria-expanded={gallery?!!active:undefined}
       aria-label={title}
       aria-pressed={gallery?undefined:active}
@@ -209,7 +211,9 @@ export function Popup({
     </dialog>
   )
 }
-export type RailAction = [label: string, icon: LucideIcon, run: () => void, title?: string]
+const railIds:Record<string,string>={'Find free images':'assets.online','New page':'page.add','Copy this page':'page.copy','Used in this design':'tool.reuse','My elements':'tool.reuse',Templates:'tool.templates',Text:'tool.text','Text styles':'tool.styles',Shapes:'tool.shapes',Elements:'tool.graphics',Layouts:'tool.layouts',Graphics:'tool.charts','Creative library':'tool.library',Reuse:'tool.reuse',Media:'tool.media',Backgrounds:'control.background',Brand:'tool.brand','Free images':'assets.online',Clips:'video.clips',Audio:'video.audio',Effects:'motion.enabled',Split:'video.split'}
+const railKey=(name:string)=>railIds[name]
+export type RailAction = [label: string, icon: LucideIcon, run: () => void, title?: string, access?:string]
 const commandFrench: Record<string,string> = {
   'Creative library':'Bibliothèque', Templates:'Modèles', Shapes:'Formes',Layouts:'Disposition',Elements:'Éléments',Graphics:'Graphiques',Reuse:'Réutiliser','Text styles':'Styles de texte', Text:'Texte', 'Free images':'Images libres',
   Media:'Médias', Backgrounds:'Fonds', Brand:'Marque', Layers:'Calques', More:'Plus',
@@ -250,6 +254,7 @@ export function Rail({
   const [query, setQuery] = useState<string | null>(null)
   const label = fr ? 'Rechercher un outil' : 'Find a tool'
   const input = useRef<HTMLInputElement>(null)
+  const {requireAccess}=usePolicy()
   const commands: RailAction[] = [...items, ...extra, ['Help & shortcuts', CircleHelp, help]]
   const caption = (name:string) => fr ? commandFrench[name] ?? name : name==='Creative library'?'Library':name
   const words = plain(query?.trim() ?? '').split(/\s+/)
@@ -297,10 +302,10 @@ export function Rail({
         <Tool title="Help & shortcuts" hint={caption('Help & shortcuts')} icon={CircleHelp} run={help} />
       </>}>
         {groups.map(([label,names])=><RibbonGroup key={label} label={label}>
-          {items.filter(([name])=>(names as readonly string[]).includes(name)).map(([name,Icon,fn,title])=>{
+          {items.filter(([name])=>(names as readonly string[]).includes(name)).map(([name,Icon,fn,title,access])=>{
             const gallery=video?undefined:galleries[name as Gallery]?.[0]
             const split=gallery==='text'
-            return <Tool key={name} title={title??name} hint={fr?caption(name):undefined} active={active===name||undefined}
+            return <Tool key={name} access={access??railKey(name)} title={title??name} hint={fr?caption(name):undefined} active={active===name||undefined}
               kind={split?'sv-text-styles':''} gallery={gallery} icon={Icon} run={fn}>
               {!split&&<>
                 <span className="sv-long-name">{caption(name)}</span>
@@ -324,10 +329,10 @@ export function Rail({
       <input ref={input} className="ss-command-input" aria-label={label} type="search" value={query}
         placeholder={video?(fr?'Outil ou calque à animer':'Search tools and scene layers'):searchResults?(fr?'Outil ou réglage du calque':'Search tools and layer settings'):fr?'Nom de l’outil':'Search by tool name'} onChange={e => setQuery(e.target.value)}
         onKeyDown={e => {
-          if (e.key === 'Enter' && results.length) {e.preventDefault(); choose(results[0][2])}
+          if (e.key === 'Enter' && results.length) {e.preventDefault(); const key=results[0][4]??railKey(results[0][0]); if(!key||requireAccess(key)) choose(results[0][2])}
         }}/>
       <div className="ss-commands">
-        {results.map(([name, Icon, fn, title]) => <Tool key={name} title={title ?? name} icon={Icon} run={() => choose(fn)}>{fr ? caption(name) : (title ?? name)}</Tool>)}
+        {results.map(([name, Icon, fn, title, access]) => <Tool key={name} access={access??railKey(name)} title={title ?? name} icon={Icon} run={() => choose(fn)}>{fr ? caption(name) : (title ?? name)}</Tool>)}
         {!results.length && <p role="status">{fr ? 'Aucun outil trouvé' : 'No matching tools'}</p>}
       </div>
     </Popup>}
@@ -400,13 +405,13 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
           </Tool>
         )}
         {features.teams && x.signedIn && x.projectSync && (
-          <Tool title="Project sync settings" icon={Cloud} run={() => open('Sync project')}>
+          <Tool access="sync.projects" title="Project sync settings" icon={Cloud} run={() => open('Sync project')}>
             <b>Sync</b>
           </Tool>
         )}
         <EditorTheme fr={french}/>
         <Tool title={notesTitle} kind="pe-notes-launch" icon={MessageSquare} run={openNotes} />
-        <Tool title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={preview} kind="outline">
+        <Tool access="tool.preview" title="Preview" disabled={mediaBusy} hint={french?'Aperçu':undefined} icon={Play} run={preview} kind="outline">
           <b>{french?'Aperçu':'Preview'}</b>
         </Tool>
         <Tool title="Export" disabled={mediaBusy} hint={french?'Exporter':undefined} icon={Download} run={x.exportDesign} kind="black">
@@ -414,7 +419,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
         </Tool>
         {x.windows}
       </div>
-      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={rights.enabled('video') && !!x.motion}
+      <Workflow end={workspaceTools} fr={p.locale==='fr'} stage={x.workflow ?? (x.inVideo?'video':'design')} visual video={features.video && !!x.motion}
         onChange={next=>{
           pauseNotes?.()
           if(next==='design') x.canvas()
@@ -424,7 +429,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
         }} />
       {modal && (
         <Popup title={modal === 'Project notes' ? notesTitle : modal} close={close}>
-          {features.teams && modal === 'Sync project' && x.projectSync ? (
+          {features.teams && modal === 'Sync project' && x.projectSync && rights.enabled('sync.projects') ? (
             <ProjectSync x={x} close={close} />
           ) : modal === 'Project notes' ? (
             <ProjectNotes key={p.id} x={x} playhead={playhead} seekNote={seekNote} close={close} />
@@ -456,11 +461,11 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
                 </button>
               )}
               {features.teams && x.projectSync && (
-                <Tool title="Sync project" icon={Cloud} run={() => open('Sync project')}>
+                <Tool access="sync.projects" title="Sync project" icon={Cloud} run={() => open('Sync project')}>
                   Sync project
                 </Tool>
               )}
-              {features.planner && rights.can('jobs.write') && <Tool
+              {features.planner && rights.can('jobs.write') && <Tool access="menu.planner"
                 title="Schedule post"
                 icon={CalendarClock}
                 run={() => {
@@ -482,7 +487,7 @@ export function EditorHead({ x, preview, playhead, seekNote, pauseNotes, workspa
               <button type="button" onClick={openNotes}>
                 {notesTitle}
               </button>
-              <Tool
+              <Tool access="action.canvas.edit_caption"
                 title="Edit caption"
                 icon={MessageSquare}
                 run={() => {
@@ -617,7 +622,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
     >
       <FontPicker compact label="Font family" value={a.words ? a.selectedStyle.typeface ?? it.face : it.face} onChange={face => a.words ? a.applyLetters({typeface:face}) : a.patch({face})} fr={a.fr} />
       <i className="pe-sep" />
-      <Tool
+      <Tool access="action.canvas.decrease_size"
         title="Decrease size"
         icon={Minus}
         disabled={it.nominal <= 8}
@@ -631,7 +636,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
         max={400}
         change={(size) => a.patch({ size })}
       />
-      <Tool
+      <Tool access="action.canvas.increase_size"
         title="Increase size"
         icon={Plus}
         disabled={it.nominal >= 400}
@@ -649,20 +654,20 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
       ))}
       <i className="pe-sep" />
       <div className="vf-extra-text">
-        <Tool title={a.fr?'Barrer la sélection':'Strike selected text'} icon={Strikethrough} active={!!a.selectedStyle.strike}
+        <Tool access="layer.strike" title={a.fr?'Barrer la sélection':'Strike selected text'} icon={Strikethrough} active={!!a.selectedStyle.strike}
           run={()=>a.applyLetters({strike:!a.selectedStyle.strike})}/>
-        <Tool title={a.fr?'Mettre en indice':'Set subscript'} icon={Subscript} active={a.selectedStyle.script==='sub'}
+        <Tool access="layer.subscript" title={a.fr?'Mettre en indice':'Set subscript'} icon={Subscript} active={a.selectedStyle.script==='sub'}
           run={()=>a.applyLetters({script:a.selectedStyle.script==='sub'?undefined:'sub'})}/>
-        <Tool title={a.fr?'Mettre en exposant':'Set superscript'} icon={Superscript} active={a.selectedStyle.script==='super'}
+        <Tool access="layer.superscript" title={a.fr?'Mettre en exposant':'Set superscript'} icon={Superscript} active={a.selectedStyle.script==='super'}
           run={()=>a.applyLetters({script:a.selectedStyle.script==='super'?undefined:'super'})}/>
-        <Tool title={a.fr?'Surligner la sélection':'Highlight selected text'} icon={Highlighter} active={!!a.selectedStyle.highlight}
+        <Tool access="layer.highlight" title={a.fr?'Surligner la sélection':'Highlight selected text'} icon={Highlighter} active={!!a.selectedStyle.highlight}
           run={()=>a.applyLetters({highlight:a.selectedStyle.highlight?undefined:'#ffe495'})}/>
         <i className="pe-sep"/>
       </div>
       <label className="pe-format">
         <Align />
         <ChevronDown />
-        <select
+        <select data-access="layer.align"
           aria-label="Text alignment"
           value={it.align}
           onChange={(e) => a.patch({ align: e.target.value as Layer['align'] })}
@@ -677,7 +682,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
       <i className="pe-sep" />
       <label className="pe-color" title="Text colour" style={{ borderBottomColor: (a.words?a.selectedStyle.ink:a.ink.ink) ?? it.ink }}>
         A
-        <input
+        <input data-access="layer.ink"
           type="color"
           aria-label="Text colour"
           value={(a.words?a.selectedStyle.ink:a.ink.ink) ?? it.ink}
@@ -690,7 +695,7 @@ function TextTools({ a, more }: { a: Engine; more: () => void }) {
         style={{ backgroundColor: it.l.textBackground }}
       >
         <PanelsTopLeft size={16} />
-        <input
+        <input data-access="action.canvas.text_frame_fill"
           type="color"
           aria-label="Text frame fill"
           value={it.l.textBackground ?? '#ffffff'}
@@ -733,7 +738,7 @@ function TextRange({a,text,edit}:{a:Engine;text:string;edit:(value:string)=>void
       <button type="button" onClick={()=>pick(true)}>
         {t('Select first','Sélectionner')}{' '}{count===1?t('letter','la lettre'):t('letters','les lettres')}
       </button>
-      <input aria-label={t('Initial character count','Nombre de caractères')} type="number"
+      <input data-access="action.canvas.initial_character_count" aria-label={t('Initial character count','Nombre de caractères')} type="number"
         value={count} min={1} max={100} onChange={e=>set(Math.max(1,Math.min(100,Math.floor(+e.target.value))))} />
       <button type="button" disabled={!a.words} onClick={()=>pick(false)}>{t('Reset','Annuler')}</button>
     </div>
@@ -795,11 +800,11 @@ export function Inspector({
           <Tool title="Close panel" run={hide} icon={X} />
         </div>
         <Section title="Background">
-          <button className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
+          <button data-access="action.canvas.colour_and_pattern" className="pe-btn outline" onClick={() => x.openTool('Backgrounds')}>
             <PanelsTopLeft />
             Colour and pattern
           </button>
-          <button
+          <button data-access="tool.media"
             className="pe-btn outline"
             onClick={() => x.media((picture) => change({ picture, background: undefined, shade: 0 }))}
           >
@@ -832,7 +837,7 @@ export function Inspector({
         </Section>
         <Section title="Copy">
           <CopyScope page={master} format={x.p.format} lang={x.p.locale} field="caption" change={change} />
-          <textarea
+          <textarea data-access="action.canvas.caption"
             rows={5}
             aria-label="Caption"
             value={pg[x.p.locale].caption}
@@ -882,12 +887,12 @@ export function Inspector({
           toggleLabel={l.kind==='element'?undefined:t('Toggle Content','Afficher le contenu')}
           summary={l.kind==='element'?l.name:undefined}>
           <ValuePair label={t('Name','Nom')}>
-            <input aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
+            <input data-access="layer.name" aria-label={t('Layer name','Nom du calque')} type="text" maxLength={60} placeholder={typeNames[l.kind]}
               value={l.name??''} onChange={e=>a.patch({name:e.target.value||undefined})}/>
           </ValuePair>
           {l.kind==='image'&&<PhotoSource a={a} replace={()=>x.media(photo=>a.patch({photo}),'Layer')}
             online={()=>x.onlineImage(photo=>a.patch({photo}),'Layer')}/>}
-          {l.kind==='brand'&&<button className="pe-btn outline" onClick={()=>x.openTool('Brand')}><SwatchBook/>{t('Brand settings','Réglages de marque')}</button>}
+          {l.kind==='brand'&&<button data-access="action.canvas.brand_settings" className="pe-btn outline" onClick={()=>x.openTool('Brand')}><SwatchBook/>{t('Brand settings','Réglages de marque')}</button>}
           {l.kind==='text'&&<>
             <GlyphHelp item={it} change={a.patch} />
             {l.field && <CopyScope page={master} format={x.p.format} lang={x.p.locale} field={l.field} change={change} />}
@@ -897,7 +902,7 @@ export function Inspector({
               <Pencil/>{a.editing?t('Finish on canvas','Terminer sur le canevas'):t('Edit text on canvas','Modifier sur le canevas')}
             </button>
           </>}
-          {l.folderId&&<button type="button" className="vf-adjust" onClick={()=>a.selectGroup(l.id,l.folderId!)}>
+          {l.folderId&&<button data-access="action.canvas.parent" type="button" className="vf-adjust" onClick={()=>a.selectGroup(l.id,l.folderId!)}>
             <Group/>{t('Parent','Parent')} · {l.folderName}</button>}
         </Section>
         {l.kind==='element'&&<ElementBrowser a={a}/>}
@@ -942,10 +947,10 @@ export function Inspector({
             <div className="pe-row">
               <small>{t('Text box','Zone de texte')}</small>
               <span />
-              <Tool title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
+              <Tool access="action.canvas.auto_width" title="Auto width" active={l.w === undefined && l.x !== undefined} run={a.autoWidth}>
                 Auto
               </Tool>
-              <Tool title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
+              <Tool access="action.canvas.fixed_width" title="Fixed width" active={l.w !== undefined} run={() => a.patch({ w: it.w / w })}>
                 Fixed
               </Tool>
             </div>
@@ -983,7 +988,7 @@ export function Inspector({
         </Section>}
         {l.kind === 'image' ? <>
           <Section title="Crop" caption={t('Photo shape & fit','Forme et cadrage')}>
-            {x.inVideo ? <button className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
+            {x.inVideo ? <button data-access="action.canvas.crop_on_canvas" className="pe-btn" onClick={x.canvas}>{a.fr?'Recadrer dans Canvas':'Crop on Canvas'}</button> : <PhotoControls a={a} hide={hide} />}
           </Section>
           <Section title="Framing" caption={t('Framing','Cadrage précis')}>
             {field(
@@ -1061,7 +1066,7 @@ export function Inspector({
           <BlendField a={a}/>
           <div className="pe-row">
             <small>{t('Opacity','Opacité')} {Math.round(opacity)}%</small>
-            <input aria-label={t('Layer opacity','Opacité du calque')} type="range" min={0} max={100} value={opacity} onChange={e=>a.patch({opacity:+e.target.value/100})}/>
+            <input data-access="layer.opacity" aria-label={t('Layer opacity','Opacité du calque')} type="range" min={0} max={100} value={opacity} onChange={e=>a.patch({opacity:+e.target.value/100})}/>
             <Tool title={l.hidden?'Show layer':'Hide layer'} icon={l.hidden?EyeOff:Eye} run={()=>a.patch({hidden:!l.hidden})}/>
           </div>
         </Section>
@@ -1090,7 +1095,7 @@ export function Inspector({
         </MotionSections>}
       </InspectorTools>
       <div className="pe-edit-foot">
-        <Tool title="Duplicate object" icon={Copy} run={a.duplicate}>
+        <Tool access="layer.duplicate" title="Duplicate object" icon={Copy} run={a.duplicate}>
           Duplicate
         </Tool>
         <i className="pe-sep" />
@@ -1219,11 +1224,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const close = () => show('')
   const movePage = (from: number, to: number) => {
     if (from === to || to < 0 || to >= p.pages.length) return
+    if(!rights.requireAccess('page.order'))return
     const {pages,index}=reorder(p.pages,i,from,to)
     edit({ pages })
     select(index)
   }
   const append = (copy = false) => {
+    if(!rights.requireAccess(copy?'page.copy':'page.add'))return
     if (p.pages.length >= rights.pages)
       return notify(
         !features.plans || rights.matrix ? 'Page limit · '+rights.pages : x.currentPlan !== 'Free'
@@ -1242,6 +1249,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
     close()
   }
   function openGallery(name:Gallery,mine=false) {
+    const key=railKey(name)
+    if(name!==gallery&&key&&!rights.requireAccess(key))return
     showSaved(mine)
     showGallery(old=>old===name?undefined:name)
   }
@@ -1273,8 +1282,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   useEffect(()=>{
     if(narrow==='full' && modal==='More tools') show('')
   },[narrow,modal])
-  const graphics=rights.enabled('tool.graphics')
-  const reusable=graphics&&rights.can('projects.read')&&rights.can('projects.write')
+  const reusable=rights.can('projects.read')&&rights.can('projects.write')
   const pickMedia=()=>{showGallery(undefined);x.media(url=>a.add('image',url),'Layer')}
   const pickFree=()=>{showGallery(undefined);x.onlineImage(url=>a.add('image',url),'Layer')}
   const drop=(name:Gallery,icon:LucideIcon):RailAction=>[name,icon,()=>openGallery(name)]
@@ -1290,9 +1298,9 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
         if (innerWidth > 1100) setPanel('Layers')
       },
     ],
-    ...(graphics?[drop('Text styles',ChevronDown)]:[]),
+    drop('Text styles',ChevronDown),
     drop('Shapes',Shapes),
-    ...(graphics?[drop('Elements',Boxes),drop('Layouts',Columns2),drop('Graphics',ChartNoAxesCombined)]:[]),
+    drop('Elements',Boxes),drop('Layouts',Columns2),drop('Graphics',ChartNoAxesCombined),
     ...(rights.can('assets.read') ? [['Creative library', LibraryBig, () => {showGallery(undefined);browseLibrary(true)}] as RailAction] : []),
     ...(reusable?[drop('Reuse',Copy)]:[]),
     drop('Media',Images),
@@ -1379,16 +1387,16 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           role="toolbar"
           aria-label="Image actions"
         >
-          <Tool title="Crop on canvas" icon={Crop} run={a.beginCrop}>
+          <Tool access="action.canvas.crop_on_canvas" title="Crop on canvas" icon={Crop} run={a.beginCrop}>
             Crop
           </Tool>
           <FeatherAction a={a} />
           {!docked&&<>
-            <Tool title={a.fr?'Source de l’image':'Image source'} icon={Images} run={()=>goTo('Content','Content')}/>
-            <Tool title={a.fr?'Forme et cadrage':'Photo shape and fit'} icon={Frame} run={()=>goTo('Photo','Crop')}/>
-            <Tool title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
+            <Tool access="layer.photo" title={a.fr?'Source de l’image':'Image source'} icon={Images} run={()=>goTo('Content','Content')}/>
+            <Tool access="action.canvas.photo_shape_and_fit" title={a.fr?'Forme et cadrage':'Photo shape and fit'} icon={Frame} run={()=>goTo('Photo','Crop')}/>
+            <Tool access="action.canvas.shadow_settings" title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
           </>}
-          <Tool title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
+          <Tool access="layer.duplicate" title="Duplicate selected image" icon={CopyPlus} run={a.duplicate}>
             Duplicate
           </Tool>
           <Tool title="Delete selected image" icon={Trash2} run={a.remove} />
@@ -1402,13 +1410,13 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           </Tool>
           <ColourShortcut a={a} details={details}/>
           {!docked&&<>
-            {item.l.kind==='element'&&<Tool title={a.fr?'Source du vecteur':'Vector source'} icon={Shapes} run={()=>goTo('Content','Content')}/>}
-            {item.l.kind!=='line'&&<Tool title={a.fr?'Contour':'Border settings'} icon={SquareDashed} run={()=>goTo('Appearance','Border')}/>}
-            {item.l.kind==='line'&&<Tool title={a.fr?'Style du trait':'Line settings'} icon={Minus} run={()=>goTo('Appearance','Shape')}/>}
-            {canFinish(item.l)&&!item.l.outlineOnly&&<Tool title={a.fr?'Dégradé et motif':'Gradient and texture'} icon={Gradient} run={()=>goTo('Appearance','Finish')}/>}
-            <Tool title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
+            {item.l.kind==='element'&&<Tool access="action.canvas.vector_source" title={a.fr?'Source du vecteur':'Vector source'} icon={Shapes} run={()=>goTo('Content','Content')}/>}
+            {item.l.kind!=='line'&&<Tool access="action.canvas.border_settings" title={a.fr?'Contour':'Border settings'} icon={SquareDashed} run={()=>goTo('Appearance','Border')}/>}
+            {item.l.kind==='line'&&<Tool access="action.canvas.line_settings" title={a.fr?'Style du trait':'Line settings'} icon={Minus} run={()=>goTo('Appearance','Shape')}/>}
+            {canFinish(item.l)&&!item.l.outlineOnly&&<Tool access="action.canvas.gradient_and_texture" title={a.fr?'Dégradé et motif':'Gradient and texture'} icon={Gradient} run={()=>goTo('Appearance','Finish')}/>}
+            <Tool access="action.canvas.shadow_settings" title={a.fr?'Ombre':'Shadow settings'} icon={SunDim} run={()=>goTo('Appearance','Shadow')}/>
           </>}
-          <Tool title="Duplicate selected object" icon={CopyPlus} run={a.duplicate}>
+          <Tool access="layer.duplicate" title="Duplicate selected object" icon={CopyPlus} run={a.duplicate}>
             Duplicate
           </Tool>
           <Tool title="Delete selected object" icon={Trash2} run={a.remove} disabled={item.l.locked} />
@@ -1426,19 +1434,19 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
   const workspaceTools = narrow==='full' && <div className="sv-aids" role="group" aria-label={t('Design shortcuts','Raccourcis de création')}>
     <Tool title={t('Toggle inspector','Afficher les propriétés')} icon={Settings2} active={inspect&&!focus}
       run={()=>{if(focus||!inspect)details();else{showGallery(undefined);setInspect(false)}}}>{t('Inspector','Propriétés')}</Tool>
-    {reusable&&<Tool title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy}
+    {reusable&&<Tool access="action.canvas.reuse_design_parts" title={t('Reuse design parts','Réutiliser des éléments')} icon={Copy}
       gallery="reuse" active={gallery==='Reuse'} run={()=>{F(false);openGallery('Reuse')}}>{t('Reuse','Réutiliser')}</Tool>}
     {editable&&<>
       <Tool title={a.group?t('Position group','Position du groupe'):t('Position layer','Position du calque')}
         icon={Move} run={()=>goTo('Layout','Position')}>Position</Tool>
-      <Tool title={a.group?t('Arrange group','Ordre du groupe'):t('Arrange layers','Ordre des calques')}
+      <Tool access="action.canvas.arrange" title={a.group?t('Arrange group','Ordre du groupe'):t('Arrange layers','Ordre des calques')}
         icon={Layers3} run={()=>goTo('Layout','Stack order')}>{t('Arrange','Ordre')}</Tool>
-      {!!paints.length&&<Tool title={a.group?t('Group colours','Couleurs du groupe'):t('Layer colours','Couleurs du calque')}
+      {!!paints.length&&<Tool access="action.canvas.colours" title={a.group?t('Group colours','Couleurs du groupe'):t('Layer colours','Couleurs du calque')}
         icon={Palette} active={paintOpen} run={()=>{
           details()
           a.showPaint(paintOpen?undefined:paints[0])
         }}>{t('Colours','Couleurs')}</Tool>}
-      {rights.enabled('video')&&<Tool title={a.group?t('Animate group','Animer le groupe'):t('Animate layer','Animer le calque')}
+      {features.video&&<Tool access="motion.enabled" title={a.group?t('Animate group','Animer le groupe'):t('Animate layer','Animer le calque')}
         icon={Clapperboard} run={()=>goTo('Motion','Animation')}>{t('Animate','Animer')}</Tool>}
     </>}
   </div>
@@ -1462,8 +1470,8 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
           searchResults={item&&!a.activeFolder?query=>settingResults(item.l,rights.enabled('video'),a.fr,query)
             .map(({name,tab,section})=>[`${a.fr?'Propriétés':'Inspector'} · ${name}`,Settings2,()=>goTo(tab,section,query)]):undefined}
           shortcuts={<RibbonGroup label="Pages">
-            <Tool title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
-            <Tool title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>
+            <Tool access="page.add" title={a.fr?'Nouvelle page':'New page'} icon={Plus} run={()=>append()}>{a.fr?'Nouvelle':'New page'}</Tool>
+            <Tool access="page.copy" title={a.fr?'Dupliquer cette page':'Copy this page'} icon={CopyPlus} run={()=>append(true)}>{a.fr?'Dupliquer':'Duplicate'}</Tool>
             <Tool title={a.fr?'Afficher toutes les pages':'See all pages'} icon={LayoutGrid} run={()=>show('Pages')}>{a.fr?'Aperçu':'Overview'}</Tool>
           </RibbonGroup>}
           extra={[
@@ -1491,7 +1499,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   end={<button type="button" title={closeTitle} aria-label={closeTitle}
                     onClick={()=>setPanel('')}>{docked?<X/>:<ChevronsRight/>}</button>}>
                   {pg.picture && (
-                    <button
+                    <button data-access="action.canvas.cover_photo"
                       className="pe-cover"
                       onClick={() => {
                         a.reset()
@@ -1507,7 +1515,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 </ProjectOutline>
             <div className="ss-outline-foot" {...footerHints.events}>
               {footerHints.tooltip}
-              <button type="button" className="ss-brand-link" title={a.fr?'Modifier le kit de marque':'Edit brand kit'}
+              <button data-access="action.canvas.edit_brand_kit" type="button" className="ss-brand-link" title={a.fr?'Modifier le kit de marque':'Edit brand kit'}
                 aria-label={a.fr?'Modifier le kit de marque':'Edit brand kit'} onClick={() => openTool('Brand')}>
                 {brand?.logo?<img src={brand.logo} alt=""/>:<SwatchBook/>}
                 <span>{brand?.name || (a.fr?'Marque':'Brand')}</span>
@@ -1586,20 +1594,20 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             {!collapsed && (
               <div className="pe-thumbs" ref={thumbnails}>
                 {grid()}
-                <button className="pe-tile empty" title="Add page" onClick={() => append()}>
+                <button data-access="action.canvas.add_page" className="pe-tile empty" title="Add page" onClick={() => append()}>
                   <Plus />
                 </button>
               </div>
             )}
             <div className="pe-row">
-              <Tool title="Duplicate page" icon={CopyPlus} run={() => append(true)} />
+              <Tool access="page.copy" title="Duplicate page" icon={CopyPlus} run={() => append(true)} />
               <Tool
                 title="Delete current page"
                 icon={Trash2}
                 disabled={p.pages.length < 2}
                 run={() => show('Delete page ' + (i + 1) + '?')}
               />
-              <Tool title="Page overview" icon={LayoutGrid} run={() => show('Pages')} />
+              <Tool access="action.canvas.page_overview" title="Page overview" icon={LayoutGrid} run={() => show('Pages')} />
               <Tool
                 title={collapsed ? 'Expand pages' : 'Collapse pages'}
                 icon={collapsed ? ChevronUp : ChevronDown}
@@ -1653,7 +1661,7 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                   run={() => select(i + 1)}
                 />
                 <span />
-                {features.planner && rights.can('jobs.write') && <Tool
+                {features.planner && rights.can('jobs.write') && <Tool access="action.canvas.schedule"
                   title="Schedule"
                   icon={CalendarClock}
                   run={() => {
@@ -1671,15 +1679,15 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
             <>
               <div className="pe-grid">{grid(true)}</div>
               <div className="pe-row">
-                <Tool title="Move left" icon={ArrowLeft} disabled={!i} run={() => movePage(i, i - 1)} />
-                <Tool
+                <Tool access="action.canvas.move_left" title="Move left" icon={ArrowLeft} disabled={!i} run={() => movePage(i, i - 1)} />
+                <Tool access="action.canvas.move_right"
                   title="Move right"
                   icon={ArrowRight}
                   disabled={i === p.pages.length - 1}
                   run={() => movePage(i, i + 1)}
                 />
-                <Tool title="Add page" icon={Plus} run={() => append()} />
-                <Tool title="Duplicate page" icon={Copy} run={() => append(true)} />
+                <Tool access="action.canvas.add_page" title="Add page" icon={Plus} run={() => append()} />
+                <Tool access="page.copy" title="Duplicate page" icon={Copy} run={() => append(true)} />
                 <Tool
                   title="Delete page"
                   icon={Trash2}
@@ -1708,11 +1716,11 @@ export function CanvasView(x: EditorProps & { sheetOpen?: boolean; sizing?: bool
                 <button key={key} onClick={()=>{close();run()}}><Icon size={16}/>{a.fr?commandFrench[key]:key}</button>)}
               {narrow==='phone' && <>
                 <button onClick={()=>{close();openTool('Templates')}}>{a.fr?'Modèles':'Templates'}</button>
-                {rights.can('assets.read')&&<button onClick={()=>{close();browseLibrary(true)}}>{a.fr?'Bibliothèque créative':'Creative library'}</button>}
-                <button onClick={()=>{close();openTool('Brand')}}>{a.fr?'Marque':'Brand'}</button>
+                {rights.can('assets.read')&&<button data-access="tool.library" onClick={()=>{close();browseLibrary(true)}}>{a.fr?'Bibliothèque créative':'Creative library'}</button>}
+                <button data-access="tool.brand" onClick={()=>{close();openTool('Brand')}}>{a.fr?'Marque':'Brand'}</button>
               </>}
-              <button aria-pressed={rulers} onClick={()=>{close();showRulers(!rulers)}}>{a.fr?'Règles':'Rulers'}</button>
-              <button aria-pressed={gridLines} onClick={()=>{close();showGrid(!gridLines)}}>{a.fr?'Grille':'Grid'}</button>
+              <button data-access="action.canvas.rulers" aria-pressed={rulers} onClick={()=>{close();showRulers(!rulers)}}>{a.fr?'Règles':'Rulers'}</button>
+              <button data-access="action.canvas.grid" aria-pressed={gridLines} onClick={()=>{close();showGrid(!gridLines)}}>{a.fr?'Grille':'Grid'}</button>
               <button onClick={()=>show('Help & shortcuts')}>{a.fr?'Aide et raccourcis':'Help & shortcuts'}</button>
             </>
           )}

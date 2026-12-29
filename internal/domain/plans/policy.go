@@ -49,15 +49,6 @@ const (
 	processStudio = "Process Studio"
 )
 
-var packDefaults = map[string]Tier{
-	violetGrid: Mini, coralNoir: Max, processStudio: Ultimate,
-	"Hotel essentials": Mini, "Studio collection": Free, "Campus life": Max,
-	"Field to table": Free, "The ritual": Max, "Inside the studio": Mini, "Field report": Free,
-	"Learning together": Mini, "Open house": Ultimate, "Summit series": Free,
-	"Trail journal": Mini, "Design practice": Max, "Product pulse": Mini,
-	"Sunday fellowship": Free, "Business briefing": Mini,
-}
-
 // KnownPack validates an unprefixed pack name. It does not grant access.
 func KnownPack(name string) bool {
 	_, ok := packDefaults[name]
@@ -67,68 +58,29 @@ func KnownPack(name string) bool {
 var limits = map[string]int{"pages": 20, "projects": 100000, "queue": 10000, "export.pages": 20}
 var currency = regexp.MustCompile("^[A-Z]{3}$")
 
-func Default() Policy {
-	p := Policy{Matrix: Matrix{}, Offers: map[string]Offer{}}
-	for i, t := range tiers {
-		r := Rules{"pages": 20, "export.pages": 20, "projects": 100000, "queue": 10000,
-			"publish.manual": 1, "publish.schedule": 1, "publish.now": 0, "publish.automatic": 0,
-			"export.png": 1, "export.jpg": 1, "export.webp": 1, "export.zip": 1, "export.pdf": 1, "export.mp4": 0,
-			"tool.graphics": 1, "tool.templates": 1, "control.background": 1, "control.size": 1,
-			"assets.online": 1, "collection.editorial": 1, "video.captions": 1, "video.audio": 1}
-		if t == Free {
-			r["pages"] = 5
-			r["export.pages"] = 5
-		}
-		if i >= 2 {
-			r["export.mp4"] = 1
-		}
-		if t == Ultimate {
-			r["publish.now"] = 1
-			r["publish.automatic"] = 1
-		}
-		for name, min := range packDefaults {
-			r["pack."+name] = 0
-			if i >= slices.Index(tiers, min) {
-				r["pack."+name] = 1
-			}
-		}
-		for _, name := range strings.Fields("mastodon bluesky linkedin instagram facebook tiktok youtube pinterest x threads whatsapp") {
-			r["network."+name] = 1
-		}
-		for n := range 25 {
-			if n != 12 {
-				r[fmt.Sprintf("background.%d", n)] = 1
-			}
-		}
-		p.Matrix[t] = r
-	}
-	return p
-}
-
 func (r Rules) Allow(channel string, auto, later bool) bool {
-	if r["network."+channel] != 1 || later && r["publish.schedule"] != 1 {
+	if !r.Enabled("network."+channel) || later && !r.Enabled("publish.schedule") {
 		return false
 	}
 	if !auto {
-		return r["publish.manual"] == 1
+		return r.Enabled("publish.manual")
 	}
 	if later {
-		return r["publish.automatic"] == 1
+		return r.Enabled("publish.automatic")
 	}
-	return r["publish.now"] == 1
+	return r.Enabled("publish.now")
 }
 
 func (p Policy) Validate() error {
-	defaults := Default()
 	if len(p.Matrix) != len(tiers) || p.Offers == nil {
 		return errors.New("include all four plans and an offer list")
 	}
 	for _, t := range tiers {
 		r := p.Matrix[t]
-		if len(r) != len(defaults.Matrix[t]) {
+		if len(r) != len(defaults[t]) {
 			return fmt.Errorf("%s: incomplete plan", t)
 		}
-		for k := range defaults.Matrix[t] {
+		for k := range defaults[t] {
 			v, ok := r[k]
 			lo, hi := 0, 1
 			if max, quota := limits[k]; quota {

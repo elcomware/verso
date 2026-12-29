@@ -27,7 +27,7 @@ async function check(mobile) {
   const snap = (name) => page.screenshot({ path: out + '/' + name + '-' + (mobile ? 'phone' : 'desktop') + '.png' })
   const generation = () => linked ? 'local-profile-generation' : 'local-guest-generation'
   const plan = () => ({
-    localGoogle: true, accountEnabled: false, signedIn: false, tier: 'free', configured: false,
+    localGoogle: true, accountEnabled: false, signedIn: false, tier: 'mini', configured: true, activated: true,
     device: mobile ? 'android' : 'linux', ...(linked ? { localProfile: profile } : {}),
   })
   let linked = false, drive = false, wrongAccount = true, pending = '', polls = 0, popups = 0
@@ -143,9 +143,10 @@ async function check(mobile) {
     await settings()
     await page.locator('.ws-identity').getByText('Guest designer', { exact: true }).waitFor()
     await button('Sign in with Google').click()
-    await page.waitForURL(root + '/#home')
-    await page.locator('.ss-home').waitFor()
-    await settings()
+    // A sign-in started from Settings returns to Account, ready for
+    // optional Drive consent. The callback itself never initiates a transfer.
+    await button('Connect Google Drive').waitFor()
+    assert.equal(new URL(page.url()).hash, '#settings')
     await google.getByText(profile.email, { exact: true }).waitFor()
     await page.locator('.ws-identity').getByText('Local designer', { exact: true }).waitFor()
     assert.equal(await page.locator('.ws-identity').getByText('Guest designer').count(), 0)

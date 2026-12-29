@@ -125,7 +125,7 @@ func (b release) stageWorkspace(path string, pool *sql.DB, identity string) (htt
 		return nil, nil, err
 	}
 	source := func(context.Context) plans.Rules { return b.build.Apply(plans.Free, nil) }
-	if err = b.mountArticles(mux, db, source); err != nil {
+	if err = b.mountArticles(mux, db, source, allowPreview); err != nil {
 		return nil, nil, err
 	}
 	if err = b.mountCatalog(mux); err != nil {

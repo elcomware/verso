@@ -1,89 +1,191 @@
-.studio-plans {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr));
-  gap: 12px;
-  color: #232427;
-  text-align: left;
-}
-.studio-plans.is-compact {grid-template-columns: repeat(2,minmax(0,1fr))}
-.studio-plans > article {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #dedfdd;
-  border-radius: 10px;
-  padding: 17px;
-  background: white;
-  min-width: 0;
-}
-.studio-plans > article[data-active="true"] {
-  background: #f5f8f5;
-  border-color: #53745f;
-}
-.studio-plans article > header {
-  display:flex;
-  align-items:center;
-  gap:7px;
-  flex-wrap:wrap;
-  border:0;
-  background:none;
-  padding:0;
-  height:auto;
-  position:static;
-}
-.studio-plans article > header h3 {
-  margin:0;
-  color:#17191b;
-  font: 650 18px/1.25 DM, sans-serif;
-  letter-spacing:-.03em;
-}
-.studio-plans article > header b {
-  font:600 11px/1.4 Inter,sans-serif;
-  background:#e0efe5;
-  color:#205639;
-  padding:3px 7px;
-  margin-left:auto;
-  border-radius:4px;
-}
-.studio-plans > article > p {
-  font: 500 13px/1.4 DM,sans-serif;
-  margin: 5px 0 13px;
-  color: #63676a;
-}
-.studio-plans article ul {
-  margin: 0 0 4px;
-  list-style: none;
-  padding: 12px 0 0;
-  border-top:1px solid #e6e7e5;
-  flex:1;
-}
-.studio-plans article li {
-  display:flex;
-  align-items:flex-start;
-  gap:7px;
-  font: 400 13px/1.45 Inter,sans-serif;
-  margin:0 0 8px;
-}
-.studio-plans li svg {flex:none;margin-top:2px;color:#35634a}
-.studio-plans article button {
-  border:1px solid #cbcecb;
-  border-radius:6px;
-  padding:9px 13px;
-  width:100%;
-  background:#fff;
-  color:#202124;
-  font: 600 13px/1.4 Inter,sans-serif;
-  justify-content:flex-start;
-  min-height:40px;
-  text-align:left;
-}
-.studio-plans article button:hover:enabled {background:#f1f2f1}
-.studio-plans article button[aria-pressed="true"] {background:#284735;color:white;border-color:#284735;opacity:1}
-dialog.billing.dialog[open] {width:min(660px,94vw);max-width:94vw;}
 .ss .ss-header .show-plans {background:#f3f4f2;color:#1e2a23;border:1px solid #e3e6e2;border-radius:6px;padding:7px 12px;font:600 13px DM,sans-serif;min-height:35px;white-space:nowrap}
 .ss .ss-header .show-plans:hover {background:#e7eae7}
 .ss .ss-header > b {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-@media (max-width:600px) {
-  .studio-plans.is-compact {grid-template-columns:1fr}
-  .studio-plans article {padding:14px}
-  dialog.billing.dialog[open] {padding:14px;gap:12px}
+
+/* The same card grid fits the account page and the plan dialog. */
+.vp-plans {
+  container:verso-plans / inline-size;
+  width:100%;min-width:0;text-align:start;color:var(--sv-ink);
+  font:400 14px/1.5 Inter,sans-serif;
+}
+.vp-plans .vp-grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
+}
+.vp-plans .vp-card {
+  --print:#154f48;
+  position:relative;isolation:isolate;
+  display:flex;flex-direction:column;min-width:0;
+  border:1px solid var(--sv-line);padding:0;border-radius:14px;
+  background:color-mix(in srgb,var(--sv-field) 68%,var(--sv-panel));
+  box-shadow:0 2px 3px #0a241909;
+  transition:border-color .18s,box-shadow .18s;
+}
+.vp-plans .vp-card[data-tier=mini] {--print:#1f4d6f}
+.vp-plans .vp-card[data-tier=max] {--print:#43386f}
+.vp-plans .vp-card[data-tier=ultimate] {--print:#783c30}
+.vp-plans .vp-card:is([data-active=true],:hover) {
+  border-color:var(--sv-accent);box-shadow:0 0 0 1px var(--sv-accent),0 5px 14px #08252612;
+}
+.vp-plans .vp-cover {
+  position:relative;isolation:isolate;display:flex;align-items:center;
+  height:92px;overflow:hidden;border-radius:13px 13px 0 0;
+  background:linear-gradient(116deg,var(--print) 20%,color-mix(in srgb,var(--print),white 9%));
+}
+.vp-plans .vp-cover h3 {
+  margin:0;padding:0 0 0 17px;letter-spacing:-.045em;
+  color:#fff7e7;font:700 25px/1.15 DM,Inter,sans-serif;
+}
+.vp-plans svg.vp-print {
+  position:absolute;z-index:-1;right:0;bottom:0;color:inherit;
+  width:auto;height:100%;max-width:60%;overflow:visible;flex:none;
+}
+.vp-plans [data-tier=ultimate] svg.vp-print {right:-12px}
+.vp-plans .vp-card ul {
+  margin:0;padding:17px 14px 18px 16px;display:flex;flex-direction:column;
+  align-items:stretch;gap:9px;list-style:none;flex:1;
+}
+.vp-plans .vp-card li {
+  display:flex;align-items:flex-start;gap:8px;font:450 13px/1.42 Inter,sans-serif;
+  color:var(--sv-ink);margin:0;overflow-wrap:anywhere;
+}
+.vp-plans .vp-card li svg {color:var(--sv-accent);margin-top:2px;flex:none;stroke-width:2.35}
+:root .vp-plans .vp-card > button {
+  margin:0 14px 15px;min-height:40px;padding:9px 11px;width:auto;align-self:stretch;
+  display:flex;align-items:center;gap:6px;justify-content:space-between;
+  font:620 13px/1.4 Inter,sans-serif;text-align:start;white-space:normal;
+  border:1px solid var(--sv-line);border-radius:8px;background:transparent;
+  color:var(--sv-accent);position:static;cursor:pointer;
+}
+.vp-plans .vp-card>button::after {content:"";position:absolute;inset:0;border-radius:14px;z-index:1}
+:root .vp-plans .vp-card[data-active=true]>button {
+  background:var(--sv-soft);border-color:transparent;justify-content:center;
+}
+:root .vp-plans .vp-card:is(:hover,:focus-within)>button,
+:root .vp-plans .vp-card>button[data-checkout] {
+  background:var(--sv-accent);color:var(--sv-on-accent);border-color:var(--sv-accent)
+}
+.vp-plans .vp-card>button:focus-visible::after {outline:3px solid var(--sv-accent);outline-offset:3px}
+.vp-plans .vp-details {padding:0 15px 15px;position:relative;z-index:2}
+.vp-plans .vp-details p {margin:0 0 4px;font:500 13px/1.45 Inter,sans-serif;color:var(--sv-ink)}
+.vp-plans .vp-details small {font:400 12px/1.5 Inter,sans-serif;color:var(--sv-muted)}
+.vp-plans .vp-grid:has(.vp-details) {align-items:start}
+.vp-notice,.vp-note,.vp-reason {
+  display:flex;align-items:center;gap:8px;background:var(--sv-soft);
+  color:var(--sv-ink);padding:10px 13px;border-radius:8px;font:500 13px/1.4 Inter,sans-serif;
+}
+.vp-note {margin-bottom:16px}
+.vp-notice {margin-top:14px;flex-wrap:wrap}
+.vp-notice a {color:var(--sv-accent);margin-left:auto;text-decoration:underline}
+.vp-note svg,.vp-notice svg {flex:none}
+:root .vp-plans .vp-compare {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font:600 13px/1.4 Inter,sans-serif;
+  margin:11px auto 0;padding:10px 16px;min-height:38px;
+  border-radius:8px;color:var(--sv-accent);background:none;border:0;
+}
+:root .vp-plans .vp-compare:hover {background:var(--sv-hover)}
+.vp-plans .vp-compare[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.vp-comparison {overflow:auto;max-width:100%;margin-block:9px;padding-bottom:5px}
+.vp-plans .vp-comparison table {width:100%;table-layout:fixed;border-collapse:collapse;min-width:630px}
+.vp-plans .vp-comparison :is(th,td) {
+  padding:9px 8px;text-align:center;font:450 13px/1.4 Inter,sans-serif;
+  border:0;border-bottom:1px solid var(--sv-line);color:var(--sv-ink)
+}
+.vp-plans .vp-comparison th:first-child {position:sticky;left:0;text-align:left;width:25%;background:var(--sv-panel)}
+.vp-plans .vp-comparison thead th {font-weight:660;background:var(--sv-soft)}
+.vp-plans .vp-comparison td svg {color:var(--sv-accent);vertical-align:middle}
+.vp-plans .vp-comparison td .lucide-minus {color:var(--sv-muted)}
+:root dialog.dialog.vp-billing.billing[open] {
+  --vp-pad:clamp(16px,2.4vw,29px);
+  box-sizing:border-box;width:min(1080px,96vw);max-width:96vw;max-height:94dvh;
+  padding:0 var(--vp-pad) 18px;gap:18px;border-radius:19px;
+  border:1px solid var(--sv-line);color:var(--sv-ink);background:var(--sv-panel);
+  box-shadow:0 30px 110px #061b2840;scroll-padding-top:90px;overscroll-behavior:contain;
+}
+dialog.vp-billing::backdrop {background:#071e2880;backdrop-filter:blur(4px)}
+:root dialog.billing.vp-billing[open] > .section {
+  position:sticky;top:0;z-index:3;margin:0;padding:17px 0;
+  min-height:0;display:flex;align-items:center;gap:12px;
+  background:var(--sv-panel);border-bottom:1px solid var(--sv-line);box-shadow:none;
+}
+:root dialog.vp-billing.billing .section h2 {
+  font:700 24px/1.1 DM,Inter,sans-serif;letter-spacing:-.038em;color:var(--sv-ink);margin:0
+}
+:root dialog.vp-billing.billing .section>button {
+  display:grid;place-items:center;min-width:34px;min-height:34px;
+  padding:4px;background:none;color:var(--sv-ink);border:0;border-radius:7px
+}
+:root dialog.vp-billing.billing .section>button:hover {background:var(--sv-hover)}
+:root dialog.vp-billing.billing .section>button svg {width:19px;height:19px}
+:root dialog.vp-billing.billing .account-language {
+  min-height:33px;font:500 12px/1.4 Inter,sans-serif;color:var(--sv-muted);
+  border-color:var(--sv-line);padding:5px 8px;background:transparent
+}
+:root dialog.vp-billing .account-language option {background:var(--sv-panel);color:var(--sv-ink)}
+.vp-billing .vp-status {
+  display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;
+  font:450 14px/1.4 Inter,sans-serif;color:var(--sv-muted)
+}
+:root dialog.vp-billing.billing .vp-status .plan-current {
+  flex-wrap:wrap;display:inline-flex;background:var(--sv-soft);color:var(--sv-accent);
+  font:550 13px/1.35 Inter,sans-serif;padding:6px 10px;border-radius:8px;gap:7px
+}
+:root dialog.vp-billing.billing .vp-status .plan-current :is(strong,svg) {color:inherit}
+:root dialog.vp-billing.billing .vp-status .plan-current :is(b,span) {margin-left:0;font-size:12px}
+:root dialog.vp-billing.billing .vp-status .plan-current b {border-left:1px solid var(--sv-line);padding-left:7px}
+:root dialog.vp-billing.billing .studio-account,
+:root dialog.vp-billing.billing>form {
+  margin:0;border:1px solid var(--sv-line);border-radius:12px;padding:16px;
+  background:color-mix(in srgb,var(--sv-field) 60%,transparent);color:var(--sv-ink)
+}
+:root dialog.vp-billing.billing :is(small,.field) {color:var(--sv-muted)}
+:root dialog.vp-billing.billing :is(input,select) {background:var(--sv-field);color:var(--sv-ink);border-color:var(--sv-line)}
+:root dialog.vp-billing.billing .lineBtn {
+  display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;
+  background:var(--sv-field);color:var(--sv-ink);border-color:var(--sv-line);border-radius:8px
+}
+:root dialog.vp-billing.billing .lineBtn.gold {background:var(--sv-accent);color:var(--sv-on-accent)}
+:root dialog.vp-billing.billing .vp-refresh {width:auto;align-self:center;background:transparent;border:none;color:var(--sv-muted)}
+:root dialog.vp-billing.billing .lineBtn:enabled:hover {background:var(--sv-soft);color:var(--sv-accent)}
+@container verso-plans (max-width:884px) {
+  .vp-plans .vp-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vp-plans .vp-cover {height:74px}
+}
+@container verso-plans (max-width:478px) {
+  .vp-plans .vp-grid {grid-template-columns:1fr;gap:12px}
+  .vp-plans .vp-cover {height:54px}
+  .vp-plans .vp-cover h3 {font-size:21px}
+  .vp-plans .vp-card ul {padding:12px 14px;gap:5px}
+  .vp-plans .vp-card li {font-size:12px}
+  :root .vp-plans .vp-card>button {margin:0 12px 12px}
+  .vp-plans [data-tier=ultimate] svg.vp-print {right:0}
+}
+@media (max-width:540px) {
+  :root dialog.dialog.vp-billing.billing[open] {border-radius:12px;gap:13px;--vp-pad:13px}
+  :root dialog.billing.vp-billing[open]>.section {gap:7px;padding:12px 0}
+  :root dialog.vp-billing.billing .section h2 {font-size:18px}
+  .vp-billing .section img {width:24px;height:24px}
+  .vp-billing .vp-status {font-size:13px}
+  :root dialog.vp-billing.billing .account-language {max-width:30%;padding-inline:3px}
+  :root dialog.vp-billing.billing .studio-account,:root dialog.vp-billing.billing>form {padding:12px}
+}
+@media (max-width:365px) {
+  .vp-billing .section img {display:none}
+  :root dialog.vp-billing.billing .section h2 {font-size:16px}
+}
+:root dialog.vp-billing.billing .section h2:focus {outline:0}
+:root dialog.vp-billing.billing>form.vp-licence input {min-height:40px;width:100%;font-size:16px}
+@media (min-width:760px) {
+  :root dialog.vp-billing.billing>form.vp-licence {grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:end}
+  :root dialog.vp-billing.billing>form.vp-licence small {grid-column:1/-1}
+  :root dialog.vp-billing.billing>form.vp-licence .lineBtn {grid-area:1/2;min-height:40px;padding:8px 20px}
+}
+@container verso-plans (min-width:329px) and (max-width:478px) {
+  .vp-plans .vp-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .vp-plans .vp-cover h3 {padding-left:10px;font-size:18px}
+  .vp-plans .vp-card ul {padding:10px 8px 13px;gap:5px}
+  .vp-plans .vp-card li {gap:4px;font-size:11.5px}
+  .vp-plans .vp-card li svg {width:12px;height:12px}
+  :root .vp-plans .vp-card>button {font-size:12px;margin:0 8px 9px;padding:6px 7px;gap:3px}
+  .vp-plans [data-tier=ultimate] svg.vp-print {right:-9px}
 }

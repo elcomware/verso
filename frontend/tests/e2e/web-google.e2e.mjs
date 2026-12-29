@@ -28,7 +28,7 @@ async function check(phone) {
   const generation = () => signedIn ? 'web-account' : 'web-guest'
   const report = () => ({
     accountEnabled: true, googleOnly: true, signedIn, sandbox: true,
-    device: 'Web', configured: false, tier: 'free', deviceLimit: 3,
+    device: 'Web', configured: false, tier: signedIn ? 'mini' : 'free', deviceLimit: 3,
     ...(signedIn ? {
       accountId, email, devicesUsed: 1,
       workspace: { id: accountId, role: 'owner', actions: ['projects.read', 'projects.write', 'assets.read', 'assets.write'] },
@@ -116,6 +116,7 @@ async function check(phone) {
   const snap = name => page.screenshot({ path: out + '/' + name + (phone ? '-phone' : '-desktop') + '.png' })
   try {
     await page.goto(root)
+    await button(page.locator('.launch-head'), 'Sign in').click()
     await signIn(welcome).waitFor()
     await clean(welcome)
     await snap('welcome')
@@ -159,6 +160,7 @@ async function check(phone) {
       await clean(account)
       await button(account, 'Sign out on this device').click()
     }
+    await button(page.locator('.launch-head'), 'Sign in').click()
     await signIn(welcome).waitFor()
     await clean(welcome)
     assert.deepEqual(calls, [...(phone ? ['login'] : []), 'login', 'confirmed-login', 'drive', 'confirmed-drive', 'logout'])

@@ -99,14 +99,14 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
       <form onSubmit={e=>{e.preventDefault();update({kind:'position',to:position,part,title,division,wholePart})}}>
         {book&&<>
           <label>{t('Book matter','Emplacement dans le livre')}
-            <select value={part} onChange={e=>choose(e.target.value as Matter)}>
+            <select data-access="action.articles.book_matter" value={part} onChange={e=>choose(e.target.value as Matter)}>
               {matters.map(v=><option key={v} value={v}>{partNames[v][fr?1:0]}</option>)}
             </select>
           </label>
           <div className="wr-page-title">
             <div>
               <label htmlFor="wr-title">{t('Page title','Titre de page')}</label>
-              {part!=='body'&&<select aria-label={t('Standard page title','Titre de page prédéfini')}
+              {part!=='body'&&<select data-access="action.articles.standard_page_title" aria-label={t('Standard page title','Titre de page prédéfini')}
                 value="" onChange={e=>rename(e.target.value)}>
                 <option value="" disabled>{t('Use a standard title','Titre prédéfini')}</option>
                 {titleChoices[part].map(([en,f])=><option key={en} value={t(en,f)}>{t(en,f)}</option>)}
@@ -117,7 +117,7 @@ export function PageActions({pages,current,active,book,fr,close,apply}:Base&{
           </div>
           {part==='body'&&<>
             <label>{t('Part name','Nom de la partie')}
-              <input list="wr-part-choice" maxLength={100} placeholder={t('Add a part or choose an existing one','Créer ou choisir une partie')}
+              <input data-access="action.articles.part_name" list="wr-part-choice" maxLength={100} placeholder={t('Add a part or choose an existing one','Créer ou choisir une partie')}
                 value={division} onChange={e=>name(e.target.value)}/>
             </label>
             <datalist id="wr-part-choice">{existing.map(v=><option key={v} value={v}/>)}</datalist>
@@ -189,14 +189,14 @@ export function GroupActions({blocks,sheet,index,depth,fr,close,apply}:Base&{
         <input required maxLength={60} value={name} onChange={e=>rename(e.target.value)}/>
       </label>
       {group?<div className="wr-position">
-        <button type="button" disabled={!edit('up')} onClick={()=>apply(edit('up'))}><ArrowUp size={14}/>{t('Move up','Monter')}</button>
-        <button type="button" disabled={!edit('down')} onClick={()=>apply(edit('down'))}><ArrowDown size={14}/>{t('Move down','Descendre')}</button>
+        <button data-access="action.articles.move_up" type="button" disabled={!edit('up')} onClick={()=>apply(edit('up'))}><ArrowUp size={14}/>{t('Move up','Monter')}</button>
+        <button data-access="action.articles.move_down" type="button" disabled={!edit('down')} onClick={()=>apply(edit('down'))}><ArrowDown size={14}/>{t('Move down','Descendre')}</button>
       </div>:<>
         <label>{t('From layer','Du premier élément')}
-          <select value={start} onChange={e=>{from(+e.target.value);to(Math.max(end,+e.target.value))}}>{options}</select>
+          <select data-access="action.articles.from_layer" value={start} onChange={e=>{from(+e.target.value);to(Math.max(end,+e.target.value))}}>{options}</select>
         </label>
         <label>{t('Through layer','Au dernier élément')}
-          <select value={end} onChange={e=>{to(+e.target.value);from(Math.min(start,+e.target.value))}}>{options}</select>
+          <select data-access="action.articles.through_layer" value={end} onChange={e=>{to(+e.target.value);from(Math.min(start,+e.target.value))}}>{options}</select>
         </label>
         {span?.expanded&&<small role="status">{fr?
           'Groupes entiers inclus, éléments '+(span.lo+1)+' à '+(span.hi+1)+'.':

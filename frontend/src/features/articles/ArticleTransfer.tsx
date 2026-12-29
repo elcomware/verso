@@ -167,7 +167,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
           {!canPDF ? <p>PDF · {rights.exportPlans('pdf',1)}</p> : native && !canZIP ?
             <p>ZIP · {rights.exportPlans('zip',1)}</p> : native?<p>{t('For a PDF, extract book.html from the offline ZIP and print it from your browser.',
             'Pour un PDF, extrayez book.html du ZIP et imprimez-le depuis votre navigateur.')}</p>:
-            <button type="button" className="ar-primary" onClick={()=>save('print')} disabled={busy||!!error}>
+            <button data-access="export.pdf" type="button" className="ar-primary" onClick={()=>save('print')} disabled={busy||!!error}>
             <Printer size={15}/>{t('Print or save pages as PDF','Imprimer ou enregistrer les pages en PDF')}
           </button>}
         </div>
@@ -230,10 +230,10 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       {book&&dimensions&&<InspectorFold title={t('Cover spread','Couverture dépliée')} icon={FileDown}>
         <div className="bk-file-set">
           <strong>{dimensions.width} × {dimensions.height} mm</strong>
-          <button type="button" onClick={()=>save('coverPDF')} disabled={busy || !canPDF}>
+          <button data-access="export.pdf" type="button" onClick={()=>save('coverPDF')} disabled={busy || !canPDF}>
             <FileDown size={15}/>{t('Cover PDF','Couverture PDF')}
           </button>
-          {!native&&<button onClick={()=>save('cover')} disabled={busy}>
+          {!native&&<button data-access="export.pdf" onClick={()=>save('cover')} disabled={busy}>
             <Download size={15}/>{t('Download cover spread','Télécharger la couverture')}
           </button>}
           <p>{t('Print at actual size. Confirm the spine width with your printer.','Imprimez à taille réelle. Confirmez la largeur du dos avec votre imprimeur.')}</p>
@@ -279,7 +279,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       </InspectorFold>
       {!book && features.planner && a.status === 'queued' && Date.parse(a.scheduledAt) > now && (
         <InspectorFold title={t('Calendar reminder', 'Rappel calendrier')} icon={CalendarPlus} summary="ICS">
-          <button disabled={busy} onClick={() => save('calendar')}>
+          <button data-access="action.articles.calendar_reminder" disabled={busy} onClick={() => save('calendar')}>
             <CalendarPlus size={16} />
             {t('Calendar reminder', 'Rappel calendrier')}
           </button>
@@ -287,7 +287,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
       )}
       {previewEligible && (
         <InspectorFold title={t('CMS request preview', 'Aperçu de la requête CMS')} icon={FileCode}>
-          <button disabled={busy} aria-expanded={!!payload} onClick={inspect}>
+          <button data-access="action.articles.cms_request_preview" disabled={busy} aria-expanded={!!payload} onClick={inspect}>
             <FileCode size={16} />
             {t('CMS request preview', 'Aperçu de la requête CMS')}
           </button>
@@ -299,7 +299,7 @@ export function ArticleTransfer({ article: a, fr, now, canPublish, changed }: Pr
                   'Aperçu uniquement. Aucun compte connecté ni envoi.',
                 )}
               </p>
-              <textarea
+              <textarea data-access="action.articles.request_preview"
                 aria-label={t('Request preview', 'Aperçu de la requête')}
                 readOnly
                 rows={9}

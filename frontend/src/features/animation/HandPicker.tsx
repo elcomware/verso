@@ -54,11 +54,11 @@ export function HandPicker({fr,motion,pose,start,edit,children}:Props) {
     root.current.scrollIntoView({block:'nearest', inline:'nearest'})
   }, [expanded])
   const toggle = t('Show hand','Afficher la main')
-  if (!motion) return <button type="button" className="vf-adjust" onClick={() => {
+  if (!motion) return <button type="button" className="vf-adjust" data-access="motion.hand" onClick={() => {
     setOpen(true)
     start()
   }}><PenLine aria-hidden/>{t('Draw by hand','Dessiner à la main')}</button>
-  if (!motion.presenterEnabled) return <button type="button" className="om-switch" aria-pressed={false}
+  if (!motion.presenterEnabled) return <button type="button" className="om-switch" data-access="motion.hand" aria-pressed={false}
     onClick={() => { setOpen(true); edit({presenterEnabled:true}) }}>
     <Hand aria-hidden/>{toggle}<i aria-hidden/>
   </button>
@@ -80,7 +80,7 @@ export function HandPicker({fr,motion,pose,start,edit,children}:Props) {
 
   return <div className="om-hands" ref={root}>
     <div className="om-hand-head">
-      <button type="button" className="om-hand-choice" aria-label={title} title={summary}
+      <button type="button" className="om-hand-choice" data-access="motion.hand" aria-label={title} title={summary}
         aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
         <Sample motion={motion} pose={pose}/>
         <span>{title}<small>{summary}</small></span>
@@ -92,7 +92,7 @@ export function HandPicker({fr,motion,pose,start,edit,children}:Props) {
     <div id={panel} hidden={!open}>
       {open && <>
         {pose === 'write' && <div className="om-hand-tools" role="group" aria-label={t('Tool','Outil')}>
-          {tools.map(id => <button type="button" key={id} title={names[id]}
+          {tools.map(id => <button type="button" key={id} data-access={'motion.tool.'+id} title={names[id]}
             aria-pressed={tool===id} onClick={() => edit({ handAssetId:id })}>
             <Sample motion={{...motion, handAssetId:id, handSize:100}} pose={id === 'hand' ? 'touch':'write'}/>
             {names[id]}
@@ -101,7 +101,7 @@ export function HandPicker({fr,motion,pose,start,edit,children}:Props) {
         <ValuePair label={complexion}>
           <Options label={complexion}>
             {(Object.keys(tones) as Tone[]).map(id => <button type="button" key={id}
-              aria-label={shades[id]} title={shades[id]} aria-pressed={tone===id}
+              aria-label={shades[id]} data-access={'motion.tone.'+id} title={shades[id]} aria-pressed={tone===id}
               onClick={() => edit({skinTone:id})}>
               <span className="om-tone" style={{background:tones[id],color:id==='light'?'#30211c':'white'}}>
                 {tone === id && <Check aria-hidden/>}
@@ -111,23 +111,23 @@ export function HandPicker({fr,motion,pose,start,edit,children}:Props) {
         </ValuePair>
         <ValuePair label={t('Hand','Main')}>
           <Options label={t('Drawing hand','Main utilisée')}>
-            <button type="button" aria-label={t('Left hand','Main gauche')} aria-pressed={side==='left'}
+            <button type="button" aria-label={t('Left hand','Main gauche')} data-access="motion.side.left" aria-pressed={side==='left'}
               onClick={() => edit({handSide:'left'})}>{t('Left','Gauche')}</button>
-            <button type="button" aria-label={t('Right hand','Main droite')} aria-pressed={side==='right'}
+            <button type="button" aria-label={t('Right hand','Main droite')} data-access="motion.side.right" aria-pressed={side==='right'}
               onClick={() => edit({handSide:'right'})}>{t('Right','Droite')}</button>
           </Options>
         </ValuePair>
         <ValuePair label={t('Sleeve','Manche')}>
           <Options label={t('Sleeve length','Longueur de manche')}>
-            <button type="button" aria-pressed={!motion.shortCuff} onClick={()=>edit({shortCuff:false})}>
+            <button type="button" data-access="motion.sleeve.standard" aria-pressed={!motion.shortCuff} onClick={()=>edit({shortCuff:false})}>
               {t('Standard','Standard')}
             </button>
-            <button type="button" aria-pressed={!!motion.shortCuff} onClick={()=>edit({shortCuff:true})}>
+            <button type="button" data-access="motion.sleeve.short" aria-pressed={!!motion.shortCuff} onClick={()=>edit({shortCuff:true})}>
               {t('Short','Courte')}
             </button>
           </Options>
         </ValuePair>
-        <div className="om-size">
+        <div className="om-size" data-access="motion.size">
           <small>{handSize}</small>
           <Num text={handSize} value={size} caption={<MoveDiagonal aria-hidden/>} unit="%" min={60} max={140} step={5} change={handSize=>edit({handSize})}/>
         </div>

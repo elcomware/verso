@@ -20,23 +20,23 @@ export function AudioIcon({slot}:{slot:Slot}) {
   return <Icon aria-hidden/>
 }
 
-export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute,enabled}: Tracks & {
-  mute:(key:Slot)=>void; enabled:boolean
+export function TrackNames({fr,active,selected,tracks,edit,add,busy,full,mute}: Tracks & {
+  mute:(key:Slot)=>void
 }) {
   const label=fr?'Ajouter un son':'Add audio'
   return <div className="pm-names">
-    {enabled?<button type="button" className="pm-add-audio" aria-label={label}
-      disabled={busy||full} onClick={add}><Plus aria-hidden/>{label}</button>:<b>Timeline</b>}
+    <button data-access="audio.add" type="button" className="pm-add-audio" aria-label={label}
+      disabled={busy||full} onClick={add}><Plus aria-hidden/>{label}</button>
     <b>{fr?'Scènes':'Scenes'}</b>
     {active.map(key=>{
       const track=tracks[key], name=slotLabel(key,fr)
       const toggle=(track?.muted?(fr?'Réactiver':'Unmute'):(fr?'Couper':'Mute'))+' · '+name
       return <div key={key} data-kind={audioKind(key)} className="pm-lane-name">
         <button type="button" title={name} aria-label={(fr?'Modifier':'Edit')+' · '+name}
-          aria-pressed={selected===key} onClick={()=>edit(key)}>
+          aria-pressed={selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
           <AudioIcon slot={key}/><span>{name}</span>
         </button>
-        {track&&<button type="button" aria-label={toggle} title={toggle} disabled={busy||!enabled}
+        {track&&<button type="button" aria-label={toggle} title={toggle} disabled={busy} data-access="audio.mute"
           aria-pressed={track.muted} onClick={()=>mute(key)}>
           {track.muted?<VolumeX/>:<Volume2/>}
         </button>}
@@ -78,8 +78,8 @@ const Wave = memo(function Wave({track,duration}:{track:Soundtrack;duration:numb
   </svg>
 })
 
-export function TrackLanes({active,tracks,selected,edit,duration,fr,add,enabled,busy,show}: Tracks & {
-  duration:number;enabled:boolean;show:boolean
+export function TrackLanes({active,tracks,selected,edit,duration,fr,add,busy,show}: Tracks & {
+  duration:number;show:boolean
 }) {
   const current=useRef<HTMLButtonElement>(null)
   useEffect(()=>{
@@ -92,7 +92,7 @@ export function TrackLanes({active,tracks,selected,edit,duration,fr,add,enabled,
     if(row.top<top)view.scrollTop+=row.top-top-3
     else if(row.bottom>bottom)view.scrollTop+=row.bottom-bottom+3
   },[show,selected,active.length])
-  if(!active.length)return <button type="button" className="pm-empty-audio" disabled={busy||!enabled} onClick={add}>
+  if(!active.length)return <button type="button" className="pm-empty-audio" disabled={busy} data-access="audio.add" onClick={add}>
     <AudioLines aria-hidden/>{busy?(fr?'Chargement…':'Loading…'):(fr?'Musique, voix off ou effets sonores':'Music, voiceover or sound effects')}
   </button>
   return <>{active.map(key=>{
@@ -101,7 +101,7 @@ export function TrackLanes({active,tracks,selected,edit,duration,fr,add,enabled,
     const status=track?.muted?(fr?'Muet':'Muted'):track?Math.round(track.gain*100)+'%':''
     return <button key={key} type="button" className="pm-sound" data-slot={key} data-kind={audioKind(key)}
       ref={selected===key?current:undefined} title={[name,file,status].join(' · ')}
-      aria-pressed={selected===key} onClick={()=>edit(key)}>
+      aria-pressed={selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
       {track&&<Wave track={track} duration={duration}/>}
       <span><b>{file}</b><small>{status}</small></span>
     </button>
@@ -120,7 +120,7 @@ export function ProjectTracks({fr,active,selected,tracks,edit,add,busy,full,remo
   return <div className="pm-project-audio">
     <div className="pm-audio-heading">
       <b>{fr?'Pistes audio':'Audio tracks'} · {active.length}</b>
-      <button type="button" onClick={add} disabled={busy||full}><Plus/>{fr?'Ajouter un son':'Add audio'}</button>
+      <button type="button" data-access="audio.add" onClick={add} disabled={busy||full}><Plus/>{fr?'Ajouter un son':'Add audio'}</button>
     </div>
     {full&&<small>{fr?'Les 12 pistes sont utilisées.':'All 12 tracks are in use.'}</small>}
     <div className="pm-audio-list" role="group" aria-label={fr?'Piste à modifier':'Track to edit'}>
@@ -129,11 +129,11 @@ export function ProjectTracks({fr,active,selected,tracks,edit,add,busy,full,remo
         const del=(fr?'Retirer la piste':'Remove track')+' · '+name
         return <div className="pm-track-row" data-kind={audioKind(key)} key={key}>
           <button type="button" ref={key===selected?current:undefined} aria-label={(fr?'Modifier ':'Edit ')+name}
-            title={track?.file.name} aria-pressed={selected===key} onClick={()=>edit(key)}>
+            title={track?.file.name} aria-pressed={selected===key} data-access={'audio.'+audioKind(key)} onClick={()=>edit(key)}>
             <AudioIcon slot={key}/><span><b>{name}</b><small>{track?.file.name??(fr?'Source indisponible':'Source unavailable')}</small></span>
             {track&&(track.muted?<VolumeX/>:<small>{Math.round(track.gain*100)}%</small>)}
           </button>
-          <button type="button" title={del} aria-label={del} disabled={busy} onClick={()=>remove(key)}><Trash2/></button>
+          <button type="button" title={del} aria-label={del} disabled={busy} data-access="audio.remove" onClick={()=>remove(key)}><Trash2/></button>
         </div>
       })}
     </div>

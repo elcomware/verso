@@ -17,6 +17,7 @@ import (
 // local session storage are real. Only the Google provider is in memory.
 func TestGoogleAcrossInstallations(t *testing.T) {
 	provider := newGoogle(t)
+	provider.setFreeCapability("sync.google", 1)
 	server := httptest.NewServer(provider.s)
 	defer server.Close()
 	var account string

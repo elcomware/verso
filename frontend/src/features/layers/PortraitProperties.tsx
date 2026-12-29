@@ -1,3 +1,5 @@
+import { usePolicy } from '../../app/Policy'
+import { requireLayers } from '../creative/access'
 import { useRef } from 'react'
 import { Shuffle } from 'lucide-react'
 import { portrait } from '../composition/people'
@@ -33,6 +35,7 @@ function readPortrait(page:Page,folder:string,fr:boolean) {
 }
 
 export function PortraitProperties({group,page,fr,change}:Props) {
+  const rights=usePolicy()
   const gesture=useRef<symbol|undefined>(undefined)
   const source=readPortrait(page,group.layer.folderId!,fr)
   if(!source) return null
@@ -41,6 +44,7 @@ export function PortraitProperties({group,page,fr,change}:Props) {
   function apply(patch:Partial<Options>,step?:symbol) {
     if(group.locked || members.some(l=>l.locked)) return
     const next=portrait({...options,...patch},frame)
+    if(!requireLayers(next,rights))return
     const replacements=new Map<string,Layer>()
     original.forEach((part,i)=>{
       const current=members.find(l=>l.elementId===part.elementId)!
@@ -56,7 +60,7 @@ export function PortraitProperties({group,page,fr,change}:Props) {
     const other=(n:number)=>(n+1+Math.floor(Math.random()*3))%4
     apply({head:other(options.head),hair:other(options.hair),body:other(options.body)})
   }
-  return <div className="pe-section ve-person-properties">
+  return <div className="pe-section ve-person-properties" data-access="art.portraits" >
     <div className="ve-person-fields">
       {([['head',t('Face','Visage')],['hair',t('Hair','Coiffure')],['body',t('Outfit','Tenue')]] as const)
         .map(([key,name])=><label key={key}>{name}
@@ -77,6 +81,6 @@ export function PortraitProperties({group,page,fr,change}:Props) {
             onChange={e=>apply({[key]:e.target.value},gesture.current)}/>
         </label>)}
     </div>
-    <button type="button" onClick={variation}><Shuffle aria-hidden/>{t('Try another combination','Autre combinaison')}</button>
+    <button data-access="action.layers.try_another_combination" type="button" onClick={variation}><Shuffle aria-hidden/>{t('Try another combination','Autre combinaison')}</button>
   </div>
 }

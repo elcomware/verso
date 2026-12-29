@@ -1,3 +1,8 @@
+import { blockedEditKey } from '../features/layers/access'
+import { getMotionAccess, getSceneAccess } from '../features/animation/motionAccess'
+import { PlanLocks } from '../features/plans/PlanLocks'
+import { routeKey } from '../features/plans/catalogue'
+import { blockedLayerKey } from '../features/creative/access'
 import { TemplateColourProvider } from '../features/brand/TemplateColours'
 import { pageColours } from '../features/brand/templatePalette'
 import { profileKeys } from '../adapters/profileKeys.ts'
@@ -58,6 +63,7 @@ import './adaptive.css'
 import { Landing } from '../features/workspace/Landing'
 import { Workspace } from '../features/workspace/Workspace'
 import { LimitedWorkspace } from '../features/accounts/LimitedWorkspace'
+import { afterWelcome } from '../features/accounts/welcomeRoute'
 import { AccountWelcome } from '../features/accounts/AccountWelcome'
 import { workspaceAccess } from '../features/accounts/workspaceAccess'
 import { MediaPicker } from '../features/media/Media'
@@ -110,26 +116,65 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Could not comp
 export function Verso() {
   const access = useAccess()
   const can = workspaceAccess(access.status)
-  const [welcome, showWelcome] = useState(!location.hash && !new URLSearchParams(location.search).has('start'))
-  // Mount project tools (including autosave and keyboard commands) only after
-  // the account has been identified and the server has granted editor access.
+  const [hash, setHash] = useState(location.hash)
+  const [continued, proceed] = useState(false)
+  const beforeLeaving = useRef<(() => Promise<void>) | null>(null)
+  useEffect(() => {
+    const route = async (event: HashChangeEvent) => {
+      const next = location.hash
+      if (beforeLeaving.current && (readView() === 'landing' || next.startsWith('#welcome'))) {
+        try {
+          await beforeLeaving.current()
+        } catch {
+          if (location.hash === next) {
+            history.replaceState(null, '', new URL(event.oldURL).hash || '#home')
+            window.alert('Could not save your work. Try again before leaving.')
+          }
+          return
+        }
+      }
+      if (location.hash === next) setHash(next)
+    }
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
+  }, [])
   if (!access.loaded) return <div className="boot">Opening Verso…</div>
   const { accountEnabled, signedIn, localProfile, localGoogle, localWorkspaces, localOrganisation } = access.status
-  // An unconfigured desktop still has a local profile. Web landing pages,
-  // explicit editor links and a restored client continue to open directly.
+  const web = !native && !browserDrafts && !localGoogle
+  const member = !!(signedIn || localProfile)
+  const returning = hash === '#welcome' || hash.startsWith('#welcome/')
   const welcomeAvailable = (features.teams && (accountEnabled || (desktop && localWorkspaces))) ||
     (features.google && localGoogle)
-  if (welcome && welcomeAvailable && !signedIn && !localProfile && !localOrganisation)
-    return <AccountWelcome access={access} guest={() => showWelcome(false)} />
+  const firstVisit = !hash && !new URLSearchParams(location.search).has('start')
+  // Public navigation must never initialise project loading, autosave or editor commands.
+  if (web && (hash === '#landing' || hash.startsWith('#landing/') || (firstVisit && !member))) {
+    return <PolicyContext.Provider value={policy('Free', access.status.matrix)}>
+      <Landing section={hash.split('/')[1]} member={member} prices={access.status.publicPrices}
+        preview={!!access.preview} />
+    </PolicyContext.Provider>
+  }
+  if (!member && (returning || (!web && firstVisit && welcomeAvailable && !continued && !localOrganisation)))
+    return <AccountWelcome access={access} web={web} guest={() => {
+      if (returning) {
+        const next = afterWelcome()
+        history.replaceState(next.state, '', next.hash)
+        setHash(next.hash)
+      }
+      proceed(true)
+    }} />
   if (!can('projects.read') || !can('projects.write')) return <LimitedWorkspace access={access} />
-  return <EditorStudio access={access} can={can} />
+  return <EditorStudio access={access} can={can} beforeLeaving={beforeLeaving} />
 }
 
-function EditorStudio({ access, can }: {
+function EditorStudio({ access, can, beforeLeaving }: {
+  beforeLeaving: React.MutableRefObject<(() => Promise<void>) | null>
   access: ReturnType<typeof useAccess>
   can: ReturnType<typeof workspaceAccess>
 }) {
-  const [route, setView] = useState<View>(readView)
+  const [route, setView] = useState<View>(() => {
+    const initial = readView()
+    return initial === 'landing' ? 'home' : initial
+  })
   const [pick, setPick] = useState<{
     choose?: (url: string) => void
     tab?: 'Saved'
@@ -139,6 +184,8 @@ function EditorStudio({ access, can }: {
     source?: string
   } | null>(null)
   function go(target: View) {
+    const key=routeKey(target)
+    if(key&&!rights.requireAccess(key))return
     const v = allowedView(hostView(target))
     if (location.hash !== '#' + v) location.hash = v
     setView(v)
@@ -149,6 +196,7 @@ function EditorStudio({ access, can }: {
   useEffect(() => {
     const f = () => {
       const next = readView()
+      if (next === 'landing') return
       if ((next === 'canvas' || (native && next === 'home')) && location.hash !== '#' + next) {
         history.replaceState(history.state, '', '#' + next)
       }
@@ -162,9 +210,13 @@ function EditorStudio({ access, can }: {
     return () => window.removeEventListener('hashchange', f)
   }, [])
 
-  const { kits, p, edit, cancelEdit, save, lastRevision, previewOf, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
-  useDriveBackups(features.drive && ready && (!!access.status.localProfile ||
-    (!!access.status.signedIn && access.status.workspace?.role === 'owner')))
+  const { kits, p, edit:applyEdit, cancelEdit, save, lastRevision, previewOf, status, ready, canUndo, canRedo, undo, redo, replace } = useProjects()
+  useEffect(() => {
+    if (!ready) return
+    beforeLeaving.current = save
+    return () => { beforeLeaving.current = null }
+  }, [ready, save, beforeLeaving])
+  const [blocked,lock]=useState('')
   const [selected, select] = useState(0),
     [tool, choose] = useState<Tool>('Templates'),
     [drawer, open] = useState(false)
@@ -210,12 +262,19 @@ function EditorStudio({ access, can }: {
     access.status.packs,
     access.status.signedIn,
     access.status.packIssues,
-    can,
+    can,lock,
   )
+  useDriveBackups(features.drive && rights.enabled('sync.google') && ready && (!!access.status.localProfile ||
+    (!!access.status.signedIn && access.status.workspace?.role === 'owner')))
+  const routeRestriction=routeKey(route)
+  useEffect(()=>{
+    if(routeRestriction&&!rights.enabled(routeRestriction))lock(routeRestriction)
+  },[routeRestriction,rights.plan,access.status.matrix])
   function allowedView(target:View):View {
     if ((target === 'motion' || target === 'videos') && !rights.enabled('video')) return 'canvas'
     if ((target === 'articles' || target === 'books') && !rights.enabled(target)) return 'create'
     if (target === 'packs' && !rights.enabled('packs')) return 'home'
+    if(routeKey(target)&&!rights.enabled(routeKey(target)))return target==='write'||target==='publish'?'canvas':'home'
     return target
   }
   const view = allowedView(route)
@@ -267,7 +326,7 @@ function EditorStudio({ access, can }: {
     timer.current = window.setTimeout(() => tell(''), 4200)
   }
   const audioSync=useAccountAudio(p.id,!!(features.teams && features.video && ready && access.status.signedIn &&
-    access.status.projectSync && can('projects.sync') && can('assets.read') &&
+    access.status.projectSync && rights.enabled('sync.projects') && can('projects.sync') && can('assets.read') &&
     rights.enabled('video.audio') && ['canvas','write','motion','publish'].includes(view)),
     can('assets.write'),lang==='fr',notify)
   useEffect(() => {
@@ -278,6 +337,36 @@ function EditorStudio({ access, can }: {
     })
     return () => { active = false }
   }, [ready, view, p.id, pg.id, pg.logo, pg.light, !!pg.brand, lang])
+  // Recheck insertions and changed library references, including paste and
+  // keyboard duplication. A downgrade must not prevent moving or deleting
+  // existing artwork, typing into it or backing up the original document.
+  const edit:typeof applyEdit=(patch,...args)=>{
+    for(const next of patch.pages??[]){
+      const old=p.pages.find(v=>v.id===next.id)
+      if(next.timing!==old?.timing){
+        const prior=new Set(getSceneAccess(old?.timing))
+        const key=getSceneAccess(next.timing).find(k=>!prior.has(k)&&!rights.enabled(k))
+        if(key&&!rights.requireAccess(key))return
+      }
+      if(!next.layers||next.layers===old?.layers)continue
+      for(const l of next.layers){
+        const prev=old?.layers?.find(v=>v.id===l.id)
+        if(prev===l)continue
+        if(prev&&old){
+          const field=prev.runs!==l.runs&&prev.field&&prev.field===l.field?prev.field:undefined
+          const key=blockedEditKey(field?{...prev,en:old.en[field],fr:old.fr[field]}:prev,
+            field?{...l,en:next.en[field],fr:next.fr[field]}:l,rights)
+          if(key&&!rights.requireAccess(key))return
+        }
+        const changed=!prev||l.elementId!==prev.elementId||l.libraryItem!==prev.libraryItem||l.libraryPack!==prev.libraryPack
+        const motion=!prev||l.entrance!==prev.entrance||(l.motion!==prev.motion&&JSON.stringify(l.motion)!==JSON.stringify(prev.motion))
+        if(!changed&&!motion)continue
+        const key=changed?blockedLayerKey([l],rights):getMotionAccess(l).find(k=>!rights.enabled(k))
+        if(key&&!rights.requireAccess(key))return
+      }
+    }
+    return applyEdit(patch,...args)
+  }
   const change = (patch: Partial<Page>, record = true, group?: symbol) =>
     edit({ pages: p.pages.map((a, j) => (j === i ? { ...a, ...patch } : a)) }, record, group)
   const [target, setTarget] = useState<Target | null>(null)
@@ -303,6 +392,10 @@ function EditorStudio({ access, can }: {
     open(true)
   }
   async function switchTo(doc: Project, next?: View, wizard=false) {
+    if(!doc.revision){
+      const key=blockedLayerKey(doc.pages.flatMap(pg=>pg.layers??[]),rights)??doc.pages.flatMap(pg=>getSceneAccess(pg.timing)).find(k=>!rights.enabled(k))
+      if(key&&!rights.requireAccess(key))return
+    }
     if(wizard && doc.pages.length>rights.pages)throw Error(rights.fr?'Trop de pages pour cette offre.':'This format exceeds the current page limit.')
     if(!doc.revision && doc.pages.length>rights.pages && rights.matrix) return plan('Page limit · '+rights.pages)
     try {
@@ -745,17 +838,17 @@ function EditorStudio({ access, can }: {
   ) : null
   const media = (choose?: (url: string) => void, target?: 'Saved' | 'Layer') =>
     setPick({ choose, tab: target === 'Saved' ? target : undefined, layer: target === 'Layer' })
-  const pickedPhoto = useRef<{ url: string; credit: string; libraryPack?: Layer['libraryPack'] } | null>(null)
-  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack']) => {
+  const pickedPhoto = useRef<{ url: string; credit: string; libraryPack?: Layer['libraryPack']; libraryItem?: string } | null>(null)
+  const useImage = async (source: string, credit = '', libraryPack?: Layer['libraryPack'], libraryItem?:string) => {
     try {
       const url = (pick?.layer || !pick?.choose) && validLayerPhoto(source) ? source : await jpegSource(source)
       if (pick?.choose) {
-        pickedPhoto.current = credit || libraryPack ? { url, credit, libraryPack } : null
+        pickedPhoto.current = credit || libraryPack || libraryItem ? { url, credit, libraryPack, libraryItem } : null
         pick.choose(url)
       } else {
         const page = blankPage(kits.data.brand ?? neutral)
         page.layers = [
-          { kind: 'image', id: 'photograph', w: 1, h: 1, x: 0, y: 0, photo: url, name: 'Photograph', libraryPack },
+          { kind: 'image', id: 'photograph', w: 1, h: 1, x: 0, y: 0, photo: url, name: 'Photograph', libraryPack, libraryItem },
         ]
         page.en.caption = page.fr.caption = credit
         openPro({
@@ -813,7 +906,7 @@ function EditorStudio({ access, can }: {
   const creditedEdit: EditorProps['edit'] = (patch, remember, group) => {
     const selected = pickedPhoto.current
     if (selected && patch.pages) {
-      const { credit, url, libraryPack } = selected
+      const { credit, url, libraryPack, libraryItem } = selected
       patch = {
         ...patch,
         pages: patch.pages.map((page) => {
@@ -826,11 +919,11 @@ function EditorStudio({ access, can }: {
           pickedPhoto.current = null
           // Keep the source on image layers created through legacy URL-only
           // callbacks. Do not retag an unchanged photo elsewhere in a design.
-          if (libraryPack && page.layers) {
+          if ((libraryPack||libraryItem) && page.layers) {
             const prior = p.pages.find(pg => pg.id === page.id)
             page = { ...page, layers: page.layers.map(l => l.photo === url &&
               !prior?.layers?.some(old => old.id === l.id && old.photo === url)
-              ? { ...l, libraryPack } : l) }
+              ? { ...l, libraryPack, libraryItem } : l) }
           }
           if (!credit) return page
           const add = (value: string) =>
@@ -907,11 +1000,10 @@ function EditorStudio({ access, can }: {
   if (!ready) return <div className="boot">Opening Verso…</div>
   return (
     <PolicyContext.Provider value={rights}>
+      <PlanLocks item={blocked} close={()=>lock('')} access={access} save={save}/>
       <TemplateColourProvider key={workspace} workspace={workspace} kits={kits} notify={notify}>
       <Spellcheck key={'proof-' + workspace} workspace={workspace} locale={lang} fr={rights.fr} />
-      {view === 'landing' ? (
-        <Landing account={() => plan()} go={go} windows={windows} />
-      ) : view === 'write' ? (
+      {view === 'write' ? (
         <Manuscript key={p.id} x={common} plan={()=>plan()} openDoc={openPro} brand={kits.data.brand} />
       ) : view === 'publish' ? (
         <Publication key={p.id} x={common} />
@@ -965,8 +1057,8 @@ function EditorStudio({ access, can }: {
           tab={pick.tab}
           layer={pick.layer}
           workspace={workspace}
-          choose={(url, credit, libraryPack) => {
-            void useImage(url, credit, libraryPack)
+          choose={(url, credit, libraryPack, libraryItem) => {
+            void useImage(url, credit, libraryPack, libraryItem)
             setPick(null)
           }}
           close={() => setPick(null)}
@@ -988,7 +1080,7 @@ function EditorStudio({ access, can }: {
             await save()
             return { projectId: p.id, pageId: pg.id, revision: lastRevision() }
           }}
-          allowAutomatic={can('jobs.publish') && (rights.enabled('publish.now','Ultimate') || rights.enabled('publish.automatic','Ultimate'))}
+          allowAutomatic={can('jobs.publish')}
           close={() => {setPreviewProfile(undefined);setManualCopy(undefined);show('')}}
           name={p.name}
           editorialNote={editorialNotice(pg, p.locale)}
@@ -1032,7 +1124,7 @@ function EditorStudio({ access, can }: {
             {(view === 'motion' ? movieTypes : types).filter(([t]) => features.plans || !restricted(t)).map(([t, title, detail]) => (
               <button
                 disabled={!!busy}
-                key={t}
+                key={t} data-access={t==='ewstudio'||t==='json'?undefined:'export.'+t}
                 aria-pressed={t === mode}
                 className={t === mode ? 'chosen' : ''}
                 onClick={() => {

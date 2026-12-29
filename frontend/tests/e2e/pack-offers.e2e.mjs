@@ -231,7 +231,7 @@ try {
   await french.getByText('Appareils connectés · 2 / 3').waitFor()
   await french.getByRole('button', { name: 'Déconnecter les autres appareils' }).click()
   await french.getByRole('button', { name: 'Annuler' }).click()
-  await french.getByText('Créer vos publications du quotidien').waitFor()
+  await french.getByRole('button',{name:'Comparer les fonctionnalités'}).waitFor()
   await keyboardReview(true)
   await french.getByTitle('Fermer les offres').click()
   const guest = {

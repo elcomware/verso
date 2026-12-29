@@ -1,3 +1,4 @@
+import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { unzipSync, strFromU8 } from 'fflate'
@@ -23,31 +24,57 @@ const click = (name) => page.getByRole('button', { name, exact: true }).first().
 const hash = (key) => page.evaluate((k) => (location.hash = k), key)
 try {
   await page.goto(url)
-  await page.getByText('Start designing').waitFor()
+  await page.locator('.launch-copy .sb').waitFor()
   await shot('01-Landing')
   for (const label of ['Templates','Browse templates']) {
     await click(label)
-    await page.waitForURL('**/#create')
-    await page.locator('.sh-templates').waitFor()
-    await hash('landing')
-    await page.locator('.launch').waitFor()
+    await page.waitForURL('**/#landing/templates')
+    await page.locator('#site-templates').waitFor()
+    await click('Verso home')
   }
-  await click('Start designing')
+  await page.locator('.launch-copy .sb').click()
+  await page.locator('.wel-guest').click()
   await page.locator('.sh-home').waitFor()
   await shot('02-Home')
   await page.getByRole('button', {name:'New content',exact:true}).first().click()
+  await click('Design ideas')
   await page.locator('.sh-templates').waitFor()
+  await page.locator('.vi-options button').nth(3).waitFor()
   await shot('03-Templates')
-  await click('Use template')
+  const generated = await page.locator('.vi-actions b').innerText()
+  await click('Open a copy')
+  await page.locator('.pe-board canvas').first().waitFor()
+  assert.equal(await page.locator('.pe-title b').getAttribute('title'), generated)
+  await click('Save project')
+  await page.getByText('Saved locally', {exact:true}).waitFor()
+  await hash('projects')
+  await page.locator('.ss-projects').waitFor()
+  // Coastal Forms and Resort film are legacy designs. Generate the real
+  // bundled recipes and bring them back through the supported file importer.
+  const proof = await build({
+    stdin: { contents:"export {buildDesign} from './src/features/catalog/catalog'",resolveDir:process.cwd() },
+    define:{'import.meta.url':'location.href'}, bundle:true, format:'iife', globalName:'collection', loader:{'.jpg':'dataurl'}, write:false,
+  })
+  await page.route(url+'/collection.js',r=>r.fulfill({contentType:'text/javascript',body:proof.outputFiles[0].text}))
+  await page.addScriptTag({url:url+'/collection.js'})
+  const importDesign = async id => {
+    const json = await page.evaluate(async id=>JSON.stringify(await collection.buildDesign(id)),id)
+    await page.locator('.ss-body input[accept*=".json"]').setInputFiles({
+      name:id+'.json',mimeType:'application/json',buffer:Buffer.from(json),
+    })
+  }
+  await importDesign('coast')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()
   await shot('04-Canvas')
   await click('Save project')
   await page.waitForFunction(async () => {
     let docs = await (await fetch('/api/projects')).json()
-    return docs.length === 1
+    return docs.length === 2
   })
-  const [summary] = await (await page.request.get(url + '/api/projects')).json()
-  assert.equal(summary.name, 'Coastal Forms')
+  const saved = await (await page.request.get(url + '/api/projects')).json()
+  const summary = saved.find(row => row.name === 'Coastal Forms (copy)')
+  assert.ok(summary)
+  assert.ok(saved.some(row => row.name === generated))
   const doc = await (await page.request.get(url + '/api/projects/' + summary.id)).json()
   assert.equal(doc.pages.length, 5)
   await click('Export')
@@ -83,11 +110,15 @@ try {
   await page.getByText('2 / 6', { exact: true }).waitFor()
   await click('Undo')
   await page.getByText('2 / 5', { exact: true }).waitFor()
+  await hash('projects')
+  await importDesign('film')
+  await page.locator('.pm-root').waitFor()
   await page.reload()
   await page.locator('body').waitFor()
   await hash('home')
   await page.getByRole('button', { name: 'Search Verso Ctrl K' }).click()
-  await click('Resort film')
+  await page.getByLabel('Search tools, projects and templates').fill('Resort film')
+  await click('Resort film (copy)')
   await page.locator('.pm-root').waitFor()
   await shot('05-Motion')
   for (const [key, name] of [
@@ -103,19 +134,7 @@ try {
     await page.locator('.ss-' + key).waitFor()
     await shot(name)
   }
-  await hash('diagrams')
-  await page.locator('.ss-diagrams .sh-grid').waitFor()
-  const categories = page.locator('.ss-diagrams .create-category select')
-  assert.equal(await categories.locator('option').count(),8)
-  for (let i = 1; i < 8; i++) {
-    await categories.selectOption({index:i})
-    assert.ok((await page.locator('.ss-diagrams .sh-open').count()) > 1)
-  }
-  await categories.selectOption({index:0})
-  assert.equal(await page.locator('.ss-diagrams .sh-open').count(), 8)
-  await click('Next results')
-  assert.equal(await page.locator('.ss-diagrams .sh-open').count(), 1)
-  await click('Previous results')
+  const layouts = page.locator('dialog.tool-sheet')
   for (const name of [
     'Genogram',
     'Flowchart',
@@ -127,24 +146,36 @@ try {
     'Monthly Timeline',
     'SWOT Analysis',
   ]) {
-    await page.locator('.ss-diagrams .sh-grid').waitFor()
-    if(name==='SWOT Analysis')await click('Next results')
-    await click(name)
-    assert.equal(await page.locator('.sh-details h2').innerText(),name)
-    await page.locator('.sh-details canvas[data-rendered]').waitFor()
-    await click('Use template')
-    await click('Open in editor')
-    await page.locator('.pe-board').waitFor()
+    await hash('diagrams')
+    await click('Blank diagram')
+    await page.locator('.sv-modes [data-stage=design]').click()
+    await click('Templates')
+    const category=layouts.getByLabel('Template category')
+    await category.waitFor()
+    assert.equal(await category.inputValue(),'diagram')
+    assert.equal(await layouts.locator('[data-access^="template.diagram."]').count(),9)
+    await layouts.getByLabel('Find a page template').fill(name)
+    const tile=layouts.getByRole('button',{name,exact:true})
+    await tile.locator('canvas[data-rendered]').waitFor()
+    await tile.click()
+    await layouts.waitFor({state:'hidden'})
+    await click('Project options')
+    await page.getByLabel('Project name').fill(name)
+    await click('Rename')
     await click('Save project')
     await page.waitForFunction(
       async (name) => (await (await fetch('/api/projects')).json()).some((d) => d.name === name),
       name,
     )
+    const projects = await (await page.request.get(url + '/api/projects')).json()
+    const diagram = projects.find(row => row.name === name)
+    const savedDiagram = await (await page.request.get(url + '/api/projects/' + diagram.id)).json()
+    assert.equal(savedDiagram.pages[0].en.title, name)
+    assert.ok(savedDiagram.pages[0].layers.length > 3)
     await page
-      .locator('.pe-board canvas[width="1080"]')
+      .locator('.pe-board canvas[width="1920"]')
       .first()
       .screenshot({ path: out + '/diagram-' + name.replaceAll(' ', '-') + '.png' })
-    await hash('diagrams')
   }
   await page.setViewportSize({ width: 390, height: 844 })
   for (const key of [
@@ -174,7 +205,7 @@ try {
   await hash('canvas')
   await page.locator('.pe-board canvas').first().waitFor()
   await shot('phone-canvas')
-  await click('Video editor')
+  await page.locator('.sv-modes [data-stage=video]').click()
   await page.locator('.pm-screen canvas').waitFor()
   await shot('phone-motion')
   assert.deepEqual(errors, [])

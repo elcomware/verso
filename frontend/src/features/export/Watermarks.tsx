@@ -128,11 +128,11 @@ function MarkDialog({ project, page, current, close }: {
               current ? t('Workspace preference · affects all projects on this device.', 'Préférence de l’espace · tous les projets sur cet appareil.') :
               t('Applies to every project here.', 'Pour tous les projets de cet espace.')}</small>
           </div>}
-          {current && <label className="wm-check"><input type="checkbox" checked={inherit}
+          {current && <label className="wm-check"><input data-access="action.export.use_workspace_brand" type="checkbox" checked={inherit}
             onChange={e => useDefault(e.target.checked)} />{t('Use workspace brand', 'Utiliser la marque de l’espace')}</label>}
           {!inherit && <>
             <label>{t('Brand name', 'Nom de marque')}
-              <input type="text" maxLength={48} value={mark.name} placeholder={t('Optional', 'Facultatif')} onChange={e => patch({name:e.target.value})}/>
+              <input data-access="action.export.brand_name" type="text" maxLength={48} value={mark.name} placeholder={t('Optional', 'Facultatif')} onChange={e => patch({name:e.target.value})}/>
             </label>
             <div className="wm-logo">
               <input type="file" hidden ref={picker} accept="image/png,image/jpeg,image/webp"
@@ -143,7 +143,7 @@ function MarkDialog({ project, page, current, close }: {
               {mark.logo && <button type="button" className="wm-btn" onClick={() => patch({logo:''})}>{t('Remove logo','Retirer le logo')}</button>}
             </div>
             {hasMark(mark) && <label>{t('Brand position', 'Position de la marque')}
-              <select value={mark.corner} onChange={e => patch({corner:e.target.value as Mark['corner']})}>
+              <select data-access="action.export.brand_position" value={mark.corner} onChange={e => patch({corner:e.target.value as Mark['corner']})}>
                 <option value="tl">{t('Top left','En haut à gauche')}</option>
                 <option value="tr">{t('Top right','En haut à droite')}</option>
                 <option value="bl">{t('Bottom left','En bas à gauche')}</option>

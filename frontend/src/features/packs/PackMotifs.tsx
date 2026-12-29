@@ -1,7 +1,7 @@
 import { memo, useState } from 'react'
 import { LockKeyhole, Trash2 } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
-import { canUse, packRule, packs } from '../catalog/guidedProjects'
+import { canUse, packs } from '../catalog/guidedProjects'
 import { applyMotif, motifName, motifState, retintMotif, shapesFor, withoutMotif } from '../backgrounds/motifLayers'
 import type { Format, Page } from '../projects/model'
 import { motifs, type Motif } from './motifs/library'
@@ -41,7 +41,7 @@ export function PackMotifs({ page, format, change, prepare, fr }: Props) {
   const state = motifState(page)
   const tiles = motifs.map(motif => {
     const pack = packs.find(p => p.name === motif.name)
-    const allowed = !!pack && canUse(pack, rights.plan, rights.matrix)
+    const allowed = !!pack && rights.enabled('pattern.'+motif.name) && canUse(pack, rights.plan, rights.matrix)
     const limit = state.space < motif.shapes.length
     return { motif, pack, allowed, limit }
   }).sort((a, b) => Number(b.allowed) - Number(a.allowed))
@@ -57,8 +57,8 @@ export function PackMotifs({ page, format, change, prepare, fr }: Props) {
   return (
     <>
       <div className="bg-motif-tone">
-        <button aria-pressed={light} onClick={() => setTone(true)}>{fr ? 'Clair' : 'Light'}</button>
-        <button aria-pressed={!light} onClick={() => setTone(false)}>{fr ? 'Sombre' : 'Dark'}</button>
+        <button data-access="action.packs.light" aria-pressed={light} onClick={() => setTone(true)}>{fr ? 'Clair' : 'Light'}</button>
+        <button data-access="action.packs.dark" aria-pressed={!light} onClick={() => setTone(false)}>{fr ? 'Sombre' : 'Dark'}</button>
         {state.current && <button disabled={state.locked} onClick={() => change(withoutMotif(page))}>
           <Trash2 size={14} /> {fr ? 'Retirer le motif' : 'Remove motif'}
         </button>}
@@ -74,12 +74,12 @@ export function PackMotifs({ page, format, change, prepare, fr }: Props) {
           return (
             <button
               key={motif.name}
-              data-pack={motif.name}
-              disabled={!allowed || limit || state.locked}
-              title={pack && !allowed ? rights.unlock(packRule(pack)) : undefined}
+              data-pack={motif.name} data-access={'pattern.'+motif.name}
+              disabled={limit || state.locked}
+              title={pack && !allowed ? rights.unlock('pattern.'+motif.name) : undefined}
               aria-pressed={active}
               onClick={() => {
-                if (active || !pack || !canUse(pack, rights.plan, rights.matrix)) return
+                if (!rights.requireAccess('pattern.'+motif.name) || active || !pack || !canUse(pack, rights.plan, rights.matrix)) return
                 const patch = applyMotif({ ...page, ...prepare() }, motif, light, format, fr)
                 if (patch) change(patch)
               }}

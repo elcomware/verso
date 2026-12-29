@@ -132,17 +132,17 @@ export function Home({
             </span>
             <ChevronDown />
           </button>
-          {addWorkspace && <button type="button" onClick={addWorkspace}>
+          {addWorkspace && <button data-access="action.workspace.add_client" type="button" onClick={addWorkspace}>
             <Plus /> {fr ? 'Ajouter un client' : 'Add client'}
           </button>}
-          <button type="button" onClick={() => go('brand')}>
+          <button data-access="action.workspace.brand_kit" type="button" onClick={() => go('brand')}>
             <SwatchBook /> {fr ? 'Kit de marque' : 'Brand kit'}
           </button>
         </div>
       )}
       {children || <section className="sv-overview">
         <h2>{fr ? 'Votre espace' : 'Your workspace'}</h2>
-        <button className="sb" onClick={() => go('media')}>
+        <button data-access="tool.media" className="sb" onClick={() => go('media')}>
           <Image />{fr ? 'Médiathèque' : 'Media library'}
         </button>
         <button className="sb" onClick={() => go('settings')}>
@@ -340,7 +340,7 @@ export function Templates({ account, projects = [], previewOf, open, start, work
     <div className="sh-target">
     <label className="sx">
       <Badge name={platform} />
-      <select aria-label="Template platform" value={platform} onChange={e => {
+      <select data-access="action.workspace.template_platform" aria-label="Template platform" value={platform} onChange={e => {
         const next = e.target.value as Platform
         destination(next)
         resize(suggestedFormat(next, format))
@@ -404,11 +404,11 @@ export function Templates({ account, projects = [], previewOf, open, start, work
         {visualOnly&&<GalleryFilter label={fr?'Secteur ou thème':'Industry or subject'} value={subject}
           set={v=>{choose(v);browse(0)}} options={[['',fr?'Tous les thèmes':'All subjects'],
             ...categories.map(n=>[n,fr?subjects[n]??n:n] as const)]}/>}
-        {visualOnly&&<button className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
+        {visualOnly&&<button data-access="action.workspace.saved" className="sb sh-bookmarks" title={fr?'Modèles enregistrés':'Saved templates'}
           aria-label={fr?'Enregistrés':'Saved'} aria-pressed={only} onClick={()=>{clear();star(!only)}}>
           <Bookmark fill={only?'currentColor':'none'}/>
         </button>}
-        {builder && <button type="button" className="sb sv-build" onClick={builder}>
+        {builder && <button data-access="tool.fromText" type="button" className="sb sv-build" onClick={builder}>
           <ClipboardPaste size={17}/> {fr?'À partir du texte':'Build from text'}
         </button>}
       </GalleryBar>
@@ -428,7 +428,7 @@ export function Templates({ account, projects = [], previewOf, open, start, work
             {ideasOnly || industryOnly ? null : editorialOnly ? <>
               <label className="sv-language">
                 <Languages size={16}/>
-                <select aria-label={fr?'Langue du modèle':'Layout language'} value={locale} onChange={e=>language(e.target.value as Locale)}>
+                <select data-access="action.workspace.layout_language" aria-label={fr?'Langue du modèle':'Layout language'} value={locale} onChange={e=>language(e.target.value as Locale)}>
                   <option value="en">English</option><option value="fr">Français</option>
                 </select>
               </label>
@@ -515,7 +515,7 @@ export function Templates({ account, projects = [], previewOf, open, start, work
                     ? 'Save a project to reuse it as a starting point.'
                     : 'Try a different format, industry or search.'}
               </p>
-              <button
+              <button data-access="action.workspace.explore_templates"
                 className="sb"
                 onClick={() => {
                   clear()
@@ -544,7 +544,7 @@ export function Templates({ account, projects = [], previewOf, open, start, work
               {current.category} &nbsp;·&nbsp;{' '}
               {count ? count + ' editable page' + (count > 1 ? 's' : '') : 'Loading…'}
             </small>
-            <button className="sh-sheet" aria-label="View full size" onClick={() => D('Preview')}>
+            <button data-access="action.workspace.view_full_size" className="sh-sheet" aria-label="View full size" onClick={() => D('Preview')}>
               <div style={{ aspectRatio: w / h, width: 'min(100%, calc(var(--proof-height,356px) * ' + w / h + '))' }}>
                 {proof()}
               </div>
@@ -569,7 +569,7 @@ export function Templates({ account, projects = [], previewOf, open, start, work
             <div className="sx sh-locale">
               <label className="sx">
                 <Languages />
-                <select
+                <select data-access="action.workspace.template_language"
                   aria-label="Template language"
                   value={locale}
                   onChange={(e) => language(e.target.value as Locale)}

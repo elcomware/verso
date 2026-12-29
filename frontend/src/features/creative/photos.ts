@@ -43,7 +43,7 @@ export const photos:Photo[] = [
   })),
 ]
 export function photoAllowed(photo:Photo,rights:Rights) {
-  return rights.can('assets.read') && rights.can('projects.write') && entitled(photo.pack,rights)
+  return rights.enabled('photo.'+photo.id) && rights.can('assets.read') && rights.can('projects.write') && entitled(photo.pack,rights)
 }
 export const normalise=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 export function matchesPhoto(p:Photo,q:string) {

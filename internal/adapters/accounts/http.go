@@ -150,7 +150,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := r.Method + " " + r.URL.Path
 	switch route {
 	case "GET /v1/free":
-		p, v, err := s.snapshot(ctx, 0)
+		p, v, err := s.currentPolicy(ctx)
 		reply(map[string]any{"googleOnly": s.googleOnly(), "sandbox": s.googleOnly(), "matrix": p.Matrix, "policyVersion": v, "tier": "free", "projectSync": s.projectSync, "deviceLimit": s.deviceLimit}, err)
 		return
 	case "GET /v1/preferences", "PUT /v1/preferences", "GET /v1/workspace", "GET /v1/collection", "GET /v1/legacy-marks", "GET /v1/policy", "POST /v1/policy", "GET /v1/me", "POST /v1/activate", "POST /v1/logout", "POST /v1/logout-others", "POST /v1/deactivate":

@@ -233,3 +233,79 @@ func TestOlderPolicyRequiresOptInForComponentPacks(t *testing.T) {
 		t.Fatal("the owner must retain independent, non-monotonic switches")
 	}
 }
+
+// Model an explicit owner decision independently of the shipped defaults.
+func (f *fixture) setFreeCapability(key string, value int) {
+	f.t.Helper()
+	p, version, err := f.s.snapshot(f.t.Context(), 0)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	p.Matrix[plans.Free][key] = value
+	if err = p.Validate(); err != nil {
+		f.t.Fatal(err)
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	if _, err = f.s.db.Exec("INSERT INTO plan_revisions VALUES(?,'fixture','',0,'[]',?)", version+1, b); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func TestProjectTransferSwitch(t *testing.T) {
+	f := setup(t)
+	f.s.projectSync = true
+	u := f.login(f.owner, "desktop")
+	call := func(method, path string, want int) {
+		t.Helper()
+		req := httptest.NewRequest(method, "/v1/projects"+path, nil)
+		req.Header.Set("Authorization", "Bearer "+u.Token)
+		w := httptest.NewRecorder()
+		f.s.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("%s %s got %d want %d", method, path, w.Code, want)
+		}
+	}
+	call("GET", "", 200)
+	f.setFreeCapability("sync.projects", 0)
+	call("GET", "", 403)
+	call("GET", "/post", 403)
+	call("GET", "/post/versions", 403)
+	call("GET", "/post/sources/audio/0", 403)
+	call("PUT", "/post/sources/audio/0", 403)
+	call("DELETE", "/post", 403)
+	f.setFreeCapability("sync.projects", 1)
+	call("GET", "", 200)
+}
+
+func TestCatalogueUpgradesOnlyUnpublishedDefaults(t *testing.T) {
+	f := setup(t)
+	legacy := plans.Default()
+	for _, r := range legacy.Matrix {
+		delete(r, "sync.google")
+		delete(r, "wizard")
+		delete(r, "art.colour")
+	}
+	legacy.Matrix[plans.Free]["pack.Violet Grid"] = 0
+	legacy.Matrix[plans.Free]["publish.automatic"] = 0
+	raw, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.s.db.Exec("UPDATE plan_revisions SET snapshot=? WHERE version=1", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+	first, _, err := f.s.snapshot(t.Context(), 1)
+	if err != nil || first.Matrix[plans.Free]["pack.Violet Grid"] != 1 || first.Matrix[plans.Free]["publish.automatic"] != 1 {
+		t.Fatal("new installation defaults missing", err)
+	}
+	if _, err = f.s.db.Exec("INSERT INTO plan_revisions VALUES(2,'owner','',0,'[]',?)", string(raw)); err != nil {
+		t.Fatal(err)
+	}
+	next, _, err := f.s.snapshot(t.Context(), 0)
+	if err != nil || next.Matrix[plans.Free]["pack.Violet Grid"] != 0 || next.Matrix[plans.Free]["publish.automatic"] != 0 || !next.Matrix[plans.Mini].Enabled("sync.google") || next.Matrix[plans.Max].Enabled("art.colour") {
+		t.Fatal("owner override changed during upgrade", err)
+	}
+}

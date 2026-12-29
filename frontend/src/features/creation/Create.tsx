@@ -61,7 +61,7 @@ export function Create({
   go: Nav
   open: (p: Project) => void
 }) {
-  const {fr,can}=usePolicy()
+  const {fr,can,requireAccess}=usePolicy()
   const names=fr?frenchKinds:kinds
   const details=fr?descriptionsFr:descriptions
   const lang=fr?'fr':'en'
@@ -89,6 +89,7 @@ export function Create({
   function pick(i: number) {
     if (i === 0) return newBlank()
     if (i >= 10) return go(i === 10 ? 'info' : 'quick')
+    if(!requireAccess('template.diagram.'+i))return
     setSymbols([1, 2, 1, 0, 2])
     N(names[i])
     M(i)
@@ -105,6 +106,7 @@ export function Create({
             i===0?'All categories':name] as const)}/>}
         clear={()=>{C(0);Q('')}}
         items={visible}
+        access={item=>'template.diagram.'+item.id}
         identify={item=>String(item.id)}
         name={item=>item.name}
         summary={item=>item.description}
@@ -113,7 +115,7 @@ export function Create({
           description={name} scale={expanded?1:.56}/>}
         details={({count,size})=><small>{count} {fr?'éléments modifiables':'editable entries'} · {size}</small>}
         actions={({id},close)=>can('projects.write')?
-          <button type="button" className="sb dark" onClick={()=>{close();pick(id)}}>
+          <button type="button" className="sb dark" data-access={'template.diagram.'+id} onClick={()=>{close();pick(id)}}>
             {fr?'Utiliser le modèle':'Use template'} <ArrowRight size={16}/>
           </button>:<small>{fr?'Aperçu uniquement':'Preview only'}</small>}
       />
@@ -128,7 +130,7 @@ export function Create({
             onChange={(e) => N(e.target.value)}
           />
           {mode === 8 && (
-            <select
+            <select data-access="action.creation.starting_month"
               aria-label={fr?'Premier mois':'Starting month'}
               value={month}
               onChange={(e) => monthSet(+e.target.value)}
@@ -171,7 +173,8 @@ export function Create({
             className="sb dark"
             style={{ marginTop: 16 }}
             disabled={!can('projects.write') || !name.trim() || rows.some((r) => !r.trim())}
-            onClick={() => open(diagram(mode, name, rows, month, symbols, lang))}
+            data-access={'template.diagram.'+mode}
+            onClick={() => {if(requireAccess('template.diagram.'+mode))open(diagram(mode, name, rows, month, symbols, lang))}}
           >
             {fr?'Ouvrir dans l’éditeur':'Open in editor'}
           </button>

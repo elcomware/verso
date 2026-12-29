@@ -722,30 +722,30 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
             <div className="wr-review"><BookMarked size={16}/>{book?t('Book preview','Aperçu du livre'):t('Publication review','Suivi de la publication')}</div>}
           <Ribbon fr={fr} name={t('Document tools','Outils du document')}>
             {writing && <Group label={t('Document','Document')}>
-              {book&&<Command label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
-              <Command label={t('Preview','Aperçu')} icon={Eye} onClick={()=>go('preview')}/>
+              {book&&<Command access="action.articles.cover" label={t('Cover','Couverture')} icon={BookOpen} active={coverMode} onClick={()=>go(coverMode?'design':'cover')}/>}
+              <Command access="tool.preview" label={t('Preview','Aperçu')} icon={Eye} onClick={()=>go('preview')}/>
               {!coverMode&&<Command label={flow?t('Pages','Pages'):t('Continuous','En continu')} icon={flow?PanelsTopLeft:Rows3} active={flow} onClick={()=>setFlow(!flow)}/>}
             </Group>}
             {stage==='design'&&<Group label={t('Layout','Disposition')}>
-              {book&&<Command label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>}
+              {book&&<Command access="action.articles.page_setup" label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>}
               <Command label={t('Selection','Sélection')} icon={Type} onClick={()=>property('.wr-document')}/>
               <Command label={book?t('Cover art','Visuel'):t('Sharing','Partage')} icon={ImageIcon} onClick={()=>property(book&&a.layout?.cover?'.bk-cover-card':'.ar-feature')}/>
             </Group>}
             {writing&&!coverMode&&<div ref={setRibbon} className="wr-ribbon-holder" />}
             {coverMode&&<Group label={t('Interior','Intérieur')}>
               <Command label={t('Edit pages','Modifier les pages')} icon={PanelsTopLeft} onClick={()=>go('design')}/>
-              <Command label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>
+              <Command access="action.articles.page_setup" label={t('Page setup','Mise en page')} icon={LayoutList} onClick={()=>property('.bk-design')}/>
             </Group>}
             {stage==='video'&&<Group label={t('Adaptation','Adaptation')}>
-              <Command label={t('Create video','Créer une vidéo')} icon={Film} onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}/>
+              <Command access="video" label={t('Create video','Créer une vidéo')} icon={Film} onClick={toVideo} disabled={!a.title.trim()&&!a.blocks.some(b=>b.text.trim())}/>
             </Group>}
             {publishing&&<Group label={t('Preview','Aperçu')}>
               <Command label={t('Document','Document')} icon={book?BookOpen:FileText} active={!social} onClick={()=>go('publish')}/>
-              <Command label={t('Social preview','Aperçu social')} icon={Share2} active={social} onClick={()=>go('social')}/>
+              <Command access="action.articles.social_preview" label={t('Social preview','Aperçu social')} icon={Share2} active={social} onClick={()=>go('social')}/>
             </Group>}
             {publishing&&<Group label={t('Output','Sortie')}>
-              {!book&&<Command label={t('Website','Site')} icon={Globe2} onClick={()=>property('.wr-site')}/>}
-              {!book&&features.planner&&<Command label={t('Schedule','Programmer')} icon={Clock3} onClick={()=>property('.wr-schedule')}/>}
+              {!book&&<Command access="action.articles.website" label={t('Website','Site')} icon={Globe2} onClick={()=>property('.wr-site')}/>}
+              {!book&&features.planner&&<Command access="action.articles.schedule" label={t('Schedule','Programmer')} icon={Clock3} onClick={()=>property('.wr-schedule')}/>}
               <Command label={t('Export','Exporter')} icon={FileDown} onClick={()=>property('.ar-transfer')}/>
               {mutable&&<Command label={t('Edit text','Modifier le texte')} icon={PenLine} onClick={()=>go('write')}/>}
             </Group>}
@@ -1014,7 +1014,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   <InspectorFold icon={BookOpen} title={t('Book cover','Couverture')}>
                     <img alt={t('Front cover','Première de couverture')} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
                       bookCoverSVG(a.layout.cover,a.title,a.layout.author,a.layout.paper,'front'))}/>
-                    {mutable&&<button type="button" onClick={()=>go('cover')}><FilePenLine size={15}/>{t('Edit cover','Modifier la couverture')}</button>}
+                    {mutable&&<button data-access="action.articles.edit_cover" type="button" onClick={()=>go('cover')}><FilePenLine size={15}/>{t('Edit cover','Modifier la couverture')}</button>}
                   </InspectorFold>
                 </section>:<section className="ar-feature">
                   <InspectorFold icon={ImageIcon} title={book?t('Book cover','Couverture'):t('Sharing preview','Aperçu du partage')}>
@@ -1027,12 +1027,12 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                         {a.excerpt && <p>{a.excerpt}</p>}
                       </div>
                     </div>
-                    {mutable && book && <button type="button" onClick={()=>go('cover')}><BookOpen size={15}/>{t('Design cover','Créer la couverture')}</button>}
+                    {mutable && book && <button data-access="action.articles.design_cover" type="button" onClick={()=>go('cover')}><BookOpen size={15}/>{t('Design cover','Créer la couverture')}</button>}
                     {writing && !a.blocks.some(b=>b.kind==='image') && a.blocks.length< (book?bookLimit:articleLimit) &&
-                      <button type="button" onClick={()=>body.current?.insertImage()}><ImagePlus size={15}/>{t('Add image block','Ajouter un bloc image')}</button>}
+                      <button data-access="block.image" type="button" onClick={()=>body.current?.insertImage()}><ImagePlus size={15}/>{t('Add image block','Ajouter un bloc image')}</button>}
                     {writing && a.blocks.some(b=>b.kind==='image') && <label>
                       {t('Featured image','Image à la une')}
-                      <select value={cover?.id || ''} onChange={e=>edit({blocks:a.blocks.map(b=>b.kind==='image'?{...b,featured:b.id===e.target.value}:b)})}>
+                      <select data-access="action.articles.featured_image" value={cover?.id || ''} onChange={e=>edit({blocks:a.blocks.map(b=>b.kind==='image'?{...b,featured:b.id===e.target.value}:b)})}>
                         <option value="">{t('None','Aucune')}</option>
                         {a.blocks.map((b,i)=>b.kind==='image'&&<option key={b.id} value={b.id}>{b.alt || 'Image '+(i+1)}</option>)}
                       </select>
@@ -1047,13 +1047,13 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <>
                       <label>
                         {t('Website platform', 'Plateforme')}
-                        <select
+                        <select data-access="action.articles.website_platform"
                           aria-label={t('Website platform', 'Plateforme')}
                           value={a.cms}
                           onChange={(e) => edit({ cms: e.target.value as Article['cms'] })}
                         >
                           {(['wordpress', 'ghost', 'manual'] as const).map((key) => (
-                            <option key={key} value={key}>
+                            <option key={key} data-access={"network."+key} value={key}>
                               {cms(key)}
                             </option>
                           ))}
@@ -1082,7 +1082,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       </datalist>
                       <label>
                         {t('URL slug (optional)', 'Identifiant (facultatif)')}
-                        <input
+                        <input data-access="action.articles.url_slug_optional"
                           type="text"
                           value={a.slug}
                           placeholder="verso-news"
@@ -1113,7 +1113,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <>
                       <label>
                         {t('Time zone', 'Fuseau horaire')}
-                        <select
+                        <select data-access="publish.schedule"
                           aria-label={t('Time zone', 'Fuseau horaire')}
                           value={a.zone}
                           onChange={(e) => {
@@ -1136,7 +1136,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                         />
                       </label>
                       <div className="ar-dates">
-                        <button
+                        <button data-access="action.articles.now"
                           onClick={() => {
                             const date = originalTime({ ...a, scheduledAt: new Date().toISOString() })
                             setWall(date.wall)
@@ -1151,7 +1151,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                       {ambiguous && (
                         <label>
                           {t('This hour occurs twice', 'Cette heure se répète')}
-                          <select
+                          <select data-access="action.articles.this_hour_occurs_twice"
                             value={fold}
                             onChange={(e) => {
                               repeat(e.target.value as typeof fold)
@@ -1191,7 +1191,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                   {draft &&
                     write &&
                     (scheduling ? (
-                      <button className="ar-primary" onClick={() => act('submit')}>
+                      <button data-access={"network."+a.cms} className="ar-primary" onClick={() => act('submit')}>
                         <ClipboardList size={16} />
                         {t('Submit for review', 'Soumettre à validation')}
                       </button>
@@ -1263,7 +1263,7 @@ export function Board({ close, fr, workspace, zone, onMotion, queueOnly, kind='a
                     <>
                       <label>
                         {t('Published URL (optional)', 'URL publiée (facultatif)')}
-                        <input type="url" value={receipt} onChange={(e) => link(e.target.value)} />
+                        <input data-access="action.articles.published_url_optional" type="url" value={receipt} onChange={(e) => link(e.target.value)} />
                       </label>
                       <label className="ar-check">
                         <input

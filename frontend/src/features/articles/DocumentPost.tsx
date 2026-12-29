@@ -54,13 +54,13 @@ export function DocumentPost({ article:a, workspace, fr, network, text, switchTo
   return <div className="wr-social-view">
     <div className="wr-social-bar">
       <label>{t('Preview network','Réseau à prévisualiser')}
-        <select value={network} aria-label={t('Preview network','Réseau à prévisualiser')}
+        <select data-access="action.articles.preview_network" value={network} aria-label={t('Preview network','Réseau à prévisualiser')}
           onChange={e=>switchTo(e.target.value as Network)}>
           {channels.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       {selector}
-      <button type="button" onClick={focusCaption}><PenLine size={15}/>{t('Post text','Texte du post')}</button>
+      <button data-access="action.articles.post_text" type="button" onClick={focusCaption}><PenLine size={15}/>{t('Post text','Texte du post')}</button>
     </div>
     <SocialPost network={network} fr={fr} author={profile?.name || a.layout?.author.trim() || workspace} handle={profile?.handle} individual={profile?.kind==='profile'}
       title={a.title} text={text} media={<PostMedia article={a} fr={fr} network={network}/>} />
@@ -107,7 +107,7 @@ export function DocumentCaption({network,fr,text,custom,editable,change}:Caption
         <button type="button" className="ar-primary" disabled={!text.trim()} onClick={copy}>
           <Copy size={15}/>{t('Copy text','Copier le texte')}
         </button>
-        {editable && <button type="button" disabled={!custom} onClick={()=>{say('');setFormats(last=>({...last,[network]:undefined}));change()}}>
+        {editable && <button data-access="action.articles.use_excerpt" type="button" disabled={!custom} onClick={()=>{say('');setFormats(last=>({...last,[network]:undefined}));change()}}>
           <RotateCcw size={14}/>{t('Use excerpt','Utiliser l’extrait')}
         </button>}
       </div>

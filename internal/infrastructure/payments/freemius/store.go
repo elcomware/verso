@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/elcomware/verso/internal/domain/plans"
+	"github.com/elcomware/verso/internal/infrastructure/payments/gateways"
 )
 
 // Each product and environment has a separate persistent installation.
@@ -29,7 +30,7 @@ type store struct {
 // Configured prevents incomplete operator configuration from enabling the
 // unlocked private preview instead of reporting a configuration error.
 func Configured() bool {
-	return os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") != "" ||
+	return os.Getenv(gateways.Environment) != "" || os.Getenv("STUDIO_FREEMIUS_PRODUCT_ID") != "" ||
 		plans.FreemiusIDs(os.Getenv) != (plans.IDs{}) ||
 		os.Getenv("STUDIO_FREEMIUS_CHECKOUT_PLAN_ID") != ""
 }
@@ -64,6 +65,10 @@ func settings() (freemius, store, error) {
 		}
 		f.checkout = checkoutURL(f.product, id)
 		f.checkoutTier = f.plans[value].Public()
+	}
+	f.checkouts, err = gateways.Load(os.Getenv(gateways.Environment), strconv.FormatInt(product, 10), f.plans, allowCheckout && !f.sandbox, f.checkoutTier, f.checkout)
+	if err != nil {
+		return f, s, err
 	}
 	s.scope = fmt.Sprintf("freemius:%d:%t", product, f.sandbox)
 	if raw := get("STORAGE_KEY"); raw != "" {

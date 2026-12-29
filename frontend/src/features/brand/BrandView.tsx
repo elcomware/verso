@@ -578,13 +578,13 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
   const header = (
     <div className="sx bv-heading">
       <div className="sx bv-id">
-        <button className="bv-name" onClick={rename} aria-label="Edit kit name">
+        <button data-access="action.brand.edit_kit_name" className="bv-name" onClick={rename} aria-label="Edit kit name">
           <h1>{b.name}</h1>
           <ChevronDown />
         </button>
         <span className="bv-badge">{sample ? 'Example kit' : dirty ? 'Unsaved' : 'My kit'}</span>
         {spacer}
-        <button className="sb bv-more" aria-label="Kit settings" onClick={() => launch('options')}>
+        <button data-access="action.brand.kit_settings" className="sb bv-more" aria-label="Kit settings" onClick={() => launch('options')}>
           <Ellipsis />
         </button>
       </div>
@@ -592,10 +592,10 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         {rights.can('assets.write')&&<button className="sb" onClick={() => launch('theme')}>
           {dirty ? (fr?'Enregistrer le kit':'Save kit') : (fr?'Définir par défaut':'Make default')}
         </button>}
-        <button className="sb bv-show" onClick={() => launch('zoom')} aria-label="Preview the kit">
+        <button data-access="action.brand.preview_the_kit" className="sb bv-show" onClick={() => launch('zoom')} aria-label="Preview the kit">
           <Eye />
         </button>
-        <button className="sb bv-share" aria-label="Share kit" onClick={() => launch('share')}>
+        <button data-access="action.brand.share_kit" className="sb bv-share" aria-label="Share kit" onClick={() => launch('share')}>
           <Share2 />
           <span>Share kit</span>
         </button>
@@ -641,7 +641,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         <div className="sx">
           <h2>Logos</h2>
           {spacer}
-          <button className="bv-link" onClick={() => chooseLogo(0)}>
+          <button data-access="action.brand.add_logo" className="bv-link" onClick={() => chooseLogo(0)}>
             Add logo
             <Plus />
           </button>
@@ -663,7 +663,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         <div className="sx">
           <h2>Colour palette</h2>
           {spacer}
-          <button
+          <button data-access="action.brand.add_colour"
             className="bv-link"
             onClick={() => editColour(kit.colors.length)}
             disabled={kit.colors.length >= 16}
@@ -673,7 +673,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
           </button>
         </div>
         {kits.data.brand&&!dirty&&<label className="kit-check">
-          <input type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
+          <input data-access="tool.brandColours" type="checkbox" checked={defaults.enabled} onChange={e=>defaults.setEnabled(e.target.checked)}/>
           {fr?'Utiliser les couleurs de marque par défaut':'Use brand colours by default'}
         </label>}
         <div className="bv-swatches">
@@ -699,7 +699,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
         <div className="sx">
           <h2>Typography</h2>
           {spacer}
-          <button
+          <button data-access="action.brand.add_style"
             className="bv-link"
             onClick={() => editType(kit.styles.length)}
             disabled={kit.styles.length >= 12}
@@ -758,7 +758,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
       />
       {notes === 'rights' && (
         <label className="sx">
-          <input type="checkbox" checked={allowNotes} onChange={(e) => includeNotes(e.target.checked)} />
+          <input data-access="action.brand.include_these_notes_in_the_next_complete_kit_export" type="checkbox" checked={allowNotes} onChange={(e) => includeNotes(e.target.checked)} />
           Include these notes in the next complete kit export
         </label>
       )}
@@ -827,7 +827,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               : 'All '+preview.pages.length+' pages fit this kit'}
         </span>
         {spacer}
-        <button className="bv-link" onClick={() => launch('review')}>
+        <button data-access="action.brand.review" className="bv-link" onClick={() => launch('review')}>
           Review <ArrowRight />
         </button>
       </div>
@@ -875,19 +875,19 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
           <div className="bv-form">
             {modal === 'options' && (
               <>
-                <button className="sb" onClick={rename}>
+                <button data-access="action.brand.edit_name_and_wordmark" className="sb" onClick={rename}>
                   Edit name and wordmark
                 </button>
-                <button className="sb" onClick={() => patch(fromBrand({ ...neutral, name: 'New brand' }))}>
+                <button data-access="action.brand.start_a_neutral_kit" className="sb" onClick={() => patch(fromBrand({ ...neutral, name: 'New brand' }))}>
                   Start a neutral kit
                 </button>
-                <button className="sb" onClick={() => launch('theme')}>
+                <button data-access="action.brand.make_default" className="sb" onClick={() => launch('theme')}>
                   Make default
                 </button>
-                <button className="sb" onClick={() => launch('import')}>
+                <button data-access="action.brand.import_a_kit" className="sb" onClick={() => launch('import')}>
                   <Upload /> Import a kit
                 </button>
-                <button className="sb" onClick={openTool}>
+                <button data-access="action.brand.advanced_brand_settings" className="sb" onClick={openTool}>
                   Advanced brand settings <ArrowRight />
                 </button>
                 <button
@@ -923,7 +923,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               <>
                 <label>
                   Kit name
-                  <input
+                  <input data-access="action.brand.kit_name"
                     value={name}
                     maxLength={80}
                     onChange={(e) => {
@@ -936,7 +936,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   Wordmark
                   <input value={word} maxLength={80} onChange={(e) => inputWord(e.target.value)} />
                 </label>
-                <button
+                <button data-access="action.brand.update_identity"
                   className="sb dark"
                   disabled={!word.trim() || !name.trim()}
                   onClick={() => patch({ wordmark: word.trim(), brand: { ...b, name: name.trim() } })}
@@ -978,7 +978,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   and font references. Imported font files stay on this device.
                 </p>
                 <label className="sx">
-                  <input
+                  <input data-access="action.brand.include_permission_notes_in_complete_kit"
                     type="checkbox"
                     checked={allowNotes}
                     onChange={(e) => includeNotes(e.target.checked)}
@@ -986,10 +986,10 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                   Include permission notes in complete kit
                 </label>
                 {kit.series && <p>Complete kits include your workspace templates and their text. Share only with authorised users.</p>}
-                <button className="sb dark" onClick={() => download(true)}>
+                <button data-access="action.brand.complete_kit" className="sb dark" onClick={() => download(true)}>
                   <Download /> Complete kit
                 </button>
-                <button className="sb" onClick={() => download(false)}>
+                <button data-access="action.brand.compact_brand_file" className="sb" onClick={() => download(false)}>
                   <Download /> Compact brand file
                 </button>
               </>
@@ -997,7 +997,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
             {modal === 'import' && (
               <>
                 <p>Import a Verso brand JSON file. Review changes before saving your default.</p>
-                <input
+                <input data-access="action.brand.import_kit"
                   aria-label="Import kit"
                   type="file"
                   accept=".json,application/json"
@@ -1011,7 +1011,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               <>
                 <label>
                   Variant
-                  <select value={editing} onChange={(e) => edit(Number(e.target.value))}>
+                  <select data-access="action.brand.variant" value={editing} onChange={(e) => edit(Number(e.target.value))}>
                     {logos.map((role, j) => (
                       <option key={role} value={j}>
                         {role}
@@ -1035,7 +1035,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                       Remove artwork
                     </button>
                     {editing > 0 && (
-                      <button
+                      <button data-access="action.brand.use_as_primary"
                         className="sb dark"
                         onClick={() => patch({ brand: { ...b, logo: logoAt(editing) } })}
                       >
@@ -1044,7 +1044,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                     )}
                   </>
                 )}
-                <button className="sb" onClick={rename}>
+                <button data-access="action.brand.edit_wordmark" className="sb" onClick={rename}>
                   <Pencil /> Edit wordmark
                 </button>
               </>
@@ -1053,20 +1053,20 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               <>
                 <label>
                   Colour name
-                  <input
+                  <input data-access="action.brand.colour_name"
                     value={colour.name}
                     maxLength={40}
                     onChange={(e) => inputColour({ ...colour, name: e.target.value })}
                   />
                 </label>
                 <div className="sx">
-                  <input
+                  <input data-access="action.brand.pick_colour"
                     aria-label="Pick colour"
                     type="color"
                     value={cssHex.test(colour.hex) ? colour.hex : '#000000'}
                     onChange={(e) => inputColour({ ...colour, hex: e.target.value.toUpperCase() })}
                   />
-                  <input
+                  <input data-access="action.brand.hex_colour"
                     aria-label="Hex colour"
                     maxLength={7}
                     value={colour.hex}
@@ -1075,7 +1075,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                 </div>
                 <ColourSpectrum name={colour.name} fr={fr} value={cssHex.test(colour.hex) ? colour.hex : undefined}
                   apply={hex => inputColour({ ...colour, hex })}/>
-                <button
+                <button data-access="action.brand.update_colour"
                   className="sb dark"
                   disabled={!colour.name.trim() || !cssHex.test(colour.hex)}
                   onClick={saveColour}
@@ -1084,7 +1084,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                 </button>
                 {!colour.role && editing < kit.colors.length && (
                   <>
-                    <button
+                    <button data-access="action.brand.make_accent_colour"
                       className="sb"
                       disabled={!cssHex.test(colour.hex) || !colour.name.trim()}
                       onClick={() => {
@@ -1111,7 +1111,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
               <>
                 <label>
                   Style name
-                  <input
+                  <input data-access="action.brand.style_name"
                     maxLength={40}
                     value={font.name}
                     onChange={(e) => inputFont({ ...font, name: e.target.value })}
@@ -1124,14 +1124,14 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                 </div>
                 <label>
                   Example text
-                  <input
+                  <input data-access="action.brand.example_text"
                     value={font.example}
                     maxLength={80}
                     onChange={(e) => inputFont({ ...font, example: e.target.value })}
                   />
                 </label>
                 <label className="sx">
-                  <input
+                  <input data-access="action.brand.bold"
                     type="checkbox"
                     checked={font.bold}
                     onChange={(e) => inputFont({ ...font, bold: e.target.checked })}
@@ -1141,7 +1141,7 @@ function BrandWorkspace({ kits, p, open, workspace, notify, openTool }: Props) {
                 <span style={{ fontFamily: renderFace(font.face), fontWeight: font.bold ? 700 : 400, fontSize: 30 }}>
                   {font.example}
                 </span>
-                <button
+                <button data-access="action.brand.update_style"
                   className="sb dark"
                   disabled={!font.name.trim() || !font.example.trim()}
                   onClick={saveFont}

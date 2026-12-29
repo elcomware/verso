@@ -12,7 +12,12 @@ import (
 	"time"
 
 	"github.com/elcomware/verso/internal/infrastructure/google/drive"
+	features "github.com/elcomware/verso/internal/infrastructure/release"
 )
+
+func (b *bridge) localDriveAllowed(ctx context.Context) bool {
+	return b.config.Features.Enabled(features.Drive) && b.config.Build.Apply(b.config.localTier(ctx), nil).Enabled("sync.google")
+}
 
 // A personal Drive is never implicitly a team drive. Only the owner of
 // a client workspace may export it to that owner's Google account.
@@ -90,7 +95,8 @@ func (b *bridge) driveAPI(w http.ResponseWriter, r *http.Request) {
 	if b.device != nil {
 		// Check the installation grant before every chunk, including reads
 		// from the in-memory transfer buffer after a grant expires.
-		if !b.device.linked() {
+		if !b.device.linked() || !b.localDriveAllowed(r.Context()) {
+			a.transfer.stop()
 			fail(w, 403)
 			return
 		}

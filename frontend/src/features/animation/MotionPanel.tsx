@@ -1,3 +1,5 @@
+import { usePolicy } from '../../app/Policy'
+import { getMotionAccess, optionKey } from './motionAccess'
 import { InspectorFold as Fold } from '../editor/InspectorFold'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -26,12 +28,16 @@ type Props = {
 }
 type Edit = (change: Partial<ObjectMotion>) => void
 
-function Choice<T extends string>({ label, value, options, choose }: {
+function Choice<T extends string>({ access, label, value, options, choose }: {
+  access: string
   label: string; value: T; options: Partial<Record<T, string>>; choose: (value: T) => void
 }) {
+  const rights=usePolicy()
   return <ValuePair label={label}>
-    <select aria-label={label} value={value} onChange={e => choose(e.target.value as T)}>
-      {(Object.keys(options) as T[]).map(key => <option key={key} value={key}>{options[key]}</option>)}
+    <select aria-label={label} value={value} onChange={e => {
+      if(rights.requireAccess(optionKey(access,e.target.value)))choose(e.target.value as T)
+    }}>
+      {(Object.keys(options) as T[]).map(key => <option key={key} value={key} data-access={optionKey(access,key)}>{options[key]}</option>)}
     </select>
   </ValuePair>
 }
@@ -39,22 +45,24 @@ function Choice<T extends string>({ label, value, options, choose }: {
 function Toggle({ label, on, change, icon: Icon }: {
   label: string; on: boolean; change: (value: boolean) => void; icon: LucideIcon
 }) {
-  return <button type="button" className="om-switch" aria-pressed={on}
+  return <button type="button" className="om-switch" data-access={on?undefined:"motion.enabled"} aria-pressed={on}
     onClick={() => change(!on)}>
     <Icon aria-hidden />{label}<i aria-hidden />
   </button>
 }
 
-function Field({ label, value, min = 0, max = 60000, step = 1, unit = 'ms', change }: {
-  label: string; value: number; min?: number; max?: number; step?: number
+function Field({ access, label, value, min = 0, max = 60000, step = 1, unit = 'ms', change }: {
+  access:string; label: string; value: number; min?: number; max?: number; step?: number
   unit?: string; change: (n: number) => void
 }) {
-  if (unit === 'ms') return <div><small>{label}</small>
+  const rights=usePolicy()
+  function set(n:number) { if(rights.requireAccess(access))change(n) }
+  if (unit === 'ms') return <div data-access={access}><small>{label}</small>
     <Num text={label} value={value/1000} min={min/1000} max={max/1000} step={.05} caption="s"
-      change={seconds=>change(Math.round(seconds*1000))}/>
+      change={seconds=>set(Math.round(seconds*1000))}/>
   </div>
-  return <div><small>{label}</small>
-    <Num text={label} value={value} min={min} max={max} step={step} caption={unit} change={change}/>
+  return <div data-access={access}><small>{label}</small>
+    <Num text={label} value={value} min={min} max={max} step={step} caption={unit} change={set}/>
   </div>
 }
 
@@ -93,17 +101,17 @@ function StrokeSequence({ l, fr, edit }: { l: Layer; fr: boolean; edit: Edit }) 
         return <div key={path}>
           <span>{name}</span>
           {count > 1 && <>
-            <button type="button" disabled={i === 0} aria-label={up} title={up} onClick={() => move(i,-1)}><ArrowUp/></button>
-            <button type="button" disabled={i === count - 1} aria-label={down} title={down} onClick={() => move(i,1)}><ArrowDown/></button>
+            <button type="button" data-access="motion.sequence" disabled={i === 0} aria-label={up} title={up} onClick={() => move(i,-1)}><ArrowUp/></button>
+            <button type="button" data-access="motion.sequence" disabled={i === count - 1} aria-label={down} title={down} onClick={() => move(i,1)}><ArrowDown/></button>
           </>}
-          <button type="button" title={reverse} aria-label={reverse} aria-pressed={back}
+          <button type="button" data-access="motion.reverse" title={reverse} aria-label={reverse} aria-pressed={back}
             onClick={() => edit({reversePaths: reversed.length ? reversed : undefined})}>
             <CornerUpLeft/>
           </button>
         </div>
       })}
     </div>
-    {(d.strokeOrder || d.reversePaths?.length) ? <button type="button" className="vf-adjust"
+    {(d.strokeOrder || d.reversePaths?.length) ? <button type="button" className="vf-adjust" data-access="motion.sequence"
       onClick={() => edit({ strokeOrder: undefined, reversePaths: undefined })}>
       <RotateCcw/>{t('Reset sequence', 'Réinitialiser l’ordre')}
     </button> : null}
@@ -112,7 +120,9 @@ function StrokeSequence({ l, fr, edit }: { l: Layer; fr: boolean; edit: Edit }) 
 
 export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) {
   const t = (en: string, french: string) => fr ? french : en
+  const rights=usePolicy()
   const d = l.motion
+  const allow = (motion:ObjectMotion) => getMotionAccess({...l,motion}).every(key=>rights.requireAccess(key))
   const photo = l.kind === 'image' || l.kind === 'brand' || !!l.decoration || !!l.photoShade
   const mode = motionKind(l)
   const trace = mode === 'draw_trace'
@@ -168,13 +178,23 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
       if (motion[k] === undefined) delete motion[k]
     }
     if (!validObjectMotion(motion, l.kind)) return setInvalid(true)
+    // A downgrade must never prevent removing a paid effect.
+    if(change.presenterEnabled!==false && change.exitEffect!=='none' && !allow(motion))return
     setInvalid(false)
     patch({ motion })
   }
 
   function startAnimation(showHand = false) {
+    const motion=startDrawing(l,page,showHand)
+    // The drawing default is optional. Keep ordinary layer animation
+    // available when tracing, handwriting or their defaults are restricted.
+    if(!showHand&&!getMotionAccess({...l,motion}).every(k=>rights.enabled(k))){
+      motion.interactionType=(['fade','rise','slide','pop','show'] as const)
+        .find(effect=>rights.enabled('motion.effect.'+effect))??'fade'
+    }
+    if(!allow(motion))return
     setInvalid(false)
-    patch({ motion:startDrawing(l,page,showHand),
+    patch({ motion,
       entrance:undefined, entranceDelay:undefined, entranceDuration:undefined })
   }
 
@@ -185,14 +205,14 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
         if (on) startAnimation()
         else patch({motion:undefined})
       }}/>
-      {d && <Choice label={t('Effect','Effet')} options={styles} value={mode}
+      {d && <Choice access="motion.effect" label={t('Effect','Effet')} options={styles} value={mode}
         choose={interactionType => {
           const present = interactionType === 'hand_slide_in' || interactionType === 'hand_place'
           // Hand placement uses its own pose. Keep the chosen drawing tool
           // available when the user switches back to a stroke effect.
           edit(present ? { interactionType, presenterEnabled:true } : {interactionType})
         }} />}
-      {d && trace && l.kind === 'text' && !custom && <Choice label={t('Writing','Écriture')} value={d.writeMode ?? 'character_by_character'}
+      {d && trace && l.kind === 'text' && !custom && <Choice access="motion.writing" label={t('Writing','Écriture')} value={d.writeMode ?? 'character_by_character'}
         options={{character_by_character:t('Letter by letter','Lettre par lettre'), word_by_word:t('Word by word','Mot par mot'),
           line_wipe:t('Line wipe','Balayage de ligne')}} choose={writeMode => edit({ writeMode })}/>}
     </Fold>
@@ -201,8 +221,8 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
         :issue==='early'?t('The animation starts before the layer appears.','L’animation commence avant l’apparition du calque.')
         :t('The layer disappears before the animation finishes.','Le calque disparaît avant la fin de l’animation.')}</span>
       {fix||extension?<div>
-        {fix&&<button type="button" onClick={()=>patch({motion:fix})}>{t('Fit animation','Adapter l’animation')}</button>}
-        {extension&&<button type="button" onClick={()=>changePage?.(extension)}>{t('Extend scene','Prolonger la scène')} · {extension.duration} s</button>}
+        {fix&&<button type="button" data-access="motion.fit" onClick={()=>{if(allow(fix))patch({motion:fix})}}>{t('Fit animation','Adapter l’animation')}</button>}
+        {extension&&<button type="button" data-access="motion.extend" onClick={()=>changePage?.(extension)}>{t('Extend scene','Prolonger la scène')} · {extension.duration} s</button>}
       </div>:issue!=='cue'&&<span>{t('Check the start time and layer visibility.','Vérifiez le début et la visibilité du calque.')}</span>}
     </div>}
     {canShowHand && <Fold icon={Hand} title={t('Drawing hand','Main de dessin')} className="om-hand"
@@ -212,24 +232,24 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
     </Fold>}
     {presenter && d && <Fold className="om-hand-adjustments" icon={Hand} title={t('Hand adjustments','Réglages de la main')}>
       <div className="pe-pair">
-        <Field label={t('Tip X','Pointe X')} unit="px" min={-500} max={500} value={d.toolTipX ?? 0}
+        <Field access="motion.tip_x" label={t('Tip X','Pointe X')} unit="px" min={-500} max={500} value={d.toolTipX ?? 0}
           change={toolTipX => edit({toolTipX})}/>
-        <Field label={t('Tip Y','Pointe Y')} unit="px" min={-500} max={500} value={d.toolTipY ?? 0}
+        <Field access="motion.tip_y" label={t('Tip Y','Pointe Y')} unit="px" min={-500} max={500} value={d.toolTipY ?? 0}
           change={toolTipY => edit({toolTipY})}/>
-        <Field label={t('Jitter','Vibration')} unit="×" max={10} step={.1} value={d.handJitter ?? 0}
+        <Field access="motion.jitter" label={t('Jitter','Vibration')} unit="×" max={10} step={.1} value={d.handJitter ?? 0}
           change={handJitter => edit({handJitter})}/>
-        <Field label={t('Frequency','Fréquence')} unit="Hz" max={20} step={.5} value={d.jitterHz ?? 3}
+        <Field access="motion.frequency" label={t('Frequency','Fréquence')} unit="Hz" max={20} step={.5} value={d.jitterHz ?? 3}
           change={jitterHz => edit({jitterHz})}/>
       </div>
     </Fold>}
     {d && <>
       <Fold icon={Clock3} title={t('Timing','Minutage')} className="om-timing"
         summary={clip && ((clip.start/1000).toFixed(2)+' – '+(clip.filled/1000).toFixed(2)+' s')}>
-        <Choice label={t('Start','Début')} value={start} options={startLabels}
+        <Choice access="motion.start" label={t('Start','Début')} value={start} options={startLabels}
           choose={v => edit({ clipOffset:undefined, afterPrevious: v === 'after' ? true : undefined,
             voiceoverAnchorId: v === 'cue' ? 1 : undefined, startTime: undefined })}/>
         {start === 'cue' && <ValuePair label={t('Cue','Repère')}>
-          <select aria-label={t('Caption cue','Sous-titre')} value={d.voiceoverAnchorId}
+          <select data-access="motion.cue" aria-label={t('Caption cue','Sous-titre')} value={d.voiceoverAnchorId}
             onChange={e => edit({ voiceoverAnchorId: +e.target.value })}>
             {!cueList[(d.voiceoverAnchorId ?? 1)-1] && <option value={d.voiceoverAnchorId} disabled>{t('Missing cue','Repère absent')}</option>}
             {cueList.map((cue,i) => <option key={i} value={i+1}>
@@ -238,9 +258,9 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
           </select>
         </ValuePair>}
         <div className="pe-pair">
-          {start === 'time' && <Field label={t('Start time','Temps de début')} value={Math.max(0,clip?.start??0)} max={300000} step={50}
+          {start === 'time' && <Field access="motion.start_time" label={t('Start time','Temps de début')} value={Math.max(0,clip?.start??0)} max={300000} step={50}
             change={startTime => edit({startTime:startTime+(d.clipOffset??0)})}/>}
-          {mode !== 'show' && <Field label={t('Animation duration','Durée de l’effet')} value={d.drawDuration ?? 1200} min={50} step={50}
+          {mode !== 'show' && <Field access="motion.animation_duration" label={t('Animation duration','Durée de l’effet')} value={d.drawDuration ?? 1200} min={50} step={50}
             change={drawDuration => edit({drawDuration})}/>}
         </div>
         {clip && <div className="om-track">
@@ -255,40 +275,40 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
       </p>}
       <div className="om-groups">
         <Fold icon={Timer} title={t('Pacing','Rythme')} summary={d.easingCurve === 'easeInOutQuad' ? t('Smooth','Doux') : t('Linear','Linéaire')}>
-          <Choice label={t('Easing','Courbe')} value={d.easingCurve ?? 'linear'}
+          <Choice access="motion.easing" label={t('Easing','Courbe')} value={d.easingCurve ?? 'linear'}
             options={{linear:t('Linear','Linéaire'), easeInOutQuad:t('Ease in and out','Début et fin doux')}}
             choose={easingCurve => edit({easingCurve})}/>
           <div className="pe-pair">
-            <Field label={t('Pause after','Pause finale')} value={d.pauseAfter ?? 0} step={50}
+            <Field access="motion.pause_after" label={t('Pause after','Pause finale')} value={d.pauseAfter ?? 0} step={50}
               change={pauseAfter => edit({pauseAfter})}/>
           </div>
           {!cueList.length && <p className="om-note">{t('Add captions in Video to start on a cue.','Ajoutez des sous-titres dans Vidéo pour synchroniser le départ.')}</p>}
         </Fold>
         {sequence && <Fold icon={PenLine} title={t('Stroke & fill','Trait et remplissage')} summary={fills[fill]}>
-          <ColourField name={t('Stroke colour','Couleur du trait')} fr={fr} value={d.strokeColor ?? l.strokeInk ?? l.ink}
+          <ColourField access="motion.stroke_colour" name={t('Stroke colour','Couleur du trait')} fr={fr} value={d.strokeColor ?? l.strokeInk ?? l.ink}
             change={strokeColor => edit({strokeColor})} clear={() => edit({strokeColor:undefined})}
             palette={page.brand ? [page.brand.ink,page.brand.paper,page.brand.accent] : []}/>
-          <Choice label={t('Weight','Épaisseur')} value={d.strokeWidth === undefined ? 'auto' : 'custom'}
+          <Choice access="motion.weight" label={t('Weight','Épaisseur')} value={d.strokeWidth === undefined ? 'auto' : 'custom'}
             options={{auto:'Auto',custom:t('Custom','Personnalisée')}} choose={v => edit({strokeWidth:v==='auto'?undefined:3})}/>
           <div className="pe-pair">
-            {d.strokeWidth !== undefined && <Field label={t('Stroke width','Épaisseur')} unit="px" min={.1} max={100} step={.5} value={d.strokeWidth}
+            {d.strokeWidth !== undefined && <Field access="motion.stroke_width" label={t('Stroke width','Épaisseur')} unit="px" min={.1} max={100} step={.5} value={d.strokeWidth}
               change={strokeWidth => edit({strokeWidth})}/>}
-            <Field label={t('Pen lift','Lever du stylet')} unit="px" max={500} value={d.penLiftThreshold ?? 4}
+            <Field access="motion.pen_lift" label={t('Pen lift','Lever du stylet')} unit="px" max={500} value={d.penLiftThreshold ?? 4}
               change={penLiftThreshold => edit({penLiftThreshold})}/>
           </div>
-          <Choice label={t('Caps','Extrémités')} value={d.lineCap ?? 'round'}
+          <Choice access="motion.cap" label={t('Caps','Extrémités')} value={d.lineCap ?? 'round'}
             options={{round:t('Round','Arrondies'),butt:t('Flat','Plates'),square:t('Square','Carrées')}}
             choose={lineCap => edit({lineCap})}/>
-          <Choice label={t('Joins','Jonctions')} value={d.lineJoin ?? 'round'}
+          <Choice access="motion.join" label={t('Joins','Jonctions')} value={d.lineJoin ?? 'round'}
             options={{round:t('Round','Arrondies'),bevel:t('Bevel','Biseautées'),miter:t('Miter','En pointe')}}
             choose={lineJoin => edit({lineJoin})}/>
-          <Choice label={t('Pattern','Motif')} value={d.dashArray ? d.dashArray[0] === 1 ? 'dots' : 'dash' : 'solid'}
+          <Choice access="motion.pattern" label={t('Pattern','Motif')} value={d.dashArray ? d.dashArray[0] === 1 ? 'dots' : 'dash' : 'solid'}
             options={{solid:t('Use artwork','Selon le dessin'), dash:t('Dashed','Tirets'), dots:t('Dotted','Pointillés')}}
             choose={v => edit({dashArray:v === 'dots' ? [1,6] : v === 'dash' ? [12,8] : undefined})}/>
-          <Choice label={t('Fill','Remplissage')} options={fills} value={fill} choose={fillMode => edit({ fillMode })}/>
+          <Choice access="motion.fill" label={t('Fill','Remplissage')} options={fills} value={fill} choose={fillMode => edit({ fillMode })}/>
           {fill !== 'none' && <div className="pe-pair">
-            <Field label={t('Fill delay','Délai')} step={50} value={d.fillDelay ?? 0} change={fillDelay => edit({fillDelay})}/>
-            {fill !== 'instant_pop' && <Field label={t('Fill duration','Durée du fond')} step={50} value={d.fillDuration ?? 400}
+            <Field access="motion.fill_delay" label={t('Fill delay','Délai')} step={50} value={d.fillDelay ?? 0} change={fillDelay => edit({fillDelay})}/>
+            {fill !== 'instant_pop' && <Field access="motion.fill_duration" label={t('Fill duration','Durée du fond')} step={50} value={d.fillDuration ?? 400}
               change={fillDuration => edit({fillDuration})}/>}
           </div>}
         </Fold>}
@@ -300,7 +320,7 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
         </Fold>}
         {(scribble || (sequence && fill === 'hand_scribble')) && <Fold icon={PenLine} title={t('Reveal mask','Masque de révélation')} summary={(d.revealBrushWidth ?? 50)+' px'}>
           <div className="pe-pair">
-            <Field label={t('Brush width','Largeur du pinceau')} unit="px" min={1} max={1500} value={d.revealBrushWidth ?? 50}
+            <Field access="motion.brush_width" label={t('Brush width','Largeur du pinceau')} unit="px" min={1} max={1500} value={d.revealBrushWidth ?? 50}
               change={revealBrushWidth => edit({revealBrushWidth})}/>
           </div>
           <MaskPad l={l} fr={fr} edit={edit} project={project}/>
@@ -308,33 +328,33 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
         </Fold>}
         {(arrival || departure) && <Fold icon={MoveDiagonal}
           title={t('Direction','Direction')} summary={edge ? directions[edge] : t('Automatic','Automatique')}>
-          {arrival && <Choice label={t('Enter from','Arrivée')} value={d.entryDirection ?? 'auto'}
+          {arrival && <Choice access="motion.from" label={t('Enter from','Arrivée')} value={d.entryDirection ?? 'auto'}
             options={{auto:t('Automatic','Automatique'),...directions}}
             choose={v => edit({entryDirection:v === 'auto' ? undefined : v})}/>}
-          {departure && <Choice label={t('Leave to','Départ')} value={d.exitDirection ?? 'auto'}
+          {departure && <Choice access="motion.to" label={t('Leave to','Départ')} value={d.exitDirection ?? 'auto'}
             options={{auto:t('Automatic','Automatique'),...directions}}
             choose={v => edit({exitDirection:v === 'auto' ? undefined : v})}/>}
         </Fold>}
         <Fold icon={ZoomIn} title={t('Camera','Caméra')} summary={cameras[camera]}>
-          <Choice label={t('Camera','Caméra')} value={camera} options={cameras}
+          <Choice access="motion.camera" label={t('Camera','Caméra')} value={camera} options={cameras}
             choose={cameraAction => edit({cameraAction})}/>
           {camera !== 'hold' && <div className="pe-pair">
-            <Field label={t('Transition','Transition')} step={50} value={d.cameraTransitionDuration ?? 500}
+            <Field access="motion.transition" label={t('Transition','Transition')} step={50} value={d.cameraTransitionDuration ?? 500}
               change={cameraTransitionDuration => edit({cameraTransitionDuration})}/>
-            {camera === 'zoom_to_fit' && <Field label={t('Padding','Marge')} unit="px" max={500} value={d.cameraPadding ?? 80}
+            {camera === 'zoom_to_fit' && <Field access="motion.padding" label={t('Padding','Marge')} unit="px" max={500} value={d.cameraPadding ?? 80}
               change={cameraPadding => edit({cameraPadding})}/>}
           </div>}
         </Fold>
         <Fold icon={MoveDiagonal} title={t('Anchor & scale','Ancrage et échelle')}
           summary={Math.round((d.scaleX ?? 1)*100)+'% × '+Math.round((d.scaleY ?? 1)*100)+'%'}>
           <div className="pe-pair">
-            <Field label={t('Anchor X','Ancrage X')} unit="%" max={100} value={(d.anchorX ?? .5)*100}
+            <Field access="motion.anchor_x" label={t('Anchor X','Ancrage X')} unit="%" max={100} value={(d.anchorX ?? .5)*100}
               change={v => edit({anchorX:v/100})}/>
-            <Field label={t('Anchor Y','Ancrage Y')} unit="%" max={100} value={(d.anchorY ?? .5)*100}
+            <Field access="motion.anchor_y" label={t('Anchor Y','Ancrage Y')} unit="%" max={100} value={(d.anchorY ?? .5)*100}
               change={v => edit({anchorY:v/100})}/>
-            <Field label={t('Scale X','Échelle X')} unit="%" min={-800} max={800} value={(d.scaleX ?? 1)*100}
+            <Field access="motion.scale_x" label={t('Scale X','Échelle X')} unit="%" min={-800} max={800} value={(d.scaleX ?? 1)*100}
               change={v => edit({scaleX:(v || (d.scaleX && d.scaleX < 0 ? 1 : -1))/100})}/>
-            <Field label={t('Scale Y','Échelle Y')} unit="%" min={-800} max={800} value={(d.scaleY ?? 1)*100}
+            <Field access="motion.scale_y" label={t('Scale Y','Échelle Y')} unit="%" min={-800} max={800} value={(d.scaleY ?? 1)*100}
               change={v => edit({scaleY:(v || (d.scaleY && d.scaleY < 0 ? 1 : -1))/100})}/>
           </div>
           <button type="button" className="vf-adjust" onClick={() => edit({
@@ -342,15 +362,15 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
           })}><RotateCcw/>{t('Reset transform','Réinitialiser la transformation')}</button>
         </Fold>
         <Fold icon={Eraser} title={t('Exit','Sortie')} summary={exits[exit]}>
-          <Choice label={t('Exit effect','Effet')} value={exit} options={exits} choose={exitEffect => edit(exitEffect === 'hand_erase' ? {exitEffect,presenterEnabled:true} : {exitEffect})}/>
+          <Choice access="motion.exit" label={t('Exit effect','Effet')} value={exit} options={exits} choose={exitEffect => edit(exitEffect === 'hand_erase' ? {exitEffect,presenterEnabled:true} : {exitEffect})}/>
           {exit !== 'none' && <>
-            <Choice label={t('When','Départ')} value={d.exitStart === undefined ? 'auto' : 'time'}
+            <Choice access="motion.when" label={t('When','Départ')} value={d.exitStart === undefined ? 'auto' : 'time'}
               options={{auto:t('After pause','Après la pause'), time:t('At time','À la position')}}
               choose={v => edit({exitStart:v === 'auto' ? undefined : Math.max(0, sceneEnd - (d.exitDuration ?? 400))})}/>
             <div className="pe-pair">
-              {d.exitStart !== undefined && <Field label={t('Exit start','Début de sortie')} max={300000} step={50}
+              {d.exitStart !== undefined && <Field access="motion.exit_start" label={t('Exit start','Début de sortie')} max={300000} step={50}
                 value={Math.max(0,d.exitStart-(d.clipOffset??0))} change={exitStart => edit({exitStart:exitStart+(d.clipOffset??0)})}/>}
-              <Field label={t('Exit duration','Durée de sortie')} min={50} step={50}
+              <Field access="motion.exit_duration" label={t('Exit duration','Durée de sortie')} min={50} step={50}
                 value={d.exitDuration ?? 400} change={exitDuration => edit({exitDuration})}/>
             </div>
           </>}
@@ -377,7 +397,7 @@ function PathInput({l,fr,mask=false,edit}: {l: Layer; fr: boolean; mask?: boolea
   const t = (en: string, french: string) => fr ? french : en
   return <div className="om-paths">
     <label>{mask ? t('Reveal path','Tracé de révélation') : t('Custom strokes','Traits personnalisés')}
-      <textarea value={value} rows={3} maxLength={65536} aria-invalid={!ok}
+      <textarea data-access={mask?'motion.mask':'motion.strokes'} value={value} rows={3} maxLength={65536} aria-invalid={!ok}
         onChange={e => setDraft(e.target.value)} placeholder="M 100 500 L 900 500"/>
     </label>
     <p className="om-note" role={ok ? undefined : 'alert'}>
@@ -385,7 +405,7 @@ function PathInput({l,fr,mask=false,edit}: {l: Layer; fr: boolean; mask?: boolea
         : mask ? t('One SVG path on a 1000 × 1000 grid.','Un tracé SVG sur une grille de 1000 × 1000.')
         : t('One SVG path per line on a 1000 × 1000 grid.','Un tracé SVG par ligne sur une grille de 1000 × 1000.')}
     </p>
-    <button type="button" className="vf-adjust" disabled={!ok || current === value}
+    <button type="button" className="vf-adjust" data-access={mask?'motion.mask':'motion.strokes'} disabled={!ok || current === value}
       onClick={() => { edit(change); setDraft(undefined) }}>
       {input ? t('Apply path data','Appliquer les tracés') : t('Use automatic path','Tracé automatique')}
     </button>

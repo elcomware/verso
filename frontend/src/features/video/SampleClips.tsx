@@ -88,7 +88,7 @@ function Clip({ fr, sample, playing, onPlay, adding, insert }: Omit<Props, 'samp
       <div>
         <strong>{name}</strong>
         <small>{failed ? (fr ? 'Vidéo illisible' : 'Clip unavailable') : '3 s · MP4'}</small>
-        <button type="button" disabled={!file || failed || adding}
+        <button type="button" data-access={'video.sample.'+sample.en.toLowerCase()} disabled={!file || failed || adding}
           aria-label={fr ? 'Ajouter ' + name : 'Add ' + name + ' clip'}
           onClick={() => { if (file) void insert(file) }}>
           <Plus /> {fr ? 'Ajouter' : 'Add clip'}

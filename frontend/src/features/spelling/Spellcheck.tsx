@@ -226,7 +226,7 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
     onMouseDown={e => { if ((e.target as HTMLElement).closest('button')) e.preventDefault() }}>
     <div className="vs-spelling-title">
       <SpellCheck size={17}/><strong>{t('Spelling','Orthographe')}</strong>
-      <select aria-label={t('Dictionary language','Langue du dictionnaire')} value={locale}
+      <select data-access="action.spelling.dictionary_language" aria-label={t('Dictionary language','Langue du dictionnaire')} value={locale}
         onChange={e => change(e.target.value as Language)}>
         <option value="en">English</option><option value="fr">Français</option>
       </select>
@@ -247,8 +247,8 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
             {!choices.length && <small>{t('No suggestions','Aucune suggestion')}</small>}
           </div>
           <div className="vs-spelling-choices">
-            <button type="button" onClick={() => {root.current?.focus({preventScroll:true}); skip([...ignored, word.from])}}>{t('Ignore once','Ignorer une fois')}</button>
-            <button type="button" onClick={() => update([...extra, word.key])}>
+            <button data-access="action.spelling.ignore_once" type="button" onClick={() => {root.current?.focus({preventScroll:true}); skip([...ignored, word.from])}}>{t('Ignore once','Ignorer une fois')}</button>
+            <button data-access="action.spelling.remember_in_workspace" type="button" onClick={() => update([...extra, word.key])}>
               {t('Remember in workspace','Retenir dans cet espace')}</button>
           </div>
         </>}
@@ -266,7 +266,7 @@ function Review({field, workspace, locale, fr, saved, close, change}: Field & {
       </div>
     </div>}
     {!!extra.length && <details>
-      <summary><BookOpen size={13}/>{t('Saved words','Mots retenus')} · {extra.length}</summary>
+      <summary data-access="action.spelling.saved_words"><BookOpen size={13}/>{t('Saved words','Mots retenus')} · {extra.length}</summary>
       <div>{extra.map(w => <button type="button" key={w} aria-label={t('Forget ','Oublier ')+w}
         onClick={() => update(extra.filter(v => v !== w))}>{w}<X size={12}/></button>)}</div>
     </details>}

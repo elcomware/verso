@@ -10,7 +10,7 @@ import { plans, type Plan } from '../plans/plans'
 import { libraryPacks, validLayers } from '../layers/layers'
 import { groupInsert } from '../layers/layerFolders'
 import { accessLabel, canReuseLayers, defaultsByPack, eligible, entitled } from '../creative/access'
-import { catalogue, instantiate, type Entry } from '../creative/catalogue'
+import { catalogue, entryRule, instantiate, type Entry } from '../creative/catalogue'
 import { EntryPreview } from '../creative/LibraryPicker'
 import { photos, photoAllowed, type Photo } from '../creative/photos'
 import { Organisation } from '../teams/Organisation'
@@ -141,6 +141,8 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
   const viewPlan=()=>{close();plan()}
   async function usePart(asset:Entry|Photo) {
     if(busy)return
+    const key='load' in asset?'photo.'+asset.id:entryRule(asset)
+    if(!current.current.requireAccess(key))return
     if(!entitled(name,current.current))return viewPlan()
     const pg=blankPage()
     const label='label' in asset ? asset.label[lang] : asset.name[lang]
@@ -151,7 +153,7 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
         if(!photoAllowed(asset,current.current))return warn(unavailable)
         const src=await asset.load()
         if(!live.current)return
-        pg.layers=[{id:id(),kind:'image',photo:src,name:label,photoFit:'fit',x:0,y:0,w:1,h:1,libraryPack:name}]
+        pg.layers=[{id:id(),kind:'image',photo:src,name:label,photoFit:'fit',x:0,y:0,w:1,h:1,libraryPack:name,libraryItem:key}]
       } else {
         const layers=instantiate(asset.key,'square',pg,current.current,undefined,undefined,palette)
         if(!layers)return warn(unavailable)
@@ -162,6 +164,7 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
         pg.layers=layers.length>1?groupInsert(layers,label):layers
       }
       const r=current.current
+      if(!r.requireAccess(key))return
       if(!r.can('assets.read') || !canReuseLayers(pg.layers,r) || !validLayers(pg))return warn(unavailable)
       close()
       open({...createProject(),name:label,locale:fr?'fr':'en',format:'square',pages:[pg]})
@@ -185,11 +188,11 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
         t('Available with ','Disponible avec ')+hint}</p>
       {(shelf.error||error)&&<p role="alert">{error||shelf.error}</p>}
       <div className="creative-grid">
-        {parts.map(entry=><button type="button" className="creative-tile" disabled={busy} key={entry.key} onClick={()=>void usePart(entry)}>
+        {parts.map(entry=><button type="button" className="creative-tile" disabled={busy} key={entry.key} data-access={entryRule(entry)} onClick={()=>void usePart(entry)}>
           <EntryPreview entry={entry} page={blank} fr={fr}/>
-          <strong>{entry.name[lang]}</strong><small>{!allowed&&<LockKeyhole size={13}/>}{hint}</small></button>)}
-        {media.map(p=><button type="button" className="creative-tile" disabled={busy} key={p.id} onClick={()=>void usePart(p)}>
-          <img alt="" src={p.preview}/><strong>{p.label[lang]}</strong><small>{!allowed&&<LockKeyhole size={13}/>}{hint}</small></button>)}
+          <strong>{entry.name[lang]}</strong><small>{rights.enabled(entryRule(entry))?hint:rights.unlock(entryRule(entry))}</small></button>)}
+        {media.map(p=><button type="button" className="creative-tile" disabled={busy} key={p.id} data-access={'photo.'+p.id} onClick={()=>void usePart(p)}>
+          <img alt="" src={p.preview}/><strong>{p.label[lang]}</strong><small>{rights.enabled('photo.'+p.id)?hint:rights.unlock('photo.'+p.id)}</small></button>)}
       </div>
     </section>
   </Dialog>
@@ -288,7 +291,7 @@ function Catalogue(props:Props) {
     {!item&&shelf.error&&<p role="alert">{shelf.error}</p>}
     {!results.length&&<div className="pk-empty">
       <h2>{t('No packs here','Aucun pack ici')}</h2>
-      <button className="sb" onClick={()=>{clear();go('All packs')}}>{t('Browse all packs','Voir tous les packs')}</button>
+      <button data-access="action.packs.browse_all_packs" className="sb" onClick={()=>{clear();go('All packs')}}>{t('Browse all packs','Voir tous les packs')}</button>
     </div>}
     {item&&<PackDialog {...props} item={item} close={()=>{shelf.clear();show(undefined)}}/>}
   </section>

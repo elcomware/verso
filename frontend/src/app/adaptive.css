@@ -80,13 +80,6 @@ dialog.billing .section > button {min-width:40px;min-height:40px}
   .ss dialog[open]:has(.stock-picker) {height:96dvh}
 }
 @media (max-width:600px) {
-  .studio-plans.is-compact article {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:13px}
-  .studio-plans.is-compact article>header {grid-area:1 / 1}
-  .studio-plans.is-compact article>header b {display:none}
-  .studio-plans.is-compact article>p {grid-area:2 / 1;margin:0;font-size:12px}
-  .studio-plans.is-compact article>ul {grid-area:3 / 1 / 4 / -1;display:flex;flex-wrap:wrap;gap:3px 8px;padding-top:6px;margin:3px 0 0}
-  .studio-plans.is-compact article>ul li {font-size:12px;margin:0}
-  .studio-plans.is-compact article>button {grid-area:1 / 2 / 3 / 3;align-self:center;padding:8px 10px;width:auto;font-size:12px}
   .ss .ss-body .guided .g-title button.sb {flex:1;justify-content:center}
   .ss .ss-body .guided .g-title button.sb svg {display:none}
   .ss .ss-body .guided .g-title {gap:7px}

@@ -1,3 +1,4 @@
+import { optionKey } from '../animation/motionAccess'
 import { Blend, Focus, ListStart, MoveRight, Pause } from 'lucide-react'
 import { isPreset, presets } from '../animation/brandMotion'
 import type { Timing } from '../animation/timing'
@@ -27,7 +28,7 @@ export function BrandPresets({
           const Icon = icons[i]
           return (
             <button
-              key={effect}
+              data-access={optionKey('motion.scene',effect)} key={effect}
               type="button"
               aria-pressed={timing.effect === effect}
               disabled={effect !== 'Still' && !title}
@@ -58,7 +59,7 @@ export function BrandPresets({
             {fr ? 'Désactivé' : 'Off'}
           </option>
           {full.map((name, i) => (
-            <option key={name} value={name}>
+            <option data-access={optionKey('motion.scene',name)} key={name} value={name}>
               {fr ? fullFr[i] : name}
             </option>
           ))}

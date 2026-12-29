@@ -10,7 +10,7 @@ func TestShapeAndLibraryPackRoundTrip(t *testing.T) {
 	doc := designFixture(t)
 	var layers []Layer
 	err := json.Unmarshal([]byte(`[
-        {"id":"box","kind":"box","libraryPack":"Violet Grid","cornerRadius":50,"strokeWidth":2.5,"strokeInk":"#8cacea","outlineOnly":true},
+        {"id":"box","kind":"box","libraryPack":"Violet Grid","libraryItem":"component.violet-21","cornerRadius":50,"strokeWidth":2.5,"strokeInk":"#8cacea","outlineOnly":true},
         {"id":"oval","kind":"ellipse","libraryPack":"Coral Noir","cornerRadius":0,"strokeWidth":0,"outlineOnly":false},
         {"id":"label","kind":"text","libraryPack":"Process Studio","en":"Step 1"},
         {"id":"extra","kind":"box","libraryPack":"The ritual"}
@@ -39,6 +39,7 @@ func TestShapeAndLibraryPackRejected(t *testing.T) {
 		`{"kind":"box","strokeWidth":-1}`, `{"kind":"ellipse","strokeWidth":50.1}`,
 		`{"kind":"box","outlineOnly":true}`, `{"kind":"box","outlineOnly":true,"strokeWidth":0}`,
 		`{"kind":"box","strokeInk":"red"}`, `{"kind":"box","strokeInk":""}`,
+		`{"kind":"box","libraryItem":"Unknown"}`, `{"kind":"box","libraryItem":"photo."}`,
 		`{"kind":"box","libraryPack":"Unknown"}`, `{"kind":"box","libraryPack":""}`,
 	} {
 		var layer Layer

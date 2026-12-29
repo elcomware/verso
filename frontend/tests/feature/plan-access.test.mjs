@@ -60,9 +60,9 @@ test('missing switches, invalid names, unrecognised products and duplicate tiers
 
 test('component packs have separate switches and never inherit older industry purchases',()=>{
   const tiers = {
-    'Violet Grid': [false,true,true,true],
-    'Coral Noir': [false,false,true,true],
-    'Process Studio': [false,false,false,true],
+    'Violet Grid': [true,true,true,true],
+    'Coral Noir': [true,true,true,true],
+    'Process Studio': [true,true,true,true],
   }
   assert.deepEqual(Object.keys(componentPacks),Object.keys(tiers))
   const old = editorMatrix({free:{'pack.Studio collection':1}, ultimate:{'pack.The ritual':1}})

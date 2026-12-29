@@ -258,6 +258,7 @@ func TestGoogleLinkRequiresMatchingSignedInProof(t *testing.T) {
 
 func TestGoogleDriveConsentPerSession(t *testing.T) {
 	m := newGoogle(t)
+	m.setFreeCapability("sync.google", 1)
 	token := m.complete("login", "", 200)["token"].(string)
 	other := m.complete("login", "", 200)["token"].(string)
 	m.request("drive-token", "", "{}", 401)
@@ -296,6 +297,7 @@ func TestGoogleDriveConsentPerSession(t *testing.T) {
 
 func TestGoogleUnconfirmedOrExpired(t *testing.T) {
 	m := newGoogle(t)
+	m.setFreeCapability("sync.google", 1)
 	m.request("start", "", `{"mode":"login","device":"Tablet","returnTo":"https://example.org"}`, 400)
 	m.request("start", "", `{"mode":"login","device":"Tablet","mode":"link"}`, 400)
 	_, state := m.start("login", "")
@@ -340,6 +342,7 @@ func TestGoogleUnconfirmedOrExpired(t *testing.T) {
 
 func TestGoogleCallbackBoundary(t *testing.T) {
 	m := newGoogle(t)
+	m.setFreeCapability("sync.google", 1)
 	_, state := m.start("login", "")
 	for _, target := range []string{
 		"https://other.example.org" + googleCallback + "?state=" + state + "&code=fixture",
@@ -377,4 +380,25 @@ func TestGoogleCallbackBoundary(t *testing.T) {
 	_, state = m.start("drive", token)
 	m.call("logout", token, "{}", 200)
 	m.callback(state, 400)
+}
+
+func TestGoogleDriveRequiresConsentAndCurrentPlan(t *testing.T) {
+	m := newGoogle(t)
+	m.owner = m.user.Email
+	token := m.complete("login", "", 200)["token"].(string)
+	// Sign-in works before activation. A linked account is insufficient on its own.
+	m.request("start", token, `{"mode":"drive","device":"desktop"}`, 403)
+	m.call("activate", token, `{"key":"test-purchase"}`, 200)
+	m.complete("drive", token, 200)
+	m.request("drive-token", token, "{}", 200)
+	m.call("deactivate", token, "{}", 200)
+	m.request("drive-token", token, "{}", 403)
+	m.request("drive-disconnect", token, "{}", 200)
+	// A policy update during the Google consent flow must take effect too.
+	m.setFreeCapability("sync.google", 1)
+	id, state := m.start("drive", token)
+	code := m.callback(state, 200)
+	m.setFreeCapability("sync.google", 0)
+	m.finish(token, id, code, 403)
+	m.request("drive-token", token, "{}", 403)
 }

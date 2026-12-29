@@ -6,7 +6,7 @@ import { accessLabel, type Pack } from './access'
 import './library.css'
 
 export default function PhotoLibrary({choose}:{
-  choose:(src:string,name:string,pack?:Pack)=>void
+  choose:(src:string,name:string,pack?:Pack,libraryItem?:string)=>void
 }) {
   const rights=usePolicy(), {fr}=rights, lang=Number(fr)
   const current=useRef(rights)
@@ -22,6 +22,7 @@ export default function PhotoLibrary({choose}:{
     if(loading)return
     function blocked() {
       const r=current.current
+      if(!r.requireAccess('photo.'+p.id))return true
       if(!photoAllowed(p,r)) {
         explain(!r.can('projects.write') || !r.can('assets.read') ? t('Read-only workspace.','Espace en lecture seule.')
           :p.pack+' · '+accessLabel(p.pack,r))
@@ -32,7 +33,7 @@ export default function PhotoLibrary({choose}:{
     wait(p.id);explain('')
     try {
       const src=await p.load()
-      if(live.current && !blocked()) choose(src,p.label[lang],p.pack)
+      if(live.current && !blocked()) choose(src,p.label[lang],p.pack,'photo.'+p.id)
     } catch { if(live.current)explain(t('Could not load this photograph.','Impossible de charger cette photo.')) }
     finally { if(live.current)wait('') }
   }
@@ -40,7 +41,7 @@ export default function PhotoLibrary({choose}:{
     <div className="creative-tools">
       <label><Search size={16}/><input type="search" value={term} aria-label={t('Search photos','Rechercher une photo')}
         placeholder={t('Search photos','Rechercher une photo')} onChange={e=>{search(e.target.value);explain('')}}/></label>
-      <select aria-label={t('Photo collection','Collection de photos')} value={pack} onChange={e=>{filter(e.target.value);explain('')}}>
+      <select data-access="action.creative.photo_collection" aria-label={t('Photo collection','Collection de photos')} value={pack} onChange={e=>{filter(e.target.value);explain('')}}>
         <option value="">{t('All collections','Toutes les collections')}</option>
         {[...new Set(photos.map(p=>p.pack??'Verso'))].map(name=><option key={name}>{name}</option>)}
       </select><small>{found.length} {found.length===1?'photo':'photos'}</small>
@@ -49,11 +50,11 @@ export default function PhotoLibrary({choose}:{
     {reason&&<p className="creative-notice" role="status"><LockKeyhole size={14}/>{reason}</p>}
     <div className="creative-grid">{found.map(p=>{
       const label=p.label[lang],locked=!photoAllowed(p,rights)
-      return <button type="button" className="creative-tile" key={p.id} disabled={!!loading}
+      return <button type="button" className="creative-tile" key={p.id} data-access={'photo.'+p.id} disabled={!!loading}
         title={label} onClick={()=>void use(p)}>
         <img loading="lazy" src={p.preview} alt=""/>
         <strong>{label}</strong>
-        <small>{locked&&<LockKeyhole size={13}/>}{loading===p.id?'…':locked?accessLabel(p.pack,rights):p.pack??'Verso'}</small>
+        <small>{locked&&<LockKeyhole size={13}/>}{loading===p.id?'…':locked?rights.unlock('photo.'+p.id):p.pack??'Verso'}</small>
       </button>
     })}</div>
   </section>

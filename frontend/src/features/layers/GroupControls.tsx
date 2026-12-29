@@ -145,12 +145,12 @@ export function GroupInspector({ a, hide, page, project, format, change, jump }:
         </div>
         <div className="pe-pair ss-group-grid">
           <label>{t('Grid columns', 'Colonnes')}
-            <select value={columns} onChange={e=>setColumns(Number(e.target.value))}>
+            <select data-access="action.layers.grid_columns" value={columns} onChange={e=>setColumns(Number(e.target.value))}>
               {[2,3,4,5,6].map(c=><option key={c}>{c}</option>)}
             </select>
           </label>
           <label>{t('Cell alignment', 'Alignement')}
-            <select value={align} onChange={e=>setAlign(Number(e.target.value))}>
+            <select data-access="action.layers.cell_alignment" value={align} onChange={e=>setAlign(Number(e.target.value))}>
               <option value="0">{t('Start','Début')}</option>
               <option value="0.5">{t('Center','Centré')}</option>
               <option value="1">{t('End','Fin')}</option>

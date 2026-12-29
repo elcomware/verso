@@ -42,7 +42,7 @@ try {
   const outline=await dialog.locator('#wr-tree').boundingBox()
   const inspector=await dialog.locator('#wr-properties').boundingBox()
   const paper=await dialog.locator('.wr-sheet').first().boundingBox()
-  assert.ok(inspector.x+inspector.width<=paper.x && outline.x>=paper.x+paper.width)
+  assert.ok(outline.x+outline.width<=paper.x && inspector.x>=paper.x+paper.width)
   await capture('write')
   const blocks=dialog.locator('.ab-block')
   const first=await blocks.nth(0).locator('.ab-field').textContent()

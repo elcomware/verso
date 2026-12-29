@@ -1,3 +1,4 @@
+import { routeKey } from '../plans/catalogue'
 import { workspaceLabel } from '../workspace/workspaceLabels'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
@@ -57,6 +58,7 @@ type Props = {
 }
 
 type Item = {
+  access?:string
   group: string
   title: string
   icon: LucideIcon
@@ -97,7 +99,7 @@ export default function FindTool({
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const name = useId()
-  const { can, fr, enabled } = usePolicy()
+  const { can, fr, requireAccess } = usePolicy()
   const label=(text:string)=>workspaceLabel(text,fr)
   const q = clean(query)
   const words = q.split(/\s+/)
@@ -111,6 +113,7 @@ export default function FindTool({
   ) {
     entries.push({
       group: 'Tools',
+      access:to===wizard?'wizard':typeof to==='string'?routeKey(to):title==='Find free images'?'assets.online':undefined,
       title:label(title),
       icon,
       aliases:fr?title+' '+aliases:aliases,
@@ -134,21 +137,21 @@ export default function FindTool({
   )
   tool('Upload a file', Upload, loadFile, 'import upload project photo png jpeg webp json')
   tool('New content', Plus, 'create', 'create new design templates starters post graphic ' + Object.keys(componentPacks).join(' '))
-  if(enabled('agent')) tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
+  if(features.agent) tool(fr ? 'Assistant de contenu' : 'Content wizard', ListTree, wizard,
     'Verso Agent content wizard assistant de contenu', fr ? 'Hors ligne' : 'Offline')
   if (write) tool('Blank post', PencilLine, write, 'write draft text blank post raw content outline')
   tool('Build from text', ClipboardPaste, build, 'quick create carousel infographic paste outline slides lines')
-  if (enabled('tool.templates')) tool('Poster templates', FileImage, 'posters', 'poster posters prints flyers affiches gallery')
+  tool('Poster templates', FileImage, 'posters', 'poster posters prints flyers affiches gallery')
   tool('Carousel templates', ListOrdered, 'quick', 'quick create carousel slides gallery')
   tool('Infographic templates', Network, 'info', 'steps workflows process charts data procedure')
   tool('Diagrams', LayoutTemplate, 'diagrams', 'flowcharts mind maps planning logigramme workflow organisation hierarchy')
   tool(fr?'Diagramme vierge':'Blank diagram', Network, diagram, 'start from scratch empty diagram landscape')
   if (!browserDrafts && features.articles && can('projects.read')) {
-    if(enabled('articles')) tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
-    if(enabled('books')) tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
+    tool('Articles', Newspaper, 'articles', 'write writing articles editable drafts publication rédaction')
+    tool('Books', BookOpen, 'books', 'books chapters manuscript livres chapitres')
   }
-  if (enabled('video')) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
-  if (enabled('packs')) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
+  if (features.video) tool('Video templates', Film, 'videos', 'motion clips reels shorts')
+  if (features.packs) tool('Pack store', Package, 'packs', 'industry packs collections industries sectors specialty')
   tool('Brand kits', SwatchBook, 'brand', 'branding colours colors fonts logo identity')
   if (features.planner) tool('Planner', CalendarDays, 'planner', 'publish social schedule calendar queue')
   tool('My projects', FolderOpen, 'projects', 'folders files favourites favorites designs')
@@ -227,6 +230,7 @@ export default function FindTool({
     })
   const at = Math.min(cursor, found.length - 1)
   const run = (entry: Item) => {
+    if(entry.access&&!requireAccess(entry.access))return
     close()
     entry.run()
   }
@@ -292,7 +296,7 @@ export default function FindTool({
                 data-current={i === at}
               >
                 <button
-                  className="ft-run"
+                  className="ft-run" data-access={entry.access}
                   aria-label={entry.title}
                   onFocus={() => move(i)}
                   onClick={() => run(entry)}

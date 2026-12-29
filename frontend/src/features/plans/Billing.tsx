@@ -1,10 +1,10 @@
 import { profileKeys } from '../../adapters/profileKeys.ts'
 import { accountText } from '../accounts/accountMessages'
 import { features } from '../../app/release'
-import { closeOtherReviews } from '../review/reviewPreviews'
+import { returnToStart } from '../accounts/returnToStart'
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, X, Cloud, RefreshCw, Server } from 'lucide-react'
-import { studioFetch, localSpaceState, projectSyncState, native, desktop, openCheckout, validCheckout } from '../../adapters/platform'
+import { studioFetch, localSpaceState, projectSyncState, native, desktop } from '../../adapters/platform'
 import './billing.css'
 import { isTier, planName, type Plan, type Tier } from './plans'
 import { usePolicy } from '../../app/Policy'
@@ -14,6 +14,7 @@ import { inBuild } from './buildAccess'
 import { PackRecovery, type Issue } from '../packs/PackRecovery'
 import { PlanAdmin } from './PlanAdmin'
 export type Status = {
+  publicPrices?: Record<string, {currency:string; annualMinor:number}>
   googleOnly?: boolean
   localGoogle?: boolean
   localWorkspaces?: boolean
@@ -42,6 +43,7 @@ export type Status = {
   checkout?: string
   tier: Tier
   checkoutTier?: Tier
+  checkouts?: import('./checkout').Checkouts
   configured: boolean
   activated?: boolean
   sandbox?: boolean
@@ -51,6 +53,7 @@ export type Status = {
   error?: string
 }
 const messagesFR = new Map([
+  ['Could not confirm sign-out. Try again.', 'Impossible de confirmer la déconnexion. Réessayez.'],
   ['Check the account details and try again.', 'Vérifiez les informations du compte et réessayez.'],
   [accountText(false)('signInAgain'), accountText(true)('signInAgain')],
   ['This action is unavailable on this device.', 'Cette action est indisponible sur cet appareil.'],
@@ -186,19 +189,23 @@ export function useAccess() {
                 annual: undefined,
                 redeem: undefined,
               }),
+          checkouts:undefined,checkout:undefined,checkoutTier:undefined,planOwner:false,
           error: data?.error || 'Plan information is unavailable. Try again.',
         }))
         return false
       }
       if (logout && result.ok) {
-        closeOtherReviews()
+        if (data?.signedIn !== false || data?.accountId || data?.localProfile) {
+          set(current=>({...current,error:'Could not confirm sign-out. Try again.'}))
+          return false
+        }
         if (data.error) window.alert(data.error)
-        if (status.googleOnly) history.replaceState(null, '', location.pathname)
-        location.reload()
+        returnToStart()
         return true
       }
       set({
         ...data,
+        ...(!result.ok?{checkouts:undefined,checkout:undefined,checkoutTier:undefined}:{}),
         ...localSpaceState(result),
         server: result.headers.get('X-Studio-Server') ?? undefined,
         editableServer: result.headers.get('X-Studio-Server-Editable') === 'true',
@@ -208,6 +215,7 @@ export function useAccess() {
       set((current) => ({
         ...current,
         tier: 'free',
+        checkouts:undefined,checkout:undefined,checkoutTier:undefined,planOwner:false,
         packs: undefined,
         annual: undefined,
         redeem: undefined,
@@ -315,8 +323,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   const [release, confirmRelease] = useState(false)
   const [unlink, confirmUnlink] = useState(false)
   const direct = (!native || desktop) && !/^(android|ios)$/i.test(s.device ?? '')
-  const [checkoutError, fail] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+  const heading=useRef<HTMLHeadingElement>(null)
   const [busy, setBusy] = useState(false)
   const [message, inform] = useState('')
   const [origin, setOrigin] = useState('')
@@ -381,12 +389,13 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
   useEffect(() => {
     const node = dialog.current!
     node.showModal()
+    heading.current?.focus({preventScroll:true})
     return () => node.close()
   }, [])
   return (
     <dialog
       ref={dialog}
-      className="dialog billing"
+      className={'dialog billing'+(plans?' vp-billing':'')}
       lang={fr ? 'fr' : 'en'}
       aria-label={!plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offre Verso' : 'Verso plan'}
       onCancel={(e) => {
@@ -395,14 +404,9 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
       }}
     >
       <div className="section">
-        <h2>
-          {!plans ? (fr ? 'Compte' : 'Account') : s.accountEnabled
-            ? fr
-              ? 'Compte et offre'
-              : 'Account and plan'
-            : fr
-              ? 'Offre Verso'
-              : 'Verso plan'}
+        {plans && <img src="/verso.svg" alt="" width="32" height="32" />}
+        <h2 tabIndex={-1} ref={heading}>
+          {!plans ? (fr ? 'Compte' : 'Account') : fr ? 'Offres Verso' : 'Verso plans'}
         </h2>
         <select
           className="account-language"
@@ -426,8 +430,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           <X />
         </button>
       </div>
-      {plans && <><div className="plan-current">
-        <BadgeCheck />
+      {plans && <><div className="vp-status"><div className="plan-current">
+        <BadgeCheck size={16} />
         <strong>{fr && access.preview ? 'Aperçu · ' + access.current : label}</strong>
         {s.configured && s.sandbox && <b>{fr ? 'Mode test' : 'Sandbox'}</b>}
         {s.expiresAt && (
@@ -436,23 +440,17 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </span>
         )}
       </div>
+      {access.preview ? <span>{fr?'Essayez une offre pour cette session, sans paiement.':'Try any plan for this session without paying.'}</span> :
+        reason ? <span>{reason}</span> : <span>{fr?'Comparez les outils inclus dans chaque offre.':'Compare the tools included in each plan.'}</span>}
+      </div>
+      {reason && access.preview && <div className="vp-reason">{reason}</div>}
+      <PlanList current={access.current} status={s} preview={access.preview}/>
       {s.planOwner && (
         <button className="lineBtn" onClick={() => manage(true)}>
-          {fr ? 'Gérer les offres' : 'Manage plan settings'}
+          <span aria-hidden="true">{fr ? 'Administration Verso · ' : 'Verso administrator · '}</span>{fr ? 'Gérer les offres' : 'Manage plan settings'}
         </button>
       )}
       {admin && s.planOwner && <PlanAdmin close={() => manage(false)} refresh={() => check()} />}
-      {reason && <div>{reason}</div>}
-      {access.preview && (
-        <>
-          <small>
-            {fr
-              ? 'Essayez une offre sans paiement pendant cette session. Vos créations restent modifiables.'
-              : 'Try a plan for this session. No payment is taken. Existing designs stay editable.'}
-          </small>
-          <PlanList compact current={access.current} preview={access.preview} />
-        </>
-      )}
       </>}
       {features.teams && !s.googleOnly && s.editableServer && !s.signedIn && (
         <section
@@ -645,32 +643,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
           </button>
         </section>
       )}
-      {!access.preview && <PlanList compact current={access.current} />}
-      <small>
-        {fr
-          ? 'La publication automatique nécessite une connexion compatible, une approbation et un serveur actif. Vous pouvez toujours exporter une copie modifiable.'
-          : 'Automatic posting requires a supported connection, approval and a running host. You can always export an editable backup.'}
-      </small>
       {s.configured && direct && (!s.accountEnabled || s.signedIn) && (
         <>
-          {!s.activated && !s.sandbox && s.checkout && validCheckout(s.checkout) && (
-            <button
-              className="lineBtn"
-              onClick={() =>
-                void openCheckout(s.checkout!).catch(() =>
-                  fail(fr ? 'Impossible d’ouvrir le navigateur.' : 'Could not open your browser.'),
-                )
-              }
-            >
-              {fr
-                ? 'Voir le tarif sur Freemius'
-                : 'Review ' +
-                  (s.checkoutTier ? planName(s.checkoutTier) : 'subscription') +
-                  ' pricing on Freemius'}{' '}
-              ↗
-            </button>
-          )}
-          {checkoutError && <p role="alert">{checkoutError}</p>}
           {s.activated &&
             !s.needsKey &&
             (s.accountEnabled && unlink ? (
@@ -716,7 +690,7 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
               </button>
             ))}
           {(s.annualMode ? eligible.length > 0 : !s.activated || s.needsKey) && (
-            <form
+            <form className={s.annualMode?'vp-annual':'vp-licence'}
               onSubmit={(e) => {
                 e.preventDefault()
                 if (!pending && key.trim() && (!s.annualMode || target)) {
@@ -800,7 +774,8 @@ export function PlanDialog({ access, close, save }: { access: Access; close: () 
         </>
       )}
       {!s.preview && paused.length === 0 && (
-        <button className="lineBtn" disabled={pending} onClick={() => void check()}>
+        <button className="lineBtn vp-refresh" disabled={pending} onClick={() => void check()}>
+          <RefreshCw size={14}/>
           {fr ? 'Actualiser l’offre' : 'Refresh plan'}
         </button>
       )}

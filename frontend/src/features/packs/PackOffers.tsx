@@ -25,7 +25,7 @@ export type Annual = {
   refundFr: string
 }
 
-function listed(key: string, o?: Annual): o is Annual {
+export function listed(key: string, o?: Annual): o is Annual {
   if (
     !o ||
     (native && !desktop) ||

@@ -193,13 +193,13 @@ function PatternParts({
   }, [page, format, w, h, preview, parts, solo, index, id, labels, open])
   return (
     <details className="bg-parts" onToggle={(e) => expand(e.currentTarget.open)}>
-      <summary>{fr ? 'Modifier les formes' : 'Edit pattern shapes'}</summary>
+      <summary data-access="action.backgrounds.edit_pattern_shapes">{fr ? 'Modifier les formes' : 'Edit pattern shapes'}</summary>
       {open && (
         <div className="bg-part-body">
           <div className="bg-pair">
             <label>
               {fr ? 'Forme' : 'Shape'}
-              <select
+              <select data-access="action.backgrounds.shape"
                 aria-label={fr ? 'Forme' : 'Shape'}
                 value={index}
                 onChange={(e) => select(+e.target.value)}
@@ -213,7 +213,7 @@ function PatternParts({
             </label>
             <label>
               {fr ? 'Découpe' : 'Shape mask'}
-              <select
+              <select data-access="action.backgrounds.shape_mask"
                 aria-label={fr ? 'Découpe' : 'Shape mask'}
                 value={part.mask}
                 onChange={(e) => update({ mask: e.target.value as Part['mask'] })}
@@ -311,7 +311,7 @@ function PatternParts({
               {fr ? 'Rétablir la forme' : 'Reset shape'}
             </button>
             {index === example && (
-              <button type="button" onClick={() => update(recipe)}>
+              <button data-access="action.backgrounds.use_example" type="button" onClick={() => update(recipe)}>
                 {fr ? 'Appliquer l’exemple' : 'Use example'}
               </button>
             )}
@@ -392,7 +392,7 @@ function Adjustments(props: Props) {
           <div className="bg-pair">
             <label>
               Anchor
-              <select
+              <select data-access="action.backgrounds.anchor"
                 aria-label="Anchor"
                 value={active.anchor}
                 onChange={(e) => set({ anchor: e.target.value as Treatment['anchor'] })}
@@ -406,7 +406,7 @@ function Adjustments(props: Props) {
             </label>
             <label>
               Colour role
-              <select
+              <select data-access="action.backgrounds.colour_role"
                 aria-label="Colour role"
                 value={active.role}
                 onChange={(e) => set({ role: e.target.value as Treatment['role'] })}
@@ -422,7 +422,7 @@ function Adjustments(props: Props) {
           <div className="bg-pair" style={{ gridTemplateColumns: '1fr' }}>
             <label>
               {props.locale === 'fr' ? 'Matière' : 'Surface'}
-              <select
+              <select data-access="action.backgrounds.surface"
                 aria-label="Surface"
                 value={active.material ?? 'plain'}
                 onChange={(e) =>
@@ -470,7 +470,7 @@ function Adjustments(props: Props) {
         <div className="bg-seed">
           <span>Seed</span>
           <StepControl name="Seed" value={active.seed} min={0} max={9999} change={(seed) => set({ seed })}>
-            <input
+            <input data-access="action.backgrounds.seed"
               aria-label="Seed"
               type="number"
               min="0"
@@ -535,8 +535,8 @@ export function BackgroundStudio({
   return (
     <div className="bg-studio">
       {allowMotifs && <div className="bg-source">
-        <button aria-pressed={!motifs} onClick={() => displayMotifs(false)}>{fr ? 'Motifs' : 'Patterns'}</button>
-        <button aria-pressed={motifs} onClick={() => displayMotifs(true)}>{fr ? 'Motifs des packs' : 'Pack motifs'}</button>
+        <button data-access="action.backgrounds.patterns" aria-pressed={!motifs} onClick={() => displayMotifs(false)}>{fr ? 'Motifs' : 'Patterns'}</button>
+        <button data-access="action.backgrounds.pack_motifs" aria-pressed={motifs} onClick={() => displayMotifs(true)}>{fr ? 'Motifs des packs' : 'Pack motifs'}</button>
       </div>}
       {allowMotifs && motifs ? (
         <PackMotifs page={page} format={format} change={change} prepare={prepare} fr={fr} />
@@ -548,7 +548,7 @@ export function BackgroundStudio({
             {photo ? (
               <small>Choose a composition</small>
             ) : (
-              <button onClick={() => controls.current?.scrollIntoView({ block: 'start' })}>
+              <button data-access="action.backgrounds.adjust_pattern" onClick={() => controls.current?.scrollIntoView({ block: 'start' })}>
                 <SlidersHorizontal size={15} />
                 Adjust pattern
               </button>
@@ -567,7 +567,7 @@ export function BackgroundStudio({
               return (
                 <button
                   key={style}
-                  disabled={style !== 12 && !rights.enabled('background.' + style)}
+                  data-access={style===12?undefined:'background.'+style}
                   title={
                     style !== 12 && !rights.enabled('background.' + style)
                       ? rights.unlock('background.' + style)
@@ -575,7 +575,7 @@ export function BackgroundStudio({
                   }
                   aria-pressed={selected}
                   className={'tile' + (selected ? ' chosen' : '')}
-                  onClick={() => pick(style)}
+                  onClick={() => {if(style===12||rights.requireAccess('background.'+style))pick(style)}}
                 >
                   <Preview
                     p={{

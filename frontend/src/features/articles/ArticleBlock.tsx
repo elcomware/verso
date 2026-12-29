@@ -42,7 +42,7 @@ export const ArticleBlock=memo(function ArticleBlock({
     onFocus={()=>actions.current.act(b)} onClick={()=>actions.current.act(b)}
     onDragOver={e=>{if(drag.current){e.preventDefault();actions.current.highlight(e.currentTarget)}}}
     onDrop={e=>{if(drag.current){e.preventDefault();actions.current.drop(i)}}}>
-    {active&&!source&&<button className="wr-insert" type="button"
+    {active&&!source&&<button data-access="tool.blocks" className="wr-insert" type="button"
       aria-label={t('Insert at block ','Insérer au bloc ')+n} title={t('Insert a block','Insérer un bloc')}
       disabled={full} onMouseDown={e=>e.preventDefault()} onClick={()=>actions.current.menu(i)}><Plus size={15}/></button>}
     <span className="ab-grip" title={t('Drag to reorder','Faire glisser')} draggable={b.kind!=='pagebreak'} onDragStart={e=>{
@@ -52,7 +52,7 @@ export const ArticleBlock=memo(function ArticleBlock({
     {label&&<span className="bk-number">{label}</span>}
     {marker&&<span className="bk-mark">{marker}</span>}
     {textKinds.includes(b.kind)?<>
-      {b.kind==='callout'&&<select aria-label={t('Callout tone','Type d’encadré')} value={b.tone||'info'}
+      {b.kind==='callout'&&<select data-access="action.articles.callout_tone" aria-label={t('Callout tone','Type d’encadré')} value={b.tone||'info'}
         onChange={e=>update({tone:e.target.value as Block['tone']})}>
         {['info','success','warning','note'].map((v,i)=><option key={v} value={v}>{(fr?['Info','Réussite','Attention','Note']:['Info','Success','Warning','Note'])[i]}</option>)}
       </select>}

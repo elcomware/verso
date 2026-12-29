@@ -110,7 +110,7 @@ function AppearanceForm({ look, name, close }: Props & { close: () => void }) {
         </div>
         <label>
           Workspace wordmark
-          <input maxLength={32} value={draft.wordmark} placeholder={name} onChange={(e) => patch({ wordmark: e.target.value })} />
+          <input data-access="action.workspace.workspace_wordmark" maxLength={32} value={draft.wordmark} placeholder={name} onChange={(e) => patch({ wordmark: e.target.value })} />
         </label>
         <div className="ws-identity-actions">
           <input hidden type="file" accept="image/png,image/jpeg,image/webp" ref={input} onChange={(e) => {

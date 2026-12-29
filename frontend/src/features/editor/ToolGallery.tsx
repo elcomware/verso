@@ -97,19 +97,19 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
       buttons[(next+buttons.length)%buttons.length]?.focus()
     }}>
     <header><b>{title}</b><span>Page {project.pages.findIndex(p=>p.id===page.id)+1}{target?' › '+target:''}</span>
-      {target&&<button type="button" title={fr?'Cibler la page':'Target page root'} onClick={clearTarget}><FolderUp/></button>}
+      {target&&<button data-access="action.editor.target_page_root" type="button" title={fr?'Cibler la page':'Target page root'} onClick={clearTarget}><FolderUp/></button>}
       <button type="button" title={fr?'Fermer':'Close'} onClick={close}><X/></button>
     </header>
     <div className="sv-options">
       {basic}
       {kind==='media'&&<>
-        <button type="button" onClick={browse}><Images/>{fr?'Médiathèque':'Media library'}</button>
-        <button type="button" onClick={free}><Globe2/>{fr?'Images libres':'Find free images'}</button>
+        <button data-access="tool.media" type="button" onClick={browse}><Images/>{fr?'Médiathèque':'Media library'}</button>
+        <button data-access="assets.online" type="button" onClick={free}><Globe2/>{fr?'Images libres':'Find free images'}</button>
       </>}
       {kind==='layouts'&&<div className="sv-container-types">
-        <button type="button" onClick={()=>create()}><FolderPlus/>{fr?'Groupe':'Group'}</button>
-        <button type="button" onClick={()=>create('row')}><Columns2/>{fr?'Rangée':'Row'}</button>
-        <button type="button" onClick={()=>create('column')}><Rows2/>{fr?'Colonne':'Column'}</button>
+        <button data-access="layer.group" type="button" onClick={()=>create()}><FolderPlus/>{fr?'Groupe':'Group'}</button>
+        <button data-access="action.editor.row" type="button" onClick={()=>create('row')}><Columns2/>{fr?'Rangée':'Row'}</button>
+        <button data-access="action.editor.column" type="button" onClick={()=>create('column')}><Rows2/>{fr?'Colonne':'Column'}</button>
       </div>}
       <InsertBlocks fr={fr} view={kind} page={page} format={project.format} group={group}
         media={pick=>{close();media(pick)}} insert={insert}/>
@@ -117,8 +117,8 @@ export function ToolGallery({name,project,page,group,basic,close,media,free,brow
         insert={added=>insert(added,added[0]?.folderName || (fr?'Graphique':'Graphic'))}/>}
       {kind==='reuse'&&<>
         <div className="sv-container-types">
-          <button type="button" aria-pressed={!mine} onClick={()=>choose(false)}><Boxes/>{fr?'Utilisés ici':'Used in this design'}</button>
-          {rights.can('assets.read')&&<button type="button" aria-pressed={mine} onClick={()=>choose(true)}><BookMarked/>{fr?'Mes éléments':'My elements'}</button>}
+          <button data-access="action.editor.used_in_this_design" type="button" aria-pressed={!mine} onClick={()=>choose(false)}><Boxes/>{fr?'Utilisés ici':'Used in this design'}</button>
+          {rights.can('assets.read')&&<button data-access="action.editor.my_elements" type="button" aria-pressed={mine} onClick={()=>choose(true)}><BookMarked/>{fr?'Mes éléments':'My elements'}</button>}
         </div>
         <UsedParts view={mine?'saved':'used'} project={project} page={page} fr={fr} apply={reuse}/>
       </>}

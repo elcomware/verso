@@ -14,6 +14,7 @@ type Props<T> = {
   filters?: ReactNode
   clear: ()=>void
   items: readonly T[]
+  access?: (item:T)=>string
   identify: (item:T)=>string
   name: (item:T)=>string
   summary: (item:T)=>string
@@ -67,7 +68,7 @@ export function StarterGallery<T>(props:Props<T>) {
           {shown.map(s=>{
             const id=identify(s),marked=saved.includes(id)
             return <div className="sh-tile" key={id} data-starter={id}>
-              <button className="sh-open" type="button" aria-label={name(s)} title={name(s)}
+              <button className="sh-open" type="button" data-access={props.access?.(s)} aria-label={name(s)} title={name(s)}
                 aria-pressed={s===current} onClick={()=>{
                   move({key:resultKey,page:index,id})
                   if(window.innerWidth<=1100)open(s)

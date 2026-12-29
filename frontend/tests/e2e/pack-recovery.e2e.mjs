@@ -26,7 +26,7 @@ const session = () => ({
   sandbox: true,
   configured: true,
   accountId: 'a'.repeat(32),
-  workspace: { id: 'a'.repeat(32), role: 'owner', actions: ['projects.read', 'projects.write'] },
+  workspace: { id: 'a'.repeat(32), role: 'owner', actions: ['projects.read', 'projects.write', 'assets.read'] },
   email: 'owner@example.test',
   device: 'Web',
   tier: 'mini',
@@ -39,6 +39,7 @@ const session = () => ({
       projects: 20,
       queue: 10,
       'tool.templates': 1,
+      'tool.graphics': 1,
       [affected]: included ? 1 : 0,
       [other]: 0,
     },
@@ -63,13 +64,14 @@ try {
   await page.route('**/api/account/collection', (route) => route.fulfill({ status: 403 }))
   await store()
   await row('The ritual').tap()
-  await click('Artwork')
-  await click('Install pack')
-  await click('Use artwork')
+  const tile=page.locator('.pk-pieces .creative-tile').first()
+  await click('Pin pack')
+  const label=await tile.locator('strong').innerText()
+  await tile.tap()
   await page.locator('.pe-board').waitFor()
   await click('Save project')
-  const design = await page.waitForFunction(async () =>
-    (await (await fetch('/api/projects')).json()).find((p) => p.name === 'The ritual · Artwork'),
+  const design = await page.waitForFunction(async name =>
+    (await (await fetch('/api/projects')).json()).find(p => p.name === name), label,
   )
   const { id } = await design.jsonValue()
   const saved = await project(id)
@@ -79,11 +81,10 @@ try {
   await page.reload()
   await row('Product pulse').getByText('Annual licence').waitFor()
   await row('The ritual').tap()
-  await click('Artwork')
   await page.getByText('The ritual · Refund reported').waitFor()
-  assert.equal(await button('Use artwork').count(), 0)
-  await button('Remove pack').waitFor()
-  await click('View plan options')
+  assert.equal(await tile.getAttribute('data-plan-locked'),'')
+  await button('Unpin pack').waitFor()
+  await page.locator('.pk-pieces').getByRole('button',{name:'View plans',exact:true}).tap()
   const account = page.locator('dialog.billing')
   await account.locator('.plan-current').getByText('Mini', { exact: true }).waitFor()
   await account.getByText('Product pulse', { exact: true }).waitFor()
@@ -109,8 +110,8 @@ try {
   await account.getByLabel('Langue du compte et des offres').selectOption('en')
   await page.getByTitle('Close plan').tap()
   await row('The ritual').tap()
-  await click('Artwork')
-  await button('Use artwork').waitFor()
+  await tile.waitFor()
+  assert.equal(await tile.getAttribute('data-plan-locked'),null)
   assert.deepEqual((await project(id)).pages, saved.pages)
   assert.deepEqual(errors, [])
   console.log(

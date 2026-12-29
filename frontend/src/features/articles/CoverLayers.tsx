@@ -40,7 +40,7 @@ export function AddCoverElement({cover,face,fr,add}:{cover:BookCover;face:CoverP
         disabled={full||pending||(key==='photo'&&photoLimit)}
         onClick={()=>{fail(false);if(key==='photo')photo.current?.click();else place(key)}}>
         <Icon size={15}/>{names[key]}</button>)}
-    <input ref={photo} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('Cover photo file','Photo de couverture')}
+    <input data-access="action.articles.cover_photo_file" ref={photo} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label={t('Cover photo file','Photo de couverture')}
       onChange={async e=>{
         const file=e.target.files?.[0]
         if(!file)return
@@ -112,7 +112,7 @@ export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
             </select>
           </label>
           {layer.kind!=='photo'&&<label className="bc-colour">
-            <input type="color" value={layer.ink} aria-label={t('Element colour','Couleur de l’élément')}
+            <input data-access="action.articles.element_colour" type="color" value={layer.ink} aria-label={t('Element colour','Couleur de l’élément')}
               onChange={e=>patch({ink:e.target.value})}/><span>{t('Colour','Couleur')}<small>{layer.ink}</small></span>
           </label>}
         </div>
@@ -128,8 +128,8 @@ export function CoverLayers({all,i,fr,select,update,move}:EditorProps){
           <Percent name={t('Height (%)','Hauteur (%)')} n={layer.h} min={1} max={100} update={h=>patch({h,y:Math.min(layer.y,100-h)})}/>
         </div>
         <div className="bc-order">
-          <button type="button" disabled={lower===-1} onClick={()=>move(i,lower)}><ArrowDown size={14}/>{t('Lower','Baisser')}</button>
-          <button type="button" disabled={higher===-1} onClick={()=>move(i,higher)}><ArrowUp size={14}/>{t('Raise','Monter')}</button>
+          <button data-access="action.articles.lower" type="button" disabled={lower===-1} onClick={()=>move(i,lower)}><ArrowDown size={14}/>{t('Lower','Baisser')}</button>
+          <button data-access="action.articles.raise" type="button" disabled={higher===-1} onClick={()=>move(i,higher)}><ArrowUp size={14}/>{t('Raise','Monter')}</button>
         </div>
       </InspectorFold>
     </>}

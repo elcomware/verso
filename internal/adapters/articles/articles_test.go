@@ -220,7 +220,7 @@ func TestEditsInvalidateApprovalAndDeleteRetiresID(t *testing.T) {
 
 func TestPlanAdmissionAndConcurrentApproval(t *testing.T) {
 	now := start
-	rules := plans.Rules{"queue": 1, "publish.schedule": 1, "publish.manual": 1}
+	rules := plans.Rules{"queue": 1, "publish.schedule": 1, "publish.manual": 1, "network.wordpress": 1}
 	s := setup(t, ":memory:", &now, func(context.Context) plans.Rules { return rules })
 	a := s.read("PUT", "/a", sample("a"))
 	b := s.read("PUT", "/b", sample("b"))
@@ -248,7 +248,12 @@ func TestPlanAdmissionAndConcurrentApproval(t *testing.T) {
 		t.Fatal(got)
 	}
 	a = s.read("GET", "/a", nil)
+	s.call("GET", "/a/wordpress?revision=3", nil, 200)
+	rules["network.wordpress"] = 0
+	s.call("GET", "/a/wordpress?revision=3", nil, 403)
 	s.decide(a, "cancel", "")
+	s.call("POST", "/b/submit", articles.Decision{Revision: 1}, 403)
+	rules["network.wordpress"] = 1
 	s.decide(b, "submit", "")
 }
 

@@ -100,7 +100,7 @@ func routeStatus(present bool, status int) int {
 func TestPlanBuildProtectsLocalWrites(t *testing.T) {
 	files := fstest.MapFS{
 		"features.json":    &fstest.MapFile{Data: []byte(`{"disabled":[]}`)},
-		"plan-access.json": &fstest.MapFile{Data: []byte(`{"agent":["max","ultimate"],"books":["max","ultimate"],"ai":[],"packs":["ultimate"],"assets.online":["mini"]}`)},
+		"plan-access.json": &fstest.MapFile{Data: []byte(`{"agent":["max","ultimate"],"books":["max","ultimate"],"articles":["free"],"ai":[],"packs":["ultimate"],"assets.online":["mini"]}`)},
 	}
 	h, stop, err := fixtureHost().studioRelease(t.TempDir(), files)
 	if err != nil {

@@ -55,7 +55,7 @@ func (t *transaction) Save(_ context.Context, a articles.Article, _ time.Time) e
 func TestEditorialAdmissionAndAtomicRevision(t *testing.T) {
 	now := time.Date(2030, 7, 10, 14, 0, 0, 0, time.UTC)
 	s := &store{}
-	grants := plans.Rules{"publish.manual": 1, "publish.schedule": 1, "queue": 1, "books": 1}
+	grants := plans.Rules{"network.manual": 1, "publish.manual": 1, "publish.schedule": 1, "queue": 1, "books": 1}
 	editor := editorial.Service{Store: s, Now: func() time.Time { return now }, EnforceEditor: true,
 		Rules: func(context.Context) plans.Rules {
 			if s.writing {

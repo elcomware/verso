@@ -88,7 +88,7 @@ function Library({ fr, value, choose, done, allowImport }: {
       <input type="search" autoFocus value={query}
         placeholder={t('Search fonts', 'Rechercher une police')} aria-label={t('Search fonts', 'Rechercher une police')}
         onChange={e => search(e.target.value)} />
-      <input value={sample} placeholder={preview} maxLength={60} aria-label={t('Preview text', 'Aperçu du texte')}
+      <input data-access="action.typography.preview_text" value={sample} placeholder={preview} maxLength={60} aria-label={t('Preview text', 'Aperçu du texte')}
         onChange={e => setSample(e.target.value)} />
     </div>
     <div className="sf-font-results">
@@ -98,7 +98,7 @@ function Library({ fr, value, choose, done, allowImport }: {
     </div>
     {allowImport && value && !fontAvailable(value) && <ReattachFont face={value} done={done} />}
     {allowImport && <details className="sf-font-import">
-      <summary><Upload size={16} aria-hidden />{t('Import a font', 'Importer une police')}</summary>
+      <summary data-access="tool.fontImport"><Upload size={16} aria-hidden />{t('Import a font', 'Importer une police')}</summary>
       <FontUpload fr={fr} choose={choose} busy={busy} wait={wait} />
     </details>}
   </div>
@@ -131,7 +131,7 @@ function FontUpload({ fr, choose, busy, wait, expected }: {
         'TTF, OTF, WOFF ou WOFF2, 4 Mio maximum. Stockage limité à cet espace sur cet appareil. Pour une police payante, vous devez avoir votre propre licence. Pour restaurer la police sur un autre appareil, utilisez le fichier d’origine.')}</p>
       <label><input type="checkbox" checked={approved} onChange={e => approve(e.target.checked)} />
         {t('I have permission to use this font.', 'Je suis autorisé à utiliser cette police.')}</label>
-      <input hidden ref={picker} type="file" disabled={busy || !approved}
+      <input data-access="tool.fontImport" hidden ref={picker} type="file" disabled={busy || !approved}
         accept=".ttf,.otf,.woff,.woff2" aria-label={t('Font file', 'Fichier de police')}
         onChange={e => {
           const file = e.target.files?.[0]

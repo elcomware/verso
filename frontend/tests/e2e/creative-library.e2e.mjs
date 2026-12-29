@@ -115,14 +115,16 @@ try {
   assert.ok(photo.pages[0].layers[0].photo.startsWith('data:image/jpeg'))
   await page.route('**/api/billing**',route=>route.fulfill({json:{
     tier:'free',configured:true,sandbox:true,activated:false,
+    matrix:Object.fromEntries(['free','mini','max','ultimate'].map(tier=>[tier,{packs:1,'pack.Violet Grid':Number(tier!=='free')}])),
   }}))
   await page.goto(url+'/#create')
   await page.reload()
   await page.locator('.cg-card').filter({hasText:'Indigo Wave'}).click()
-  await button('View plans').waitFor()
+  const gate=page.locator('dialog.sv-plan-lock[open]')
+  await gate.getByRole('button',{name:'View plans'}).waitFor()
   assert.equal(await button('Open a copy').count(),0)
   await page.waitForFunction(()=>document.querySelector('.cg-focus img')?.naturalWidth>0)
-  assert.match(await page.locator('.cg-selected').innerText(),/Mini · Max · Ultimate/)
+  assert.match(await gate.innerText(),/Mini, Max, Ultimate/)
   assert.deepEqual(errors,[])
   console.log('Creative library passed. Eight templates, fresh page insertions, plan lock, a grouped badge and mobile previews.')
 } finally {

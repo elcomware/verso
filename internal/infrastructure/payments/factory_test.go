@@ -8,6 +8,7 @@ import (
 )
 
 func clearInstallation(t *testing.T) {
+	t.Setenv("STUDIO_SUBSCRIPTION_GATEWAYS", "")
 	t.Helper()
 	for _, key := range []string{"PRODUCT_ID", "MINI_PLAN_IDS", "MAX_PLAN_IDS", "ULTIMATE_PLAN_IDS", "PRO_PLAN_IDS", "CHECKOUT_PLAN_ID", "PACKS", "SANDBOX"} {
 		t.Setenv("STUDIO_FREEMIUS_"+key, "")

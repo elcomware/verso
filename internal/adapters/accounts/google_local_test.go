@@ -103,6 +103,7 @@ func (m *localTestGoogle) RoundTrip(r *http.Request) (*http.Response, error) {
 // Provider requests are handled in memory.
 func TestGoogleLocalAcrossStudioAndAccounts(t *testing.T) {
 	f := setup(t)
+	f.setFreeCapability("sync.google", 1)
 	f.s.provider = nil
 	if err := ConfigureGoogleLocalTest(f.s, gTestID, gTestSecret, GoogleLocalCallback, GoogleLocalListen); err != nil {
 		t.Fatal(err)

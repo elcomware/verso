@@ -285,7 +285,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
       <p role="status">{t('Loading media packs…','Chargement des packs…')}</p>)}
     {pack && current && <>
       {releases.length>1 && <label className="pd-select">{t('Collection','Collection')}
-        <select disabled={!!busy} value={pack.revision} onChange={e=>chooseRelease(e.target.value)}>
+        <select data-access="action.packs.collection" disabled={!!busy} value={pack.revision} onChange={e=>chooseRelease(e.target.value)}>
           {releases.map(p=><option key={p.revision} value={p.revision}>{title(p)} · v{p.version}
             {p.archived ? t(' · Archived',' · Archivé'):''}</option>)}
         </select>
@@ -302,10 +302,10 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
           </div> : <span className="pd-pill">{storage ? free + t(' free',' libres') : licence}</span>}
         </div>
         {install && <div className="pd-row pd-filters">
-          <button className="sb" aria-pressed={!allSelected} disabled={!!busy} onClick={()=>check([])}>{t('Selected items','Sélection')}</button>
-          <button className="sb" aria-pressed={allSelected} disabled={!!busy || !pack.canUse || !editable}
+          <button data-access="action.packs.selected_items" className="sb" aria-pressed={!allSelected} disabled={!!busy} onClick={()=>check([])}>{t('Selected items','Sélection')}</button>
+          <button data-access="action.packs.full_pack" className="sb" aria-pressed={allSelected} disabled={!!busy || !pack.canUse || !editable}
             onClick={()=>check(choices.filter(a=>!a.installed).map(a=>a.id))}>{t('Full pack','Pack complet')}</button>
-          <button className="sb" disabled={!!busy} onClick={()=>changeTab('media')}>{t('Download later','Plus tard')}</button>
+          <button data-access="action.packs.download_later" className="sb" disabled={!!busy} onClick={()=>changeTab('media')}>{t('Download later','Plus tard')}</button>
         </div>}
         {storage && <div className="pd-between">
           <strong>{title(pack)} · {downloaded.length} / {pack.items.length}</strong>
@@ -350,7 +350,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
           })}
         </div> : <div className="pd-empty">
           <h3>{storage && !choices.length ? t('No optional files here','Aucun fichier facultatif') : t('No matching items','Aucun résultat')}</h3>
-          <button className="sb" onClick={()=>changeTab('media')}>{t('Browse media packs','Voir les packs')}</button>
+          <button data-access="action.packs.browse_media_packs" className="sb" onClick={()=>changeTab('media')}>{t('Browse media packs','Voir les packs')}</button>
         </div>}
         {visible.length>0 && <div className="pd-between">
           <small>{activePage*pageSize+1}–{activePage*pageSize+rows.length} / {visible.length} {browse && ' · '+t('Previews only','Aperçus uniquement')}</small>
@@ -406,7 +406,7 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <button className="sb dark" disabled={!!busy || !!low || !chosen.length || !editable || !pack.canUse} onClick={transfer}>
               <Download/>{done ? t('Resume','Reprendre') : local ? t('Install','Installer') : t('Download','Télécharger')} · {size(left)}
             </button>}
-          <button className="sb" disabled={!!busy} onClick={()=>changeTab('storage')}><HardDrive/>{t('Manage storage','Gérer le stockage')}</button>
+          <button data-access="action.packs.manage_storage" className="sb" disabled={!!busy} onClick={()=>changeTab('storage')}><HardDrive/>{t('Manage storage','Gérer le stockage')}</button>
         </>}
         {storage && <>
           <p>{t('Files pinned to a saved project are protected. Remove unused copies without ending your licence.','Les fichiers d’un projet enregistré sont protégés. Supprimez les copies inutiles sans résilier votre licence.')}</p>
@@ -416,10 +416,10 @@ export function PackDownloads({ mode, chooseMode, open, inspect }: Props) {
             <dt>{t('Selected for removal','À supprimer')}</dt><dd>{size(done)}</dd>
           </dl>
           <p>{t('Only media files are counted. Database and filesystem overhead may vary.', 'Seuls les médias sont comptés. Les frais de stockage du système peuvent varier.')}</p>
-          <button className="sb dark" disabled={!done || !!busy || !editable} onClick={()=>show('remove')}>
+          <button data-access="action.packs.review_removal" className="sb dark" disabled={!done || !!busy || !editable} onClick={()=>show('remove')}>
             <Trash2/>{t('Review removal','Vérifier la suppression')} · {size(done)}
           </button>
-          <button className="sb" disabled={!!busy} onClick={()=>changeTab('purchases')}><FolderOpen/>{t('Manage installations','Gérer les installations')}</button>
+          <button data-access="action.packs.manage_installations" className="sb" disabled={!!busy} onClick={()=>changeTab('purchases')}><FolderOpen/>{t('Manage installations','Gérer les installations')}</button>
         </>}
       </aside>
       </div>

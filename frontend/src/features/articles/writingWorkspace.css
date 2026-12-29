@@ -160,17 +160,17 @@ dialog.studio-articles.ss.sv-workspace[data-stage=write] {
 .ss .ag-preview .ar-planner-preview p {font:400 14px/1.5 Inter;color:var(--sv-muted)}
 @media(min-width:1101px) {
   .studio-articles.ss.sv-workspace .ar-columns.pe-work {
-    --wr-left:var(--ss-panel-inspector,310px);--wr-right:var(--ss-panel-outline,270px);
+    --wr-left:var(--ss-panel-outline,270px);--wr-right:var(--ss-panel-inspector,310px);
     grid-template-columns:var(--wr-left) 1px minmax(0,1fr) 1px var(--wr-right);padding:0;gap:0
   }
-  .studio-articles.ss.sv-workspace .ar-columns.pe-work[data-tree=false] {--wr-right:0px}
-  .studio-articles.ss.sv-workspace .ar-columns.pe-work[data-inspect=false] {--wr-left:0px}
+  .studio-articles.ss.sv-workspace .ar-columns.pe-work[data-tree=false] {--wr-left:0px}
+  .studio-articles.ss.sv-workspace .ar-columns.pe-work[data-inspect=false] {--wr-right:0px}
   .studio-articles.ss.sv-workspace .ar-columns[data-tree=false] :is(.wr-outline,.ss-grip-outline),
   .studio-articles.ss.sv-workspace .ar-columns[data-inspect=false] :is(#wr-properties,.ss-grip-inspector) {display:none}
-  .studio-articles .ar-columns.pe-work .wr-outline {grid-column:5}
-  .studio-articles .ar-columns.pe-work .ss-grip-outline {grid-column:4}
-  .studio-articles .ar-columns.pe-work .ss-grip-inspector {grid-column:2}
-  .studio-articles .ar-columns.pe-work #wr-properties {grid-column:1}
+  .studio-articles .ar-columns.pe-work .wr-outline {grid-column:1}
+  .studio-articles .ar-columns.pe-work .ss-grip-outline {grid-column:2}
+  .studio-articles .ar-columns.pe-work .ss-grip-inspector {grid-column:4}
+  .studio-articles .ar-columns.pe-work #wr-properties {grid-column:5}
 }
 @media(max-width:1100px) {
   .studio-articles.ss.sv-workspace .wr-mobile {background:var(--wr-ctrl);color:var(--wr-text);border-color:var(--wr-edge);padding:0 7px}

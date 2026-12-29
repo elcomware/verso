@@ -1,3 +1,4 @@
+import { routeKey } from '../plans/catalogue'
 import { BookOpen, ChartNoAxesCombined, FileImage, Film, GalleryHorizontalEnd, LayoutTemplate,
   Network, Newspaper, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -20,7 +21,7 @@ export function ModeLinks({ modes, go, section, fr }: {
 }) {
   return <nav className="new-modes" aria-label={fr?'Commencer par':'Start with'}>
     {modes.map(([id,label,Icon,french])=>(
-      <button type="button" key={id} aria-current={section===id?'page':undefined} data-mode={id}
+      <button type="button" key={id} aria-current={section===id?'page':undefined} data-mode={id} data-access={routeKey(id)}
         onClick={()=>go(id)}>
         <span aria-hidden="true"><Icon/></span>{fr?french:label}
       </button>

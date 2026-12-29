@@ -33,7 +33,7 @@ export function Workflow({stage,onChange,fr,video=true,visual,end}:WorkflowProps
         const action=visual&&id==='design'
           ? stage==='video' ? (fr?'Retour au canevas':'Back to canvas') : (fr?'Éditeur de création':'Canvas editor')
           : visual&&id==='video' ? (fr?'Éditeur vidéo':'Video editor') : label
-        return <button key={id} type="button" data-stage={id} title={action} aria-label={action}
+        return <button key={id} type="button" data-stage={id} data-access={id==='video'?'video':id==='design'?undefined:'stage.'+id} title={action} aria-label={action}
           aria-current={stage===id?'step':undefined} aria-pressed={stage===id}
           onClick={()=>{if(stage!==id) onChange(id)}}><Icon aria-hidden/>{label}</button>
       })}
@@ -42,11 +42,12 @@ export function Workflow({stage,onChange,fr,video=true,visual,end}:WorkflowProps
   </StageDock>
 }
 
-export function Command({icon:Icon,label,title,active,disabled,onClick,onMouseDown}:{
+export function Command({icon:Icon,label,title,active,disabled,onClick,onMouseDown,access}:{
+  access?:string
   icon:LucideIcon;label:string;title?:string;active?:boolean;disabled?:boolean
   onClick:MouseEventHandler<HTMLButtonElement>;onMouseDown?:MouseEventHandler<HTMLButtonElement>
 }) {
-  return <button type="button" className="sv-command" title={title||label} aria-label={label}
+  return <button type="button" className="sv-command" data-access={access} title={title||label} aria-label={label}
     aria-pressed={active} disabled={disabled} onMouseDown={onMouseDown} onClick={onClick}>
     <Icon aria-hidden/><span>{label}</span>
   </button>

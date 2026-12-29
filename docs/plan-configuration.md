@@ -1,15 +1,17 @@
 # Configure access by plan
 
-Edit [features.json](../features.json) before building Verso. The checked-in configuration keeps the offline Agent available on Free, Mini, Max and Ultimate and preserves the existing pack and tool defaults.
+Use the [plan catalogue](../internal/domain/plans/catalogue.json) to set the default access for a tool, template, object, control or group. The editor and account service read the same file at build time. Keep each `key` stable and unique. Supply the English and French names in `en` and `fr`, a `minimum` of `Free`, `Mini`, `Max` or `Ultimate`, and an optional existing `parent` key. Each parent must also allow access. For a new feature, use its key in the editor and check it in any corresponding host operation.
+
+Use [Verso administrator settings](plan-policy.md) to update an existing hosted policy. Use [features.json](../features.json) to restrict what a particular release can provide. Keep payment routing in the separate [gateway configuration](freemius-adapter.md#subscription-checkout-by-plan).
 
 ## Choose the release
 
 1. Set the [module switches](release-features.md). Setting `agent` to `false` excludes the wizard. The independent `ai` switch governs media generation. The offline Agent always uses local rules.
 2. Edit entries inside `planAccess`. Keep every key exactly once. The only tier names are `free`, `mini`, `max` and `ultimate`. Include every tier you intend to allow. Lists have no implicit inheritance.
-3. Use `"policy"` for existing standalone defaults or the owner's current decision. Use an array for an explicit list. An empty array disables use on every tier. The Studio collection sample must keep Free in its list. PNG, manual handoff and editable backups have independent safeguards.
+3. Use `"policy"` to follow the catalogue on standalone installations and the current policy on connected accounts. Use an array for an explicit list. An empty array disables use on every tier. The Studio collection sample must keep Free in its list. PNG, manual handoff and editable backups have independent safeguards.
 4. Rebuild both the frontend and host. The installed program reads its embedded configuration.
 
-For example, leave the top-level `agent` switch on and replace only the matching entries inside `planAccess` with these values.
+The following example restricts a release. Leave the top-level `agent` switch on and replace only the matching entries inside `planAccess` with these values.
 
 ```json
 {
@@ -22,9 +24,9 @@ For example, leave the top-level `agent` switch on and replace only the matching
 }
 ```
 
-For a later release with the Agent on all tiers, change its list to `["free", "mini", "max", "ultimate"]` and rebuild. Tier lists limit use inside the product. To exclude code from a distribution, use the corresponding module switch.
+The checked-in build includes the offline Agent on all four tiers. The content wizard also requires the `wizard` permission, which starts at Mini. To exclude code from a distribution, use the corresponding module switch.
 
-## What each rule controls
+## Supported release rules
 
 | Keys | Applies to |
 | --- | --- |
@@ -38,7 +40,7 @@ For a later release with the Agent on all tiers, change its list to `["free", "m
 ## What grants access
 
 - Standalone installations use a verified licence tier or Free. An explicit list replaces the standalone default for that key. Legacy Pro maps to Ultimate. Private unconfigured builds can simulate a tier in the editor. This never changes the verified tier used on the server.
-- Hosted accounts use the [owner policy](plan-policy.md). Release lists impose additional limits. Including a tier cannot override a hosted denial. Select the same tiers on the host when expanding existing hosted rules. Workspace roles, publication permissions and quotas still apply.
+- Hosted accounts use the [Verso administrator policy](plan-policy.md). Release lists impose additional limits. Including a tier cannot override a hosted denial. Select the same tiers on the host when expanding existing hosted rules. Workspace roles, publication permissions and quotas still apply.
 - An active annual licence can unlock its specific pack within release limits. Purchase-only originals additionally require the matching signed release ID, version and manifest revision. Checkout navigation, an offer entry and pinning a pack cannot establish ownership.
 - Local checks govern bundled tools and assets. Keep private originals outside public bundles and distribute protected assets through authenticated delivery. Keep provider settings, licence keys and customer information outside the build file.
 

@@ -1,3 +1,5 @@
+import { blockedLayerKey, requireLayers } from '../../creative/access'
+import { usePolicy } from '../../../app/Policy'
 import { useEffect, useMemo, useRef } from 'react'
 import { portrait } from '../../composition/people'
 import { formatInfo, id, type Format } from '../../projects/model'
@@ -34,6 +36,7 @@ function Sample({parts}:{parts:Layer[]}) {
 }
 
 export default function PortraitPicker({fr,disabled,format,insert,number}:Props) {
+  const rights=usePolicy()
   const samples=useMemo(()=>{
     const [width,height]=formatInfo(format)
     const edge=Math.min(width,height)*.49, w=edge/width, h=edge/height
@@ -41,9 +44,12 @@ export default function PortraitPicker({fr,disabled,format,insert,number}:Props)
   },[fr,format])
   const name=fr?'Personnage':'Portrait'
   return <div className="ve-grid ve-person">
-    {samples.map((parts,i)=>(!number||number===i+1)&&<button type="button" key={i} disabled={disabled}
+    {samples.map((parts,i)=>(!number||number===i+1)&&<button type="button" key={i} data-access={blockedLayerKey(parts,rights)??'portrait.'+(i+1)} disabled={disabled}
       aria-label={name+' '+(i+1)} title={name+' '+(i+1)}
-      onClick={()=>insert(parts.map(l=>({...l,id:id()})),name)}>
+      onClick={()=>{
+        const libraryItem='portrait.'+(i+1)
+        if(rights.requireAccess(libraryItem)&&requireLayers(parts,rights))insert(parts.map(l=>({...l,id:id(),libraryItem})),name)
+      }}>
       <Sample parts={parts}/>
     </button>)}
   </div>

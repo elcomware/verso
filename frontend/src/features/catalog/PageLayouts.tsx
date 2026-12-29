@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FilePlus2, LockKeyhole, Search } from 'lucide-react'
+import { FilePlus2, Search } from 'lucide-react'
 import { usePolicy } from '../../app/Policy'
 import { features } from '../../app/release'
-import { accessLabel, canReuseLayers, entitled, type Pack } from '../creative/access'
+import { accessLabel, blockedLayerKey, canReuseLayers, entitled, type Pack } from '../creative/access'
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { pageColours } from '../brand/templatePalette'
 import { useCovers } from '../creative/CarouselPreview'
@@ -22,7 +22,7 @@ type Props = {
   blank:()=>void; apply:(page:Page)=>void; plan:()=>void
 }
 type Choice = {
-  label:string; keywords:string; pack?:Pack
+  rule:string; label:string; keywords:string; pack?:Pack
 } & ({album:CarouselKey; index:number}|{page:Page; format:Format})
 type Group = {title:string; choices:Choice[]}
 const names={
@@ -36,7 +36,7 @@ function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean)
   const groups:Group[]=[]
   if(kind==='poster'){
     return [{title:'',choices:templates.map(({name},i)=>({
-      label:fr?posterNames[i]:name,keywords:name+' '+posterNames[i],page:makePage(i),format,
+      rule:'template.poster.'+i,label:fr?posterNames[i]:name,keywords:name+' '+posterNames[i],page:makePage(i),format,
     }))}]
   }
   for(const template of libraryTemplates){
@@ -45,17 +45,17 @@ function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean)
     const title=name[Number(fr)],keywords=name.join(' ')
     if(isCarousel(key)){
       groups.push({title,choices:Array.from({length:template.pages},(_,index)=>({
-        label:'Page '+(index+1),keywords,pack,album:key,index,
+        rule:'template.'+key,label:'Page '+(index+1),keywords,pack,album:key,index,
       }))})
     }else if(key==='infographic'){
       groups.push({title,choices:[2,3,4,5].map(n=>{
         const doc=templateSample(key,locale,n)
-        return {label:n+(fr?' étapes':' steps'),keywords,page:doc.pages[0],format:doc.format}
+        return {rule:'template.'+key,label:n+(fr?' étapes':' steps'),keywords,page:doc.pages[0],format:doc.format}
       })})
     }else{
       const doc=templateSample(key,locale)
       groups.push({title:doc.pages.length>1?title:'',choices:doc.pages.map((page,i)=>({
-        label:doc.pages.length>1?(fr?'Scène ':'Scene ')+(i+1):title,
+        rule:'template.'+key,label:doc.pages.length>1?(fr?'Scène ':'Scene ')+(i+1):title,
         keywords:keywords+' '+page.en.title+' '+page.fr.title,pack,page,format:doc.format,
       }))})
     }
@@ -64,7 +64,7 @@ function layouts(kind:ProjectContentType,locale:Locale,format:Format,fr:boolean)
     groups.push({title:'',choices:kinds.slice(1,10).map((name,i)=>{
       const n=i+1
       const doc=diagram(n,(locale==='fr'?frenchKinds:kinds)[n],entries(n,locale==='fr'),new Date().getMonth(),undefined,locale)
-      return {label:fr?frenchKinds[n]:name,keywords:name+' '+frenchKinds[n],page:doc.pages[0],format:doc.format}
+      return {rule:'template.diagram.'+n,label:fr?frenchKinds[n]:name,keywords:name+' '+frenchKinds[n],page:doc.pages[0],format:doc.format}
     })})
   }
   // Show single-page templates together before multi-scene collections.
@@ -95,7 +95,9 @@ export function PageLayouts(props:Props) {
   const shown=groups.map(group=>({...group,choices:group.choices.filter(c=>
     normalise(c.keywords+' '+c.label).includes(query))})).filter(group=>group.choices.length)
 
+  const rule=(c:Choice,r=rights)=>!r.enabled(c.rule)||!('page' in c)?c.rule:blockedLayerKey(c.page.layers??[],r)??c.rule
   async function choose(c:Choice) {
+    if(!rights.requireAccess(rule(c)))return
     if(!entitled(c.pack,rights))return props.plan()
     wait(true)
     error(false)
@@ -108,6 +110,7 @@ export function PageLayouts(props:Props) {
       }else page=c.page
       if(!mounted.current)return
       const {rights:now,props:latest}=active.current
+      if(!now.requireAccess(rule(c,now)))return
       if(!entitled(c.pack,now)||kind==='video'&&!now.enabled('video'))return latest.plan()
       if(!page||!now.enabled('tool.templates')||!now.can('assets.read')||!now.can('projects.write')||
         page.layers&&!canReuseLayers(page.layers,now)||!validLayers(page))return error(true)
@@ -122,7 +125,7 @@ export function PageLayouts(props:Props) {
         {projectContentTypes.filter(k=>k!=='video'||rights.enabled('video')).map(k=>
           <option key={k} value={k}>{names[k][Number(fr)]}</option>)}
       </select>
-      <button type="button" className="lineBtn" disabled={!writable||waiting} onClick={props.blank}>
+      <button data-access="tool.blank" type="button" className="lineBtn" disabled={!writable||waiting} onClick={props.blank}>
         <FilePlus2/>{t('Blank canvas','Page vierge')}
       </button>
     </div>
@@ -138,14 +141,14 @@ export function PageLayouts(props:Props) {
     {shown.map(({title,choices},i)=><section key={kind+i}>
       {title&&<h3 className="eyebrow">{title}</h3>}
       <div className="gallery">{choices.map(c=>{
-        const locked=!entitled(c.pack,rights)
+        const locked=!rights.enabled(rule(c))||!entitled(c.pack,rights)
         const label=[title,c.label,c.pack?accessLabel(c.pack,rights):''].filter(Boolean).join(' · ')
-        return <button type="button" key={c.label} className="tile" disabled={waiting||!writable||!rights.can('assets.read')}
+        return <button type="button" key={c.label} data-access={rule(c)} className="tile" disabled={waiting||!writable||!rights.can('assets.read')}
           aria-label={label} onClick={()=>void choose(c)}>
           {'album' in c?cover(c.album,c.index,.18):
             <Preview p={c.page} format={format} lang={locale} scale={.22} lazy/>}
           <span>{c.label}</span>
-          {locked&&<small><LockKeyhole size={12}/> {accessLabel(c.pack,rights)}</small>}
+          {locked&&<small>{rights.unlock(rule(c))}</small>}
         </button>
       })}</div>
     </section>)}

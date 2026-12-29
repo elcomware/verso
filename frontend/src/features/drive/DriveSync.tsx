@@ -39,7 +39,7 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
   if (!policy.can('projects.write')) return null
 
   async function run(work: () => Promise<void>) {
-    if (lock.current) return
+    if (lock.current || !policy.requireAccess('sync.google')) return
     lock.current = true
     wait(true)
     fail(false)
@@ -92,7 +92,7 @@ export function DriveSync({ fr, save }: { fr: boolean; save: () => Promise<void>
     </div>
   }
   return (
-    <section className="drive-sync">
+    <section className="drive-sync" data-access="sync.google">
       <div className="google-actions">
         <button type="button" className="sb" disabled={busy} aria-expanded={expanded}
           onClick={() => { open(true); void run(load) }}>

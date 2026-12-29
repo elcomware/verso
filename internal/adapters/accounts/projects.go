@@ -20,6 +20,17 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 	w.Header().Set("X-Studio-Account", user.AccountID)
 	unavailable := func() { fail(500, "project_store") }
 	invalid := func() { fail(400, "project_revision") }
+	// A project write below already resolves the active plan for quotas.
+	// Guard the index, all source chunks, history and deletions as well.
+	if r.Method != "PUT" || strings.Contains(strings.TrimPrefix(r.URL.Path, "/v1/projects/"), "/") {
+		if ok, err := s.permits(ctx, user, "sync.projects"); err != nil {
+			unavailable()
+			return
+		} else if !ok {
+			fail(403, "storage_disabled")
+			return
+		}
+	}
 	if r.URL.Path == "/v1/projects" && r.Method == "GET" {
 		index, err := s.projectStore.Index(ctx, owner)
 		if err != nil {
@@ -83,6 +94,10 @@ func (s *service) projects(w http.ResponseWriter, r *http.Request, user identity
 			return
 		}
 		rules := st.Matrix[st.Tier.Public()]
+		if !rules.Enabled("sync.projects") {
+			fail(403, "storage_disabled")
+			return
+		}
 		capacity = rules["projects"]
 		// Downgrades never truncate an existing document. Only block new growth.
 		if len(p.Pages) > rules["pages"] {

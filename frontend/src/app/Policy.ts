@@ -1,7 +1,8 @@
-import { editorMatrix, inBuild, packLicences, permitted } from '../features/plans/buildAccess.ts'
+import { editorMatrix, inBuild, packLicences } from '../features/plans/buildAccess.ts'
+import { allows, catalogue } from '../features/plans/catalogue.ts'
 import { features } from './release.ts'
 import { createContext, useContext } from 'react'
-import { plans, type Plan, type Matrix, includesPlan, pageLimit } from '../features/plans/plans'
+import { plans, type Plan, type Matrix, pageLimit } from '../features/plans/plans'
 
 export function policy(
   plan: Plan,
@@ -12,6 +13,7 @@ export function policy(
   signedIn = false,
   issues?: Record<string, import('../features/packs/PackRecovery').Issue>,
   can: (action: import('../features/accounts/workspaceAccess').WorkspaceAction) => boolean = () => true,
+  explain?: (key:string)=>void,
 ) {
   const base = editorMatrix(matrix)
   const owned = Object.entries(signedIn ? purchases ?? {} : {}).filter(
@@ -33,9 +35,17 @@ export function policy(
     ),
   )
   const rules = matrix?.[plan.toLowerCase()]
-  const enabled = (key: string, minimum: Plan = 'Free') =>
-    (key === 'books' ? features.articles : key in features ? features[key as keyof typeof features] : true)
-    && permitted(plan, key, includesPlan(plan, minimum), matrix)
+  const available = (id:string) => id==='books' ? features.articles :
+    id==='sync.google' ? features.drive :
+    Object.hasOwn(features,id) ? features[id as keyof typeof features] : true
+  const enabled=(key:string, minimum:Plan='Free')=>allows(plan,key,base,licences,minimum,available)
+  const eligible=(key:string)=>plans.filter(t=>allows(t,key,base,licences,'Free',available))
+  const requireAccess=(key:string)=>{
+    if(enabled(key))return true
+    explain?.(key)
+    return false
+  }
+  const label=(key:string)=>catalogue.get(key)?.[fr?'fr':'en']??key
   const pages = pageLimit(plan, matrix)
   const exportable = (kind: string, count: number) => {
     if (kind === 'json') return true
@@ -45,7 +55,7 @@ export function policy(
   }
   const unlock = (key: string) =>
     !features.plans ? (fr ? 'Indisponible' : 'Unavailable') :
-    plans.filter((p) => permitted(p,key,false,base)).join(', ') || 'Unavailable'
+    eligible(key).join(', ') || (fr?'Indisponible':'Unavailable')
   const exportPlans = (kind: string, count: number) =>
     plans.filter((p) => policy(p, matrix).exportable(kind, count)).join(', ') || 'Unavailable'
   return {
@@ -60,6 +70,9 @@ export function policy(
     fr,
     matrix,
     enabled,
+    requireAccess,
+    eligible,
+    label,
     pages,
     exportable,
     unlock,

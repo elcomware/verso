@@ -1,3 +1,4 @@
+import { usePolicy } from '../../app/Policy'
 import { InspectorFold } from '../editor/InspectorFold'
 import { FontPicker, useLocalFaces } from '../typography/FontPicker'
 import { GlyphHelp } from '../typography/TypeWarning'
@@ -49,6 +50,7 @@ export function MotionText({
   locale: Locale
   apply: (next: Partial<Page>, group?: symbol) => void
 }) {
+  const rights=usePolicy()
   const fr=locale==='fr'
   const [count,setCount]=useState(1)
   const layers = visibleText(page)
@@ -108,7 +110,7 @@ export function MotionText({
     <>
       <InspectorFold icon={PenLine} title={fr?'Contenu du texte':'Text content'}
         summary={layer?.name} className="pm-edit-text">
-        <Tool title="Add text layer" icon={Plus} disabled={stack(page).length >= 64} run={add}>
+        <Tool access="tool.text" title="Add text layer" icon={Plus} disabled={stack(page).length >= 64} run={add}>
           {fr?'Ajouter du texte':'Add text'}
         </Tool>
         {layer ? <>
@@ -126,9 +128,9 @@ export function MotionText({
           <textarea
             ref={text}
             key={layer.id}
-            onKeyDown={e=>{if(!layer.locked)rangeKey(e,key=>selection
+            onKeyDown={e=>{if(!layer.locked)rangeKey(e,key=>rights.requireAccess('video.'+key)&&(selection
               ? applyWord({[key]:!style[key]})
-              : apply(update(page,layer,mark(layer,locale,value.length,0,0,{[key]:!layer[key]}))))}}
+              : apply(update(page,layer,mark(layer,locale,value.length,0,0,{[key]:!layer[key]})))))}}
             onSelect={e => remember({ id: layer.id, from: e.currentTarget.selectionStart, to: e.currentTarget.selectionEnd })}
             aria-label="Scene text"
             value={value}
@@ -143,7 +145,7 @@ export function MotionText({
           {layer.locked ? (
             <small>{fr?'Déverrouillez le calque dans Création pour le modifier.':'Unlock this layer in Design to edit it.'}</small>
           ) : (
-            <div className="ss-initials">
+            <div className="ss-initials" data-access="video.letter">
               <button type="button" disabled={!value.trim()} onClick={()=>{
                 const [from,to]=initials(value,count)
                 text.current?.focus({preventScroll:true})
@@ -179,7 +181,7 @@ export function MotionText({
               ] as const
             ).map(([style, icon]) => (
               <Tool
-                key={style}
+                key={style} access={'video.'+style}
                 icon={icon}
                 title={'Toggle ' + style}
                 active={selection ? !!inkAt(layer, locale, selection.from)[style] : !!layer[style]}
@@ -204,7 +206,7 @@ export function MotionText({
               ] as const
             ).map(([align, icon]) => (
               <Tool
-                key={align}
+                key={align} access={'video.align.'+align}
                 icon={icon}
                 title={'Align ' + align}
                 active={layer.align === align}

@@ -2,6 +2,7 @@ package accountbridge
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -138,6 +139,7 @@ func TestDeviceGoogleOfflineRestartAndIsolation(t *testing.T) {
 	d.call("GET", "drive", "", 403)
 	d.call("POST", "account/google/start", `{"mode":"drive"}`, 400)
 	first := d.login()
+	d.call("POST", "account/google/start", `{"mode":"drive"}`, 403)
 	if first.Email != email || first.ID != profileID(firstSub) {
 		t.Fatal("profile identity mismatch")
 	}
@@ -200,6 +202,7 @@ func (f *deniedDrive) RoundTrip(r *http.Request) (*http.Response, error) {
 func TestDeviceGoogleConsentAndExpiry(t *testing.T) {
 	cfg := localTestConfig(t, t.TempDir())
 	cfg.Mobile = true
+	cfg.Build = plans.Build{"sync.google": {plans.Free}}
 	cfg.Device = "android"
 	current := &pendingGoogle{verified: nativegoogle.Identity{Subject: "private-subject-123", Email: "member@example.org"}}
 	begin := func(bool) (string, consent, error) { return "", current, nil }
@@ -386,5 +389,67 @@ func TestReleasePreservesAnnualPlanRoutingWhenPacksDisabled(t *testing.T) {
 	b.report(w, result{AccountID: s.AccountID, AnnualMode: true, Packs: map[string]time.Time{"pack.Product pulse": s.Expiry}}, "")
 	if !strings.Contains(w.Body.String(), `"annualMode":true`) || strings.Contains(w.Body.String(), `"packs"`) {
 		t.Fatal("independent pack setting changed annual subscription routing")
+	}
+}
+
+func TestDeviceDriveFollowsVerifiedInstallation(t *testing.T) {
+	cfg := localTestConfig(t, t.TempDir())
+	tier := plans.Free
+	cfg.InstallationTier = func(context.Context) plans.Tier { return tier }
+	cfg.Open = func(path string, connected bool, rules plans.Source, remote projectsync.Remote) (http.Handler, func(), error) {
+		if connected != (path == cfg.Directory) || remote != nil {
+			t.Fatal("local profile inherited account access")
+		}
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/billing/activate":
+				tier = plans.Mini
+			case "/api/billing/deactivate":
+				tier = plans.Free
+			case "/api/billing":
+			default:
+				t.Fatal("unexpected direct licence request")
+			}
+			if rules != nil && (rules(r.Context()).Enabled("sync.google") != tier.Paid() || rules(r.Context()).Enabled("publish.now")) {
+				t.Fatal("private profile has wrong permissions")
+			}
+			reply(w, 200, map[string]any{"tier": tier, "configured": true, "activated": tier.Paid()})
+		}), func() {}, nil
+	}
+	id := nativegoogle.Identity{Subject: "private-subject-123", Email: "member@example.org", AccessToken: "access-token-value", ExpiresAt: time.Now().Add(time.Hour)}
+	d := launchDevice(t, cfg, func(bool) (string, consent, error) {
+		return accountURLFixture, &pendingGoogle{verified: id, done: true}, nil
+	})
+	p := d.login()
+	const request = `{"mode":"drive"}`
+	d.call("POST", "account/google/start", request, 403)
+	for _, result := range []string{d.call("POST", "billing/activate", `{"key":"fixture"}`, 200), d.call("GET", "billing", "", 200)} {
+		if !strings.Contains(result, `"tier":"mini"`) || !strings.Contains(result, p.Email) || !strings.Contains(result, `"localGoogle":true`) {
+			t.Fatal("local identity or licence lost from billing result")
+		}
+	}
+	d.call("POST", "account/google/start", request, 200)
+	tier = plans.Free
+	d.call("POST", "account/google/finish", "{}", 403)
+	tier = plans.Max
+	d.call("POST", "account/google/start", request, 200)
+	d.call("POST", "account/google/finish", "{}", 200)
+	const chunk = `{"op":"upload","key":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","data":"YQ==","offset":0,"total":4}`
+	d.call("POST", "drive/part", chunk, 200)
+	d.call("POST", "billing/deactivate", "{}", 200)
+	d.call("POST", "drive/part", chunk, 403)
+	if !strings.Contains(d.call("GET", "account/google/status", "", 200), `"drive":true`) {
+		t.Fatal("cannot disconnect after downgrade")
+	}
+	d.call("POST", "account/google/disconnect", "{}", 200)
+	tier = plans.Ultimate
+	d.call("POST", "drive/part", chunk, 403)
+	d.call("POST", "account/logout", "{}", 200)
+	if strings.Contains(d.call("GET", "billing", "", 200), p.Email) {
+		t.Fatal("identity retained after sign out")
+	}
+	cfg.Mobile = true
+	if cfg.localTier(t.Context()) != plans.Free {
+		t.Fatal("mobile used desktop licence")
 	}
 }

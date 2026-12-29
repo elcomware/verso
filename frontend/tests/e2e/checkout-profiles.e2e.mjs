@@ -23,6 +23,9 @@ try {
   page.on('pageerror',error=>blocked.push(error.message))
   await page.exposeFunction('unexpectedOpen',()=>blocked.push('window.open'))
   await page.addInitScript(()=>{ window.open = () => window.unexpectedOpen() })
+  const visited=[]
+  await page.exposeFunction('recordCheckout',url=>visited.push(url))
+  const routes={mini:'https://checkout.freemius.com/product/12/plan/11/',max:'https://checkout.freemius.com/product/12/plan/12/',ultimate:'https://checkout.freemius.com/product/12/plan/13/'}
   // Confirm the local build itself has no direct or catalogue offer.
   const catalog = await page.request.get(origin+'/api/pack-catalog')
   assert.equal(catalog.status(),200)
@@ -30,7 +33,7 @@ try {
   const current = await page.request.get(origin+'/api/billing')
   assert.equal(current.status(),200)
   const local = await current.json()
-  for(const key of ['checkout','checkoutTier','annual']) assert.ok(!local[key],key)
+  for(const key of ['checkout','checkoutTier','checkouts','annual']) assert.ok(!local[key],key)
   let billing
   await page.route('**/*',route=>{
     const request=route.request()
@@ -42,7 +45,7 @@ try {
     if(url.pathname==='/api/billing')return route.fulfill({headers:{'X-Studio-Workspace':'fixture'},json:billing})
     return route.continue({headers:{...request.headers(),'x-studio-workspace':undefined}})
   })
-  async function check(device,sandbox,expectedOffers=false) {
+  async function check(device,sandbox,expectedOffers=false,direct=false) {
     const mobile=device==='android'||device==='ios'
     const label=device+(sandbox?' private fixture':' sales off')
     billing={
@@ -50,6 +53,7 @@ try {
       accountId:'a'.repeat(32), email:'creator@example.test', deviceLimit:3, devicesUsed:1,
       workspace:{id:'a'.repeat(32),role:'owner',actions:['projects.read','projects.write']},
       sandbox, annual, annualMode:true, redeem:Object.keys(annual),
+      checkouts:mobile||direct||sandbox?routes:undefined,
       // Store clients must reject even a mistakenly supplied direct URL.
       ...(mobile ? {checkout:'https://checkout.freemius.com/product/12/plan/11/',checkoutTier:'mini'} : {}),
     }
@@ -64,6 +68,17 @@ try {
     await plan.locator('.plan-current').getByText('Free',{exact:true}).waitFor()
     assert.equal(await plan.getByRole('button',{name:/Freemius/i}).count(),0,label)
     assert.equal(await plan.getByRole('button',{name:/year$/}).count(),Number(expectedOffers),label)
+    const buttons=plan.getByRole('button',{name:/^Review (Mini|Max|Ultimate) pricing/})
+    assert.equal(await buttons.count(),direct?3:0,label)
+    if(direct){
+      assert.deepEqual(visited,[])
+      await page.evaluate(()=>{window.open=(url)=>window.recordCheckout(url)})
+      for(const tier of ['Mini','Max','Ultimate']){
+        await plan.getByRole('button',{name:new RegExp('^Review '+tier+' pricing')}).click()
+      }
+      await page.waitForTimeout(100)
+      assert.deepEqual(visited,Object.values(routes))
+    }
     if(mobile)assert.equal(await plan.locator('input[type=password]').count(),0,label)
   }
   // The same synthetic offers must render in a permitted private fixture,
@@ -71,6 +86,7 @@ try {
   await check('Web',true,true)
   for(const device of Object.values(profiles))await check(device,false)
   for(const device of ['android','ios'])await check(device,true)
+  await check('Web',false,false,true)
   assert.deepEqual(blocked,[])
   console.log('Six sales-off UI profiles, two mobile sandbox exclusions and private fixture control passed.')
 } finally {await browser.close()}

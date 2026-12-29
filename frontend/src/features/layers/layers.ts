@@ -27,6 +27,7 @@ export type Layer = Emphasis & LayerProperties & {
   id: string
   kind: LayerKind
   name?: string
+  libraryItem?: string
   libraryPack?: typeof libraryPacks[number]
   // Shape properties scale with the object, even when the whole group is resized.
   cornerRadius?: number
@@ -181,6 +182,8 @@ export function validLayers(p: Page) {
     )
       return false
     ids.add(l.id)
+    if (l.libraryItem !== undefined && (typeof l.libraryItem !== 'string' ||
+      !/^(component|photo|pattern|graphic|preset|portrait|shape|template)\.[a-zA-Z0-9 ._-]{1,92}$/.test(l.libraryItem))) return false
     if (l.libraryPack !== undefined && !libraryPacks.includes(l.libraryPack)) return false
     if ([l.cornerRadius, l.strokeWidth, l.strokeInk, l.outlineOnly].some(v => v !== undefined)) {
       if (l.kind !== 'box' && l.kind !== 'ellipse') return false

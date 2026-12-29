@@ -73,7 +73,7 @@ await page.route(base + '/api/billing', (r) =>
     headers: { 'X-Studio-Workspace': generation },
     json: {
       configured: true,
-      tier: 'free',
+      tier: 'mini',
       accountEnabled: true,
       signedIn: true,
       accountId,

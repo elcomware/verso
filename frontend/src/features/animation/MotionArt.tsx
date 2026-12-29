@@ -39,7 +39,7 @@ export function ImportStrokes({l,fr,edit}:Props) {
       e.target.value=''
       if(file)void read(file)
     }}/>
-    <button type="button" className="vf-adjust" onClick={()=>{set('');input.current?.click()}}>
+    <button type="button" data-access="motion.import" className="vf-adjust" onClick={()=>{set('');input.current?.click()}}>
       <FileUp/>{t('Import stroke paths','Importer les tracés')}
     </button>
     {notice && <p className="om-note" role="status">{notice}</p>}
@@ -74,7 +74,7 @@ export function MaskPad({ l,fr,edit,project }:Props & {project:Project}) {
   const label=t('Draw a reveal mask','Tracer un masque')
   return <div className="om-mask">
     <span><PencilLine/>{label}</span>
-    <div className="om-board" aria-label={label} role="img" style={{aspectRatio:ratio}}
+    <div className="om-board" data-access="motion.mask" aria-label={label} role="img" style={{aspectRatio:ratio}}
       onPointerDown={e=>{
         if (!e.isPrimary || e.button!==0 || l.locked)return
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -110,7 +110,7 @@ export function MaskPad({ l,fr,edit,project }:Props & {project:Project}) {
     <p className="om-note" role="status">{full?t('Path limit reached. Undo a stroke or clear the mask.',
       'Limite atteinte. Annulez un trait ou effacez le masque.'):
       t('Drag to add strokes. Undo removes the last edit.','Glissez pour tracer. Annuler retire la dernière modification.')}</p>
-    {current && <button type="button" className="vf-adjust" onClick={()=>{edit({revealMaskPath:undefined});warn(false)}}>
+    {current && <button type="button" className="vf-adjust" data-access="motion.mask" onClick={()=>{edit({revealMaskPath:undefined});warn(false)}}>
       <RotateCcw/>{t('Clear mask','Effacer le masque')}
     </button>}
   </div>

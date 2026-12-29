@@ -24,7 +24,7 @@ The [Drive adapter](DRIVE-API.md) connects the installation host to the user's D
 
 Installed personal profiles and the personal space in the [Google-only local web trial](google-account.md#test-web-sign-in-before-hosting) use a stable Drive folder identity derived from the verified Google subject. Restarting that trial resets local data but leaves Drive copies in place. Live access across Google clients still needs verification. Other hosted accounts and all organisation spaces keep separate Drive folders scoped to the Google identity, Verso account ID and workspace ID. A matching email does not combine them. To move work across those boundaries, export an editable project and transfer any separate originals privately.
 
-**Sync now** in **Settings → Account** compares saved drafts after you connect Drive. This is separate from the private server's project sync.
+**Sync now** in **Settings → Account** compares saved drafts after you connect Drive. The initial policy requires Mini or above for Drive transfers. Google sign-in and linking remain optional on Free. This is separate from the private server's project sync.
 
 1. Select a draft on the first installation, review it and choose **Send to Drive**. Verso saves versions in **Synced drafts** and keeps earlier versions.
 2. In the corresponding profile on the second device, connect Drive separately. Choose **Sync now**, select the draft and choose **Get this draft**. Transfer audio and video originals separately.

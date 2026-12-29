@@ -1,3 +1,5 @@
+import { usePolicy } from '../../app/Policy'
+import { PanelDock, usePosition } from './PanelDock'
 import { OutlineBar, type useOutlineSections } from './OutlineBar'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Film, Funnel, Image, Shapes } from 'lucide-react'
@@ -56,6 +58,7 @@ export function PageOutline({x, select, move, sections, end}: {
   const fr=p.locale==='fr'
   const [term, search] = useState('')
   const [filter, setFilter] = useState('')
+  const {requireAccess}=usePolicy()
   const {expanded,onExpand}=sections.pages
   const fill=!sections.layers.expanded
   const rows = useRef<HTMLDivElement>(null)
@@ -118,7 +121,7 @@ export function PageOutline({x, select, move, sections, end}: {
           ? d<0 ? (fr?'Monter la scène active':'Move active scene up') : (fr?'Descendre la scène active':'Move active scene down')
           : d<0 ? (fr?'Monter la page active':'Move active page up') : (fr?'Descendre la page active':'Move active page down')
         return <button key={d} type="button" disabled={i+d<0||i+d>=p.pages.length}
-          title={name} aria-label={name} onClick={()=>move(i,i+d)}>{d<0?<ArrowUp/>:<ArrowDown/>}</button>
+          data-access="page.order" title={name} aria-label={name} onClick={()=>move(i,i+d)}>{d<0?<ArrowUp/>:<ArrowDown/>}</button>
       })}
       {end}
     </OutlineBar>
@@ -129,7 +132,7 @@ export function PageOutline({x, select, move, sections, end}: {
           onKeyDown={e=>{
             if (!e.altKey || !['ArrowUp','ArrowDown'].includes(e.key)) return
             e.preventDefault()
-            move(n,n+(e.key==='ArrowUp'?-1:1))
+            if(requireAccess('page.order'))move(n,n+(e.key==='ArrowUp'?-1:1))
           }}>
           <small>{String(n+1).padStart(2,'0')}</small>
           {video && <div className="ss-scene-thumb"><Preview p={page} format={p.format} lang={p.locale} scale={.08}/></div>}
@@ -263,11 +266,13 @@ export function Grip({side,fr}:{side:'outline'|'inspector';fr:boolean}) {
   }
   const label=inspector?(fr?'Redimensionner l’inspecteur':'Resize the inspector'):
     (fr?'Redimensionner le plan des pages':'Resize the page outline')
-  const divider=useDivider({vertical:true,reverse:side==='outline',size,min,max,change,reset:()=>change(standard)})
-  return <div ref={grip} {...divider} className={'ss-grip ss-grip-'+side} title={label} aria-label={label}/>
+  const dock=usePosition(side)
+  const divider=useDivider({vertical:true,reverse:dock==='right',size,min,max,change,reset:()=>change(standard)})
+  return <><div ref={grip} {...divider} className={'ss-grip ss-grip-'+side} title={label} aria-label={label}/>
+    <PanelDock role={side} fr={fr} grip={grip} size={size}/></>
 }
 
-// A divider can resize its preceding (inspector) or following (outline,
+// A divider can resize its preceding (outline) or following (inspector,
 // timeline) panel. Use the same drag, keyboard and reset gestures for both.
 export function useDivider({vertical=false,reverse=false,size,min,max,change,reset}:{
   vertical?:boolean;reverse?:boolean;size:number;min:number;max:number

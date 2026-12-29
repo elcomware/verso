@@ -45,11 +45,11 @@ async function check(id,mode) {
       const canvas=box('.pe-centre,.pm-monitor,.sv-papers,.ar-story')
       const outline=box('.pe-layers,.pm-bin,.sv-outline,.wr-outline')
       if(!canvas?.width||!properties?.width||!outline?.width||
-          properties.right>canvas.left+1||outline.left<canvas.right-1)bad.push('panel order')
+          outline.right>canvas.left+1||properties.left<canvas.right-1)bad.push('panel order')
     }
     if(r.x<0||r.y<0||r.right>innerWidth+1||r.bottom>innerHeight+1)bad.push('outside viewport')
     if(mode==='left'&&(r.x!==0||r.right>ribbon.left+1||Math.abs(r.top-el.closest('.sv-workspace').querySelector('.ar-top,.pe-head').getBoundingClientRect().bottom)>1))bad.push('left alignment')
-    if(mode==='split'&&Math.abs(r.left-ribbon.right)>1)bad.push('split alignment')
+    if(mode==='split'&&Math.abs(r.right-ribbon.left)>1)bad.push('split alignment')
     if(mode==='row'&&(r.bottom>ribbon.top+1||r.width<ribbon.width-1))bad.push('row alignment')
     for(const b of el.querySelectorAll('button')){
       const rect=b.getBoundingClientRect()

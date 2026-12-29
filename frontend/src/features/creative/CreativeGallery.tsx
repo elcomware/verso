@@ -7,7 +7,7 @@ import { GalleryBar } from '../creation/CreationModes'
 import { Preview } from '../rendering/Preview'
 import { AnnualButton } from '../packs/PackOffers'
 import { id, type Project } from '../projects/model'
-import { entitled,accessLabel,canReuseLayers } from './access'
+import { entitled,accessLabel,blockedLayerKey,canReuseLayers,requireLayers } from './access'
 import { BrandChoice, useTemplateColours } from '../brand/TemplateColours'
 import { templateColours } from '../brand/templatePalette'
 import { useCovers } from './CarouselPreview'
@@ -69,7 +69,10 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const {enabled,brand}=useTemplateColours()
   const palette=enabled?brand:null, cover=useCovers()
   const {switchSource,ideas}=useContext(GalleryContext)
-  const [query,search]=useState(''),[selected,select]=useState<Key>('violet')
+  const [query,search]=useState(''),[selected,select]=useState<Key>(()=>{
+    const key=history.state?.versoTemplate
+    return kind==='carousel'&&isCarousel(key)?key:'violet'
+  })
   const [count,setCount]=useState(3),[slide,go]=useState(0)
   const [busy,wait]=useState(false),[issue,say]=useState('')
   const current=useRef(rights);current.current=rights
@@ -79,7 +82,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
   const groups=[['all',t('All videos','Toutes les vidéos')],['explainer',t('Explainers','Vidéos explicatives')],['doodle',t('Doodles','Dessins animés')]]
   const section=(e:Template)=>e.key==='doodle'?'doodle':'explainer'
   const list=libraryTemplates.filter(e=>(kind==='all'||kind===e.kind)&&(!e.pack||features.packs)&&
-    (e.kind!=='video'||rights.enabled('video')) &&
+    (e.kind!=='video'||features.video) &&
     (kind!=='video'||filter==='all'||filter===section(e))&&
     normalise([e.kind==='video'?section(e):'',keywords[e.key]??'',...e.name,...types[e.kind],e.pack??''].join(' ')).includes(normalise(query)))
   const choice=list.find(e=>e.key===selected)??list[0]
@@ -95,13 +98,26 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
     if(large&&e.kind==='video')return <Film project={p} scene={slide<e.pages?slide:0} key={key+slide}/>
     return <Preview p={p.pages[0]} format={p.format} lang={p.locale} scale={large?.65:.33}/>
   }
+  // Keep previews available, including those with more scenes than this plan.
+  // Only the real copy can load recordings, original photos or editable layers.
+  function rule(e:Template,r=rights){
+    const key='template.'+e.key
+    if(!r.enabled(key))return key
+    if(!r.enabled('tool.templates'))return 'tool.templates'
+    if(e.kind==='video'&&!r.enabled('video'))return 'video'
+    return !isCarousel(e.key)?blockedLayerKey(samples[e.key].pages.flatMap(p=>p.layers??[]),r)??key:key
+  }
+  const locked=(e:Template)=>!rights.enabled(rule(e))||!entitled(e.pack,rights)
+  const hint=(e:Template)=>locked(e)?rights.unlock(rule(e)):accessLabel(e.pack,rights)
   async function launch(e:Template){
+    if(!rights.requireAccess(rule(e)))return
     if(!entitled(e.pack,rights))return plan()
     wait(true);say('')
     try {
       const d=isCarousel(e.key)?await openCollection(e.key,rights,()=>current.current):structuredClone(samples[e.key])
       const r=current.current
       if(!alive.current)return
+      if(!r.requireAccess(rule(e,r))||d&&!requireLayers(d.pages.flatMap(p=>p.layers??[]),r))return
       if(!d || !r.enabled('tool.templates')||!r.can('assets.read')||!entitled(e.pack,r)||d.pages.length>r.pages||
         !canReuseLayers(d.pages.flatMap(p=>p.layers??[]),r)||e.kind==='video'&&!r.enabled('video')){
         say(t('Check your page limit or workspace access.','Vérifiez la limite de pages et vos droits.'));return
@@ -115,7 +131,7 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
           const {attachMoonAudio}=await import('../video/motionAudio')
           rollback=await attachMoonAudio(copy.id)
         }
-        if(!alive.current || !current.current.can('projects.write') || !current.current.enabled('video') ||
+        if(!alive.current || !current.current.requireAccess(rule(e,current.current)) || !current.current.can('projects.write') || !current.current.enabled('video') ||
           (rollback&&!current.current.enabled('video.audio'))){await rollback?.();return}
         if(openDraft)await openDraft(copy)
         else video(copy)
@@ -138,14 +154,14 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
     </div>}
     {choice?<div className="cg-content">
       <div className="cg-cards">
-        {list.map(e=><button className="cg-card" key={e.key} aria-pressed={choice.key===e.key}
-          onClick={()=>{select(e.key);go(0);say('')}}>
+        {list.map(e=><button className="cg-card" key={e.key} data-access={rule(e)} aria-pressed={choice.key===e.key}
+          onClick={()=>{if(!rights.requireAccess(rule(e)))return;select(e.key);go(0);say('')}}>
           <span className={e.kind==='video'?'cg-art cg-video':'cg-art'}>{sample(e)}</span>
           <b>{e.name[i]}</b><small>{e.kind==='video'?
             (e.key==='moon'?t('Explainer · 12 scenes · 3 min','Explication · 12 scènes · 3 min'):
             e.key==='doodle'?t('Starter · 1 scene · 9 s','Départ · 1 scène · 9 s'):t('Explainer · 1 scene','Explication · 1 scène')):
             types[e.kind][i]}{e.pages>1&&e.kind!=='video'?' · '+e.pages+' '+t('slides','pages'):''}</small>
-          <small>{!entitled(e.pack,rights)&&<LockKeyhole size={12}/>}{accessLabel(e.pack,rights)}</small>
+          <small>{hint(e)}</small>
         </button>)}
       </div>
       <aside className="cg-selected">
@@ -158,18 +174,18 @@ export default function CreativeGallery({kind,open,openDraft,video,plan,builder,
           <p>{t('Silent scene preview. ','Aperçu sans son. ')}{rights.enabled('video.audio')?
             t('Your copy includes the English voiceover and music on separate tracks.','Votre copie inclut la voix anglaise et la musique sur deux pistes.'):
             t('Audio is unavailable on this plan. Your copy will be silent.','Cette offre ouvre une copie sans audio.')}</p>
-          {choice.pages>rights.pages&&<p role="status">{t('This film needs 12 scenes. Try the one-scene Doodle animation starter.','Ce film exige 12 scènes. Essayez Animation dessinée avec une scène.')}</p>}
+          {!locked(choice)&&choice.pages>rights.pages&&<p role="status">{t('This film needs 12 scenes. Try the one-scene Doodle animation starter.','Ce film exige 12 scènes. Essayez Animation dessinée avec une scène.')}</p>}
         </>:choice.key==='doodle'?<p>{t('Change the illustration and words, then press Play to see the hand draw them.','Modifiez le dessin et le texte, puis lancez la lecture pour les voir se dessiner.')}</p>:isCarousel(album)?<div className="cg-slides">
           {Array.from({length:choice.pages},(_,n)=><button key={n} aria-label={'Page '+(n+1)} aria-pressed={slide===n}
             onClick={()=>go(n)}>{cover(album,n,.1)}</button>)}
         </div>:<div className="cg-steps"><button className="sb" aria-label={t('Remove a step','Retirer une étape')} disabled={count===2} onClick={()=>setCount(count-1)}><Minus size={16}/></button>
           <span>{count} {t('steps','étapes')}</span><button className="sb" aria-label={t('Add a step','Ajouter une étape')} disabled={count===5} onClick={()=>setCount(count+1)}><Plus size={16}/></button></div>}
-        {!entitled(choice.pack,rights)&&<p>{choice.preview?t('Private preview','Aperçu privé'):choice.pack} · {accessLabel(choice.pack,rights)}{palette&&choice.pages>1&&t(' · Original preview',' · Aperçu original')}</p>}
+        {locked(choice)&&<p>{choice.preview?t('Private preview','Aperçu privé'):choice.pack??choice.name[i]} · {hint(choice)}{palette&&choice.pages>1&&t(' · Original preview',' · Aperçu original')}</p>}
         {issue&&<p role="alert">{issue}</p>}
         <div className="cg-actions">
-          {entitled(choice.pack,rights)?<button type="button" disabled={busy||!rights.can('projects.write')||choice.pages>rights.pages} className="sb dark" onClick={()=>void launch(choice)}>
+          {(!choice.pack||entitled(choice.pack,rights))?<button type="button" data-access={rule(choice)} disabled={busy||!rights.can('projects.write')||!locked(choice)&&choice.pages>rights.pages} className="sb dark" onClick={()=>void launch(choice)}>
             {t('Open a copy','Ouvrir une copie')}<ArrowUpRight size={16}/></button>:
-            features.plans&&<><button type="button" className="sb" onClick={plan}><LockKeyhole size={15}/>{t('View plans','Voir les offres')}</button>
+            features.plans&&<><button type="button" className="sb" data-access={rule(choice)} onClick={plan}><LockKeyhole size={15}/>{t('View plans','Voir les offres')}</button>
             {!choice.preview&&<AnnualButton offerKey={'pack.'+choice.pack}/>}</>}
         </div>
       </aside>

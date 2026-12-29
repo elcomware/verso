@@ -104,7 +104,7 @@ function EditColours({close,kits,workspace}:{close:()=>void;kits:KitData;workspa
   return <Dialog title={t('Brand colours','Couleurs de marque')} width={440} close={close}>
     <form className="tc-form" onSubmit={e=>{e.preventDefault();void save()}}>
       <label>{t('Brand name','Nom de la marque')}
-        <input maxLength={80} required value={b.name} onChange={e=>set({...b,name:e.target.value})}/></label>
+        <input data-access="action.brand.brand_name" maxLength={80} required value={b.name} onChange={e=>set({...b,name:e.target.value})}/></label>
       {roles.map((role,i)=><label key={role}>{labels[i]}
         <span>
           <input type="color" aria-label={labels[i]} value={/^#[a-f0-9]{6}$/i.test(b[role])?b[role]:'#000000'}

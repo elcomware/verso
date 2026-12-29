@@ -1,3 +1,4 @@
+import { usePolicy } from '../../../app/Policy'
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft, ArrowRight, Check, Combine, Diamond, Expand, Image as ImageIcon,
@@ -77,7 +78,7 @@ function FullPreview({l,fr,selection,close,replace}:{
         <button type="button" aria-label={fr?'Élément précédent':'Previous element'} disabled={items.length<2} onClick={()=>step(-1)}><ArrowLeft/></button>
         <span>{index+1} / {items.length}</span>
         <button type="button" aria-label={fr?'Élément suivant':'Next element'} disabled={items.length<2} onClick={()=>step(1)}><ArrowRight/></button>
-        <button type="button" className="vf-use" disabled={selected||l.locked}
+        <button type="button" className="vf-use" data-access={'object.'+item.id} disabled={selected||l.locked}
           onClick={()=>{replace(item);close()}}>
           {selected?(fr?'Élément actuel':'Current element'):(fr?'Remplacer l’élément':'Replace element')}
         </button>
@@ -87,6 +88,7 @@ function FullPreview({l,fr,selection,close,replace}:{
 }
 
 export default function VectorSource({l,fr,change}: Props) {
+  const rights=usePolicy()
   const part=peoplePaths.find(e=>e.id===l.elementId)
   const current=part??elements.find(e=>e.id===l.elementId)
   const [query,find]=useState('')
@@ -106,7 +108,7 @@ export default function VectorSource({l,fr,change}: Props) {
   const category=part?t('Portrait','Personnage'):categories[current.category][fr?1:0]
   const enlarge=(items:ElementAsset[],index:number)=>preview({items,index})
   const replace=(item:ElementAsset)=>{
-    if(l.locked||item.id===current.id)return
+    if(l.locked||item.id===current.id||!rights.requireAccess('object.'+item.id))return
     // Keep the frame, name, group, ink and timeline. Only the source art
     // and its own pigment overrides change.
     change({elementId:item.id,elementPalette:undefined,
@@ -119,7 +121,7 @@ export default function VectorSource({l,fr,change}: Props) {
         const active=item.id===current.id
         const zoom=t('Preview','Aperçu')+' · '+name
         return <div key={item.id} className="vf-tile">
-          <button type="button" className="vf-choose" aria-pressed={active} disabled={l.locked}
+          <button type="button" className="vf-choose" data-access={'object.'+item.id} aria-pressed={active} disabled={l.locked}
             title={name} onClick={()=>replace(item)}>
             <Artwork item={item} l={l}/>
             <span>{name}</span>
@@ -132,7 +134,7 @@ export default function VectorSource({l,fr,change}: Props) {
     </div>
   )
   return <div className="vf-source">
-    <button type="button" className="vf-current" title={t('Enlarge preview','Agrandir l’aperçu')}
+    <button data-access="action.layers.enlarge_preview" type="button" className="vf-current" title={t('Enlarge preview','Agrandir l’aperçu')}
       onClick={()=>enlarge(home,home.findIndex(e=>e.id===current.id))}>
       <Artwork item={current} l={l}/>
       <span><b>{label(current,fr)}</b><small>{category}</small></span>
@@ -152,7 +154,7 @@ export default function VectorSource({l,fr,change}: Props) {
     </AssetGroup>:results?<div className="vf-results">
       <div className="vf-search-actions">
         <small role="status">{results.length?t('Results','Résultats')+' · '+results.length:t('No matches','Aucun résultat')}</small>
-        <button type="button" className="vf-adjust" onClick={()=>find('')}>{t('All categories','Toutes les catégories')}</button>
+        <button data-access="action.layers.all_categories" type="button" className="vf-adjust" onClick={()=>find('')}>{t('All categories','Toutes les catégories')}</button>
       </div>
       {grid(results)}
     </div>:ordered.map(({key,items})=>

@@ -20,6 +20,7 @@ import (
 	"github.com/elcomware/verso/internal/application"
 	"github.com/elcomware/verso/internal/application/syncservice"
 	"github.com/elcomware/verso/internal/domain/plans"
+	"github.com/elcomware/verso/internal/infrastructure/payments/gateways"
 	features "github.com/elcomware/verso/internal/infrastructure/release"
 	"github.com/elcomware/verso/internal/ports/hosting"
 	"github.com/elcomware/verso/internal/ports/projectsync"
@@ -77,7 +78,15 @@ func (b release) licensedWorkspaces(c accountbridge.Config) (http.Handler, func(
 	}
 	b.direct = license
 	c.Open = b.openStudio
-	h, close, err := accountbridge.Standalone(c, true)
+	c.InstallationTier = license.tier
+	var h http.Handler
+	var close func()
+	if c.Features.Enabled(features.Google) {
+		// Local keeps Web on the standalone path without native Google.
+		h, close, err = accountbridge.Local(c)
+	} else {
+		h, close, err = accountbridge.Standalone(c, true)
+	}
 	if err != nil {
 		root.DB.Close()
 		return nil, nil, err
@@ -103,6 +112,13 @@ func (h runtimeHost) startRelease(dataDir string, root fs.FS, d hosting.Journal)
 	rules, err := features.ReadBuild(root)
 	if err != nil {
 		return nil, nil, err
+	}
+	var prices map[plans.Tier]gateways.PublicPrice
+	if deviceName == "Web" && flags.Enabled(features.Plans) {
+		prices, err = gateways.PublicPrices(os.Getenv(gateways.PublicPriceEnvironment))
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	build := release{Services: h.Services, Set: flags, build: rules, deviceRoot: dataDir, diagnostics: d}
 	endpoint := strings.TrimSpace(os.Getenv("STUDIO_ACCOUNT_URL"))
@@ -135,7 +151,7 @@ func (h runtimeHost) startRelease(dataDir string, root fs.FS, d hosting.Journal)
 		api, stop, err = accountbridge.Configurable(config)
 	case (!direct || build.restrictedGuest) && publisher == "":
 		api, stop, err = accountbridge.Local(config)
-	case direct && flags.Enabled(features.Teams) && publisher == "" && !mobile:
+	case direct && publisher == "" && !mobile && (flags.Enabled(features.Teams) || flags.Enabled(features.Google) && config.Device != "Web"):
 		api, stop, err = build.licensedWorkspaces(config)
 	default:
 		api, stop, err = build.openStudio(dataDir, true, nil, nil)
@@ -144,7 +160,7 @@ func (h runtimeHost) startRelease(dataDir string, root fs.FS, d hosting.Journal)
 		return nil, nil, err
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/api/", flags.Protect(api))
+	mux.Handle("/api/", flags.Protect(accountbridge.WithPublicPrices(api, prices)))
 	files := http.FileServerFS(root)
 	// Android Wails requests /index.html and rejects redirects. Serve the
 	// root internally so FileServerFS does not return its usual 301 to ./.
@@ -190,10 +206,8 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	var access func(context.Context) bool
+	preview := tier != nil && allowPreview && !b.Payments.Configured()
 	if tier != nil {
-		preview := allowPreview && !b.Payments.Configured()
-		access = func(ctx context.Context) bool { return preview || tier(ctx).CanPublish() }
 		source = func(ctx context.Context) plans.Rules { return b.build.Apply(tier(ctx), nil) }
 	}
 	mountMedia := media.Mount
@@ -207,7 +221,7 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		mountMedia(mediaMux)
 		mux.HandleFunc("/api/media/", func(w http.ResponseWriter, r *http.Request) {
 			generation := strings.HasPrefix(r.URL.Path, "/api/media/generation/")
-			if (generation && b.build.Restricts("ai") && source(r.Context())["ai"] != 1) || (!generation && source(r.Context())["assets.online"] != 1) {
+			if (generation && source(r.Context())["ai"] != 1) || (!generation && source(r.Context())["assets.online"] != 1) {
 				http.Error(w, `{"error":"Online media unavailable for this plan."}`, 403)
 				return
 			}
@@ -231,11 +245,18 @@ func (b release) openStudio(dataDir string, connected bool, source plans.Source,
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	if err := b.mountArticles(mux, repo.DB, source); err != nil {
+	if err := b.mountArticles(mux, repo.DB, source, preview); err != nil {
 		repo.DB.Close()
 		return nil, nil, err
 	}
-	stop, err := b.mountPlanner(mux, repo.DB, access, connected, publishSource)
+	// A standalone release uses the same network and immediate/scheduled
+	// switches at enqueue and dispatch as a hosted account. Provider and
+	// workspace authorisation remain separate.
+	plannerRules := publishSource
+	if tier != nil && !preview && publishSource == nil {
+		plannerRules = source
+	}
+	stop, err := b.mountPlanner(mux, repo.DB, nil, connected, plannerRules)
 	if err != nil {
 		repo.DB.Close()
 		return nil, nil, err

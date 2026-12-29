@@ -1,3 +1,5 @@
+import { AccountMenu } from '../accounts/AccountMenu'
+import { routeKey } from '../plans/catalogue'
 import { BrandChoice } from '../brand/TemplateColours'
 import { Board } from '../articles/Articles'
 import { categoryNames, useDocuments, type LibraryItem, type LibraryCategory } from './projectLibrary'
@@ -24,7 +26,7 @@ import { PlanList } from '../plans/PlanList'
 import { type Plan } from '../plans/plans'
 import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
-  BookOpen, Newspaper,
+  BookOpen, Newspaper, Send, HardDrive, SlidersHorizontal,
   FilePenLine,
   ListTree,
   Copy,
@@ -87,6 +89,7 @@ import FindTool from '../editor/FindTool'
 import { Media } from '../media/Media'
 import type { View, Nav, EditorProps } from '../../app/types'
 import './workspace.css'
+import './settings.css'
 import './homeResponsive.css'
 import '../publishing/releaseDesk.css'
 const CreativeGallery = lazy(() => import('../creative/CreativeGallery'))
@@ -169,8 +172,8 @@ export function Workspace(x: WorkProps) {
   const previewLabel = rights.fr ? 'Aperçu' : 'Preview'
   const planLabel = x.previewPlan ? currentPlan + ' · ' + previewLabel : currentPlan
   const visible = (key: string) =>
-    (!['articles','books'].includes(key) || (!browserDrafts && features.articles && rights.enabled(key) && rights.can('projects.read'))) &&
-    (key !== 'planner' || canPlan) && (key !== 'packs' || rights.enabled('packs')) && (key !== 'videos' || rights.enabled('video'))
+    (!['articles','books'].includes(key) || (!browserDrafts && features.articles && rights.can('projects.read'))) &&
+    (key !== 'planner' || canPlan) && (key !== 'packs' || features.packs) && (key !== 'videos' || features.video)
   const view = visible(x.view) ? x.view : 'home'
   const look = useWorkspaceLook(workspace)
   const org = x.accountStatus.localOrganisation ?? x.accountStatus.workspace?.organisation
@@ -185,8 +188,16 @@ export function Workspace(x: WorkProps) {
   const [drawer, D] = useState(false),
     [collapsed, C] = useState(false),
     [dialog, S] = useState(''),
-    [settingsTab, settings] = useState({ name: 'Workspace', key: 0 }),
+    [settingsTab, settings] = useState(()=>({
+      name:view==='settings'&&history.state?.versoSettings==='Account'?'Account':'Workspace',key:0,
+    })),
     [list, L] = useState<Summary[]>([])
+  useEffect(()=>{
+    if(history.state?.versoSettings==='Account'){
+      const {versoSettings,...other}=history.state
+      history.replaceState(other,'')
+    }
+  },[])
   // Keep frequent switches between the editor and its project list warm.
   // Once the user settles on a schedule, full-size canvas decodes are idle.
   useEffect(() => {
@@ -384,7 +395,7 @@ export function Workspace(x: WorkProps) {
   }
   const navItem = ([v, n, I]: (typeof navs)[number]) => visible(v) && (
     <button
-      key={v}
+      key={v} data-access={routeKey(v)}
       aria-current={v === activeView ? 'page' : undefined}
       className={'snav ' + (v === activeView ? 'on' : '')}
       onClick={() => visit(v)}
@@ -424,7 +435,7 @@ export function Workspace(x: WorkProps) {
         {navs.slice(3, 4).map(navItem)}
         <div className="slabel">{navLabel("Resources")}</div>
         {navs.slice(4, 7).map(navItem)}
-        {canPlan && <button className="snav" onClick={() => {D(false); S('connections')}}>
+        {canPlan && <button data-access="publish.profiles" className="snav" onClick={() => {D(false); S('connections')}}>
           <Link2 size={18} />{rights.fr ? 'Comptes associés' : 'Connected accounts'}
         </button>}
         {!!favouriteProjects.length && (
@@ -503,6 +514,8 @@ export function Workspace(x: WorkProps) {
         {!portable && <Layers2 aria-hidden size={15} />}
         <span id="active-plan">{currentPlan}{x.previewPlan && <small>{previewLabel}</small>}</span>
       </button>}
+      <AccountMenu fr={rights.fr} profile={profile} picture={picture} status={x.accountStatus}
+        save={x.save} settings={() => visit('settings', 'Account')} />
       {windows}
     </div>
   )
@@ -528,8 +541,8 @@ export function Workspace(x: WorkProps) {
       <div className="new-title">
         <h1>{rights.fr?'Nouveau contenu':'New content'}</h1>
         <div className="sv-create-actions">
-          {rights.enabled('agent') && <button type="button" className="sb cw-entry" title={rights.fr?'Assistant de contenu':'Content wizard'}
-            aria-label={rights.fr?'Assistant de contenu':'Content wizard'} onClick={()=>showWizard(true)}>
+          {features.agent && <button type="button" data-access="wizard" className="sb cw-entry"  title={rights.fr?'Assistant de contenu':'Content wizard'}
+            aria-label={rights.fr?'Assistant de contenu':'Content wizard'} onClick={()=>rights.requireAccess('wizard')&&showWizard(true)}>
             <ListTree/><span>{rights.fr?'Assistant de contenu':'Content wizard'}</span>
           </button>}
           {blank && <button type="button" className="sb dark" onClick={blank.open}
@@ -554,7 +567,7 @@ export function Workspace(x: WorkProps) {
     <div style={look.style} data-custom-look={look.custom || undefined} className={'ss s-shell ' + (drawer ? 's-drawer ' : '') + (portable ? 'ws-compact' : collapsed ? 's-collapse' : '')}>
       {drawer && <button className="s-backdrop" aria-label="Close sidebar" onClick={() => D(false)} />}
       {sidebar}
-      {wizard&&rights.enabled('agent')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
+      {wizard&&rights.enabled('wizard')&&<Suspense fallback={<Dialog title={rights.fr?'Ouverture…':'Opening…'} close={()=>showWizard(false)}><progress/></Dialog>}>
         <ContentWizard key={workspace} x={x} team={teamName} zone={org?.zone||prefs.zone} close={()=>showWizard(false)}/>
       </Suspense>}
       <div className="ws-stage" inert={drawer} style={{ minWidth: 0 }}>
@@ -597,7 +610,7 @@ export function Workspace(x: WorkProps) {
               <CreativeGallery blank={writingMode?undefined:blankVisual.open} key={section} kind={generatorKind ?? 'all'} open={x.open}
                 openDraft={x.openDraft} video={x.newVideo} plan={x.account} builder={openBuilder}/>
             </Suspense> : openBuilder ?
-            <button type="button" className="sb" onClick={openBuilder}>
+            <button data-access="tool.fromText" type="button" className="sb" onClick={openBuilder}>
               {rights.fr?'À partir du texte':'Build from text'}
             </button> : <p>{plans ? (rights.fr?'Modèles · ':'Template gallery · ') + rights.unlock('tool.templates')
               : rights.fr?'Modèles indisponibles':'Template gallery unavailable'}</p>)}
@@ -690,7 +703,7 @@ export function Workspace(x: WorkProps) {
         <FindTool
           close={() => S('')}
           go={visit}
-          wizard={() => showWizard(true)}
+          wizard={() => rights.requireAccess('wizard')&&showWizard(true)}
           write={() => startBlank('create')}
           build={() => startBuilder('quick')}
           account={() => visit('settings', 'Account')}
@@ -910,7 +923,7 @@ function Projects({
           }}>
             <FilePenLine size={16}/>{t('Import document','Importer un document')}
           </button>}
-        <button className="sb" onClick={() => M('New folder')}>
+        <button data-access="tool.folders" className="sb" onClick={() => M('New folder')}>
           <FolderPlus size={17} />
           {t('New folder','Nouveau dossier')}
         </button>
@@ -949,7 +962,7 @@ function Projects({
                 }}
               />
             </label>
-            <select data-filter="category" aria-label={t('Filter by category','Filtrer par catégorie')}
+            <select data-access="action.workspace.filter_by_category" data-filter="category" aria-label={t('Filter by category','Filtrer par catégorie')}
               value={category} onChange={e=>{
                 const kind=e.target.value
                 filter(kind)
@@ -959,7 +972,7 @@ function Projects({
               <option value="all">{t('All categories','Toutes les catégories')}</option>
               {categories.map(kind=><option key={kind} value={kind}>{categoryNames[kind][fr?1:0]}</option>)}
             </select>
-            {!documentKind&&<select
+            {!documentKind&&<select data-access="action.workspace.filter_by_format"
               aria-label={t('Filter by format','Filtrer par format')}
               value={format}
               onChange={(e) => {
@@ -1130,7 +1143,7 @@ function Projects({
               {documents.state!=='loading' && (query || category!=='all' || format !== 'All formats' ?
                 <button className="sb" onClick={()=>reset(tab,folder)}>{fr?'Effacer les filtres':'Clear filters'}</button> :
                 root || tab==='Favourites' || tab==='My templates' ?
-                <button className="sb" onClick={()=>reset('All projects')}>{fr?'Tous les projets':'Browse projects'}</button> :
+                <button data-access="action.workspace.browse_projects" className="sb" onClick={()=>reset('All projects')}>{fr?'Tous les projets':'Browse projects'}</button> :
                 null)}
             </div>
           )}
@@ -1233,7 +1246,7 @@ function Projects({
               {personalFolders.length > 0 && (
                 <>
                   <label>Move to folder</label>
-                  <select
+                  <select data-access="tool.folders"
                     aria-label="Move to folder"
                     value={folders.find((f) => f.items.includes(target))?.id || ''}
                     onChange={(e) => move(e.target.value)}
@@ -1333,6 +1346,7 @@ function Settings({
   const currentRights=usePolicy()
   const status = x.accountStatus
   const { fr, rules, pages } = currentRights
+  const t=(en:string,french:string)=>fr?french:en
   const localGoogle = features.google && status.localGoogle
   const plans = features.plans && !status.googleOnly
   const hosting = features.teams && !status.localGoogle
@@ -1346,6 +1360,10 @@ function Settings({
   const account = accountText(fr)
   const accountLabel = account(status.signedIn ? 'manage' : 'signIn')
   const hostedSettings = hosting && !status.googleOnly && (features.google || status.signedIn)
+  const identity = localGoogle ? !!status.localProfile : !!status.signedIn
+  const identityText = identity
+    ? localGoogle || status.googleOnly ? t('Signed in with Google','Connecté avec Google') : t('Signed in to Verso','Connecté à Verso')
+    : t('Signed out · Local profile','Déconnecté · Profil local')
   const allowances = rules
     ? [
         pages + (fr ? ' pages par création' : ' pages per design'),
@@ -1353,7 +1371,7 @@ function Settings({
         ...(publishing ? [rules.queue + (fr ? ' envois en attente' : ' pending deliveries')] : []),
       ].join(' · ')
     : [pages + (fr ? ' pages par création' : ' pages per design'),
-       currentRights.enabled('agent') && 'Verso Agent',
+       currentRights.enabled('wizard') && (fr?'Assistant de contenu':'Content wizard'),
        ['png','jpg','webp','zip','pdf','mp4'].filter(kind=>currentRights.exportable(kind,1)).join(', ').toUpperCase(),
       ].filter(Boolean).join(' · ')
   useEffect(() => T(initialTab), [initialTab])
@@ -1368,29 +1386,26 @@ function Settings({
   const Device = desktop ? Monitor : native ? Smartphone : Globe
   const workspaceName = status.localOrganisation?.name || status.workspace?.organisation?.name || team.trim() || 'My workspace'
   const workspace = (
-    <>
-      <h2>Workspace name</h2>
       <div className="sx ws-identity">
         <i>{look.logo ? <img className="ws-mark" src={look.logo} alt="" /> : (look.wordmark || workspaceName)[0]}</i>
         <span>
           <strong>{workspaceName}</strong>
-          <small>Projects, media and brand kits</small>
+          <small>{t('Workspace name','Nom de l’espace')}</small>
         </span>
         <div className="ws-identity-actions">
           {features.teams && (status.localWorkspaces || status.signedIn) && <button className="sb" onClick={manage}><Building2 size={16}/>{fr ? 'Organisations et clients' : 'Organisations & clients'}</button>}
           {!status.localOrganisation && !status.organisationId && <button className="sb" onClick={() => edit(false)}>
             <Pencil size={16} />
-            Rename workspace
+            {t('Rename workspace','Renommer l’espace')}
           </button>}
           <WorkspaceAppearance look={look} name={workspaceName} />
         </div>
       </div>
-    </>
   )
   const region = (
     <div className="ws-region">
       <label>
-        Project date language
+        {t('Project date language','Langue des dates')}
         <select value={prefs.language} onChange={(e) => update({ language: e.target.value })}>
           {[
             ['en-GB', 'English'],
@@ -1407,7 +1422,7 @@ function Settings({
         </select>
       </label>
       <label>
-        Project time zone
+        {t('Project time zone','Fuseau horaire des projets')}
         <select value={prefs.zone} onChange={(e) => update({ zone: e.target.value })}>
           {zones.map((z) => (
             <option key={z}>{z}</option>
@@ -1422,121 +1437,106 @@ function Settings({
       {button}
     </div>
   )
+  const sections = [
+    ['Workspace','Espace de travail',Building2],
+    ['Account','Compte',UserRound],
+    ['Preferences','Préférences',SlidersHorizontal],
+    ['Writing','Rédaction',FilePenLine],
+    ['Publishing','Publication',Send],
+  ] as const
+  const link=(Icon:typeof FolderClosed,name:string,hint:string,run:()=>void,accessKey?:string)=>(
+    <button type="button" className="ws-destination" aria-label={name} data-access={accessKey} onClick={run}>
+      <i><Icon size={20} /></i>
+      <span><strong>{name}</strong><small>{hint}</small></span>
+      <ChevronRight size={17} />
+    </button>
+  )
+  const storage = features.teams && status.signedIn && status.projectSync
+    ? t('Enable Sync project under a project title to sync it. Transfer original media separately.',
+        'Activez la synchronisation sous le titre de chaque projet. Transférez les médias originaux séparément.')
+    : native || localGoogle
+      ? features.drive && status.localProfile
+        ? t('Projects and media stay here unless you transfer them to Google Drive.',
+            'Vos projets et médias restent ici sauf en cas de transfert vers Google Drive.')
+        : t('Projects and media stay on this device.','Vos projets et médias restent sur cet appareil.')
+      : t('Projects stay on this server. Media stays in this browser. Preferences stay here unless you sync them.',
+          'Les projets restent sur ce serveur et les médias dans ce navigateur. Les préférences restent ici sauf si vous les synchronisez.')
   return (
-    <div className="ws-settings">
-      <h1>{fr ? 'Paramètres' : 'Settings'}</h1>
-      <Tabs
-        tabs={['Workspace', 'Account', 'Preferences', 'Writing', ...(publishing ? ['Publishing'] : [])]}
-        labels={fr ? { Workspace: 'Espace de travail', Account: 'Compte', Preferences: 'Préférences', Writing: 'Rédaction', Publishing: 'Publication' } : undefined}
-        value={tab}
-        select={T}
-      />
+    <div className="ws-settings ws-config">
+      <h1>{t('Settings','Paramètres')}</h1>
+      <nav className="s-tabs ws-sections" aria-label={t('Settings sections','Rubriques des paramètres')}>
+        {sections.map(([name,label,Icon])=>(name!=='Publishing'||publishing)&&
+          <button key={name} type="button" className={tab===name?'sel':''} aria-pressed={tab===name} onClick={()=>T(name)}>
+            <Icon aria-hidden size={16}/>{t(name,label)}
+          </button>)}
+      </nav>
       {tab === 'Workspace' && (
-        <div className="ws-account">
-          <div className="ws-pane">
-            {workspace}
-            <hr />
-            <h2>Workspace tools</h2>
-            {row(
-              fr ? 'Contenus et dossiers' : 'Content and folders',
-              <button className="sb" onClick={() => x.go('projects')}>
-                <FolderClosed /> {fr?'Mes projets':'My projects'}
-              </button>,
-            )}
-            {row(
-              'Photos and backgrounds',
-              <button className="sb" onClick={() => x.go('media')}>
-                <Images /> {workspaceLabel("Media library",fr)}
-              </button>,
-            )}
-            {row(
-              fr ? 'Couleurs, polices et logos' : 'Colours, fonts and logos',
-              <button className="sb" onClick={() => x.go('brand')}>
-                <SwatchBook /> {fr ? 'Kits de marque' : 'Brand kits'}
-              </button>,
-            )}
+        <>
+          <section className="ws-heading">{workspace}</section>
+          <div className="ws-account">
+            <section className="ws-pane">
+              <h2>{t('Workspace tools','Outils de l’espace')}</h2>
+              {link(FolderClosed,t('My projects','Mes projets'),t('Content and folders','Contenus et dossiers'),()=>x.go('projects'))}
+              {link(Images,workspaceLabel('Media library',fr),t('Photos and backgrounds','Photos et fonds'),()=>x.go('media'))}
+              {link(SwatchBook,t('Brand kits','Kits de marque'),t('Colours, fonts and logos','Couleurs, polices et logos'),()=>x.go('brand'),'action.workspace.brand_kits')}
+            </section>
+            <aside>
+              <h2><HardDrive size={18}/>{t('Storage and access','Stockage et accès')}</h2>
+              <div className="sx ws-device">
+                <Device size={19} />
+                <span>
+                  <strong>
+                    {desktop
+                      ? navigator.userAgent.includes('Linux')
+                        ? t('Linux desktop','Application Linux')
+                        : t('Desktop app','Application de bureau')
+                      : native
+                        ? t('Mobile app','Application mobile')
+                        : t('Web browser','Navigateur web')}
+                  </strong>
+                  <small>{status.localProfile?.email || (status.signedIn ? status.email || t('Signed in','Connecté') : t('Local profile','Profil local'))}</small>
+                </span>
+              </div>
+              <p>{storage}</p>
+              <button className="sb" onClick={() => T('Account')}>
+                <UserRound /> {profileLabel}
+              </button>
+            </aside>
           </div>
-          <aside>
-            <h2>Storage and access</h2>
-            <div className="sx ws-device">
-              <Device size={20} />
-              <span>
-                <strong>
-                  {desktop
-                    ? navigator.userAgent.includes('Linux')
-                      ? 'Linux desktop'
-                      : 'Desktop app'
-                    : native
-                      ? 'Mobile app'
-                      : 'Web browser'}
-                </strong>
-                <small>{status.localProfile?.email || (status.signedIn ? status.email || 'Signed in' : 'Local profile')}</small>
-              </span>
-            </div>
-            <p>
-              {features.teams && status.signedIn && status.projectSync
-                ? 'Projects sync only when you enable Sync project under the project title. Original media transfers are separate.'
-                : native || localGoogle
-                  ? features.drive && status.localProfile
-                    ? 'Projects and media stay here unless you choose a Google Drive transfer.'
-                    : 'Projects and media stay on this device.'
-                  : 'Projects stay on this server. Your media library stays in this browser. Preferences stay here unless you sync them.'}{' '}
-              Renaming your workspace keeps your projects in place and leaves your profile unchanged.
-            </p>
-            <button className="sb" onClick={() => T('Account')}>
-              <UserRound /> {profileLabel}
-            </button>
-          </aside>
-        </div>
+        </>
       )}
       {tab === 'Account' && (
         <>
           <div className="ws-account" style={plans ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)' }}>
-            <div>
-              <h2>{fr ? 'Profil' : 'Profile'}</h2>
+            <div className="ws-pane ws-profile">
               <div className="sx ws-identity">
                 <b>{picture}</b>
                 <span>
                   <strong>{username.trim() || (fr ? 'Votre profil' : 'Your profile')}</strong>
-                  <small>{status.localProfile?.email || status.email || (fr ? 'Profil local' : 'Local profile')}</small>
+                  <small>{identity ? status.localProfile?.email || status.email || identityText : t('On this device','Sur cet appareil')}</small>
                 </span>
                 <button className="sb" onClick={() => edit(true)}>
                   <Pencil size={17} />
                   {fr ? 'Modifier le profil' : 'Edit profile'}
                 </button>
               </div>
-              <hr />
-              {status.localWorkspaces && !status.localProfile && (
-                <p className="ws-local-identity">
-                  {fr
-                    ? 'Votre nom et votre photo vous suivent dans vos espaces locaux. Vous pouvez travailler hors ligne, sans compte Google ni synchronisation.'
-                    : 'Your name and photo follow you across your local workspaces. You can work offline without Google sign-in or sync.'}
-                </p>
-              )}
-              {hostedSettings && <h2>{account('signInTitle')}</h2>}
-              {hostedSettings && <p style={{ margin: '12px 0', lineHeight: 1.6 }}>
-                {!status.accountEnabled
-                  ? account('localOnly')
-                  : !features.plans
-                    ? account('separateProjects')
-                    : status.signedIn
-                      ? account(status.projectSync ? 'syncAcrossDevices' : 'restorePlan')
-                      : account('guestPlan')}
-              </p>}
-              {hostedSettings && (status.accountEnabled || status.editableServer) && (
-                <button className="sb" onClick={x.account}>
-                  <UserRound /> {status.accountEnabled ? accountLabel : account('configure')}
-                </button>
-              )}
-              {features.google && (localGoogle || (status.accountEnabled && (status.googleOnly || status.signedIn))) && (
-                <GoogleAccount status={status} workspace={workspaceName} fr={fr} save={x.save} />
-              )}
+              <div className="ws-login">
+                <span data-signed={identity}>{identityText}</span>
+                {hostedSettings && status.accountEnabled && (
+                  <button className="sb" onClick={x.account}>
+                    <UserRound /> {accountLabel}
+                  </button>
+                )}
+                {!features.google&&hostedSettings&&status.editableServer&&!status.accountEnabled&&
+                  <button className="sb" onClick={x.account}>{account('configure')}</button>}
+              </div>
             </div>
-            {plans && <aside style={{ minHeight: 0 }}>
+            {plans && <aside className="ws-membership">
+              <small><Layers2 size={16}/>{t('Current plan','Offre actuelle')}</small>
               <h2>{access}</h2>
               <p>
                 {x.previewPlan
-                  ? (fr ? 'Essayez les offres sans achat pendant cette session. Vous pouvez revenir à votre offre à tout moment.' : 'Try each plan for this session, without a purchase. You can switch back at any time.')
+                  ? (fr ? 'Essayez les offres sans achat pendant cette session.' : 'Try any plan for this session without paying.')
                   : allowances}
               </p>
               <button className="sb" onClick={x.account}>
@@ -1544,11 +1544,13 @@ function Settings({
               </button>
             </aside>}
           </div>
+          {features.google && (localGoogle || features.teams) &&
+            <GoogleAccount key={x.workspace} status={status} workspace={workspaceName} fr={fr} save={x.save} />}
           {plans && <>
           <div className="sx ws-title">
             <h2>{fr ? 'Comparer les offres' : 'Compare plans'}</h2>
           </div>
-          <PlanList current={x.currentPlan} preview={x.previewPlan} />
+          <PlanList current={x.currentPlan} preview={x.previewPlan} status={status} />
           </>}
         </>
       )}
@@ -1558,9 +1560,12 @@ function Settings({
         </Suspense>
       )}
       {tab === 'Preferences' && (
-        <div className="ws-pane">
-          <DisplayMode fr={fr} />
-          <Watermarks project={x.p} />
+        <div className="ws-preferences">
+          <section className="ws-pane">
+            <DisplayMode fr={fr} />
+            <Watermarks project={x.p} />
+          </section>
+          <section className="ws-pane">
           <h2>{fr ? 'Préférences du projet' : 'Project preferences'}</h2>
           {hosting && status.signedIn && currentRights.can('projects.read') && (
             <PreferenceSync workspace={x.workspace} prefs={prefs} username={username} fr={fr}
@@ -1568,32 +1573,32 @@ function Settings({
           )}
           {region}
           {row(
-            'Default layout',
+            t('Default layout','Disposition par défaut'),
             <select
-              aria-label="Default layout"
+              aria-label={t('Default layout','Disposition par défaut')}
               value={prefs.layout}
               onChange={(e) => update({ layout: e.target.value })}
             >
-              <option value="grid">Grid</option>
-              <option value="list">List</option>
+              <option value="grid">{t('Grid','Grille')}</option>
+              <option value="list">{t('List','Liste')}</option>
             </select>,
           )}
           {row(
-            'Sort projects by',
+            t('Sort projects by','Trier les projets par'),
             <select
-              aria-label="Default sort"
+              aria-label={t('Default sort','Tri par défaut')}
               value={prefs.sort}
               onChange={(e) => update({ sort: e.target.value })}
             >
-              {sorts.map((s) => (
-                <option key={s}>{s}</option>
+              {sorts.map((s,i) => (
+                <option value={s} key={s}>{t(s,['Dernière modification','Plus anciens','Nom de A à Z','Nom de Z à A'][i])}</option>
               ))}
             </select>,
           )}
           {row(
-            'Ask before moving a project to trash',
+            t('Ask before moving a project to trash','Confirmer le déplacement vers la corbeille'),
             <input
-              aria-label="Confirm trash"
+              aria-label={t('Confirm trash','Confirmer la suppression')}
               type="checkbox"
               checked={prefs.confirm}
               onChange={(e) => update({ confirm: e.target.checked })}
@@ -1601,31 +1606,19 @@ function Settings({
           )}
           {native && x.workspace===profileKeys.device && !status.signedIn &&
             <Suspense fallback={null}><DiagnosticSettings fr={fr} /></Suspense>}
+          </section>
         </div>
       )}
       {publishing && tab === 'Publishing' && (
         <div className="ws-pane">
-          <h2>{fr ? 'Publication sur les réseaux' : 'Social publishing'}</h2>
-          {currentRights.can('jobs.read') && row(
-            fr ? 'Profils de cet espace' : 'Social profiles for this workspace',
-            <button className="sb" onClick={connections}>{fr ? 'Comptes associés' : 'Connected accounts'}</button>,
-          )}
-          {currentRights.can('jobs.write') && row(
-            'Connect accounts and schedule a post',
-            <button className="sb" onClick={x.schedule}>
-              Publishing options
-            </button>,
-          )}
-          {currentRights.can('jobs.read') && row(
-            'Review scheduled posts and reminders',
-            <button className="sb" onClick={() => x.go('planner')}>
-              Open planner
-            </button>,
-          )}
+          <h2>{t('Social publishing','Publication sur les réseaux')}</h2>
+          {link(Link2,t('Connected accounts','Comptes associés'),t('Social profiles for this workspace','Profils de cet espace'),connections,'publish.profiles')}
+          {currentRights.can('jobs.write')&&link(Send,t('Publishing options','Options de publication'),t('Choose a channel and schedule a post','Choisir un canal et programmer une publication'),x.schedule,'action.workspace.publishing_options')}
+          {link(CalendarDays,t('Open planner','Ouvrir le planning'),t('Review scheduled posts and reminders','Voir les publications programmées et les rappels'),()=>x.go('planner'))}
         </div>
       )}
       {modal && (
-        <Dialog title={modal} close={() => M('')}>
+        <Dialog title={t(modal,modal==='Edit profile'?'Modifier le profil':'Renommer l’espace')} close={() => M('')}>
           <form
             className="ws-modal"
             onSubmit={(e) => {
@@ -1633,7 +1626,7 @@ function Settings({
               if (modal === 'Edit profile') saveProfile(draft.trim(), image)
               else saveTeam(draft.trim())
               M('')
-              x.notify('Saved on this device.')
+              x.notify(t('Saved on this device.','Enregistré sur cet appareil.'))
             }}
           >
             {modal === 'Edit profile' && (
@@ -1665,7 +1658,7 @@ function Settings({
                   }}
                 />
                 <button type="button" className="sb" onClick={() => file.current?.click()}>
-                  Choose photo
+                  {t('Choose photo','Choisir une photo')}
                 </button>
                 {image && (
                   <button type="button" onClick={() => I('')}>
@@ -1674,8 +1667,9 @@ function Settings({
                 )}
               </div>
             )}
+            {modal==='Rename workspace' && <small>{t('Renaming keeps your projects in place and leaves your profile unchanged.','Vos projets et votre profil restent inchangés.')}</small>}
             <label>
-              {modal === 'Edit profile' ? 'Display name' : 'Workspace name'}
+              {modal === 'Edit profile' ? t('Display name','Nom affiché') : t('Workspace name','Nom de l’espace')}
               <input
                 autoFocus
                 value={draft}
@@ -1685,7 +1679,7 @@ function Settings({
               />
             </label>
             <button disabled={busy} className="sb dark">
-              Save changes
+              {t('Save changes','Enregistrer')}
             </button>
           </form>
         </Dialog>

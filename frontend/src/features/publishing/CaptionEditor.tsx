@@ -66,7 +66,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
     <Dialog title="Timed captions" close={close} width={720}>
       <div className="cc-form">
         <div className="cc-tools">
-          <input
+          <input data-access="action.publishing.import_subtitles"
             ref={input}
             hidden
             type="file"
@@ -78,7 +78,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
               if (f) void load(f)
             }}
           />
-          <button className="sb" onClick={() => input.current?.click()}>
+          <button data-access="action.publishing.import_srt_or_vtt" className="sb" onClick={() => input.current?.click()}>
             <Upload />
             Import SRT or VTT
           </button>
@@ -149,7 +149,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
                 })}
                 <label>
                   Caption
-                  <textarea
+                  <textarea data-access="action.publishing.caption"
                     aria-label={'Caption ' + (i + 1)}
                     value={c.text}
                     rows={2}
@@ -170,7 +170,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
         {error && <div role="alert">{error}</div>}
         {message && <div role="status">{message}</div>}
         <div className="cc-opt">
-          <button
+          <button data-access="action.publishing.add_caption"
             className="sb"
             onClick={add}
             disabled={!!pending || cues.length >= 500 || !Number.isFinite(end) || end >= last}
@@ -179,7 +179,7 @@ export function CaptionEditor({ total, width, height, track, language, close, sa
             Add caption
           </button>
           <label>
-            <input type="checkbox" checked={burn} onChange={(e) => toggle(e.target.checked)} />
+            <input data-access="action.publishing.burn_captions_into_video" type="checkbox" checked={burn} onChange={(e) => toggle(e.target.checked)} />
             Burn captions into video
           </label>
         </div>

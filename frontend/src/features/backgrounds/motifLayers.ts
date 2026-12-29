@@ -58,7 +58,7 @@ export function applyMotif(
   const folderId = 'vb-' + motifName(motif) + '-' + id().slice(0, 12)
   const folderName = (fr ? 'Fond · ' : 'Background · ') + motif.labels[fr ? 1 : 0]
   const leaves = shapes.map((shape, index) => ({
-    ...shape, folderId, folderName, id: folderId + '-' + index,
+    ...shape, folderId, folderName,libraryItem:'pattern.'+motif.name, id: folderId + '-' + index,
     name: (shape.kind === 'box' ? 'Rectangle ' : 'Ellipse ') + String(index + 1).padStart(2, '0'),
   }))
   const foreground = stack(page).filter(layer => !managed(layer))

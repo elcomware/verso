@@ -108,6 +108,12 @@ func (s *service) googleAPI(w http.ResponseWriter, r *http.Request, reply func(a
 			reply(nil, errGoogleLink)
 			return
 		}
+		if mode == "drive" {
+			if ok, err := s.permits(ctx, u, "sync.google"); err != nil || !ok {
+				reply(nil, errGoogleDrive)
+				return
+			}
+		}
 		reply(g.start(s.now(), mode, v["device"], u.AccountID, session))
 	case "POST /v1/google/finish":
 		v, ok := fields(w, r, "requestId", "code")
@@ -135,6 +141,12 @@ func (s *service) googleAPI(w http.ResponseWriter, r *http.Request, reply func(a
 			}
 			g.mu.Unlock()
 			reply(map[string]bool{"ok": true}, nil)
+			return
+		}
+		// Never rely on previously granted Google consent as proof that
+		// the current subscription still includes Drive.
+		if ok, err := s.permits(ctx, u, "sync.google"); err != nil || !ok {
+			reply(nil, errGoogleDrive)
 			return
 		}
 		d := g.grant(session, linked, s.now())
@@ -279,6 +291,17 @@ func (s *service) googleCallback(w http.ResponseWriter, r *http.Request, locale 
 
 func (s *service) finishGoogle(ctx context.Context, u identity, session, linked, id, code string) (status, error) {
 	g := s.google
+	// Recheck a pending consent without holding the Google mutex over
+	// entitlement I/O. Consume the request and validate its binding below.
+	g.mu.Lock()
+	pending := g.pending[id]
+	checkDrive := pending != nil && pending.mode == "drive" && pending.session == session && pending.account == u.AccountID
+	g.mu.Unlock()
+	if checkDrive {
+		if ok, err := s.permits(ctx, u, "sync.google"); err != nil || !ok {
+			return status{}, errGoogleDrive
+		}
+	}
 	g.mu.Lock()
 	a := g.pending[id]
 	now := s.now()

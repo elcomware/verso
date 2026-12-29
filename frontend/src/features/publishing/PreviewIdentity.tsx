@@ -31,7 +31,7 @@ export function usePreviewIdentity(workspace:string,network:string,fr:boolean) {
   const profile=contacts.find(v=>v.id===choice[key])
   const selector=!contacts.length?null:<label className="svp-identity">
     <UserRound size={15} aria-hidden/>
-    <select title={profile ? profile.name+' · '+profile.handle : undefined} value={profile?.id??''} onChange={e=>choose({...choice,[key]:e.target.value})}
+    <select data-access="action.publishing.preview_profile" title={profile ? profile.name+' · '+profile.handle : undefined} value={profile?.id??''} onChange={e=>choose({...choice,[key]:e.target.value})}
       aria-label={fr?'Profil à prévisualiser':'Preview profile'}>
       <option value="">{fr?'Profil de l’espace':'Workspace profile'}</option>
       {contacts.map(p=><option key={p.id} value={p.id}>{p.handle||p.name}</option>)}

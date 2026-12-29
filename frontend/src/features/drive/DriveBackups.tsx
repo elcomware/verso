@@ -234,7 +234,7 @@ export function DriveBackups({
   return (
     <>
     {connected && <DriveSync fr={fr} save={save} />}
-    <div className="drive-backups">
+    <div className="drive-backups" data-access="sync.google">
       <div className="sx">
         <button
           type="button"

@@ -14,7 +14,7 @@ test('carousel loaders select only their own album and recheck access while load
     }}],
   })
   try {
-    const {carouselKeys,openCollection,slideCover}=await vite.ssrLoadModule('/src/features/creative/collections.ts')
+    const {carouselKeys,openCollection,slideCover,canOpenCollection}=await vite.ssrLoadModule('/src/features/creative/collections.ts')
     const {policy}=await vite.ssrLoadModule('/src/app/Policy.ts')
     const free=policy('Free'), mini=policy('Mini')
     assert.deepEqual(carouselKeys,['violet','coral','indigo'])
@@ -24,7 +24,11 @@ test('carousel loaders select only their own album and recheck access while load
     }
     assert.equal(slideCover('indigo',-1),undefined)
     assert.equal(slideCover('indigo',5),undefined)
-    for(const key of carouselKeys)assert.equal(await openCollection(key,free),undefined)
+    const restrictedFree=policy('Free',{free:{'pack.Violet Grid':0,'pack.Coral Noir':0}})
+    for(const key of carouselKeys){
+      assert.ok(canOpenCollection(key,free))
+      assert.equal(await openCollection(key,restrictedFree),undefined)
+    }
     for(const denied of ['projects.write','assets.read','tool.templates','tool.graphics','pack.Violet Grid']){
       const restricted={...mini,can:k=>k!==denied,enabled:k=>k!==denied}
       assert.equal(await openCollection('indigo',restricted),undefined)
@@ -32,10 +36,10 @@ test('carousel loaders select only their own album and recheck access while load
     assert.deepEqual(requested,[], 'Locked covers must not load editable recipes or photos')
     let rights=mini
     const pending=openCollection('indigo',mini,()=>rights)
-    rights=free
+    rights=restrictedFree
     assert.equal(await pending,undefined)
     assert.deepEqual(requested,['indigo.json'],'Access loss during the recipe import stops before media')
-    const first=await openCollection('indigo',mini)
+    const first=await openCollection('indigo',free)
     const second=await openCollection('indigo',{...mini,fr:true})
     assert.equal(first.name,'Indigo Wave')
     assert.equal(first.pages.length,5)

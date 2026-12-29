@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/elcomware/verso/internal/domain/plans"
+	"github.com/elcomware/verso/internal/infrastructure/payments/gateways"
 )
 
 // Freemius uses a product-scoped API token stored only on the account host.
@@ -64,6 +65,28 @@ func NewFreemiusPlans(product string, ids plans.IDs, token, checkoutPlan string,
 	}
 	return f, nil
 }
+
+// WithSubscriptionGateways configures optional production routes before serving.
+func WithSubscriptionGateways(h http.Handler, path string) error {
+	if path == "" {
+		return nil
+	}
+	s, ok := h.(*service)
+	if !ok {
+		return errors.New("subscription gateways require the Verso account service")
+	}
+	f, ok := s.provider.(*freemius)
+	if !ok {
+		return errors.New("subscription gateways require the Freemius provider")
+	}
+	routes, err := gateways.Load(path, f.product, f.plans, !f.Sandbox(), f.checkoutTier, f.checkout)
+	if err != nil {
+		return err
+	}
+	s.checkouts = routes
+	return nil
+}
+
 func (f *freemius) Scope() string { return "freemius:" + f.product + ":" + f.env }
 func (f *freemius) Sandbox() bool { return f.env == "1" }
 

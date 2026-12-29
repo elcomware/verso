@@ -4,6 +4,10 @@ All entries are on hold for external distribution. No brand, photo, font, codec 
 Record the source, allowed uses, reviewer, date and evidence separately before including an asset in a release.
 A collection’s plan rule controls in-app access only. It grants no distribution rights.
 
+## Landing page samples · 29 December 2026
+
+Private review only. The seven JPEGs in `frontend/src/features/workspace/showcase` come from Verso's editor and native project renderer. The three workspace views show a demo text, Indigo Wave and The Moon That Almost Missed Class. The four square designs use sample copy in Coral Noir and Violet Grid. The second Violet Grid design reuses an Indigo Wave portrait. Verify the underlying images, type, marks, hand asset and artwork before external release. The examples do not change the editable originals.
+
 ## Indigo Wave · 28 December 2026
 
 Private design review only. All four original photographs were generated

@@ -79,21 +79,21 @@ export function BrandSeries({ source: { brand, variations, series }, open, dirty
   return <section className="bv-series">
     <div className="bv-series-options">
       <h2>{t('Workspace templates', 'Modèles de cet espace')} · {docs.length}</h2>
-      <select aria-label={t('Series language', 'Langue de la série')} value={lang}
+      <select data-access="action.brand.series_language" aria-label={t('Series language', 'Langue de la série')} value={lang}
         onChange={e => language(e.target.value as Locale)}>
         <option value="en">English</option><option value="fr">Français</option>
       </select>
-      <select aria-label={t('Series size', 'Taille de la série')} value={format}
+      <select data-access="action.brand.series_size" aria-label={t('Series size', 'Taille de la série')} value={format}
         onChange={e => size(e.target.value as Format)}>
         <option value="portrait">4∶5</option><option value="square">1∶1</option>
         <option value="story">9∶16</option><option value="landscape">16∶9</option>
       </select>
-      <select aria-label={t('Series type', 'Type de série')} value={mode} onChange={e => choose(e.target.value)}>
+      <select data-access="action.brand.series_type" aria-label={t('Series type', 'Type de série')} value={mode} onChange={e => choose(e.target.value)}>
         <option value="post">{t('Post', 'Publication')}</option>
         <option value="carousel">{t('Carousel', 'Carrousel')}</option>
         {rights.enabled('video') && <option value="video">{t('Silent video', 'Vidéo muette')}</option>}
       </select>
-      {variations[1] && <button type="button" className="sb" aria-pressed={compact} onClick={() => mark(!compact)}>
+      {variations[1] && <button data-access="action.brand.use_symbol" type="button" className="sb" aria-pressed={compact} onClick={() => mark(!compact)}>
         {t('Use symbol', 'Utiliser le symbole')}
       </button>}
     </div>
@@ -104,7 +104,7 @@ export function BrandSeries({ source: { brand, variations, series }, open, dirty
       </button>)}
     </div>
     <div className="bv-series-options">
-      <button type="button" className="sb dark" disabled={!!issue} onClick={start}>
+      <button data-access="action.brand.use_selected_design" type="button" className="sb dark" disabled={!!issue} onClick={start}>
         {t('Use selected design', 'Utiliser le modèle')} <ArrowRight />
       </button>
       {issue && <small role="status">{issue}</small>}

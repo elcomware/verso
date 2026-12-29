@@ -15,6 +15,7 @@ import (
 	"github.com/elcomware/verso/internal/adapters/accounts"
 	"github.com/elcomware/verso/internal/domain/plans"
 	"github.com/elcomware/verso/internal/infrastructure/database"
+	"github.com/elcomware/verso/internal/infrastructure/payments/gateways"
 )
 
 func Run() error {
@@ -69,6 +70,9 @@ func Run() error {
 		return err
 	}
 	if err = accounts.ConfigureAccess(h, *devices, *projectSync); err != nil {
+		return err
+	}
+	if err = accounts.WithSubscriptionGateways(h, os.Getenv(gateways.Environment)); err != nil {
 		return err
 	}
 	if err = accounts.WithOfferDrafts(h, os.Getenv("STUDIO_ACCOUNTS_OFFER_DRAFTS"), sandbox); err != nil {

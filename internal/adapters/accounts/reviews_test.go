@@ -186,7 +186,7 @@ func TestScopedReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	exec("UPDATE plan_revisions SET snapshot=?", string(raw))
+	exec("INSERT INTO plan_revisions VALUES(2,'fixture','',0,'[]',?)", string(raw))
 	call(alice, "POST", "", input, 403)
 	call(bob, "GET", path+"/c/original", nil, 403)
 	call(bob, "GET", path+"/c/preview", nil, 200)

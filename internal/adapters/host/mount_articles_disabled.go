@@ -12,4 +12,4 @@ import (
 
 const omittedArticles = features.Articles
 
-func (release) mountArticles(*http.ServeMux, *sql.DB, plans.Source) error { return nil }
+func (release) mountArticles(*http.ServeMux, *sql.DB, plans.Source, bool) error { return nil }

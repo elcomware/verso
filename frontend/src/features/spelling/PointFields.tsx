@@ -14,7 +14,7 @@ export function statusLabel(t:Text, key:Point['status']) {
   return {pending:t('For review','À vérifier'), approved:t('Approved','Approuvé'), revoked:t('Revoked','Révoqué')}[key]
 }
 export function CategoryField({value,set,t}: {value:Point['category'];set:(v:Point['category'])=>void;t:Text}) {
-  return <select aria-label={t('Point category','Catégorie du point')} value={value} onChange={e=>set(e.target.value as Point['category'])}>
+  return <select data-access="action.spelling.point_category" aria-label={t('Point category','Catégorie du point')} value={value} onChange={e=>set(e.target.value as Point['category'])}>
     {categories.map(k=><option key={k} value={k}>{categoryLabel(t,k)}</option>)}
   </select>
 }
@@ -27,11 +27,11 @@ export function usePointFilters(t:Text, manage=false) {
   const fields = <div className="vs-point-filters">
     <input type="search" autoComplete="off" placeholder={t('Search points or sources','Rechercher un point ou une source')}
       aria-label={t('Search points or sources','Rechercher un point ou une source')} value={query} onChange={e=>search(e.target.value)}/>
-    <select aria-label={t('Filter by category','Filtrer par catégorie')} value={category} onChange={e=>filter(e.target.value as Filter)}>
+    <select data-access="action.spelling.filter_by_category" aria-label={t('Filter by category','Filtrer par catégorie')} value={category} onChange={e=>filter(e.target.value as Filter)}>
       <option value="">{t('All categories','Toutes les catégories')}</option>
       {categories.map(k=><option key={k} value={k}>{categoryLabel(t,k)}</option>)}
     </select>
-    {manage && <select aria-label={t('Filter by status','Filtrer par statut')} value={status} onChange={e=>show(e.target.value as typeof status)}>
+    {manage && <select data-access="action.spelling.filter_by_status" aria-label={t('Filter by status','Filtrer par statut')} value={status} onChange={e=>show(e.target.value as typeof status)}>
       <option value="">{t('All statuses','Tous les statuts')}</option>
       {statuses.map(k=><option key={k} value={k}>{statusLabel(t,k)}</option>)}
     </select>}

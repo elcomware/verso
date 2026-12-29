@@ -17,8 +17,8 @@ type Open = { open: (p: Project) => void; defaultLocale?: Locale; openDraft?:(p:
 const duration = (p: Project) => p.pages.reduce((sum, g) => sum + g.duration, 0)
 const clock = (seconds: number) => '0:' + String(Math.floor(seconds)).padStart(2, '0')
 
-function FilmPreview({ project, open, close }: { project: Project; close: () => void } & Open) {
-  const {fr,can}=usePolicy()
+function FilmPreview({ project, open, close, access }: { project: Project; access:string; close: () => void } & Open) {
+  const {fr,can,requireAccess}=usePolicy()
   const [playing, play] = useState(false)
   const [time, seek] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -161,7 +161,7 @@ function FilmPreview({ project, open, close }: { project: Project; close: () => 
               <Download />
               {fr?'Enregistrer la couverture':'Save cover'}
             </button>
-            {can('projects.write')&&<button className="sb dark" disabled={busy} onClick={() => open(project)}>
+            {can('projects.write')&&<button className="sb dark" data-access={access} disabled={busy} onClick={() => {if(requireAccess(access))open(project)}}>
               {fr?'Utiliser le modèle':'Use template'}
               <ArrowRight />
             </button>}
@@ -194,13 +194,14 @@ function Still({movie,locale,large=false}:{movie:Movie;locale:Locale;large?:bool
 }
 
 function UseFilm({movie,locale,open,openDraft}:{movie:Movie;locale:Locale}&Open) {
-  const {fr,can}=usePolicy()
+  const {fr,can,requireAccess}=usePolicy()
   const [failed,fail]=useState(false)
   const [busy,wait]=useState(false)
   const job=useRef<AbortController|null>(null)
   useEffect(()=>()=>job.current?.abort(),[])
+  const access='template.film.'+movie.key
   async function edit(){
-    if(job.current)return
+    if(job.current||!requireAccess(access))return
     const controller=job.current=new AbortController()
     wait(true);fail(false)
     try {
@@ -215,7 +216,7 @@ function UseFilm({movie,locale,open,openDraft}:{movie:Movie;locale:Locale}&Open)
   }
   if(!can('projects.write'))return <small>{fr?'Aperçu uniquement':'Preview only'}</small>
   return <>
-    <button className="sb dark" type="button" onClick={edit} disabled={busy}>
+    <button className="sb dark" data-access={access} type="button" onClick={edit} disabled={busy}>
       {busy?(fr?'Ouverture…':'Opening…'):(fr?'Utiliser le modèle':'Use template')} <ArrowRight size={16}/>
     </button>
     {failed&&<small role="alert">{fr?'Ouverture impossible. Réessayez.':'Could not open this template. Try again.'}</small>}
@@ -234,7 +235,7 @@ function MotionPreview({movie,locale,open,close}:{
     buildFilmStarter(movie.key,locale).then(p=>{if(live)ready(p)}).catch(()=>{if(live)fail(true)})
     return ()=>{live=false}
   },[movie.key,locale])
-  if(project)return <FilmPreview project={project} open={open} close={close}/>
+  if(project)return <FilmPreview access={'template.film.'+movie.key} project={project} open={open} close={close}/>
   return <Dialog title={movie.name} close={close} closeLabel={fr?'Fermer':'Close'} width={730}>
     <p role="status">{failed?(fr?'Aperçu indisponible. Réessayez.':'Preview unavailable. Try again.'):
       (fr?'Chargement…':'Loading…')}</p>

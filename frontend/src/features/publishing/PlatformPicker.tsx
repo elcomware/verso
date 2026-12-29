@@ -40,7 +40,7 @@ export function FormatPicker({ p, choose }: { p: Project; choose: () => void }) 
   const kind = placement(platform, p.format, p.pages.length)
   return (
     <>
-      <button
+      <button data-access="control.size"
         className="platform-trigger"
         type="button"
         onClick={choose}
@@ -97,7 +97,7 @@ export function PlatformSettings({
         {fr ? 'Plateforme' : 'Platform'}
         <span className="platform-select">
           <Badge name={platform} />
-          <select
+          <select data-access="control.size"
             aria-label="Design platform"
             value={platform}
             onChange={(e) => {
@@ -115,7 +115,7 @@ export function PlatformSettings({
         </span>
       </label>
       <div className="size-mode" role="group" aria-label={fr ? 'Choix du format' : 'Size options'}>
-        <button
+        <button data-access="action.publishing.presets"
           type="button"
           aria-pressed={!draft}
           onClick={() => {
@@ -125,7 +125,7 @@ export function PlatformSettings({
         >
           {fr ? 'Formats' : 'Presets'}
         </button>
-        <button
+        <button data-access="control.size"
           type="button"
           aria-pressed={!!draft}
           onClick={() => {
@@ -139,7 +139,7 @@ export function PlatformSettings({
         <div className="size-entry">
           <label>
             {fr ? 'Largeur' : 'Width'} (px)
-            <input
+            <input data-access="action.publishing.width"
               type="number"
               inputMode="numeric"
               min={minDimension}
@@ -150,7 +150,7 @@ export function PlatformSettings({
               onChange={(e) => resize(e.target.value, draft[1])}
             />
           </label>
-          <button
+          <button data-access="action.publishing.swap_dimensions"
             type="button"
             aria-label={fr ? 'Permuter les dimensions' : 'Swap dimensions'}
             onClick={() => resize(draft[1], draft[0])}
@@ -159,7 +159,7 @@ export function PlatformSettings({
           </button>
           <label>
             {fr ? 'Hauteur' : 'Height'} (px)
-            <input
+            <input data-access="action.publishing.height"
               type="number"
               inputMode="numeric"
               min={minDimension}

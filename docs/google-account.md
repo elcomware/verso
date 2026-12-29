@@ -2,12 +2,18 @@
 
 Verso can run without an Elcomware service on an installed device. The browser trial uses two local processes. A shared account host is a separate option for teams, device limits and licence decisions. In all three modes, choosing Google alone does not upload a draft, connect a social channel, pay for AI or authorise a post.
 
+## Check the connection
+
+In **Settings → Account**, the profile shows the active identity or a local guest. **Google account** shows whether Google is linked. **Google Drive** shows the separate file permission. Signing in or linking is optional and available on Free. A sign-in started here returns to Account. A guest's existing work stays in the guest profile.
+
+The default [plan policy](plan-policy.md) starts Drive transfers at Mini. A workspace owner must also grant Drive permission on each device. A downgrade pauses transfers. **Disconnect Drive** remains available and does not remove the copies in Drive. To send a draft, choose **Sync now**, select it and choose **Send to Drive**. Open the same workspace on the other installation and compare the draft before applying changes. Transfer original audio and video separately. These steps do not grant a collaborator access to a personal Drive.
+
 ## Installed desktop and mobile
 
 1. Choose **Continue on this device as a guest** for local work, or **Sign in with Google** in a build with a configured native client. The installed flow works without an Elcomware server. Use the system browser or account chooser. Return to Verso after Google confirms the account.
 2. The installation remembers the selected profile in SQLite. It can reopen local work offline. Initial sign-in, switching to another Google account and Drive access require a connection. Sign out before sharing a device. Guest work and each Google profile have separate storage. Signing out leaves local drafts in place.
 3. On each installation where you want transfers, choose **Settings → Account → Connect Google Drive** with the same Google account. Drive authorisation is held in memory. Reconnect after restarting the app or when access expires. **Disconnect Drive** ends access on this installation and leaves the copies in Drive.
-4. Follow [Sync now and backups](workspace-storage.md#drive-and-unfinished-work) to transfer selected drafts between installed profiles. The local profile is Free and creates no shared membership, device slot or subscription.
+4. Follow [Sync now and backups](workspace-storage.md#drive-and-unfinished-work) to transfer selected drafts between installed profiles. Google sign-in creates no membership, device slot or subscription. An installed direct desktop build can check its verified installation licence for Drive. For a paid plan on native mobile, use the shared account host. A Free-only Google trial cannot transfer files under the default policy.
 
 For private testing, enable `google` and optionally `drive` in [features.json](../features.json). From the repository root, run `source packaging/accounts/google-testing.sh` in a Bash shell before the [native build](native.md). The [script](../packaging/accounts/google-testing.sh) contains only public client IDs. Desktop uses a temporary loopback return and PKCE. If a desktop test needs a client secret, supply the Desktop client's own value privately at runtime via `STUDIO_GOOGLE_DESKTOP_CLIENT_SECRET`. Never embed it or reuse Web credentials.
 

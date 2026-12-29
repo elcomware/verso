@@ -191,15 +191,15 @@ export function BookCoverEditor({openTools,inspector,outline,value, onChange, ti
                 onClick={()=>side(part)}>{labels[part]}</button>)}
           </div>
           <AddCoverElement cover={c} face={target} fr={fr} add={add}/>
-          <button type="button" className="bc-edit" aria-label={t('ISBN and barcode','ISBN et code-barres')}
+          <button data-access="action.articles.isbn_and_barcode" type="button" className="bc-edit" aria-label={t('ISBN and barcode','ISBN et code-barres')}
             title={t('ISBN and barcode','ISBN et code-barres')} onClick={()=>{
               side('back')
               if(c.isbn)setCurrent('isbn')
               editProperties('.bc-isbn input')
             }}><Barcode size={15}/>ISBN</button>
-          <button type="button" className="bc-edit" aria-label={t('Edit cover style','Modifier le style')} onClick={editStyle}>
+          <button data-access="action.articles.edit_cover_style" type="button" className="bc-edit" aria-label={t('Edit cover style','Modifier le style')} onClick={editStyle}>
             <Palette size={15}/>{t('Style','Style')}</button>
-          {active&&<button type="button" className="bc-edit" aria-label={t('Edit element','Modifier l’élément')} title={t('Edit element','Modifier l’élément')} onClick={editElement}>
+          {active&&<button data-access="action.articles.edit_element" type="button" className="bc-edit" aria-label={t('Edit element','Modifier l’élément')} title={t('Edit element','Modifier l’élément')} onClick={editElement}>
             <Settings2 size={15}/>{t('Edit element','Modifier l’élément')}</button>}
           <div className="bc-history">
             <button type="button" aria-label={t('Undo cover edit','Annuler la modification')} title={t('Undo cover edit','Annuler la modification')} disabled={!past.length} onClick={()=>history()}><Undo2 size={16}/></button>
@@ -208,7 +208,7 @@ export function BookCoverEditor({openTools,inspector,outline,value, onChange, ti
               aria-label={t('Delete element','Supprimer l’élément')} title={t('Delete element','Supprimer l’élément')}>
               <Trash2 size={15}/></button>}
           </div>
-          {!value ? <button type="button" className="bc-primary" onClick={()=>save(c)}>
+          {!value ? <button data-access="action.articles.add_cover" type="button" className="bc-primary" onClick={()=>save(c)}>
             <Plus size={15}/>{t('Add cover','Ajouter la couverture')}
           </button> : !removing ?
             <button type="button" className="bc-remove" onClick={()=>setRemoving(true)}

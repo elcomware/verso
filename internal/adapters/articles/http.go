@@ -185,6 +185,10 @@ func (h *handler) preview(w http.ResponseWriter, r *http.Request, cms string) {
 		reply(w, nil, conflict)
 		return
 	}
+	if err := h.service.CheckHandoff(r.Context(), a); err != nil {
+		reply(w, nil, err)
+		return
+	}
 	payload, err := requestPreview(a, cms, h.service.Now())
 	reply(w, payload, err)
 }

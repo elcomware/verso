@@ -32,6 +32,7 @@ async function fixture(signedIn, width) {
     'Use an isolated preview host with no account server.',
   )
   const calls = []
+  let tier = 'free'
   const guest = 'private-guest-generation'
   const active = 'private-account-generation'
   const workspace = () => (signedIn ? active : guest)
@@ -43,7 +44,7 @@ async function fixture(signedIn, width) {
     accountEnabled: true,
     signedIn,
     configured: false,
-    tier: 'free',
+    tier,
     deviceLimit: 3,
     ...(signedIn
       ? {
@@ -79,6 +80,10 @@ async function fixture(signedIn, width) {
         headers: { 'Cache-Control': 'no-store', 'X-Studio-Workspace': workspace() },
       })
     if (u.pathname === '/api/billing') return respond(status())
+    if (u.pathname.startsWith('/api/drive')) {
+      errors.push('Unexpected Drive file request')
+      return route.abort()
+    }
     if (!u.pathname.startsWith(api)) {
       // The fixture generation belongs only to the mocked account bridge.
       // Keep unrelated requests on the isolated offline preview server.
@@ -185,12 +190,19 @@ async function fixture(signedIn, width) {
       )),
     )
   }
-  return { context, page, calls, consent }
+  async function changeTier(value) {
+    tier = value
+    await page.reload()
+    await button(page.locator('.ws-settings'), 'Account').click()
+    await page.locator('#active-plan').filter({ hasText: value === 'mini' ? 'Mini' : 'Free' }).waitFor()
+  }
+  return { context, page, calls, consent, changeTier }
 }
 
 try {
   const phone = await fixture(false, 360)
   await phone.page.goto(origin)
+  await button(phone.page.locator('.launch-head'), 'Sign in').click()
   await button(phone.page, 'Sign in with Google').waitFor()
   assert.deepEqual(phone.calls, [])
   await phone.page.screenshot({ path: out + '/welcome.png' })
@@ -199,6 +211,18 @@ try {
   await phone.page.locator('.ss-home').waitFor()
   assert.deepEqual(phone.calls, ['login', 'finished-login'])
   await phone.context.close()
+
+  const chosen = await fixture(false, 1366)
+  await chosen.page.goto(origin + '/#landing/templates')
+  await button(chosen.page,'Choose Coral Noir').click()
+  await chosen.page.locator('.wel-choice').getByText('Coral Noir').waitFor()
+  await button(chosen.page,'Sign in with Google').waitFor()
+  await chosen.page.screenshot({ path: out + '/chosen.png' })
+  await chosen.consent('login','Sign in with Google')
+  await chosen.page.waitForURL(origin + '/#quick')
+  await chosen.page.locator('.cg-card[aria-pressed=true]').filter({hasText:'Coral Noir'}).waitFor()
+  assert.deepEqual(chosen.calls, ['login','finished-login'])
+  await chosen.context.close()
 
   // Existing users start from an independent verified email session.
   const web = await fixture(true, 1366)
@@ -217,6 +241,15 @@ try {
   }
   await wrongAccount('Link Google account', /same verified email/)
   await web.consent('link', 'Link Google account')
+  // Login and linking belong to Free. File access is a second permission,
+  // requiring both the plan and Google consent.
+  const connect = button(settings, 'Connect Google Drive')
+  await connect.click()
+  const lock = web.page.locator('dialog.sv-plan-lock[open]')
+  await lock.getByText(/Mini, Max, Ultimate/).waitFor()
+  assert.deepEqual(web.calls, ['link', 'link', 'finished-link'])
+  await button(lock, 'Go back').click()
+  await web.changeTier('mini')
   await wrongAccount('Connect Google Drive', /Google account linked to this Verso profile/)
   await web.consent('drive', 'Connect Google Drive')
   assert.deepEqual(web.calls, ['link', 'link', 'finished-link', 'drive', 'drive', 'finished-drive'])
@@ -228,6 +261,10 @@ try {
   await button(settings, 'Account').click()
   await button(web.page, 'Open Google Drive').waitFor()
   assert.deepEqual(web.calls, ['link', 'link', 'finished-link', 'drive', 'drive', 'finished-drive'])
+  // A downgrade leaves the user able to withdraw their previous consent.
+  await web.changeTier('free')
+  await button(settings, 'Disconnect Drive').waitFor()
+  assert.equal(await button(settings, 'Sync now').count(), 0)
   await button(web.page, 'Disconnect Drive').click()
   await button(web.page, 'Confirm disconnect').click()
   await button(web.page, 'Connect Google Drive').waitFor()

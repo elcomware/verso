@@ -122,6 +122,7 @@ type Layer struct {
 	ID             string        `json:"id"`
 	Kind           string        `json:"kind"`
 	Name           string        `json:"name,omitempty"`
+	LibraryItem    *string       `json:"libraryItem,omitempty"`
 	LibraryPack    *string       `json:"libraryPack,omitempty"`
 	CornerRadius   *float64      `json:"cornerRadius,omitempty"`
 	StrokeWidth    *float64      `json:"strokeWidth,omitempty"`
@@ -155,6 +156,8 @@ type Layer struct {
 func bound(v *float64, low, high float64) bool {
 	return v == nil || *v >= low && *v <= high
 }
+
+var libraryItem = regexp.MustCompile(`^(component|photo|pattern|graphic|preset|portrait|shape|template)\.[a-zA-Z0-9 ._-]{1,92}$`)
 
 var hexInk = regexp.MustCompile("^#[A-Fa-f0-9]{6}$")
 
@@ -195,7 +198,7 @@ func (p Page) validLayers() bool {
 			return false
 		}
 		seen[l.ID] = true
-		if l.LibraryPack != nil && !plans.KnownPack(*l.LibraryPack) {
+		if l.LibraryPack != nil && !plans.KnownPack(*l.LibraryPack) || l.LibraryItem != nil && !libraryItem.MatchString(*l.LibraryItem) {
 			return false
 		}
 		if l.CornerRadius != nil || l.StrokeWidth != nil || l.StrokeInk != nil || l.OutlineOnly != nil {

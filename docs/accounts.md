@@ -1,6 +1,16 @@
 # One Verso account across devices
 
-On an installed desktop or phone without an account server, choose guest access or [Google sign-in](google-account.md) when the build supports it. The selected personal profile reopens from local SQLite for offline editing. With separate consent, [Drive sync](workspace-storage.md#drive-and-unfinished-work) can carry selected drafts between those installations. The Google-only [local browser trial](google-account.md#test-web-sign-in-before-hosting) can run before any public hosting.
+On an installed desktop or phone without an account server, choose guest access or [Google sign-in](google-account.md) when the build supports it. The selected personal profile reopens from local SQLite for offline editing. With an eligible plan and separate consent, [Drive sync](workspace-storage.md#drive-and-unfinished-work) can carry selected drafts between those installations. The Google-only [local browser trial](google-account.md#test-web-sign-in-before-hosting) can run before any public hosting.
+
+## Website and sign-out
+
+A visitor on the web server can browse Product, Templates, Brand kits, Pricing and Resources on one page. The section links use `#landing/` paths. They do not mount the editor. **Sign in**, **Start for free** and choosing a template all lead to the same account screen. A first Google sign-in creates a profile on a configured server. A guest can proceed without linking Google. The selected template opens in the gallery for review, with the current plan and workspace checks still in effect.
+
+The public comparison uses the same feature rules as Settings. Configure [annual display prices](freemius-adapter.md#public-annual-prices) only after approval. The website does not offer a payment link. Eligible customers can review payment options from the account screen inside Verso.
+
+Use the account icon next to the plan to open account settings, sign out or leave a guest session. Verso saves the current project before leaving. A failed save keeps the workspace open. After sign-out, the web server returns to the public page and installed apps return to the welcome screen. A new sign-in is required to reopen private work.
+
+Check locally with `bash packaging/checks/acceptance.sh landing-page account-menu google-settings google-account web-google installed-google` after building the app.
 
 ## Shared account service
 

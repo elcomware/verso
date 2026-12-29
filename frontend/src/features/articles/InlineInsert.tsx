@@ -1,3 +1,4 @@
+import { usePolicy } from '../../app/Policy'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -17,6 +18,7 @@ const icons={
 
 type Props={kinds?:readonly Block['kind'][];anchor:HTMLElement;fr:boolean;choose:(kind:Block['kind'])=>void;close:(restore:boolean)=>void}
 export function InlineInsert({kinds=articleKinds,fr,anchor,choose,close}:Props) {
+  const rights=usePolicy()
   const [term,find]=useState('')
   const [index,select]=useState(0)
   const box=useRef<HTMLDivElement>(null)
@@ -62,7 +64,7 @@ export function InlineInsert({kinds=articleKinds,fr,anchor,choose,close}:Props) 
         if(options.length)select((index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length)
       } else if(e.key==='Enter'&&e.target instanceof HTMLInputElement) {
         e.preventDefault()
-        if(options[index])choose(options[index])
+        if(options[index]&&rights.requireAccess('block.'+options[index]))choose(options[index])
       }
     }}>
     <header><Search size={14}/>
@@ -74,7 +76,7 @@ export function InlineInsert({kinds=articleKinds,fr,anchor,choose,close}:Props) 
     <div id="wr-choices" role="listbox" aria-label={name}>
       {options.map((kind,i)=>{
         const Icon=icons[kind]
-        return <button key={kind} id={'wr-choice-'+i} type="button" role="option" tabIndex={-1}
+        return <button key={kind} data-access={'block.'+kind} id={'wr-choice-'+i} type="button" role="option" tabIndex={-1}
           aria-selected={index===i} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(kind)}>
           <Icon size={16}/>{labels[kind][fr?1:0]}
         </button>

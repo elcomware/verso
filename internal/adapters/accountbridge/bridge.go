@@ -1,6 +1,7 @@
 package accountbridge
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -31,6 +32,9 @@ type Config struct {
 	Origin, Directory, Device, PublisherID string
 	Mobile, Commercial                     bool
 	Open                                   OpenWorkspace
+	// InstallationTier is the direct desktop licence verifier. A Google
+	// identity neither creates a licence nor supplies this value.
+	InstallationTier func(context.Context) plans.Tier
 }
 
 type workspace struct {
@@ -286,9 +290,23 @@ func (b *bridge) report(w http.ResponseWriter, v result, message string) {
 			out["annual"] = listings
 		}
 	}
-	if b.config.Features.Enabled(features.Plans) && !b.config.Mobile && b.config.Commercial && v.Configured && !v.Sandbox && v.CheckoutTier.Paid() && validCheckout.MatchString(v.Checkout) {
-		out["checkout"] = v.Checkout
-		out["checkoutTier"] = v.CheckoutTier.Public()
+	if b.config.Features.Enabled(features.Plans) && !b.config.Mobile && b.config.Commercial && v.Configured && !v.Sandbox {
+		if v.CheckoutTier.Paid() && validCheckout.MatchString(v.Checkout) {
+			out["checkout"] = v.Checkout
+			out["checkoutTier"] = v.CheckoutTier.Public()
+		}
+		if len(v.Checkouts) > 0 && !v.GoogleOnly && !v.AnnualMode && plans.DirectChannel(b.config.Device) &&
+			s.valid() && v.valid(time.Now()) && v.AccountID == s.AccountID && v.Email == s.Email {
+			routes := make(map[plans.Tier]string)
+			for _, tier := range []plans.Tier{plans.Mini, plans.Max, plans.Ultimate} {
+				if url := v.Checkouts[tier]; validCheckout.MatchString(url) {
+					routes[tier] = url
+				}
+			}
+			if len(routes) > 0 {
+				out["checkouts"] = routes
+			}
+		}
 	}
 	w.Header().Set(workspaceHeader, b.active.generation)
 	reply(w, 200, out)

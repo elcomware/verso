@@ -15,7 +15,7 @@ export function LayerCommands({ a }: { a: Engine }) {
         aria-label={t('Duplicate', 'Dupliquer')}
         title={grouped ? t('Duplicate group', 'Dupliquer le groupe') : t('Duplicate layer', 'Dupliquer le calque')}
         disabled={!a.item}
-        onClick={tools.duplicate}
+        data-access={tools.blockedCopy??'layer.duplicate'} onClick={tools.duplicate}
       >
         <CopyPlus aria-hidden="true" />
       </button>
@@ -24,16 +24,16 @@ export function LayerCommands({ a }: { a: Engine }) {
         aria-label={t('Copy', 'Copier')}
         title={grouped ? t('Copy group', 'Copier le groupe') : t('Copy layer', 'Copier le calque')}
         disabled={!a.item}
-        onClick={tools.copy}
+        data-access={tools.blockedCopy??'layer.copy'} onClick={tools.copy}
       >
         <Copy aria-hidden="true" />
       </button>
-      <button type="button" aria-label={t('Paste', 'Coller')} title={t('Paste layers', 'Coller les calques')} disabled={!tools.hasClipboard} onClick={tools.paste}>
+      <button type="button" aria-label={t('Paste', 'Coller')} title={t('Paste layers', 'Coller les calques')} disabled={!tools.hasClipboard} data-access={tools.blockedPaste??'layer.paste'} onClick={tools.paste}>
         <ClipboardPaste aria-hidden="true" />
       </button>
       <button
         type="button"
-        aria-label={t('New group','Nouveau groupe')} title={t('New group','Nouveau groupe')}
+        data-access="layer.group" aria-label={t('New group','Nouveau groupe')} title={t('New group','Nouveau groupe')}
         onClick={() => tools.newGroup()}
       >
         <FolderPlus />

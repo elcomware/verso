@@ -1,3 +1,5 @@
+import { usePolicy } from '../../app/Policy'
+import { blockedLayerKey, requireLayers } from '../creative/access'
 import { useEffect, useState } from 'react'
 import { captureLayers, duplicateLayers, pasteLayers, removeLayer, removeGroup, lockGroup, toggleGroupVisibility, ungroup, type LayerClip } from './layerFolders'
 import { inFolder, pathOf, withPath } from './folderTree'
@@ -27,6 +29,7 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
   useEffect(() => {
     increment(0)
   }, [p.id])
+  const rights=usePolicy()
   const layers = stack(p)
   const at = layers.findIndex((l) => l.id === selection)
   const current = layers[at]
@@ -60,6 +63,7 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     return false
   }
   function newGroup(parent?:string,layout?:Flow) {
+    if(!rights.requireAccess('layer.group'))return false
     const key=id()
     const patch=createContainer(p,{id:key,name:nameFor(layout),parent,layout})
     if(!patch)return limit()
@@ -113,14 +117,17 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     next.splice(Math.max(0, Math.min(spot + delta, next.length)), 0, ...block)
     change({ layers: next })
   }
+  const selectionLayers=whole?layers.filter(l=>inFolder(l,whole)):current?[current]:[]
   function copy() {
-    if (!current) return
+    if(!rights.requireAccess('layer.copy'))return
+    if (!current||!requireLayers(selectionLayers,rights)) return
     store(captureLayers(p, scene, current, single, folder))
     increment(0)
     notify(whole ? (fr ? 'Groupe copié' : 'Group copied') : (fr ? 'Calque copié' : 'Layer copied'))
   }
   function insert(clip: LayerClip, repeat: number) {
     try {
+      if(!requireLayers(clip.layers,rights))return false
       const pasted = pasteLayers(p, clip, repeat)
       change({ layers: pasted.layers,...('containers' in pasted ? {containers:pasted.containers} : {}) })
       select(pasted.selection)
@@ -131,11 +138,14 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     }
   }
   function paste() {
+    if(!rights.requireAccess('layer.paste'))return
     if (clipboard && insert(clipboard, repeats)) increment(repeats + 1)
   }
   function duplicate() {
+    if(!rights.requireAccess('layer.duplicate'))return
     if (!current) return
     try {
+      if(!requireLayers(selectionLayers,rights))return
       const copy = duplicateLayers(p, scene, current, single, folder)
       if (!copy) return limit()
       change({ layers: copy.layers, ...('containers' in copy ? { containers: copy.containers } : {}) })
@@ -183,6 +193,8 @@ export function useLayerActions({ p, scene, selection, select, change, notify, d
     remove,
     reorder,
     hasClipboard: !!clipboard,
+    blockedCopy:blockedLayerKey(selectionLayers,rights),
+    blockedPaste:clipboard?blockedLayerKey(clipboard.layers,rights):undefined,
     lockedFolder,
     groupLocked,
     toggleLock,

@@ -972,7 +972,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
                 onChange={e=>{setSearch(e.target.value);resetView()}}/>
             </label>
             <label className="ag-order"><ArrowDownUp size={14}/>
-              <select aria-label={fr?'Ordre des publications':'Sort releases'} value={order}
+              <select data-access="action.planner.sort_releases" aria-label={fr?'Ordre des publications':'Sort releases'} value={order}
                 onChange={e=>{setOrder(e.target.value);setPage(0);setSelected('')}}>
                 <option value="priority">{fr?'À venir en premier':'Upcoming first'}</option>
                 <option value="earliest">{fr?'Date croissante':'Earliest first'}</option>
@@ -991,7 +991,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           </div>}
           {results.length>6&&<nav className="ag-pages" data-jump={pageCount>5} aria-label={fr?'Pages du calendrier':'Release pages'}>
             <span aria-live="polite">{offset+1}–{offset+visible.length} {fr?'sur':'of'} {results.length}</span>
-            <label><select aria-label={fr?'Publications par page':'Releases per page'} value={perPage}
+            <label><select data-access="action.planner.releases_per_page" aria-label={fr?'Publications par page':'Releases per page'} value={perPage}
               onChange={e=>{setPerPage(+e.target.value);setPage(0);setSelected('')}}>
               {[6,12,24,48].map(size=><option key={size} value={size}>{size} / page</option>)}
             </select></label>
@@ -1111,7 +1111,7 @@ function ActiveAgenda({ home = false, showSamples = true, schedule, open, projec
           {scheduling && <button className="sb" onClick={() => setSettings(true)}>
             <Settings2 size={16}/>{t('settings')}
           </button>}
-          {showSamples && editable && <button className="sb" onClick={() => {resetView();setView('all');setDemo(true)}}>
+          {showSamples && editable && <button data-access="action.planner.view_sample_schedule" className="sb" onClick={() => {resetView();setView('all');setDemo(true)}}>
             <List size={16}/>{fr ? 'Voir un exemple' : 'View sample schedule'}
           </button>}
         </aside>}

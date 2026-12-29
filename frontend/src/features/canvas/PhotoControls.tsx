@@ -17,7 +17,7 @@ type Engine = ReturnType<typeof useCanvas>
 
 export function FeatherAction({ a }: { a: Engine }) {
   return (
-    <button type="button" className="pe-btn" title={a.fr ? 'Fondu sur le canevas' : 'Feather on canvas'} onClick={a.beginFeather}>
+    <button data-access="action.canvas.feather_on_canvas" type="button" className="pe-btn" title={a.fr ? 'Fondu sur le canevas' : 'Feather on canvas'} onClick={a.beginFeather}>
       <Feather /> {a.fr ? 'Fondu' : 'Feather'}
     </button>
   )
@@ -53,7 +53,7 @@ export function PhotoSource({ a, replace, online }: { a: Engine; replace: () => 
       </div>
     </div>
     <div className="photo-replace">
-      <button type="button" className="pe-btn outline" title={library} aria-label={library} onClick={replace}>
+      <button data-access="tool.media" type="button" className="pe-btn outline" title={library} aria-label={library} onClick={replace}>
         <Images />{fr ? 'Médiathèque' : 'Media library'}
       </button>
       <button type="button" className="pe-btn outline" title={free} aria-label={free} onClick={online}>
@@ -188,7 +188,7 @@ export function FocalPoint({ a }: { a: Engine }) {
       </button>
       <div>
         <output>X {Math.round(x * 100)}% · Y {Math.round(y * 100)}%</output>
-        <button type="button" className="pe-btn" onClick={() => a.patch({ cropX: 0.5, cropY: 0.5 })}>
+        <button data-access="action.canvas.centre" type="button" className="pe-btn" onClick={() => a.patch({ cropX: 0.5, cropY: 0.5 })}>
           {a.fr ? 'Centrer' : 'Centre'}
         </button>
       </div>
@@ -213,12 +213,12 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
   return (
     <div className="photo-controls">
       <div className="photo-actions">
-        <button type="button" className="pe-btn outline" title={fr ? 'Recadrage direct' : 'Live crop'}
+        <button data-access="action.canvas.live_crop" type="button" className="pe-btn outline" title={fr ? 'Recadrage direct' : 'Live crop'}
           disabled={a.cropping || l.hidden} aria-pressed={a.cropping && !a.feathering}
           onClick={() => { a.beginCrop(); if (innerWidth <= 1100) hide() }}>
           <Crop />{fr ? 'Recadrer' : 'Live crop'}
         </button>
-        <button type="button" className="pe-btn outline" title={fr ? 'Fondu de l’image' : 'Feather image'}
+        <button data-access="action.canvas.feather_image" type="button" className="pe-btn outline" title={fr ? 'Fondu de l’image' : 'Feather image'}
           disabled={a.cropping || l.hidden} aria-pressed={a.feathering}
           onClick={() => { a.beginFeather(); if (innerWidth <= 1100) hide() }}>
           <Feather />{fr ? 'Fondu' : 'Feather'}
@@ -236,7 +236,7 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
         <button type="button" title={fr ? 'Ajuster l’image' : 'Fit image'} aria-pressed={l.photoFit === 'fit'} onClick={() => sizing('fit')}>
           <Minimize2 />{fr ? 'Ajuster' : 'Fit'}
         </button>
-        <button type="button" title={fr ? 'Remplir le cadre' : 'Fill frame'} aria-pressed={l.photoFit !== 'fit'} onClick={() => sizing('fill')}>
+        <button data-access="action.canvas.fill_frame" type="button" title={fr ? 'Remplir le cadre' : 'Fill frame'} aria-pressed={l.photoFit !== 'fit'} onClick={() => sizing('fill')}>
           <Maximize2 />{fr ? 'Remplir' : 'Fill'}
         </button>
         <button type="button" title={flipX} aria-label={flipX} aria-pressed={!!l.flipX}
@@ -252,7 +252,7 @@ export function PhotoControls({ a, hide }: { a: Engine; hide: () => void }) {
         <div>
           <label className="photo-mask">
             <span><Mask aria-hidden />{fr ? 'Masque' : 'Mask'}</span>
-            <select aria-label={fr ? 'Masque de l’image' : 'Image mask'} value={l.mask ?? ''}
+            <select data-access="layer.photoFit" aria-label={fr ? 'Masque de l’image' : 'Image mask'} value={l.mask ?? ''}
               onChange={(e) => a.patch({ mask: (e.target.value || undefined) as Layer['mask'] })}>
               <option value="">{fr ? 'Aucun' : 'None'}</option>
               <option value="round">{fr ? 'Arrondi' : 'Rounded'}</option>

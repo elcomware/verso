@@ -27,7 +27,7 @@ export function slideCover(key:CarouselKey,index:number) {
 }
 
 export function canOpenCollection(key:CarouselKey,rights:Rights) {
-  return isCarousel(key) && entitled(carousels[key].pack,rights) && rights.can('projects.write') &&
+  return isCarousel(key) && rights.enabled('template.'+key) && entitled(carousels[key].pack,rights) && rights.can('projects.write') &&
     rights.can('assets.read') && rights.enabled('tool.templates') && rights.enabled('tool.graphics')
 }
 

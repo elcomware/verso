@@ -196,6 +196,7 @@ function Picker({
   value,
   values,
   pinned,
+  access,
   pick,
   icon,
 }: {
@@ -203,6 +204,7 @@ function Picker({
   value: string
   values: string[]
   pinned?: string[]
+  access?: (name:string)=>string|undefined
   pick: (s: string) => void
   icon?: ReactNode
 }) {
@@ -213,14 +215,14 @@ function Picker({
         {!!pinned?.length && (
           <optgroup label="Installed">
             {pinned.map((name) => (
-              <option key={name}>{name}</option>
+              <option key={name} data-access={access?.(name)}>{name}</option>
             ))}
           </optgroup>
         )}
         {values
           .filter((name) => !pinned?.includes(name))
           .map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} data-access={access?.(v)}>{v}</option>
           ))}
       </select>
       <ChevronDown />
@@ -311,9 +313,11 @@ function Workspace({
   const pick = Math.min(page, project.pages.length - 1)
   const size = formatInfo(format)
   const unit = info ? (kind === 'Data' ? 'value' : 'step') : 'line'
-  const ready = canUse(pack, currentPlan,rights.matrix)
+  const styleKey=pack.name!==editorial.name&&!rights.enabled(packRule(pack))?packRule(pack):
+    info?'template.builder.'+kind:undefined
+  const ready = (!styleKey||rights.enabled(styleKey))&&canUse(pack, currentPlan,rights.matrix)
   const issue = !ready
-    ? 'This style requires ' + (rights.matrix||Object.hasOwn(buildAccess,packRule(pack))?rights.unlock(packRule(pack)):pack.plan) + '.'
+    ? 'This style requires ' + (styleKey?rights.unlock(styleKey):rights.matrix||Object.hasOwn(buildAccess,packRule(pack))?rights.unlock(packRule(pack)):pack.plan) + '.'
     : !title.trim()
       ? 'Add a title.'
       : rows.length > limit(doc) ? 'Keep up to ' + limit(doc) + ' entries for this layout.'
@@ -443,6 +447,7 @@ function Workspace({
     if (usesDeck) select(to + 1)
   }
   function openAs(deck: boolean) {
+    if(styleKey&&!rights.requireAccess(styleKey))return
     if (!ready) {
       if (features.plans) plan()
       else message('This option is unavailable.')
@@ -587,6 +592,7 @@ function Workspace({
   const stylePicker = (
     <Picker
       label="Style"
+      access={name=>name===editorial.name?undefined:'pack.'+name}
       value={pack.name}
       values={catalog.filter((p) => features.plans || canUse(p, currentPlan, rights.matrix)).map((p) => p.name)}
       pinned={shelf.installed.filter((name) =>
@@ -594,6 +600,7 @@ function Workspace({
       )}
       pick={(s) => {
         const p = catalog.find((x) => x.name === s)!
+        if (p.name!==editorial.name&&!rights.requireAccess(packRule(p)))return
         if (!canUse(p, currentPlan,rights.matrix)) {
           if (features.plans) plan()
         }
@@ -645,10 +652,10 @@ function Workspace({
         </button>}
         {back&&<h2>{rights.fr?'À partir du texte':'Build from text'}</h2>}
         {gap}
-        <button className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
+        <button data-access="action.creation.preview_design" className="sb g-quick-preview" onClick={() => launch('preview')} aria-label="Preview design">
           <Maximize2 /> Preview
         </button>
-        <button className="sb" onClick={() => launch('drafts')}>
+        <button data-access="action.creation.my_drafts" className="sb" onClick={() => launch('drafts')}>
           <FolderOpen />
           My drafts
         </button>
@@ -669,7 +676,7 @@ function Workspace({
               {(Object.keys(options) as Procedure[]).map((k) => {
                 const Icon = options[k]
                 return (
-                  <button key={k} aria-pressed={kind === k} className="sb" onClick={() => type(k)}>
+                  <button key={k} aria-pressed={kind === k} data-access={'template.builder.'+k} className="sb" onClick={() => {if(rights.requireAccess('template.builder.'+k))type(k)}}>
                     <Icon />
                     {k}
                   </button>
@@ -698,7 +705,7 @@ function Workspace({
           </label>
           {draft.coverDetail !== undefined && (
             <label className="g-label">Cover detail
-              <input value={draft.coverDetail} maxLength={220} onFocus={()=>select(0)}
+              <input data-access="action.creation.cover_detail" value={draft.coverDetail} maxLength={220} onFocus={()=>select(0)}
                 onChange={event=>patch({coverDetail:event.target.value})}/>
             </label>
           )}
@@ -739,7 +746,7 @@ function Workspace({
                   }}
                 >
                   <div className="sx g-line">
-                    <button
+                    <button data-access="action.creation.drag_to_reorder"
                       className="iconbtn"
                       draggable
                       title="Drag to reorder"
@@ -907,7 +914,7 @@ function Workspace({
                     : 'Session draft')}
             </small>
             {gap}
-            <button className="sb dark" disabled={ready ? !!issue : !features.plans} onClick={() => openAs(usesDeck)}>
+            <button className="sb dark" data-access={styleKey} disabled={ready ? !!issue : !features.plans} onClick={() => openAs(usesDeck)}>
               {ready || !features.plans ? 'Open in editor' : 'View plans'}
               <ArrowRight />
             </button>
@@ -994,7 +1001,7 @@ function Workspace({
                   heading and its {kind === 'Data' && info ? 'numeric value' : 'detail'} with a vertical bar
                   or a tab. This replaces the list.
                 </p>
-                <textarea
+                <textarea data-access="action.creation.pasted_lines"
                   rows={8}
                   autoFocus
                   value={paste}
@@ -1002,7 +1009,7 @@ function Workspace({
                   placeholder={kind === 'Data' && info ? 'Category | 42' : 'First step | Optional detail'}
                   onChange={(e) => setPaste(e.target.value)}
                 />
-                <button className="sb dark" onClick={() => pasteLines(paste)}>
+                <button data-access="action.creation.use_lines" className="sb dark" onClick={() => pasteLines(paste)}>
                   Use lines <ArrowRight />
                 </button>
               </>
@@ -1043,7 +1050,7 @@ function Workspace({
                     <ChevronRight />
                   </button>
                 ))}
-                {templates && <button className="sb" onClick={templates}>
+                {templates && <button data-access="tool.templates" className="sb" onClick={templates}>
                   Browse templates
                 </button>}
               </>
@@ -1142,7 +1149,7 @@ function Workspace({
             {modal === 'import' && (
               <>
                 <p>Choose a plain text file, one line per slide.</p>
-                <input
+                <input data-access="action.creation.import_text"
                   aria-label="Import text"
                   type="file"
                   accept=".txt,.tsv,text/plain"
@@ -1253,14 +1260,17 @@ export function InfoGallery({choose,open,plan}:Pick<Props,'open'|'plan'> & {choo
     return project?<Preview p={project.pages[0]} format={project.format} lang={lang}
       description={title} scale={scale}/>:<small>{fr?'Chargement…':'Loading…'}</small>
   }
-  function apply({kind,project,pack}:InfoCard,close:()=>void) {
+  const rule=({kind,pack}:InfoCard)=>pack?'template.guide.'+pack.name:'template.builder.'+kind
+  function apply(card:InfoCard,close:()=>void) {
+    const {kind,project,pack}=card
     if(!project)return null
     if(!can('projects.write'))return <small>{fr?'Aperçu uniquement':'Preview only'}</small>
     if(pack && (!canUse(pack,rights.plan,rights.matrix) || project.pages.length>rights.pages))
-      return features.plans?<button type="button" className="sb" onClick={()=>{close();plan()}}>
+      return features.plans?<button type="button" className="sb" data-access={rule(card)} onClick={()=>{close();plan()}}>
         {fr?'Voir les offres':'View plans'}
       </button>:<small>{fr?'Aperçu uniquement':'Preview only'}</small>
-    return <button type="button" className="sb dark" onClick={()=>{
+    return <button type="button" className="sb dark" data-access={rule(card)} onClick={()=>{
+      if(!rights.requireAccess(rule(card)))return
       close()
       if(kind==='Guides')open(project)
       else choose(kind)
@@ -1279,7 +1289,7 @@ export function InfoGallery({choose,open,plan}:Pick<Props,'open'|'plan'> & {choo
       </button>
     </>}
     clear={()=>{filter('');set('')}}
-    items={matches}
+    items={matches} access={rule}
     identify={item=>item.id}
     name={item=>item.name}
     summary={item=>item.detail}

@@ -1,3 +1,4 @@
+import { usePolicy } from '../../../app/Policy'
 import { useId, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { id, type Format, type Page } from '../../projects/model'
@@ -44,6 +45,7 @@ export function Preview({ item, ink, paper, palette }: { item: ElementAsset; ink
 }
 
 export default function Elements({ page, format, fr, disabled, insert, drawable }: Props) {
+  const rights=usePolicy()
   const [query, search] = useState('')
   const [group, filter] = useState(drawable?'Drawable':'')
   const [offset, move] = useState(0)
@@ -56,6 +58,7 @@ export default function Elements({ page, format, fr, disabled, insert, drawable 
   const portraits=(people&&!query.trim())||((people||!group)&&wantsPortrait)
   const outside=group&&!matches.length&&!portraits&&query.trim()&&filterElements(elements,'',query).length>0
   function place(item: ElementAsset) {
+    if(!rights.requireAccess('object.'+item.id))return
     const name = t(item.en, item.fr)
     insert([{ id: id(), kind: 'element', name, elementId: item.id, ink:inkFor(item),
       ...elementFrame(item, format) }], name)
@@ -65,7 +68,7 @@ export default function Elements({ page, format, fr, disabled, insert, drawable 
       <input type="search" aria-label={t('Search elements', 'Rechercher un élément')}
         placeholder={t('Search elements', 'Rechercher un élément')} value={query}
         onChange={e => { search(e.target.value); move(0) }}/>
-      <select aria-label={t('Category', 'Catégorie')} value={group}
+      <select data-access="action.layers.category" aria-label={t('Category', 'Catégorie')} value={group}
         onChange={e => { filter(e.target.value); search(''); move(0) }}>
         <option value="">{t('All elements', 'Tous les éléments')}</option>
         {Object.entries(elementGroups).map(([key, [en, french]]) =>
@@ -90,7 +93,7 @@ export default function Elements({ page, format, fr, disabled, insert, drawable 
     {people&&matches.length>0&&<strong>{t('One-layer illustrations','Illustrations en un calque')}</strong>}
     <div className="ve-grid">
       {matches.slice(offset, offset + size).map(item =>
-        <button type="button" key={item.id} disabled={disabled} onClick={() => place(item)}>
+        <button type="button" key={item.id} data-access={'object.'+item.id} disabled={disabled} onClick={() => place(item)}>
           <Preview item={item} ink={inkFor(item)} paper={paper}/>
           {t(item.en, item.fr)}
         </button>)}

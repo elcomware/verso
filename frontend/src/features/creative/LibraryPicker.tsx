@@ -12,7 +12,7 @@ import { id, type Format, type Page } from '../projects/model'
 import { compose, drawScene } from '../rendering/scene'
 import { fonts, load } from '../rendering/render'
 import { accessLabel, canReuseLayers, entitled, type Pack } from './access'
-import { catalogue, instantiate, materialise, type Entry } from './catalogue'
+import { catalogue, entryRule, instantiate, materialise, type Entry } from './catalogue'
 import './library.css'
 import './libraryPicker.css'
 
@@ -128,11 +128,13 @@ export default function LibraryPicker({page, format, group, insert, close}:Props
     close()
   }
   function add(entry:Entry, n?:number, ink?:string) {
+    if(!rights.requireAccess(entryRule(entry)))return
     const layers = instantiate(entry.key,format,page,rights,n,ink,palette)
     if (!layers) return explain(disabled || locked(entry.pack))
     place(layers,entry.name[lang])
   }
   function activate(e:Entry, el:HTMLButtonElement) {
+    if(!rights.requireAccess(entryRule(e)))return
     if (!entitled(e.pack, rights)) return explain(locked(e.pack))
     if (e.kind !== 'component') return add(e)
     previous.current = el
@@ -142,9 +144,9 @@ export default function LibraryPicker({page, format, group, insert, close}:Props
   // A photo may finish decoding after a group lock or permission change.
   const current = useRef(place)
   current.current = place
-  function photo(src:string, name:string, libraryPack?:Pack) {
+  function photo(src:string, name:string, libraryPack?:Pack, libraryItem?:string) {
     current.current([{kind:'image', id:id(), photo:src, photoFit:'fit', name:name.slice(0,60),
-      libraryPack, x:.18, y:.18, w:.64, h:.64}], name)
+      libraryPack, libraryItem, x:.18, y:.18, w:.64, h:.64}], name)
   }
   const sequence = selected?.part.key === 'sequence'
   const discount = ['discount','offer'].includes(selected?.part.key??'')
@@ -188,7 +190,7 @@ export default function LibraryPicker({page, format, group, insert, close}:Props
             {brand&&<span className="tc-presets">{[...new Set([brand.ink,brand.paper,brand.accent,selected.part.color])].map(hex=>
               <button key={hex} aria-label={hex} type="button" title={hex} aria-pressed={hex.toLowerCase()===color.toLowerCase()}
                 style={{backgroundColor:hex}} onClick={()=>tint(hex)}/>)}</span>}
-            <button type="submit" className="sb dark"  disabled={!!disabled || !valid}>
+            <button type="submit" data-access={entryRule(selected)} className="sb dark"  disabled={!!disabled || !valid}>
               <Plus size={16}/>{t('Insert','Insérer')}
             </button>
           </div>
@@ -213,12 +215,12 @@ export default function LibraryPicker({page, format, group, insert, close}:Props
             </p>}
             <div className="creative-grid">
               {found.slice(0,limit).map(e=>{
-                const isLocked=!entitled(e.pack,rights)
-                return <button key={e.key} type="button" className="creative-tile" title={e.name[lang]}
+                const key=entryRule(e), isLocked=!rights.enabled(key)||!entitled(e.pack,rights)
+                return <button key={e.key} data-access={key} type="button" className="creative-tile" title={e.name[lang]}
                   onClick={event=>activate(e,event.currentTarget)}>
                   <EntryPreview entry={e} page={page} fr={fr}/>
                   <strong>{e.name[lang]}</strong>
-                  <small>{isLocked && <LockKeyhole size={13}/>}{isLocked?accessLabel(e.pack,rights):groupName(e)}</small>
+                  <small>{isLocked && <LockKeyhole size={13}/>}{isLocked?rights.unlock(key):groupName(e)}</small>
                 </button>
               })}
             </div>

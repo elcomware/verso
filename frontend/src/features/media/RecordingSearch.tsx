@@ -106,7 +106,7 @@ export function RecordingSearch({kind,fr,initial,generate,insert}:Props){
     </form>
     <div className="gen-line">
       <small>{t('Wikimedia Commons receives your search terms. Each preview loads one original up to 16 MB.','Les mots recherchés sont envoyés à Wikimedia Commons. Chaque aperçu charge un fichier de 16 Mo maximum.')}</small>
-      {rights.enabled('ai') && <button disabled={busy} onClick={()=>generate(q)}><Component/>{t('Generate instead','Générer')}</button>}
+      {rights.enabled('ai') && <button data-access="ai" disabled={busy} onClick={()=>generate(q)}><Component/>{t('Generate instead','Générer')}</button>}
     </div>
     {busy&&<p role="status">{t('Loading…','Chargement…')}</p>}
     {error&&<div role="alert" className="gen-error">{error}</div>}
@@ -136,7 +136,7 @@ export function RecordingSearch({kind,fr,initial,generate,insert}:Props){
           </label>
           <div className="gen-actions">
             <button disabled={!approved||busy||!!notice} onClick={()=>use(true)}>{t('Save to History','Enregistrer dans l’historique')}</button>
-            <button disabled={!approved||busy} className="gen-main" onClick={()=>use(false)}><Plus/>{t('Create video project','Créer un projet vidéo')}</button>
+            <button data-access="video" disabled={!approved||busy} className="gen-main" onClick={()=>use(false)}><Plus/>{t('Create video project','Créer un projet vidéo')}</button>
           </div>
         </>:<div className="gen-empty"><Icon/>{t('Select a recording to preview it.','Sélectionnez un enregistrement pour le prévisualiser.')}</div>}
       </div>

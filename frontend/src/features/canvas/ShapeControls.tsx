@@ -129,7 +129,7 @@ export function ShapeControls(props: Props) {
     <Row label={radiusLabel}>
       <Num text={radiusLabel} caption={<Radius/>} min={0} max={50} unit="%" value={radius}
         change={cornerRadius => patch({cornerRadius})} />
-      <input type="range" aria-label={fr ? 'Arrondir les coins' : 'Round corners'} min={0} max={50} step={1}
+      <input data-access="action.canvas.round_corners" type="range" aria-label={fr ? 'Arrondir les coins' : 'Round corners'} min={0} max={50} step={1}
         aria-valuetext={radius+'%'} value={radius} onPointerDown={stop}
         onPointerUp={stop} onPointerCancel={stop} onBlur={stop}
         onChange={e => {
@@ -170,7 +170,7 @@ export function BorderControls(props: Props) {
     </Row>}
     {stroke > 0 && <Tone name={fr ? 'Couleur du contour' : 'Border colour'}
       value={strokeColour(l, ink)} palette={palette} change={strokeInk => patch({strokeInk})}/>}
-    <button type="button" className="pe-btn outline pe-shape-outline" aria-pressed={!!l.outlineOnly}
+    <button data-access="action.canvas.outline_only" type="button" className="pe-btn outline pe-shape-outline" aria-pressed={!!l.outlineOnly}
       onClick={() => patch(shapePatch(l, {outlineOnly: !l.outlineOnly}))}>
       <Scan/>{fr ? 'Contour seul' : 'Outline only'}
     </button>
@@ -192,7 +192,7 @@ export function FinishControls({item, patch, fr, palette}: Props) {
   const next = () => palette.find(hex => contrast(ink, hex) >= 2.5) ??
     mix(ink, contrast(ink, '#FFFFFF') >= 3 ? '#FFFFFF' : '#111722', .64)
   return <>
-    {!gradient ? <button type="button" className="pe-btn pe-shape-add" onClick={() => patch({gradientInk: next()})}>
+    {!gradient ? <button data-access="action.canvas.add_gradient" type="button" className="pe-btn pe-shape-add" onClick={() => patch({gradientInk: next()})}>
       <Plus/>{fr ? 'Ajouter un dégradé' : 'Add gradient'}
     </button> : <>
       <div className="pe-gradient-preview">

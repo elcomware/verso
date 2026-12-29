@@ -17,15 +17,16 @@ import (
 )
 
 type status struct {
-	Checkout     string     `json:"checkout,omitempty"`
-	CheckoutTier plans.Tier `json:"checkoutTier,omitempty"`
-	Tier         plans.Tier `json:"tier"`
-	Configured   bool       `json:"configured"`
-	Sandbox      bool       `json:"sandbox"`
-	Activated    bool       `json:"activated"`
-	NeedsKey     bool       `json:"needsKey"`
-	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
-	Error        string     `json:"error,omitempty"`
+	Checkouts    map[plans.Tier]string `json:"checkouts,omitempty"`
+	Checkout     string                `json:"checkout,omitempty"`
+	CheckoutTier plans.Tier            `json:"checkoutTier,omitempty"`
+	Tier         plans.Tier            `json:"tier"`
+	Configured   bool                  `json:"configured"`
+	Sandbox      bool                  `json:"sandbox"`
+	Activated    bool                  `json:"activated"`
+	NeedsKey     bool                  `json:"needsKey"`
+	ExpiresAt    *time.Time            `json:"expiresAt,omitempty"`
+	Error        string                `json:"error,omitempty"`
 }
 
 type service struct {
@@ -94,7 +95,7 @@ func register(mux *http.ServeMux, db *sql.DB, transport http.RoundTripper) (*ser
 // All state transitions, including the network round trip, share the service
 // lock. No SQLite transaction is held during a call to the provider.
 func (s *service) status() status {
-	v := status{Checkout: s.api.checkout, CheckoutTier: s.api.checkoutTier, Tier: plans.Free, Configured: s.api.product > 0, Sandbox: s.api.sandbox,
+	v := status{Checkouts: s.api.checkouts, Checkout: s.api.checkout, CheckoutTier: s.api.checkoutTier, Tier: plans.Free, Configured: s.api.product > 0, Sandbox: s.api.sandbox,
 		Activated: s.c.Install > 0, NeedsKey: s.c.Install > 0 && s.c.Key == ""}
 	if s.checkErr != nil {
 		v.Error = s.checkErr.Error()

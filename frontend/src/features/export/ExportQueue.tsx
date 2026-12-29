@@ -236,12 +236,12 @@ function Batch({ project, page, kind, reflow, close, album }: Props & { kind: Im
           <div className="eq-options">
             {multi && (
               <label>
-                <input type="checkbox" checked={all} onChange={e => selectAll(e.target.checked)} />
+                <input data-access="action.export.all_pages" type="checkbox" checked={all} onChange={e => selectAll(e.target.checked)} />
                 {fr ? 'Toutes les pages' : 'All pages'} ({project.pages.length})
               </label>
             )}
             {all && (
-              <select aria-label={fr ? 'Page à prévisualiser' : 'Preview page'} value={proof}
+              <select data-access="action.export.preview_page" aria-label={fr ? 'Page à prévisualiser' : 'Preview page'} value={proof}
                 onChange={e => previewPage(Number(e.target.value))}>
                 {project.pages.map((item, index) => (
                   <option key={item.id} value={index}>{fr ? 'Aperçu' : 'Preview'} · {index + 1}</option>
@@ -350,12 +350,12 @@ function Batch({ project, page, kind, reflow, close, album }: Props & { kind: Im
         )}
         <div className="eq-actions">
           {!jobs.length ? (
-            <button className="sb dark" disabled={!selection.length} onClick={run}>
+            <button data-access="action.export.prepare" className="sb dark" disabled={!selection.length} onClick={run}>
               {fr ? 'Préparer' : 'Prepare'} ({selection.length * count}{all ? ' images' : ''})
             </button>
           ) : (
             <>
-              <button className="sb" disabled={saving || running} onClick={reset}>
+              <button data-access="action.export.edit_sizes" className="sb" disabled={saving || running} onClick={reset}>
                 {fr ? 'Modifier les tailles' : 'Edit sizes'}
               </button>
               {ready > 0 && rights.exportable('zip', count) && (

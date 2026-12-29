@@ -107,7 +107,7 @@ async function design({ page, url, api }) {
     await click(page, 'Apply page colour')
     await click(page, 'Close tools')
   }
-  await page.getByTitle('Page 1', { exact: true }).click()
+  await page.locator('.pe-thumbs .pe-tile[aria-pressed]').first().click()
   await options(page)
   await click(page, 'Sync project')
   await click(page, 'Enable sync')
@@ -405,6 +405,7 @@ try {
   await preview.waitFor({state:'detached'})
   await guest
   await reader.page.locator('.shared-reviews').waitFor({state:'detached'})
+  await settings.locator('.launch-head').getByRole('button',{name:'Sign in',exact:true}).waitFor()
   await reader.page.locator('.ws-stage').first().waitFor()
   assert.equal(await memory.count(), 0)
   assert.equal(await button(reader.page, 'Review '+title).count(), 0)

@@ -25,6 +25,10 @@ export const catalogue:Entry[] = [
     category:asset.person || asset.id>=151 && asset.id<=190?['People','Personnages']: [categories[asset.category][0],categories[asset.category][1]]})),
   ...motifs.map((motif):Entry=>({key:'pattern/'+motif.name,name:motif.labels,category:['Patterns','Motifs'],pack:requirePack(motif.name),kind:'pattern',motif})),
 ]
+export function entryRule(e:Entry) {
+  if(e.kind==='vector')return 'object.'+e.asset.id
+  return e.kind==='component'?'component.'+e.part.key:'pattern.'+e.motif.name
+}
 const index=new Map(catalogue.map(a=>[a.key,a]))
 export function materialise(entry:Entry,format:Format,page:Page,fr:boolean,value?:number,color?:string,preview=false,b?:Brand|null): Layer[] {
   if(entry.kind==='component') return buildPart(entry.part,format,fr,value,color,preview,b)
@@ -41,6 +45,7 @@ export function materialise(entry:Entry,format:Format,page:Page,fr:boolean,value
 export function instantiate(key:string,format:Format,page:Page,rights:Rights,value?:number,color?:string,b?:Brand|null) {
   const e=index.get(key)
   if (!e || !rights.can('projects.write') || !rights.can('assets.read') ||
-      !rights.enabled('tool.graphics') || !entitled(e.pack,rights)) return
-  return materialise(e,format,page,rights.fr,value,color,false,b)
+      !rights.enabled('tool.graphics') || !rights.enabled(entryRule(e)) || !entitled(e.pack,rights)) return
+  const layers=materialise(e,format,page,rights.fr,value,color,false,b)
+  return e.kind==='vector'?layers:layers.map(l=>({...l,libraryItem:entryRule(e)}))
 }

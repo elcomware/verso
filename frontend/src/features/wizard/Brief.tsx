@@ -32,7 +32,7 @@ function SavedPoints({s,t,change}:Panel) {
   const matches=filters.query||filters.category?suggestions(s,filters.query,filters.category):available
   const notes=s.brief.facts.filter(n=>n.trim())
   if(!available.length)return null
-  return <details className="cw-library"><summary>{t('Saved points','Points enregistrés')} ({available.length})<ChevronDown/></summary>
+  return <details className="cw-library"><summary data-access="action.wizard.saved_points">{t('Saved points','Points enregistrés')} ({available.length})<ChevronDown/></summary>
     <p>{t('Select approved text to include it. Topic matches come first. Sources stay private.',
       'Sélectionnez le texte approuvé à inclure. Les points liés au sujet apparaissent en premier. Les sources restent privées.')}</p>
     {filters.fields}
@@ -66,7 +66,7 @@ function SavePoint({s,t,change,note,close}:Panel&{note:string;close:()=>void}) {
       'Seuls les points approuvés peuvent être utilisés. Gérez-les dans Paramètres → Rédaction.')}</p>
     <div className="vs-point-filters">
       <CategoryField t={t} value={category} set={choose}/>
-      <input data-private-source aria-label="Source" value={source} placeholder={t('Source (optional)','Source (facultative)')} maxLength={160}
+      <input data-access="action.wizard.source" data-private-source aria-label="Source" value={source} placeholder={t('Source (optional)','Source (facultative)')} maxLength={160}
         autoComplete="off" onChange={e=>set(e.target.value)}/>
     </div>
     <div className="cw-row">
@@ -95,7 +95,7 @@ export function BriefPanel({s,change,t}:Panel){
     <Heading title={t('What would you like to share?','Que souhaitez-vous partager ?')}
       sub={t('Start with a few words. Add details you want readers to remember.','Commencez par quelques mots. Ajoutez les détails à retenir.')}/>
     <label className="cw-field"><span>{t('Topic or idea','Sujet ou idée')}</span>
-      <textarea aria-label={t('Topic or idea','Sujet ou idée')} value={b.topic} rows={3} maxLength={500}
+      <textarea data-access="action.wizard.topic_or_idea" aria-label={t('Topic or idea','Sujet ou idée')} value={b.topic} rows={3} maxLength={500}
         placeholder={b.lang==='fr'?'Ex. inscriptions scolaires et documents demandés plusieurs fois':'e.g. School admissions, parents, duplicate document requests'}
         onChange={e=>modify({topic:e.target.value, literal:undefined, focus:undefined})}/>
     </label>
@@ -113,12 +113,12 @@ export function BriefPanel({s,change,t}:Panel){
         <div className="cw-suggest" role="status">
           {match.cues.length?<span>{t('Based on ','D’après ')}{match.cues.join(' · ')}</span>:
             <span>{t('Several subjects fit. Select one or add your own key points.','Plusieurs sujets conviennent. Choisissez-en un ou ajoutez vos points essentiels.')}</span>}
-          <button className="cw-link" onClick={()=>modify({literal:true})}>{t('Use my own topic','Utiliser mon sujet')}</button>
+          <button data-access="action.wizard.use_my_own_topic" className="cw-link" onClick={()=>modify({literal:true})}>{t('Use my own topic','Utiliser mon sujet')}</button>
         </div>
       </div>:
       <div className="cw-suggest" role="status">{stats.recognised?
         <>{t('Suggested subject','Sujet proposé')}<b>{stats.subject}</b>
-          <button className="cw-link" onClick={()=>modify({literal:true})}>{t('Use my own topic','Utiliser mon sujet')}</button></>:
+          <button data-access="action.wizard.use_my_own_topic" className="cw-link" onClick={()=>modify({literal:true})}>{t('Use my own topic','Utiliser mon sujet')}</button></>:
         b.literal?<>{t('Using your topic and key points.','Votre sujet et vos points essentiels.')}
           <button className="cw-link" onClick={()=>modify({literal:undefined})}>{t('Restore suggestion','Rétablir la suggestion')}</button></>:
         t('Add a specific point below so the draft stays grounded in your material.','Ajoutez un point précis ci-dessous pour guider la rédaction.')}</div>}
@@ -178,7 +178,7 @@ export function BriefPanel({s,change,t}:Panel){
         </Fragment>
       })}
       <div className="cw-row cw-tools">
-        <button className="cw-link" disabled={notes.length>=8||notes.some(n=>!n.trim())}
+        <button data-access="action.wizard.add_point" className="cw-link" disabled={notes.length>=8||notes.some(n=>!n.trim())}
           onClick={()=>add('')}><Plus/>{t('Add point','Ajouter un point')}</button>
         <SavedPoints key={b.lang} s={s} t={t} change={change}/>
       </div>
@@ -230,7 +230,7 @@ export function FormatsPanel({s,change,t,available}:{available:Kind[]}&Panel){
         </label>
       })}
     </div>
-    <div className="cw-row cw-tools"><button className="cw-link" onClick={()=>{
+    <div className="cw-row cw-tools"><button data-access="action.wizard.use_suggestions" className="cw-link" onClick={()=>{
       const rec=stats.kinds.filter(k=>available.includes(k))
       change({chosen:rec.length?rec:['post'],active:rec[0]??'post'})
     }}><RotateCcw/>{t('Use suggestions','Sélection suggérée')}</button>
@@ -281,10 +281,10 @@ export function TitlePanel({s,change,t}:Panel){
       <input value={s.title} maxLength={106} onChange={e=>change({title:e.target.value,angle:undefined})}
         placeholder={t('Write a headline or select one below','Rédigez un titre ou choisissez ci-dessous')}/></label>
     <div className="cw-row cw-retry">
-      <input value={keep} maxLength={80} aria-label={t('Words to keep','Mots à conserver')}
+      <input data-access="action.wizard.words_to_keep" value={keep} maxLength={80} aria-label={t('Words to keep','Mots à conserver')}
         placeholder={t('Words to keep in every suggestion','Mots à conserver dans chaque titre')}
         onChange={e=>{change({keep:e.target.value});reject([])}}/>
-      <select aria-label={t('Headline style','Style de titre')} value={revision.style??''} onChange={e=>{
+      <select data-access="action.wizard.headline_style" aria-label={t('Headline style','Style de titre')} value={revision.style??''} onChange={e=>{
         const style=(e.target.value||undefined) as HeadingOptions['style']
         revise(style?{style,before:s.title}:{})
         reject([]);remember([])
@@ -313,7 +313,7 @@ export function TitlePanel({s,change,t}:Panel){
         t('No personal ranking is applied.','Aucun classement personnalisé ne s’applique.')}</p>
       {!!exclude.length&&<p>{t('Previously shown titles excluded','Titres déjà proposés et écartés')} · {exclude.length}</p>}
     </details>}
-    <details className="cw-prefs"><summary>{t('Suggestion preferences','Préférences de suggestion')}<ChevronDown/></summary>
+    <details className="cw-prefs"><summary data-access="action.wizard.suggestion_preferences">{t('Suggestion preferences','Préférences de suggestion')}<ChevronDown/></summary>
       <label><input type="checkbox" checked={prefs.learn} onChange={()=>change({prefs:{...prefs,learn:!prefs.learn}})}/>
         {t('Rank future ideas by the styles I choose in this workspace.','Classer les idées selon mes choix dans cet espace.')}</label>
       {prefs.learn&&<div className="cw-weights">{angles.map(a=><div key={a}><span>{angleName(t)[a]}</span>

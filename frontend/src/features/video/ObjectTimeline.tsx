@@ -71,18 +71,18 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
         'This text layer is empty. Add words to see its animation.'}</p>
       <button type="button" onClick={editHeading}>{fr?'Modifier le texte':'Edit scene text'}</button>
     </>}
-    {draw && <button type="button" className="pe-btn" onClick={draw}>
+    {draw && <button type="button" className="pe-btn" data-access="video.draw" onClick={draw}>
       <PenLine aria-hidden/>{fr?'Dessiner une illustration':'Draw an illustration'}
     </button>}
     {editable.length ? <label className="pm-choice">
       {fr ? 'Calque à animer' : 'Animation target'}
-      <select value={whole ? '' : target?.id ?? ''} onChange={e => choose(e.target.value)}>
+      <select data-access="action.video.animation_target" value={whole ? '' : target?.id ?? ''} onChange={e => choose(e.target.value)}>
         {whole && <option disabled value="">{fr?'Groupe entier':'Whole group'}</option>}
         {editable.map((l,n) => <option value={l.id} key={l.id}>{n+1} · {l.folderName && l.folderName+' / '}{name(l)}</option>)}
       </select>
     </label> : <>
       <button type="button" onClick={editHeading}>{fr?'Modifier le texte':'Edit scene text'}</button>
-      <button type="button" onClick={design}>{fr?'Ajouter un dessin':'Add artwork in Design'}</button>
+      <button data-access="action.video.add_artwork_in_design" type="button" onClick={design}>{fr?'Ajouter un dessin':'Add artwork in Design'}</button>
     </>}
     {group && groupSize>0 && <InspectorFold key={group} icon={PenLine} summary={groupSize}
       title={fr?'Dessin du groupe':'Group drawing'}>
@@ -97,7 +97,7 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
           {playing ? <Pause/> : <Play/>}
         </button>
         <output>{seconds(time)}</output>
-        <input type="range" min="0" max={duration} step="1" value={Math.round(time)}
+        <input data-access="action.video.scene_playhead" type="range" min="0" max={duration} step="1" value={Math.round(time)}
           aria-label={fr ? 'Lecture de la scène' : 'Scene playhead'} aria-valuetext={seconds(time)}
           onChange={e => seek(e.target.valueAsNumber)} />
       </div>

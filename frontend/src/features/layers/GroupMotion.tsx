@@ -34,7 +34,7 @@ export function GroupMotion({a,page,project,change}:{
       locked={locked} keywords="timing delay duration show visible motion entrance start end animation délai durée début fin entrée">
     {mixed?<>
       <small>{t('These layers have different timings.','Les calques ont des durées différentes.')}</small>
-      <button type="button" className="vf-adjust" onClick={()=>patch(reference)}>
+      <button type="button" className="vf-adjust" data-access="motion.match" onClick={()=>patch(reference)}>
         {t('Match selected layer timing','Reprendre la durée du calque sélectionné')}
       </button>
       <button type="button" className="vf-adjust"

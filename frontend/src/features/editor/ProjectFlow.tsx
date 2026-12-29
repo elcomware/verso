@@ -383,6 +383,10 @@ function sameMovie(a:Project,b:Project) {
   })
 }
 
+// Snapchat is a local preview with a manual export. It has no publishing route,
+// so the plan catalogue has no key for it and a lookup would lock it everywhere.
+const networkAccess=(id:string)=>id==='snapchat'?undefined:'network.'+id
+
 export function Publication({x}:{x:EditorProps}) {
   const {p,i,page,fr,t,move,patch,master}=usePage(x)
   const [panel,show]=useState('')
@@ -513,7 +517,7 @@ export function Publication({x}:{x:EditorProps}) {
           <div className="svp-tools">
             <label><ProviderMark id={network} decorative/>
               <select data-access="action.editor.preview_network" aria-label={t('Preview network','Réseau à prévisualiser')} value={network} onChange={e=>selectNetwork(e.target.value)}>
-                {channels.map(c=><option data-access={'network.'+c.id} key={c.id} value={c.id}>{c.name}{c.id==='whatsapp'?' Status':''}</option>)}
+                {channels.map(c=><option data-access={networkAccess(c.id)} key={c.id} value={c.id}>{c.name}{c.id==='whatsapp'?' Status':''}</option>)}
               </select>
             </label>
             {selector}
@@ -538,7 +542,7 @@ export function Publication({x}:{x:EditorProps}) {
             <button className="pe-btn outline" onClick={x.exportDesign}><Package/>{t('Export options','Options d’export')}</button>
             {manual?<button className="pe-btn black" data-access="publish.manual" onClick={()=>x.exportAs?.(mode==='album'?'zip':mode==='movie'?'mp4':'png')}>
               <Package/>{mode==='movie'?'MP4':mode==='album'?'ZIP':'PNG'} · {t('Manual post','Publication manuelle')}</button>:
-              x.queueAvailable&&<button className="pe-btn black" data-access={'network.'+network} onClick={openPlanner}><CalendarClock/>{t('Publish or queue','Publier ou planifier')}</button>}
+              x.queueAvailable&&<button className="pe-btn black" data-access={networkAccess(network)} onClick={openPlanner}><CalendarClock/>{t('Publish or queue','Publier ou planifier')}</button>}
           </div>
           <small>{manual?t('Copy the caption and attach the exported media in the destination app.','Copiez la légende et joignez les fichiers dans l’application de destination.'):
             t('Planner uses the current page as a JPEG. Export the complete carousel or video for manual publishing.','Le planning utilise la page actuelle en JPEG. Exportez le carrousel complet ou la vidéo pour la publication manuelle.')}</small>

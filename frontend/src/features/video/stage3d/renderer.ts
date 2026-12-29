@@ -1,4 +1,5 @@
-import { mesh,norm,mul, type Camera,type Lights,type Mesh,type V,type World } from './geometry'
+import {portraitLight} from './portraitLight'
+import { materials,mesh,norm,mul, type Camera,type Lights,type Mesh,type V,type World } from './geometry'
 
 const vs=`#version 300 es
 precision highp float;
@@ -8,6 +9,7 @@ layout(location=2) in vec4 rx;
 layout(location=3) in vec4 ry;
 layout(location=4) in vec4 rz;
 layout(location=5) in vec4 pigment;
+uniform vec2 clothGrid;
 uniform vec3 eye, right, up, front;
 out vec3 world,N,local;
 flat out vec4 base;
@@ -15,6 +17,11 @@ void main(){
   mat3 m=transpose(mat3(rx.xyz,ry.xyz,rz.xyz));
   world=m*position+vec3(rx.w,ry.w,rz.w);
   local=position;
+  if(clothGrid.x>0.){
+    float col=mod(float(gl_VertexID),clothGrid.x);
+    float row=floor(float(gl_VertexID)/clothGrid.x);
+    local=vec3(col/(clothGrid.x-1.)*.335,row/clothGrid.y*.69,0.);
+  }
   N=normalize(m*(normal/max(vec3(.0000001),vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])))));
   base=pigment;
   vec3 d=world-eye;
@@ -29,12 +36,17 @@ uniform int portrait;
 in vec3 world,N,local;
 flat in vec4 base;
 out vec4 frag;
+${portraitLight}
 void main(){
   if(base.w<0.) {
     frag=vec4(base.rgb,-base.w*(1.-smoothstep(.15,.5,length(local.xz))));
     return;
   }
   vec3 n=normalize(N),v=normalize(eye-world);
+  if(portrait!=0){
+    frag=vec4(characterLight(n,v,local,base,portrait),1.);
+    return;
+  }
   vec3 l=normalize(vec3(-.7,.86,.58)),b=normalize(vec3(.6,.65,-.8));
   vec3 light=lamp-world;
   float strength=power/(1.+dot(light,light)*.53);
@@ -55,19 +67,6 @@ void main(){
   } else {
     col=mix(col,base.rgb,min(1.,base.w));
     col+=max(base.w-1.,0.)*vec3(.7,.42,.15);
-  }
-  if(portrait==1){
-    // Two broad painted tones. Keep narrow ink edges tied to the curved
-    // silhouette, even when a limb passes behind the body.
-    float facing=abs(dot(n,v));
-    float wash=smoothstep(.01,.23,dot(n,l));
-    vec3 paint=base.rgb*mix(vec3(.62,.56,.61),vec3(1.04,1.,.98),wash);
-    col=mix(col,paint,.64);
-    col=mix(vec3(.093,.054,.068),col,.18+.82*smoothstep(.025,.185,facing));
-  }else if(portrait==2){
-    vec3 bounce=vec3(1.0,.81,.54)*smoothstep(.36,.88,dot(n,b))*rim;
-    col+=bounce*(.065+.19*base.g);
-    col*=.975+.045*max(0.,dot(v,n));
   }
   col=mix(col,mist,smoothstep(9.,42.,length(eye-world))*.62);
   frag=vec4(col,1.);
@@ -106,7 +105,7 @@ function pipeline(){
   // bufferData copies its input. Reuse one growing upload array across
   // all instance batches instead of allocating a typed array for each draw.
   let instances=new Float32Array(0)
-  const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist','portrait'].map(k=>[k,gl.getUniformLocation(program,k)]))
+  const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist','portrait','clothGrid'].map(k=>[k,gl.getUniformLocation(program,k)]))
   function geometry({vertices,indices}:Mesh,dynamic=false){
     const vao=gl!.createVertexArray()!
     gl!.bindVertexArray(vao)
@@ -142,7 +141,15 @@ function pipeline(){
     for(const [key,value] of Object.entries(uniforms))gl.uniform3fv(locations[key],value)
     gl.uniform1f(locations.power,power)
     gl.uniform1i(locations.portrait,l.finish==='ink'?1:l.finish==='portrait'?2:0)
+    let grid=0
+    gl.uniform2f(locations.clothGrid,0,0)
     for(const [kind,batch] of scene.draws()){
+      const material=Math.floor((batch[15]-4)/2)
+      if(typeof kind!=='string'&&(material===materials.indexOf('trousers')||material===materials.indexOf('sleeve'))){
+        // surface() writes the first index in the second ring at position 2.
+        grid=kind.indices[2]
+        gl.uniform2f(locations.clothGrid,grid,kind.indices.length/(6*(grid-1)))
+      }else if(grid){grid=0;gl.uniform2f(locations.clothGrid,0,0)}
       if(!batch.length)continue
       if(kind==='shadow'){
         gl.enable(gl.BLEND)
@@ -212,7 +219,7 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
       const bx=batch[base+4],by=batch[base+5],bz=batch[base+6],b0=batch[base+7]
       const cx=batch[base+8],cy=batch[base+9],cz=batch[base+10],c0=batch[base+11]
       const invX=1/(ax*ax+bx*bx+cx*cx),invY=1/(ay*ay+by*by+cy*cy),invZ=1/(az*az+bz*bz+cz*cz)
-      const finish=batch[base+15],shine=finish>=4?finish-4:finish
+      const finish=batch[base+15],shine=finish>=4?(finish-4)%2:finish
       // Reuse mesh and depth storage. Avoid object allocation in both hot loops.
       for(let i=0;i<vertices.length;i+=6){
         const x=vertices[i],y=vertices[i+1],z=vertices[i+2]

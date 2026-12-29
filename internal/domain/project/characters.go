@@ -11,6 +11,8 @@ import (
 // A scene stores its own snapshot of each performer. Removing or changing
 // a saved character does not affect scenes already on the timeline.
 type Look struct {
+	Finish    string `json:"finish,omitempty"`
+	Accessory string `json:"accessory,omitempty"`
 	Edition   string `json:"edition,omitempty"`
 	Earrings  string `json:"earrings,omitempty"`
 	Name      string `json:"name"`
@@ -39,8 +41,14 @@ func (l Look) fits(model string) bool {
 }
 
 func (l Look) valid() bool {
-	if l.Edition != "" && (l.Edition != "ada" && l.Edition != "eli" ||
-		l.Earrings != "" || l.Hair != "crop" && l.Hair != "curls" ||
+	if l.Finish != "" {
+		if l.Edition != "" || l.Finish != "ink" && l.Finish != "portrait" || !slices.Contains([]string{"", "none", "hoops", "glasses"}, l.Accessory) {
+			return false
+		}
+	} else if l.Accessory != "" || (l.Edition != "" && l.Edition != "ada" && l.Edition != "eli") {
+		return false
+	}
+	if (l.Finish != "" || l.Edition != "") && (l.Earrings != "" || l.Hair != "crop" && l.Hair != "curls" ||
 		l.Top == "dress" || l.Bottom == "shorts" || l.Shoes == "flats") {
 		return false
 	}
@@ -113,6 +121,14 @@ func (l *Look) UnmarshalJSON(data []byte) error {
 		required["earrings"] = &next.Earrings
 		if json.Unmarshal(raw["earrings"], &next.Earrings) != nil || next.Earrings != "gold" {
 			return ErrInvalid
+		}
+	}
+	for field, dest := range map[string]*string{"finish": &next.Finish, "accessory": &next.Accessory} {
+		if value, ok := raw[field]; ok {
+			required[field] = dest
+			if json.Unmarshal(value, dest) != nil || *dest == "" {
+				return ErrInvalid
+			}
 		}
 	}
 	if value, ok := raw["edition"]; ok {

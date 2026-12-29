@@ -40,6 +40,8 @@ export function project(c:Camera,w:number,h:number,p:V){
 }
 
 export type Mesh={vertices:Float32Array;indices:Uint16Array}
+export const materials = ['plain','face','beard','skin','iris','hair','wool','knit','trousers','leather','sleeve'] as const
+export type Material = typeof materials[number]
 // Cross sections of original character meshes, from bottom to top.
 // [height, lateral radius, depth radius, centre offset along +Z]. All
 // instances use the same indexed profile in both rendering backends.
@@ -157,10 +159,10 @@ export class World {
   private readonly skins:[Mesh,number[]][]=[]
   // A bent sleeve has its own vertex positions but shares the rigid
   // primitives' transform, material and lighting. Draw before shadows.
-  skin(surface:Mesh,f:Frame,color:number){
+  skin(surface:Mesh,f:Frame,color:number,material:Material='plain'){
     const {x,y,z,p}=f
     this.skins.push([surface,[x[0],y[0],z[0],p[0],x[1],y[1],z[1],p[1],
-      x[2],y[2],z[2],p[2],...rgb(color),4.10]])
+      x[2],y[2],z[2],p[2],...rgb(color),4.10+materials.indexOf(material)*2]])
   }
   *draws(){yield* this.skins;yield* this.batches}
   readonly flares:{p:V;r:number;color:string;alpha:number}[]=[]

@@ -1,12 +1,13 @@
 import {add,at,bound,cos,cross,dot,len,mix,mul,norm,origin,PI,point,sin,smooth,sub,type Frame,type V} from '../stage3d/geometry.ts'
-import {play} from '../premium/motion.ts'
+import {delivery} from './speech.ts'
+import {play,ease} from '../premium/motion.ts'
 import type {Stage} from '../stage3d/validateStage.ts'
 
 export type BodyPose={
   pelvis:Frame
   torso:Frame
   head:Frame
-  arms:{side:number;shoulder:V;elbow:V;wrist:V;palm:Frame;point:number}[]
+  arms:{side:number;shoulder:V;elbow:V;wrist:V;palm:Frame;point:number;fingerCurl:number;spread:number}[]
   legs:{side:number;hip:V;knee:V;shoe:Frame}[]
 }
 
@@ -14,10 +15,10 @@ export type BodyPose={
 // landing of ONE shoe. Its partner keeps its previous transform until lift.
 type Mark=[number,number,number]
 const walk:Mark[]=[
-  [-.91,-.25,0],[-.91,-.25,.62],
-  [-.91,-.25,1.06],[-.57,-.15,1.27],[-.21,-.05,1.3],[.15,.05,1.3],[.5,.15,1.32],[.5,.15,1.67],
-  [.51,.13,2.42],[.51,.11,3.14],[.5,.11,3.92],[.49,.11,4.71],
-  [.245,.10,4.72],[0,.08,4.85],[0,.08,5.39],[0,.08,2*PI],[0,.08,2*PI],
+  [-1.05,-.25,0],[-1.03,-.24,.59],
+  [-.91,-.19,1.04],[-.58,-.07,1.27],[-.21,.02,1.33],[.17,.09,1.40],[.52,.12,1.56],[.61,.10,1.94],
+  [.64,.08,2.51],[.64,.06,PI],[.61,.03,3.84],[.56,.02,4.51],
+  [.35,.025,4.77],[.063,.06,4.98],[0,.08,5.57],[0,.08,2*PI],[0,.08,2*PI],
 ]
 // A five-second scene needs a shorter route. Playing all sixteen steps
 // in it would more than double a comfortable walking cadence.
@@ -30,13 +31,19 @@ const turn:Mark[]=Array.from({length:10},(_,i)=>[0,0,Math.min(8,i)*PI/4])
 const standing:Mark[]=[[0,0,0]]
 const sides=[-1,1] as const
 function frame(mark:Mark){return at(origin,[mark[0],0,mark[1]],mark[2])}
-function touchdown(mark:Mark,side:number):V{return point(frame(mark),[side*.096,.083,0])}
+function touchdown(path:Mark[],j:number,side:number):V{
+  const mark=path[j]
+  const near=path[Math.max(0,j-1)],far=path[Math.min(j+1,path.length-1)]
+  // Open the stance as the foot changes heading. Keep room for the toe
+  // box on the inner arc of a turn, narrow the gait on straight runs.
+  const turning=smooth((far[2]-near[2])/.91)
+  const stance=j===0||j===path.length-1?.102:.079+.054*turning
+  return point(frame(mark),[side*stance,.083,0])
+}
 function stations(path:Mark[]){
-  return path.map((mark,i)=>{
-    const prev=path[Math.max(0,i-1)],side=i%2?1:-1
-    const [x,,z]=mix(touchdown(mark,side),touchdown(prev,-side),.5)
-    return [x,z,(mark[2]+prev[2])*.5] as Mark
-  })
+  // Average the path rather than foot positions. During a pivot the two
+  // ankles describe opposing arcs that should not shake the whole body.
+  return path.map((m,i)=>mix(m,path[Math.max(0,i-1)],.5))
 }
 const centres=new Map([walk,shortWalk,turn,standing].map(path=>[path,stations(path)]))
 // Centre of gravity and look direction travel continuously through foot
@@ -63,29 +70,41 @@ export function footwork(s:Stage,t:number,duration:number){
   const step=progress*last
   const trajectory=centres.get(path)!
   const [x,z,yaw]=sample(trajectory,step)
-  const ahead=sample(trajectory,step+.6)[2]-yaw
+  // Begin looking towards the turn before the first step, then free the
+  // hands for conversation gradually as the walking cycle ends.
+  const ahead=(sample(trajectory,step+.74)[2]-yaw)*smooth((t-approach+.39)/.55)
+  const available=last===0?1:smooth((approach+.36-t)/.82)+smooth((t-approach-span+.54)/.91)
   const effort=smooth(step/.75)*smooth((last-step)/.8)
-  const next=sample(trajectory,step+.5),lastStep=sample(trajectory,step-.5)
-  const speed=bound(Math.hypot(next[0]-lastStep[0],next[1]-lastStep[1])/.34)
+  const next=sample(trajectory,step+.98),lastStep=sample(trajectory,step-.98)
+  const speed=smooth(Math.hypot(next[0]-lastStep[0],next[1]-lastStep[1])/.76)
   const feet=sides.map(side=>{
     const starts=side===1?0:1
     const j=starts+2*Math.floor((step-starts)/2)
-    const phase=bound((step-j-.045)/.88),swing=smooth(phase)
-    const from=path[Math.max(0,Math.min(last,j-1))],to=j<last&&j>=0?path[j+1]:from
-    const a=touchdown(from,side),b=touchdown(to,side)
+    const phase=bound((step-j-.012)/.955)
+    const swing=.86*smooth(phase)+.14*ease(phase,0,1)
+    const first=Math.max(0,Math.min(last,j-1)),lastIndex=j<last&&j>=0?j+1:first
+    const from=path[first],to=path[lastIndex]
+    const a=touchdown(path,first,side),b=touchdown(path,lastIndex,side)
     const lift=from===to||phase===0||phase===1?0:sin(phase*PI)**2
-    const weight=bound(len(sub(b,a))/.65)
-    const p=mix(a,b,swing)
+    const travel=smooth(len(sub(b,a))/.69)
     const angle=from[2]+swing*(to[2]-from[2])
-    const out=side*lift*(.024+.034*(1-weight))
-    p[0]+=cos(angle)*out;p[2]-=sin(angle)*out
-    // Roll off the toe, then lead with the heel. Lift is zero at both
-    // contacts so the floor constraint is exact on every held frame.
-    p[1]+=lift*(.059+.047*weight)
-    const shoe=at(origin,p,angle+.067*side,lift*(.46-.79*phase)*weight)
+    const p=mix(a,b,swing)
+    const opening=side*lift*(.012+.039*(1-travel))
+    // Heel lifts first. Rotate about the toe before swing and about the
+    // heel on arrival. The two arcs have zero slope at the crossover.
+    const toe=ease(phase,0,.43)*(1-ease(phase,.37,.71))*(.058+.192*travel)
+    const heel=ease(phase,.53,.789)*(1-ease(phase,.82,1))*(.033+.086*travel)
+    const pitch=toe-heel
+    const compensation=.194*sin(toe)+.070*sin(heel)
+    const forward=.083*sin(pitch)+.194*(1-cos(toe))-.070*(1-cos(heel))
+    const heading=angle+.067*side
+    p[0]+=cos(angle)*opening+sin(heading)*forward
+    p[2]-=sin(angle)*opening-cos(heading)*forward
+    p[1]+=compensation+.083*(cos(pitch)-1)+lift*(.010+.009*travel)
+    const shoe=at(origin,p,heading,pitch)
     return {side,shoe,lift}
   })
-  return {feet,x,z,yaw,ahead,step,effort,speed}
+  return {feet,x,z,yaw,ahead,step,effort,speed,available}
 }
 
 function bend(root:V,end:V,pole:V,upper:number,lower:number):V{
@@ -94,19 +113,24 @@ function bend(root:V,end:V,pole:V,upper:number,lower:number):V{
   const perp=norm(sub(pole,mul(a,dot(a,pole))))
   return add(add(root,mul(a,reach)),mul(perp,Math.sqrt(Math.max(0,upper*upper-reach*reach))))
 }
-const lengthLimit=(n:number,limit:number)=>limit-.5*(limit-n+Math.hypot(n-limit,.009))
+const lengthLimit=(n:number,limit:number)=>limit-.5*(limit-n+Math.hypot(n-limit,.011))
 export function performanceAt(stage:Stage,time:number,duration:number){
   const t=Math.min(Math.max(time,0),duration),p=play(stage,t,duration)
-  const {feet,x,z,yaw,ahead,step,effort,speed}=footwork(stage,t,duration)
-  const walk=stage.pip==='walk'||stage.pip==='turn'
-  const walkBeat=sin(PI*step),stride=cos(PI*step),swing=speed*effort
+  const words=delivery(stage,t,duration,p)
+  const {feet,x,z,yaw,ahead,step,effort,speed,available}=footwork(stage,t,duration)
+  const narrow=stage.pipModel==='maya'
+  const walking=stage.pip==='walk'||stage.pip==='turn'
+  const stride=cos(PI*step),swing=speed*effort
   const quiet=1-effort
-  const weight=-effort*walkBeat*.043+quiet*.014*sin(1.53*t)
+  const weightShift=sin(1.31*t+.32*sin(.76*t))*.82+.18*sin(2.36*t)
+  const transfer=effort*sin(PI*(step+.092))
+  const pointAt=stage.pip==='point'?p.raise:0
+  const weight=-transfer*(.052-.02*speed)+quiet*.022*weightShift-.024*pointAt
   const base=at(origin,[x,0,z],yaw)
-  const roll=effort*.044*walkBeat+quiet*.018*sin(1.52*t)
-  const pelvicYaw=.097*stride*swing
+  const roll=-transfer*(.028+.012*speed)+quiet*.023*weightShift-.025*pointAt
+  const pelvicYaw=.107*stride*swing+.14*ahead+.018*quiet*sin(1.27*t)
   const pelvic=at(base,[weight,0,0],pelvicYaw,0,roll)
-  let h=.946-.018*effort*stride**2+.003*p.breathe
+  let h=.946-effort*(.006+.019*speed)*cos(PI*(step-.011))**2+.002*p.breathe
   for(const {side,shoe} of feet){
     const diff=sub(point(pelvic,[side*.091,0,0]),shoe.p)
     const maxH=Math.sqrt(Math.max(.001,.862**2-diff[0]**2-diff[2]**2))-diff[1]
@@ -119,44 +143,71 @@ export function performanceAt(stage:Stage,time:number,duration:number){
     const knee=bend(hip,shoe.p,add(dir,mul(base.x,side*.085)),.439,.425)
     return {side,hip,knee,shoe}
   })
-  const active=stage.pip==='wave'||stage.pip==='point'
-  const gesture=active?p.raise:0
-  const twist=-.114*stride*swing+.37*ahead+.045*sin(t*1.7)*quiet-.21*gesture
-  const torso=at(base,[weight,h,0],twist,.021+.057*swing+.012*p.breathe,-.68*roll-.034*gesture)
+  const gesture=stage.pip==='wave'||stage.pip==='point'?p.raise:0
+  // Relax the pointing elbow while returning eye contact, then reaffirm
+  // the point. The index finger stays extended throughout this movement.
+  const reset=pointAt*ease(p.f,.445,.564)*(1-ease(p.f,.57,.673))
   const talk=stage.speaker==='pip'||stage.speaker==='both'
+  const elapsed=t-(stage.talkFrom??0)
+  const remaining=(stage.talkUntil??duration)-t
+  const phrase=talk?ease(elapsed,-.19,.61)*ease(remaining,-.22,.44):0
+  const emphasis=words.emphasis
+  // Let one hand phrase a thought while the other settles. A long syllable
+  // adds a small accent, never a new arm movement for each audio peak.
+  const clock=elapsed+.16*sin(1.37*elapsed)+(narrow?0:.18)
+  const open=phrase*available*(.67+.109*emphasis+.08*sin(t*2.37))
+  const present=open*(.32+.68*smooth(.51+.58*cos((clock-.97)*1.7)))
+  const answer=stage.pip==='idle'?open*.78*smooth(.25-.78*cos((clock-.86)*1.7)):0
+  const twist=-.119*cos(PI*step-.19)*swing+.51*ahead+.037*sin(t*1.7)*quiet-.27*gesture+.119*(answer-present)
+  const torso=at(base,[weight,h,0],twist,.022+.048*swing+.011*p.breathe+.029*phrase*emphasis,-.54*roll-.034*gesture)
   const arms=sides.map(side=>{
     const lifted=side<0?gesture:0,pointing=stage.pip==='point'
-    const speaking=talk&&side>0?quiet*(.31+.59*p.beat+.14*sin(t*2.26))*smooth(t/.72)*smooth((duration-t)/.56):0
-    const shoulder:V=[side*((p.ada?.185:.213)-.012*lifted),.459+.021*lifted+.004*p.breathe,.009*speaking]
-    const wave=lifted*sin(t*5)
-    const upper=.31,lower=.268
-    // Arm swing trails heel strikes and counter-rotates against the hips.
-    const v=side*swing*cos(PI*step-.19)
-    let wrist:V=[side*((p.ada?.249:.27)+.011*sin(1.7*t)), -.102+.041*v*v+.012*v,.055+.196*v]
-    if(lifted){
-      const goal:V=pointing?[-.70,.55,.197]:[-.367+.068*wave,.706,.255]
-      wrist=mix(wrist,goal,lifted)
-      wrist[2]+=.203*sin(lifted*PI)
-      wrist[0]-=.13*sin(lifted*PI)
+    const speaking=side>0?present*(1-.62*gesture):answer
+    const upward=lifted*(pointing?.018:.034)+.009*speaking
+    const shoulder:V=[side*((narrow?.185:.213)-.012*lifted),.459+upward+.005*p.breathe,.012*speaking+.018*lifted]
+    const wave=lifted*(.80+.20*cos(t*2.42))*(sin(t*6.72+.34*sin(t*3.41))+.14*sin(t*2.13))
+    // Blend directions, never endpoint distances. Even a very wide gesture
+    // maintains the same humerus length as its relaxed resting pose.
+    const arc=side*swing*cos(PI*step-.28)
+    const angle=-.154+.294*arc+.022*sin(t*1.29+side)+.026*ahead*side
+    const fore=angle+.353+.10*arc+.036*sin(t*1.67+side)
+    let upper=norm([side*(.151+.023*arc),-cos(angle),sin(angle)])
+    let lower=norm([side*(.094-.036*arc),-cos(fore),sin(fore)])
+    if(speaking){
+      upper=norm(mix(upper,[side*.309,-.955,.145],speaking))
+      lower=norm(mix(lower,[side*(.072+.19*sin(1.48*t)),.485+.17*sin(2.66*t),.87],speaking))
     }
-    if(speaking)wrist=mix(wrist,[.379,.306+.092*sin(2.72*t),.43],speaking)
-    const d=sub(wrist,shoulder)
-    wrist=add(shoulder,mul(norm(d),lengthLimit(len(d),upper+lower-.007)))
-    const elbow=bend(shoulder,wrist,[side*.46,-.76,-1],upper,lower)
-    const direction=norm(sub(wrist,elbow))
-    const goal:V=pointing?[-1,.08,.12]:[.32*wave,1,0]
-    const y=norm(mix(direction,goal,lifted*.89))
-    const turn=lifted*1.52+speaking*.93
-    const facing:V=[-side*cos(turn),speaking*.72,sin(turn)]
+    if(lifted){
+      const arc=sin(lifted*PI)
+      const up:V=pointing?[-.925,.039-.245*reset,.38+.13*reset]:[-.598,-.704,.38]
+      const reach:V=pointing?[-.99,.125+.044*sin(2.36*t)+.149*reset,.064-.163*reset]:[.211+.303*wave,.969,.254]
+      upper=norm(add(mix(upper,up,lifted),[-.205*arc,0,.265*arc]))
+      lower=norm(add(mix(lower,reach,lifted),[-.173*arc,0,.825*arc]))
+    }
+    const elbow=add(shoulder,mul(upper,.31))
+    const wrist=add(elbow,mul(lower,.268))
+    const goal:V=pointing?[-1,.047,.067]:[.203+.579*wave,1,.206]
+    const y=norm(mix(lower,goal,lifted*.82))
+    const turn=lifted*1.52+speaking*1.40
+    const facing:V=[-side*cos(turn),1.03*speaking-.69*lifted*Number(pointing),sin(turn)]
     const xf=norm(cross(y,facing))
     const rotate=(v:V)=>sub(point(torso,v),torso.p)
     const palm={x:rotate(xf),y:rotate(y),z:rotate(cross(xf,y)),p:point(torso,wrist)}
-    return {side,shoulder:point(torso,shoulder),elbow:point(torso,elbow),wrist:palm.p,palm,point:pointing?lifted:0}
+    const greeting=pointing?0:lifted
+    const fingerCurl=bound(.227+.025*sin(t*1.8+side)+.047*arc-.123*speaking-.16*greeting)
+    const spread=bound(.09+.03*sin(1.75*t+side)+.68*speaking+.76*greeting)
+    return {side,shoulder:point(torso,shoulder),elbow:point(torso,elbow),wrist:palm.p,palm,point:pointing?lifted:0,fingerCurl,spread}
   })
-  const look=walk?.62*ahead-.08*swing:stage.pip==='point'?-.34*gesture:0
-  const head=at(torso,[0,.693+.003*p.breathe,.024],look-.56*twist+.048*sin(t*1.6),
-    .021+.051*p.beat+.012*sin(t*4.6)-.04*swing,-.38*roll+.025*sin(t*2.1))
+  // Eyes arrive first, followed by the head, sternum and finally the hips.
+  const check=stage.pip==='point'?ease(p.f,.029,.23)*(1-ease(p.f,.46,.62)):0
+  const look=walking?.83*ahead-.054*swing:-.53*check
+  const nod=.044*emphasis+.025*phrase*sin(4.2*t+.6*sin(2*t))
+  const head=at(torso,[0,.693+.003*p.breathe,.024],look-.76*twist+.059*sin(t*1.63)+.048*(present-answer),
+    .008+nod+.013*sin(t*2.14)-.053*swing,-.52*roll+.031*sin(t*1.81)-.035*present)
   const pose:BodyPose={legs,pelvis,torso,arms,head}
-  const expression={jaw:p.jaw,round:p.round,blink:p.blink,gazeX:3.1*look+.38*sin(3*t),gazeY:.61*sin(t*2.28),brow:p.brow}
+  const glance=(start:number,end:number)=>ease(t,start,start+.078)*(1-ease(t,end,end+.108))
+  const gazeX=3.53*look+1.22*glance(.31,.68)-1.78*glance(1.11,1.69)+1.65*glance(4.87,5.58)-.41*sin(2.1*t)
+  const gazeY=.41*sin(t*2.28)+1.41*glance(2.7,3.09)-.66*check
+  const expression={...words,blink:p.blink,gazeX,gazeY,brow:1.2*sin(2.91*t)+3.9*emphasis+2.31*check}
   return {pose,expression}
 }

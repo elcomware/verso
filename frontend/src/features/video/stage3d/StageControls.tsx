@@ -1,4 +1,4 @@
-import { actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
+import { backdrops, actionsForPresenter, presenterCameras, presenterMoves, presenterStyles, stageOptions, type Stage } from './validateStage'
 import { cameraAvailable, cast, direct, outfits, performances, setCast, setPresenterStyle, skinTones, slots, visibleCast, type Slot } from './characterDirection'
 import { sceneVoices, voiceCurve, type VoiceInput } from './voiceCurve'
 import { slotLabel } from '../audioMix'
@@ -44,7 +44,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   const voices = audio && stage.speaker && stage.speaker!=='none' ? sceneVoices(audio,duration) : []
   const illustrated = stage.setting==='illustrated'
   const studio = stage.setting==='studio'||illustrated
-  const edition = stage.pipLook?.edition
+  const edition = stage.pipLook?.edition??stage.pipLook?.finish
   const body = stage.castStyle==='body'
   const coast = stage.setting==='coast'
   const name=(id:Slot)=>{
@@ -98,7 +98,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           names={[capitalise(id)+' (robot)','Maya','Leo',t('Hidden','Masqué')]}
           available={value=>!illustrated||(value!=='robot'&&(value!=='hidden'||people.length>1||model==='hidden'))}
           choose={value=>change(setCast(stage,id,value))}/>}
-        {edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
+        {stage.pipLook?.finish?null:edition?<Choice label={t('Character style','Style du personnage')} items={presenterStyles}
           names={[t('Full body rig','Corps animé'),t('Prop artwork','Illustration')]}
           value={stage.castStyle??'illustration'} choose={style=>change(setPresenterStyle(stage,style))}/>:
           model!=='hidden'&&<Choice label={'Action · '+actor} name={model==='robot'?actor:'Action · '+actor}
@@ -127,7 +127,7 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           </span>
         </summary>
         <div className="stage3d-pair">
-          {!edition&&<Choice label="Expression" name={'Expression · '+actor} items={stageOptions.pipMood}
+          {(!edition||body)&&<Choice label="Expression" name={'Expression · '+actor} items={stageOptions.pipMood}
             names={fr?french.mood:stageOptions.pipMood.map(capitalise)} value={stage[mood]??'auto'} choose={v=>update(mood,v)}/>}
           <Choice label={t('Skin tone','Teint')} name={t('Skin tone','Teint')+' · '+actor} items={stageOptions.pipSkin}
             names={fr?french.skin:stageOptions.pipSkin.map(capitalise)} value={skinColour} choose={v=>update(skin,v)}/>
@@ -159,6 +159,9 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
   }
   return <div className="stage3d-controls">
     {!edition&&<div className="stage3d-pair">{!illustrated&&choices('setting',t('Setting','Décor'))}{choices('palette',t('Time of day','Heure'))}</div>}
+    {body&&<Choice label={t('Backdrop','Arrière-plan')} items={backdrops} value={stage.backdrop??'plain'}
+      names={fr?['Studio','Atelier ensoleillé','Bureau en ville']:['Studio','Sunlit loft','City office']}
+      choose={backdrop=>change({...stage,backdrop})}/>}
     {!edition&&studio&&people.length>0&&<label>{t('Quick direction','Mise en scène rapide')}
       <select value="" onChange={e=>change(direct(stage,e.target.value as typeof performances[number]))}>
         <option value="" disabled>{t('Action and camera…','Action et caméra…')}</option>

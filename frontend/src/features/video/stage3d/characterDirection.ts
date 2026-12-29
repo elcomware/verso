@@ -1,3 +1,4 @@
+import { solo } from '../characters/parts.ts'
 import { actionsForPresenter, type CastStyle, type Stage } from './validateStage.ts'
 
 // Shared by the inspector swatches and the rendered mesh materials.
@@ -30,6 +31,7 @@ export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
   delete next[`${slot}Look`]
   if(slot==='pip'){
     delete next.castStyle
+    delete next.backdrop
     if(next.pip==='turn')next.pip='idle'
   }
   if (next[slot] === 'hide') next[slot] = 'idle'
@@ -44,8 +46,9 @@ export function setCast(stage: Stage, slot: Slot, model: Model): Stage {
 // Keep the voice timing, camera and wardrobe. Replace only actions the
 // destination cannot play, framing both feet for a new walk.
 export function setPresenterStyle(stage:Stage,castStyle:CastStyle):Stage {
-  if(!stage.pipLook?.edition)return stage
+  if(!solo(stage.pipLook)||(stage.pipLook?.finish&&castStyle!=='body'))return stage
   const next={...stage,castStyle}
+  if(castStyle!=='body')delete next.backdrop
   if(!actionsForPresenter(castStyle).includes(stage.pip??'idle')){
     next.pip=castStyle==='body'?'walk':'point'
     if(next.pip==='walk')next.camera='wide'

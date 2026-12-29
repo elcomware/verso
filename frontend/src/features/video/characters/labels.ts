@@ -5,7 +5,7 @@ export const words={
   brows:['Eyebrows','Sourcils'],nose:['Nose','Nez'],mouth:['Mouth','Bouche'],
   top:['Top','Haut'],bottom:['Bottoms','Bas'],shoes:['Shoes','Chaussures'],
   skin:['Skin tone','Teint'],outfit:['Clothing colour','Couleur du vêtement'],
-} satisfies Record<Exclude<keyof Look,'name'|'earrings'|'edition'>|'skin'|'outfit',string[]>
+} satisfies Record<Exclude<keyof Look,'finish'|'accessory'|'name'|'earrings'|'edition'>|'skin'|'outfit',string[]>
 export const names:Record<string,string[]>={
   bun:['Bun','Chignon'],crop:['Crop','Court'],curls:['Curls','Boucles'],bob:['Bob','Carré'],shaved:['Shaved','Rasé'],
   ink:['Black','Noir'],chestnut:['Chestnut','Châtain'],honey:['Honey','Miel'],silver:['Silver','Argent'],

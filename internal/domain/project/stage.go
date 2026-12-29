@@ -3,42 +3,47 @@ package project
 // Stage records the portable performance, independently of any one GPU.
 // Pointers preserve a deliberately closed mouth at time zero.
 type Stage struct {
-	SpeechShape string   `json:"speechShape,omitempty"`
-	SpeechCurve string   `json:"speechCurve,omitempty"`
-	Setting     string   `json:"setting,omitempty"`
-	Camera      string   `json:"camera,omitempty"`
-	Move        string   `json:"move,omitempty"`
-	Palette     string   `json:"palette,omitempty"`
-	Light       string   `json:"light,omitempty"`
-	Gear        string   `json:"gear,omitempty"`
-	Speaker     string   `json:"speaker,omitempty"`
-	CastStyle   string   `json:"castStyle,omitempty"`
-	Pip         string   `json:"pip,omitempty"`
-	Nori        string   `json:"nori,omitempty"`
-	PipModel    string   `json:"pipModel,omitempty"`
-	NoriModel   string   `json:"noriModel,omitempty"`
-	PipMood     string   `json:"pipMood,omitempty"`
-	NoriMood    string   `json:"noriMood,omitempty"`
-	PipSkin     string   `json:"pipSkin,omitempty"`
-	NoriSkin    string   `json:"noriSkin,omitempty"`
-	PipOutfit   string   `json:"pipOutfit,omitempty"`
-	NoriOutfit  string   `json:"noriOutfit,omitempty"`
-	PipLook     Look     `json:"pipLook,omitzero"`
-	NoriLook    Look     `json:"noriLook,omitzero"`
-	Seed        *int     `json:"seed,omitempty"`
-	Wind        *float64 `json:"wind,omitempty"`
-	TalkFrom    *float64 `json:"talkFrom,omitempty"`
-	TalkUntil   *float64 `json:"talkUntil,omitempty"`
+	Backdrop           string   `json:"backdrop,omitempty"`
+	SpeechArticulation string   `json:"speechArticulation,omitempty"`
+	SpeechShape        string   `json:"speechShape,omitempty"`
+	SpeechCurve        string   `json:"speechCurve,omitempty"`
+	Setting            string   `json:"setting,omitempty"`
+	Camera             string   `json:"camera,omitempty"`
+	Move               string   `json:"move,omitempty"`
+	Palette            string   `json:"palette,omitempty"`
+	Light              string   `json:"light,omitempty"`
+	Gear               string   `json:"gear,omitempty"`
+	Speaker            string   `json:"speaker,omitempty"`
+	CastStyle          string   `json:"castStyle,omitempty"`
+	Pip                string   `json:"pip,omitempty"`
+	Nori               string   `json:"nori,omitempty"`
+	PipModel           string   `json:"pipModel,omitempty"`
+	NoriModel          string   `json:"noriModel,omitempty"`
+	PipMood            string   `json:"pipMood,omitempty"`
+	NoriMood           string   `json:"noriMood,omitempty"`
+	PipSkin            string   `json:"pipSkin,omitempty"`
+	NoriSkin           string   `json:"noriSkin,omitempty"`
+	PipOutfit          string   `json:"pipOutfit,omitempty"`
+	NoriOutfit         string   `json:"noriOutfit,omitempty"`
+	PipLook            Look     `json:"pipLook,omitzero"`
+	NoriLook           Look     `json:"noriLook,omitzero"`
+	Seed               *int     `json:"seed,omitempty"`
+	Wind               *float64 `json:"wind,omitempty"`
+	TalkFrom           *float64 `json:"talkFrom,omitempty"`
+	TalkUntil          *float64 `json:"talkUntil,omitempty"`
 }
 
 func (s *Stage) valid() bool {
 	if s == nil {
 		return true
 	}
+	if s.SpeechArticulation != "" && len(s.SpeechArticulation) != len(s.SpeechCurve) {
+		return false
+	}
 	if len(s.SpeechCurve) > 1024 || (s.SpeechShape != "" && len(s.SpeechShape) != len(s.SpeechCurve)) || s.PipLook != (Look{}) && !s.PipLook.valid() || s.NoriLook != (Look{}) && !s.NoriLook.valid() {
 		return false
 	}
-	for _, n := range s.SpeechCurve + s.SpeechShape {
+	for _, n := range s.SpeechCurve + s.SpeechShape + s.SpeechArticulation {
 		if !(n >= '0' && n <= '9' || n >= 'a' && n <= 'f') {
 			return false
 		}
@@ -57,11 +62,18 @@ func (s *Stage) valid() bool {
 	action := func(value string) bool {
 		return allowed(value, "idle", "walk", "point", "reach", "fix", "wave", "worry", "cheer", "look", "hide")
 	}
-	if s.NoriLook.Edition != "" || s.PipLook.Edition == "" && s.CastStyle != "" {
+	solo := s.PipLook.Edition != "" || s.PipLook.Finish != ""
+	if s.Backdrop != "" && (s.CastStyle != "body" || !allowed(s.Backdrop, "plain", "loft", "office")) {
+		return false
+	}
+	if s.PipLook.Finish != "" && (s.CastStyle != "body" || s.PipModel != "maya" && s.PipModel != "leo") {
+		return false
+	}
+	if s.NoriLook.Edition != "" || s.NoriLook.Finish != "" || !solo && s.CastStyle != "" {
 		return false
 	}
 	pipOK := action(s.Pip)
-	if s.PipLook.Edition != "" {
+	if solo {
 		if !s.PipLook.fits(s.PipModel) || s.NoriModel != "hidden" ||
 			s.Setting != "studio" && s.Setting != "illustrated" || !allowed(s.Speaker, "pip", "none") ||
 			!allowed(s.Camera, "wide", "pair", "pip") || !allowed(s.Move, "still", "dolly", "pull") {

@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { saveLocal } from '../helpers/save-local.mjs'
+import { openVideoGroups } from '../helpers/video-folds.mjs'
 
 const out=process.env.STUDIO_RESULTS||'test-results/character-library'
 const url='http://127.0.0.1:'+(process.env.STUDIO_PORT||7891)
@@ -55,6 +56,11 @@ async function saveCharacter(label,slot){
   await click('Save and use',maker)
   await maker.waitFor({state:'hidden'})
   assert.equal(await select('Character '+slot).locator('option:checked').textContent(),label)
+}
+async function discardDeviceShelf(){
+  await page.evaluate(()=>{
+    for(const key of Object.keys(localStorage))if(key.endsWith('.characters.v1'))localStorage.removeItem(key)
+  })
 }
 let project
 async function saved(){
@@ -160,9 +166,7 @@ try{
 
   // This isolated browser starts empty. Discard only the device shelf it
   // just created so a successful reload requires portable project data.
-  await page.evaluate(()=>{
-    for(const key of Object.keys(localStorage))if(key.endsWith('.characters.v1'))localStorage.removeItem(key)
-  })
+  await discardDeviceShelf()
   await page.reload()
   await page.locator('.pm-root[data-video-mode="animate"]').waitFor()
   await click('2D character',page.locator('.lm-actions'))
@@ -261,6 +265,78 @@ try{
   assert.equal(back.pip,'idle')
   assert.equal(back.castStyle,undefined)
   assert.equal(back.pipLook,undefined)
+
+  // Start from the blank builder each time. Pair each finish with the
+  // opposite build and accessory to its named preset.
+  const customs=[
+    {label:'Tari',style:'Illustrated 2D',finish:'ink',width:'Broad',model:'leo',accessory:'Glasses'},
+    {label:'Nina',style:'Cinematic 3D',finish:'portrait',width:'Narrow',model:'maya',accessory:'Hoops'},
+  ]
+  for(const [i,c] of customs.entries()){
+    await gallery(11+i)
+    await click('Build your own character',maker)
+    await name.fill(c.label)
+    await option('Drawing style',c.style)
+    await option('Shoulders',c.width)
+    await option('Skin tone','Warm')
+    if(!i){
+      await page.setViewportSize({width:390,height:844})
+      assert.ok(await maker.evaluate(el=>el.closest('dialog').scrollWidth<=el.closest('dialog').clientWidth+1))
+      await shot('15-build-phone')
+      await page.setViewportSize(desktop)
+    }
+    await tab('Face')
+    await option('Accessory',c.accessory)
+    await option('Mouth','Show teeth')
+    await shot('16-'+c.finish)
+    await saveCharacter(c.label,1)
+    const doc=await saved()
+    const scene=doc.pages[1].timing.stage
+    assert.equal(scene.castStyle,'body')
+    assert.equal(scene.pipModel,c.model)
+    assert.equal(scene.pipLook.finish,c.finish)
+    assert.equal(scene.pipLook.edition,undefined)
+    assert.equal(scene.pipLook.accessory,c.accessory.toLowerCase())
+    assert.equal(scene.pipLook.mouth,'teeth')
+    assert.equal(scene.pipLook.name,c.label)
+    checkCast(doc,1,'pip',scene.pipLook,'warm','teal')
+  }
+  await select('Action · Nina').selectOption('point')
+  await saved()
+  await discardDeviceShelf()
+  await page.reload()
+  await clips.nth(1).click()
+  await page.locator('.vm-modes [data-mode="3d"]').click()
+  await openVideoGroups(page,'3D stage')
+  assert.equal(await select('Action · Nina').inputValue(),'point')
+  await gallery(13)
+  await click('Tari',maker)
+  await click('Customise',maker)
+  assert.equal(await name.inputValue(),'Tari')
+  await option('Drawing style','Cinematic 3D')
+  assert.equal(await button('Broad',maker).getAttribute('aria-pressed'),'true')
+  await tab('Face')
+  assert.equal(await button('Glasses',maker).getAttribute('aria-pressed'),'true')
+  await click('Save and use',maker)
+  await click('Update and use',maker)
+  await maker.waitFor({state:'hidden'})
+  const switched=await saved()
+  const scene=switched.pages[1].timing.stage
+  assert.equal(scene.pip,'point')
+  assert.equal(scene.pipModel,'leo')
+  assert.equal(scene.pipLook.name,'Tari')
+  assert.equal(scene.pipLook.finish,'portrait')
+  assert.equal(scene.pipLook.accessory,'glasses')
+  assert.equal(switched.characters.length,5)
+  assert.deepEqual(switched.pages[0].timing.stage,pair.pages[0].timing.stage)
+  await gallery(13)
+  await click('Customise',maker)
+  await name.fill('Tari Classic')
+  await option('Drawing style','Classic')
+  await saveCharacter('Tari Classic',1)
+  const classic=(await saved()).pages[1].timing.stage
+  assert.equal(classic.castStyle,undefined)
+  for(const field of ['finish','edition','accessory'])assert.ok(!Object.hasOwn(classic.pipLook,field))
   assert.deepEqual(errors,[])
   console.log('Character gallery, building, named variants, portable reload and reuse in 2D and 3D passed')
 }catch(error){

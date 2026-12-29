@@ -4,7 +4,7 @@ import { usePolicy } from '../../../app/Policy'
 import { localNamespace } from '../../../adapters/platform'
 import type { Stage } from '../stage3d/validateStage'
 import { outfits, skinTones, visibleCast, type Slot } from '../stage3d/characterDirection'
-import { type Character, validCharacter, parts, presenterParts, maxCharacters } from './parts'
+import { type Character, type Finish, accessories, finishOf, finishes, restyle, solo, validCharacter, parts, presenterParts, maxCharacters } from './parts'
 import { characterAt, keyOf, presenters, remember, shelf, starters, wear } from './wardrobe'
 import { names, presenterNames, words } from './labels'
 import { Portrait } from './Portrait'
@@ -27,7 +27,15 @@ const colour:Partial<Record<Trait,Record<string,number>>>={
 const tones={skin:Object.keys(skinTones),outfit:Object.keys(outfits)}
 const options={...parts,...tones}
 const soloOptions={...presenterParts,...tones}
-const same=(a:Character,b:Character)=>keyOf(a)===keyOf(b)&&a.look.edition===b.look.edition
+const same=(a:Character,b:Character)=>keyOf(a)===keyOf(b)&&a.look.edition===b.look.edition&&a.look.finish===b.look.finish
+const drawingStyles=['classic',...finishes] as const
+const shoulderWidths=['maya','leo'] as const
+function changeStyle(person:Character,style:'classic'|Finish):Character{
+  if(style!=='classic')return restyle(person,style)
+  const {finish,edition,accessory,...look}=person.look
+  if(accessory==='hoops'||edition==='ada')look.earrings='gold'
+  return {...person,look}
+}
 function localKey(){return localNamespace()+'.characters.v1'}
 function stored(key:string):Character[]{
   try{
@@ -54,8 +62,9 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
   const [warning,warn]=useState('')
   const blocked=(message:string)=>{warn(message);return false}
   const saved=library.some(c=>same(c,person))
-  const premium=!!person.look.edition
-  const castStyle=stage.pipLook?.edition?stage.castStyle??'illustration':'body'
+  const premium=solo(person.look)
+  const castStyle=!person.look.finish&&solo(stage.pipLook)?stage.castStyle??'illustration':'body'
+  const body=premium?restyle(person,finishOf(person.look)):undefined
   const needsSolo=premium&&visibleCast(stage).includes('nori')
   const preview=person.look.name
   function clear(){ask(undefined);warn('')}
@@ -100,6 +109,15 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
     }
     if(custom)notify(t(named.look.name+' saved to My characters.',named.look.name+' ajouté à Mes personnages.'))
   }
+  function choices<T extends string>(label:string,values:readonly T[],titles:Record<T,string>,selected:T,change:(value:T)=>Character){
+    return <div className="ch-field" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>{values.map(value=><button key={value} type="button" aria-pressed={value===selected} onClick={()=>{
+        if(value===selected)return
+        clear();base(false);choose(change(value))
+      }}>{titles[value]}</button>)}</div>
+    </div>
+  }
   const category=(part:Trait)=>{
     const label=words[part][+fr]
     const picked=part==='skin'||part==='outfit'?person[part]:person.look[part]
@@ -140,7 +158,7 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
     <div className="ch-top">
       {custom?<button className="ch-back" aria-label={t('Back to characters','Retour aux personnages')} onClick={()=>{edit(false);pick(characterAt(stage,slot)??starters[0])}}><ArrowLeft/>{t('Characters','Personnages')}</button>
         :<span>{premium?preview:t('Add to','Ajouter à')}</span>}
-      {premium||stage.pipLook?.edition?<strong>{t('Solo presenter','Présentation solo')}</strong>:<div className="ch-switch">
+      {premium||solo(stage.pipLook)?<strong>{t('Solo presenter','Présentation solo')}</strong>:<div className="ch-switch">
         {(['pip','nori'] as const).map((id,i)=><button key={id} aria-pressed={slot===id} onClick={()=>swap(id)}>
           {t('Character ','Rôle ')}{i+1}</button>)}
       </div>}
@@ -165,13 +183,24 @@ export default function CharacterLibrary({stage,fr,characters,apply,notify}:Prop
           <div className="ch-switch ch-tabs">{(Object.keys(groups) as Tab[]).map(k=>
             <button type="button" key={k} aria-pressed={k===tab} onClick={()=>{select(k);zoom(k==='face'||k==='hair');base(false)}}>
               {groups[k][+fr]}</button>)}</div>
-          {tab==='base'&&<>{category('skin')}
+          {tab==='base'&&<>
+            {choices(t('Drawing style','Style graphique'),drawingStyles,{
+              classic:t('Classic','Classique'),ink:t('Illustrated 2D','Illustration 2D'),portrait:t('Cinematic 3D','Cinéma 3D'),
+            },premium?finishOf(person.look):'classic',style=>changeStyle(person,style))}
+            {body&&choices(t('Shoulders','Épaules'),shoulderWidths,{
+              maya:t('Narrow','Étroites'),leo:t('Broad','Larges'),
+            },body.model,model=>({...body,model}))}
+            {category('skin')}
             {!premium&&<label className="ch-blank"><input type="checkbox" checked={blank} onChange={e=>base(e.target.checked)}/>
               {t('Preview the blank face','Voir le visage vierge')}</label>}
             <p>{t('The face and clothes fit automatically as the character moves.','Les traits et vêtements suivent les mouvements du personnage.')}</p>
             <button onClick={()=>{base(false);select('hair');zoom(true)}}>{t('Choose hair','Choisir la coiffure')}<ChevronRight/></button></>}
           {tab==='hair'&&<>{category('hair')}{category('hairColor')}</>}
-          {tab==='face'&&<>{category('eyes')}{category('brows')}{category('nose')}{category('mouth')}
+          {tab==='face'&&<>
+            {body&&choices(t('Accessory','Accessoire'),accessories,{
+              none:t('None','Aucun'),glasses:t('Glasses','Lunettes'),hoops:t('Hoops','Créoles'),
+            },body.look.accessory??'none',accessory=>({...body,look:{...body.look,accessory}}))}
+            {category('eyes')}{category('brows')}{category('nose')}{category('mouth')}
             {!premium&&<label className="ch-blank"><input type="checkbox" checked={!!person.look.earrings} onChange={e=>{
               const look={...person.look}
               if(e.target.checked)look.earrings='gold'

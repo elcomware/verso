@@ -168,6 +168,11 @@ export function splitTiming(t: Timing, span: number, total: number) {
       duration: span,
       timing: {
         ...t,
+        ...(stage?.speechCurve && stage.talkUntil===undefined && span>(stage.talkFrom??0) ? {
+          stage:{...stage,speechCurve:stage.speechCurve.slice(0,speechIndex+1),
+            ...(stage.speechShape?{speechShape:stage.speechShape.slice(0,speechIndex+1)}:{}),
+            ...(stage.speechArticulation?{speechArticulation:stage.speechArticulation.slice(0,speechIndex+1)}:{})},
+        }:{}),
         ...(t.overlay
           ? { overlay: { start: Math.min(t.overlay.start, span), end: Math.min(t.overlay.end, span) } }
           : {}),
@@ -185,6 +190,7 @@ export function splitTiming(t: Timing, span: number, total: number) {
         ...(t.stage ? {stage:{...t.stage,
           ...(t.stage.speechCurve && span>(t.stage.talkFrom??0) ? {
             speechCurve:t.stage.speechCurve.slice(speechIndex)||'0',
+            ...(t.stage.speechArticulation?{speechArticulation:t.stage.speechArticulation.slice(speechIndex)||'0'}:{}),
             ...(t.stage.speechShape?{speechShape:t.stage.speechShape.slice(speechIndex)||'0'}:{}),
           }:{}),
           ...(t.stage.talkFrom===undefined?{}:{talkFrom:Math.max(0,t.stage.talkFrom-span)}),

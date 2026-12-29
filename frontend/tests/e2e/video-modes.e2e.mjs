@@ -125,6 +125,19 @@ try{
   await stage.getByLabel(/Quick direction/).selectOption('greet')
   await page.getByRole('slider',{name:'Timeline playhead'}).press('PageUp')
   await shot('presenter')
+  // The wave extends left of the head. At a 9:16 crop, the left edge
+  // must show the cool studio backdrop throughout the raised arm area.
+  const hand=await page.locator('.pm-screen canvas').evaluate(canvas=>{
+    const {width:w,height:h}=canvas
+    const data=canvas.getContext('2d').getImageData(0,0,w,h).data
+    let left=w, handPixels=0
+    for(let y=Math.floor(.12*h);y<.58*h;y++)for(let x=0;x<.34*w;x++){
+      const pos=4*(y*w+x)
+      if(data[pos]>data[pos+2]+45){left=Math.min(x,left);handPixels++}
+    }
+    return {edge:left/w,portion:handPixels/(w*h)}
+  })
+  assert.ok(hand.portion>.0001&&hand.edge>.035,'The wave should be visible inside the portrait crop')
   await saveLocal(page,false)
   const [row]=await (await page.request.get(url+'/api/projects')).json()
   const doc=await (await page.request.get(url+'/api/projects/'+row.id)).json()

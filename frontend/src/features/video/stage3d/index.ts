@@ -17,6 +17,7 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
   const move=stage.move??'still',pan=smooth(t/d)-.5
   const seed=stage.seed??0,variation=seed?(rand(seed)-.5):0
   const exterior=stage.setting==='coast'
+  let soloFrame=.73
   let focus:V=[0,1.31,0],distance=4.68,yaw=variation*.26,elevation=.102,zoom=1.34
   if(exterior){
     focus=[0,4.54,0];distance=15.9;zoom=1.28
@@ -32,6 +33,14 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
       focus=[pose.base.p[0],model==='maya'?1.932:1.927,pose.base.p[2]+.077]
       yaw+=(view==='pip'?1:-1)*(solo?.102:.398)
       distance=2.317;zoom=1.395;elevation=.044
+      if(clean&&solo){
+        // Keep a fixed margin for the whole gesture in narrow portraits.
+        // Never follow individual wrists with the camera.
+        const action=stage[view],side=view==='pip'?1:-1
+        const bias=action==='wave'?-.132:action==='point'?.30:0
+        soloFrame=action==='wave'?.9:action==='point'?1.09:action==='cheer'?.98:.73
+        focus[0]+=side*bias*smooth((1.38-aspect)/.46)
+      }
     }else{
       const {x,z}=actorPosition(view,stage[view]??'idle',t,d,clean&&solo)
       focus=[x,view==='pip'?1.48:1.85,z+.033]
@@ -53,7 +62,7 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
   if(move==='pull')distance*=1.111+.298*pan
   if(move==='track'){focus[0]+=distance*pan*.074;yaw+=pan*.238}
   const wide=exterior||view==='wide'||view==='pair'||view==='aerial'
-  zoom*=Math.min(1,aspect/(clean&&solo?.73:wide?1.271:.98))
+  zoom*=Math.min(1,aspect/(clean&&solo?soloFrame:wide?1.271:.98))
   const radius=distance*cos(elevation)
   const eye:V=[focus[0]+radius*sin(yaw),focus[1]+distance*sin(elevation),focus[2]+radius*cos(yaw)]
   return camera(eye,focus,zoom)

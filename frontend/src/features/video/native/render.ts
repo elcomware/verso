@@ -8,7 +8,7 @@ import {head} from './face'
 
 // Independent of presentation artwork. The same body drives the gallery,
 // the stage, timeline seeks and export, including in an offline project.
-export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:Stage,actor:Character,time:number,duration:number,portrait=false){
+export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:Stage,actor:Character,time:number,duration:number,portrait=false,detail=1,cpuPreview=false){
   const {pose,expression}=performanceAt(stage,time,duration)
   const ada=actor.look.edition==='ada'
   const skin=({deep:0x81422c,warm:0xb96a46,light:0xf0ae83})[actor.skin]
@@ -25,7 +25,7 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
   const range=close?2.33:4.89
   const eye:V=[focus[0],focus[1]+(wide?.27:.051),focus[2]+range]
   const cam=camera(eye,focus,range/Math.max(size,(close?.351:wide?1.051-.42*opening:.82)*h/w))
-  const world=new World(cam,w/h,h)
+  const world=new World(cam,w/h,h*detail)
   world.matte=true
   const lights:Lights={sun:[1.05,.984,.902],sky:[.886,.934,1.06],lamp:[1.3,2.1,2.7],power:1.15,mist:[.93,.82,.75],finish:ada?'ink':'portrait'}
   ctx.save()
@@ -50,6 +50,6 @@ export function renderBody(ctx:CanvasRenderingContext2D,w:number,h:number,stage:
   }
   dress(world,pose,actor,skin)
   head(world,pose.head,actor,expression,skin)
-  renderMeshes(ctx,w,h,cam,world,lights)
+  renderMeshes(ctx,w,h,cam,world,lights,detail,cpuPreview)
   ctx.restore()
 }

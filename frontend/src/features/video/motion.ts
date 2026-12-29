@@ -216,7 +216,8 @@ export function renderer(sequential = false) {
         resetFrame(target,width*factor,height*factor)
         if (m.stage.pipLook?.edition) {
           const {renderPremium}=await import('./premium/render')
-          await renderPremium(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
+          await renderPremium(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,
+            false,Math.min(1,stageScale/factor),cpuPreview)
         } else if (m.stage.setting==='illustrated') {
           const {drawCast}=await import('./guide/drawCast')
           drawCast(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)

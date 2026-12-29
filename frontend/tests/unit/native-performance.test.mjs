@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {wear,presenters} from '../../src/features/video/characters/wardrobe.ts'
 import {footwork,performanceAt} from '../../src/features/video/native/pose.ts'
-import {dot,len,sub,point} from '../../src/features/video/stage3d/geometry.ts'
+import {cover} from '../../src/features/video/native/limbs.ts'
+import {dot,len,sub,point,norm,World,camera} from '../../src/features/video/stage3d/geometry.ts'
 import {bodyActions,validStage} from '../../src/features/video/stage3d/validateStage.ts'
 
 const near=(a,b,epsilon=1e-6)=>assert.ok(Math.abs(a-b)<epsilon,a+' should be near '+b)
@@ -74,6 +75,41 @@ test('limbs stay connected, palms stay oriented and joints do not jump between s
         }
       })
       previous=pose
+    }
+  }
+})
+
+test('a short scene takes fewer steps and never accelerates a turn past the cadence limit',()=>{
+  for(const [pip,duration,steps] of [['walk',9,16],['walk',5,11],['walk',4.2,11],['turn',3.4,9],['walk',1,0]]){
+    const shot={...scene(presenters[0]),pip}
+    let last=0
+    for(let i=0;i<=Math.round(duration*60);i++){
+      const p=footwork(shot,i/60,duration)
+      assert.ok(p.step>=last&&p.step-last<=1/(60*.36)+1e-8)
+      last=p.step
+    }
+    if(steps){
+      near(last,steps)
+      near(footwork(shot,duration,duration).yaw,Math.PI*2)
+    }else assert.ok(last>0&&last<3)
+  }
+})
+
+test('boot cuffs cover the trouser hem at the ankle, including during knee bends',()=>{
+  for(const actor of presenters)for(const t of [0,1.7,2.47,3.02,4.53,7.33]){
+    const shot=scene(actor)
+    const {pose}=performanceAt(shot,t,9)
+    for(const {hip,knee,shoe} of pose.legs){
+      const w=new World(camera([0,1,5],[0,1,0],1),1,940)
+      cover(w,hip,knee,shoe.p,pose.torso,actor.look.edition==='ada',0x304961,true)
+      const {vertices}=w.draws().next().value[0]
+      const axis=norm(sub(knee,shoe.p))
+      let lowest=Infinity
+      for(let i=0;i<vertices.length;i+=6){
+        const p=sub(vertices.subarray(i,i+3),shoe.p)
+        lowest=Math.min(lowest,dot(p,axis))
+      }
+      assert.ok(lowest>.08&&lowest<.105)
     }
   }
 })

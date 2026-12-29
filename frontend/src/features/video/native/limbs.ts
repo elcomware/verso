@@ -18,7 +18,7 @@ function tuck(p:V,torso:Frame,ada:boolean):V{
 
 // One continuous garment spans each chain. A bevel follows the angle of
 // the joint, compressing the inner fibres and stretching the outer ones.
-export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolean,dye:number){
+export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolean,dye:number,boots=false){
   const a=norm(sub(bend,root)),b=norm(sub(end,bend))
   const crossAxis=cross(a,b)
   const axis=norm(len(crossAxis)>.0001?crossAxis:cross(a,Math.abs(a[0])<.91?[1,0,0]:[0,0,1]))
@@ -28,7 +28,8 @@ export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolea
   const top=leg?(ada?.094:.099):(ada?.061:.072)
   const mid=leg?(ada?.062:.068):(ada?.045:.054)
   const bottom=leg?(ada?.054:.06):(ada?.038:.043)
-  const tip=add(end,mul(b,leg?(ada?-.054:-.015):-.026))
+  // Keep the hem inside the flared boot shaft, above the narrower ankle.
+  const tip=add(end,mul(b,leg?(boots?-.088:ada?-.054:-.015):-.026))
   const rings:{center:V;direction:V;r:number;slide:V;fold:number}[]=[]
   function ring(center:V,angle:number,r:number,fold=0,slide:V=O){
     const direction=add(mul(inside,cos(angle)),mul(a,-sin(angle)))

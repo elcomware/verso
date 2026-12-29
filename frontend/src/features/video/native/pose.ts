@@ -19,6 +19,13 @@ const walk:Mark[]=[
   [.51,.13,2.42],[.51,.11,3.14],[.5,.11,3.92],[.49,.11,4.71],
   [.245,.10,4.72],[0,.08,4.85],[0,.08,5.39],[0,.08,2*PI],[0,.08,2*PI],
 ]
+// A five-second scene needs a shorter route. Playing all sixteen steps
+// in it would more than double a comfortable walking cadence.
+const shortWalk:Mark[]=[
+  [-.49,-.17,0],[-.49,-.17,.77],[-.36,-.12,1.26],[-.04,-.02,1.32],
+  [.27,.06,1.61],[.33,.07,2.4],[.33,.07,Math.PI],[.33,.06,3.92],
+  [.29,.05,4.7],[.04,.05,5.4],[0,.05,2*PI],[0,.05,2*PI],
+]
 const turn:Mark[]=Array.from({length:10},(_,i)=>[0,0,Math.min(8,i)*PI/4])
 const standing:Mark[]=[[0,0,0]]
 const sides=[-1,1] as const
@@ -31,7 +38,7 @@ function stations(path:Mark[]){
     return [x,z,(mark[2]+prev[2])*.5] as Mark
   })
 }
-const centres=new Map([walk,turn,standing].map(path=>[path,stations(path)]))
+const centres=new Map([walk,shortWalk,turn,standing].map(path=>[path,stations(path)]))
 // Centre of gravity and look direction travel continuously through foot
 // strikes. Endpoints have zero velocity and can safely hold a talking pose.
 function sample(path:Mark[],step:number):Mark{
@@ -45,13 +52,14 @@ function sample(path:Mark[],step:number):Mark{
   }) as Mark
 }
 export function footwork(s:Stage,t:number,duration:number){
-  const path=s.pip==='walk'?walk:s.pip==='turn'?turn:standing
+  const path=s.pip==='walk'?(duration>=7.5?walk:shortWalk):s.pip==='turn'?turn:standing
   const last=path.length-1
-  const period=path===walk?.413:.488
+  const period=path===turn?.488:.413
   // Leave a beat for the presenter to address the audience. The camera
   // never changes timing or foot placement.
   const approach=path===walk?Math.min(1.42,duration*.155):Math.min(.24,duration*.04)
-  const progress=bound((t-approach)/Math.max(.001,Math.min(last*period,duration*.765)))
+  const span=Math.max(last*.36,Math.min(last*period,duration*(path===walk?.765:.865)))
+  const progress=bound((t-approach)/Math.max(.001,span))
   const step=progress*last
   const trajectory=centres.get(path)!
   const [x,z,yaw]=sample(trajectory,step)

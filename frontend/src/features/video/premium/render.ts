@@ -10,12 +10,12 @@ import {oval,type Pen} from './surface'
 
 type Costume={head:HTMLCanvasElement;hands?:HTMLCanvasElement}&ReturnType<typeof clothes>
 const wardrobe=new Map<string,Costume>()
-export async function renderPremium(c:Pen,w:number,h:number,stage:Stage,time:number,duration:number,portrait=false){
+export async function renderPremium(c:Pen,w:number,h:number,stage:Stage,time:number,duration:number,portrait=false,detail=1,cpuPreview=false){
   const actor=characterAt(stage,'pip'),id=actor?.look.edition
   if(!actor||!id||!w||!h)return
   if(stage.castStyle==='body'){
     const {renderBody}=await import('../native/render')
-    return renderBody(c,w,h,stage,actor,time,duration,portrait)
+    return renderBody(c,w,h,stage,actor,time,duration,portrait,detail,cpuPreview)
   }
   const {body,grip,room}=await loadSet(id)
   const key=JSON.stringify([actor.skin,actor.outfit,{...actor.look,name:''}])

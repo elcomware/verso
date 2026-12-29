@@ -196,9 +196,10 @@ export function dress(world:World,pose:BodyPose,person:Character,skin:number):vo
     world.box(pose.torso,[0,.049,.127],[.033,.023,.005],0x282122,true)
   }
   jacket(world,pose.torso,ada,coat,person.look.top==='hoodie')
+  const boots=person.look.shoes==='boots'
   for(const leg of pose.legs){
-    cover(world,leg.hip,leg.knee,leg.shoe.p,pose.torso,ada,cloth)
-    shoes(world,leg.shoe,leg.knee,leg.side,skin,ada,person.look.shoes==='boots')
+    cover(world,leg.hip,leg.knee,leg.shoe.p,pose.torso,ada,cloth,boots)
+    shoes(world,leg.shoe,leg.knee,leg.side,skin,ada,boots)
   }
   for(const arm of pose.arms){
     cover(world,arm.shoulder,arm.elbow,arm.wrist,undefined,ada,coat)

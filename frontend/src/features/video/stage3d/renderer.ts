@@ -129,7 +129,7 @@ function pipeline(){
     return {vao,stream,surface,count:indices.length}
   }
   return (ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:World,l:Lights,detail=1)=>{
-    if(gl.isContextLost()||(emulated&&l.finish&&h<=540))return false
+    if(gl.isContextLost()||(emulated&&l.finish&&h*detail<=540))return false
     const scale=Math.min(detail,Math.sqrt(4000000/(w*h)))
     const width=Math.ceil(w*scale),height=Math.ceil(h*scale)
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}

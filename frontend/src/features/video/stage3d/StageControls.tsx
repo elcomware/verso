@@ -113,6 +113,13 @@ export function StageControls({stage,change,fr,duration=86400,audio}:Props) {
           value={stage.pip??'idle'} choose={pip=>change(pip==='walk'||pip==='turn'
             ?{...stage,pip,camera:'wide'}:{...stage,pip})}/>}
       </div>
+      {body&&stage.pip==='walk'&&duration<4.2&&<small>
+        {t('Allow 4.2 seconds for the whole walk, or 7.5 seconds for the longer route.',
+           'Prévoyez 4,2 s pour la marche complète ou 7,5 s pour le trajet long.')}
+      </small>}
+      {body&&stage.pip==='turn'&&duration<3.4&&<small>
+        {t('Allow 3.4 seconds for a full turn.','Prévoyez 3,4 s pour un tour complet.')}
+      </small>}
       {model!=='hidden'&&model!=='robot'&&<details className="stage3d-extra">
         <summary>{t('Appearance','Apparence')} · {actor}
           <span aria-hidden="true" className="stage3d-swatches">

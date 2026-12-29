@@ -11,6 +11,7 @@ import (
 // A scene stores its own snapshot of each performer. Removing or changing
 // a saved character does not affect scenes already on the timeline.
 type Look struct {
+	Edition   string `json:"edition,omitempty"`
 	Earrings  string `json:"earrings,omitempty"`
 	Name      string `json:"name"`
 	Hair      string `json:"hair"`
@@ -33,7 +34,16 @@ type Character struct {
 
 type Characters []Character
 
+func (l Look) fits(model string) bool {
+	return l.Edition == "" || l.Edition == "ada" && model == "maya" || l.Edition == "eli" && model == "leo"
+}
+
 func (l Look) valid() bool {
+	if l.Edition != "" && (l.Edition != "ada" && l.Edition != "eli" ||
+		l.Earrings != "" || l.Hair != "crop" && l.Hair != "curls" ||
+		l.Top == "dress" || l.Bottom == "shorts" || l.Shoes == "flats") {
+		return false
+	}
 	name := l.Name
 	return (l.Earrings == "" || l.Earrings == "gold") && name != "" && utf8.ValidString(name) && utf8.RuneCountInString(name) <= 42 &&
 		strings.TrimSpace(name) == name && !strings.HasPrefix(name, "\uFEFF") && !strings.HasSuffix(name, "\uFEFF") &&
@@ -50,7 +60,7 @@ func (l Look) valid() bool {
 }
 
 func (c Character) valid() bool {
-	return c.Look.valid() && (c.Model == "maya" || c.Model == "leo") &&
+	return c.Look.valid() && c.Look.fits(c.Model) && (c.Model == "maya" || c.Model == "leo") &&
 		slices.Contains([]string{"deep", "warm", "light"}, c.Skin) &&
 		slices.Contains([]string{"teal", "coral", "gold", "navy"}, c.Outfit)
 }
@@ -102,6 +112,12 @@ func (l *Look) UnmarshalJSON(data []byte) error {
 	if _, ok := raw["earrings"]; ok {
 		required["earrings"] = &next.Earrings
 		if json.Unmarshal(raw["earrings"], &next.Earrings) != nil || next.Earrings != "gold" {
+			return ErrInvalid
+		}
+	}
+	if value, ok := raw["edition"]; ok {
+		required["edition"] = &next.Edition
+		if json.Unmarshal(value, &next.Edition) != nil || next.Edition == "" {
 			return ErrInvalid
 		}
 	}

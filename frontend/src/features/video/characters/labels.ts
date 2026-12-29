@@ -5,7 +5,7 @@ export const words={
   brows:['Eyebrows','Sourcils'],nose:['Nose','Nez'],mouth:['Mouth','Bouche'],
   top:['Top','Haut'],bottom:['Bottoms','Bas'],shoes:['Shoes','Chaussures'],
   skin:['Skin tone','Teint'],outfit:['Clothing colour','Couleur du vêtement'],
-} satisfies Record<Exclude<keyof Look,'name'|'earrings'>|'skin'|'outfit',string[]>
+} satisfies Record<Exclude<keyof Look,'name'|'earrings'|'edition'>|'skin'|'outfit',string[]>
 export const names:Record<string,string[]>={
   bun:['Bun','Chignon'],crop:['Crop','Court'],curls:['Curls','Boucles'],bob:['Bob','Carré'],shaved:['Shaved','Rasé'],
   ink:['Black','Noir'],chestnut:['Chestnut','Châtain'],honey:['Honey','Miel'],silver:['Silver','Argent'],
@@ -18,4 +18,8 @@ export const names:Record<string,string[]>={
   trainers:['Trainers','Baskets'],flats:['Flats','Ballerines'],boots:['Boots','Bottes'],
   deep:['Deep','Foncé'],warm:['Warm','Doré'],light:['Light','Clair'],
   teal:['Teal','Sarcelle'],gold:['Gold','Doré'],coral:['Coral','Corail'],navy:['Navy','Marine'],
+}
+export const presenterNames:Record<string,string[]>={
+  crop:['Original','D’origine'],shirt:['Original','D’origine'],hoodie:['Knit collar','Col en maille'],
+  teal:['Forest','Forêt'],trainers:['Original','D’origine'],
 }

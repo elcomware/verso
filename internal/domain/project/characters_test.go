@@ -81,6 +81,50 @@ func TestCharacterLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestSoloPresenters(t *testing.T) {
+	for edition, model := range map[string]string{"ada": "maya", "eli": "leo"} {
+		c := performer("Studio teacher")
+		c.Model, c.Look.Edition = model, edition
+		c.Look.Top, c.Look.Bottom, c.Look.Shoes = "hoodie", "jeans", "boots"
+		s := Stage{Setting: "studio", PipModel: model, PipLook: c.Look, NoriModel: "hidden", Camera: "pair",
+			Move: "dolly", Pip: "point", Speaker: "pip", SpeechCurve: "0f55a0"}
+		data, err := json.Marshal(s)
+		var copy Stage
+		if err != nil || json.Unmarshal(data, &copy) != nil || !copy.valid() || copy != s || !c.valid() {
+			t.Errorf("lost the %s presenter on reload", edition)
+		}
+		s.Setting = "illustrated"
+		for _, action := range []string{"wave", "look", "reach", "idle"} {
+			s.Pip = action
+			if !s.valid() {
+				t.Errorf("rejected %s in %s", action, edition)
+			}
+		}
+		for _, change := range []func(*Stage){
+			func(v *Stage) { v.PipLook.Edition = "future" },
+			func(v *Stage) { v.PipLook.Earrings = "gold" },
+			func(v *Stage) { v.PipLook.Hair = "bun" },
+			func(v *Stage) { v.PipLook.Top = "dress" },
+			func(v *Stage) { v.PipLook.Bottom = "shorts" },
+			func(v *Stage) { v.PipLook.Shoes = "flats" },
+			func(v *Stage) { v.PipModel = "hidden" },
+			func(v *Stage) { v.NoriLook = c.Look },
+			func(v *Stage) { v.NoriModel = "maya" },
+			func(v *Stage) { v.Speaker = "both" },
+			func(v *Stage) { v.Setting = "workshop" },
+			func(v *Stage) { v.Camera = "nori" },
+			func(v *Stage) { v.Move = "orbit" },
+			func(v *Stage) { v.Pip = "walk" },
+		} {
+			bad := s
+			change(&bad)
+			if bad.valid() {
+				t.Errorf("accepted unsupported presenter setup: %+v", bad)
+			}
+		}
+	}
+}
 func TestRejectInvalidCharacterData(t *testing.T) {
 	for _, change := range []func(*Character){
 		func(c *Character) { c.Model = "robot" },
@@ -124,6 +168,19 @@ func TestRejectInvalidCharacterData(t *testing.T) {
 		var scene Stage
 		if json.Unmarshal([]byte(bad), &scene) == nil {
 			t.Errorf("accepted invalid look: %s", bad)
+		}
+	}
+}
+
+func TestSpeechShape(t *testing.T) {
+	for _, s := range []Stage{{SpeechCurve: "bf29"}, {SpeechCurve: "bf29", SpeechShape: "92ef"}} {
+		if !s.valid() {
+			t.Fatal("lost voice data", s)
+		}
+	}
+	for _, s := range []Stage{{SpeechShape: "29"}, {SpeechShape: "b3", SpeechCurve: "fff"}, {SpeechShape: "bx", SpeechCurve: "ff"}} {
+		if s.valid() {
+			t.Fatal("accepted invalid mouth shape", s)
 		}
 	}
 }

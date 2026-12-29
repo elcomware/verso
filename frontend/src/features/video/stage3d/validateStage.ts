@@ -1,4 +1,4 @@
-import { validLook, type Look } from '../characters/parts.ts'
+import { presenterModels, validLook, type Look } from '../characters/parts.ts'
 
 const models=['robot','maya','leo','hidden'] as const
 const moods=['auto','happy','calm','concerned'] as const
@@ -23,12 +23,15 @@ export const stageOptions={
 } as const
 type Options=typeof stageOptions
 export type Action=Options['action'][number]
+export const presenterActions=['point','reach','idle','look','wave'] as const satisfies readonly Action[]
+export const presenterCameras=['wide','pair','pip'] as const
+export const presenterMoves=['still','dolly','pull'] as const
 export type Stage={
   [K in Exclude<keyof Options,'action'|'setting'>]?: Options[K][number]
 } & {
   setting?:Options['setting'][number]|'illustrated'
   pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
-  seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string
+  seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
 }
 
 export function validStage(input:unknown):input is Stage {
@@ -38,7 +41,7 @@ export function validStage(input:unknown):input is Stage {
     if(key==='setting'&&value==='illustrated')continue
     if(key==='pipLook'||key==='noriLook'){
       if(!validLook(value))return false
-    }else if(key==='speechCurve'){
+    }else if(key==='speechCurve'||key==='speechShape'){
       if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
     }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
       const max=key==='wind'?1:key==='seed'?65535:86400
@@ -53,6 +56,15 @@ export function validStage(input:unknown):input is Stage {
     }
   }
   const s=input as Stage
+  if(s.speechShape&&s.speechShape.length!==s.speechCurve?.length)return false
+  if(s.noriLook?.edition)return false
+  if(s.pipLook?.edition){
+    if(s.pipModel!==presenterModels[s.pipLook.edition]||s.noriModel!=='hidden'||
+      (s.setting!=='studio'&&s.setting!=='illustrated')||s.speaker==='both'||s.speaker==='nori'||
+      !presenterActions.some(v=>v===(s.pip??'idle'))||
+      !presenterCameras.some(v=>v===(s.camera??'pair'))||
+      !presenterMoves.some(v=>v===(s.move??'still')))return false
+  }
   if(s.setting==='illustrated'){
     const human=(model:Stage['pipModel'])=>model==='maya'||model==='leo'
     const visible=(id:'pip'|'nori')=>s[id]!=='hide'&&human(s[id==='pip'?'pipModel':'noriModel'])

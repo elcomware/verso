@@ -1,0 +1,62 @@
+import type {Stage} from '../stage3d/validateStage.ts'
+export type Edition='ada'|'eli'
+export type Point=[number,number,number]
+export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+export const clamp=(v:number)=>Math.min(1,Math.max(0,v))
+export function ramp(t:number,a:number,b:number){
+  const x=clamp((t-a)/(b-a))
+  return x*x*(3-2*x)
+}
+// Actions follow shot duration. Blinks, breathing and speech keep real time.
+export function play(stage:Stage,time:number,duration:number){
+  const t=Math.min(duration,Math.max(time,0)),f=clamp(t/Math.max(duration,.001))
+  const ada=stage.pipLook?.edition==='ada',a=stage.pip,show=a==='point'
+  const demo=show||a==='reach',read=a==='look',wave=a==='wave'
+  const begin=stage.talkFrom??0,end=stage.talkUntil??duration
+  const cue=(a:number,b:number,c:number,d:number,x=f)=>ramp(x,a,b)*(1-ramp(x,c,d))
+  const {sin,cos}=Math
+  function envelope(offset:number,curve=stage.speechCurve){
+    const v=t-begin+offset
+    if(!['pip','both'].includes(stage.speaker??'')||v<0||v>=end-begin)return 0
+    if(!curve)return (.45+.24*sin(v*24)+.18*sin(v*37))*ramp(v,0,.1)*ramp(end-begin-v,0,.12)
+    const i=v/(end-begin)*(curve.length-1),j=Math.floor(i)
+    return mix(parseInt(curve[j],16),parseInt(curve[Math.ceil(i)],16),i-j)/15
+  }
+  const jaw=clamp(.64*envelope(.018)+.20*envelope(-.025)+.16*envelope(.055))
+  const round=jaw*(stage.speechShape?envelope(.032,stage.speechShape):clamp(.3+.45*cos(t*10.5)+.42*sin(t*17)))
+  const beat=envelope(.13)*.19+envelope(-.115)*.22+.59*jaw
+  const breathe=sin(2.07*t+.13*sin(t*1.5))
+  const raise=demo?cue(.085,.31,.83,1):read?cue(.04,.21,.85,.99):wave?cue(.055,.2,.64,.9):0
+  const open=demo?cue(.36,.59,.82,1):read?raise*.91:.28
+  const draw=demo?cue(.26,.42,.67,.87):0
+  const lift=demo?cue(.54,.8,.84,.98):0
+  const intent=(x:number)=>read?cue(.06,.19,.84,1,x):demo?
+    (ada?cue(.1,.23,.35,.46,x)+.58*cue(.48,.55,.6,.71,x):
+          cue(.22,.32,.39,.48,x)*.68+cue(.47,.57,.63,.77,x)):0
+  const follow=(x:number)=>demo?cue(.63,.735,.82,.93,x):0
+  const down=intent(f),across=follow(f)
+  const blinkT=t%4.61
+  const blink=Math.max(cue(.88,.94,.96,1.055,blinkT),cue(2.85,2.916,2.932,3.044,blinkT))
+  const lean=sin(t*1.06+.43)+.38*sin(t*2.3)
+  const sway=lean*7+(ada?1:-1)*(11*down-14*across)
+  const nod=sin(t*4.19)*.016+beat*.021+sin(t*2.2)*.018
+  return {f,t,ada,show,wave,raise,open,draw,lift,jaw,round,blink,beat,breathe,sway,
+    shoulders:3.6*breathe+2.4*beat,lean:lean*.011,
+    pitch:down*.30+nod-.05*across,
+    yaw:sin(1.86*t)*.052+(ada?.15:-.075)*down-.27*across+sin(3.23*t)*.021,
+    roll:sin(t*2.02)*.032+(ada?.08:-.067)*down+.059*across+.018*beat,
+    brow:Math.sin(t*4.1)*1.5+beat*4+across*4-2*down,
+    gazeX:(ada?3.8:0)*intent(f+.022)-5.7*follow(f+.018)+sin(t*3.9)*.5,
+    gazeY:4.7*intent(f+.019)+1.9*follow(f+.019)+sin(t*2)*.39,
+  }
+}
+export type Pose=ReturnType<typeof play>
+// Solve both bones against a prop-space wrist with an outward pole.
+export function elbow(s:Point,h:Point,side:number,length:number):Point{
+  const d=h.map((c,i)=>c-s[i])
+  const span=Math.max(.001,Math.hypot(...d)),dir=d.map(c=>c/span)
+  const pole=[side*.55,1,-.49],dot=pole.reduce((sum,x,i)=>sum+x*dir[i],0)
+  const normal=pole.map((c,i)=>c-dir[i]*dot)
+  const k=Math.sqrt(Math.max(0,length*length-span*span*.25))/Math.max(.001,Math.hypot(...normal))
+  return s.map((c,i)=>c+.5*d[i]+normal[i]*k) as Point
+}

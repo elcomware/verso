@@ -214,7 +214,10 @@ export function renderer(sequential = false) {
         await fonts
         const [width,height]=formatInfo(p.format)
         resetFrame(target,width*factor,height*factor)
-        if (m.stage.setting==='illustrated') {
+        if (m.stage.pipLook?.edition) {
+          const {renderPremium}=await import('./premium/render')
+          await renderPremium(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
+        } else if (m.stage.setting==='illustrated') {
           const {drawCast}=await import('./guide/drawCast')
           drawCast(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration)
         } else {

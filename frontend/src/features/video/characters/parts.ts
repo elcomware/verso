@@ -11,7 +11,14 @@ export const parts={
   bottom:['jeans','slacks','shorts'],
   shoes:['trainers','flats','boots'],
 } as const
-export type Look={name:string;earrings?:'gold'}&{[K in keyof typeof parts]:(typeof parts)[K][number]}
+// Only offer the combinations made for the two presenter rigs. The same
+// traits continue to mean the full Classic wardrobe for unmarked looks.
+export const presenterParts={
+  ...parts,
+  hair:['crop','curls'],top:['shirt','hoodie'],bottom:['slacks','jeans'],shoes:['trainers','boots'],
+} as const
+export const presenterModels={ada:'maya',eli:'leo'} as const
+export type Look={name:string;earrings?:'gold';edition?:keyof typeof presenterModels}&{[K in keyof typeof parts]:(typeof parts)[K][number]}
 const traits={
   skin:['deep','warm','light'],
   outfit:['teal','coral','gold','navy'],
@@ -28,6 +35,10 @@ function matches(input:object,options:Record<string,readonly string[]>){
 
 export function validLook(input:unknown):input is Look {
   if(!input||typeof input!=='object'||Array.isArray(input)||!Object.hasOwn(input,'name'))return false
+  if(Object.hasOwn(input,'edition')){
+    const {edition,...rest}=input as Look
+    return (edition==='ada'||edition==='eli')&&matches(rest,presenterParts)&&validLook(rest)
+  }
   if(Object.hasOwn(input,'earrings')){
     const {earrings,...rest}=input as Look
     return earrings==='gold'&&validLook(rest)
@@ -38,8 +49,9 @@ export function validLook(input:unknown):input is Look {
 }
 
 export function validCharacter(input:unknown):input is Character {
-  return !!input&&typeof input==='object'&&!Array.isArray(input)&&Object.hasOwn(input,'look')&&
-    validLook((input as Character).look)&&matches(input,traits)
+  if(!input||typeof input!=='object'||Array.isArray(input)||!Object.hasOwn(input,'look'))return false
+  const {look,model}=input as Character
+  return validLook(look)&&matches(input,traits)&&(!look.edition||model===presenterModels[look.edition])
 }
 
 export function validCharacters(input:unknown):input is Character[] {

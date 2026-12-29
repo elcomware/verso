@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { InspectorFold } from '../editor/InspectorFold'
-import { Play, Pause, PenLine, ListVideo } from 'lucide-react'
+import { Play, Pause, PenLine, ListVideo, Shapes } from 'lucide-react'
 import { drawingMembers } from '../animation/groupDrawing'
 import { GroupDrawing } from '../animation/GroupDrawing'
 import { inFolder } from '../layers/folderTree'
@@ -18,6 +18,8 @@ type Props = {
   editHeading: () => void
   design: () => void
   draw?: () => void
+  mode?: 'doodle' | 'animate'
+  addElement?: () => void
   folderId?: string
   playing: boolean
   preview: (ms: number) => void
@@ -26,7 +28,7 @@ type Props = {
   seek: (ms: number) => void
 }
 
-export function ObjectTimeline({ page, project, selected, choose, change, time, seek, editHeading, design, draw, folderId, playing, preview }: Props) {
+export function ObjectTimeline({ page, project, selected, choose, change, time, seek, editHeading, design, draw, mode, addElement, folderId, playing, preview }: Props) {
   const fr = project.locale === 'fr'
   const visible = stack(page).filter(l => !l.hidden && !(l.kind === 'brand' && page.logo === 'none'))
   const empty = (l:Layer)=>l.kind==='text' && !content(page,l,project.locale).trim()
@@ -71,7 +73,10 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
         'This text layer is empty. Add words to see its animation.'}</p>
       <button type="button" onClick={editHeading}>{fr?'Modifier le texte':'Edit scene text'}</button>
     </>}
-    {draw && <button type="button" className="pe-btn" data-access="video.draw" onClick={draw}>
+    {mode==='animate' && addElement && <button type="button" className="pe-btn" data-access="tool.graphics" onClick={addElement}>
+      <Shapes aria-hidden/>{fr?'Ajouter un élément':'Add element'}
+    </button>}
+    {mode!=='animate' && draw && <button type="button" className="pe-btn" data-access="video.draw" onClick={draw}>
       <PenLine aria-hidden/>{fr?'Dessiner une illustration':'Draw an illustration'}
     </button>}
     {editable.length ? <label className="pm-choice">
@@ -139,7 +144,7 @@ export function ObjectTimeline({ page, project, selected, choose, change, time, 
         <span className="exit">{fr ? 'Sortie' : 'Out'}</span>
       </div>
     </InspectorFold>}
-    {!whole && target && <MotionPanel key={target.id} l={target} page={page} project={project} fr={fr} changePage={change}
+    {!whole && target && <MotionPanel key={target.id} workspace={mode} l={target} page={page} project={project} fr={fr} changePage={change}
       patch={patch => change(update(page, target, patch))}/>}
   </section>
 }

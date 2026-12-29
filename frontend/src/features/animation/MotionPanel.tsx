@@ -4,7 +4,7 @@ import { InspectorFold as Fold } from '../editor/InspectorFold'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDown, ArrowUp, Clock3, Film, CornerUpLeft, Eraser, Hand, ListOrdered,
-  MoveDiagonal, PenLine, RotateCcw, Timer, ZoomIn, type LucideIcon,
+  Blend, MoveDiagonal, PenLine, RotateCcw, Sparkles, Spline, Timer, ZoomIn, type LucideIcon,
 } from 'lucide-react'
 import { Num } from '../../ui/NumberField'
 import { ColourField, ValuePair } from '../canvas/LayerFields'
@@ -20,6 +20,7 @@ import './motionPanel.css'
 
 type Props = {
   l: Layer
+  workspace?: 'animate' | 'doodle'
   fr: boolean
   patch: (value: Partial<Layer>) => void
   page: Page
@@ -27,6 +28,11 @@ type Props = {
   changePage?: (patch:Partial<Page>)=>void
 }
 type Edit = (change: Partial<ObjectMotion>) => void
+
+const quickEffects = {
+  doodle: [['draw_trace', PenLine], ['scribble_reveal', Spline], ['hand_place', Hand]],
+  animate: [['fade', Blend], ['rise', ArrowUp], ['pop', Sparkles]],
+} as const
 
 function Choice<T extends string>({ access, label, value, options, choose }: {
   access: string
@@ -118,7 +124,7 @@ function StrokeSequence({ l, fr, edit }: { l: Layer; fr: boolean; edit: Edit }) 
   </div>
 }
 
-export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) {
+export function MotionPanel({ l, fr, page, project, patch, changePage, workspace }: Props) {
   const t = (en: string, french: string) => fr ? french : en
   const rights=usePolicy()
   const d = l.motion
@@ -184,21 +190,56 @@ export function MotionPanel({ l, fr, page, project, patch, changePage }: Props) 
     patch({ motion })
   }
 
-  function startAnimation(showHand = false) {
-    const motion=startDrawing(l,page,showHand)
+  function newMotion(showHand: boolean) {
+    const motion = startDrawing(l,page,showHand)
+    if (workspace==='animate' && !showHand) motion.interactionType='fade'
+    // Older entrances run relative to the layer window. Object motion uses
+    // the scene clock, so carry the original timing across when converting.
+    if (workspace && l.entrance) {
+      const from=(l.window?.start??0)*sceneEnd
+      const span=(l.window?.end??1)*sceneEnd-from
+      const delay=Math.min(l.entranceDelay??0,Math.max(0,span-50))
+      motion.startTime=Math.max(motion.startTime??0,Math.round(from+delay))
+      motion.drawDuration=Math.max(50,Math.round(Math.min(l.entranceDuration??500,span-delay)))
+    }
+    return motion
+  }
+
+  function applyMotion(motion: ObjectMotion) {
+    if(!validObjectMotion(motion, l.kind))return setInvalid(true)
+    if(!allow(motion))return
+    setInvalid(false)
+    patch({ motion, entrance:undefined, entranceDelay:undefined, entranceDuration:undefined })
+  }
+
+  function startAnimation(showHand = workspace==='doodle') {
+    const motion=newMotion(showHand)
     // The drawing default is optional. Keep ordinary layer animation
     // available when tracing, handwriting or their defaults are restricted.
     if(!showHand&&!getMotionAccess({...l,motion}).every(k=>rights.enabled(k))){
       motion.interactionType=(['fade','rise','slide','pop','show'] as const)
         .find(effect=>rights.enabled('motion.effect.'+effect))??'fade'
     }
-    if(!allow(motion))return
-    setInvalid(false)
-    patch({ motion,
-      entrance:undefined, entranceDelay:undefined, entranceDuration:undefined })
+    applyMotion(motion)
   }
 
   return <div className="vf-object-motion">
+    {workspace && <div className="om-presets" role="group" aria-label={t('Quick effects','Effets rapides')}>
+      {quickEffects[workspace].map(([effect, Icon]) => {
+        const label=styles[effect]
+        if(!label)return null
+        const doodle=workspace==='doodle'
+        const motion:ObjectMotion={...(d??newMotion(doodle)),interactionType:effect}
+        if(doodle)motion.presenterEnabled=true
+        else if(motion.exitEffect!=='hand_erase')delete motion.presenterEnabled
+        const lock=getMotionAccess({...l,motion}).find(key=>!rights.enabled(key))
+        return <button key={effect} type="button" data-access={lock??optionKey('motion.effect',effect)}
+          aria-pressed={!!d && mode===effect && (!doodle || !!d.presenterEnabled)}
+          onClick={()=>applyMotion(motion)}>
+          <Icon aria-hidden/>{label}
+        </button>
+      })}
+    </div>}
     <Fold title={t('Motion settings','Réglages de l’effet')} icon={Film} className="om-settings"
       summary={d ? styles[mode] : t('Off','Inactif')}>
       <Toggle label={t('Animate object', 'Animer cet objet')} icon={PenLine} on={!!d} change={on => {

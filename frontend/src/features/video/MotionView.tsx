@@ -1,3 +1,8 @@
+import { StudioModes, StageStart } from './StudioModes'
+import { firstTab, initialMode, modeAccess, studioStarters } from './modePolicy'
+import { useVideoDevice } from './performance/VideoDevice'
+import type { VideoMode } from './performance/check'
+import type { Stage } from './stage3d/validateStage'
 import { maxVideoSeconds } from '../plans/plans'
 import { stageMonitorScale, stagePlaybackBudget } from './stage3d/preview'
 import { StageControls } from './stage3d/StageControls'
@@ -164,12 +169,12 @@ function Slider({
   )
 }
 export function MotionView(x: EditorProps & { sheetOpen?: boolean }) {
-  return usePolicy().enabled('video') ? <VideoStudio {...x} /> : null
+  return usePolicy().enabled('video') ? <VideoStudio key={x.p.id} {...x} /> : null
 }
 
 const tabAccess=(name:string):string|undefined=>({
   Audio:'video.audio', Text:'video.text', Motion:'motion.scene',
-  Animate:'motion.enabled', Colour:'video.colour',
+  Stage:'video.stage', Animate:'motion.enabled', Colour:'video.colour',
 } as Record<string,string>)[name]
 
 function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
@@ -187,11 +192,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const [w, h] = formatInfo(p.format),
     i = limit(x.i, 0, p.pages.length - 1),
     pg = p.pages[i]
+  const [mode,setMode]=useState<VideoMode>(()=>{
+    const suggested=initialMode(pg)
+    return rights.enabled(modeAccess[suggested]) ? suggested : 'edit'
+  })
   const [playing, play] = useState(false),
     [safe, guide] = useState(true),
     [full, expand] = useState(false),
     [repeat, loop] = useState(false),
-    [tab, setTab] = useState('Video'),
+    [tab, setTab] = useState<string>(()=>firstTab(mode)),
     [panelOpen, showOptions] = useState(false),
     [search, query] = useState(''),
     [bin, switchBin] = useState('Project'),
@@ -362,6 +371,15 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const drawLabel=fr?'Dessiner une illustration':'Draw an illustration'
   const starts = cuts.map((cut) => cut.start)
   const { fps, count } = cuts[i]
+  const device = useVideoDevice(mode,fps)
+  useEffect(()=>{if(device.blocked) play(false)},[device.blocked])
+  const unavailable=fr?'Aperçu indisponible. Vérifiez les capacités de cet appareil.':'Preview unavailable. Check this device’s capabilities.'
+  const addLabel=fr?'Ajouter un élément':'Add element'
+  const addElement=rights.can('assets.read')&&rights.can('projects.write')?()=>{
+    if(!rights.requireAccess('video.animation')||!rights.requireAccess('tool.graphics'))return
+    play(false)
+    show('Animated elements')
+  }:undefined
   const [time, T] = useState(starts[i])
   const startAt=atCursor&&time<duration?time:0
   const offset = limit(time - starts[i], 0, pg.duration)
@@ -472,14 +490,16 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   const stagePlaying = stageVisible && playing
   const monitorScale = stageVisible
     ? stageMonitorScale(w,h,previewWidth*(full ? 1 : scale),window.devicePixelRatio || 1)
-    : Math.min(1,900/h)
+    : Math.min(1,(playing&&device.light ? 540 : 900)/h)
   useEffect(() => {
+    if(device.blocked) return
     let live = true
     queue.current = queue.current
       .then(async () => {
         if (!live || !canvas.current) return
         try {
-          const stageScale = stageBudget.scale(h,monitorScale,stagePlaying)
+          const stageScale = Math.min(stageBudget.scale(h,monitorScale,stagePlaying),
+            stagePlaying && device.light ? 270/h : 1)
           const start = stagePlaying ? performance.now() : 0
           await engine.draw(canvas.current, p, pg, offset, m, monitorScale, preview.video, stageScale)
           if (stagePlaying) stageBudget.sample(start,performance.now(),fps,Math.round(h*stageScale))
@@ -507,8 +527,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     return () => {
       live = false
     }
-  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, stagePlaying, monitorScale])
+  }, [pg, p.locale, p.format, track, starts[i], offset, m, engine, preview.video, stageBudget, stagePlaying, monitorScale, device.blocked, device.light, fps])
   function toggle(from?: number, reviewed=false) {
+    if(device.blocked)return notify(unavailable)
     if (playing) {
       exactFrame(clock.current?.() ?? current.current)
       return
@@ -571,13 +592,34 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     select(i + 1)
     T(starts[i] + pg.duration)
   }
+  function chooseMode(next:VideoMode){
+    if(!rights.requireAccess(modeAccess[next]))return
+    show('')
+    switchBin('Project')
+    setMode(next)
+    editCut('Cut')
+    open(firstTab(next),next==='3d'?'pm-stage-controls':undefined)
+  }
+  function addStage(stage:Stage){
+    if(!rights.requireAccess('video.stage'))return
+    if(device.blocked)return notify(unavailable)
+    play(false)
+    if(useEmptyScene)patch({effect:'None',stage})
+    else {
+      if(!rights.requireAccess('video.new'))return
+      insert(blankPage(pg.brand),{...defaults,fps,effect:'None',stage})
+    }
+    open('Stage','pm-stage-controls')
+  }
+  const removeStage=<button className="vm-remove" onClick={()=>{play(false);patch({stage:undefined})}}>
+    {fr?'Retirer la scène 3D':'Remove 3D stage'}</button>
   const newSceneLabel = fr ? 'Nouvelle scène' : 'New scene'
   function newScene() {
     if(!rights.requireAccess('video.new'))return
     if (p.pages.length >= rights.videoScenes) return sceneLimit()
     show('')
     showOptions(false)
-    setTab('Video')
+    setTab(firstTab(mode))
     switchBin('Project')
     insert(blankPage(pg.brand), { ...defaults, fps })
   }
@@ -925,6 +967,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
     if(narrow==='full' && dialog==='Clip tools') show('')
   },[narrow,dialog])
   const templates=()=>{play(false);show('');x.openTool('Templates')}
+  const tabs=mode==='3d'?['Stage','Video','Text','Colour','Audio']:mode==='edit'?
+    ['Video','Text','Motion','Colour','Audio']:['Motion','Video','Text','Colour','Audio']
+  const focusLabel=mode==='doodle'?(fr?'Dessiner':'Draw'):mode==='animate'?(fr?'Animer':'Animate'):'Motion'
   const actions: RailAction[] = [
     ...(narrow==='full'?[['Templates',LayoutTemplate,templates] as RailAction]:[]),
     ['Media', Images, () => browseImages(false), 'Media library'],
@@ -1092,6 +1137,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
   }
   return (
     <div
+      data-video-mode={mode}
       data-layout={x.sheetOpen ? 'sheet' : 'motion'}
       className={'pe-root pm-root sv-workspace sv-visual ' + (full ? 'pm-full' : '') + (panelOpen ? ' pm-sheet-open' : '')}
     >
@@ -1193,6 +1239,10 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
           }}
           extra={[
             ...(narrow==='full'?[]:[['Templates',LayoutTemplate,templates] as RailAction]),
+            [fr?'Montage vidéo':'Edit video',Clapperboard,()=>chooseMode('edit'),undefined,modeAccess.edit],
+            [fr?'Dessin':'Doodle',Spline,()=>chooseMode('doodle'),undefined,modeAccess.doodle],
+            [fr?'Animation 2D':'2D animation',Component,()=>chooseMode('animate'),undefined,modeAccess.animate],
+            [fr?'Studio 3D':'3D studio',Component,()=>chooseMode('3d'),undefined,modeAccess['3d']],
             [newSceneLabel, Plus, newScene, undefined, 'video.new'],
             [animateLabel, Spline, animateLayers, undefined, 'motion.enabled'],
             [narrationLabel, Mic, editNarration, undefined, 'audio.voice'],
@@ -1206,10 +1256,21 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             ['Safe area', ScanLine, () => guide(!safe), undefined, 'video.safe'],
             ['Resize', ScanLine, () => { play(false); x.openTool('Resize') }, 'Change platform and size'],
           ]}
-          shortcuts={<RibbonGroup label={fr?'Séquences':'Footage'}>
+          shortcuts={<RibbonGroup label={mode==='edit'?(fr?'Séquences':'Footage'):mode==='3d'?'3D':focusLabel}>
+            {mode==='edit'?<>
             <Tool title={fr?'Ajouter une vidéo':'Import footage'} icon={Upload} access="video.import" run={pickClip}>{fr?'Importer':'Import clip'}</Tool>
             <Tool title={fr?'Parcourir les exemples':'Browse sample clips'} icon={Clapperboard} access="video.samples" run={showSamples}>{fr?'Exemples':'Samples'}</Tool>
             <Tool title={animateLabel} icon={Spline} active={tab==='Animate'} access="motion.enabled" run={animateLayers}>{fr?'Animer':'Animate'}</Tool>
+            </>:mode==='3d'?<>
+              <Tool title={fr?'Scène 3D':'3D stage'} icon={Component} access="video.stage" run={()=>open('Stage','pm-stage-controls')}>{fr?'Scène 3D':'3D stage'}</Tool>
+              <Tool title={newSceneLabel} icon={Plus} access="video.new" run={newScene}>{newSceneLabel}</Tool>
+            </>:mode==='doodle'?<>
+              {draw&&<Tool title={drawLabel} icon={Spline} access="video.draw" run={draw}>{fr?'Dessiner':'Draw'}</Tool>}
+              <Tool title={fr?'Main de dessin':'Drawing hand'} icon={MousePointer2} access="video.doodle" run={()=>open('Animate','om-hand')}>{fr?'Main':'Hand'}</Tool>
+            </>:<>
+              {addElement&&<Tool title={addLabel} icon={Component} access="tool.graphics" run={addElement}>{addLabel}</Tool>}
+              <Tool title={fr?'Images clés':'Keyframes'} icon={DiamondPlus} access="motion.scene" run={()=>open('Motion','vm-keys')}>{fr?'Images clés':'Keyframes'}</Tool>
+            </>}
             <Tool access="audio.voice" title={narrationLabel} icon={Mic} active={tab==='Audio' && voice}
               run={editNarration}>{narrationLabel}</Tool>
             <Tool access="video.captions" title={fr?'Modifier les sous-titres':'Edit captions'} icon={CaptionIcon} run={()=>{play(false);show('Timed captions')}}>{fr?'Sous-titres':'Captions'}</Tool>
@@ -1318,6 +1379,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         </div>
         <Grip side="outline" fr={fr}/>
         <div className="pm-monitor">
+          <StudioModes fr={fr} mode={mode} select={chooseMode} device={device}/>
           <div className="pe-tools">
             <FormatPicker
               p={p}
@@ -1327,10 +1389,12 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               }}
             />
             <span />
-            <button type="button" className="pm-import-mobile" data-access="video.import" onClick={pickClip}>
+            {mode==='edit'?<button type="button" className="pm-import-mobile"  data-access="video.import" onClick={pickClip}>
               <Upload />
-              Import video
-            </button>
+              {fr?'Importer':'Import video'}
+            </button>:<button type="button" className="pm-import-mobile" data-access={modeAccess[mode]} onClick={()=>chooseMode(mode)}>
+              {mode==='3d'?(fr?'Scène 3D':'3D stage'):focusLabel}
+            </button>}
             <Tool access="video.safe" title="Safe area" active={safe} run={() => guide(!safe)} icon={ScanLine}>
               Safe area
             </Tool>
@@ -1363,13 +1427,19 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <div style={{ aspectRatio: w / h, width: previewWidth * (full ? 1 : scale) }}>
               <canvas ref={canvas} aria-label="Video preview" />
               {safe && <div />}
-              {useEmptyScene && !playing && !full && !panelOpen && !track?.cues.length &&
+              {device.blocked&&<section className="pm-start-scene" role="status">{unavailable}</section>}
+              {!device.blocked && useEmptyScene && !playing && !full && !panelOpen && !track?.cues.length &&
                 <section className="pm-start-scene" onClick={event=>event.stopPropagation()}>
                   <b>{fr ? 'Créer une scène' : 'Start a scene'}</b>
-                  {draw&&<button type="button" data-access="video.draw" onClick={draw}><Spline/>{drawLabel}</button>}
+                  {mode==='3d'?<>
+                    <button type="button" data-access="video.stage" onClick={()=>addStage({...studioStarters.presenter})}><Component/>{fr?'Ajouter une présentatrice':'Add a presenter'}</button>
+                    <button type="button" data-access="video.stage" onClick={()=>open('Stage')}><Plus/>{fr?'Choisir une scène':'Choose a scene'}</button>
+                  </>:<>
+                  {mode==='animate' ? addElement&&<button type="button" data-access="tool.graphics" onClick={addElement}><Component/>{addLabel}</button>
+                    :draw&&<button type="button" data-access="video.draw" onClick={draw}><Spline/>{drawLabel}</button>}
                   <button type="button" data-access="video.text" onClick={editHeading}><Type/>{fr?'Écrire un titre':'Write a title'}</button>
-                  <button type="button" data-access="video.import" onClick={pickClip}><Upload/>{fr?'Importer une photo ou vidéo':'Import photo or video'}</button>
-                  <button type="button" onClick={design}><Component/>{fr?'Outils de création':'Open design tools'}</button>
+                  {mode==='edit'&&<button type="button" data-access="video.import" onClick={pickClip}><Upload/>{fr?'Importer une photo ou vidéo':'Import photo or video'}</button>}
+                  <button type="button" onClick={design}><Component/>{fr?'Outils de création':'Open design tools'}</button></>}
                 </section>}
             </div>
           </div>
@@ -1394,9 +1464,9 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
               active={tab==='Object'} run={()=>open('Object')}/>}
           </div>
           <div className="pm-tabs">
-            {['Video', 'Text', 'Motion', 'Colour', 'Audio'].map((n) => (
-              <Tool access={tabAccess(n)} title={n + ' settings'} key={n} active={tab === n || (tab==='Animate' && n==='Motion')} run={() => open(n)}>
-                {n}
+            {tabs.map((n) => (
+              <Tool access={tabAccess(n)} title={n + ' settings'} key={n} active={tab === n || (tab==='Animate' && n==='Motion')} run={() => open(n==='Motion'&&mode!=='edit'?'Animate':n)}>
+                {n==='Motion'?focusLabel:n==='Video'&&mode!=='edit'?(fr?'Durée':'Timing'):n==='Stage'&&fr?'Scène':n}
               </Tool>
             ))}
           </div>
@@ -1406,8 +1476,19 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
             <Tool access="motion.enabled" title={fr?'Animation de calque':'Layer animation'} active={tab==='Animate'}
               run={()=>open('Animate')}>{fr?'Calques':'Layers'}</Tool>
           </div>}
-          {tab==='Animate' ? <ObjectTimeline key={pg.id} page={scenePage} project={p} selected={windowID}
-            draw={draw} folderId={artwork.group?.layer.folderId}
+          {tab==='Stage'? <div className="pe-section pm-folds vm-stage">
+            {m.stage?<InspectorFold icon={Component} className="pm-stage-controls" title={fr?'Scène 3D':'3D stage'}
+                summary={m.stage.setting}>
+              {rights.enabled('video.stage')&&<StageControls fr={fr} stage={m.stage} duration={pg.duration}
+                audio={{tracks,start:starts[i],projectDuration:duration,notify,
+                  allow:()=>rights.requireAccess('video.audio')&&rights.requireAccess('audio.voice')&&rights.requireAccess('video.stage')}}
+                change={stage=>{if(rights.requireAccess('video.stage')){play(false);patch({stage})}}}/>}
+              {removeStage}
+            </InspectorFold>:device.blocked?<p className="vm-notice">{unavailable}</p>:
+              <StageStart fr={fr} blank={useEmptyScene} insert={addStage}/>}
+          </div> : tab==='Animate' ? <ObjectTimeline key={pg.id} page={scenePage} project={p} selected={windowID}
+            mode={mode==='doodle'||mode==='animate'?mode:undefined} addElement={addElement}
+            draw={mode==='animate'?undefined:draw} folderId={artwork.group?.layer.folderId}
             choose={chooseTarget} change={changeArtwork} time={offset*1000}
             editHeading={editHeading} design={design} playing={playing}
             preview={ms=>toggle(starts[i]+limit(ms/1000,0,(count-1)/fps))}
@@ -1550,7 +1631,7 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                 </InspectorFold>
               </>}
               {!isPreset(m.effect) && (
-                <InspectorFold icon={DiamondPlus} title={fr?'Images clés':'Keyframes'} summary={m.keys.length}>
+                <InspectorFold className="vm-keys" icon={DiamondPlus} title={fr?'Images clés':'Keyframes'} summary={m.keys.length}>
                   <div className="pe-row">
                     <Tool
                       title="Previous keyframe"
@@ -1900,16 +1981,8 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
                       </label>
                     )}
                   </InspectorFold>
-              {!m.source&&<InspectorFold icon={Component} className="pm-stage-controls" title={fr?'Scène 3D':'3D stage'}
-                summary={m.stage?.setting}>
-                {m.stage?<><StageControls fr={fr} stage={m.stage} change={stage=>{
-                  if(rights.requireAccess('video.stage')){play(false);patch({stage})}
-                }}/>
-                <button onClick={()=>{play(false);patch({stage:undefined})}}>{fr?'Retirer la scène 3D':'Remove 3D stage'}</button></>:
-                <button data-access="video.stage" onClick={()=>{if(rights.requireAccess('video.stage')){
-                  play(false);patch({effect:'None',stage:{setting:'workshop',camera:'pair',move:'dolly',pip:'wave',nori:'look'}})
-                }}}>{fr?'Ajouter une scène 3D':'Add 3D stage'}</button>}
-              </InspectorFold>}
+                  {m.stage && (rights.enabled('video.stage')?
+                    <button data-access="video.stage" onClick={()=>chooseMode('3d')}>{fr?'Ouvrir le studio 3D':'Open 3D studio'}</button>:removeStage)}
                   {<label className="pm-permission">
                     <input type="checkbox" data-access="video.roll" checked={!!m.roll} onChange={e=>patch({roll:e.target.checked})}/>
                     {fr?'Générique déroulant':'Roll credits'}
@@ -2137,18 +2210,20 @@ function VideoStudio(x: EditorProps & { sheetOpen?: boolean }) {
         <ProjectUploads project={p} tracks={tracks} fr={fr} busy={busy||importing} pickVideo={pickClip} pickAudio={uploadAudio}
           canReadAudio={rights.enabled('audio.library')} use={items=>void importFiles(items)}
           select={value=>{show('');if(typeof value==='number'){setTab('Video');seek(starts[value])}else editTrack(value)}}/>
-      </Popup>:dialog==='Timing'?reviewTiming():dialog==='Illustrations'&&draw?(
-        <Popup title={drawLabel} close={()=>show('')}>
+      </Popup>:dialog==='Timing'?reviewTiming():((dialog==='Illustrations'&&draw)||(dialog==='Animated elements'&&addElement))?(
+        <Popup title={dialog==='Illustrations'?drawLabel:addLabel} close={()=>show('')}>
           <div className="pm-draw-gallery">
-            <Elements drawable page={scenePage} format={p.format} fr={fr} disabled={false}
+            <Elements drawable={dialog==='Illustrations'} page={scenePage} format={p.format} fr={fr} disabled={false}
               insert={(layers,label)=>{
-                if(!rights.requireAccess('video.draw')||!rights.requireAccess('tool.graphics'))return
+                const hand=dialog==='Illustrations'
+                if(!rights.requireAccess(hand?'video.draw':'video.animation')||!rights.requireAccess('tool.graphics'))return
                 const group='drawing-preview'
                 const parts=layers.map(l=>({...l,folderId:group}))
-                const sequence=layers.length>1?drawGroup({...scenePage,layers:parts},group,p.locale):undefined
-                if(layers.length>1&&!sequence)return notify(fr?'Prolongez la scène pour dessiner ce groupe.':'Extend the scene to draw this group.')
-                const items=layers.map((l,j)=>({...l,motion:sequence?.[j].motion??startDrawing(l,scenePage)}))
-                if(layers.length>1&&!rights.requireAccess('motion.group'))return
+                const sequence=hand&&layers.length>1?drawGroup({...scenePage,layers:parts},group,p.locale):undefined
+                if(hand&&layers.length>1&&!sequence)return notify(fr?'Prolongez la scène pour dessiner ce groupe.':'Extend the scene to draw this group.')
+                const items=layers.map((l,j)=>({...l,motion:hand?(sequence?.[j].motion??startDrawing(l,scenePage)):
+                  {...startDrawing(l,scenePage,false),interactionType:'rise' as const}}))
+                if(hand&&layers.length>1&&!rights.requireAccess('motion.group'))return
                 if(!items.every(l=>getMotionAccess(l).every(key=>rights.requireAccess(key))))return
                 if(!artwork.insertLayers(items,label))return
                 const last=items.at(-1)!.motion

@@ -1,0 +1,28 @@
+.pm-root .vm-band{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px;flex:none;border-block-end:1px solid var(--el);background:var(--ep);container-type:inline-size}
+.pm-root.pm-full .vm-band{display:none}
+.pm-root .vm-modes{display:flex;min-width:0;align-items:stretch;gap:3px}
+.pm-root .vm-modes button{display:inline-flex;gap:6px;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 11px;min-width:0;min-height:31px;color:var(--em);cursor:pointer;font:600 12px/1.2 DM,sans-serif;white-space:nowrap}
+.pm-root .vm-modes button:hover{background:var(--ef);color:var(--ei)}
+.pm-root .vm-modes button[aria-pressed=true]{background:var(--pm-green);color:var(--pm-mint);border-color:color-mix(in srgb,currentColor 44%,transparent)}
+.pm-root .vm-modes svg,.pm-root .vm-start svg{width:16px;height:16px;flex:none}
+.pm-root .vm-modes small{display:none;font:inherit}
+@container (max-width:525px){
+ .pm-root .vm-modes button{padding:4px 8px;gap:4px}
+ .pm-root .vm-modes span{display:none}
+ .pm-root .vm-modes small{display:block}
+}
+@container (max-width:372px){
+ .pm-root .vm-modes svg:not(.sv-lock){display:none}
+ .pm-root .vm-modes button{padding:4px 6px}
+}
+@container (max-width:260px){.pm-root .vm-modes button{padding:3px;font-size:11px}}
+.pm-root .vm-start{display:grid;gap:9px;color:var(--ei);font:13px/1.45 DM,sans-serif;padding:14px}
+.pm-root .vm-start strong{font-size:15px}
+.pm-root .vm-start p{margin:0 0 3px;color:var(--em)}
+.pm-root .pm-options .vm-start button{display:flex;align-items:center;gap:10px;justify-content:flex-start;padding:10px 12px;border-radius:6px;border:1px solid var(--el);background:var(--ef);color:var(--ei);font:600 13px/1.3 DM,sans-serif;cursor:pointer;min-height:38px;height:auto;text-align:start}
+.pm-root .pm-options .vm-start button:hover{border-color:var(--pm-mint)}
+.pm-root .vm-start button svg:last-child{margin-inline-start:auto}
+.pm-root .vm-stage .stage3d-controls{margin:0 0 12px}
+.pm-root .vm-stage .vm-remove{margin-top:8px}
+.pm-root .vm-notice{padding:14px 18px;margin:0;color:var(--em);font-size:13px}
+@media(max-height:540px){.pm-root .vm-band{padding-block:2px}.pm-root .vm-modes button{min-height:26px}}

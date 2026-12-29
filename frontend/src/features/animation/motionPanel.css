@@ -108,3 +108,37 @@
 }
 .pe-root .om-draw-group {padding:4px 0 9px}
 .pe-root .om-draw-group>small {font-size:11.5px;color:var(--sv-muted)}
+
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(72px,100%),1fr));
+  gap:5px;
+}
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets > button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  height:auto;
+  min-height:54px;
+  padding:6px 3px;
+  border:1px solid var(--el,var(--sv-line));
+  border-radius:6px;
+  color:var(--ei,var(--sv-ink));
+  background:var(--ef,var(--sv-field));
+  font:inherit;
+  font-weight:600;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets > button:is(:hover,:focus-visible,[aria-pressed=true]) {
+  border-color:var(--sv-accent);
+  background:color-mix(in srgb,var(--sv-accent) 14%,var(--ef,var(--sv-field)));
+}
+.pe-root.pm-root .pm-options .vf-object-motion .om-presets > button[aria-pressed=true] svg {
+  color:var(--sv-accent);
+}

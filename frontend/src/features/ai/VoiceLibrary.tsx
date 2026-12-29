@@ -7,7 +7,8 @@ type Props={
   fr:boolean
   close:()=>void
   changed:()=>void
-  choose:(engine:string)=>void
+  // Selects a voice; the library stays open unless it was the person's last step.
+  choose:(engine:string,stay?:boolean)=>void
 }
 const languages={
   en:{tag:'en',name:['English','Anglais']},
@@ -23,6 +24,9 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
   const [key,type]=useState('')
   const [busy,wait]=useState(false)
   const [removing,remove]=useState('')
+  const [selected,select]=useState('')
+  const [ready,announce]=useState('')
+  const pending=useRef('')
   const player=useRef<HTMLAudioElement|null>(null)
   const wanted=useRef('')
   const failed=t('Voices are unavailable. Try again.','Voix indisponibles. Réessayez.')
@@ -48,7 +52,10 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
     const timer=setInterval(()=>{
       voiceState().then(next=>{
         load(next)
-        if(next.job?.state!=='running')changed()
+        if(next.job?.state==='running')return
+        changed()
+        const voice=next.voices.find(v=>v.id===pending.current)
+        if(voice&&next.packs.some(p=>p.id===voice.pack&&p.installed)){announce(voice.name);choose(voice.id,true)}
       }).catch(()=>{})
     },1000)
     return ()=>clearInterval(timer)
@@ -85,16 +92,20 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
     account(await onlineState())
     changed()
   })
-  const speaker=(id:string,name:string)=><button className="gen-play" aria-label={(playing===id?t('Stop ','Arrêter '):t('Listen to ','Écouter '))+name} onClick={()=>void listen(id)}>
-    {playing===id?<Pause/>:<Play/>}
+  const speaker=(id:string,name:string)=><button aria-label={(playing===id?t('Stop ','Arrêter '):t('Preview ','Écouter '))+name} onClick={()=>void listen(id)}>
+    {playing===id?<><Pause/>{t('Stop','Arrêter')}</>:<><Play/>{t('Preview','Écouter')}</>}
   </button>
+  const mark=(id:string)=>{pending.current=id;select(id);announce('')}
+  const fetchVoice=(id:string,pack:string)=>act(async()=>{mark(id);await installVoice(pack);await refresh()})
   const packs=(state?.packs??[]).map(pack=>({pack,list:state!.voices.filter(v=>v.pack===pack.id&&v.language.startsWith(language))})).filter(row=>row.list.length)
   return <div className="gen-options gen-voices">
     <div className="gen-title"><strong>{t('Voices','Voix')}</strong><button onClick={close}><ArrowLeft/>{t('Back','Retour')}</button></div>
     {problem&&<div className="gen-error" role="alert">{problem}</div>}
+    {ready&&<div className="gen-help" role="status">{ready} {t('is ready and selected.','est prête et sélectionnée.')}
+      <div className="gen-actions"><button onClick={close}>{t('Write your script','Écrire le texte')}</button></div></div>}
     <div className="gen-panel">
       <h3>{t('Download for offline use','À télécharger, puis hors ligne')}</h3>
-      <small>{t('Listen first, then download the voices you like. They speak on this computer, with no account and no fee per recording.','Écoutez, puis téléchargez les voix qui vous plaisent. Elles parlent sur cet ordinateur, sans compte ni frais par enregistrement.')}</small>
+      <small>{t('Press Preview to hear a voice before downloading. Select the one you want, then download it. They speak on this computer, with no account and no fee per recording.','Écoutez une voix avant de la télécharger. Choisissez celle que vous voulez, puis téléchargez-la. Elles parlent sur cet ordinateur, sans compte ni frais par enregistrement.')}</small>
       <div className="gen-types" role="group" aria-label={t('Language','Langue')}>
         {(['en','fr'] as const).map(code=><button key={code} aria-pressed={language===code} onClick={()=>speak(code)}>{languages[code].name[fr?1:0]}</button>)}
       </div>
@@ -102,28 +113,30 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
       {packs.map(({pack,list})=>{
         const job=state!.job?.pack===pack.id?state!.job:null
         return <section className="gen-provider" key={pack.id} aria-label={pack.family+' · '+list.map(v=>v.name).join(', ')}>
-          {list.map(v=><div className="gen-voice" key={v.id}>
-            {speaker(v.id,v.name)}
-            <span><strong>{v.name}</strong><small>{v.language==='en-US'?t('American','Américain'):v.language==='en-GB'?t('British','Britannique'):t('France','France')} · {v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')}</small></span>
-            {pack.installed&&<button onClick={()=>choose(v.id)} aria-label={t('Use ','Utiliser ')+v.name}>{t('Use','Utiliser')}</button>}
-          </div>)}
-          <small>{pack.family} · {t('Licence: ','Licence : ')}<Site fr={fr} url={pack.licenceUrl}>{pack.licence}</Site> · <Site fr={fr} url={pack.source}>{t('Source','Source')}</Site></small>
-          {pack.licence.startsWith('CC')&&<small>{t('Commercial use is allowed. Include this credit: ','Usage commercial autorisé. Mention à inclure : ')}{pack.credit}</small>}
           {job?.state==='running'?<>
             <progress max={job.total} value={job.done} aria-label={t('Download progress','Progression du téléchargement')}/>
-            <div className="gen-line"><small role="status">{size(job.done)} / {size(job.total)}</small><button onClick={()=>act(async()=>{await stopInstall();await refresh()})}>{t('Stop download','Arrêter')}</button></div>
+            <div className="gen-line"><small role="status">{size(job.done)} / {size(job.total)}</small><button onClick={()=>act(async()=>{await stopInstall();await refresh()})}>{t('Stop download','Arrêter le téléchargement')}</button></div>
           </>:pack.installed?<div className="gen-line">
             <small><Check/> {t('On this computer','Sur cet ordinateur')}</small>
             {removing===pack.id?<div className="gen-actions">
               <button onClick={()=>remove('')}>{t('Cancel','Annuler')}</button>
-              <button disabled={busy} onClick={()=>act(async()=>{await removeVoice(pack.id);remove('');await refresh();changed()})}>{t('Remove voices','Supprimer les voix')}</button>
+              <button disabled={busy} onClick={()=>act(async()=>{await removeVoice(pack.id);remove('');if(list.some(v=>v.id===selected))mark('');await refresh();changed()})}>{t('Remove voices','Supprimer les voix')}</button>
             </div>:<button onClick={()=>remove(pack.id)}><Trash2/>{t('Remove','Retirer')}</button>}
           </div>:<>
             {job&&<div className="gen-help" role="alert">{job.state==='corrupt'?t('The downloaded file did not match the published one, so it was discarded. Try again.','Le fichier reçu ne correspond pas à l’original et a été supprimé. Réessayez.'):t('The download stopped. Try again to continue from where it was.','Le téléchargement s’est interrompu. Réessayez pour le reprendre.')}</div>}
-            <button className="gen-main" disabled={busy||running||!state!.supported} onClick={()=>act(async()=>{await installVoice(pack.id);await refresh()})}>
-              <Download/>{pack.id==='kokoro'?t('Download all Kokoro voices','Télécharger toutes les voix Kokoro'):list.length>1?t('Download both voices','Télécharger les deux voix'):t('Download ','Télécharger ')+list[0].name} · {size(pack.bytes)}
-            </button>
+            <small>{list.length>1?t('One download brings all these voices: ','Un seul téléchargement pour toutes ces voix : '):t('Download size: ','Taille : ')}{size(pack.bytes)}</small>
           </>}
+          {list.map(v=><div className="gen-voice" key={v.id}>
+            <span><strong>{v.name}</strong><small>{v.language==='en-US'?t('American','Américain'):v.language==='en-GB'?t('British','Britannique'):t('France','France')} · {v.gender==='female'?t('Female','Féminine'):t('Male','Masculine')}</small></span>
+            <div className="gen-row">
+              {speaker(v.id,v.name)}
+              <button aria-pressed={selected===v.id} aria-label={(selected===v.id?t('Selected: ','Choisie : '):t('Select ','Choisir '))+v.name}
+                onClick={()=>pack.installed?choose(v.id):mark(selected===v.id?'':v.id)}>{selected===v.id?<><Check/>{t('Selected','Choisie')}</>:t('Select','Choisir')}</button>
+              {!pack.installed&&<button disabled={busy||running||!state!.supported} aria-label={t('Download ','Télécharger ')+v.name} onClick={()=>fetchVoice(v.id,pack.id)}><Download/>{t('Download','Télécharger')}</button>}
+            </div>
+          </div>)}
+          <small>{pack.family} · {t('Licence: ','Licence : ')}<Site fr={fr} url={pack.licenceUrl}>{pack.licence}</Site> · <Site fr={fr} url={pack.source}>{t('Source','Source')}</Site></small>
+          {pack.licence.startsWith('CC')&&<small>{t('Commercial use is allowed. Include this credit: ','Usage commercial autorisé. Mention à inclure : ')}{pack.credit}</small>}
         </section>
       })}
       {state?.supported&&<small>{t('The first download also adds the speech engine, sherpa-onnx (Apache 2.0, with GPL-3.0 pronunciation code), as a separate program.','Le premier téléchargement ajoute aussi le moteur vocal sherpa-onnx (Apache 2.0, prononciation sous GPL-3.0), un programme distinct.')}</small>}
@@ -134,9 +147,11 @@ export function VoiceLibrary({fr,close,changed,choose}:Props){
       {online?.connected?<>
         {online.problem&&<div className="gen-help" role="alert">{problemText(online.problem,fr)??failed}</div>}
         {online.voices.map(v=><div className="gen-voice" key={v.id}>
-          {speaker(onlineId+v.id,v.name)}
           <span><strong>{v.name}</strong><small>{v.description}</small></span>
-          <button onClick={()=>choose(onlineId+v.id)} aria-label={t('Use ','Utiliser ')+v.name}>{t('Use','Utiliser')}</button>
+          <div className="gen-row">
+            {speaker(onlineId+v.id,v.name)}
+            <button onClick={()=>choose(onlineId+v.id)} aria-label={t('Select ','Choisir ')+v.name}>{t('Select','Choisir')}</button>
+          </div>
         </div>)}
         <div className="gen-line"><small>{t('The voices speak English, French and other languages. They follow the language of your text.','Ces voix parlent français, anglais et d’autres langues, selon la langue du texte.')}</small>
           <button disabled={busy} onClick={()=>act(async()=>{silence();await disconnectOnline();account({connected:false,voices:[]});changed()})}>{t('Disconnect','Déconnecter')}</button></div>

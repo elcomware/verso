@@ -1,5 +1,5 @@
-import { type Character, type Look, validCharacter, maxCharacters } from './parts.ts'
-import { cast, setCast, type Slot } from '../stage3d/characterDirection.ts'
+import { solo,type Character, type Look, validCharacter, maxCharacters } from './parts.ts'
+import { cast, setCast, setPresenterStyle, type Slot } from '../stage3d/characterDirection.ts'
 import type { Stage } from '../stage3d/validateStage.ts'
 
 const template:Character={
@@ -38,18 +38,20 @@ export function characterAt(stage:Stage,id:Slot):Character|undefined{
 // Copy the look into the shot so future wardrobe edits never restyle an
 // earlier performance. Keep its action, camera, blocking and spoken syllables.
 export function wear(stage:Stage,id:Slot,c:Character):Stage{
-  if(c.look.edition){
+  if(solo(c.look)){
     // A change of wardrobe must not reset an existing solo shot's framing,
     // acting or speech. Switching from Classic creates a first performance.
-    const next=stage.pipLook?.edition?{...stage}:setCast(stage,'nori','hidden')
-    if(!stage.pipLook?.edition){
+    const next=solo(stage.pipLook)
+      ?c.look.finish&&stage.castStyle!=='body'?setPresenterStyle(stage,'body'):{...stage}
+      :setCast(stage,'nori','hidden')
+    if(!solo(stage.pipLook)){
       next.setting=stage.setting==='illustrated'?'illustrated':'studio'
       next.castStyle='body'
       next.pip='walk';next.camera='wide';next.move='still';next.speaker='pip'
     }
     return {...next,pipModel:c.model,pipLook:{...c.look},pipSkin:c.skin,pipOutfit:c.outfit}
   }
-  if(stage.pipLook?.edition)id='pip'
+  if(solo(stage.pipLook))id='pip'
   const wasHidden=cast(stage,id)==='hidden'
   const next=setCast(stage,id,c.model)
   next[`${id}Skin`]=c.skin

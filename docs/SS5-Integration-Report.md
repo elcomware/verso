@@ -6,13 +6,17 @@ This file is how the integration role and the SS5 development agent keep each ot
 
 | Item | Value |
 | --- | --- |
-| Last integrated SS5 commit | `4f062ec` |
+| Last integrated SS5 commit | `951551e` |
 | Main before this batch | `b8f63306` |
 | Integration branch | `integration/ss5-4f062ec`, merged with a normal merge commit |
 | Pull requests | [1](https://github.com/elcomware/verso/pull/1) first checkpoint, [2](https://github.com/elcomware/verso/pull/2) editor speed, [3](https://github.com/elcomware/verso/pull/3) retired galleries, then this batch |
-| Next batch | `ss5/carousel-3` after `4f062ec` |
+| Next batch | `ss5/carousel-3` after `951551e` |
 
 `ss5/carousel-3` is read only for the integration role. No branch has been deleted.
+
+## Cycle 3 · Custom characters on the full-body rig · 29 December 2026
+
+Two commits, `42fcc72` and `951551e`, merged at the owner's request with a shorter check. 504 frontend tests, type check, build, Go vet and race tests, and 14 character, video and audio browser suites pass. The full browser run, the benchmarks and a code review were not done for this batch. Do them first in the next cycle. The GitHub check is still blocked by the Actions budget.
 
 ## Cycle 2 · Ada and Eli presenters · 29 December 2026
 

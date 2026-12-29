@@ -3,138 +3,230 @@ import {fitted,pattern,shade,surface,type Section} from './pattern.ts'
 
 // Compress only the trouser sections under the jacket, in torso space.
 // Fade the constraint through the hem to keep knee motion unrestricted.
-function tuck(p:V,torso:Frame,ada:boolean):V{
+function tuck(p:V,torso:Frame,narrow:boolean):V{
   const d=sub(p,torso.p),y=dot(d,torso.y)
-  const hem=ada?-.129:-.069
+  const hem=narrow?-.129:-.069
   if(y<hem-.12)return p
   const x=dot(d,torso.x),z=dot(d,torso.z)
   const taper=smooth((y+.04)/.16)
   const flare=smooth((-y-.035)/.09)
-  const radius=Math.hypot(x/(.176-.023*taper+.006*flare),z/(.137-.026*taper+.011*flare))
+  const radius=Math.hypot(x/(.175-.023*taper+.006*flare),z/(.118-.012*taper+.023*flare))
   if(radius<=1)return p
   const shrink=(1-1/radius)*smooth((y-hem+.12)/.109)
   return sub(p,add(mul(torso.x,x*shrink),mul(torso.z,z*shrink)))
 }
 
-// One continuous garment spans each chain. A bevel follows the angle of
-// the joint, compressing the inner fibres and stretching the outer ones.
-export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,ada:boolean,dye:number,boots=false){
+// One continuous swept garment spans each chain. Ring positions follow the
+// bend plane, with slack accumulating along the compressed side of a joint.
+export function cover(w:World,root:V,bend:V,end:V,leg:Frame|undefined,narrow:boolean,dye:number,boots=false,side=1,torso=leg){
   const a=norm(sub(bend,root)),b=norm(sub(end,bend))
   const crossAxis=cross(a,b)
   const axis=norm(len(crossAxis)>.0001?crossAxis:cross(a,Math.abs(a[0])<.91?[1,0,0]:[0,0,1]))
   const inside=cross(axis,a)
   const theta=Math.atan2(len(crossAxis),dot(a,b))
   const half=Math.min(3.3,Math.tan(theta/2))
-  const top=leg?(ada?.094:.099):(ada?.061:.072)
-  const mid=leg?(ada?.062:.068):(ada?.045:.054)
-  const bottom=leg?(ada?.054:.06):(ada?.038:.043)
-  // Keep the hem inside the flared boot shaft, above the narrower ankle.
-  const tip=add(end,mul(b,leg?(boots?-.088:ada?-.054:-.015):-.026))
-  const rings:{center:V;direction:V;r:number;slide:V;fold:number}[]=[]
-  function ring(center:V,angle:number,r:number,fold=0,slide:V=O){
+  const top=leg?(narrow?.094:.100):(narrow?.063:.073)
+  const mid=leg?(narrow?.063:.069):(narrow?.047:.054)
+  const bottom=leg?(narrow?.052:.059):(narrow?.039:.045)
+  const compression=smooth(theta/1.5)
+  const detail=w.height>450
+  const tip=add(end,mul(b,leg?(boots?-.088:narrow?-.054:-.015):-.026))
+  const rings:{center:V;direction:V;r:number;slide:V;fold:number;ridge:number}[]=[]
+  function ring(center:V,angle:number,r:number,fold=0,slide:V=O,ridge=0){
     const direction=add(mul(inside,cos(angle)),mul(a,-sin(angle)))
-    rings.push({center,direction,r,slide,fold})
+    rings.push({center,direction,r,slide,fold,ridge})
   }
-  for(let i=0;i<=4;i++){
-    const phi=.035+i*(Math.PI/2-.035)/4
-    ring(add(root,mul(a,-top*cos(phi)*(leg?1:.87))),0,top*sin(phi))
+  for(let i=0;i<=5;i++){
+    const phi=.028+i*(Math.PI/2-.028)/5
+    const cap=leg?1:.905
+    ring(add(root,mul(a,-top*cos(phi)*cap)),0,top*sin(phi))
   }
   if(leg)ring(mix(root,bend,.13),0,top)
-  ring(mix(root,bend,.24),0,top*.988)
+  ring(mix(root,bend,.24),0,top*.991,.009)
   if(leg){
-    ring(mix(root,bend,.33),0,top*.965)
-    ring(mix(root,bend,.43),0,top*.933)
+    ring(mix(root,bend,.33),0,top*.968,.018)
+    ring(mix(root,bend,.43),0,top*.935,.014)
   }
-  ring(mix(root,bend,.54),0,top*.64+mid*.36,leg?.004:.016)
+  ring(mix(root,bend,.54),0,top*.64+mid*.36,leg?.016:.025)
+  const crease=leg?.034:.049
+  const tension=.55+.82*compression
+  ring(mix(root,bend,.68),0,top*.32+mid*.68,.021)
+  ring(mix(root,bend,.748),0,mid*1.107,.028,O,crease*tension)
+  ring(mix(root,bend,.792),0,mid*1.046,.021,O,-crease*tension*.9)
+  ring(mix(root,bend,.824),0,mid*1.077,.036,O,crease*tension)
   // Fillet the elbow or knee in its natural bend plane.
-  const radius=Math.min(.044,mid*.85)
+  const radius=Math.min(.045,mid*.85)
   const n=w.height<=320?4:7
   for(let i=0;i<=n;i++){
     const t=i/n,phi=theta*t
     const bevel=half<.0001?mul(a,2*t-1):
       add(mul(inside,(1-cos(phi))/half),mul(a,sin(phi)/half-1))
-    ring(add(bend,mul(bevel,radius)),phi,mid*(1.06-.065*t),.054*sin(t*Math.PI),bevel)
+    const fold=cos(4*Math.PI*t)*tension*crease
+    ring(add(bend,mul(bevel,radius)),phi,mid*(1.064-.063*t),.043*sin(t*Math.PI),bevel,fold)
   }
-  for(const [t,scale,crease] of [[.28,1.01,.016],[.48,1.02,.017],[.78,.995,.009],[.875,1.03,.018],[.9,.98,.005],[.977,1,.003],[1,.975,0],[1,.13,0]]){
-    ring(mix(bend,tip,t),theta,scale*(mid+(bottom-mid)*smooth(t)),crease)
+  for(const [t,scale,wrinkle] of [[.226,1.05,.022],[.27,1.013,.028],[.32,1.04,.015],
+    [.48,leg?1.045:1.018,.017],[.69,.995,.012],[.77,1.028,.025],[.803,.993,.024],[.85,1.041,.009],
+    [.884,1.023,.014],[.9,1.001,.005],[.971,1,0],[1,.99,0],[1,.18,0]]){
+    ring(mix(bend,tip,t),theta,scale*(mid+(bottom-mid)*smooth(t)),wrinkle)
   }
-  w.skin(surface(w.height<=320?10:18,rings.length-1,true,(u,i)=>{
-    const {center,direction,r,slide,fold}=rings[i]
+  const count=rings.length-1
+  const nx=w.height<=320?10:detail?22:16
+  function vertex(u:number,i:number):V{
+    const {center,direction,r,slide,fold,ridge}=rings[i]
     const x=sin(u*tau),z=-cos(u*tau)
-    const rr=r*(1+fold*sin(3*u*tau+.78*i))
+    const weave=fold*sin(3*u*tau+.81*i+side*.61)
+    // Bias the fold toward the crook of the elbow and preserve the outside
+    // contour. Slant a wrinkle across the arm instead of making hoop seams.
+    const pressure=(.62+.38*x)*(.58+.42*sin(u*tau*2+side*i*.3))
+    const rr=r*(1+weave+ridge*pressure)
     const along=Math.max(x,0)*Math.max(0,half*r-radius*.38)
-    const point:V=[
+    const p:V=[
       center[0]+(direction[0]*x+axis[0]*z)*rr+along*slide[0],
       center[1]+(direction[1]*x+axis[1]*z)*rr+along*slide[1],
       center[2]+(direction[2]*x+axis[2]*z)*rr+along*slide[2],
     ]
-    return leg?tuck(point,leg,ada):point
-  }),origin,dye)
+    if(leg)return tuck(p,leg,narrow)
+    if(torso&&i<6){
+      // Ease the cap toward the shoulder cloth, never rotate a spherical
+      // end cap above the neckline when an arm is raised.
+      const delta=dot(sub(p,root),torso.x)*side
+      const blend=smooth((.035-delta)/.084)*(1-smooth((i-2)/4))
+      return add(p,add(mul(torso.y,.016*blend),mul(torso.x,-side*.014*blend)))
+    }
+    return p
+  }
+  w.skin(surface(nx,count,true,vertex),origin,dye,leg?'trousers':'sleeve')
   const cuff:Frame={p:tip,x:cross(axis,b),y:b,z:mul(axis,-1)}
-  const cuffDark=shade(dye,.67)
-  w.cyl(cuff,[0,-.003,0],bottom*1.006,.004,cuffDark)
+  const dark=shade(dye,.635)
+  const hem=leg?bottom*1.004:bottom*1.013
+  w.cyl(cuff,[0,-.002,0],hem,.003,dark)
+  if(torso&&detail){
+    // Turn the seam to the outside of the sleeve. Keep its angular
+    // coordinate attached to the cloth even as the forearm twists.
+    const across=dot(cuff.x,torso.x)*side,perp=dot(cuff.z,torso.x)*side
+    const angle=Math.atan2(across,perp)+side*.27
+    const u=angle/tau
+    const from=leg?10:5
+    const span=count-from-1
+    w.skin(surface(1,span,false,(q,j)=>{
+      const p=vertex(u+(q-.5)*.006,from+j)
+      return add(p,mul(norm(sub(p,rings[from+j].center)),.00145))
+    }),origin,shade(dye,leg?.74:.78))
+  }
   if(!leg){
-    w.cyl(cuff,[0,.008,0],bottom*.88,.028,0xe3d4bb,.13)
-    w.cyl(cuff,[0,-.033,0],bottom*1.019,.0025,cuffDark)
-    for(let i=0;i<3;i++){
-      const angle=1.25
-      w.joint(cuff,[bottom*sin(angle),-.012-i*.012,bottom*cos(angle)],.005,cuffDark,.25)
+    w.cyl(cuff,[0,.007,0],bottom*.898,.027,0xe3d4bb,.13)
+    w.cyl(cuff,[0,.018,0],bottom*.905,.002,0xb89978,.13)
+    const angle=torso?Math.atan2(dot(cuff.x,torso.x)*side,dot(cuff.z,torso.x)*side)+side*.72:1.25
+    const trim=at(cuff,O,angle)
+    if(narrow){
+      w.skin(fitted('cinch'+narrow,[[-.058,hem*.993,hem*.993],[-.057,hem*1.067,hem*1.067],
+        [-.028,hem*1.045,hem*1.045],[-.027,hem*.991,hem*.991]]),cuff,shade(dye,1.12),'wool')
+      w.disc(trim,[0,-.041,hem*1.083],.006,.004,0x191c18,.2)
+    }else{
+      w.skin(fitted('turnup',[
+        [-.043,hem*.94,hem*.94],[-.042,hem*1.08,hem*1.08],
+        [-.009,hem*1.022,hem*1.022],[-.005,hem*.955,hem*.955]
+      ]),cuff,shade(dye,.92),'wool')
+      for(let i=0;i<2;i++)w.disc(trim,[0,-.011-i*.017,hem*1.012],.0057,.003,0x171a14,.21)
     }
   }
 }
 
-export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,ada:boolean,pointing=0){
-  // Palm +Y points along the fingers. Blend the wrist from the forearm
-  // into the palm so the heel of the hand follows the cuff through flexion.
+// The hand uses the palm as its local coordinate frame. Finger and thumb
+// geometry are animated directly, so a pose remains valid from the back.
+const knuckles=[
+  // lateral centre, length, radius, MCP height, angle when open
+  [-.029,.078,.0106,.086,-.20],[-.009,.084,.0105,.090,-.046],
+  [ .011,.079,.0098,.086,.122],[ .029,.063,.0089,.077,.34]
+]
+const fingerProfile=[
+  [0,.88],[.09,1],[.29,.95],[.37,.99],[.43,.98],[.50,.89],
+  [.607,.866],[.685,.875],[.776,.805],[.889,.763],[.95,.68],[.988,.401],[1,.055]
+]
+export function hand(w:World,palm:Frame,fore:V,side:number,skin:number,narrow:boolean,pointing=0,curl=.22,spread=.1){
+  // Palm +Y follows the fingers. The wrist comes out of the sleeve at
+  // the same angle as the forearm, even while the palm rotates.
   const d:V=[dot(fore,palm.x),dot(fore,palm.y),dot(fore,palm.z)]
-  const size=ada?.93:1
+  const size=narrow?.925:1
   const f={...palm,x:mul(palm.x,size),y:mul(palm.y,size),z:mul(palm.z,size)}
-  const wrist:Section[]=[[-.043,.021,.017],[-.025,.031,.024],[0,.029,.022],[.025,.036,.021],[.055,.043,.019],[.081,.042,.015],[.094,.037,.011],[.098,.035,.004]]
-  w.skin(surface(12,wrist.length-1,true,(u,i)=>{
-    const [y,x,z]=wrist[i],loc=mix(mul(d,y),[0,y,0],smooth((y+.04)/.065))
-    return add(loc,[x*sin(tau*u),0,z*cos(tau*u)])
-  }),f,skin)
-  const stamp=side<0?'l':'r'
-  for(let i=0;i<4;i++){
-    const x=(i-1.5)*side*.019
-    const h=[.077,.085,.079,.064][i],r=[.0105,.0105,.0099,.0087][i]
-    // Curl the three phalanges in sequence. Keep the index extended
-    // through a pointing action, then relax back into the resting pose.
-    const flex=.21+.084*i
-    const angle=(t:number)=>flex*(1-pointing)*(.35+.85*t)+(i?1:0)*pointing*(1.39+1.91*smooth((t-.25)/.58))
-    const phalanges=[[-.13,.69],[0,1],[.2,.97],[.41,.95],[.53,.9],[.67,.86],[.82,.82],[.93,.8],[.985,.55],[1,.12]]
-    let y=.081,z=0
-    const path=phalanges.map(([t,scale],j)=>{
+  const wrist:Section[]=[[-.045,.022,.016],[-.028,.029,.023],[-.004,.028,.021],[.012,.032,.021],
+    [.027,.037,.02],[.044,.041,.019],[.063,.043,.016],[.082,.041,.013],[.089,.037,.01],[.093,.033,.004]]
+  const turn=.45*pointing+.71*curl
+  const palmAt=(u:number,i:number):V=>{
+    const [y,x,z]=wrist[i],loc=mix(mul(d,y),[0,y,0],smooth((y+.04)/.068))
+    const a=tau*u,q=sin(a),edge=q*side,bend=smooth((y-.01)/.08)
+    const cup=Math.max(0,cos(a))*sin(a*2)**2
+    return [loc[0]+x*q,loc[1]-bend*.014*Math.max(edge,0)**2,
+      loc[2]+z*cos(a)+cup*.0025+(.003+.006*turn)*bend*q*q]
+  }
+  w.skin(surface(w.height>450?22:14,wrist.length-1,true,palmAt),f,skin,'skin')
+  function nail(center:V,length:number,width:number,tilt:number,splay:number){
+    // Follow the terminal phalanx rather than the forearm.
+    w.ball(at(f,center,0,tilt,-splay),O,[width,length,.0028],shade(skin,1.135),.22)
+  }
+  for(let i=0;i<knuckles.length;i++){
+    const [x,h,r,start,fan]=knuckles[i]
+    const grip=curl*(1-pointing)*(i===0?.75:.96+.095*i)+(i?pointing:0)
+    const spreadAngle=(.028+.972*spread)*fan*side*(1-Math.min(1,grip))
+    // The little finger closes first. Bend limits belong to each joint
+    // rather than distributing the same rotation along a rubber tube.
+    const angle=(t:number)=>{
+      const base=(.038+.028*i)*(1-pointing)
+      const root=1.22*grip+.09*grip**2+base
+      return root+grip*(1.62*smooth((t-.328)/.154)+.901*smooth((t-.62)/.138))
+    }
+    let y=start-.006,z=.002+(.003+.006*turn)*(x/.042)**2,dx=x*side
+    const path=fingerProfile.map(([t,scale],j)=>{
       if(j){
-        const prev=phalanges[j-1][0],a=angle((prev+t)/2)
-        y+=h*(t-prev)*cos(a)
-        z+=h*(t-prev)*sin(a)
+        const prev=fingerProfile[j-1][0],a=angle((prev+t)/2)
+        const length=h*(t-prev)
+        y+=length*cos(a)*cos(spreadAngle)
+        dx+=length*cos(a)*sin(spreadAngle)
+        z+=length*sin(a)
       }
-      return {y,z,dx:x*(1+.14*t*(1-pointing)),tilt:angle(t),radius:r*scale}
+      return {y,z,dx,tilt:angle(t),radius:r*scale}
     })
-    const build=()=>surface(8,path.length-1,true,(u,j)=>{
+    w.skin(surface(w.height>480?10:7,path.length-1,true,(u,j)=>{
       const {y,z,dx,tilt,radius}=path[j],depth=radius*cos(u*tau)
-      return [dx+radius*sin(u*tau),y-depth*sin(tilt),z+depth*cos(tilt)]
-    })
-    w.skin(pointing?build():pattern('finger'+stamp+i,build),f,skin)
-    if(w.height>440){
-      const {dx,y,z,tilt,radius}=path[7]
-      w.ball(at(f,[dx,y+radius*sin(tilt),z-radius*cos(tilt)],0,tilt),O,[.01,.012,.002],shade(skin,1.1),.24)
+      const lateral=radius*sin(u*tau)
+      return [dx+lateral*cos(spreadAngle),y-depth*sin(tilt)-lateral*sin(spreadAngle),z+depth*cos(tilt)]
+    }),f,skin,'skin')
+    if(w.height>480){
+      const tip=path[9],offset=tip.radius*.935
+      nail([tip.dx,tip.y+offset*sin(tip.tilt),tip.z-offset*cos(tip.tilt)],h*.151,r*1.17,tip.tilt,spreadAngle)
     }
   }
-  w.skin(fitted('thumb'+stamp,[
-    [.012,.008,.009,.002,-side*.021],[.027,.017,.019,.006,-side*.025],
-    [.042,.016,.018,.013,-side*.036],[.063,.013,.014,.022,-side*.047],
-    [.084,.011,.012,.032,-side*.049],[.094,.009,.01,.038,-side*.047],[.099,.003,.003,.039,-side*.044]
-  ],10),f,skin)
+  // Saddle joint moves the thumb away from the palm when presenting,
+  // then across the knuckles when pointing. A wide base forms the web.
+  const flex=smooth(turn)
+  const thumb:Section[]=[
+    [.003,.009,.009,.002,.017],[.02,.017,.015,.006,.022],
+    [.035,.019,.018,.01,.029],[.046,.016,.016,.015,.034],
+    [.055,.013,.013,.019,.038],[.068,.0126,.013,.024,.042],
+    [.077,.012,.011,.027,.045],[.087,.011,.01,.031,.045],
+    [.096,.009,.009,.032,.044],[.102,.006,.006,.033,.043],[.104,.001,.001,.034,.043]
+  ]
+  const pad=thumb.map(([y,rx,rz,z=0,x=0])=>{
+    const q=smooth((y-.027)/.075)
+    return {y:y-q*(.019*spread+.004*flex),x:-side*(x+q*(.034*spread-.025*flex)),z:z+.027*q*flex,rx,rz}
+  })
+  w.skin(surface(12,pad.length-1,true,(u,i)=>{
+    const {x,y,z,rx,rz}=pad[i]
+    return [x+rx*sin(tau*u),y,z+rz*cos(tau*u)]
+  }),f,skin,'skin')
+  if(w.height>480){
+    const tip=pad[7]
+    w.ball(at(f,[tip.x-side*.008,tip.y,tip.z-.003],side*1.13,0,side*(spread*.59-flex*.4)),
+      O,[.013,.016,.003],shade(skin,1.135),.22)
+  }
 }
 
-export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,ada:boolean,boots:boolean){
-  const trainer=!ada&&!boots
+export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,narrow:boolean,boots:boolean){
+  const trainer=!narrow&&!boots
   const leather=boots?0x583426:trainer?0xf5ebd9:0x312624
   const sole=trainer?0xc5bba7:0x171516
   const welt=trainer?0xfdf4df:boots?0x8f6044:0x48372b
-  const f=ada?{...shoe,x:mul(shoe.x,.95),z:mul(shoe.z,.92)}:shoe
+  const f=narrow?{...shoe,x:mul(shoe.x,.95),z:mul(shoe.z,.92)}:shoe
   // The shin and shoe can point in different directions during heel lift.
   // Carry the ankle inside the trouser leg, not vertically through its side.
   const up=norm(sub(knee,shoe.p))
@@ -142,8 +234,8 @@ export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,ada:bool
   const ankle:Frame={p:shoe.p,x:lateral,y:up,z:cross(lateral,up)}
   w.skin(fitted('ankle',[
     [-.025,.027,.031],[-.005,.036,.04],[.037,.032,.034],[.085,.035,.039]
-  ],16),ankle,ada?skin:0x322e2a)
-  const heel=trainer?-.052:-.062
+  ],16),ankle,narrow?skin:0x322e2a,narrow?'skin':'knit')
+  const heel=trainer?-.052:-.061
   // A shoe last with a narrow heel and broader toe box.
   function last(name:string,profile:Section[]){
     return pattern('last'+name+(trainer?1:0),()=>surface(24,profile.length-1,true,(u,row)=>{
@@ -157,19 +249,30 @@ export function shoes(w:World,shoe:Frame,knee:V,side:number,skin:number,ada:bool
     [heel,.06,.131,.062],[heel+.002,.056,.126,.062]]),f,welt)
   w.skin(last('shoe',[[heel,.057,.13,.062],[heel+.011,.058,.129,.062],
     [-.029,.056,.119,.055],[-.017,.052,.08,.024],[.005,.046,.055,.001],
-    [.011,.041,.046,-.002],[.011,.02,.026,0]]),f,leather)
+    [.011,.041,.046,-.002],[.011,.02,.026,0]]),f,leather,'leather')
   if(boots){
-    w.skin(fitted('boot',[[-.02,.043,.052],[.005,.045,.054],[.022,.05,.055],[.096,.062,.064],[.11,.066,.069],[.112,.048,.056]]),ankle,leather)
+    w.skin(fitted('boot',[[-.02,.043,.052],[.005,.045,.054],[.022,.05,.055],[.096,.062,.064],[.11,.066,.069],[.112,.048,.056]]),ankle,leather,'leather')
     w.cyl(ankle,[0,.106,0],.069,.008,welt)
   }
   if(trainer||boots){
+    const lace=trainer?0xfdf4e6:0x32251c
     for(let i=0;i<5;i++){
-      const y=-.017+i*.005,z=.112-.012*i
-      w.rod(f,[-.029,y,z],[.029,y+.004,z-.006],.0036,trainer?0xfdf4e6:0x2f1a16,.16)
+      const y=-.022+i*.0069,z=.118-.014*i,width=.029-.001*i
+      // Raised laces, crossed over the instep with a short tongue.
+      for(const direction of [-1,1]){
+        const a:V=[direction*width,y,z],b:V=[0,y+.006+.002*direction,z-.002]
+        w.rod(f,a,b,.0028,lace,.12)
+        if(w.height>450)w.joint(f,a,.0037,shade(sole,.86))
+      }
     }
-    w.rod(f,[side*.057,-.039,.062],[side*.045,-.004,.007],.003,welt)
+    w.rod(f,[side*.057,-.037,.061],[side*.041,-.007,.01],.0022,welt)
+    w.rod(f,[side*.056,-.036,.05],[side*.04,-.008,-.003],.002,shade(sole,.89))
+    w.skin(last('quarter',[[-.035,.049,.057,-.011],[-.011,.048,.056,-.011],
+      [.006,.047,.052,-.012],[.010,.045,.047,-.011]]),f,shade(leather,.935),'leather')
   }else{
-    w.box(at(f,[0,-.013,.087],0,.33),O,[.088,.011,.031],welt,true)
-    w.rod(f,[-.026,-.005,.088],[.026,-.005,.088],.0022,0xbb9453,.23)
+    const strap=at(f,[0,-.014,.085],0,.35)
+    w.box(strap,O,[.088,.011,.034],welt,true)
+    w.box(strap,[0,.005,0],[.053,.004,.009],0x241d19,true)
+    w.rod(strap,[-.025,.008,0],[.025,.008,0],.0025,0xb69964,.23)
   }
 }

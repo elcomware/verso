@@ -23,7 +23,7 @@ export function sceneVoices(audio: VoiceInput, duration: number) {
 // Match jaw opening to the actual loudness of the selected, trimmed voiceover.
 // Save a compact amplitude envelope, never a second audio file or a device link.
 export function voiceCurve(voice: Segment, start: number, duration: number):
-  Pick<Stage,'speechShape'|'speechCurve'|'talkFrom'|'talkUntil'> | undefined {
+  Pick<Stage,'speechArticulation'|'speechShape'|'speechCurve'|'talkFrom'|'talkUntil'> | undefined {
   const from = Math.max(voice.at, start)
   const to = Math.min(voice.end, start + duration)
   const span = to - from
@@ -38,23 +38,34 @@ export function voiceCurve(voice: Segment, start: number, duration: number):
   // with the residual including sibilance, independently for each ear.
   // Preserve a single nibble per sample, with no model or microphone.
   const shapes:number[]=[]
+  // Broad bands distinguish a closed hum from open vowels, and bright
+  // consonants from rounded vowels. Accumulate each channel independently.
+  const bands:{bass:number;treble:number;air:number}[]=[]
+  const lowPass=(hz:number)=>1-Math.exp(-2*Math.PI*hz/rate)
+  const lowCut=lowPass(320),airCut=lowPass(2800)
   const alpha=1-Math.exp(-2*Math.PI*920/rate)
   // Contiguous bins around the points interpolated by the rig. Avoid copying
   // a long recording and avoid cancellation with opposite-phase stereo.
   const bin = (n:number) => sampleAt(from + span * Math.max(0,Math.min(1,n/(count-1))))
   for (let i=0;i<count;i++) {
     const a = bin(i-.5), b = Math.min(buffer.length,bin(i+.5))
-    let energy = 0,high = 0
+    let energy=0,high=0,bass=0,air=0
     for (const channel of channels){
-      let low=channel[a]??0
+      let low=channel[a]??0,hum=low,bright=low
       for(let j=a;j<b;j++){
         const sample=channel[j]
         low+=alpha*(sample-low)
+        hum+=lowCut*(sample-hum)
+        bright+=airCut*(sample-bright)
+        bass+=hum*hum
+        air+=(sample-bright)*(sample-bright)
         energy+=sample*sample
         high+=(sample-low)*(sample-low)
       }
     }
     shapes.push(Math.min(1,Math.max(0,(.48-Math.sqrt(high/Math.max(energy,1e-12)))*3.1)))
+    const sum=Math.max(energy,1e-12)
+    bands.push({bass:Math.sqrt(bass/sum),treble:Math.sqrt(high/sum),air:Math.sqrt(air/sum)})
     const volume = voice.gain*level(voice,from+span*i/(count-1))
     rms.push(Math.sqrt(energy / Math.max(1,(b-a)*channels.length))*volume)
   }
@@ -71,5 +82,16 @@ export function voiceCurve(voice: Segment, start: number, duration: number):
     const round=.25*(shapes[i-1]??v)+.5*v+.25*(shapes[i+1]??v)
     return Math.round(round*15).toString(16)
   }).join('')
-  return {talkFrom:from-start,talkUntil:to-start,speechCurve,speechShape}
+  // This is an acoustic estimate. The controls describe visible shapes
+  // and don't depend on a dictionary, transcription or network service.
+  const speechArticulation=bands.map(({bass,treble,air},i)=>{
+    if(rms[i]<floor*.62)return '0'
+    if(air>.51||treble>.7)return '2'  // teeth together, sibilants
+    if(bass>.84&&treble<.21&&mouth[i]<.78)return '1' // lip closure
+    if(treble<.31&&bass>.53)return '3' // round
+    if(treble>.46&&bass>.42||air>.31)return '4' // spread
+    if(mouth[i]>.54)return '5' // open
+    return '6'
+  }).join('')
+  return {talkFrom:from-start,talkUntil:to-start,speechCurve,speechShape,speechArticulation}
 }

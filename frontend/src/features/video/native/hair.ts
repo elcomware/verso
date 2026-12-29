@@ -1,20 +1,20 @@
 import {add,sub,mul,cross,norm,smooth,cos,sin,tau,type World,type V,type Frame,type Mesh} from '../stage3d/geometry.ts'
-import type {Character} from '../characters/parts.ts'
+import {profileOf,type Character} from '../characters/parts.ts'
 import {sheet,tone} from './expression.ts'
 
-const colours={ink:0x241c20,chestnut:0x49281d,silver:0x88858a,honey:0xb8753f}
+const colours={ink:0x201b1e,chestnut:0x351f19,silver:0x88858a,honey:0xb8753f}
 type Piece=[Mesh,number]
 const cache=new Map<string,Piece[]>()
 export function hair(w:World,f:Frame,person:Character){
-  const ada=person.look.edition==='ada'
+  const softFace=profileOf(person)==='soft'
   const curls=person.look.hair==='curls'
-  const key=[ada,curls,w.height<450].join('/')
+  const key=[profileOf(person),curls,w.height<450].join('/')
   let pieces=cache.get(key)
   if(!pieces){
-    pieces=sculpt(ada,curls,w.height<450)
+    pieces=sculpt(softFace,curls,w.height<450)
     cache.set(key,pieces)
   }
-  for(const [mesh,shade] of pieces)w.skin(mesh,f,tone(colours[person.look.hairColor],shade))
+  for(const [mesh,shade] of pieces)w.skin(mesh,f,tone(colours[person.look.hairColor],shade),'hair')
 }
 
 // Group contiguous material shades. RGB changes reuse an entire coiffure,
@@ -36,24 +36,24 @@ function combine(parts:Piece[]){
       for(const k of m.indices)indices[j++]=k+i/6
       i+=m.vertices.length
     }
-    result.push([{vertices,indices},key/7])
+    result.push([{vertices,indices,fixed:true},key/7])
   }
   return result
 }
-function sculpt(ada:boolean,curls:boolean,low:boolean){
+function sculpt(softFace:boolean,curls:boolean,low:boolean){
   const out:Piece[]=[]
   // The lower edge tapers into the nape at the back and cuts back to
   // expose the ears. Use winding along longitude first, then altitude.
   out.push([sheet(68,24,(u,v)=>{
     const a=(u-.5)*tau,k=cos(a)
-    const edge=1.64-.63*k+.145*Math.exp(-((k-.42)**2)*50)-.13*Math.max(0,-k)
+    const edge=1.64-.63*k+.22*Math.exp(-((k-.39)**2)*60)-.136*Math.exp(-((k+.04)**2)*37)-.21*Math.max(0,-k)
     const b=edge*(1-v)
     const ridge=sin(34*a+.9*b)+.72*sin(71*a+1.5*b)
     const r=sin(b)*(1+.009*ridge)*(.91+.09*smooth(v/.18))
-    const height=143*cos(b)
-    const swell=1+.092*Math.exp(-(((height-62)/39)**2))
+    const height=141*cos(b)
+    const swell=1+.041*Math.exp(-(((height-62)/39)**2))
     const tuck=1-.27*smooth(-height/87)
-    return [(ada?100:104)*sin(a)*r*swell,height,-8+118*k*r*swell*tuck]
+    return [(softFace?100:104)*sin(a)*r*swell,height,-8+118*k*r*swell*tuck]
   },true),.87])
   // A bent lock uses a cubic along its axis and a tapered, fluted
   // cross-section. Each strand highlight follows its own underlying lock.
@@ -70,38 +70,62 @@ function sculpt(ada:boolean,curls:boolean,low:boolean){
     const rows=Array.from({length:count+1},(_,j)=>at(j/count))
     function point(i:number,a:number,extra=0){
       const {p,radial,z,r}=rows[i]
-      const ridge=1+.046*cos(a*6+i*.12)
+      const ridge=1+.027*cos(a*6+i*.12)+.012*sin(a*11-i*.18)
       return add(p,add(mul(radial,(width*ridge+extra)*r*cos(a)),mul(z,(depth*ridge+extra)*r*sin(a))))
     }
     const col=shade
     out.push([sheet(low?10:18,count,(u,v)=>point(Math.round(v*count),u*tau),true),col])
     if(groove&&!low){
-      for(const arc of [.67,.95,1.35,1.48,2.07]){
+      for(const arc of [.42,.7,.86,1.03,1.16,1.29,1.4,1.66,1.97,2.35,2.59]){
         out.push([sheet(1,count,(u,v)=>{
-          const width=(.016+.065*sin(v*Math.PI))*(ada?1.55:1.13)
-          return point(Math.round(v*count),arc-v*.4+width*u,.95)
-        }),(arc===1.35?1.65:1.38)])
+          const width=(.009+.038*sin(v*Math.PI))*(softFace?1.35:1.02)
+          return point(Math.round(v*count),arc-v*.59+width*u,.59)
+        }),(arc===1.16?1.9:arc===.86||arc===1.4?1.59:arc<1.8?1.28:.67)])
       }
     }
   }
-  for(let i=0;i<5;i++){
-    const a=i*.22
-    lock([37,92+27*a,76-60*a],[64,125+15*a,94-39*a],[105+4*a,80,75-67*a],[91,14,38-30*a],18,21,1.08-.085*i,i<2)
-  }
-  // Temple waves hide the seam between the front sweep and nape.
-  for(const s of [-1,1]){
-    for(let i=0;i<4;i++){
-      const h=i*6,z=i*24
-      lock([s*36,98+h,63-z],[s*92,105+h,85-z],[s*104,53+h,55-z],[s*89,10+h,26-z],20,20,.91+.08*sin(i*4),i===0)
+
+  // The forelock sweeps from an asymmetric part to the temple. A rippled
+  // surface underneath the loose tips keeps the profile continuous.
+  if(!curls){
+    const sweep=(u:number,v:number,offset:number):V=>{
+      const t=(1-u)*Math.PI*1.016-.025
+      const k=(v-.401)*3.52
+      const arch=Math.max(.0001,sin(t))
+      const tuft=sin(v*16+.66*cos(t))+1.4*cos(v*10-2*t)
+      const bend=softFace?9*sin(tau*u+.4):3*sin(tau*u)
+      const h=1+(.017*tuft+.014*sin(v*55+2*t)+.019*sin(v*22-3*t))
+      const height=(softFace?82:86)*h+offset
+      const back=1-.3*smooth(v/.98)
+      const length=arch**.57
+      return [-24+(72+offset)*cos(t)*(.85+.15*cos(k)),
+        67+height*length*cos(k)+bend*back-5*cos(t)-v*8,
+        40+(softFace?14:17)*length-(65+offset)*sin(k)*length+13*cos(t)]
+    }
+    out.push([sheet(low?28:47,low?30:80,(u,v)=>sweep(u,v,0)),1.06])
+    if(!low)for(let i=0;i<50;i++){
+      const k=i*.018+.01
+      const shade=i%7===0?1.45:i%3===0?1.16:.78
+      out.push([sheet(40,1,(u,v)=>sweep(u,k+.009*sin(5*u+i*.43)+.004*v*sin(u*Math.PI),.79)),shade])
     }
   }
-  // Tapered waves continue around the occiput. This contour remains
-  // visible as the actor turns across the stage.
+  for(let i=0;i<3;i++){
+    const a=i*.42
+    lock([38,84+24*a,73-68*a],[61,126+12*a,93-53*a],[104+3*a,88,62-79*a],[89,12,23-41*a],23,21,1.07-.11*i,true)
+  }
+  // Shorter temple hair lies against the skull and ends in a sideburn.
+  for(const s of [-1,1]){
+    lock([s*42,97,66],[s*86,117,85],[s*105,57,48],[s*84,-11,37],18,13,.81,true)
+    lock([s*54,88,62],[s*75,85,78],[s*96,46,51],[s*82,-16,39],11,9,1.02,true)
+    for(let i=0;i<3;i++){
+      const z=i*17
+      lock([s*46,112,43-z],[s*91,97,66-z],[s*96,39,16-z],[s*82,11,-6-z],23,13,.97-.09*i,i===0)
+    }
+  }
   for(let i=-4;i<=4;i++){
-    const k=i/4
-    const z=Math.sqrt(1-.8*k*k)
-    lock([k*50,125,-9],[k*114+22,122,-114*z],
-      [k*114-16,46,-148*z],[k*73,-43,-99*z],19,15,.85+.13*cos(i))
+    const k=i/4,z=Math.sqrt(1-.8*k*k)
+    lock([k*38+14,115,15],[k*109+12,139,-94*z],
+      [k*102-19,60,-137*z],[k*52+7,-66,-75*z],28,20,.88+.1*cos(i))
   }
   if(curls){
     for(let i=0;i<29;i++){
@@ -109,26 +133,28 @@ function sculpt(ada:boolean,curls:boolean,low:boolean){
       const x=85*cos(a)*Math.sqrt(k),y=115-16*k+13*sin(4*a),z=10+82*sin(a)*Math.sqrt(k)
       lock([x-21,y-14,z],[x-34,y+42,z+12],[x+31,y+48,z+33],[x+11,y-31,z+17],23,26,.95+.21*cos(a))
     }
-  }else if(ada){
-    lock([51,76,70],[43,147,121],[-47,67,146],[-45,120,103],18,13,1,true)
-    for(let i=5;i>=0;i--){
-      const h=i*6,z=i*11
-      lock([43,73+h,84-z],[8,128+h,117-z],[-67,106+h,96-z],[-80,49+h,61-z],23,27,.96+.06*(5-i),i<3)
-    }
-    lock([-42,110,91],[-108,86,94],[-67,31,93],[-117,46,66],20,21,1.25,true)
-    lock([34,81,80],[-8,120,124],[-49,85,117],[-65,43,91],12,18,1.23,true)
-    lock([-31,95,99],[-64,88,114],[-37,37,118],[-84,35,86],8,11,1.35,true)
-    lock([-33,113,77],[-55,113,110],[-92,76,64],[-113,115,37],11,15,1.22,true)
-    lock([-43,103,103],[-55,75,129],[-76,46,114],[-98,55,88],13,16,1.01,true)
-    lock([-94,73,62],[-119,41,51],[-99,10,45],[-85,3,34],18,25,.96,true)
-    lock([54,113,74],[78,72,92],[122,56,56],[91,11,16],20,20,1.16,true)
-    lock([63,113,50],[105,74,56],[132,88,7],[107,31,-20],17,19,.95)
+  }else if(softFace){
+    lock([35,76,77],[26,128,95],[-52,108,111],[-70,63,68],27,22,1,true)
+    lock([43,75,80],[16,128,112],[-63,109,103],[-80,53,72],21,19,1.12,true)
+    lock([-29,118,91],[-109,117,93],[-64,29,105],[-115,42,76],23,18,1.18,true)
+    lock([31,80,87],[-3,119,125],[-56,85,115],[-75,34,90],12,11,1.22,true)
+    lock([-29,95,101],[-60,88,114],[-35,30,118],[-87,29,83],8,10,1.19,true)
+    lock([-17,91,112],[-54,87,122],[-28,36,129],[-62,29,111],4,5,1.04,true)
+    lock([-11,127,81],[-65,151,105],[-86,78,78],[-117,111,51],14,12,1.04,true)
+    lock([-49,114,89],[-126,111,96],[-104,38,80],[-125,49,49],6,8,1.01,true)
+    lock([-34,112,112],[-52,77,124],[-82,42,120],[-111,53,85],10,8,1.26,true)
+    lock([-102,73,65],[-123,49,44],[-78,2,61],[-96,-5,54],17,21,1.05,true)
+    lock([-99,48,66],[-88,25,82],[-77,-3,63],[-103,-9,49],5,8,1.17,true)
+    lock([48,109,72],[73,72,95],[119,54,62],[87,11,23],18,18,1.13,true)
+    lock([59,113,50],[101,92,57],[124,78,21],[102,25,-7],14,16,1.05,true)
+    lock([51,95,71],[68,119,95],[124,107,37],[121,46,6],6,7,1.18,true)
   }else{
-    for(let i=6;i>=0;i--){
-      const r=i/6
-      lock([47,73+27*r,87-75*r],[23,138+18*r,114-80*r],[-57,110+37*r,103-79*r],[-83,60+18*r,48-78*r],23,26,.83+.047*(6-i),i<3)
-    }
-    lock([16,92,91],[-42,137,119],[-83,73,95],[-89,32,45],13,14,1.07,true)
+    lock([39,80,77],[41,136,102],[-61,126,110],[-64,64,62],28,22,.97,true)
+    lock([42,80,84],[47,145,119],[-42,125,125],[-76,72,69],21,23,1.09,true)
+    lock([39,82,87],[8,126,114],[-60,102,91],[-87,58,47],13,14,1.08,true)
+    lock([9,93,92],[-49,133,119],[-80,59,103],[-106,85,52],9,11,1.19,true)
+    lock([25,92,88],[-25,123,115],[-72,105,103],[-98,58,57],11,12,1.06,true)
+    lock([-14,112,96],[-56,135,104],[-81,53,75],[-99,80,48],6,7,1.17,true)
   }
   return combine(out)
 }

@@ -1,3 +1,4 @@
+import { solo } from './parts'
 import { memo, useEffect, useRef, useState } from 'react'
 import { drawPerson } from '../guide/castArt'
 import { humanPose } from '../stage3d/human'
@@ -15,12 +16,12 @@ export const Portrait=memo(function Portrait({person,tile,blank,three,motion,clo
     const c=ref.current!
     const ctx=c.getContext('2d')!
     const stage=wear({setting:'studio',camera:close?'pip':'pair',palette:'day',noriModel:'hidden',pip:motion?'wave':'idle',pipMood:'calm'},'pip',person)
-    if(person.look.edition){
+    if(solo(person.look)){
       stage.setting=three?'studio':'illustrated'
-      stage.castStyle=castStyle
+      stage.castStyle=person.look.finish?'body':castStyle
       stage.camera=close||tile?'pip':'wide'
       stage.move='still';stage.speaker='none'
-      stage.pip=!motion?'idle':castStyle==='body'?'walk':'point'
+      stage.pip=!motion?'idle':stage.castStyle==='body'?'walk':'point'
     }
     let active=true
     const [w,h]=tile?[206,168]:[560,730]
@@ -42,7 +43,7 @@ export const Portrait=memo(function Portrait({person,tile,blank,three,motion,clo
       const time=motion?elapsed%6:.15
       const width=Math.round(w*scale),height=Math.round(h*scale)
       if(c.width!==width||c.height!==height){c.width=width;c.height=height}
-      if(person.look.edition){
+      if(solo(person.look)){
         const {renderPremium}=await import('../premium/render')
         if(!active)return false
         await renderPremium(ctx,c.width,c.height,stage,time,6,true)
@@ -54,7 +55,7 @@ export const Portrait=memo(function Portrait({person,tile,blank,three,motion,clo
     },()=>{
       if(!active)return
       // Never show a Classic stand-in for a body the creator did not pick.
-      if(person.look.edition)setFailed(true)
+      if(solo(person.look))setFailed(true)
       else flat(.15)
     })
     return ()=>{active=false;stop()}

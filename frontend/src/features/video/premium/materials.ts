@@ -19,6 +19,10 @@ function load(url:string){
   images.set(url,pending)
   return pending
 }
+// The full-body rig can use a set without fetching any puppet artwork.
+export function loadBackdrop(key:'office'|'loft'){
+  return load(key==='office'?sources.eliRoom:sources.adaRoom)
+}
 export async function loadSet(id:Edition){
   const [body,room,grip]=await Promise.all([load(sources[id]),load(sources[id==='ada'?'adaRoom':'eliRoom']),
     id==='eli'?load(sources.grip):undefined])

@@ -1,4 +1,5 @@
-import { mesh,norm,mul, type Camera,type Lights,type Mesh,type V,type World } from './geometry'
+import {portraitLight} from './portraitLight'
+import { smooth,materials,mesh,norm,mul, type Camera,type Lights,type Mesh,type V,type World } from './geometry'
 
 const vs=`#version 300 es
 precision highp float;
@@ -8,6 +9,7 @@ layout(location=2) in vec4 rx;
 layout(location=3) in vec4 ry;
 layout(location=4) in vec4 rz;
 layout(location=5) in vec4 pigment;
+uniform vec2 clothGrid;
 uniform vec3 eye, right, up, front;
 out vec3 world,N,local;
 flat out vec4 base;
@@ -15,6 +17,11 @@ void main(){
   mat3 m=transpose(mat3(rx.xyz,ry.xyz,rz.xyz));
   world=m*position+vec3(rx.w,ry.w,rz.w);
   local=position;
+  if(clothGrid.x>0.){
+    float col=mod(float(gl_VertexID),clothGrid.x);
+    float row=floor(float(gl_VertexID)/clothGrid.x);
+    local=vec3(col/(clothGrid.x-1.)*.335,row/clothGrid.y*.69,0.);
+  }
   N=normalize(m*(normal/max(vec3(.0000001),vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])))));
   base=pigment;
   vec3 d=world-eye;
@@ -29,12 +36,17 @@ uniform int portrait;
 in vec3 world,N,local;
 flat in vec4 base;
 out vec4 frag;
+${portraitLight}
 void main(){
   if(base.w<0.) {
     frag=vec4(base.rgb,-base.w*(1.-smoothstep(.15,.5,length(local.xz))));
     return;
   }
   vec3 n=normalize(N),v=normalize(eye-world);
+  if(portrait!=0){
+    frag=vec4(characterLight(n,v,local,base,portrait),1.);
+    return;
+  }
   vec3 l=normalize(vec3(-.7,.86,.58)),b=normalize(vec3(.6,.65,-.8));
   vec3 light=lamp-world;
   float strength=power/(1.+dot(light,light)*.53);
@@ -55,19 +67,6 @@ void main(){
   } else {
     col=mix(col,base.rgb,min(1.,base.w));
     col+=max(base.w-1.,0.)*vec3(.7,.42,.15);
-  }
-  if(portrait==1){
-    // Two broad painted tones. Keep narrow ink edges tied to the curved
-    // silhouette, even when a limb passes behind the body.
-    float facing=abs(dot(n,v));
-    float wash=smoothstep(.01,.23,dot(n,l));
-    vec3 paint=base.rgb*mix(vec3(.62,.56,.61),vec3(1.04,1.,.98),wash);
-    col=mix(col,paint,.64);
-    col=mix(vec3(.093,.054,.068),col,.18+.82*smoothstep(.025,.185,facing));
-  }else if(portrait==2){
-    vec3 bounce=vec3(1.0,.81,.54)*smoothstep(.36,.88,dot(n,b))*rim;
-    col+=bounce*(.065+.19*base.g);
-    col*=.975+.045*max(0.,dot(v,n));
   }
   col=mix(col,mist,smoothstep(9.,42.,length(eye-world))*.62);
   frag=vec4(col,1.);
@@ -102,11 +101,14 @@ function pipeline(){
   const buffers=new Map<string,ReturnType<typeof geometry>>()
   // One reusable VAO per sleeve topology. Only positions and normals
   // change as a character moves, never the grid or the shader.
+  // Hair and tailored panels stay in local coordinates. The pose changes
+  // their instance transforms. Upload immutable vertices once per context.
+  const fixed=new WeakMap<Mesh,ReturnType<typeof geometry>>()
   const skins=new Map<Uint16Array,ReturnType<typeof geometry>>()
   // bufferData copies its input. Reuse one growing upload array across
   // all instance batches instead of allocating a typed array for each draw.
   let instances=new Float32Array(0)
-  const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist','portrait'].map(k=>[k,gl.getUniformLocation(program,k)]))
+  const locations=Object.fromEntries(['eye','right','up','front','sky','sun','lamp','power','mist','portrait','clothGrid'].map(k=>[k,gl.getUniformLocation(program,k)]))
   function geometry({vertices,indices}:Mesh,dynamic=false){
     const vao=gl!.createVertexArray()!
     gl!.bindVertexArray(vao)
@@ -142,8 +144,16 @@ function pipeline(){
     for(const [key,value] of Object.entries(uniforms))gl.uniform3fv(locations[key],value)
     gl.uniform1f(locations.power,power)
     gl.uniform1i(locations.portrait,l.finish==='ink'?1:l.finish==='portrait'?2:0)
+    let grid=0
+    gl.uniform2f(locations.clothGrid,0,0)
     for(const [kind,batch] of scene.draws()){
       if(!batch.length)continue
+      const material=Math.floor((batch[15]-4)/2)
+      if(typeof kind!=='string'&&(material===materials.indexOf('trousers')||material===materials.indexOf('sleeve'))){
+        // surface() writes the first index in the second ring at position 2.
+        grid=kind.indices[2]
+        gl.uniform2f(locations.clothGrid,grid,kind.indices.length/(6*(grid-1)))
+      }else if(grid){grid=0;gl.uniform2f(locations.clothGrid,0,0)}
       if(kind==='shadow'){
         gl.enable(gl.BLEND)
         gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
@@ -154,6 +164,9 @@ function pipeline(){
         const low=height<=320,key=kind+(low?'-preview':'')
         buffer=buffers.get(key)
         if(!buffer){buffer=geometry(mesh(kind,low));buffers.set(key,buffer)}
+      }else if(kind.fixed){
+        buffer=fixed.get(kind)
+        if(!buffer){buffer=geometry(kind);fixed.set(kind,buffer)}
       }else{
         buffer=skins.get(kind.indices)
         if(!buffer){buffer=geometry(kind,true);skins.set(kind.indices,buffer)}
@@ -171,6 +184,66 @@ function pipeline(){
     ctx.drawImage(canvas,0,0,w,h)
     return true
   }
+}
+
+// The CPU preview uses the broad light and face masks from characterLight.
+// All calculations are per vertex. No per-pixel noise or texture lookups.
+const FACE=materials.indexOf('face'),BEARD=materials.indexOf('beard'),SKIN=materials.indexOf('skin')
+const HAIR=materials.indexOf('hair'),IRIS=materials.indexOf('iris')
+const previewMaterials=materials.map((name,index)=>name==='framedFace'?FACE:name==='framedBeard'?BEARD:index)
+function spot(u:number,v:number){
+  // Compact falloff approximates exp(-r²) over the visible part of each mask.
+  const f=Math.max(0,1-.2*(u*u+v*v)),g=f*f
+  return g*g
+}
+function portraitVertex(out:Float32Array,i:number,batch:number[],base:number,mat:number,ink:boolean,
+  x:number,y:number,z:number,nx:number,ny:number,nz:number,view:number,half:V){
+  const head=mat===FACE||mat===BEARD,skin=head||mat===SKIN
+  const key=-.543*nx+.558*ny+.628*nz
+  const light=smooth((key+.56)/1.68)
+  const diff=ink?light+(smooth((key-.06)/.15)-light)*(skin?.31:.51):light
+  const hemi=.5*ny+.5,bounce=Math.max(0,-ny)
+  let ao=1,blush=0,beard=0
+  if(head&&z>.005){
+    const u=Math.abs(x)*1000,v=y*1000,front=smooth((z-.005)/.048)
+    const socket=.19*spot((u-36)/28,(v-6)/15)+.18*spot((u-37)/22,(v-9)/6)
+    const nose=.09*spot((u-13)/7,(v+24)/23)+.32*spot((u-5)/14,(v+44)/5)
+    const lip=.17*spot(u/20,(v+84)/5)
+    const hairline=.27*smooth((v+.32*u-42)/50)
+    ao=Math.max(.38,1-front*(socket+nose+lip+hairline+.12*smooth((-v-81)/34)))
+    blush=front*(spot((u-50)/22,(v+32)/18)+.63*spot((u-2)/14,(v+35)/9))
+    if(mat===BEARD){
+      const chin=smooth((.52*Math.max(0,u-28)-64-v)/18)
+      beard=front*(chin+.86*spot((u-12)/25,(v+56)/8))*(1-spot((u-8)/23,(v+70)/10))
+    }
+  }
+  const dye=mat===HAIR?.92:1
+  const red=batch[base+12]*dye,green=batch[base+13]*dye,blue=batch[base+14]*dye
+  // The halfway direction changes little across a face at preview size.
+  let gloss=0
+  if(head||mat===HAIR||mat===IRIS){
+    const h=Math.max(0,half[0]*nx+half[1]*ny+half[2]*nz)
+    const h4=h*h*h*h,h8=h4*h4,h16=h8*h8
+    gloss=mat===HAIR?.115*h16:mat===IRIS?.034*h16*h16*h16*h16:.056*ao*h16*h16
+  }
+  if(mat===IRIS){
+    const shade=.87+.12*smooth((.014-y)/.018)
+    out[i]=255*(red*shade+gloss)
+    out[i+1]=255*(green*shade+gloss)
+    out[i+2]=255*(blue*shade+gloss)
+    return
+  }
+  const edge=Math.max(0,-.70*nx+.50*ny-.51*nz),grazing=(1-view)*(1-view)*(1-view)
+  const rim=edge*(.075*edge+.24*grazing)
+  const shadow=skin?Math.max(0,1-Math.abs(key)*2.5)*(1-diff):0
+  const outline=ink?.87*(1-smooth((view-.005)/(skin?.16:.245)))*(1-.66*edge):0
+  const strength=255*(1-outline)
+  const r=.39+.13*hemi+.605*diff+.18*bounce+(skin?.095:0)
+  const g=.31+.22*hemi+.562*diff+.104*bounce+(skin?.067:0)
+  const b=.30+.29*hemi+.515*diff+.071*bounce+(skin?.049:0)
+  out[i]=strength*(red*ao*(1+.055*blush-.185*beard)*r+.047*shadow+gloss+rim*(ink?1:.76))+17*outline
+  out[i+1]=strength*(green*ao*(1-.049*blush-.14*beard)*g+.014*shadow+.85*gloss+rim*(ink?.68:.84))+10*outline
+  out[i+2]=strength*(blue*ao*(1-.046*blush-.106*beard)*b+.009*shadow+.72*gloss+rim*(ink?.37:1))+12*outline
 }
 
 // Rasterise the same meshes into a CPU z-buffer if hardware acceleration is
@@ -192,6 +265,7 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
   const depth=cachedDepth,image=cachedImage,pixels=image.data
   depth.fill(0);pixels.fill(0)
   const key=norm([-.7,.86,.58])
+  const half=l.finish?norm([-.543-c.front[0],.558-c.front[1],.628-c.front[2]]):key
   for(const [kind,batch] of scene.draws()){
     if(!batch.length)continue
     let data
@@ -211,32 +285,34 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
       const ax=batch[base],ay=batch[base+1],az=batch[base+2],a0=batch[base+3]
       const bx=batch[base+4],by=batch[base+5],bz=batch[base+6],b0=batch[base+7]
       const cx=batch[base+8],cy=batch[base+9],cz=batch[base+10],c0=batch[base+11]
-      const invX=1/(ax*ax+bx*bx+cx*cx),invY=1/(ay*ay+by*by+cy*cy),invZ=1/(az*az+bz*bz+cz*cz)
-      const finish=batch[base+15],shine=finish>=4?finish-4:finish
+      const invX=1/(ax*ax+bx*bx+cx*cx||1),invY=1/(ay*ay+by*by+cy*cy||1),invZ=1/(az*az+bz*bz+cz*cz||1)
+      const finish=batch[base+15],shine=finish>=4?(finish-4)%2:finish
+      const portrait=l.finish&&finish>=0,mat=portrait?previewMaterials[Math.floor(Math.max(0,finish-4)*.5)]:0
       // Reuse mesh and depth storage. Avoid object allocation in both hot loops.
       for(let i=0;i<vertices.length;i+=6){
         const x=vertices[i],y=vertices[i+1],z=vertices[i+2]
         const px=ax*x+ay*y+az*z+a0,py=bx*x+by*y+bz*z+b0,pz=cx*x+cy*y+cz*z+c0
         const dx=px-c.eye[0],dy=py-c.eye[1],dz=pz-c.eye[2]
-        const depthInv=1/(dx*c.front[0]+dy*c.front[1]+dz*c.front[2]),f=depthInv*H*c.zoom
+        const distance=dx*c.front[0]+dy*c.front[1]+dz*c.front[2]
+        const depthInv=distance===0?0:1/distance,f=depthInv*H*c.zoom
         verts[i]=W*.5+f*(dx*c.right[0]+dy*c.right[1]+dz*c.right[2])
         verts[i+1]=H*.5-f*(dx*c.up[0]+dy*c.up[1]+dz*c.up[2])
         verts[i+2]=depthInv
         const u=vertices[i+3]*invX,v=vertices[i+4]*invY,r=vertices[i+5]*invZ
         const nx=ax*u+ay*v+az*r,ny=bx*u+by*v+bz*r,nz=cx*u+cy*v+cz*r
-        const len=1/Math.sqrt(nx*nx+ny*ny+nz*nz)
+        const len=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1)
+        if(portrait){
+          const facing=Math.min(1,Math.max(0,-(dx*nx+dy*ny+dz*nz)*len/(Math.sqrt(dx*dx+dy*dy+dz*dz)||1)))
+          portraitVertex(verts,i+3,batch,base,mat,l.finish==='ink',x,y,z,nx*len,ny*len,nz*len,facing,half)
+          continue
+        }
         const lx=l.lamp[0]-px,ly=l.lamp[1]-py,lz=l.lamp[2]-pz,d2=lx*lx+ly*ly+lz*lz
         const power=l.power?(.15+Math.max(0,(nx*lx+ny*ly+nz*lz)*len/Math.sqrt(d2+.00001)))*l.power/(1+.53*d2):0
         const diffuse=Math.max(0,(nx*key[0]+ny*key[1]+nz*key[2])*len)*.8
         const ambient=.46+.18*ny*len
         for(let k=0;k<3;k++){
           const intensity=l.sky[k]*ambient+l.sun[k]*diffuse+power*(k===0?1.45:k===1?.87:.31)
-          let lighting=intensity+(1-intensity)*Math.min(1,shine)
-          if(l.finish==='ink'){
-            const wash=Math.min(1,diffuse*6)
-            const facing=Math.min(1,Math.abs(nx*c.front[0]+ny*c.front[1]+nz*c.front[2])*len*5.8)
-            lighting=(.36*lighting+.64*(.6+.41*wash))*(.40+.6*facing)
-          }
+          const lighting=intensity+(1-intensity)*Math.min(1,shine)
           verts[i+3+k]=255*batch[base+12+k]*lighting
         }
       }

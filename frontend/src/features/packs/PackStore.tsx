@@ -154,7 +154,7 @@ function PackDialog({item,close,shelf,open,plan}: Props & {item:Row;close:()=>vo
         if(!photoAllowed(asset,current.current))return warn(unavailable)
         const src=await asset.load()
         if(!live.current)return
-        pg.layers=[{id:id(),kind:'image',photo:src,name:label,photoFit:'fit',x:0,y:0,w:1,h:1,libraryPack:name,libraryItem:key}]
+        pg.layers=[{id:id(),kind:'image',photo:src,name:label.slice(0,60),photoFit:'fit',x:0,y:0,w:1,h:1,libraryPack:name,libraryItem:key}]
       } else {
         const layers=instantiate(asset.key,'square',pg,current.current,undefined,undefined,palette)
         if(!layers)return warn(unavailable)

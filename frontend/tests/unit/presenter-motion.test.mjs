@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {play,elbow} from '../../src/features/video/premium/motion.ts'
+import {penPose,bookPose} from '../../src/features/video/premium/staging.ts'
 import {validStage} from '../../src/features/video/stage3d/validateStage.ts'
 import {voiceCurve} from '../../src/features/video/stage3d/voiceCurve.ts'
 import {trackSegment} from '../../src/features/video/audioMix.ts'
@@ -49,4 +50,45 @@ test('wrist constraint keeps bones connected and constant length',()=>{
       assert.ok(Math.abs(dist(e,b)-264)<.00001)
     }
   }
+})
+
+test('presenter sleeves keep a visible forearm and follow the two prop contacts',()=>{
+  for(const person of presenters){
+    for(const pip of ['idle','reach','point','look','wave']){
+      const stage={...wear({setting:'studio'},'pip',person),pip,speechCurve:'f0d080f4'.repeat(34)}
+      const length=person.look.edition==='ada'?264:279
+      for(let frame=0;frame<=270;frame++){
+        const p=play(stage,frame/30,9)
+        const arms=p.ada?[{...penPose(p),side:-1}]:bookPose(p).arms
+        for(const {shoulder,wrist,side} of arms){
+          const joint=elbow(shoulder,wrist,side,length)
+          for(const end of [shoulder,wrist]){
+            const d=joint.map((x,i)=>x-end[i])
+            assert.ok(Math.abs(Math.hypot(...d)-length)<.001)
+            assert.ok(Math.hypot(d[0],d[1])>80,'Arm folded into camera at '+frame+' '+person.look.name+' '+pip)
+          }
+        }
+        if(p.ada){
+          const {angle,wristAngle}=penPose(p)
+          assert.ok(Math.abs(angle-wristAngle-Math.PI/5)<=.61)
+        }else{
+          const {roll,arms,left,ly,right,ry,x,y}=bookPose(p)
+          for(const {side,wrist:[wx,wy]} of arms){
+            const u=(wx-x)*Math.cos(roll)+(wy-y)*Math.sin(roll)
+            const v=(wy-y)*Math.cos(roll)-(wx-x)*Math.sin(roll)
+            assert.ok(Math.abs(u-(side<0?left-16:right+12))<.001)
+            assert.ok(Math.abs(v-(side<0?ly+3:ry+8))<.001)
+          }
+        }
+      }
+    }
+  }
+})
+
+test('a single syllable moves the mouth without jerking the arms',()=>{
+  const s=wear({setting:'studio',speechCurve:'0'.repeat(30)+'f'+'0'.repeat(30)},'pip',presenters[0])
+  const central=play(s,1,2)
+  assert.ok(central.jaw>.3)
+  assert.ok(central.beat<.12)
+  assert.deepEqual(play(s,1,2),central)
 })

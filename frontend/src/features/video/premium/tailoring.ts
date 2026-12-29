@@ -19,6 +19,21 @@ export function bolt(source:HTMLImageElement,person:Character){
     const l=mix(p[1],q[1],f),r=mix(p[2],q[2],f)
     c.drawImage(source,600+l,50+h,r-l,1,0,y,160,1)
   }
+  // The original book pose bunches the cloth at Eli's wrist. Weave in
+  // uncreased material before wrapping, so those shadows do not form rings.
+  if(!a){
+    c.save()
+    c.globalAlpha=.66
+    c.drawImage(c.canvas,0,67,160,205,0,333,160,265)
+    c.restore()
+  }
   tint(c,person,'body')
+  // The knit cuff shares the same continuous mesh, including its end cap.
+  c.fillStyle='#0a1514';c.fillRect(0,596,160,5)
+  c.fillStyle='#ead6ba';c.fillRect(0,601,160,39)
+  for(let i=0;i<160;i+=7){
+    c.fillStyle='#5c372b44';c.fillRect(i,601,1.7,39)
+    c.fillStyle='#fff9d855';c.fillRect(i+2,601,1.5,39)
+  }
   return c.canvas
 }

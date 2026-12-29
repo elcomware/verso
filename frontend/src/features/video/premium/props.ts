@@ -1,6 +1,7 @@
 import {sleeve} from './body'
 import type {Character} from '../characters/parts'
-import {ramp,type Pose,type Point} from './motion'
+import {ramp,type Pose} from './motion'
+import {bookPose,penPose} from './staging'
 import {gradient,oval,path,surface,type Pen} from './surface'
 import {tint} from './materials'
 
@@ -15,15 +16,9 @@ export function grips(frame:HTMLImageElement,person:Character){
 }
 const {sin,cos,PI}=Math
 export function book(c:Pen,person:Character,p:Pose,fabric:HTMLCanvasElement,hands:HTMLCanvasElement){
-  const x=417+15*sin(p.t*1.43)-30*p.lift+17*p.draw+(p.wave?25*sin(6*p.t)*p.raise:0)
-  const y=798-95*p.raise-41*p.open-4*p.breathe-5*p.beat+(p.wave?22*sin(p.t*4)*p.raise:0)
-  const angle=.85+.47*p.open+.022*sin(2.3*p.t)
-  const w=249*sin(angle),h=236*cos(angle)
-  const left=x-w-9,right=x+w-50
-  const ly=y+96-h*.39,ry=y+105-h*.32
-  sleeve(c,fabric,person,p,[234,519,0],[left-16,ly+3,288],-1)
-  sleeve(c,fabric,person,p,[629,508,0],[right+12,ry+8,294],1)
-  c.save();c.translate(x,y)
+  const {x,y,w,h,roll,left,right,ly,ry,angle,arms}=bookPose(p)
+  for(const arm of arms)sleeve(c,fabric,person,p,arm.shoulder,arm.wrist,arm.side)
+  c.save();c.translate(x,y);c.rotate(roll)
   const cover=(s:number)=>{
     c.save();c.scale(s,1)
     const edges=gradient(c,0,0,w,-h,'#18352f','#315347','#22443d','#0d302f')
@@ -65,16 +60,18 @@ export function book(c:Pen,person:Character,p:Pose,fabric:HTMLCanvasElement,hand
     c.fillStyle=gradient(c,0,0,ex,ey,'#ad8660','#fff7df','#ffeab0')
     c.fill()
   }
+  // The bookmark hangs from the cover and passes behind the fingers.
+  c.save()
+  const ribbon=left+43,top=h*ribbon/w
+  c.translate(ribbon,top)
+  c.strokeStyle='#629885';c.lineWidth=7
+  c.stroke(new Path2D('M4 0 Q'+(-7+4*sin(p.t*2.2))+' 43 0 '+(ly-top-20)))
   c.restore()
   c.save()
   c.shadowColor='#100c09ac';c.shadowBlur=8;c.shadowOffsetY=5
   c.drawImage(hands,0,0,400,320,left-56,ly-86,200,160)
   c.drawImage(hands,400,0,480,320,right-190,ry-99,240,160)
   c.restore()
-  c.save()
-  c.translate(left+43,ly)
-  c.strokeStyle='#629885';c.lineWidth=8
-  c.stroke(new Path2D('M0 12 Q-9 -30 5 '+(-ly+y-h*.88)))
   c.restore()
   return [x,y-5]
 }
@@ -89,7 +86,9 @@ function stylusGrip(c:Pen,actor:Character){
   path(c,'M-130 -1 L-112 -6 H103 Q112 0 103 6 H-112Z',gradient(c,0,-6,0,12,'#548d85','#e7fff8','#87cebf'),'#224f49',1.5)
   path(c,'M-132 0 L-119 -3 V3Z','#17473f')
   c.restore()
-  path(c,'M-18 -19 Q22 -52 36 -74 L87 -86 Q94 -87 103 -78 L124 -48 Q128 -39 117 -38 Q109 -40 90 -60 L75 -56 L104 -45 Q117 -27 105 -17 Q97 -6 85 -15 Q80 -5 66 -8 L49 -11 Q21 27 -7 15Z',skin,ink,2.2)
+  path(c,'M-18 -19 Q7 -39 28 -66 Q35 -75 45 -77 L82 -85 Q95 -88 103 -78 L124 -48 Q128 -39 117 -38 Q109 -40 90 -60 L75 -56 L104 -45 Q117 -27 105 -17 Q97 -6 85 -15 Q80 -5 66 -8 L49 -11 Q21 27 -7 15 Q-17 6 -18 -19Z',skin,ink,2.2)
+  path(c,'M105 -55 Q114 -60 119 -50 L123 -43 Q117 -35 111 -44Z','#e09a807a','#71392794',1)
+  path(c,'M3 3 Q32 -5 47 -23 Q57 -14 75 -10 L49 -12 Q24 17 3 13Z','#571e1133')
   for(const [x,y] of [[90,-61],[106,-36],[91,-18]]){
     c.save();c.translate(x,y)
     path(c,'M0 0Q-35 1 -43 -10Q-36 2 0 2Z',ink)
@@ -99,19 +98,15 @@ function stylusGrip(c:Pen,actor:Character){
 }
 
 export function pen(c:Pen,person:Character,p:Pose,fabric:HTMLCanvasElement){
-  const gesture=ramp(p.f,.25,.43)
-  const arc=gesture*2*PI
-  const x=254+83*p.raise+88*p.draw*cos(arc)-202*p.lift+13*sin(p.t*2.4)+(p.wave?pWave(p):0)
-  const y=771-99*p.raise-78*p.draw*sin(arc)-150*p.lift+8*p.breathe-13*p.beat-(p.wave?240*p.raise:0)
-  const angle=.26-.32*p.raise-.79*p.lift+.10*sin(p.t*3.65)-.19*p.draw*sin(arc)+(p.wave?-.91*p.raise:0)
-  const wrist:Point=[x,y,330]
-  sleeve(c,fabric,person,p,[295,482,0],wrist,-1)
+  const {x,y,angle,wrist,shoulder,wristAngle}=penPose(p)
+  sleeve(c,fabric,person,p,shoulder,wrist,-1)
   c.save()
   c.translate(x,y)
-  oval(c,7,-12,21,20,person.skin==='deep'?'#754332':person.skin==='warm'?'#a25f43':'#c9916a')
-  c.rotate(angle);stylusGrip(c,person)
+  c.rotate(wristAngle)
+  const tone=person.skin==='deep'?'#754332':person.skin==='warm'?'#a25f43':'#c9916a'
+  oval(c,7,0,24,20,tone)
+  c.rotate(angle-wristAngle);stylusGrip(c,person)
   c.restore()
   const dx=73-132*cos(.71),dy=-51-132*sin(.71)
   return [x+dx*cos(angle)-dy*sin(angle),y+dy*cos(angle)+dx*sin(angle)]
 }
-function pWave(p:Pose){return p.raise*(-104+54*sin(p.t*5))}

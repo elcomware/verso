@@ -1,7 +1,7 @@
 import {bolt} from './tailoring'
 import {cutout} from './materials'
-import {gradient,path,oval,type Pen} from './surface'
-import {elbow,type Pose,type Point} from './motion'
+import {gradient,path,oval,raster,type Pen} from './surface'
+import {elbow,mix,ramp,type Pose,type Point} from './motion'
 import type {Character} from '../characters/parts'
 
 const adaChest='M400 347 L493 314 L516 339 Q546 387 637 397 Q685 403 699 536 L742 672 Q770 742 702 782 L644 818 L682 1055 L612 1089 L478 1118 L460 1107 L420 942 L336 1110 L317 1111 L228 1077 L239 1026 L231 1015 L260 751 L269 588 Q238 437 311 412 Q379 390 400 322'
@@ -90,47 +90,69 @@ export function lowerBody(c:Pen,img:HTMLCanvasElement,actor:Character,p:Pose){
   c.restore()
 }
 
-// The cuff and sleeve end at the wrist, with the elbow solved in 3D.
-// Elliptical highlights travel around the sleeve as the forearm turns.
+// A continuous textile surface sweeps over both bones. The depth buffer
+// hides the compressed inside folds even when the hand points at the camera.
+const sleeveMeshes=new Map<number,ReturnType<typeof raster>>()
+const swatches=new WeakMap<HTMLCanvasElement,ImageData>()
+function unit(a:Point):Point {
+  const d=Math.max(.0001,Math.hypot(...a))
+  return [a[0]/d,a[1]/d,a[2]/d]
+}
+function cross(a:Point,b:Point):Point{
+  return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+}
 export function sleeve(c:Pen,fabric:HTMLCanvasElement,person:Character,p:Pose,start:Point,wrist:Point,side:number){
+  const ada=person.look.edition==='ada'
   const joint=elbow(start,wrist,side,p.ada?264:279)
-  const tones=palette[person.outfit]
-  function segment(a:Point,b:Point,upper:boolean){
-    c.save()
-    const len=Math.hypot(b[0]-a[0],b[1]-a[1]),twist=(a[2]-b[2])/480
-    c.translate(a[0],a[1]);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2)
-    const r=(p.ada?53:60)*(upper?1.06:1),end=r*(upper?.95:.75)
-    const shape='M-'+r+' 0 Q-'+(r*.96)+' '+(len*.30)+' -'+(r*1.025)+' '+(len*.55)+
-      ' Q-'+(r*1.15)+' '+(len*.74)+' -'+end+' '+len+
-      (upper?'a'+end+' '+end+' 0 0 0 '+(end*2)+' 0':'q'+end+' -17 '+(2*end)+' 0')+
-      ' Q'+(r*1.2)+' '+(len*.66)+' '+r+' '+(len*.51)+' Q'+(r*.97)+' '+(len*.3)+' '+r+' 0 A'+r+' '+r+' 0 0 0 -'+r+' 0'
-    const under=gradient(c,-r,0,r*2,twist*16,...(side<0?[tones[0],tones[2],tones[1],tones[0]]:[tones[0],tones[1],tones[2],tones[0]]))
-    path(c,shape,under,p.ada?'#0e1a14':'#04171640',p.ada?2.4:.8)
-    c.save();c.clip(new Path2D(shape))
-    c.save()
-    if((side===1)===p.ada)c.scale(-1,1)
-    const from=upper?0:291,to=upper?401:604
-    c.drawImage(fabric,0,from,160,to-from,-r*1.1,-r,2.2*r,len+r+(upper?r:0))
-    c.fillStyle=gradient(c,-r,0,r*2,6,'#05070a70','#d4f5de09','#061b0733','#040c0a70')
-    c.fillRect(-2*r,-r,4*r,len+2*r)
-    c.restore()
-    if(upper){
-      path(c,'M-65 -3 Q-53 -51 -22 -60 Q-48 -45 -55 -1 L-56 100Z','#fff5c90d')
-    }
-    if(!upper){
-      c.translate(0,len-45)
-      path(c,'M-60 -6 Q0 -27 60 -5 L59 33 Q0 20 -55 33Z','#080d0b2b','#050e0e6d',1.6)
-    }
-    c.restore()
-    if(!upper){
-      c.translate(0,len)
-      if(!p.ada)c.rotate(-Math.atan2(b[1]-a[1],Math.abs(b[0]-a[0]))*side*.18)
-      c.scale(end/50,1)
-      path(c,'M-47 0 Q0 -17 47 0 L42 23 Q0 44 -42 23Z',gradient(c,-47,0,94,0,'#856c56','#fff2dd','#c8af92'),'#49362a',1)
-      c.strokeStyle='#5f48323c';c.lineWidth=1.5
-      for(let i=-39;i<42;i+=6)c.stroke(new Path2D('M'+i+' '+(-7+i*i/290)+'v21'))
-    }
-    c.restore()
+  const density=Math.abs(c.getTransform().a)
+  const scale=density<.46?.375:density<.81?.75:1.375
+  const x0=Math.floor(Math.min(start[0],joint[0],wrist[0]))-84
+  const y0=Math.floor(Math.min(start[1],joint[1],wrist[1]))-84
+  const w=Math.max(start[0],joint[0],wrist[0])-x0+84
+  const h=Math.max(start[1],joint[1],wrist[1])-y0+84
+  let draw=sleeveMeshes.get(scale)
+  if(!draw){
+    draw=raster(640*scale,640*scale)
+    sleeveMeshes.set(scale,draw)
   }
-  segment(start,joint,true);segment(joint,wrist,false)
+  let tex=swatches.get(fabric)
+  if(!tex){
+    tex=fabric.getContext('2d')!.getImageData(0,0,fabric.width,fabric.height)
+    swatches.set(fabric,tex)
+  }
+  const a=unit(joint.map((n,i)=>n-start[i]) as Point)
+  const b=unit(wrist.map((n,i)=>n-joint[i]) as Point)
+  // Derive the plane from the solved pose so the material follows changes
+  // of elbow pole. A straightened arm has no unique bend plane.
+  const plane=cross(b,a)
+  const hinge=unit(Math.hypot(...plane)>.0001?plane:cross(a,[side,1,-.4]))
+  const rings=scale<.5?30:scale<1?44:65,sections=scale<.5?16:scale<1?22:34
+  const radius=ada?55:63
+  const fold=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])*.5
+  const rows=Array.from({length:rings+1},(_,i)=>{
+    // t is distance along both bones. Values outside [0,2] describe the
+    // rounded shoulder cap and the ribbed shirt cuff beyond the jacket.
+    const t=mix(-.24,2.13,i/rings),u=ramp(t,.65,1.35)
+    const tangent=unit(a.map((n,j)=>mix(n,b[j],u)) as Point)
+    const n=cross(hinge,tangent)
+    const soft=Math.max(0,.33-Math.abs(t-1))**2/.33*.25
+    const center=joint.map((k,j)=>k+(joint[j]-start[j])*(Math.min(0,t-1)-soft)+
+      (wrist[j]-joint[j])*(Math.max(0,t-1)+soft)) as Point
+    const cap=Math.sqrt(Math.max(0,1-(Math.min(0,t)/.24)**2))
+    const taper=1.04-.1*ramp(t,.34,.72)+.10*ramp(t,.72,1.12)-.28*ramp(t,1.18,2)
+    const width=radius*cap*taper*(1-.26*ramp(t,1.93,2.02))*(1-ramp(t,2.06,2.13))
+    return {t,n,center,width,crease:Math.exp(-(((t-1.08)/.32)**2))*fold}
+  })
+  const mesh=draw(tex,sections,rings,(u,v)=>{
+    const {t,n,center,width,crease}=rows[Math.round(v*rings)]
+    const angle=u*2*Math.PI,cs=Math.cos(angle),sn=Math.sin(angle)
+    const x=hinge[0]*cs+n[0]*sn,y=hinge[1]*cs+n[1]*sn,z=hinge[2]*cs+n[2]*sn
+    const pleat=crease*(.43+.57*sn)*Math.sin(41*t+2.4*cs)
+    const r=width*(1+.032*pleat+.012*Math.sin(t*23+2*sn))
+    const light=(.86+.29*z-.18*y-.11*x+.14*pleat-.12*crease)*(1-.72*ramp(t,2.01,2.1))
+    const along=t<2?8+590*(t+.24)/2.24:598+(t-2)*304
+    return {x:(center[0]+r*x-x0)*scale,y:(center[1]+r*y-y0)*scale,z:center[2]+r*z,
+      u:79+cs*side*60,v:along+22*cs*ramp(t,.91,1.28)*(1-ramp(t,1.62,1.92)),light}
+  })
+  c.drawImage(mesh,0,0,w*scale,h*scale,x0,y0,w,h)
 }

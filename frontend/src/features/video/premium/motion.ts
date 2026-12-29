@@ -7,6 +7,12 @@ export function ramp(t:number,a:number,b:number){
   const x=clamp((t-a)/(b-a))
   return x*x*(3-2*x)
 }
+// A reaching hand should have zero acceleration at contact as well as zero
+// velocity. Use this for joints, leaving the shorter eyelid timing alone.
+export function ease(t:number,a:number,b:number){
+  const x=clamp((t-a)/(b-a))
+  return x*x*x*(10+x*(-15+x*6))
+}
 // Actions follow shot duration. Blinks, breathing and speech keep real time.
 export function play(stage:Stage,time:number,duration:number){
   const t=Math.min(duration,Math.max(time,0)),f=clamp(t/Math.max(duration,.001))
@@ -24,12 +30,17 @@ export function play(stage:Stage,time:number,duration:number){
   }
   const jaw=clamp(.64*envelope(.018)+.20*envelope(-.025)+.16*envelope(.055))
   const round=jaw*(stage.speechShape?envelope(.032,stage.speechShape):clamp(.3+.45*cos(t*10.5)+.42*sin(t*17)))
-  const beat=envelope(.13)*.19+envelope(-.115)*.22+.59*jaw
+  // Average over a stressed syllable. Look up samples by scene time so a
+  // seek, a slow preview and an offline render produce identical poses.
+  let beat=0
+  for(let k=-8;k<=8;k++)beat+=envelope(k/30-.045)*(9-Math.abs(k))/81
   const breathe=sin(2.07*t+.13*sin(t*1.5))
-  const raise=demo?cue(.085,.31,.83,1):read?cue(.04,.21,.85,.99):wave?cue(.055,.2,.64,.9):0
-  const open=demo?cue(.36,.59,.82,1):read?raise*.91:.28
-  const draw=demo?cue(.26,.42,.67,.87):0
-  const lift=demo?cue(.54,.8,.84,.98):0
+  const action=(a:number,b:number,c:number,d:number)=>ease(f,a,b)*(1-ease(f,c,d))
+  const raise=demo?action(.047,.29,.785,.99):read?action(.04,.26,.78,.99):wave?action(.055,.22,.64,.9):0
+  const open=demo?action(.34,.57,.78,.975):read?raise*.91:.28
+  const draw=demo?action(.19,.31,.48,.67):0
+  const lift=demo?action(.49,.735,.773,.974):0
+  const prepare=demo?action(.008,.074,.075,.185):0
   const intent=(x:number)=>read?cue(.06,.19,.84,1,x):demo?
     (ada?cue(.1,.23,.35,.46,x)+.58*cue(.48,.55,.6,.71,x):
           cue(.22,.32,.39,.48,x)*.68+cue(.47,.57,.63,.77,x)):0
@@ -38,10 +49,10 @@ export function play(stage:Stage,time:number,duration:number){
   const blinkT=t%4.61
   const blink=Math.max(cue(.88,.94,.96,1.055,blinkT),cue(2.85,2.916,2.932,3.044,blinkT))
   const lean=sin(t*1.06+.43)+.38*sin(t*2.3)
-  const sway=lean*7+(ada?1:-1)*(11*down-14*across)
+  const sway=lean*7+(ada?1:-1)*(11*down-14*across)+(ada?8*draw-9*lift:-6*prepare)
   const nod=sin(t*4.19)*.016+beat*.021+sin(t*2.2)*.018
-  return {f,t,ada,show,wave,raise,open,draw,lift,jaw,round,blink,beat,breathe,sway,
-    shoulders:3.6*breathe+2.4*beat,lean:lean*.011,
+  return {f,t,ada,show,wave,raise,open,draw,lift,prepare,jaw,round,blink,beat,breathe,sway,
+    shoulders:3.6*breathe+3.8*beat-4*prepare+5*raise,lean:lean*.011+(ada?.016:-.012)*(draw-lift),
     pitch:down*.30+nod-.05*across,
     yaw:sin(1.86*t)*.052+(ada?.15:-.075)*down-.27*across+sin(3.23*t)*.021,
     roll:sin(t*2.02)*.032+(ada?.08:-.067)*down+.059*across+.018*beat,
@@ -55,7 +66,7 @@ export type Pose=ReturnType<typeof play>
 export function elbow(s:Point,h:Point,side:number,length:number):Point{
   const d=h.map((c,i)=>c-s[i])
   const span=Math.max(.001,Math.hypot(...d)),dir=d.map(c=>c/span)
-  const pole=[side*.55,1,-.49],dot=pole.reduce((sum,x,i)=>sum+x*dir[i],0)
+  const pole=[side*.94,1,-.49],dot=pole.reduce((sum,x,i)=>sum+x*dir[i],0)
   const normal=pole.map((c,i)=>c-dir[i]*dot)
   const k=Math.sqrt(Math.max(0,length*length-span*span*.25))/Math.max(.001,Math.hypot(...normal))
   return s.map((c,i)=>c+.5*d[i]+normal[i]*k) as Point

@@ -5,6 +5,7 @@ import { getSceneAccess } from '../../animation/motionAccess'
 import { formatInfo, id, type Page, type Project } from '../../projects/model'
 import { photo } from '../../rendering/render'
 import { compose } from '../../rendering/scene'
+import { livePreview } from './livePreview'
 import { renderer } from '../motion'
 import { photoSamples, reorder, reposition, storyPage, type Options, type PhotoShot } from './photoStory.ts'
 import './photoStory.css'
@@ -131,25 +132,19 @@ export function PhotoStory({p,room,seconds,brand,insert,notify}:Props){
   // renderer, including the real dissolve, caption layers and photo crop.
   useEffect(()=>{
     if(!frame.current||!shot)return
-    let active=true,timeout=0
-    const start=performance.now()
-    function paint(){
-      if(!active||!frame.current)return
-      const at=(performance.now()-start)/1000
-      if(playing&&at>=duration){play(false);return}
+    let active=true
+    const stop=livePreview(playing,w,h,async(at,scale)=>{
+      if(playing&&at>=duration){play(false);return false}
       const index=playing?Math.floor(at/options.duration):selected
       const page=pages[index]
       const time=playing?at-index*options.duration:page.timing?.dissolve??0
-      queue.current=queue.current.then(async()=>{
-        if(!active||!frame.current)return
-        await engine.draw(frame.current,preview,page,time,page.timing!,Math.min(1,670/Math.max(w,h)))
-        if(active&&playing)timeout=window.setTimeout(paint,Math.max(0,65-(performance.now()-start-at*1000)))
-      }).catch(()=>{
-        if(active){play(false);warn(unavailable)}
+      const draw=queue.current.then(async()=>{
+        if(active&&frame.current)await engine.draw(frame.current,preview,page,time,page.timing!,scale)
       })
-    }
-    paint()
-    return ()=>{active=false;clearTimeout(timeout)}
+      queue.current=draw.catch(()=>{})
+      await draw
+    },()=>{play(false);warn(unavailable)})
+    return ()=>{active=false;stop()}
   },[preview,pages,playing,selected,duration,options.duration,shot,engine,w,h,unavailable])
 
   function edit(patch:Partial<PhotoShot>){

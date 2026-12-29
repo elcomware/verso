@@ -3,6 +3,8 @@ import { BookOpen, CircleGauge, Microscope, Pause, Pizza, Play, Store } from 'lu
 import { usePolicy } from '../../../app/Policy'
 import { formatInfo, type Page, type Project } from '../../projects/model'
 import { compose } from '../../rendering/scene'
+import { livePreview } from './livePreview'
+import { layersAt } from '../../animation/timing'
 import { paint } from '../../rendering/render'
 import { example, lessonPage, phases, phaseNames, topics, words, type Topic, type Words } from './lessonPlan'
 import type { Lesson } from './lesson'
@@ -71,25 +73,21 @@ export function LessonMaker({p,current,room,seconds,originals,apply}:Props){
   useEffect(()=>{clock.current=playing?0:page.duration*.82},[topic,step])
   useEffect(()=>{
     const [w,h]=formatInfo(p.format)
-    let live=true,timer=0,frame=0
+    let live=true
     const canvas=document.createElement('canvas')
-    const start=performance.now()-clock.current*1000
-    async function redraw(){
-      if(!live||!ref.current)return
-      const time=playing?((performance.now()-start)/1000)%page.duration:clock.current
+    const start=clock.current
+    const stop=livePreview(playing,w,h,async(elapsed,scale)=>{
+      const time=playing?(start+elapsed)%page.duration:start
       clock.current=time
-      try{
-        await paint(canvas,page,p.format,lang,Math.min(1,890/w,750/h),0,'',false,undefined,undefined,undefined,0,time)
-        if(!live||!ref.current)return
-        const out=ref.current
-        if(out.width!==canvas.width||out.height!==canvas.height){out.width=canvas.width;out.height=canvas.height}
-        out.getContext('2d')!.drawImage(canvas,0,0)
-        error(false)
-        if(playing)timer=window.setTimeout(()=>{frame=requestAnimationFrame(redraw)},48)
-      }catch{if(live)error(true)}
-    }
-    void redraw()
-    return ()=>{live=false;clearTimeout(timer);cancelAnimationFrame(frame)}
+      await paint(canvas,layersAt(page,time,p),p.format,lang,scale,0,'',false,undefined,undefined,undefined,0,time)
+      if(!live||!ref.current)return false
+      const out=ref.current
+      if(!out.style.getPropertyValue('--lm-ratio'))out.style.setProperty('--lm-ratio',String(w/h))
+      if(out.width!==canvas.width||out.height!==canvas.height){out.width=canvas.width;out.height=canvas.height}
+      out.getContext('2d')!.drawImage(canvas,0,0)
+      error(false)
+    },()=>error(true))
+    return ()=>{live=false;stop()}
   },[page,playing,p.format,lang])
   const label={fractions:t('Marked slices','Parts choisies'),pendulum:t('String length (cm)','Longueur du fil (cm)'),
     market:t('Price','Prix'),tissue:t('Cells','Cellules')}[topic]

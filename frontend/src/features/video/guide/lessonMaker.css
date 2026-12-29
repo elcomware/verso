@@ -18,13 +18,13 @@
 .lm-maker .lm-inputs .lm-choice{display:flex;gap:8px;align-items:center}
 .pe-root .lm-maker button.lm-apply{background:#086959;color:white;border:1px solid #086959;font-weight:bold;padding:9px 17px;flex:none}
 .lm-maker .lm-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--ei) 6%,var(--ep));border-radius:7px;padding:12px;min-width:0}
-.lm-maker .lm-preview canvas{max-width:100%;max-height:min(52dvh,466px);box-shadow:0 3px 13px #15252418}
+.lm-maker .lm-preview canvas{max-width:100%;height:auto;width:min(100%,calc(min(52dvh,466px) * var(--lm-ratio)));box-shadow:0 3px 13px #15252418}
 .pe-root .lm-maker .lm-preview button{background:transparent;border:none;min-height:29px;padding:3px 8px}
 .pm-root .lm-actions{display:flex;gap:5px;padding:7px 10px;font-size:12px}
 .pe-root.pm-root .lm-actions button{flex:1;min-width:0}
 .pm-root .pm-screen{position:relative}
 .pm-root .pm-screen .pm-start-scene.lm-start{display:grid;overflow-y:auto;align-content:safe center;pointer-events:auto;padding:4px}
-.pm-root .pm-screen .pm-start-scene.lm-start b{justify-self:center;background:var(--ep);color:var(--ei);border-radius:5px;padding:5px 9px}
+.pm-root .pm-screen .pm-start-scene.lm-start b{justify-self:center;color:#18362F;text-shadow:0 0 5px #fff,0 0 10px #fff;padding:4px 8px}
 @container (max-height:243px) and (min-width:300px){
  .pm-root .pm-start-scene.lm-start{grid-template-columns:repeat(2,minmax(0,170px));padding:4px}
  .pm-root .pm-start-scene.lm-start b{grid-column:1/-1}
@@ -37,7 +37,7 @@
 @media(max-width:730px){
  .lm-maker .lm-body{grid-template-columns:minmax(0,1fr);gap:13px}
  .lm-maker .lm-topics{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- .lm-maker .lm-preview canvas{max-height:34dvh}
+ .lm-maker .lm-preview canvas{width:min(100%,calc(34dvh * var(--lm-ratio)))}
  .pe-root .lm-maker .lm-topics button{min-height:37px}
  .lm-maker .lm-preview{gap:4px;padding:8px}
  .pe-root .lm-maker{gap:10px}

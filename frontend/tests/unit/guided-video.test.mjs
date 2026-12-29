@@ -44,3 +44,35 @@ test('updating a lesson keeps edits in both languages and never overwrites a det
   restored.pages[2]=changed
   assert.deepEqual(lessonGroup(restored,1),[pages[1]])
 })
+
+test('preview draws are serial, skip missed display frames and stop cleanly',async t=>{
+  const {livePreview}=await import('../../src/features/video/guide/livePreview.ts')
+  const frames=new Map()
+  let n=0,now=0,done
+  const original={requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame}
+  t.after(()=>{for(const [k,v] of Object.entries(original))if(v===undefined)delete globalThis[k];else globalThis[k]=v})
+  t.mock.method(performance,'now',()=>now)
+  globalThis.requestAnimationFrame=f=>{frames.set(++n,f);return n}
+  globalThis.cancelAnimationFrame=k=>frames.delete(k)
+  const calls=[]
+  const stop=livePreview(true,1920,1080,async elapsed=>{
+    calls.push(elapsed)
+    if(elapsed===0)await new Promise(resolve=>{done=resolve})
+  },()=>assert.fail('unexpected preview error'))
+  assert.equal(frames.size,0)
+  done()
+  await new Promise(resolve=>setImmediate(resolve))
+  async function tick(ms){
+    now=ms
+    const [key,f]=frames.entries().next().value
+    frames.delete(key)
+    await f()
+  }
+  await tick(8)
+  await tick(17)
+  await tick(40)
+  await tick(300)
+  assert.deepEqual(calls,[0,.04,.3])
+  stop()
+  assert.equal(frames.size,0)
+})

@@ -104,7 +104,7 @@ export function VideoDevice({device,fr}:{device:Device;fr:boolean}) {
         </dl>
         {!blocked&&<label><input type="checkbox" checked={light} disabled={checking} onChange={e=>device.setLight(e.target.checked)}/>
           <span>{t('Use lighter playback','Alléger la lecture')}
-            <small>{t('Your project and export quality stay unchanged.','Le projet et la qualité de l’export restent inchangés.')}</small>
+            <small>{t('Verso adjusts preview detail as you work. Exports keep every frame at the chosen size.','Verso adapte la qualité de l’aperçu. L’export conserve chaque image au format choisi.')}</small>
           </span>
         </label>}
         <footer>

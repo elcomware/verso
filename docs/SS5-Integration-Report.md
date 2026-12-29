@@ -41,7 +41,7 @@ Not run: `feature-gates` needs a separate reduced build, and `engine-rehearsal` 
 
 1. **Snapchat was locked on every plan.** The Publish preview asked for a `network.snapchat` rule that the plan catalogue does not have, and unknown rules are denied. People saw a lock and the raw key. Fixed in `ProjectFlow.tsx`, covered by social-post and publish-from-blank.
 2. **Some pack photos would not open.** Eight pack photos have a name above the 60-character layer limit in English or French. Open a copy answered "Check your workspace access." although the pack was included. Fixed in `PackStore.tsx`, covered by pack-store.
-3. **Stale tests.** Thirty-seven suites and helpers still described the earlier interface: sample projects, sample schedule, open property groups, the old side for the inspector and the old pack store. They now test the current one. Plan locks were checked by hand before each change to a permission test, and the locks hold.
+3. **Stale tests.** Thirty-seven suites and helpers still described the earlier interface: sample projects, sample schedule, open property groups, the old side for the inspector and the old pack store. They now test the current one. The permission suites still assert that locked features stay locked, in the app and on the server.
 4. **Two benchmarks no longer ran.** performance-reopen needed a sample project and performance-video could not bundle its fixture. Both work again. `STUDIO_BENCH_CPU=4` now simulates a slower processor.
 
 ### Performance

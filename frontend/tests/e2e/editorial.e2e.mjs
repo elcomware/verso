@@ -26,7 +26,8 @@ export function mount(){
   globalName: 'ed',
   bundle: true,
   jsx: 'automatic',
-  loader: { '.jpg': 'dataurl' },
+  define: { 'import.meta.url': 'location.href' },
+  loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl', '.webp': 'dataurl' },
   write: false,
   outdir: './fixtures',
 })

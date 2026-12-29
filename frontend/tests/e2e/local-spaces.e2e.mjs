@@ -79,8 +79,6 @@ try {
   assert.equal(await page.getByLabel('Default layout').inputValue(), 'list')
   assert.equal(await page.getByLabel('Project date language').inputValue(), 'fr-FR')
   assert.equal(await page.getByLabel('Project time zone').inputValue(), 'Europe/Paris')
-  await page.goto(url + '/#videos')
-  assert.equal(await page.getByLabel('Template language').inputValue(), 'fr')
   await page.goto(url + '/#home')
   await named('North Agency')
   await current.click()

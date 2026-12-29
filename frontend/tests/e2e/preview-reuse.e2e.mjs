@@ -1,6 +1,8 @@
 // Run against a fresh local host. The list authorises each preview, and
 // opening must check the full document again even if the preview was reused.
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { blankPage, createProject } from '../../src/features/projects/model.ts'
 import { measure, url, waitFrames } from '../helpers/bench-profile.mjs'
 import { saveLocal } from '../helpers/save-local.mjs'
 
@@ -14,6 +16,18 @@ await measure(async (page) => {
     await page.locator('.ws-thumbnail canvas[data-rendered]').first().waitFor()
   }
   assert.deepEqual(await (await page.request.get(projects)).json(), [])
+  // Bundled examples are retired, so save the five-page project first.
+  const jpg = async name => 'data:image/jpeg;base64,' + await readFile('public/studio/' + name + '.jpg', 'base64')
+  const sources = await Promise.all(['hero', 'audio', 'veil'].map(jpg))
+  const seed = createProject()
+  seed.pages = Array.from({ length:5 }, (_, i) => {
+    const pg = blankPage()
+    pg.en.title = 'Cover ' + (i + 1)
+    pg.layers = [{ id:'photo', kind:'image', photo:sources[i % 3], x:0, y:0, w:1, h:.6 },
+      { id:'title', kind:'text', field:'title', x:.1, y:.7, w:.8, size:64 }]
+    return pg
+  })
+  assert.ok((await page.request.put(projects + '/' + seed.id, { data:seed })).ok())
   await page.goto(url + '/#home')
   await button('My projects').click()
   await page.evaluate(() => {
@@ -29,9 +43,9 @@ await measure(async (page) => {
   })
   await page.locator('.ws-open').first().click()
   await board.waitFor()
-  const sources = await page.evaluate(() => window.checkSources())
-  assert.ok(sources.conversions <= 3, 'Five starter pages share three source photos')
-  assert.equal(sources.retained, 0, 'Temporary image conversions retained full-size bitmaps')
+  const converted = await page.evaluate(() => window.checkSources())
+  assert.ok(converted.conversions <= 3, 'Five starter pages share three source photos')
+  assert.equal(converted.retained, 0, 'Temporary image conversions retained full-size bitmaps')
   await saveLocal(page, false)
   const [row] = await (await page.request.get(projects)).json()
   const endpoint = projects + '/' + row.id

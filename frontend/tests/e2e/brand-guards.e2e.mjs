@@ -5,6 +5,7 @@ import {createProject, makePage} from '../../src/features/projects/model.ts'
 import {stack} from '../../src/features/layers/layers.ts'
 import {neutral, withBrand} from '../../src/features/brand/brand.ts'
 import {saveLocal} from '../helpers/save-local.mjs'
+import {openPersonalTemplate,chooseSize} from '../helpers/personal-template.mjs'
 import {mkdir} from 'node:fs/promises'
 
 const base = 'http://127.0.0.1:'+(process.env.STUDIO_PORT || '7891')
@@ -47,14 +48,8 @@ try {
     name:'master.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(master))
   })
   const original=await getNew()
-  await page.goto(base+'/#templates')
-  await page.getByLabel('Template collection').selectOption({label:'My templates'})
-  await page.locator('.sh-open').filter({hasText:master.name}).first().tap()
-  const modal=page.getByRole('dialog',{name:master.name})
-  await modal.getByLabel('Choose size').selectOption('story')
-  assert.equal(await modal.locator('.sh-copy-lock input').isChecked(),false)
-  await modal.getByRole('button',{name:'Use template'}).tap()
-  await board.waitFor()
+  await openPersonalTemplate(page,base,original.name)
+  await chooseSize(page,'story')
   await tap('Edit on canvas')
   const editor=page.locator('.direct-copy')
   await editor.waitFor()
@@ -62,6 +57,7 @@ try {
   await page.keyboard.insertText('Meet the team')
   await page.keyboard.press('Control+Enter')
   await editor.waitFor({state:'detached'})
+  await tap('More')
   await tap('Backgrounds')
   await page.getByLabel('Page colour hex').fill(brand.paper)
   await tap('Apply page colour')

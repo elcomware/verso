@@ -1,6 +1,7 @@
 // EW-080 / EW-113 / EW-115. Exercise the production editor with real local
 // downloads and no access to a Google, publisher or purchase account.
 import assert from 'node:assert/strict'
+import { blankPage, createProject } from '../../src/features/projects/model.ts'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
@@ -46,6 +47,21 @@ const save = async (language, touch = false) => {
   return png
 }
 try {
+  const seed = createProject()
+  seed.pages = Array.from({ length: 5 }, (_, i) => {
+    const p = blankPage()
+    Object.assign(p.en, { label: 'Lomé', title: 'Edition ' + (i + 1), alt: 'Cover ' + (i + 1) })
+    Object.assign(p.fr, { label: 'Lomé', title: 'Édition ' + (i + 1), alt: 'Couverture ' + (i + 1) })
+    p.layers = [
+      { id: 'title', kind: 'text', field: 'title', x: .1, y: .4, w: .8, size: 72 },
+      ...['label', 'rule'].map((id, n) => ({
+        id, ...(n ? { kind: 'box', h: .004 } : { kind: 'text', field: 'label', size: 28 }),
+        x: .1, y: .1 + n * .06, w: .8, folderId: 'masthead', folderName: 'Masthead',
+      })),
+    ]
+    return p
+  })
+  assert.ok((await page.request.put(origin + '/api/projects/' + seed.id, { data: seed })).ok())
   await page.goto(origin + '/#projects')
   await page.locator('.ws-project .ws-open').first().press('Enter')
   await page.locator('.pe-board canvas[width="1080"]').waitFor()

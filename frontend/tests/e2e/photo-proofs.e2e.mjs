@@ -20,7 +20,8 @@ const bundle = await build({
   bundle: true,
   format: 'iife',
   globalName: 'proofs',
-  loader: { '.jpg': 'dataurl' },
+  define: { 'import.meta.url': 'location.href' },
+  loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl', '.webp': 'dataurl' },
   write: false,
 })
 

@@ -148,7 +148,9 @@ try {
   assert.equal(await identity.locator('strong').textContent(), 'Riviera')
   // Settings lives in the account menu. Verify menu selection on a sidebar destination.
   await page.locator(".studio-menu").getByRole("button", { name:"Home", exact:true }).click()
-  const activeColours = await $('.studio-menu .snav.on').evaluate((el) => {
+  const activeColours = await $('.studio-menu .snav.on').evaluate(async (el) => {
+    // Read the settled colour, not a frame of the selection transition.
+    await Promise.all(el.getAnimations().map((a) => a.finished))
     const style = getComputedStyle(el)
     return [style.color, style.backgroundColor]
   })

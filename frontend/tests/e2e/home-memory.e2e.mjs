@@ -20,25 +20,8 @@ await measure(async (page) => {
   assert.equal(new Set(previews).size, 15)
   assert.equal(await page.locator('.sh-home canvas,.sh-home img[data-sample]').count(), 0)
   await page.goto(url + '/#projects')
-  const sample = page.locator('.ws-project img[data-sample="hero"]').first()
-  await sample.waitFor({ state: 'attached' })
-  const resize = async (pixels, small) => {
-    await sample.evaluate((el, size) => {
-      el.loading = 'eager'
-      el.style.width = el.style.height = size + 'px'
-    }, pixels)
-    await page.waitForFunction((wantSmall) => {
-      const img = document.querySelector('.ws-project img[data-sample="hero"]')
-      return img?.complete && img.naturalWidth === (wantSmall ? 320 : 641)
-    }, small)
-    const path = await sample.evaluate(el => new URL(el.currentSrc).pathname)
-    if (small) assert.ok(previews.includes(path))
-    else assert.equal(path, '/studio/hero.jpg')
-  }
-  await resize(100,true)
-  await resize(500,false)
-  await resize(100,true)
-  console.log('Gallery uses a 320 px preview, restores the 641 px original when enlarged, and shrinks again.')
+  await page.locator('.ss-projects').waitFor()
+  assert.equal(await page.locator('.ws-open').count(), 0, 'A new profile starts with no sample projects')
 
   const api = async (path = '') => (await page.request.get(url + '/api/projects' + path)).json()
   assert.deepEqual(await api(), [])

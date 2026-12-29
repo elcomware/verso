@@ -153,7 +153,8 @@ try {
     const category=layouts.getByLabel('Template category')
     await category.waitFor()
     assert.equal(await category.inputValue(),'diagram')
-    assert.equal(await layouts.locator('[data-access^="template.diagram."]').count(),9)
+    // Nine blank diagram types and the shared Process map.
+    assert.equal(await layouts.locator('.layout-card').count(),10)
     await layouts.getByLabel('Find a page template').fill(name)
     const tile=layouts.getByRole('button',{name,exact:true})
     await tile.locator('canvas[data-rendered]').waitFor()

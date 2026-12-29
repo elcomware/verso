@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import { blankPage, createProject } from '../../src/features/projects/model.ts'
 import { saveLocal } from '../helpers/save-local.mjs'
 
 const base = 'http://127.0.0.1:' + (process.env.STUDIO_PORT || 7891)
@@ -63,6 +64,9 @@ async function linkedIn() {
   await dimensions(1200,630)
 }
 try {
+  const seed=createProject()
+  seed.pages.push(blankPage(),blankPage())
+  assert.ok((await page.request.put(base+'/api/projects/'+seed.id,{data:seed})).ok())
   await page.goto(base+'/#projects')
   await page.locator('.ws-project .ws-open').first().tap()
   await at('.pe-board canvas[width="1080"]').waitFor()
@@ -86,7 +90,7 @@ try {
   await clearOf('.tool-sheet','.pm-screen>div')
   await shot('shorts')
   await apply()
-  assert.match(await trigger.innerText(),/YouTube/)
+  assert.match(await trigger.getAttribute('aria-label'),/YouTube/)
   await button('Back to canvas').tap()
   await dimensions(1080,1920)
   const youtube = await saved()
@@ -94,7 +98,7 @@ try {
   assert.deepEqual(youtube.pages,tiktok.pages)
   await page.reload()
   await dimensions(1080,1920)
-  assert.match(await trigger.innerText(),/YouTube/)
+  assert.match(await trigger.getAttribute('aria-label'),/YouTube/)
   for(const [width,height] of [[320,640],[360,806],[806,360],[768,1024],[1024,768],[1280,720],[1440,900],[1920,1080],[2560,1440]]) {
     console.log(width,height)
     await page.setViewportSize({width,height})
@@ -106,7 +110,7 @@ try {
     await shot(width+'-destination')
     await button('Close tools').tap()
     await dimensions(1080,1920)
-    assert.match(await trigger.innerText(),/YouTube/)
+    assert.match(await trigger.getAttribute('aria-label'),/YouTube/)
     if(width<=1024) {
       if(await tool('Inspector').isVisible()) {
         await tool('Inspector').tap()
@@ -133,7 +137,7 @@ try {
   await dimensions(1200,630)
   await tool('Undo').click()
   await dimensions(1080,1920)
-  assert.match(await trigger.innerText(),/YouTube/)
+  assert.match(await trigger.getAttribute('aria-label'),/YouTube/)
   await tool('Redo').click()
   await dimensions(1200,630)
   const last = await saved()

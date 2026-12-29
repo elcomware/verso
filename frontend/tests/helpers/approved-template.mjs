@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { createProject } from '../../src/features/projects/model.ts'
 import { stack } from '../../src/features/layers/layers.ts'
 import { saveLocal } from './save-local.mjs'
+import { openPersonalTemplate, chooseSize } from './personal-template.mjs'
 
 export async function attachTestLogo(page) {
   const png = await page.evaluate(() => {
@@ -50,14 +51,8 @@ export async function approvedTemplate(page, api, url) {
   })
   const original = await savedCopy()
 
-  await page.goto(url + '/#templates')
-  await page.getByLabel('Template collection').selectOption({ label: 'My templates' })
-  await page.locator('.sh-open').filter({ hasText: source.name }).first().tap()
-  const dialog = page.getByRole('dialog', { name: source.name })
-  await dialog.getByLabel('Choose size').selectOption('story')
-  assert.equal(await dialog.locator('.sh-copy-lock input').isChecked(), false)
-  await dialog.getByRole('button', { name: 'Use template' }).tap()
-  await board.waitFor()
+  await openPersonalTemplate(page, url, original.name)
+  await chooseSize(page, 'story')
   await tap('Edit on canvas')
   const text = page.locator('.direct-copy')
   await text.waitFor()
@@ -65,6 +60,7 @@ export async function approvedTemplate(page, api, url) {
   await page.keyboard.insertText('Meet the team')
   await page.keyboard.press('Control+Enter')
   await text.waitFor({state: 'detached'})
+  await tap('More')
   await tap('Backgrounds')
   await tap('Page colour ' + approved.accent.toUpperCase())
   await tap('Close tools')

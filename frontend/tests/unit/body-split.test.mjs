@@ -73,6 +73,23 @@ test('re-matching changes only the voice clock, the new segment can be cut again
   }
 })
 
+test('a longer replacement voice continues past the last frame of a trimmed take',()=>{
+  const [,tail]=splitTiming(take(original),7,9)
+  const {timing,duration}=resizeClip(tail,'end',3)
+  assert.equal(duration,5)
+  const voiced=matchVoice(timing.stage,{talkFrom:0,talkUntil:5,speechCurve:'00f00',speechShape:'00f00',speechArticulation:'00300'})
+  const at=t=>performanceAt(voiced,t,duration)
+  const held=at(2).pose
+  for(const t of [2.5,3.75,4.5,5]){
+    assert.deepEqual(at(t).pose,held)
+    assert.deepEqual(takeClock(voiced,t,duration),{t:9,duration:9})
+  }
+  assert.ok(at(2.5).expression.jaw>.8)
+  assert.ok(at(2.5).expression.round>.8)
+  assert.equal(at(4.5).expression.jaw,0)
+  assert.equal(at(4.5).expression.seal,1)
+})
+
 test('source metadata is exclusive to full bodies and articulation symbols are bounded',()=>{
   for(const bad of [{takeStart:2},{takeDuration:0},{takeStart:4,takeDuration:3},{takeStart:-1,takeDuration:3},
     {takeDuration:Infinity},{takeDuration:'5'},{voiceStart:-1},{voiceStart:86401},

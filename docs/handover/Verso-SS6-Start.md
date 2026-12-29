@@ -1,0 +1,11 @@
+# Verso SS6 · Paste into a new session
+
+```text
+Continue Verso as SS6. The private GitHub repository is elcomware/verso. Fetch ss5/carousel-3 and read docs/handover/Verso-SS6-Handover.md there before editing. The same file is in my Social Studio Library. Verify that the latest branch includes the tested source checkpoint 4d3f87a99d94f0ced0622063bb8db69b15d54194. If already integrated, verify the equivalent files and tests on the merged branch. Preserve all newer changes. Do not restore the old SS5 recovery ZIP, reset history or merge main. A separate agent handles integration.
+
+Start with the shared character engine. Use Verso-Character-Workshop.ewstudio from my Social Studio Library and review the latest Ada and Eli Studio MP4s against my reference images and turnarounds. They are visual benchmarks. Every user-created character must benefit. Reproduce the most visible joint or weight-transfer defect, improve the shared engine, then prove it in Illustrated 2D and Cinematic 3D with a custom performer as well. Prioritise continuous walking, turning, stopping, natural speech and pointing, planted feet, expressive faces, believable hands, clothing and consistent identity. Preserve Classic compatibility. No pasted reference footage, switching bodies mid-shot, mandatory AI or special GPU.
+
+Test as a beginner on desktop and a phone-sized viewport. Check timeline cuts, rematched audio, undo, save, fresh reopen without relinking and real native export. Preserve the four modes, shared tools, all 12 audio slots, plan rules, branding, EN/FR and offline support. Show real Verso videos and an editable project before expanding the library. Report remaining gaps and actual device results honestly. Commit and push tested increments regularly and verify the remote tip.
+
+Keep https://www.youtube.com/watch?v=Qp3fHiyssD4 as a future teaching reference. Wait for my cue to produce an original, better maths lesson entirely inside Verso. Add any missing reusable assets, objects and controls to the editor first. Resolve the 20-minute project limit before planning a longer film. The handover contains the chapter notes, proposed proof and later carousel backlog. Conserve context and proceed with the character work without repeating completed investigations.
+```

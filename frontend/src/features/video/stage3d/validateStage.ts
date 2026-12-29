@@ -1,4 +1,4 @@
-import { presenterModels, validLook, type Look } from '../characters/parts.ts'
+import { solo, presenterModels, validLook, type Look } from '../characters/parts.ts'
 
 const models=['robot','maya','leo','hidden'] as const
 const moods=['auto','happy','calm','concerned'] as const
@@ -33,10 +33,16 @@ export function actionsForPresenter(style?:CastStyle):readonly Action[]{
 }
 export const presenterCameras=['wide','pair','pip'] as const
 export const presenterMoves=['still','dolly','pull'] as const
+export const backdrops=['plain','loft','office'] as const
 export type Stage={
   [K in Exclude<keyof Options,'action'|'setting'>]?: Options[K][number]
 } & {
   setting?:Options['setting'][number]|'illustrated'
+  backdrop?:typeof backdrops[number]
+  speechArticulation?:string
+  // A body cut keeps the take and voice curves intact. A later audio
+  // match can replace the voice without moving the actor or the camera.
+  takeStart?:number;takeDuration?:number;voiceStart?:number
   castStyle?:CastStyle;pip?:Action;nori?:Action;pipLook?:Look;noriLook?:Look
   seed?:number;wind?:number;talkFrom?:number;talkUntil?:number;speechCurve?:string;speechShape?:string
 }
@@ -47,16 +53,23 @@ export function validStage(input:unknown):input is Stage {
   for(const [key,value] of Object.entries(input)){
     // Illustrated scenes share performance data but are never a 3D set.
     if(key==='setting'&&value==='illustrated')continue
+    if(key==='backdrop'){
+      if(s.castStyle!=='body'||!backdrops.some(v=>v===value))return false
+      continue
+    }
     if(key==='castStyle'){
-      if(!s.pipLook?.edition||!presenterStyles.some(style=>style===value))return false
+      if(!solo(s.pipLook)||!presenterStyles.some(style=>style===value))return false
       continue
     }
     // The extra turn action belongs only to the full-body presenter.
     if(key==='pip'&&s.castStyle==='body'&&value==='turn')continue
     if(key==='pipLook'||key==='noriLook'){
       if(!validLook(value))return false
-    }else if(key==='speechCurve'||key==='speechShape'){
-      if(typeof value!=='string'||value.length>1024||!/^[0-9a-f]+$/.test(value))return false
+    }else if(key==='speechCurve'||key==='speechShape'||key==='speechArticulation'){
+      const alphabet=key==='speechArticulation'?/^[0-6]+$/:/^[0-9a-f]+$/
+      if(typeof value!=='string'||value.length>1024||!alphabet.test(value))return false
+    }else if(key==='takeStart'||key==='takeDuration'||key==='voiceStart'){
+      if(s.castStyle!=='body'||typeof value!=='number'||!Number.isFinite(value)||value<0||value>86400)return false
     }else if(key==='wind'||key==='seed'||key==='talkFrom'||key==='talkUntil'){
       const max=key==='wind'?1:key==='seed'?65535:86400
       if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>max||
@@ -70,9 +83,14 @@ export function validStage(input:unknown):input is Stage {
     }
   }
   if(s.speechShape&&s.speechShape.length!==s.speechCurve?.length)return false
-  if(s.noriLook?.edition)return false
-  if(s.pipLook?.edition){
-    if(s.pipModel!==presenterModels[s.pipLook.edition]||s.noriModel!=='hidden'||
+  if(s.speechArticulation&&s.speechArticulation.length!==s.speechCurve?.length)return false
+  if(s.takeStart!==undefined&&s.takeDuration===undefined)return false
+  if(s.takeDuration!==undefined&&(s.takeDuration<=0||(s.takeStart??0)>s.takeDuration))return false
+  if(s.voiceStart!==undefined&&s.talkUntil===undefined)return false
+  if(solo(s.noriLook))return false
+  if(s.pipLook?.finish&&s.castStyle!=='body')return false
+  if(solo(s.pipLook)){
+    if((s.pipLook?.edition?s.pipModel!==presenterModels[s.pipLook.edition]:s.pipModel!=='maya'&&s.pipModel!=='leo')||s.noriModel!=='hidden'||
       (s.setting!=='studio'&&s.setting!=='illustrated')||s.speaker==='both'||s.speaker==='nori'||
       !actionsForPresenter(s.castStyle).includes(s.pip??'idle')||
       !presenterCameras.some(v=>v===(s.camera??'pair'))||

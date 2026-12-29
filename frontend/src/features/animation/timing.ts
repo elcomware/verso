@@ -147,6 +147,15 @@ export function trim(
     },
   }
 }
+// Sample the original performance on both sides of a cut. Rounding and
+// slicing its curves would also lose the lead-in to the next mouth shape.
+function takeSegment(stage:Stage,offset:number,total:number):Stage{
+  const takeDuration=stage.takeDuration??total
+  const takeStart=Math.min(takeDuration,(stage.takeStart??0)+offset)
+  const voiceStart=Math.min(86400,(stage.voiceStart??0)+offset)
+  const talkUntil=stage.talkUntil??Math.max(total,stage.talkFrom??0)
+  return {...stage,takeStart,takeDuration,voiceStart,talkUntil}
+}
 export function splitTiming(t: Timing, span: number, total: number) {
   const rightLength = Math.round((total - span) * 10) / 10
   const prev = t.keys.filter((k) => k.time <= span).at(-1) || { time: 0, scale: 100 }
@@ -168,6 +177,12 @@ export function splitTiming(t: Timing, span: number, total: number) {
       duration: span,
       timing: {
         ...t,
+        ...(stage?.castStyle==='body'?{stage:takeSegment(stage,0,total)}:
+          stage?.speechCurve && stage.talkUntil===undefined && span>(stage.talkFrom??0) ? {
+          stage:{...stage,speechCurve:stage.speechCurve.slice(0,speechIndex+1),
+            ...(stage.speechShape?{speechShape:stage.speechShape.slice(0,speechIndex+1)}:{}),
+            ...(stage.speechArticulation?{speechArticulation:stage.speechArticulation.slice(0,speechIndex+1)}:{})},
+        }:{}),
         ...(t.overlay
           ? { overlay: { start: Math.min(t.overlay.start, span), end: Math.min(t.overlay.end, span) } }
           : {}),
@@ -182,9 +197,10 @@ export function splitTiming(t: Timing, span: number, total: number) {
         keys: right,
         // The second half continues the cut instead of starting another transition.
         dissolve: undefined,
-        ...(t.stage ? {stage:{...t.stage,
+        ...(stage?.castStyle==='body'?{stage:takeSegment(stage,span,total)}:t.stage ? {stage:{...t.stage,
           ...(t.stage.speechCurve && span>(t.stage.talkFrom??0) ? {
             speechCurve:t.stage.speechCurve.slice(speechIndex)||'0',
+            ...(t.stage.speechArticulation?{speechArticulation:t.stage.speechArticulation.slice(speechIndex)||'0'}:{}),
             ...(t.stage.speechShape?{speechShape:t.stage.speechShape.slice(speechIndex)||'0'}:{}),
           }:{}),
           ...(t.stage.talkFrom===undefined?{}:{talkFrom:Math.max(0,t.stage.talkFrom-span)}),

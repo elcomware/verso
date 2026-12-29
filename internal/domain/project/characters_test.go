@@ -218,3 +218,38 @@ func TestSpeechShape(t *testing.T) {
 		}
 	}
 }
+
+func TestIndependentCharacterFinishes(t *testing.T) {
+	for _, finish := range []string{"ink", "portrait"} {
+		for _, model := range []string{"maya", "leo"} {
+			c := performer("Teacher")
+			c.Model = model
+			c.Look.Top, c.Look.Bottom, c.Look.Shoes = "shirt", "slacks", "boots"
+			c.Look.Finish, c.Look.Profile, c.Look.FacialHair, c.Look.Accessory = finish, "soft", "stubble", "glasses"
+			s := Stage{Setting: "illustrated", PipModel: model, PipLook: c.Look, CastStyle: "body", NoriModel: "hidden", Pip: "turn", Camera: "wide", Speaker: "pip", SpeechCurve: "af089", SpeechShape: "bdd33", SpeechArticulation: "23054", Backdrop: "loft"}
+			var saved Stage
+			b, err := json.Marshal(s)
+			if err != nil || json.Unmarshal(b, &saved) != nil || s != saved || !saved.valid() || !c.valid() {
+				t.Fatalf("custom performance did not survive a round trip %s/%s", finish, model)
+			}
+			for _, mutate := range []func(*Stage){
+				func(v *Stage) { v.PipLook.Edition = "ada" },
+				func(v *Stage) { v.PipLook.Finish = "unknown" },
+				func(v *Stage) { v.PipLook.Profile = "other" },
+				func(v *Stage) { v.PipLook.FacialHair = "other" },
+				func(v *Stage) { v.PipLook.Accessory = "other" },
+				func(v *Stage) { v.PipLook.Finish = "" },
+				func(v *Stage) { v.Backdrop = "unsupported" },
+				func(v *Stage) { v.SpeechArticulation = "32" },
+				func(v *Stage) { v.SpeechArticulation = "abc04" },
+				func(v *Stage) { v.CastStyle = "illustration" },
+			} {
+				broken := s
+				mutate(&broken)
+				if broken.valid() {
+					t.Fatalf("accepted invalid performance %+v", broken)
+				}
+			}
+		}
+	}
+}

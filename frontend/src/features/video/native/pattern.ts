@@ -40,7 +40,7 @@ export function surface(nx:number,ny:number,closed:boolean,sample:Sampler):Mesh{
 }
 export function pattern(name:string,create:()=>Mesh){
   let value=patterns.get(name)
-  if(!value){value=create();patterns.set(name,value)}
+  if(!value){value={...create(),fixed:true};patterns.set(name,value)}
   return value
 }
 // y, half width, half depth, forward offset, lateral offset

@@ -214,7 +214,7 @@ export function renderer(sequential = false) {
         await fonts
         const [width,height]=formatInfo(p.format)
         resetFrame(target,width*factor,height*factor)
-        if (m.stage.pipLook?.edition) {
+        if (m.stage.castStyle==='body'||m.stage.pipLook?.edition) {
           const {renderPremium}=await import('./premium/render')
           await renderPremium(target.getContext('2d')!,target.width,target.height,m.stage,time,g.duration,
             false,Math.min(1,stageScale/factor),cpuPreview)

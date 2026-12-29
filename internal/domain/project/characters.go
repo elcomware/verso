@@ -11,18 +11,22 @@ import (
 // A scene stores its own snapshot of each performer. Removing or changing
 // a saved character does not affect scenes already on the timeline.
 type Look struct {
-	Edition   string `json:"edition,omitempty"`
-	Earrings  string `json:"earrings,omitempty"`
-	Name      string `json:"name"`
-	Hair      string `json:"hair"`
-	HairColor string `json:"hairColor"`
-	Eyes      string `json:"eyes"`
-	Brows     string `json:"brows"`
-	Nose      string `json:"nose"`
-	Mouth     string `json:"mouth"`
-	Top       string `json:"top"`
-	Bottom    string `json:"bottom"`
-	Shoes     string `json:"shoes"`
+	Profile    string `json:"profile,omitempty"`
+	FacialHair string `json:"facialHair,omitempty"`
+	Finish     string `json:"finish,omitempty"`
+	Accessory  string `json:"accessory,omitempty"`
+	Edition    string `json:"edition,omitempty"`
+	Earrings   string `json:"earrings,omitempty"`
+	Name       string `json:"name"`
+	Hair       string `json:"hair"`
+	HairColor  string `json:"hairColor"`
+	Eyes       string `json:"eyes"`
+	Brows      string `json:"brows"`
+	Nose       string `json:"nose"`
+	Mouth      string `json:"mouth"`
+	Top        string `json:"top"`
+	Bottom     string `json:"bottom"`
+	Shoes      string `json:"shoes"`
 }
 
 type Character struct {
@@ -39,8 +43,17 @@ func (l Look) fits(model string) bool {
 }
 
 func (l Look) valid() bool {
-	if l.Edition != "" && (l.Edition != "ada" && l.Edition != "eli" ||
-		l.Earrings != "" || l.Hair != "crop" && l.Hair != "curls" ||
+	if l.Finish != "" {
+		if !slices.Contains([]string{"", "soft", "defined"}, l.Profile) || !slices.Contains([]string{"", "smooth", "stubble"}, l.FacialHair) {
+			return false
+		}
+		if l.Edition != "" || l.Finish != "ink" && l.Finish != "portrait" || !slices.Contains([]string{"", "none", "hoops", "glasses"}, l.Accessory) {
+			return false
+		}
+	} else if l.Profile != "" || l.FacialHair != "" || l.Accessory != "" || (l.Edition != "" && l.Edition != "ada" && l.Edition != "eli") {
+		return false
+	}
+	if (l.Finish != "" || l.Edition != "") && (l.Earrings != "" || l.Hair != "crop" && l.Hair != "curls" ||
 		l.Top == "dress" || l.Bottom == "shorts" || l.Shoes == "flats") {
 		return false
 	}
@@ -113,6 +126,14 @@ func (l *Look) UnmarshalJSON(data []byte) error {
 		required["earrings"] = &next.Earrings
 		if json.Unmarshal(raw["earrings"], &next.Earrings) != nil || next.Earrings != "gold" {
 			return ErrInvalid
+		}
+	}
+	for field, dest := range map[string]*string{"finish": &next.Finish, "accessory": &next.Accessory, "profile": &next.Profile, "facialHair": &next.FacialHair} {
+		if value, ok := raw[field]; ok {
+			required[field] = dest
+			if json.Unmarshal(value, dest) != nil || *dest == "" {
+				return ErrInvalid
+			}
 		}
 	}
 	if value, ok := raw["edition"]; ok {

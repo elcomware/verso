@@ -38,13 +38,16 @@ export async function sample(voice:string){
   return res.blob()
 }
 
-// Provider refusals in plain words. Anything unknown stays general.
+// Refusals in plain words. Anything unknown stays general.
 export function problemText(code:string,fr:boolean){
   const text:Record<string,[string,string]>={
     key:['ElevenLabs did not accept the key. Check that it is complete and may read voices and use text to speech.','ElevenLabs a refusé la clé. Vérifiez qu’elle est complète et autorise la lecture des voix et la synthèse vocale.'],
     credits:['Your ElevenLabs account has no credits left for this text.','Votre compte ElevenLabs n’a plus assez de crédits pour ce texte.'],
     plan:['This voice needs a paid ElevenLabs plan. Choose another voice or check your account.','Cette voix exige une offre ElevenLabs payante. Choisissez une autre voix ou vérifiez votre compte.'],
     busy:['ElevenLabs is busy. Try again in a moment.','ElevenLabs est très sollicité. Réessayez dans un instant.'],
+    pause:['A pause in the script could not be read. Write it like [pause 0.5s] or [pause 1 min], up to 2 minutes.','Une pause du texte est illisible. Écrivez-la ainsi : [pause 0,5s] ou [pause 1 min], 2 minutes maximum.'],
+    speed:['A speed in the script could not be read. Write it like [speed 80%], from 70% to 120%.','Une vitesse du texte est illisible. Écrivez-la ainsi : [vitesse 80%], de 70 % à 120 %.'],
+    long:['This recording would be too long. Shorten the pauses or split the script.','Cet enregistrement serait trop long. Raccourcissez les pauses ou divisez le texte.'],
     offline:['ElevenLabs could not be reached. Check your internet connection.','ElevenLabs est injoignable. Vérifiez votre connexion internet.'],
   }
   return text[code]?.[fr?1:0]

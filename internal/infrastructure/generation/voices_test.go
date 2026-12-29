@@ -212,7 +212,7 @@ func TestElevenlabsAccount(t *testing.T) {
 		case "/v2/voices":
 			_, _ = w.Write([]byte(`{"voices":[{"voice_id":"abc","name":"Rachel","labels":{"accent":"american","gender":"female"}},{"voice_id":"../bad","name":"Bad"}]}`))
 		case "/v1/text-to-speech/abc":
-			var body map[string]string
+			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			if quota {
 				w.WriteHeader(401)
@@ -254,16 +254,16 @@ func TestElevenlabsAccount(t *testing.T) {
 	if !ok {
 		t.Fatal("not connected after restart")
 	}
-	got, err := chosen.speak(context.Background(), "Bonjour")
+	got, err := chosen.speak(context.Background(), line{Text: "Bonjour", Speed: 1})
 	if err != nil || got.Type != "audio/mpeg" {
 		t.Fatal(got.Type, err)
 	}
 	other, _ := e.engine("elevenlabs.other")
-	if _, err = other.speak(context.Background(), "Bonjour"); err == nil {
+	if _, err = other.speak(context.Background(), line{Text: "Bonjour", Speed: 1}); err == nil {
 		t.Fatal("unlisted voice accepted")
 	}
 	quota = true
-	if _, err = chosen.speak(context.Background(), "Bonjour"); reason(err) != "credits" {
+	if _, err = chosen.speak(context.Background(), line{Text: "Bonjour", Speed: 1}); reason(err) != "credits" {
 		t.Fatal(err)
 	}
 	if e.disconnect() != nil || e.connected() {

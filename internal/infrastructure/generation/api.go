@@ -43,13 +43,13 @@ type engine struct {
 	VoiceFile string          `json:"voiceFile,omitempty"`
 	Program   string          `json:"program,omitempty"`
 	// Set for voices Verso manages itself. It cannot come from a configuration.
-	speak func(context.Context, string) (result, error)
+	speak sayer
 }
 type result struct {
 	Data  []byte `json:"data,omitempty"`
 	Type  string `json:"type,omitempty"`
 	State string `json:"state"`
-	// Why an online request was refused: key, credits, plan, busy or offline.
+	// Why a request was refused: key, credits, plan, busy, offline, pause, speed or long.
 	Problem string `json:"problem,omitempty"`
 }
 type job struct {
@@ -57,7 +57,7 @@ type job struct {
 	cancel context.CancelFunc
 	answer result
 }
-type runner func(context.Context, engine, string) (result, error)
+type runner func(context.Context, engine, string, pacing) (result, error)
 type service struct {
 	mu      sync.Mutex
 	current *job
@@ -155,11 +155,12 @@ func mountWith(mux *http.ServeMux, engines []engine, configured bool, run runner
 			Engine  string `json:"engine"`
 			Prompt  string `json:"prompt"`
 			Confirm bool   `json:"confirm"`
+			Pacing  pacing `json:"pacing"`
 		}
 		typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 		dec.DisallowUnknownFields()
-		if typ != "application/json" || dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || strings.TrimSpace(req.Prompt) == "" || len([]rune(req.Prompt)) > 1500 || strings.ContainsRune(req.Prompt, 0) {
+		if typ != "application/json" || dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF || !req.Confirm || strings.TrimSpace(req.Prompt) == "" || len([]rune(req.Prompt)) > 1500 || strings.ContainsRune(req.Prompt, 0) || !req.Pacing.valid() {
 			reply(w, 400, nil)
 			return
 		}
@@ -181,7 +182,7 @@ func mountWith(mux *http.ServeMux, engines []engine, configured bool, run runner
 			j := &job{id: rand.Text(), cancel: cancel, answer: result{State: "running"}}
 			host.current = j
 			host.mu.Unlock()
-			go host.render(j, ctx, e, req.Prompt)
+			go host.render(j, ctx, e, req.Prompt, req.Pacing)
 			reply(w, 202, map[string]string{"id": j.id})
 			return
 		}
@@ -212,9 +213,9 @@ func mountWith(mux *http.ServeMux, engines []engine, configured bool, run runner
 		w.WriteHeader(204)
 	})
 }
-func (s *service) render(j *job, ctx context.Context, e engine, prompt string) {
+func (s *service) render(j *job, ctx context.Context, e engine, prompt string, pace pacing) {
 	defer j.cancel()
-	answer, err := s.run(ctx, e, prompt)
+	answer, err := s.run(ctx, e, prompt, pace)
 	if err != nil || ctx.Err() != nil {
 		answer = result{State: "failed"}
 		if r, ok := err.(refusal); ok {

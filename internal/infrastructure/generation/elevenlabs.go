@@ -203,30 +203,44 @@ func (e *elevenlabs) engine(id string) (engine, bool) {
 		return engine{}, false
 	}
 	return engine{descriptor: descriptor{ID: id, Kind: "voice", Provider: "ElevenLabs", Licence: elevenLicence, Format: "MP3"},
-		speak: func(ctx context.Context, text string) (result, error) {
+		speak: func(ctx context.Context, l line) (result, error) {
 			list, err := e.voices(ctx)
 			if err != nil {
 				return result{}, err
 			}
 			for _, v := range list {
 				if v.ID == voice {
-					return e.speak(ctx, voice, text)
+					return e.speak(ctx, voice, l)
 				}
 			}
 			return result{}, invalid
 		}}, true
 }
-func (e *elevenlabs) speak(ctx context.Context, voice, text string) (result, error) {
+func (e *elevenlabs) speak(ctx context.Context, voice string, l line) (result, error) {
 	e.mu.Lock()
 	key := e.key
 	e.mu.Unlock()
-	body, err := json.Marshal(map[string]string{"text": text, "model_id": elevenModel})
+	request := map[string]any{"text": l.Text, "model_id": elevenModel}
+	if l.Speed != 1 {
+		request["voice_settings"] = map[string]float64{"speed": l.Speed}
+	}
+	// Parts of a paused script are joined here, so ask for plain samples and
+	// give the neighbouring text to keep the intonation continuous.
+	format := "mp3_44100_128"
+	if l.Joined {
+		format = "pcm_24000"
+		request["previous_text"], request["next_text"] = l.Before, l.After
+	}
+	body, err := json.Marshal(request)
 	if err != nil {
 		return result{}, invalid
 	}
-	raw, err := e.call(ctx, key, "POST", "/v1/text-to-speech/"+url.PathEscape(voice)+"?output_format=mp3_44100_128", body, maxBytes)
+	raw, err := e.call(ctx, key, "POST", "/v1/text-to-speech/"+url.PathEscape(voice)+"?output_format="+format, body, maxBytes)
 	if err != nil {
 		return result{}, err
+	}
+	if format == "pcm_24000" {
+		raw = wave(raw[:len(raw)&^1], 24000)
 	}
 	return validate("voice", raw)
 }

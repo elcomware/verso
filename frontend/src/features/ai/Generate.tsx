@@ -7,6 +7,7 @@ import { palettes, shapes, sounds, specification } from './localMaterials'
 import { ProviderBrief } from './ProviderBrief'
 import { providers, webId } from './providerChoices'
 import { VoiceLibrary } from './VoiceLibrary'
+import { VoicePacing, keepPace, naturalPace, savedPace } from './VoicePacing'
 import { onlineId, onlineState, problemText } from './voices'
 import './generation.css'
 
@@ -43,6 +44,8 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
   const [models,list]=useState<Engine[]>([])
   const [online,connect]=useState<Engine[]>([])
   const [browsing,browse]=useState(false)
+  const [pace,setPace]=useState(savedPace)
+  const script=useRef<HTMLTextAreaElement>(null)
   const [problem,report]=useState('')
   const [warning,warn]=useState('')
   const video = usePolicy().enabled('video')
@@ -99,7 +102,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     return ()=>{live=false}
   },[reload,kind,imageOnly])
   useEffect(()=>{review(false);remove('');say('')},[item?.id,mode])
-  useEffect(()=>{confirm(false)},[engine?.id,prompt,kind,mode])
+  useEffect(()=>{confirm(false)},[engine?.id,prompt,kind,mode,pace])
   const chooseKind=(next:Kind)=>{
     browse(false);choose('');type(next);parent('');pick('');report('');number(1)
   }
@@ -122,7 +125,10 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
     else if(c.engine.id.startsWith('local.')){
       const values=JSON.parse(c.prompt)
       colour(values.palette);resize(values.shape)
-    }else edit({...prompt,[c.engine.kind]:c.prompt})
+    }else{
+      edit({...prompt,[c.engine.kind]:c.prompt})
+      setPace(c.pacing??naturalPace)
+    }
     change('generate')
     view.current?.scrollIntoView({block:'nearest'})
   }
@@ -137,7 +143,7 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
       for(let n=0;n<total;n++){
         wait(t('Generating','Création')+' · '+(n+1)+' / '+total)
         const request=builtin?(kind==='audio'?sound:specification(palette,shape,Math.random()*100)):prompt[kind].trim()
-        const result=await generate(engine,request,job.signal,source||undefined)
+        const result=await generate(engine,request,job.signal,source||undefined,!builtin&&kind==='voice'?pace:undefined)
         job.signal.throwIfAborted()
         const next=await library(result).catch(()=>{throw Error('storage')})
         if(!first)first=result.id
@@ -267,8 +273,9 @@ function CreationStudio({fr,mode,change,insert,scope,initial,initialKind,saveIma
             {kind==='image'&&<label>Variations<select data-access="action.ai.variations" disabled={!!busy} value={count} onChange={e=>number(+e.target.value)}>{[1,2,4].map(v=><option key={v}>{v}</option>)}</select></label>}</div>
           </>:<>
             <label>{kind==='voice'?t('Voice-over script','Texte de la voix off'):t('Describe what you want','Décrivez votre idée')}
-              <textarea value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
+              <textarea ref={script} value={prompt[kind]} onChange={e=>edit({...prompt,[kind]:e.target.value})} disabled={!!busy} rows={5} maxLength={1500}/>
             </label>
+            {kind==='voice'&&<VoicePacing fr={fr} busy={!!busy} pace={pace} change={next=>{setPace(next);keepPace(next)}} text={prompt.voice} edit={voice=>edit({...prompt,voice})} area={script}/>}
             <label className="gen-check"><input type="checkbox" checked={confirmed} disabled={!!busy} onChange={e=>confirm(e.target.checked)}/>
               {remote?t('Send the text above to ElevenLabs. It uses credits from my account.','Envoyer ce texte à ElevenLabs. Cela utilise les crédits de mon compte.'):
                 t('Send only the text above to this local engine. It may retain the prompt and generated files.','Envoyer uniquement ce texte au moteur local. Il peut conserver le texte et les fichiers créés.')}

@@ -230,9 +230,14 @@
 .gen .gen-voices progress{width:100%;accent-color:var(--gen-active)}
 .gen .gen-voices small svg{width:14px;height:14px;vertical-align:-2px}
 .gen .gen-voices form{display:flex;flex-direction:column;gap:12px}
-.gen.gen .gen-voices input[type=password]{
+.gen.gen .gen-voices input[type=password],.gen.gen .gen-pacing input[type=text]{
   width:100%;min-height:41px;padding:9px 13px;border:1px solid var(--gen-border);border-radius:8px;
   background:var(--gen-bg);color:var(--gen-ink);font:14px/1.55 Inter,sans-serif;
 }
 .gen .gen-voices a{color:var(--gen-active)}
 .gen .gen-voices a svg{margin-left:3px}
+.gen .gen-pacing{display:flex;flex-direction:column;gap:10px;min-width:0}
+.gen .gen-pacing .gen-row>span{flex:1 1 100%;font:700 14px/1.4 DM,sans-serif}
+.gen .gen-pacing summary{cursor:pointer;font:700 14px/1.6 DM,sans-serif;color:var(--gen-active)}
+.gen .gen-waits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.gen .gen-pacing details>*+*{margin-top:10px}

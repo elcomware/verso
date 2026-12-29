@@ -12,7 +12,7 @@ Open **Media library → Generate → Voice → Browse and download voices**. No
 
 | Voices | Language | Licence |
 | --- | --- | --- |
-| Kokoro: eight English voices and Siwis | American and British English, French | Apache 2.0 |
+| Kokoro: nine English voices and Siwis | American and British English, French | Apache 2.0 |
 | Piper: Siwis | French | CC BY 4.0, credit required |
 | Piper: Jessica and Pierre | French | CC BY-SA 4.0, credit required |
 | Piper: Cori | British English | Public domain recordings |
@@ -20,6 +20,8 @@ Open **Media library → Generate → Voice → Browse and download voices**. No
 Do not add the Piper **Lessac** voices. Their recordings are licensed for [research only](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html), which rules out commercial work. The French **Tom** voice is AGPL and is left out too. Check the model card before adding any voice to `voice_catalog.go`.
 
 The engine is [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 1.13.8 (Apache 2.0). It contains espeak-ng pronunciation code under GPL-3.0, so Verso does not bundle it: the user downloads it and Verso runs it as a separate program. Version 2 removed espeak-ng and with it French, so keep 1.13.8 until there is a replacement.
+
+**Pauses and pace.** Type `[pause 0.5s]`, `[pause 800ms]` or `[pause 0.5 min]` anywhere in the script, up to two minutes each. `[pause]` alone waits one second, and `break` or `stop` work in place of `pause`. **Pace** sets the wait after commas, sentences and new lines, and the speed. *Natural* leaves the voice's own timing. **Pronunciation** lists names and words with a spelling that sounds right; `[Nguyen = win]` does the same at one place. `[speed 80%]` changes the speed from there until `[speed normal]`, from 70% to 120%. The panel is remembered per workspace and typed marks override it. Offline voices have no control over pitch or emphasis. A typed pause replaces the automatic one beside it. Verso speaks the parts separately and joins them with silence of the exact length (`pacing.go`), so it works the same for offline, configured Piper and ElevenLabs voices. More pauses take longer to generate. A recording is limited to 16 MiB, about five and a half minutes including silence.
 
 **Premium online voices.** A user can connect their own [ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) account with an API key. Each recording sends the approved script to ElevenLabs and uses that account's credits. Verso has no shared key and no pooled credits. The key is saved in a private file beside the voices, is never returned to the editor and is deleted by **Disconnect**. The free ElevenLabs plan is for personal use with credit; commercial use needs a paid plan.
 

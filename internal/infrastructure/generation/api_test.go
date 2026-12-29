@@ -71,7 +71,7 @@ func start(t *testing.T, mux *http.ServeMux) string {
 func TestIsolatedGenerationConsent(t *testing.T) {
 	mux := http.NewServeMux()
 	stopped := make(chan struct{})
-	mount(mux, []engine{fixture()}, true, func(ctx context.Context, e engine, prompt string) (result, error) {
+	mount(mux, []engine{fixture()}, true, func(ctx context.Context, e engine, prompt string, _ pacing) (result, error) {
 		<-ctx.Done()
 		close(stopped)
 		return result{}, ctx.Err()

@@ -115,13 +115,15 @@ func (v *voices) engines() (out []engine) {
 		out = append(out, engine{
 			descriptor: descriptor{ID: item.ID, Kind: "voice", Provider: p.Family, Model: item.Name + " · " + item.Language, Licence: p.Credit, Format: "WAV", Language: item.Language},
 			LocalOnly:  true,
-			speak:      func(ctx context.Context, text string) (result, error) { return v.speak(ctx, item, p, text) },
+			speak: func(ctx context.Context, l line) (result, error) {
+				return v.speak(ctx, item, p, l.Text, l.Speed)
+			},
 		})
 	}
 	return
 }
 
-func (v *voices) speak(ctx context.Context, item voice, p *voicePack, text string) (result, error) {
+func (v *voices) speak(ctx context.Context, item voice, p *voicePack, text string, speed float64) (result, error) {
 	v.mu.Lock()
 	if !v.installed(p.ID) {
 		v.mu.Unlock()
@@ -145,7 +147,7 @@ func (v *voices) speak(ctx context.Context, item voice, p *voicePack, text strin
 	args := []string{"--num-threads=" + strconv.Itoa(max(1, min(4, runtime.NumCPU()-1))), "--output-filename=" + file, "--sid=" + strconv.Itoa(item.speaker)}
 	if p.Family == "Kokoro" {
 		args = append(args, "--kokoro-model="+filepath.Join(folder, p.model), "--kokoro-voices="+filepath.Join(folder, "voices.bin"),
-			"--kokoro-tokens="+filepath.Join(folder, "tokens.txt"), "--kokoro-data-dir="+data)
+			"--kokoro-tokens="+filepath.Join(folder, "tokens.txt"), "--kokoro-data-dir="+data, "--kokoro-length-scale="+lengthScale(speed))
 		switch item.Language {
 		case "fr-FR":
 			args = append(args, "--kokoro-lang=fr")
@@ -155,7 +157,7 @@ func (v *voices) speak(ctx context.Context, item voice, p *voicePack, text strin
 			args = append(args, "--kokoro-lexicon="+filepath.Join(folder, "lexicon-us-en.txt"))
 		}
 	} else {
-		args = append(args, "--vits-model="+filepath.Join(folder, p.model), "--vits-tokens="+filepath.Join(folder, "tokens.txt"), "--vits-data-dir="+data)
+		args = append(args, "--vits-model="+filepath.Join(folder, p.model), "--vits-tokens="+filepath.Join(folder, "tokens.txt"), "--vits-data-dir="+data, "--vits-length-scale="+lengthScale(speed))
 	}
 	// The script follows "--", so a line that starts with a dash is still text.
 	c := exec.CommandContext(ctx, v.program(), append(args, "--", strings.Join(strings.Fields(text), " "))...)

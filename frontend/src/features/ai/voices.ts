@@ -1,4 +1,5 @@
 import { studioFetch } from '../../adapters/platform'
+import { decodeFile } from '../media/recordingLibrary'
 
 const api='/api/media/generation/'
 export type Voice={id:string;pack:string;name:string;language:string;gender:'female'|'male'}
@@ -35,7 +36,8 @@ export async function sample(voice:string){
   const path=voice.startsWith(onlineId)?'online/'+voice.slice(onlineId.length):'voices/'+voice
   const res=await studioFetch(api+path+'/sample')
   if(!res.ok)throw Error()
-  return res.blob()
+  const {data,type}=await res.json()
+  return decodeFile(data,type,'voice')
 }
 
 // Refusals in plain words. Anything unknown stays general.

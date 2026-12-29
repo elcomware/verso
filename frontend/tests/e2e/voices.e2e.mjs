@@ -22,8 +22,9 @@ try{
  const live=await page.evaluate(async()=>(await fetch('/api/media/generation/voices')).json())
  assert.ok(live.voices.some(v=>v.language==='fr-FR')&&live.packs.every(p=>!p.installed))
  for(const id of ['kokoro_ff_siwis','piper_cori'])assert.equal(await page.evaluate(async id=>{
-  const res=await fetch('/api/media/generation/voices/'+id+'/sample')
-  return res.headers.get('content-type')+(await res.arrayBuffer()).byteLength>'audio/mpeg1'
+  // Text only: the desktop bridge cannot carry raw bytes.
+  const sample=await (await fetch('/api/media/generation/voices/'+id+'/sample')).json()
+  return sample.type==='audio/mpeg'&&atob(sample.data).length>10000
  },id),true)
  const calls=[],renders=[]
  let installed=false,job=null,connected=false,refusal=''
@@ -43,7 +44,7 @@ try{
   }
   if(path==='voices/siwis/install'){job={pack:'siwis',done:0,total:107e6,state:'running'};return json(null,202)}
   if(path==='voices/siwis/remove'){installed=false;return route.fulfill({status:204})}
-  if(path.endsWith('/sample'))return route.fulfill({contentType:'audio/wav',body:wav})
+  if(path.endsWith('/sample'))return json({state:'ready',type:'audio/wav',data:wav.toString('base64')})
   if(path==='online')return json({connected,voices:connected?[{id:'abc',name:'Rachel',description:'american · female'}]:[],licence:'Paid plan: commercial use'})
   if(path==='online/connect'){
    if(req.postDataJSON().key!=='sk_right')return json({problem:'key'},422)

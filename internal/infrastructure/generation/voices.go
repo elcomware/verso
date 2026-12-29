@@ -495,10 +495,8 @@ func sendSample(w http.ResponseWriter, r *http.Request, client *http.Client, add
 	writeSample(w, typ, raw)
 }
 func writeSample(w http.ResponseWriter, typ string, raw []byte) {
-	w.Header().Set("Content-Type", typ)
-	w.Header().Set("Cache-Control", "private, max-age=3600")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = w.Write(raw)
+	// The desktop bridge reads every answer as text, which corrupts raw audio.
+	reply(w, 200, result{State: "ready", Type: typ, Data: raw})
 }
 
 func (v *voices) mount(mux *http.ServeMux) {

@@ -40,7 +40,34 @@ export function project(c:Camera,w:number,h:number,p:V){
 }
 
 export type Mesh={vertices:Float32Array;indices:Uint16Array}
-const kinds=['box','round','ball','rock','bolt','drum','cone','taper','shadow'] as const
+// Cross sections of original character meshes, from bottom to top.
+// [height, lateral radius, depth radius, centre offset along +Z]. All
+// instances use the same indexed profile in both rendering backends.
+const profiles={
+  face:[
+    [-.5,.01,.012,.138],[-.48,.116,.137,.141],[-.43,.218,.242,.12],
+    [-.35,.326,.333,.084],[-.235,.404,.403,.038],[-.131,.46,.449,.016],
+    [-.045,.471,.465,.002],[.037,.467,.457,-.006],[.116,.474,.476,-.008],
+    [.25,.451,.45,-.023],[.373,.364,.368,-.035],[.453,.241,.266,-.036],
+    [.49,.123,.138,-.036],[.5,.01,.01,-.036],
+  ],
+  sole:[
+    [-.5,.01,.01,0],[-.5,.454,.456,0],[-.408,.485,.49,0],
+    [-.266,.5,.5,0],[.318,.492,.497,0],[.463,.467,.466,0],[.5,.01,.01,0],
+  ],
+  sweater:[
+    [-.5,.371,.359,0],[-.474,.454,.434,0],[-.405,.48,.461,0],
+    [-.16,.409,.404,.006],[.073,.45,.456,.009],[.217,.493,.48,.009],
+    [.343,.5,.42,0],[.387,.46,.393,0],[.443,.32,.307,0],[.5,.12,.179,0],
+  ],
+  sleeve:[
+    [-.545,.01,.01,0],[-.513,.216,.214,0],[-.447,.342,.339,0],
+    [-.344,.367,.357,0],[-.04,.422,.416,0],[.249,.464,.458,0],
+    [.368,.443,.439,0],[.462,.364,.36,0],[.541,.221,.22,0],[.59,.01,.01,0],
+  ],
+} satisfies Record<string,V4[]>
+type V4=[number,number,number,number]
+const kinds=['box','round','ball','rock','bolt','drum','cone','taper','face','sweater','sleeve','sole','shadow'] as const
 type Shape=typeof kinds[number]
 export function mesh(kind:Shape,low=false):Mesh{
   const vertices:number[]=[],indices:number[]=[]
@@ -55,7 +82,16 @@ export function mesh(kind:Shape,low=false):Mesh{
       }
     }
   }
-  if(kind==='box'||kind==='round'){
+  if(kind==='face'||kind==='sweater'||kind==='sleeve'||kind==='sole'){
+    const rings=profiles[kind]
+    const front=kind==='face',steps=front?(low?18:32):(low?10:16)
+    grid(steps,rings.length-1,(i,j)=>{
+      const [y,w,d,z]=rings[j],a=tau*i/steps,u=sin(a),v=cos(a)
+      const before=rings[Math.max(0,j-1)],after=rings[Math.min(rings.length-1,j+1)]
+      const meridian:V=[u*(after[1]-before[1]),after[0]-before[0],v*(after[2]-before[2])+after[3]-before[3]]
+      vertex([u*w,y,z+v*d],norm(cross([v*w,0,-u*d],meridian)))
+    })
+  } else if(kind==='box'||kind==='round'){
     const a=kind==='round'?(low?[-.5,-.38,.38,.5]:[-.5,-.46,-.38,.38,.46,.5]):[-.5,.5]
     for(let face=0;face<6;face++){
       const f=face<4?at(origin,O,face*PI/2):at(origin,O,0,face===4?PI/2:-PI/2)
@@ -106,7 +142,17 @@ export function mesh(kind:Shape,low=false):Mesh{
 // One transform + colour per visible primitive. All instances of a shape share
 // a single indexed draw. The same data feeds the software depth-buffer path.
 export class World {
-  constructor(private view:Camera,private aspect:number,private height:number) {}
+  private readonly view:Camera
+  private readonly aspect:number
+  private readonly height:number
+  constructor(view:Camera,aspect:number,height:number) {
+    this.view=view
+    this.aspect=aspect
+    this.height=height
+  }
+  // Instance material flags share the existing fourth pigment field.
+  // Negative values are shadow opacity, 0..4 are lit and emissive finishes.
+  matte=false
   readonly batches=new Map(kinds.map(k=>[k,[] as number[]]))
   readonly flares:{p:V;r:number;color:string;alpha:number}[]=[]
   shape(kind:Shape,f:Frame,p:V,d:V,color:number,shine=0){
@@ -119,7 +165,7 @@ export class World {
       abs(dot(delta,this.view.up))>halfSpan+radius)return
     const b=this.batches.get(kind)!
     for(let i=0;i<3;i++)b.push(x[i]*d[0],y[i]*d[1],z[i]*d[2],q[i])
-    b.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255,shine)
+    b.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255,this.matte&&shine>=0?4+shine:shine)
   }
   box(f:Frame,p:V,d:V,c:number,round=false,s=0){this.shape(round?'round':'box',f,p,d,c,s)}
   ball(f:Frame,p:V,d:V,c:number,s=0){this.shape('ball',f,p,d,c,s)}

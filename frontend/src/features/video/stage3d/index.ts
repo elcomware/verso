@@ -1,6 +1,7 @@
 import type {Stage} from './validateStage'
 import {camera,cos,rand,sin,smooth,World,type V} from './geometry'
 import {actor,actorPosition} from './rig'
+import {actorModel,humanActor,humanPose,studio} from './human'
 import {beaconPower,coast,gearPosition,room} from './sets'
 import {sky,finish} from './sky'
 import {renderMeshes} from './renderer'
@@ -8,7 +9,12 @@ export type {Action,Stage} from './validateStage'
 export {validStage} from './validateStage'
 
 function shot(stage:Stage,t:number,d:number,aspect:number){
-  const view=stage.camera??'pair',move=stage.move??'still',pan=smooth(t/d)-.5
+  const clean=stage.setting==='studio'
+  const solo=actorModel(stage,'pip')==='hidden'||actorModel(stage,'nori')==='hidden'
+  const cameraName=stage.camera??'pair'
+  const unavailable=(cameraName==='pip'||cameraName==='nori')&&actorModel(stage,cameraName)==='hidden'
+  const view=clean&&(cameraName==='lantern'||cameraName==='gears'||unavailable)?'pair':cameraName
+  const move=stage.move??'still',pan=smooth(t/d)-.5
   const seed=stage.seed??0,variation=seed?(rand(seed)-.5):0
   const exterior=stage.setting==='coast'
   let focus:V=[0,1.31,0],distance=4.68,yaw=variation*.26,elevation=.102,zoom=1.34
@@ -19,10 +25,19 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
     if(view==='lantern'){focus=[0,7.382,0];distance=6.481}
     if(view==='wide'||view==='aerial')distance=19.61
   }else if(view==='pip'||view==='nori'){
-    const {x,z}=actorPosition(view,stage[view]??'idle',t,d)
-    focus=[x,view==='pip'?1.48:1.85,z+.033]
-    yaw+=(view==='pip'?1:-1)*.364
-    distance=2.65;zoom=1.47;elevation=.039
+    const model=actorModel(stage,view)
+    if(model==='maya'||model==='leo'){
+      const pose=humanPose(stage,view,t,d)
+      // Track the actor's mark rather than attaching the camera to each nod.
+      focus=[pose.base.p[0],model==='maya'?1.932:1.927,pose.base.p[2]+.077]
+      yaw+=(view==='pip'?1:-1)*(solo?.102:.398)
+      distance=2.317;zoom=1.395;elevation=.044
+    }else{
+      const {x,z}=actorPosition(view,stage[view]??'idle',t,d,clean&&solo)
+      focus=[x,view==='pip'?1.48:1.85,z+.033]
+      yaw+=(view==='pip'?1:-1)*.364
+      distance=2.65;zoom=1.47;elevation=.039
+    }
   }else if(view==='wide'){
     focus=[0,1.497,0];distance=6.34;elevation=.13
   }else if(view==='aerial'){
@@ -32,12 +47,13 @@ function shot(stage:Stage,t:number,d:number,aspect:number){
   }else if(view==='lantern'){
     focus=[0,stage.setting==='lantern'?2.318:2.151,-.944];distance=2.89;zoom=1.29;elevation=-.049
   }
+  if(clean&&view==='pair'){focus=[0,1.278,0];distance=4.25;zoom=1.37;elevation=.065}
   if(move==='orbit')yaw+=pan*(exterior?1.23:.592)
   if(move==='dolly')distance*=1.062-.239*pan
   if(move==='pull')distance*=1.111+.298*pan
   if(move==='track'){focus[0]+=distance*pan*.074;yaw+=pan*.238}
   const wide=exterior||view==='wide'||view==='pair'||view==='aerial'
-  zoom*=Math.min(1,aspect/(wide?1.271:.98))
+  zoom*=Math.min(1,aspect/(clean&&solo?.73:wide?1.271:.98))
   const radius=distance*cos(elevation)
   const eye:V=[focus[0]+radius*sin(yaw),focus[1]+distance*sin(elevation),focus[2]+radius*cos(yaw)]
   return camera(eye,focus,zoom)
@@ -51,13 +67,16 @@ export function renderStage(ctx:CanvasRenderingContext2D,w:number,h:number,stage
   const world=new World(c,w/h,h*detail),power=beaconPower(stage,t,d)
   if(stage.setting==='coast')coast(world,stage,t,power)
   else {
-    room(world,stage,t,d,power)
-    actor(world,stage,'pip',t,d)
-    actor(world,stage,'nori',t,d)
+    if(stage.setting!=='studio')room(world,stage,t,d,power)
+    for(const id of ['pip','nori'] as const){
+      const model=actorModel(stage,id)
+      if(model==='robot')actor(world,stage,id,t,d)
+      else if(model!=='hidden')humanActor(world,stage,id,t,d)
+    }
   }
   ctx.save()
   ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip()
-  const lights=sky(ctx,w,h,stage,t,c,power)
+  const lights=stage.setting==='studio'?studio(ctx,w,h,stage,c,world):sky(ctx,w,h,stage,t,c,power)
   // Reduce only the mesh pass. The sky, lighting effects and all editor
   // text stay at monitor resolution without another intermediate canvas.
   renderMeshes(ctx,w,h,c,world,lights,detail)

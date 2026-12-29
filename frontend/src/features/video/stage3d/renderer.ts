@@ -46,8 +46,15 @@ void main(){
   float gloss=pow(max(0.,dot(n,normalize(l+v))),38.);
   col+=.34*gloss*sun+rim*(.11*sky+.29*sun*max(0.,dot(b,n)));
   col+=vec3(1.,.7,.31)*strength*pow(max(0.,dot(n,normalize(normalize(light)+v))),20.)*.42;
-  col=mix(col,base.rgb,min(1.,base.w));
-  col+=max(base.w-1.,0.)*vec3(.7,.42,.15);
+  if(base.w>=4.) {
+    // Broad diffuse response for cloth and skin. Preserve the original
+    // metal finish for mechanical actors and other sets.
+    col=mix(base.rgb*key,col,.19);
+    col=mix(col,base.rgb,min(1.,base.w-4.));
+  } else {
+    col=mix(col,base.rgb,min(1.,base.w));
+    col+=max(base.w-1.,0.)*vec3(.7,.42,.15);
+  }
   col=mix(col,mist,smoothstep(9.,42.,length(eye-world))*.62);
   frag=vec4(col,1.);
 }`
@@ -165,7 +172,7 @@ function raster(ctx:CanvasRenderingContext2D,w:number,h:number,c:Camera,scene:Wo
       const bx=batch[base+4],by=batch[base+5],bz=batch[base+6],b0=batch[base+7]
       const cx=batch[base+8],cy=batch[base+9],cz=batch[base+10],c0=batch[base+11]
       const invX=1/(ax*ax+bx*bx+cx*cx),invY=1/(ay*ay+by*by+cy*cy),invZ=1/(az*az+bz*bz+cz*cz)
-      const shine=batch[base+15]
+      const finish=batch[base+15],shine=finish>=4?finish-4:finish
       // Reuse mesh and depth storage. Avoid object allocation in both hot loops.
       for(let i=0;i<vertices.length;i+=6){
         const x=vertices[i],y=vertices[i+1],z=vertices[i+2]

@@ -1,14 +1,15 @@
 import {abs,add,at,bound,cos,cross,dot,len,mix,mul,norm,O,origin,PI,point,sin,smooth,sub,tau,type Frame,type V,type World} from './geometry'
 import type {Action,Stage} from './validateStage'
+import {actorModel} from './human'
 
 export const iron=0x203440,brass=0xe6a04b,steel=0x6e96a1,ivory=0xffebbd,coal=0x101e2a
 const copper=0xad542d
 const poses={pip:-1.04,nori:1.03}
 
-export function actorPosition(id:'pip'|'nori',action:Action,t:number,duration:number){
+export function actorPosition(id:'pip'|'nori',action:Action,t:number,duration:number,center=false){
   const g=id==='pip'?1:-1
   const walk=action==='walk'?smooth(t/Math.min(2.5,duration*.87)):1
-  const x=poses[id]-g*(1-walk)*1.8
+  const x=(center?0:poses[id])-g*(1-walk)*1.8
   const stride=walk*tau*2
   const step=action==='walk'?Math.sin(PI*walk)**.33:0
   return {x,step,stride,z:(id==='pip'?.12:-.04)-(1-walk)*.73}
@@ -31,7 +32,8 @@ export function actor(w:World,s:Stage,id:'pip'|'nori',t:number,duration:number){
   const act=s[id]??'idle'
   if(act==='hide')return
   const pip=id==='pip',g=pip?1:-1
-  const {x,z,step,stride}=actorPosition(id,act,t,duration)
+  const center=s.setting==='studio'&&actorModel(s,pip?'nori':'pip')==='hidden'
+  const {x,z,step,stride}=actorPosition(id,act,t,duration,center)
   const wind=s.wind??.25,phase=pip?0:1.84,beat=t*2.63+phase
   const voice=s.speaker===id||s.speaker==='both'
   const start=s.talkFrom??0,end=s.talkUntil??duration,word=t-start

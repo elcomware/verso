@@ -264,7 +264,10 @@ export function renderer(sequential = false) {
         cached?.page !== prev ||
         cached.format !== p.format ||
         cached.locale !== p.locale ||
-        cached.factor !== factor || cached.stageScale !== stageScale
+        cached.factor !== factor ||
+        // A drop in playback detail does not invalidate a sharper frozen
+        // frame. Upgrades (including pause) still refresh a coarse stage.
+        cached.stageScale < stageScale
       ) {
         try {
           const prior = retrieve(p.id, prev) || defaults

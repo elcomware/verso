@@ -1,3 +1,4 @@
+import { encoderQueue } from './encoderQueue'
 import { maxVideoScenes, maxVideoSeconds } from '../plans/plans'
 import { mp4Parts } from './mp4Parts'
 import { alternatives, avcMetadata, probeH264 } from './h264.ts'
@@ -157,22 +158,24 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     },
   })
   // Verify every frame reached the muxer before reporting a successful save.
-  let received = 0, failed = false
+  let received = 0
+  const queue = encoderQueue(width, height, text.incomplete, signal)
+  const acknowledged = () => received
   const encoder = new VideoEncoder({
     output(chunk, meta) {
-      if (failed || signal?.aborted) return
+      if (queue.failed || signal?.aborted) return
       try {
         if (!chunk.byteLength || chunk.timestamp !== Math.round(clock.timeAt(received) * 1e6)) {
-          failed = true
+          queue.fail()
           return
         }
         mux.addVideoChunk(chunk, avcMetadata(meta, config))
         received++
       } catch {
-        failed = true
+        queue.fail()
       }
     },
-    error() { failed = true },
+    error() { queue.fail() },
   })
   try {
     if (audio) {
@@ -187,7 +190,8 @@ export async function video(p: Project, progress: (t: string) => void, filename:
     signal?.throwIfAborted()
     encoder.configure(config)
     await render(async (canvas, index, timestamp, keyFrame) => {
-      if (failed) throw Error(text.incomplete)
+      signal?.throwIfAborted()
+      if (queue.failed) throw Error(text.incomplete)
       const vf = new VideoFrame(canvas, {
         timestamp,
         duration: Math.round(clock.timeAt(index + 1) * 1e6) - timestamp,
@@ -197,16 +201,16 @@ export async function video(p: Project, progress: (t: string) => void, filename:
       } finally {
         vf.close()
       }
-      if (encoder.encodeQueueSize >= 3) await encoder.flush()
+      if (index + 1 < clock.frames) await queue.wait(encoder, index + 1, acknowledged)
     })
-    await encoder.flush()
+    await queue.wait(encoder, clock.frames, acknowledged, true)
     signal?.throwIfAborted()
-    if (failed || received !== clock.frames) throw Error(text.incomplete)
+    if (queue.failed || received !== clock.frames) throw Error(text.incomplete)
     mux.finalize()
     return file.finish()
   } catch (error) {
     signal?.throwIfAborted()
-    if (failed) throw Error(text.incomplete)
+    if (queue.failed) throw Error(text.incomplete)
     throw error
   } finally {
     if (encoder.state !== 'closed') encoder.close()
